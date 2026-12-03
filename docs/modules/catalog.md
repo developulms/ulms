@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Status:** Initial scope baseline v0.1.0; five modules are in progress and all row-level statuses are evidence-tracked.
+**Status:** Initial scope baseline v0.1.0; six modules are in progress and all row-level statuses are evidence-tracked.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
