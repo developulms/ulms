@@ -1,0 +1,51 @@
+# ULMS transactional outbox and durable events
+
+## Atomic write contract
+
+A domain service must perform its MongoDB business writes and append the corresponding outbox event within the same MongoDB transaction:
+1. Start a replica-set transaction through `MongoService.withTransaction()`.
+2. Perform tenant-scoped repository writes using the transaction's `ClientSession`.
+3. Append an event through `OutboxWriter.append(event, session)`.
+4. Commit the transaction.
+5. A separate dispatcher claims committed outbox records and publishes them through a configured transport.
+
+The outbox writer requires a live transaction session and derives `tenantId` from trusted tenant context. Callers cannot choose a different tenant.
+
+## Event envelope
+
+Each event stores:
+- Stable event ID.
+- Tenant ID.
+- Event type and schema version.
+- Aggregate type and identifier.
+- Bounded payload document.
+- Status, attempt count and timestamps.
+- Publication lease owner/expiry.
+- Bounded last-error message.
+
+Payloads should contain only the minimum information required by consumers. Avoid credentials, secrets and unnecessary student/staff personal data. Consumers should fetch additional authorized data through their own tenant-scoped access paths.
+
+## Dispatch lifecycle
+
+`OutboxRepository` atomically claims one eligible event at a time using a lease. This avoids multiple workers publishing the same unexpired lease. The dispatcher:
+- Publishes through an injected transport adapter.
+- Marks an event published only when the worker still owns the lease.
+- Applies bounded exponential retry delay after failures.
+- Moves events to dead-letter status after the configured maximum attempts.
+- Leaves expired processing leases eligible for recovery after worker failure.
+
+Delivery is **at least once**, not exactly once. A transport can succeed while the acknowledgement fails; consumers must deduplicate by event ID and be idempotent.
+
+## Operational safeguards
+
+- Use a durable transport with authenticated delivery and bounded timeouts.
+- Monitor pending age, retry counts, expired leases and dead-letter volume.
+- Define retention and archival for published/dead-letter records before production scale.
+- Provide controlled replay tooling with authorization and audit.
+- Never publish external side effects from inside a MongoDB transaction callback.
+- Keep worker concurrency and lease durations aligned with transport timeouts.
+- Carry tenant ID through every event and consumer; consumers validate tenant context before domain access.
+
+## Current status
+
+**In progress:** outbox envelope, transaction-bound writer, atomic lease repository, retry/dead-letter dispatcher and initial collection validator/index migration are committed. No transport adapter, scheduled background worker, replay console, operational metrics or consumer implementation is configured yet.
