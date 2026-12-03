@@ -35,7 +35,7 @@ MAC and MAD share platform services, authorization policies, audit infrastructur
 - NestJS/Fastify API: scaffold committed with OpenAPI setup and a liveness endpoint.
 - MongoDB runtime, tenant enforcement, identity/security, business domains, durable events, offline synchronization and production operations: not yet implemented.
 - Workspace CI: install/typecheck/build pipeline added; inspect its latest run for current status.
-- Atomic module total: not yet baselined. Do not count scaffolds or workstreams as completed modules.
+- Atomic module catalog v0.1.0: 91 modules; 0 implemented, 0 verified, 91 remaining. See [module catalog](docs/modules/catalog.md). Do not count scaffolds or workstreams as completed modules.
 
 See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md) and [workspace bootstrap status](docs/engineering/workspace-bootstrap.md).
 
