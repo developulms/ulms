@@ -85,7 +85,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | MAD-005 | Master Admin Dashboard | Financial metrics and operational alerts | FIN-007, OPS-002 | Planned | Authorized operational and financial indicators surface actionable alerts. |
 | INT-001 | Integration and orchestration | Provider adapter framework | PLT-003 | Planned | External providers are integrated through versioned, replaceable adapter contracts. |
 | INT-002 | Integration and orchestration | Webhook intake and verification | INT-001 | Planned | Inbound webhooks are authenticated, validated, deduplicated and replay-safe. |
-| INT-003 | Integration and orchestration | Durable event and transactional outbox | PLT-001 | Planned | Committed business changes publish durable events with idempotent consumers. |
+| INT-003 | Integration and orchestration | Durable event and transactional outbox | PLT-001 | In progress | Committed business changes publish durable events with idempotent consumers. |
 | INT-004 | Integration and orchestration | Payment orchestration | INT-001, INT-002 | Planned | Payment workflows handle initiation, callbacks, retries, reconciliation and failures. |
 | INT-005 | Integration and orchestration | Hosting and infrastructure orchestration | PLT-003, IAM-005 | Planned | Provisioning actions are scoped, auditable, retry-safe and observable. |
 | DEV-001 | Developer ecosystem | Developer API gateway and contracts | IAM-003, INT-001 | Planned | Versioned APIs expose documented, authorized and rate-controlled contracts. |
