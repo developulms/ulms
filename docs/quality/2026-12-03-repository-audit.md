@@ -1,0 +1,98 @@
+# ULMS repository audit — 2026-12-03
+
+**Repository:** [developulms/ulms](https://github.com/developulms/ulms)  
+**Default branch:** `main`  
+**Observed main commit:** `1479f0a8644558e1729961049e444a2cf929410e`  
+**Audit type:** Repository, architecture, implementation-status and delivery-governance reconciliation  
+**Result:** Repository reachable; implementation foundations present; production readiness not established.
+
+## 1. Repository access and structure
+
+The connected GitHub account `developulms` has administrator, maintain, push, pull and triage permissions on the public repository. The default branch is `main`.
+
+The inspected repository tree contains:
+- `apps/web`: React, TypeScript and Vite interface foundation with Tailwind CSS v4 and PWA plugin configuration.
+- `services/api`: NestJS/Fastify API, MongoDB driver integration and academic, authentication, authorization, tenancy, migration and outbox foundations.
+- `docs/`: architecture, engineering, governance, interface, module catalog, quality and roadmap documentation.
+- `.github/workflows`: workspace CI, CodeQL, dependency review and repository governance workflows.
+- `tests/`, `infra/`, `packages/` and `tooling/`: reserved workspace areas; not all contain implemented capabilities.
+
+## 2. Product module accounting
+
+The atomic module catalog v0.1.0 contains exactly 91 module rows across 16 product-domain groupings.
+
+| Status | Count |
+|---|---:|
+| In progress | 6 |
+| Planned / not started | 85 |
+| Fully implemented | 0 |
+| Verified | 0 |
+| Remaining, including in-progress | 91 |
+
+The six in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and INT-003. Workstreams, UI scaffolds and shared foundation components are not counted as completed product modules.
+
+## 3. Implementation evidence
+
+### Present in the repository
+
+- React/TypeScript/Vite interface foundation, Tailwind styling and PWA plugin setup.
+- NestJS API using Fastify and OpenAPI bootstrap.
+- Official MongoDB Node.js driver connection lifecycle, readiness probe and pool-size validation.
+- Trusted tenant-context guard and asynchronous context propagation.
+- Tenant-scoped MongoDB collection boundary with scoped CRUD/query operations, immutable tenant ownership and session propagation.
+- Authentication guard and replaceable trusted credential resolver boundary; default resolver fails closed.
+- Route-level RBAC and service-level ABAC primitives.
+- Versioned migration registry/runner, migration locking and checksum validation.
+- Tenant registry, academic calendar, academic organization and outbox schema migrations.
+- Replica-set/sharded-topology check and transaction/session wrapper.
+- Transactional outbox writer, lease-based dispatcher, retry and dead-letter handling.
+- Initial tenant academic organization and calendar/term APIs with validation and focused tests.
+
+### Not accepted as complete
+
+- Production identity provider, session lifecycle, MFA enrollment/challenge/recovery and complete privileged-access controls.
+- Full domain-wide tenant repository adoption and end-to-end cross-tenant integration proof.
+- Live replica-set integration, production migration execution and restore testing.
+- Production event transport, scheduled worker, consumer idempotency and replay tooling.
+- Complete academic and learning business workflows.
+- Full approved-interface implementation and accessibility acceptance.
+- Durable offline synchronization, Device SDK, production deployment, observability, backup and disaster recovery.
+
+## 4. CI and pull-request gate snapshot
+
+The current main-branch workspace validation, governance and CodeQL checks were queued/pending at the observed audit point. They are not recorded as passed.
+
+Observed open pull requests:
+- PRs #1, #2, #3, #4, #5, #8 and #9: workspace validation, CodeQL and governance checks passed; Dependency Review failed. These PRs are not eligible for merge while a required check fails.
+- PR #13: current reproducible pnpm lockfile proposal. Workspace validation and CodeQL were in progress, governance passed and Dependency Review failed at the observed check snapshot. Not eligible for merge.
+- PR #14: this documentation reconciliation. All checks were queued at creation; not eligible for merge until every required check passes.
+
+PR #12, an earlier lockfile proposal, was closed without merging. PR #13 is the current lockfile proposal. No pull request is represented as merged by this audit.
+
+## 5. Blockers and owner-side actions
+
+1. Enable GitHub Dependency Graph under repository Settings → Code security and analysis. The available connected GitHub actions do not expose this repository security-setting mutation.
+2. Re-run Dependency Review for affected pull requests after enabling Dependency Graph. Do not bypass the security gate.
+3. Complete PR #13 checks; merge only after all required checks pass and the branch is mergeable.
+4. After the lockfile merges, change CI to `pnpm install --frozen-lockfile` and verify a clean frozen install.
+5. Verify `main` branch protection/ruleset and required checks in repository settings; this integration cannot confirm the active ruleset.
+6. Complete live MongoDB replica-set integration and migration/restore verification before production acceptance.
+
+## 6. Next implementation sequence
+
+1. Complete lockfile and workspace CI gates.
+2. Complete trusted tenant context and prove tenant isolation across HTTP, background jobs, events, reports and exports.
+3. Implement production identity/session provider integration, RBAC/ABAC policy coverage, MFA and privileged access.
+4. Complete MongoDB schema/index conventions, migration fencing, transaction boundaries and integration tests.
+5. Complete outbox transport, worker scheduling, consumer idempotency, dead-letter operations and observability.
+6. Deliver the first complete academic/learning vertical slice against the 91-module catalog.
+7. Implement MAC and MAD on shared platform services, authorization and audit foundations, preserving their distinct control-plane and operational-visibility roles.
+8. Continue integrations, offline synchronization, Device SDK, deployment, backup and operational readiness.
+
+## 7. Architecture and interface preservation
+
+No architecture or interface redesign is proposed by this audit. Preserve the approved React/TypeScript/Vite/Tailwind, NestJS/Fastify and MongoDB-native foundations; multi-tenant security model; approved interface direction; MAC as platform control/configuration; MAD as operational visibility; and MAC-managed isolated synthetic demo data with no automatic production seeding.
+
+## 8. Verification limitations
+
+This audit used the connected GitHub repository and file/check metadata. It did not execute the repository locally, connect to a production MongoDB deployment, run production migrations, deploy services or validate external identity/payment/hosting providers. GitHub workflow results are recorded only at their observed statuses. This document is a repository evidence snapshot, not a production security certification.
