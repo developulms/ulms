@@ -1,16 +1,25 @@
 # Workspace bootstrap status
 
 ## Established
-- pnpm monorepo workspace boundaries for apps, services and packages.
-- React/TypeScript/Vite frontend with Tailwind CSS and PWA plugin configuration.
+- pnpm monorepo boundaries for `apps/*`, `services/*` and `packages/*`.
+- React/TypeScript/Vite frontend with Tailwind CSS v4 and PWA plugin configuration.
+- Responsive multi-card ULMS workspace shell aligned with the approved visual direction.
 - NestJS/TypeScript backend using the Fastify adapter.
-- OpenAPI documentation endpoint and basic liveness endpoint.
-- Initial CI workflow for dependency installation, typechecking and builds.
+- OpenAPI documentation setup and a basic liveness endpoint.
+- GitHub Actions workflow for workspace installation, typechecking and builds.
+- Repository governance workflow for required documentation.
+
+## Verification
+- Repository governance workflow has passed on the initial baseline commits.
+- Workspace CI initially failed because setup-node caching required a lockfile that had not yet been committed. The cache setting was removed.
+- A subsequent workspace CI run passed dependency installation, typechecking and build on commit `b80cc5fc04fab410feeb57386122f12d098002c9`.
+- A later web build-script adjustment was committed at `b5b8d87cd2d247c819224de0077085fa53c6858c`; its latest CI run must be checked before declaring the current HEAD verified.
+- No frozen-lockfile guarantee yet. Generate and review `pnpm-lock.yaml`, then switch CI to `pnpm install --frozen-lockfile`.
 
 ## Explicit limitations
 - This is a development scaffold, not a production-ready platform.
-- MongoDB driver dependency is present; connection lifecycle, configuration, tenant-safe repositories, schema/migrations and transactional outbox are not yet implemented.
-- No authentication, RBAC/ABAC enforcement, MFA, audit pipeline or production secrets integration is implemented yet.
-- PWA manifest is configured; offline data strategy, service-worker policies and durable synchronization are not implemented yet.
-- No lockfile is committed yet. CI currently resolves dependencies with a non-frozen install; a generated and reviewed pnpm lockfile is required before enforcing frozen installs.
-- Build/test/security results must be read from the actual GitHub Actions runs. A workflow file alone is not passing evidence.
+- MongoDB driver dependency is present; connection lifecycle, configuration, tenant-safe repositories, schema/migrations and transactional outbox are not implemented.
+- No authentication, RBAC/ABAC enforcement, MFA, audit pipeline or production secrets integration is implemented.
+- PWA manifest is configured; offline data strategy, service-worker policies and durable synchronization are not implemented.
+- No production deployment, backup/restore, observability or disaster-recovery configuration exists yet.
+- The UI shell is a foundation preview, not a full implementation of the approved ULMS screens or domain workflows.
