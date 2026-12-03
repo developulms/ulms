@@ -35,10 +35,13 @@ function evaluateCondition(context: AccessEvaluationContext, condition: AccessCo
       return condition.value === false ? actual === undefined : actual !== undefined;
     case "equals":
       return Object.is(actual, condition.value);
-    case "equalsPath":
-      return typeof condition.otherPath === "string" && Object.is(actual, resolvePath(context, condition.otherPath));
+    case "equalsPath": {
+      if (typeof condition.otherPath !== "string" || actual === undefined) return false;
+      const other = resolvePath(context, condition.otherPath);
+      return other !== undefined && Object.is(actual, other);
+    }
     case "notEquals":
-      return !Object.is(actual, condition.value);
+      return actual !== undefined && !Object.is(actual, condition.value);
     case "in":
       return Array.isArray(condition.value) && condition.value.some((candidate) => Object.is(candidate, actual));
     case "contains":
