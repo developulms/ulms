@@ -103,5 +103,7 @@ test("tenant aggregation prepends tenant match and rejects cross-collection stag
     repository.aggregate([{ $group: { _id: "$status" } }]);
     assert.deepEqual(captured[0], { $match: { tenantId: "university-a" } });
     assert.throws(() => repository.aggregate([{ $lookup: { from: "users", as: "users" } }]), ForbiddenException);
+    assert.throws(() => repository.aggregate([{ $search: { text: { query: "term", path: "name" } } }]), ForbiddenException);
+    assert.throws(() => repository.aggregate([{ $vectorSearch: { index: "idx" } }]), ForbiddenException);
   });
 });
