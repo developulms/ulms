@@ -15,7 +15,7 @@
 | Workstream | Scope | Status |
 |---|---|---|
 | Repository foundation | Structure, governance, docs, CI | In progress |
-| Identity and access | Authentication, MFA, RBAC, ABAC, privileged access | Planned |
+| Identity and access | Authentication, MFA, RBAC, ABAC, privileged access | In progress |
 | Tenant/platform core | Tenant lifecycle, context, configuration | In progress |
 | Academic core | Academic structures, terms, courses, enrolment | Planned |
 | Learning operations | Learning delivery, content, activities, assessment | Planned |
