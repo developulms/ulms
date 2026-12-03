@@ -1,8 +1,10 @@
 import { tenantRegistryMigration } from "./0001-tenant-registry";
 import { outboxEventsMigration } from "./0002-transactional-outbox";
+import { academicCalendarsMigration } from "./0003-academic-calendars";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   tenantRegistryMigration,
-  outboxEventsMigration
+  outboxEventsMigration,
+  academicCalendarsMigration
 ];
