@@ -1,0 +1,38 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException
+} from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
+import { ACCESS_REQUIREMENTS, AccessRequirements } from "./require-access.decorator";
+import { UlmsTenantRequest } from "../tenancy/tenant.types";
+
+@Injectable()
+export class AuthorizationGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const requirements = this.reflector.getAllAndOverride<AccessRequirements>(ACCESS_REQUIREMENTS, [
+      context.getHandler(),
+      context.getClass()
+    ]);
+    if (!requirements) return true;
+
+    const request = context.switchToHttp().getRequest<UlmsTenantRequest>();
+    const principal = request.user;
+    if (!principal) throw new UnauthorizedException("Authentication is required.");
+
+    const permissions = principal.permissions ?? [];
+    if ((requirements.permissions ?? []).some((permission) => !permissions.includes(permission))) {
+      throw new ForbiddenException("The subject lacks a required permission.");
+    }
+
+    if (requirements.anyRoles?.length && !requirements.anyRoles.some((role) => (principal.roles ?? []).includes(role))) {
+      throw new ForbiddenException("The subject does not hold an allowed role.");
+    }
+
+    return true;
+  }
+}
