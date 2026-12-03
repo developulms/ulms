@@ -1,7 +1,9 @@
 import { Controller, Get, ServiceUnavailableException } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { Public } from "./common/http/public.decorator";
 import { MongoService } from "./database/mongo.service";
 
+@Public()
 @ApiTags("platform")
 @Controller("health")
 export class HealthController {
