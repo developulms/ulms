@@ -54,14 +54,11 @@ export class MongoService implements OnModuleInit, OnModuleDestroy {
 
     const session = this.client.startSession();
     try {
-      let result: T | undefined;
+      let result!: T;
       await session.withTransaction(async () => {
         result = await operation(session);
         return result;
       }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" } });
-      if (result === undefined) {
-        throw new Error("MongoDB transaction completed without a result.");
-      }
       return result;
     } finally {
       await session.endSession();
