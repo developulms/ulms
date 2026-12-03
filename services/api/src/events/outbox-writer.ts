@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { calculateObjectSize, ClientSession } from "mongodb";
+import { ClientSession } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { NewOutboxEvent, OutboxEvent } from "./outbox.types";
@@ -26,7 +26,7 @@ export class OutboxWriter {
       throw new Error("Outbox aggregate type and identifier are required.");
     }
 
-    if (calculateObjectSize(event.payload) > 256 * 1024) {
+    if (Buffer.byteLength(JSON.stringify(event.payload) ?? "", "utf8") > 256 * 1024) {
       throw new Error("Outbox payload exceeds the 256 KiB ULMS event limit.");
     }
 
