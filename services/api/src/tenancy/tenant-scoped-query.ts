@@ -11,11 +11,11 @@ export function withTenantScope<TSchema extends Document>(
   context: TenantContextService
 ): Filter<TSchema> {
   const tenantId = context.tenantId;
-  const requestedTenant = (filter as Record<string, unknown>).tenantId;
+  const requestedTenant = (filter as unknown as Record<string, unknown>).tenantId;
 
   if (requestedTenant !== undefined && requestedTenant !== tenantId) {
     throw new ForbiddenException("A query cannot target a tenant outside the active tenant context.");
   }
 
-  return { ...filter, tenantId } as Filter<TSchema>;
+  return { ...filter, tenantId } as unknown as Filter<TSchema>;
 }
