@@ -45,7 +45,7 @@
 | OpenAPI and liveness endpoint | In progress | Swagger setup and `/api/health/live`; no domain APIs |
 | MongoDB-native persistence foundation | In progress | Managed connection, tenant-scoped collection boundary, migration runner, replica-set transaction wrapper and outbox writer/dispatcher committed; live DB integration remains pending |
 | Tenant context and request membership guard | In progress | Global guard, AsyncLocalStorage propagation and scoped-query helper committed; authentication and comprehensive enforcement remain outstanding |
-| Workspace CI | In progress | Typecheck/build/test job added; lockfile PR #11 pending and dependency-review check blocked by repository Dependency Graph setting |
+| Workspace CI | In progress | Typecheck/build/test job added; lockfile PR #12 pending and dependency-review check blocked by repository Dependency Graph setting |
 | Branch protection | Not verified | GitHub integration cannot read protection settings; owner verification required |
 
 ## Progress accounting
