@@ -65,3 +65,25 @@ test("ABAC denies privileged actions without MFA", () => {
     );
   });
 });
+
+test("ABAC comparisons fail closed when either attribute is missing", () => {
+  const tenantContext = new TenantContextService();
+  const authorization = new AuthorizationService(tenantContext);
+  const subject = { subjectId: "staff-1", tenantIds: ["university-a"], permissions: ["records.read"] };
+  const resource = { type: "record", tenantId: "university-a" };
+
+  tenantContext.run({ tenantId: "university-a", subjectId: "staff-1" }, () => {
+    assert.throws(
+      () => authorization.assertAllowed(subject, resource, "read", {
+        conditions: [{ path: "resource.attributes.status", operator: "notEquals", value: "blocked" }]
+      }),
+      ForbiddenException
+    );
+    assert.throws(
+      () => authorization.assertAllowed(subject, resource, "read", {
+        conditions: [{ path: "subject.attributes.department", operator: "equalsPath", otherPath: "resource.attributes.department" }]
+      }),
+      ForbiddenException
+    );
+  });
+});
