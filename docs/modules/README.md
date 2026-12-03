@@ -15,7 +15,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 |---|---|---|
 | WS-01 | Repository foundation and engineering governance | In progress |
 | WS-02 | Identity and access management | Planned |
-| WS-03 | Tenant and platform core | Planned |
+| WS-03 | Tenant and platform core | In progress |
 | WS-04 | Academic core | Planned |
 | WS-05 | Learning operations | Planned |
 | WS-06 | Grades, results and academic records | Planned |
@@ -42,7 +42,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | MongoDB connection lifecycle | In progress | Managed connection and readiness probe scaffold committed |
 | Tenant-safe repositories, migrations and indexes | Planned | Not implemented |
 | Identity, RBAC/ABAC and MFA | Planned | Requirements only |
-| Tenant-isolation enforcement | Planned | Requirements only |
+| Tenant context enforcement primitives | In progress | Global guard, async context propagation and tenant-scoped MongoDB filter helper committed; full enforcement and tests pending |
 | Transactional outbox and durable events | Planned | Requirements only |
 | Offline durable synchronization | Planned | PWA configuration only |
 
