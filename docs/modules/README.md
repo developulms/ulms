@@ -26,7 +26,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | WS-11 | Communication and notices | Planned |
 | WS-12 | MAC | Planned |
 | WS-13 | MAD | Planned |
-| WS-14 | Integrations and orchestration | Planned |
+| WS-14 | Integrations and orchestration | In progress |
 | WS-15 | Developer APIs and SDKs | Planned |
 | WS-16 | Offline, synchronization and Device SDK | Planned |
 | WS-17 | Operations and observability | Planned |
@@ -47,7 +47,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | RBAC/ABAC enforcement primitives | In progress | Route permission/role guard and service-level tenant-aware policy evaluator committed; integration pending |
 | MFA enrollment and challenge | Planned | Requirements only; trusted MFA assertion contract defined |
 | Tenant context enforcement primitives | In progress | Global guards, async context propagation, tenant-scoped repository and negative unit tests committed; full integration verification pending |
-| Transactional outbox and durable events | Planned | Requirements documented; not implemented |
+| Transactional outbox and durable events | In progress | Transaction-bound writer, atomic lease repository, retry/dead-letter dispatcher and collection migration committed; transport and worker scheduling pending |
 | Offline durable synchronization | Planned | PWA configuration only |
 
 Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts: 91 total, 0 implemented, 0 verified, 91 remaining. Expand the catalog through documented scope revisions as additional requirements are confirmed.
