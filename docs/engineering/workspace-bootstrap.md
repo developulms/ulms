@@ -16,6 +16,10 @@
 - A later web build-script adjustment was committed at `b5b8d87cd2d247c819224de0077085fa53c6858c`; its latest CI run must be checked before declaring the current HEAD verified.
 - No frozen-lockfile guarantee yet. Generate and review `pnpm-lock.yaml`, then switch CI to `pnpm install --frozen-lockfile`.
 
+## Current module and verification accounting
+- Atomic module catalog v0.1.0 contains 91 modules: 5 in progress, 0 fully implemented, 0 verified, 86 not started; 91 remain including in-progress work.
+- CI has a dedicated Node test step. Current-head runs are queued and must complete before the latest changes are declared verified.
+
 ## Tenant-context implementation status
 - Initial principal contract, fail-closed tenant membership guard, AsyncLocalStorage context service/interceptor and MongoDB filter-scope helper are committed.
 - The authentication/session guard is not yet implemented; protected routes intentionally reject requests until trusted request identity is established.
