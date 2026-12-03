@@ -16,7 +16,7 @@ export function validateOrganizationInput(input: CreateAcademicOrganizationInput
     throw new BadRequestException("Unsupported academic organization type.");
   }
   if (input.parentId !== undefined && input.parentId !== null &&
-      (typeof input.parentId !== "string" || input.parentId.length > 128)) {
+      (typeof input.parentId !== "string" || input.parentId.trim().length === 0 || input.parentId.length > 128)) {
     throw new BadRequestException("parentId must be a valid organization identifier.");
   }
   if (input.type === "campus" && input.parentId) {
