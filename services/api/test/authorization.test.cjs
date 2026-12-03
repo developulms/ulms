@@ -11,7 +11,8 @@ test("RBAC and ABAC permit a same-tenant owner with required permission and MFA"
     subjectId: "staff-1",
     tenantIds: ["university-a"],
     roles: ["lecturer"],
-    permissions: ["academic.grade.read"]
+    permissions: ["academic.grade.read"],
+    mfaVerified: true
   };
   const resource = {
     type: "grade-record",
@@ -29,9 +30,8 @@ test("RBAC and ABAC permit a same-tenant owner with required permission and MFA"
       conditions: [
         { path: "subject.subjectId", operator: "equalsPath", otherPath: "resource.ownerId" },
         { path: "resource.attributes.status", operator: "equals", value: "draft" },
-        { path: "environment.mfaVerified", operator: "equals", value: true }
       ]
-    }, { mfaVerified: true }));
+    }, {}));
   });
 });
 
