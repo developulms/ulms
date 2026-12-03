@@ -77,7 +77,7 @@ export class AuthorizationService {
       throw new ForbiddenException("The subject does not hold an allowed role.");
     }
 
-    if (policy.requireMfa && environment.mfaVerified !== true) {
+    if (policy.requireMfa && subject.mfaVerified !== true) {
       throw new ForbiddenException("This action requires a verified MFA session.");
     }
 
