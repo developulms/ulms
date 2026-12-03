@@ -32,6 +32,11 @@
 - Branch protection/ruleset status cannot be read through the connected integration and remains not verified.
 - PR #12 contains the reproducible pnpm lockfile; it is not eligible for merge until all required checks pass.
 
+## Current automated tests
+- Node's built-in test runner is configured for the API workspace.
+- Tenant context, tenant query scoping, repository write protections, authentication guard, RBAC/ABAC evaluation, transaction topology/session handling, outbox writer and academic calendar validation have focused tests.
+- The latest test suite must pass on current `main` before these foundations can be marked verified.
+
 ## Explicit limitations
 - This is a development scaffold, not a production-ready platform.
 - MongoDB connection lifecycle includes environment configuration, pool-size validation, startup ping and clean shutdown. A tenant registry, transactional outbox and academic-calendar schema migrations, explicit migration runner, controlled indexes, and replica-set transaction wrapper are committed. No production database migration has been executed.
