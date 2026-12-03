@@ -1,5 +1,4 @@
 import { Injectable } from "@nestjs/common";
-import { Document } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 import { TenantContextService } from "./tenant-context.service";
 import { TenantMongoCollection, TenantOwnedDocument } from "./tenant-mongo-collection";
