@@ -40,12 +40,14 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | NestJS/Fastify API shell | In progress | `services/api` scaffold |
 | OpenAPI bootstrap and liveness route | In progress | API bootstrap and health controller |
 | MongoDB connection lifecycle | In progress | Managed connection and readiness probe scaffold committed |
-| Tenant-safe repositories, migrations and indexes | Planned | Not implemented |
+| Tenant-scoped MongoDB repository boundary | In progress | Scoped CRUD/aggregation helper, immutable tenant ownership and session propagation committed |
+| Versioned migrations and index governance | In progress | Locked checksum-verified migration runner and initial tenant registry migration committed |
+| Replica-set transaction boundary | In progress | Topology verification and session wrapper committed; live replica-set integration tests pending |
 | Credential resolver and authentication guard | In progress | Bearer credential boundary committed; default resolver rejects until a real provider is configured |
 | RBAC/ABAC enforcement primitives | In progress | Route permission/role guard and service-level tenant-aware policy evaluator committed; integration pending |
 | MFA enrollment and challenge | Planned | Requirements only; trusted MFA assertion contract defined |
-| Tenant context enforcement primitives | In progress | Global guard, async context propagation and tenant-scoped MongoDB filter helper committed; full enforcement and tests pending |
-| Transactional outbox and durable events | Planned | Requirements only |
+| Tenant context enforcement primitives | In progress | Global guards, async context propagation, tenant-scoped repository and negative unit tests committed; full integration verification pending |
+| Transactional outbox and durable events | Planned | Requirements documented; not implemented |
 | Offline durable synchronization | Planned | PWA configuration only |
 
 Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts: 91 total, 0 implemented, 0 verified, 91 remaining. Expand the catalog through documented scope revisions as additional requirements are confirmed.
