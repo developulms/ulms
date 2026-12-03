@@ -116,6 +116,12 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 - Remaining modules: 91.
 - Scaffolding status: frontend and backend foundations exist, but do not count as completed domain modules.
 
+## Current foundation evidence
+- PLT-001 tenant context and isolation: in progress; request guard, AsyncLocalStorage context, tenant-scoped collection boundary and negative unit tests are committed. Authentication and full integration coverage remain pending.
+- IAM-003 RBAC: in progress; route-level permission/role guard is committed. A trusted identity provider is not configured.
+- IAM-004 ABAC: in progress; service-level policy evaluator is committed. Domain resource integration and broader policy tests remain pending.
+- MongoDB migration/transaction foundations are supporting infrastructure and do not count as additional product modules.
+
 ## Dependency and scope governance
 1. Implement shared identity, tenant context, authorization, audit and configuration before dependent domains.
 2. Use MongoDB-native persistence, tenant-scoped access, transactional workflows and transactional outbox as defined in architecture documentation.
