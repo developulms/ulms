@@ -36,3 +36,24 @@ test("outbox writer derives tenant from trusted context and requires a transacti
   assert.equal(inserted.record.attempts, 0);
   assert.equal(inserted.options.session, session);
 });
+
+test("outbox writer rejects a session that is not inside a transaction", async () => {
+  const mongo = {
+    db: { collection: () => ({ insertOne: async () => { throw new Error("must not insert"); } }) }
+  };
+  const context = new TenantContextService();
+  const writer = new OutboxWriter(mongo, context);
+
+  await context.run({ tenantId: "university-a", subjectId: "staff-1" }, async () => {
+    await assert.rejects(
+      writer.append({
+        eventType: "academic.grade.recorded",
+        schemaVersion: 1,
+        aggregateType: "grade",
+        aggregateId: "grade-1",
+        payload: {}
+      }, { hasEnded: false, inTransaction: () => false }),
+      /live MongoDB transaction session is required/
+    );
+  });
+});
