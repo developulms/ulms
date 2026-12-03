@@ -1,0 +1,52 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { validateAcademicCalendarInput } = require("../dist/academic/calendar.validation");
+const { BadRequestException } = require("@nestjs/common");
+
+const validInput = () => ({
+  academicYearCode: "2027_2028",
+  name: "Academic Year 2027/2028",
+  timezone: "Africa/Kampala",
+  startDate: "2027-08-01T00:00:00.000Z",
+  endDate: "2028-07-31T23:59:59.999Z",
+  terms: [
+    { code: "SEM1", name: "Semester One", startDate: "2027-08-01T00:00:00.000Z", endDate: "2027-12-15T00:00:00.000Z" },
+    { code: "SEM2", name: "Semester Two", startDate: "2028-01-10T00:00:00.000Z", endDate: "2028-05-30T00:00:00.000Z" }
+  ]
+});
+
+test("academic calendar validation normalizes bounded non-overlapping terms", () => {
+  const value = validateAcademicCalendarInput(validInput());
+  assert.equal(value.academicYearCode, "2027_2028");
+  assert.equal(value.timezone, "Africa/Kampala");
+  assert.equal(value.terms.length, 2);
+  assert.ok(value.terms[0].startDate instanceof Date);
+  assert.equal(value.terms[0].status, "scheduled");
+});
+
+test("academic calendar validation rejects overlapping terms", () => {
+  const input = validInput();
+  input.terms[1].startDate = "2027-12-01T00:00:00.000Z";
+  assert.throws(() => validateAcademicCalendarInput(input), BadRequestException);
+});
+
+test("academic calendar validation rejects terms outside the year", () => {
+  const input = validInput();
+  input.terms[0].startDate = "2027-07-31T00:00:00.000Z";
+  assert.throws(() => validateAcademicCalendarInput(input), BadRequestException);
+});
+
+test("academic calendar validation rejects duplicate term codes and excessive terms", () => {
+  const duplicate = validInput();
+  duplicate.terms[1].code = duplicate.terms[0].code;
+  assert.throws(() => validateAcademicCalendarInput(duplicate), BadRequestException);
+
+  const excessive = validInput();
+  excessive.terms = Array.from({ length: 17 }, (_, index) => ({
+    code: `T${index}`,
+    name: `Term ${index}`,
+    startDate: "2027-08-01T00:00:00.000Z",
+    endDate: "2027-08-02T00:00:00.000Z"
+  }));
+  assert.throws(() => validateAcademicCalendarInput(excessive), BadRequestException);
+});
