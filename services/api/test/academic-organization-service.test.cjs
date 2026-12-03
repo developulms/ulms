@@ -1,0 +1,141 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { ConflictException, ForbiddenException } = require("@nestjs/common");
+const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
+const { AuthorizationService } = require("../dist/authorization/authorization.service");
+const { AcademicOrganizationService } = require("../dist/academic/academic-organization.service");
+
+function setup(parent = null, permissions = ["academic.organization.create", "academic.organization.read"]) {
+  const context = new TenantContextService();
+  const calls = { lookups: [], inserts: [], events: [] };
+  const session = { id: "academic-org-session" };
+  const collection = {
+    findOne: async (filter, activeSession) => {
+      calls.lookups.push({ filter, session: activeSession });
+      return parent;
+    },
+    insertOne: async (document, activeSession) => {
+      calls.inserts.push({ document, session: activeSession });
+      return { acknowledged: true };
+    },
+    find: () => ({ sort: () => ({ limit: () => ({ toArray: async () => [] }) }) })
+  };
+  const collections = {
+    forCollection: (name) => {
+      assert.equal(name, "academic_organizations");
+      return collection;
+    }
+  };
+  const mongo = { withTransaction: async (operation) => operation(session) };
+  const authorization = new AuthorizationService(context);
+  const outbox = {
+    append: async (event, activeSession) => {
+      calls.events.push({ event, session: activeSession });
+      return "outbox-event-1";
+    }
+  };
+  const service = new AcademicOrganizationService(mongo, context, authorization, outbox, collections);
+  const principal = {
+    subjectId: "registrar-1",
+    tenantIds: ["university-a"],
+    permissions
+  };
+  return { context, calls, service, principal, session };
+}
+
+function campus() {
+  return {
+    _id: "campus-1",
+    tenantId: "university-a",
+    code: "MAIN",
+    name: "Main Campus",
+    type: "campus",
+    parentId: null,
+    ancestorIds: [],
+    depth: 0,
+    status: "active",
+    createdBy: "registrar-1",
+    updatedBy: "registrar-1",
+    createdAt: new Date(),
+    updatedAt: new Date()
+  };
+}
+
+test("creates a root campus and writes its event in the same tenant transaction", async () => {
+  const { context, calls, service, principal, session } = setup();
+  const created = await context.run({
+    tenantId: "university-a",
+    subjectId: "registrar-1",
+    principal
+  }, () => service.create({ code: "MAIN", name: "Main Campus", type: "campus" }));
+
+  assert.equal(created.tenantId, "university-a");
+  assert.equal(created.parentId, null);
+  assert.deepEqual(created.ancestorIds, []);
+  assert.equal(created.depth, 0);
+  assert.equal(calls.inserts.length, 1);
+  assert.equal(calls.inserts[0].session, session);
+  assert.equal(calls.events.length, 1);
+  assert.equal(calls.events[0].event.eventType, "academic.organization.created");
+  assert.equal(calls.events[0].session, session);
+});
+
+test("creates a faculty beneath a campus and records the complete ancestry", async () => {
+  const { context, calls, service, principal, session } = setup(campus());
+  const created = await context.run({
+    tenantId: "university-a",
+    subjectId: "registrar-1",
+    principal
+  }, () => service.create({
+    code: "SCI",
+    name: "Faculty of Science",
+    type: "faculty",
+    parentId: "campus-1"
+  }));
+
+  assert.equal(calls.lookups.length, 1);
+  assert.deepEqual(calls.lookups[0].filter, { _id: "campus-1", status: "active" });
+  assert.equal(calls.lookups[0].session, session);
+  assert.equal(created.parentId, "campus-1");
+  assert.deepEqual(created.ancestorIds, ["campus-1"]);
+  assert.equal(created.depth, 1);
+  assert.equal(calls.events[0].event.payload.parentId, "campus-1");
+});
+
+test("rejects a department directly beneath a campus without writing data", async () => {
+  const { context, calls, service, principal } = setup(campus());
+  await assert.rejects(
+    context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal
+    }, () => service.create({
+      code: "COMP",
+      name: "Computer Science",
+      type: "department",
+      parentId: "campus-1"
+    })),
+    ConflictException
+  );
+  assert.equal(calls.inserts.length, 0);
+  assert.equal(calls.events.length, 0);
+});
+
+test("rejects creation when the trusted principal lacks the required permission", async () => {
+  const { context, calls, service, principal } = setup(campus(), ["academic.organization.read"]);
+  await assert.rejects(
+    context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal
+    }, () => service.create({
+      code: "SCI",
+      name: "Faculty of Science",
+      type: "faculty",
+      parentId: "campus-1"
+    })),
+    ForbiddenException
+  );
+  assert.equal(calls.inserts.length, 0);
+  assert.equal(calls.events.length, 0);
+});
