@@ -11,7 +11,6 @@ export interface AccessResource {
 }
 
 export interface AccessEnvironment {
-  readonly mfaVerified?: boolean;
   readonly ipAddress?: string;
   readonly occurredAt?: Date;
 }
