@@ -34,7 +34,8 @@ MAC and MAD share platform services, authorization policies, audit infrastructur
 - React/Vite/Tailwind/PWA application shell: scaffold committed; visual shell is a foundation preview, not a complete institutional UI.
 - NestJS/Fastify API: scaffold committed with OpenAPI setup and a liveness endpoint.
 - MongoDB connection lifecycle and readiness scaffold: committed; tenant-safe repositories, migrations, indexes, transactions and outbox remain unimplemented.
-- Tenant enforcement, identity/security, business domains, durable events, offline synchronization and production operations: not yet implemented.
+- Tenant context guard, async context propagation and MongoDB filter-scoping helper: initial primitives committed; full isolation awaits authentication, repository enforcement and negative tests.
+- Identity/security, business domains, durable events, offline synchronization and production operations: not yet implemented.
 - Workspace CI: install/typecheck/build pipeline added; inspect its latest run for current status.
 - Atomic module catalog v0.1.0: 91 modules; 0 implemented, 0 verified, 91 remaining. See [module catalog](docs/modules/catalog.md). Do not count scaffolds or workstreams as completed modules.
 
