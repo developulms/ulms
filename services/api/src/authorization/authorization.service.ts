@@ -35,6 +35,8 @@ function evaluateCondition(context: AccessEvaluationContext, condition: AccessCo
       return condition.value === false ? actual === undefined : actual !== undefined;
     case "equals":
       return Object.is(actual, condition.value);
+    case "equalsPath":
+      return typeof condition.otherPath === "string" && Object.is(actual, resolvePath(context, condition.otherPath));
     case "notEquals":
       return !Object.is(actual, condition.value);
     case "in":
