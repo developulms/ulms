@@ -1,0 +1,54 @@
+# MongoDB migrations and index governance
+
+## Migration model
+
+ULMS schema changes are delivered as ordered, versioned migrations under `services/api/src/database/migrations`. Every migration has:
+- A zero-padded, immutable version.
+- A stable name.
+- A SHA-256 checksum derived from its compiled migration function.
+- An explicit `up` operation.
+- An optional transaction flag for data migrations that are safe and supported inside a replica-set transaction.
+
+Once applied, a migration's name and checksum are immutable. Corrections are delivered as a new forward migration; do not edit an already-applied migration.
+
+## Execution and concurrency
+
+Migrations are never run automatically during ordinary API startup. Run them explicitly with:
+
+```bash
+pnpm --filter @ulms/api migrate
+```
+
+The runner:
+- Acquires a single database-wide migration lease.
+- Rejects concurrent migration runners.
+- Reads applied versions and validates checksums.
+- Applies pending migrations in version order.
+- Records a migration only after its operation succeeds.
+- Releases the lease in a finally block.
+
+The lock lease is renewed before each migration. Long-running migrations must be split into bounded, restart-safe steps and should not exceed the lease without a documented extension.
+
+## Initial control-plane schema
+
+Migration `0001` creates the platform-level `tenant_registry` collection with strict JSON Schema validation and:
+- Unique tenant slug index.
+- Tenant status / creation-time index.
+
+The tenant registry is a control-plane collection, not a tenant-owned data collection. Access must be limited to privileged platform services and audited. No demo or tenant records are seeded.
+
+## Index standards
+
+- Define indexes from documented query patterns and access paths.
+- Put `tenantId` first in tenant-local compound indexes when it is the leading equality predicate.
+- Include tenant scope in tenant-local unique constraints.
+- Use stable explicit index names.
+- Review index build cost and deployment impact before production rollout.
+- Do not add speculative or duplicate indexes.
+- Record index changes in versioned migrations.
+
+## Rollback and recovery
+
+Prefer forward fixes over destructive down migrations. Every migration must document compatibility, expected duration, failure/restart behavior and recovery. Data migrations should be idempotent, checkpointable and bounded. Back up production data and test restore before high-risk migrations.
+
+**Status:** Migration runner and first tenant-registry migration are committed. No migration has been run against a production database.
