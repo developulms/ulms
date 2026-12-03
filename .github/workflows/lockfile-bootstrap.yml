@@ -10,7 +10,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  workflows: write
 
 jobs:
   create-lockfile-pull-request:
@@ -26,37 +25,18 @@ jobs:
           node-version: 22
       - name: Generate workspace lockfile
         run: pnpm install --lockfile-only --no-frozen-lockfile
-      - name: Require frozen lockfile in CI
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          path = Path(".github/workflows/ci.yml")
-          content = path.read_text()
-          old = "pnpm install --no-frozen-lockfile"
-          new = "pnpm install --frozen-lockfile"
-          if old in content:
-              path.write_text(content.replace(old, new))
-          elif new not in content:
-              raise SystemExit("CI install command was not recognized; refusing an unsafe edit.")
-          PY
-      - name: Open lockfile and CI hardening pull request
+      - name: Open lockfile pull request
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: automation/frozen-pnpm-lockfile
           delete-branch: false
-          add-paths: |
-            pnpm-lock.yaml
-            .github/workflows/ci.yml
-          commit-message: "build: commit pnpm lockfile and enforce frozen installs"
-          title: "build: make workspace installs reproducible"
+          add-paths: pnpm-lock.yaml
+          commit-message: "build: commit pnpm workspace lockfile"
+          title: "build: commit reproducible pnpm lockfile"
           body: |
             ## Summary
             - Generate and commit the pnpm 10.17.1 workspace lockfile.
-            - Change CI to use `pnpm install --frozen-lockfile`.
 
             ## Verification
-            The pull request CI must install from the committed lockfile, typecheck and build all workspaces. Merge only after required checks pass.
-          labels: |
-            build
-            dependencies
+            After this pull request is merged, CI will be switched to frozen-lockfile installation. Validate that the lockfile installs, typechecks and builds before merging.
