@@ -13,7 +13,7 @@
 - Repository governance workflow has passed on the initial baseline commits.
 - Workspace CI initially failed because setup-node caching required a lockfile that had not yet been committed. The cache setting was removed.
 - Earlier workspace CI runs passed dependency installation, typechecking and build on the commits recorded above; those results do not verify current HEAD.
-- A reproducible pnpm lockfile is proposed in PR #12. Its current checks are queued; do not claim the current workspace is verified until they complete.
+- A reproducible pnpm lockfile is proposed in PR #13. Its current checks are queued; do not claim the current workspace is verified until they complete.
 - CI uses `pnpm install --no-frozen-lockfile` until the lockfile is merged. Switch to `pnpm install --frozen-lockfile` immediately after merge and verify a clean install.
 - Workflow concurrency now cancels superseded runs for each workflow/ref to reduce stale queued work.
 
