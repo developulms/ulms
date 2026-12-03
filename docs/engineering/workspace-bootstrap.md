@@ -34,7 +34,7 @@
 
 ## Current automated tests
 - Node's built-in test runner is configured for the API workspace.
-- Tenant context, tenant query scoping, repository write protections, authentication guard, RBAC/ABAC evaluation, transaction topology/session handling, outbox writer, academic calendar validation and organization hierarchy validation have focused tests.
+- Tenant context and membership guard, tenant query scoping, repository write protections, authentication guard, RBAC/ABAC evaluation, transaction topology/session handling, outbox writer, academic calendar validation and organization hierarchy validation have focused tests.
 - The latest test suite must pass on current `main` before these foundations can be marked verified.
 
 ## Explicit limitations
