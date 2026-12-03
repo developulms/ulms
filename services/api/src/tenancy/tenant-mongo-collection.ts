@@ -1,7 +1,7 @@
 import { ForbiddenException } from "@nestjs/common";
 import {
-  Collection,
   ClientSession,
+  Collection,
   DeleteResult,
   Document,
   Filter,
@@ -92,7 +92,7 @@ export class TenantMongoCollection<TSchema extends TenantOwnedDocument> {
   }
 
   updateMany(filter: Filter<TSchema>, update: UpdateFilter<TSchema>, session?: ClientSession): Promise<UpdateResult<TSchema>> {
-    assertTenantImmutable(update as UpdateFilter<TenantOwnedDocument>);
+    assertTenantImmutable(update);
     return this.collection.updateMany(withTenantScope(filter, this.tenantContext), update, { session });
   }
 
