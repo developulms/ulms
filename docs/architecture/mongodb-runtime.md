@@ -1,7 +1,7 @@
 # MongoDB runtime foundation
 
 ## Implemented scaffold
-The API now includes a NestJS MongoDB module backed by the official MongoDB Node.js driver. The service manages connection startup and shutdown, applies a bounded connection-pool setting, selects the configured database, performs an initial ping and exposes readiness information.
+The API includes a NestJS MongoDB module backed by the official MongoDB Node.js driver. The service manages connection startup and shutdown, applies a bounded connection-pool setting, selects the configured database, performs an initial ping and exposes readiness information. Production startup fails if `MONGODB_URI` is missing; non-production can start without it, while database readiness remains unavailable.
 
 ## Configuration
 - `MONGODB_URI`: connection string injected through the runtime environment/secret manager.
