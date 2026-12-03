@@ -24,7 +24,7 @@ A bearer authentication guard and `TrustedCredentialResolver` adapter boundary a
 - Tenant-owned collection operations must use a repository/data-access boundary that requires `TenantContextService`.
 - The current `TenantMongoCollection` boundary scopes reads, updates, deletes, counts and aggregations to the active tenant; inserts derive `tenantId` from trusted context and reject conflicting payload values.
 - Update operations reject tenant ownership reassignment. The current wrapper blocks cross-collection and write aggregation stages.
-- Every domain repository must adopt this boundary; direct `MongoService.db.collection()` access remains possible for infrastructure code and is not yet prohibited by an automated import/lint boundary.
+- Every domain repository must adopt this boundary. A source-level regression test now rejects direct `database.collection()` / `mongo.db.collection()` calls outside an explicit infrastructure allowlist. The allowlist is limited to versioned migrations, the transactional outbox writer/dispatcher repository, and the tenant repository factory/wrapper. The source scan is a guardrail for these direct call forms, not a substitute for code review or a complete type-system capability boundary.
 - Unique indexes for tenant-owned records must include tenantId where uniqueness is tenant-local.
 - Cross-tenant references must be validated in the same authorized tenant scope.
 - Background jobs, outbox messages, reports, exports, search and offline sync must carry an explicit tenantId and validate it at execution boundaries.
@@ -32,7 +32,7 @@ A bearer authentication guard and `TrustedCredentialResolver` adapter boundary a
 
 ## Security verification coverage and remaining tests
 
-Unit tests cover tenant context requirements, asynchronous context propagation, tenant query scoping, tenant-scoped CRUD/aggregation, conflicting tenant filters and immutable tenant ownership. Authentication tests cover missing/unresolved bearer credentials, duplicate Authorization headers and trusted-principal attachment. Dedicated guard tests now cover tenant membership selection, duplicate X-Tenant-ID headers and cross-tenant selection denial. Remaining verification includes HTTP-level guard/interceptor ordering, health-route accessibility, mandatory repository-boundary enforcement, background-job tenant propagation and live MongoDB replica-set integration.
+Unit tests cover tenant context requirements, asynchronous context propagation, tenant query scoping, tenant-scoped CRUD/aggregation, conflicting tenant filters and immutable tenant ownership. Authentication tests cover missing/unresolved bearer credentials, duplicate Authorization headers and trusted-principal attachment. Dedicated guard tests now cover tenant membership selection, duplicate X-Tenant-ID headers and cross-tenant selection denial. Remaining verification includes HTTP-level guard/interceptor ordering, health-route accessibility, background-job tenant propagation and live MongoDB replica-set integration. The direct-collection-access regression guard does not yet prevent indirect access through aliases or injected low-level database handles; those patterns remain subject to review.
 
 ## Current status
 
