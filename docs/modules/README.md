@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. At this baseline: 5 in progress, 86 planned/not started, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. At this baseline: 6 in progress, 85 planned/not started, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Initial workstreams
 
@@ -39,6 +39,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | React/Vite/Tailwind/PWA shell | In progress | `apps/web` scaffold |
 | NestJS/Fastify API shell | In progress | `services/api` scaffold |
 | OpenAPI bootstrap and liveness route | In progress | API bootstrap and health controller |
+| Academic organization hierarchy API | In progress | Tenant-scoped campus/faculty/school/department hierarchy, parent validation, migration 0004 and outbox event committed |
 | Academic calendar and term API | In progress | Tenant-scoped create/list/read/publish service, validation, outbox events and migration 0003 committed |
 | MongoDB connection lifecycle | In progress | Managed connection and readiness probe scaffold committed |
 | Tenant-scoped MongoDB repository boundary | In progress | Scoped CRUD/aggregation helper, immutable tenant ownership and session propagation committed |
@@ -51,4 +52,4 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | Transactional outbox and durable events | In progress | Transaction-bound writer, atomic lease repository, retry/dead-letter dispatcher and collection migration committed; transport and worker scheduling pending |
 | Offline durable synchronization | Planned | PWA configuration only |
 
-Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts: 91 total; 5 in progress; 0 fully implemented; 0 verified; 86 planned/not started; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
+Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts: 91 total; 6 in progress; 0 fully implemented; 0 verified; 85 planned/not started; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
