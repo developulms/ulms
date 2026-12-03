@@ -28,6 +28,7 @@ A bearer authentication guard and `TrustedCredentialResolver` adapter boundary a
 - Unique indexes for tenant-owned records must include tenantId where uniqueness is tenant-local.
 - Cross-tenant references must be validated in the same authorized tenant scope.
 - Background jobs, outbox messages, reports, exports, search and offline sync must carry an explicit tenantId and validate it at execution boundaries.
+- The new `runVerifiedTenantJob()` primitive establishes background-job tenant context only after a trusted verifier authenticates an immutable job-envelope snapshot and the signed principal is a member of the envelope tenant. See [trusted tenant context for background jobs](tenant-job-context.md). This is a verification boundary only; a production queue/worker and cryptographic verifier are not configured.
 - Platform-wide operations require separate explicit privileged authorization; they must not bypass tenant checks implicitly.
 
 ## Security verification coverage and remaining tests
