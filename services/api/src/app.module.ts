@@ -4,9 +4,10 @@ import { MongoModule } from "./database/mongo.module";
 import { TenantContextModule } from "./tenancy/tenant-context.module";
 import { AuthenticationModule } from "./authentication/authentication.module";
 import { MigrationModule } from "./database/migrations/migration.module";
+import { OutboxModule } from "./events/outbox.module";
 
 @Module({
-  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule],
+  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule],
   controllers: [HealthController]
 })
 export class AppModule {}
