@@ -17,7 +17,7 @@
 | Repository foundation | Structure, governance, docs, CI | In progress |
 | Identity and access | Authentication, MFA, RBAC, ABAC, privileged access | In progress |
 | Tenant/platform core | Tenant lifecycle, context, configuration | In progress |
-| Academic core | Academic structures, terms, courses, enrolment | Planned |
+| Academic core | Academic structures, terms, courses, enrolment | In progress |
 | Learning operations | Learning delivery, content, activities, assessment | Planned |
 | Grades and records | Grade entry, results, academic records | Planned |
 | Transcripts | Academic transcript management | Planned |
@@ -36,6 +36,7 @@
 
 | Foundation | Status | Evidence/limitation |
 |---|---|---|
+| Academic calendar and term API | In progress | Initial tenant-scoped calendar lifecycle and migration committed; UI and integration tests pending |
 | Repository structure and governance docs | In progress | Initial folders and governance documents committed |
 | React application shell | In progress | `apps/web`; no complete domain workflows |
 | Responsive approved-style interface foundation | In progress | Multi-card workspace preview; not a finished product UI |
