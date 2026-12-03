@@ -16,6 +16,18 @@ test("tenant context is isolated and required", () => {
   assert.equal(context.current, undefined);
 });
 
+test("tenant context survives asynchronous continuations", async () => {
+  const context = new TenantContextService();
+  const tenantId = await context.run(
+    { tenantId: "university-a", subjectId: "user-1" },
+    async () => {
+      await Promise.resolve();
+      return context.tenantId;
+    }
+  );
+  assert.equal(tenantId, "university-a");
+});
+
 test("tenant query scope always injects the active tenant", () => {
   const context = new TenantContextService();
   const filter = context.run(
@@ -70,6 +82,10 @@ test("tenant collection blocks tenant reassignment and cross-tenant filters", as
     );
     assert.throws(
       () => repository.updateOne({ tenantId: "university-b" }, { $set: { status: "closed" } }),
+      ForbiddenException
+    );
+    assert.throws(
+      () => repository.updateOne({ recordId: "record-2" }, { $rename: { legacyTenant: "tenantId" } }),
       ForbiddenException
     );
   });
