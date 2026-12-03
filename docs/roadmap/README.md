@@ -47,7 +47,7 @@
 | RBAC and ABAC | In progress | Route-level permission/role guard and service-level policy evaluator committed; domain-wide policy coverage pending |
 | Transactional outbox | In progress | Transaction-bound writer, lease/retry/dead-letter dispatcher and migration committed; transport/worker scheduling pending |
 | Academic calendar and terms | In progress | Tenant-scoped create/list/read/publish API, validation and migration 0003; UI and live integration tests pending |
-| Workspace CI | In progress | Typecheck/build/test job added; lockfile PR #12 pending and Dependency Review blocked by disabled GitHub Dependency Graph |
+| Workspace CI | In progress | Typecheck/build/test job added; lockfile PR #13 pending and Dependency Review blocked by disabled GitHub Dependency Graph |
 | Branch protection | Not verified | Live settings not verified; owner must confirm protection on `main` |
 
 ## Progress accounting
