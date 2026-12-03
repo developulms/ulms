@@ -19,7 +19,10 @@ function parseDate(value: string, field: string): Date {
 }
 
 export function validateAcademicCalendarInput(input: CreateAcademicCalendarInput): ValidatedAcademicCalendarInput {
-  if (!/^[A-Z0-9_-]{2,32}$/.test(input.academicYearCode)) {
+  if (!input || typeof input !== "object") {
+    throw new BadRequestException("An academic calendar payload is required.");
+  }
+  if (typeof input.academicYearCode !== "string" || !/^[A-Z0-9_-]{2,32}$/.test(input.academicYearCode)) {
     throw new BadRequestException("academicYearCode must contain 2–32 uppercase letters, numbers, underscores or hyphens.");
   }
   if (typeof input.name !== "string" || input.name.trim().length < 2 || input.name.trim().length > 120) {
@@ -45,7 +48,10 @@ export function validateAcademicCalendarInput(input: CreateAcademicCalendarInput
 
   const seenCodes = new Set<string>();
   const terms = input.terms.map((term): AcademicTerm => {
-    if (!/^[A-Z0-9_-]{1,24}$/.test(term.code)) {
+    if (!term || typeof term !== "object") {
+      throw new BadRequestException("Each academic term must be an object.");
+    }
+    if (typeof term.code !== "string" || !/^[A-Z0-9_-]{1,24}$/.test(term.code)) {
       throw new BadRequestException("Term codes must contain 1–24 uppercase letters, numbers, underscores or hyphens.");
     }
     if (seenCodes.has(term.code)) {
