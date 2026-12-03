@@ -16,12 +16,13 @@ export interface AccessEnvironment {
   readonly occurredAt?: Date;
 }
 
-export type AccessConditionOperator = "equals" | "notEquals" | "in" | "contains" | "exists";
+export type AccessConditionOperator = "equals" | "equalsPath" | "notEquals" | "in" | "contains" | "exists";
 
 export interface AccessCondition {
   readonly path: string;
   readonly operator: AccessConditionOperator;
   readonly value?: unknown;
+  readonly otherPath?: string;
 }
 
 export interface AccessPolicy {
