@@ -1,0 +1,65 @@
+name: Bootstrap reproducible pnpm lockfile
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "pnpm-lock.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ulms-lockfile-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  create-lockfile-pull-request:
+    name: Generate and propose frozen lockfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate workspace lockfile
+        run: pnpm install --lockfile-only --no-frozen-lockfile
+      - name: Require frozen lockfile in CI
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path(".github/workflows/ci.yml")
+          content = path.read_text()
+          old = "pnpm install --no-frozen-lockfile"
+          new = "pnpm install --frozen-lockfile"
+          if old in content:
+              path.write_text(content.replace(old, new))
+          elif new not in content:
+              raise SystemExit("CI install command was not recognized; refusing an unsafe edit.")
+          PY
+      - name: Open lockfile and CI hardening pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/frozen-pnpm-lockfile
+          delete-branch: false
+          add-paths: |
+            pnpm-lock.yaml
+            .github/workflows/ci.yml
+          commit-message: "build: commit pnpm lockfile and enforce frozen installs"
+          title: "build: make workspace installs reproducible"
+          body: |
+            ## Summary
+            - Generate and commit the pnpm 10.17.1 workspace lockfile.
+            - Change CI to use `pnpm install --frozen-lockfile`.
+
+            ## Verification
+            The pull request CI must install from the committed lockfile, typecheck and build all workspaces. Merge only after required checks pass.
+          labels: |
+            build
+            dependencies
