@@ -27,7 +27,7 @@
 | Communication | Notices and institutional communication | Planned |
 | MAC | Master Admin Console | Planned |
 | MAD | Master Admin Dashboard | Planned |
-| Integrations | Providers, webhooks, events, payments, hosting | Planned |
+| Integrations | Providers, webhooks, events, payments, hosting | In progress |
 | Developer ecosystem | APIs and SDKs | Planned |
 | Offline/device | IndexedDB, Service Workers, sync, Device SDK | Planned |
 | Operations | Observability, backup, recovery, deployment | Planned |
@@ -42,7 +42,7 @@
 | PWA configuration | In progress | Manifest/plugin scaffold; offline sync not implemented |
 | NestJS/Fastify API shell | In progress | `services/api` |
 | OpenAPI and liveness endpoint | In progress | Swagger setup and `/api/health/live`; no domain APIs |
-| MongoDB-native persistence foundation | In progress | Managed connection, tenant-scoped collection boundary, migration runner and replica-set transaction wrapper committed; outbox pending |
+| MongoDB-native persistence foundation | In progress | Managed connection, tenant-scoped collection boundary, migration runner, replica-set transaction wrapper and outbox writer/dispatcher committed; live DB integration remains pending |
 | Tenant context and request membership guard | In progress | Global guard, AsyncLocalStorage propagation and scoped-query helper committed; authentication and comprehensive enforcement remain outstanding |
 | Workspace CI | In progress | Typecheck/build/test job added; lockfile PR #11 pending and dependency-review check blocked by repository Dependency Graph setting |
 | Branch protection | Not verified | GitHub integration cannot read protection settings; owner verification required |
