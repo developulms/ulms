@@ -1,0 +1,47 @@
+# Trusted tenant context for background jobs
+
+## Security objective
+
+A queue message, event payload or job body is untrusted input. A `tenantId` field in a payload is not proof that the producer may execute work for that tenant. Background work must establish a fresh tenant scope only after authenticating a trusted job envelope and confirming that the authenticated service/actor principal is authorized for the envelope tenant.
+
+## Implemented verification primitive
+
+`services/api/src/tenancy/tenant-job-envelope.ts` provides:
+
+- A typed tenant job envelope containing a stable job ID, tenant, issue/expiry times, trusted principal, payload and signature.
+- A required `TrustedTenantJobEnvelopeVerifier` adapter boundary. The adapter must cryptographically verify the signature and enforce issuer, audience, key status/rotation and revocation.
+- Structural validation of identifiers, timestamps, expiry, maximum lifetime and principal tenant membership.
+- Fail-closed behavior when verification returns false or throws.
+- `runVerifiedTenantJob`, which establishes `TenantContextService` only after verification and preserves context through asynchronous execution.
+- A short default envelope lifetime (15 minutes) and bounded clock skew (30 seconds), configurable by the trusted worker integration.
+
+Focused tests cover valid asynchronous context propagation, signature rejection, expiry, future issue time, excessive lifetime, tenant-membership mismatch, malformed identifiers and verifier failure.
+
+## Explicit limitations
+
+This is a verification primitive and adapter contract, **not a production queue or worker runtime**. No queue transport, signature algorithm, key store, producer, scheduler, retry system, dead-letter worker or operational worker deployment is configured by this change. The accepting verifier used in unit tests is a test double and must never be wired into production.
+
+The worker runtime must:
+1. Obtain messages only from an authenticated transport.
+2. Verify the envelope signature with a production verifier before invoking tenant code.
+3. Validate issuer, audience, key rotation/revocation and replay/idempotency policy.
+4. Confirm that the signed principal has the required tenant membership and job permissions.
+5. Call `runVerifiedTenantJob`; never call `TenantContextService.run` directly with values copied from an unverified message.
+6. Re-check authorization and resource ownership at execution time where policy requires it.
+7. Include tenant and job correlation IDs in protected audit/telemetry without logging credentials or signatures.
+8. Ensure retries and dead-letter replay preserve the authenticated envelope and do not broaden tenant scope.
+
+## Acceptance criteria for production worker integration
+
+- A forged or unsigned message cannot establish tenant context.
+- Expired, future-issued, wrong-issuer, wrong-audience, revoked-key and replayed messages are rejected.
+- A tenant-A principal cannot execute a tenant-B job.
+- Concurrent jobs cannot leak tenant context across asynchronous continuations.
+- Missing tenant context fails closed for tenant-owned repository access.
+- Job retries, cancellation, dead-lettering and replay retain idempotency and audit attribution.
+- Integration tests exercise the actual configured transport and production verifier.
+- The worker runtime is deployed and observable before the related module is marked implemented or verified.
+
+## Status
+
+**Verification primitive implemented in this change; production worker integration remains outstanding.** This does not complete PLT-001 or INT-003 and does not change the approved ULMS architecture.
