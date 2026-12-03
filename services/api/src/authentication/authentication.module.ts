@@ -12,12 +12,7 @@ import { UnconfiguredCredentialResolver } from "./unconfigured-credential-resolv
       provide: TRUSTED_CREDENTIAL_RESOLVER,
       useExisting: UnconfiguredCredentialResolver
     },
-    {
-      provide: APP_GUARD,
-      useFactory: (guard: AuthenticationGuard) => guard,
-      inject: [AuthenticationGuard]
-    },
-    AuthenticationGuard
+    { provide: APP_GUARD, useClass: AuthenticationGuard }
   ],
   exports: [TRUSTED_CREDENTIAL_RESOLVER]
 })
