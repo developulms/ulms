@@ -13,11 +13,13 @@
 
 - Trusted credential resolver interface for replaceable identity-provider/session adapters.
 - Authentication guard for bearer credentials.
+- The authentication guard now validates and copies the resolver principal into an immutable snapshot before attaching it to the request. Tenant memberships and entitlements must be unique, bounded, and well-formed; an active tenant must belong to the authenticated membership set.
+- Principal attributes are bounded to a small scalar-only record, reject prototype-sensitive keys and are frozen with the principal snapshot.
 - Default unconfigured resolver rejects credentials. This is intentionally fail-closed; no production identity provider is configured yet.
 - Tenant membership guard and asynchronous tenant context.
 - Route-level RBAC metadata and guard for required permissions / allowed roles.
 - Service-level ABAC evaluator supports same-tenant resource enforcement, required permissions, role constraints, MFA requirements and safe attribute conditions including path-to-path comparisons.
-- Tests cover tenant scope, cross-tenant denial, owner conditions, permissions and MFA policy decisions.
+- Tests cover immutable principal snapshots, malformed and duplicate memberships/entitlements, invalid active-tenant selection, bounded attributes, tenant scope, cross-tenant denial, owner conditions, permissions and MFA policy decisions.
 
 ## Provider implementation contract
 
@@ -29,6 +31,8 @@ A production resolver must:
 - Set `mfaVerified` only after successful verification in the current session and appropriate freshness window.
 - Return a minimal principal; never include secrets or unnecessary personal data.
 - Avoid logging bearer credentials or raw session identifiers.
+
+The guard validates the shape and immutability of the returned principal; it does not verify credential cryptography, issuer, expiry, revocation or identity-provider policy. Those remain the trusted resolver's responsibility.
 
 ## Not yet implemented
 
