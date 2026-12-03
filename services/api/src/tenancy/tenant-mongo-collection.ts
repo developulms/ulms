@@ -19,7 +19,10 @@ export interface TenantOwnedDocument extends Document {
   tenantId: string;
 }
 
-const FORBIDDEN_AGGREGATION_STAGES = new Set(["$lookup", "$unionWith", "$graphLookup", "$out", "$merge"]);
+const FORBIDDEN_AGGREGATION_STAGES = new Set([
+  "$lookup", "$unionWith", "$graphLookup", "$out", "$merge",
+  "$search", "$searchMeta", "$vectorSearch", "$geoNear", "$changeStream"
+]);
 
 function assertTenantImmutable(update: object): void {
   const operators = update as Record<string, unknown>;
