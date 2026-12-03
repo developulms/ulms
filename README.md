@@ -28,11 +28,16 @@ MAC and MAD share platform services, authorization policies, audit infrastructur
 - `tests/` — cross-workspace and end-to-end tests.
 - `docs/` — architecture, governance, module specifications, roadmap and operations.
 
-A scaffold, specification or placeholder is not a completed product module. See [roadmap](docs/roadmap/README.md) and [module register](docs/modules/README.md) for evidence-based status.
+## Current implementation status
 
-## Current status
+- Repository governance and architecture documentation: committed.
+- React/Vite/Tailwind/PWA application shell: scaffold committed; visual shell is a foundation preview, not a complete institutional UI.
+- NestJS/Fastify API: scaffold committed with OpenAPI setup and a liveness endpoint.
+- MongoDB runtime, tenant enforcement, identity/security, business domains, durable events, offline synchronization and production operations: not yet implemented.
+- Workspace CI: install/typecheck/build pipeline added; inspect its latest run for current status.
+- Atomic module total: not yet baselined. Do not count scaffolds or workstreams as completed modules.
 
-Initial repository bootstrap. Product modules are not yet implemented or verified. Atomic module totals remain unbaselined until workstreams are decomposed into individually testable modules.
+See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md) and [workspace bootstrap status](docs/engineering/workspace-bootstrap.md).
 
 ## Governance
 
