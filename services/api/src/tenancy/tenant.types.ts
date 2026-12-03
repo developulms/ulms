@@ -9,6 +9,8 @@ export interface UlmsAuthenticatedPrincipal {
   readonly activeTenantId?: string;
   readonly roles?: readonly string[];
   readonly permissions?: readonly string[];
+  readonly mfaVerified?: boolean;
+  readonly attributes?: Readonly<Record<string, string | number | boolean | null>>;
 }
 
 export interface UlmsTenantRequest {
