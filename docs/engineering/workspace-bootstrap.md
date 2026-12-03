@@ -16,6 +16,11 @@
 - A later web build-script adjustment was committed at `b5b8d87cd2d247c819224de0077085fa53c6858c`; its latest CI run must be checked before declaring the current HEAD verified.
 - No frozen-lockfile guarantee yet. Generate and review `pnpm-lock.yaml`, then switch CI to `pnpm install --frozen-lockfile`.
 
+## Tenant-context implementation status
+- Initial principal contract, fail-closed tenant membership guard, AsyncLocalStorage context service/interceptor and MongoDB filter-scope helper are committed.
+- The authentication/session guard is not yet implemented; protected routes intentionally reject requests until trusted request identity is established.
+- Tenant-safe repositories, insert enforcement, aggregation scoping, background-job context, negative integration tests and full cross-tenant verification remain outstanding.
+
 ## Explicit limitations
 - This is a development scaffold, not a production-ready platform.
 - MongoDB connection lifecycle is scaffolded through a NestJS module/service with environment configuration, pool-size validation, startup ping and clean shutdown. Tenant-safe repositories, schemas/migrations, controlled indexes and transactional outbox are not implemented.
