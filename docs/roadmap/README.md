@@ -53,10 +53,10 @@
 ## Progress accounting
 - Workstreams: 17.
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 5 (PLT-001, IAM-003, IAM-004, ACA-001 and INT-003).
+- In-progress modules: 6 (PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and INT-003).
 - Fully implemented modules: 0.
 - Verified modules: 0.
-- Planned/not-started modules: 86.
+- Planned/not-started modules: 85.
 - Remaining modules: 91 (includes in-progress work).
 - Repository foundation and frontend/backend scaffolds are not counted as completed product modules.
 
