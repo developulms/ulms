@@ -13,41 +13,110 @@ function contextFor(request) {
 
 const reflector = { getAllAndOverride: () => false };
 
+function guardFor(resolve) {
+  return new AuthenticationGuard(reflector, { resolve });
+}
+
 test("authentication guard rejects requests without bearer credentials", async () => {
-  const guard = new AuthenticationGuard(reflector, { resolve: async () => null });
   await assert.rejects(
-    guard.canActivate(contextFor({ headers: {} })),
+    guardFor(async () => null).canActivate(contextFor({ headers: {} })),
     UnauthorizedException
   );
 });
 
 test("authentication guard rejects unresolved credentials", async () => {
-  const guard = new AuthenticationGuard(reflector, { resolve: async () => null });
   await assert.rejects(
-    guard.canActivate(contextFor({ headers: { authorization: "Bearer opaque-token" } })),
+    guardFor(async () => null).canActivate(contextFor({ headers: { authorization: "Bearer opaque-token" } })),
     UnauthorizedException
   );
 });
 
-test("authentication guard attaches only the trusted resolver principal", async () => {
+test("authentication guard attaches an immutable validated snapshot of the trusted principal", async () => {
   const principal = {
     subjectId: "user-1",
     tenantIds: ["university-a"],
-    permissions: ["academic.course.read"]
+    permissions: ["academic.course.read"],
+    attributes: { department: "science", active: true }
   };
   const request = { headers: { authorization: "Bearer signed-token" } };
-  const guard = new AuthenticationGuard(reflector, {
-    resolve: async (credential) => credential === "signed-token" ? principal : null
-  });
+  const guard = guardFor(async (credential) => credential === "signed-token" ? principal : null);
 
   assert.equal(await guard.canActivate(contextFor(request)), true);
-  assert.equal(request.user, principal);
+  assert.notEqual(request.user, principal);
+  assert.deepEqual(request.user.tenantIds, ["university-a"]);
+  assert.deepEqual(request.user.permissions, ["academic.course.read"]);
+  assert.equal(Object.isFrozen(request.user), true);
+  assert.equal(Object.isFrozen(request.user.tenantIds), true);
+  assert.equal(Object.isFrozen(request.user.permissions), true);
+  assert.equal(Object.isFrozen(request.user.attributes), true);
+  assert.throws(() => request.user.tenantIds.push("university-b"), TypeError);
+  assert.throws(() => { request.user.attributes.department = "finance"; }, TypeError);
+});
+
+test("authentication guard rejects active tenant outside authenticated membership", async () => {
+  const request = { headers: { authorization: "Bearer signed-token" } };
+  await assert.rejects(
+    guardFor(async () => ({
+      subjectId: "user-1",
+      tenantIds: ["university-a"],
+      activeTenantId: "university-b"
+    })).canActivate(contextFor(request)),
+    UnauthorizedException
+  );
+  assert.equal(request.user, undefined);
+});
+
+test("authentication guard rejects duplicate or malformed tenant memberships", async () => {
+  for (const tenantIds of [
+    ["university-a", "university-a"],
+    [" university-a"],
+    [],
+    ["university-a", 7]
+  ]) {
+    await assert.rejects(
+      guardFor(async () => ({ subjectId: "user-1", tenantIds })).canActivate(
+        contextFor({ headers: { authorization: "Bearer signed-token" } })
+      ),
+      UnauthorizedException
+    );
+  }
+});
+
+test("authentication guard rejects duplicate and malformed entitlements", async () => {
+  for (const principal of [
+    { subjectId: "user-1", tenantIds: ["university-a"], roles: ["admin", "admin"] },
+    { subjectId: "user-1", tenantIds: ["university-a"], permissions: ["read", ""] },
+    { subjectId: "user-1", tenantIds: ["university-a"], mfaVerified: "true" }
+  ]) {
+    await assert.rejects(
+      guardFor(async () => principal).canActivate(
+        contextFor({ headers: { authorization: "Bearer signed-token" } })
+      ),
+      UnauthorizedException
+    );
+  }
+});
+
+test("authentication guard rejects non-scalar and oversized principal attributes", async () => {
+  for (const attributes of [
+    { department: { name: "science" } },
+    { score: Number.POSITIVE_INFINITY },
+    Object.fromEntries(Array.from({ length: 101 }, (_, index) => ["field-" + index, "value"]))
+  ]) {
+    await assert.rejects(
+      guardFor(async () => ({ subjectId: "user-1", tenantIds: ["university-a"], attributes })).canActivate(
+        contextFor({ headers: { authorization: "Bearer signed-token" } })
+      ),
+      UnauthorizedException
+    );
+  }
 });
 
 test("authentication guard rejects duplicate authorization headers", async () => {
-  const guard = new AuthenticationGuard(reflector, { resolve: async () => null });
   await assert.rejects(
-    guard.canActivate(contextFor({ headers: { authorization: ["Bearer a", "Bearer b"] } })),
+    guardFor(async () => null).canActivate(
+      contextFor({ headers: { authorization: ["Bearer a", "Bearer b"] } })
+    ),
     /Authorization header must be supplied at most once/
   );
 });
