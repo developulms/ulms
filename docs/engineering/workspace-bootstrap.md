@@ -18,7 +18,7 @@
 
 ## Explicit limitations
 - This is a development scaffold, not a production-ready platform.
-- MongoDB driver dependency is present; connection lifecycle, configuration, tenant-safe repositories, schema/migrations and transactional outbox are not implemented.
+- MongoDB connection lifecycle is scaffolded through a NestJS module/service with environment configuration, pool-size validation, startup ping and clean shutdown. Tenant-safe repositories, schemas/migrations, controlled indexes and transactional outbox are not implemented.
 - No authentication, RBAC/ABAC enforcement, MFA, audit pipeline or production secrets integration is implemented.
 - PWA manifest is configured; offline data strategy, service-worker policies and durable synchronization are not implemented.
 - No production deployment, backup/restore, observability or disaster-recovery configuration exists yet.
