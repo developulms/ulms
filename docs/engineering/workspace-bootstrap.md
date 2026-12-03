@@ -39,7 +39,7 @@
 
 ## Explicit limitations
 - This is a development scaffold, not a production-ready platform.
-- MongoDB connection lifecycle includes environment configuration, pool-size validation, startup ping and clean shutdown. A tenant registry, transactional outbox and academic-calendar schema migrations, explicit migration runner, controlled indexes, and replica-set transaction wrapper are committed. No production database migration has been executed.
+- MongoDB connection lifecycle includes environment configuration, pool-size validation, startup ping and clean shutdown. Tenant registry, transactional outbox, academic-calendar and academic-organization schema migrations, explicit migration runner, controlled indexes, and replica-set transaction wrapper are committed. No production database migration has been executed.
 - Authentication adapter boundary and fail-closed guard, route-level RBAC guard and tenant-aware ABAC evaluator are committed. No real identity provider, session lifecycle, MFA enrollment/challenge, audit pipeline or production secrets integration is configured.
 - PWA manifest is configured; offline data strategy, service-worker policies and durable synchronization are not implemented.
 - No production deployment, backup/restore, observability or disaster-recovery configuration exists yet.
