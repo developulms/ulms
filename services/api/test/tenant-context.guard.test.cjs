@@ -1,0 +1,64 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { TenantContextGuard } = require("../dist/tenancy/tenant-context.guard");
+const { UnauthorizedException, ForbiddenException, BadRequestException } = require("@nestjs/common");
+
+const reflector = { getAllAndOverride: () => false };
+const contextFor = (request) => ({
+  getHandler: () => function handler() {},
+  getClass: () => class Controller {},
+  switchToHttp: () => ({ getRequest: () => request })
+});
+const guard = () => new TenantContextGuard(reflector);
+
+test("tenant guard rejects missing or empty authenticated memberships", () => {
+  assert.throws(() => guard().canActivate(contextFor({ headers: {} })), UnauthorizedException);
+  assert.throws(
+    () => guard().canActivate(contextFor({ headers: {}, user: { subjectId: "user-1", tenantIds: [] } })),
+    UnauthorizedException
+  );
+});
+
+test("tenant guard rejects duplicate and unauthorized tenant selectors", () => {
+  const principal = { subjectId: "user-1", tenantIds: ["university-a"] };
+  assert.throws(
+    () => guard().canActivate(contextFor({ headers: { "x-tenant-id": ["university-a", "university-b"] }, user: principal })),
+    BadRequestException
+  );
+  assert.throws(
+    () => guard().canActivate(contextFor({ headers: { "x-tenant-id": "university-b" }, user: principal })),
+    ForbiddenException
+  );
+});
+
+test("tenant guard requires an explicit selection for multi-tenant identities", () => {
+  const request = {
+    headers: {},
+    user: { subjectId: "user-1", tenantIds: ["university-a", "university-b"] }
+  };
+  assert.throws(() => guard().canActivate(contextFor(request)), BadRequestException);
+});
+
+test("tenant guard binds a validated active or requested tenant", () => {
+  const activeRequest = {
+    headers: {},
+    user: { subjectId: "user-1", tenantIds: ["university-a"], activeTenantId: "university-a" }
+  };
+  assert.equal(guard().canActivate(contextFor(activeRequest)), true);
+  assert.equal(activeRequest.ulmsTenantId, "university-a");
+
+  const selectedRequest = {
+    headers: { "x-tenant-id": "university-b" },
+    user: { subjectId: "user-1", tenantIds: ["university-a", "university-b"] }
+  };
+  assert.equal(guard().canActivate(contextFor(selectedRequest)), true);
+  assert.equal(selectedRequest.ulmsTenantId, "university-b");
+});
+
+test("tenant guard rejects an invalid active tenant claim", () => {
+  const request = {
+    headers: {},
+    user: { subjectId: "user-1", tenantIds: ["university-a"], activeTenantId: "university-b" }
+  };
+  assert.throws(() => guard().canActivate(contextFor(request)), ForbiddenException);
+});
