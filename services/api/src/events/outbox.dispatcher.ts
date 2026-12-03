@@ -12,14 +12,22 @@ export class OutboxDispatcher {
     @Inject(OUTBOX_TRANSPORT) private readonly transport: OutboxTransport
   ) {}
 
-  async dispatchBatch(limit = 25): Promise<{ claimed: number; published: number; retried: number; deadLettered: number }> {
+  async dispatchBatch(limit = 10): Promise<{ claimed: number; published: number; retried: number; deadLettered: number }> {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new Error("Outbox dispatch limit must be between 1 and 100.");
+    }
+
     const ownerId = randomUUID();
-    const events = await this.repository.claimBatch(ownerId, limit);
+    let claimed = 0;
     let published = 0;
     let retried = 0;
     let deadLettered = 0;
 
-    for (const event of events) {
+    for (let index = 0; index < limit; index += 1) {
+      const event = await this.repository.claimNext(ownerId);
+      if (!event) break;
+      claimed += 1;
+
       try {
         await this.transport.publish(event);
         await this.repository.markPublished(event._id, ownerId);
@@ -32,6 +40,6 @@ export class OutboxDispatcher {
       }
     }
 
-    return { claimed: events.length, published, retried, deadLettered };
+    return { claimed, published, retried, deadLettered };
   }
 }
