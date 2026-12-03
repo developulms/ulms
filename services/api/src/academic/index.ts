@@ -1,3 +1,6 @@
 export * from "./calendar.types";
 export * from "./calendar.validation";
 export * from "./academic-calendar.service";
+export * from "./organization.types";
+export * from "./organization.validation";
+export * from "./academic-organization.service";
