@@ -24,8 +24,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | PLT-006 | Platform and tenant foundations | Localization and regional settings | — | Planned | Locale, timezone, currency and academic calendar settings are applied consistently. |
 | IAM-001 | Identity and access management | Authentication and session lifecycle | — | Planned | Secure login, logout, session expiry, revocation and recovery are tested. |
 | IAM-002 | Identity and access management | Multi-factor authentication | IAM-001 | Planned | MFA enrollment, challenge, recovery and privileged-user enforcement work. |
-| IAM-003 | Identity and access management | Role-based access control (RBAC) | IAM-001 | Planned | Role grants are least-privilege, scoped and enforced on APIs and UI actions. |
-| IAM-004 | Identity and access management | Attribute-based access control (ABAC) | IAM-001, PLT-001 | Planned | Policies evaluate trusted subject, resource, action and environment attributes. |
+| IAM-003 | Identity and access management | Role-based access control (RBAC) | IAM-001 | In progress | Role grants are least-privilege, scoped and enforced on APIs and UI actions. |
+| IAM-004 | Identity and access management | Attribute-based access control (ABAC) | IAM-001, PLT-001 | In progress | Policies evaluate trusted subject, resource, action and environment attributes. |
 | IAM-005 | Identity and access management | Privileged access management | IAM-002, IAM-003, IAM-004 | Planned | Sensitive platform actions require elevated authorization, MFA and audit evidence. |
 | IAM-006 | Identity and access management | User lifecycle and identity provisioning | IAM-001, PLT-001 | Planned | Invitations, activation, suspension, deactivation and identity linking are controlled. |
 | IAM-007 | Identity and access management | Security and administrative audit trail | PLT-001 | Planned | Security-relevant actions are attributable, searchable and protected from silent alteration. |
