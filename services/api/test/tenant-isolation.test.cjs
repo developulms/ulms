@@ -64,12 +64,12 @@ test("tenant collection blocks tenant reassignment and cross-tenant filters", as
   const repository = new TenantMongoCollection(collection, context);
 
   await context.run({ tenantId: "university-a", subjectId: "user-1" }, async () => {
-    await assert.rejects(
-      repository.updateOne({ recordId: "record-1" }, { $set: { tenantId: "university-b" } }),
+    assert.throws(
+      () => repository.updateOne({ recordId: "record-1" }, { $set: { tenantId: "university-b" } }),
       ForbiddenException
     );
-    await assert.rejects(
-      repository.updateOne({ tenantId: "university-b" }, { $set: { status: "closed" } }),
+    assert.throws(
+      () => repository.updateOne({ tenantId: "university-b" }, { $set: { status: "closed" } }),
       ForbiddenException
     );
   });
