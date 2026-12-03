@@ -44,4 +44,4 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 
 ## Governance
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the documents under `docs/`.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [GitHub repository security and CI setup](docs/engineering/github-repository-setup.md) and the documents under `docs/`.
