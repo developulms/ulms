@@ -1,0 +1,119 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException
+} from "@nestjs/common";
+import { randomUUID } from "node:crypto";
+import { AuthorizationService } from "../authorization/authorization.service";
+import { MongoService } from "../database/mongo.service";
+import { OutboxWriter } from "../events/outbox-writer";
+import { TenantContextService } from "../tenancy/tenant-context.service";
+import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
+import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
+import { AcademicOrganizationDocument, CreateAcademicOrganizationInput } from "./organization.types";
+import { validateOrganizationInput } from "./organization.validation";
+
+@Injectable()
+export class AcademicOrganizationService {
+  private readonly organizations: TenantMongoCollection<AcademicOrganizationDocument>;
+
+  constructor(
+    private readonly mongo: MongoService,
+    private readonly tenantContext: TenantContextService,
+    private readonly authorization: AuthorizationService,
+    private readonly outbox: OutboxWriter,
+    collections: TenantMongoCollectionFactory
+  ) {
+    this.organizations = collections.forCollection<AcademicOrganizationDocument>("academic_organizations");
+  }
+
+  async create(input: CreateAcademicOrganizationInput): Promise<AcademicOrganizationDocument> {
+    validateOrganizationInput(input);
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-organization", tenantId: context.tenantId },
+      "academic.organization.create",
+      { requiredPermissions: ["academic.organization.create"] }
+    );
+
+    return this.mongo.withTransaction(async (session) => {
+      let parent: AcademicOrganizationDocument | null = null;
+      if (input.parentId) {
+        parent = await this.organizations.findOne({ _id: input.parentId }, session);
+        if (!parent) throw new NotFoundException("Parent academic organization was not found.");
+        const allowedParents = input.type === "department" ? ["faculty", "school"] :
+          input.type === "faculty" || input.type === "school" ? ["campus"] : [];
+        if (!allowedParents.includes(parent.type)) {
+          throw new ConflictException(`A ${input.type} cannot be placed under a ${parent.type}.`);
+        }
+      }
+
+      const ancestorIds = parent ? [...parent.ancestorIds, parent._id] : [];
+      if (ancestorIds.length > 3) {
+        throw new ConflictException("Academic organization hierarchy exceeds the maximum supported depth.");
+      }
+
+      const now = new Date();
+      const organization: AcademicOrganizationDocument = {
+        _id: randomUUID(),
+        tenantId: context.tenantId,
+        code: input.code,
+        name: input.name.trim(),
+        type: input.type,
+        parentId: parent?._id ?? null,
+        ancestorIds,
+        depth: ancestorIds.length,
+        status: "active",
+        createdBy: context.subjectId,
+        updatedBy: context.subjectId,
+        createdAt: now,
+        updatedAt: now
+      };
+
+      try {
+        await this.organizations.insertOne(organization, session);
+      } catch (error) {
+        if ((error as { code?: number }).code === 11000) {
+          throw new ConflictException("An organization with this type and code already exists in this tenant.");
+        }
+        throw error;
+      }
+
+      await this.outbox.append({
+        eventType: "academic.organization.created",
+        schemaVersion: 1,
+        aggregateType: "academic-organization",
+        aggregateId: organization._id,
+        payload: {
+          organizationId: organization._id,
+          organizationType: organization.type,
+          parentId: organization.parentId
+        }
+      }, session);
+      return organization;
+    });
+  }
+
+  async getById(organizationId: string): Promise<AcademicOrganizationDocument> {
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-organization", id: organizationId, tenantId: context.tenantId },
+      "academic.organization.read",
+      { requiredPermissions: ["academic.organization.read"] }
+    );
+    const organization = await this.organizations.findOne({ _id: organizationId });
+    if (!organization) throw new NotFoundException("Academic organization was not found.");
+    return organization;
+  }
+
+  async listChildren(parentId?: string): Promise<AcademicOrganizationDocument[]> {
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-organization", tenantId: context.tenantId },
+      "academic.organization.list",
+      { requiredPermissions: ["academic.organization.read"] }
+    );
+    return this.organizations.find({ parentId: parentId ?? null, status: "active" })
+      .sort({ type: 1, name: 1 }).limit(100).toArray();
+  }
+}
