@@ -107,3 +107,69 @@ test("tenant aggregation prepends tenant match and rejects cross-collection stag
     assert.throws(() => repository.aggregate([{ $vectorSearch: { index: "idx" } }]), ForbiddenException);
   });
 });
+
+
+test("tenant collection propagates the transaction session and tenant scope across supported operations", async () => {
+  const calls = [];
+  const record = (method) => async (...args) => {
+    calls.push({ method, args });
+    return { acknowledged: true, matchedCount: 1, modifiedCount: 1, deletedCount: 1, insertedId: "record-1" };
+  };
+  const cursor = (method) => (...args) => {
+    calls.push({ method, args });
+    return { toArray: async () => [] };
+  };
+  const collection = {
+    findOne: record("findOne"),
+    find: cursor("find"),
+    insertOne: record("insertOne"),
+    updateOne: record("updateOne"),
+    updateMany: record("updateMany"),
+    deleteOne: record("deleteOne"),
+    deleteMany: record("deleteMany"),
+    countDocuments: record("countDocuments"),
+    aggregate: cursor("aggregate")
+  };
+  const context = new TenantContextService();
+  const repository = new TenantMongoCollection(collection, context);
+  const session = { id: "transaction-session" };
+
+  await context.run({ tenantId: "university-a", subjectId: "user-1" }, async () => {
+    await repository.findOne({ recordId: "one" }, session);
+    repository.find({ recordId: "many" }, session);
+    await repository.insertOne({ recordId: "insert" }, session);
+    await repository.updateOne({ recordId: "update-one" }, { $set: { status: "active" } }, session);
+    await repository.updateMany({ status: "pending" }, { $set: { status: "active" } }, session);
+    await repository.deleteOne({ recordId: "delete-one" }, session);
+    await repository.deleteMany({ status: "expired" }, session);
+    await repository.countDocuments({ status: "active" }, session);
+    repository.aggregate([{ $group: { _id: "$status" } }], session);
+  });
+
+  assert.deepEqual(calls.map(({ method }) => method), [
+    "findOne", "find", "insertOne", "updateOne", "updateMany",
+    "deleteOne", "deleteMany", "countDocuments", "aggregate"
+  ]);
+  for (const call of calls) {
+    const options = call.args[1];
+    assert.equal(options.session, session, `${call.method} must preserve the transaction session`);
+  }
+  for (const call of calls.filter(({ method }) => method !== "insertOne" && method !== "aggregate")) {
+    assert.equal(call.args[0].tenantId, "university-a", `${call.method} must scope its filter`);
+  }
+  assert.equal(calls.find(({ method }) => method === "insertOne").args[0].tenantId, "university-a");
+  assert.deepEqual(calls.find(({ method }) => method === "aggregate").args[0][0], {
+    $match: { tenantId: "university-a" }
+  });
+});
+
+test("tenant collection operations fail closed without an active tenant context", async () => {
+  const collection = {
+    findOne: async () => { throw new Error("must not reach MongoDB"); },
+    insertOne: async () => { throw new Error("must not reach MongoDB"); }
+  };
+  const repository = new TenantMongoCollection(collection, new TenantContextService());
+
+  await assert.rejects(repository.findOne({ recordId: "record-1" }), /Tenant context is required/);
+  await assert.rejects(repository.insertOne({ recordId: "record-2" }), /Tenant context is required/);
+});
