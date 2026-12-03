@@ -35,6 +35,7 @@ MAC and MAD share platform services, authorization policies, audit infrastructur
 - NestJS/Fastify API: scaffold committed with OpenAPI setup and a liveness endpoint.
 - MongoDB connection lifecycle, tenant-scoped collection boundary, versioned migrations, replica-set transaction wrapper and transactional outbox writer/dispatcher: committed; live database validation, transport integration and worker scheduling remain outstanding.
 - Tenant context, tenant-scoped MongoDB repository, authentication adapter boundary, route-level RBAC and service-level ABAC foundations: committed; concrete identity provider, MFA workflows and comprehensive integration verification remain outstanding.
+- First academic domain: tenant-scoped academic calendar create/list/read/publish API, embedded term validation, tenant-aware indexes and transactional outbox events committed as an in-progress module.
 - Identity/security, business domains, durable events, offline synchronization and production operations: not yet implemented.
 - Workspace CI: install/typecheck/build pipeline added; inspect its latest run for current status.
 - Atomic module catalog v0.1.0: 91 modules; 0 implemented, 0 verified, 91 remaining. See [module catalog](docs/modules/catalog.md). Do not count scaffolds or workstreams as completed modules.
