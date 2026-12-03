@@ -1,0 +1,7 @@
+# Default ownership for repository-wide review.
+* @developulms
+
+# Architecture, security and platform governance require owner review.
+/docs/ @developulms
+/SECURITY.md @developulms
+/.github/workflows/ @developulms
