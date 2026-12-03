@@ -2,7 +2,7 @@
 
 **Repository:** [developulms/ulms](https://github.com/developulms/ulms)  
 **Default branch:** `main`  
-**Observed main commit before this audit record:** `942825af68a9b0019b5385f266f8e3e4d3ed3246`  
+**Observed main commit for this refresh:** `eeb3f1cf920dde5a4412191c4d51f4d83d90bf0d`  
 **Audit type:** Repository, architecture, implementation-status and delivery-governance reconciliation  
 **Result:** Repository reachable; implementation foundations present; production readiness not established.
 
@@ -61,18 +61,16 @@ The six in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and 
 
 ## 4. CI and pull-request gate snapshot
 
-PR #18 is the current reproducible pnpm lockfile proposal. On its latest observed head:
-- Frozen pnpm installation: passed.
-- Typecheck: passed.
-- Workspace build: passed.
-- Node test suite: passed.
-- Repository governance: passed.
-- CodeQL: passed.
-- Dependency Review: failed because GitHub Dependency Graph is disabled.
+At this refresh, 16 pull requests are open: #1–#5, #8–#9 and #18–#26. No pull request was merged during this audit refresh.
 
-PR #18 is therefore **not eligible for merge** while Dependency Review fails. The frozen-install workflow change is included in that PR, not yet on `main`.
+- PRs #19–#25: latest observed workspace CI, CodeQL and required governance checks passed; Dependency Review failed because GitHub Dependency Graph is disabled.
+- PR #26: workspace CI and required governance passed; CodeQL was still running at the last observation; Dependency Review failed for the same repository-setting reason.
+- PR #18: workspace CI, CodeQL and governance passed; Dependency Review failed. Its base SHA (`8ee996eefab3937429387d44555c66acc91c3132`) is older than current `main`, so it requires an up-to-date merge-base review before it can be considered.
+- PRs #1–#5 and #8–#9: non-draft dependency-update proposals; the observed required checks pass except Dependency Review, which fails because Dependency Graph is disabled. Their base SHAs are older than current `main`; assess compatibility and refresh each branch before merge.
 
-Open dependency-update PRs #1–#5 and #8–#9 also have failing Dependency Review checks at the observed audit snapshot. They must be assessed individually after Dependency Graph is enabled. No pull request with a failing or pending required check is represented as merged.
+PR #18 contains the reproducible pnpm lockfile/frozen-install proposal; it is not yet on `main`. PR #25 reconciles the catalog's six row-level in-progress statuses with its totals. PR #26 adds tests for asynchronous tenant-context propagation. Both documentation/status changes remain pending review and merge.
+
+No PR with a failing or pending required check is eligible for merge. A passing subset of checks does not override a failed required security check.
 
 PR #13, an earlier lockfile proposal, was superseded and closed. PR #14, a parallel documentation reconciliation, was superseded by main-branch documentation updates and is closed without merging. Its audit evidence has been consolidated into this document.
 
@@ -80,10 +78,11 @@ PR #13, an earlier lockfile proposal, was superseded and closed. PR #14, a paral
 
 1. Enable GitHub Dependency Graph under repository Settings → Code security and analysis. The available connected GitHub actions do not expose this repository security-setting mutation.
 2. Re-run Dependency Review for affected pull requests after enabling Dependency Graph. Do not bypass the security gate.
-3. Complete PR #18 checks and merge only after every required check passes and the branch is mergeable.
-4. After the lockfile PR merges, confirm `pnpm install --frozen-lockfile` remains enforced in CI.
-5. Verify `main` branch protection/ruleset and required checks in repository settings; the integration cannot confirm the active ruleset.
-6. Complete live MongoDB replica-set integration and migration/restore verification before production acceptance.
+3. Refresh/rebase legacy PR branches against current `main`, especially #18 and #1–#5/#8–#9, then re-run all required checks.
+4. Complete PR #18 review and merge only after every required check passes, the branch is current and GitHub reports it mergeable.
+5. After the lockfile PR merges, confirm `pnpm install --frozen-lockfile` remains enforced in CI.
+6. Verify `main` branch protection/ruleset and required checks in repository settings; the integration cannot confirm the active ruleset.
+7. Complete live MongoDB replica-set integration and migration/restore verification before production acceptance.
 
 ## 6. Next implementation sequence
 
@@ -100,6 +99,11 @@ PR #13, an earlier lockfile proposal, was superseded and closed. PR #14, a paral
 
 No architecture or interface redesign is proposed by this audit. Preserve the approved React/TypeScript/Vite/Tailwind, NestJS/Fastify and MongoDB-native foundations; multi-tenant security model; approved interface direction; MAC as platform control/configuration; MAD as operational visibility; and MAC-managed isolated synthetic demo data with no automatic production seeding.
 
-## 8. Verification limitations
+## 8. Subsequent implementation evidence in review
 
-This audit used the connected GitHub repository and file/check metadata. It did not connect to a production MongoDB deployment, run production migrations, deploy services or validate external identity/payment/hosting providers. GitHub workflow results are recorded only at their observed statuses. This document is a repository evidence snapshot, not a production security certification.
+- PR #25 corrects the module catalog totals from five to six in-progress modules, matching the six row-level statuses and roadmap; the change is not yet merged.
+- PR #26 adds asynchronous tenant-context interceptor tests for Promise continuations, concurrent tenant-bound Observable subscriptions, context non-leakage and public/infrastructure requests. Workspace CI and governance passed at the last observation; CodeQL was still running; Dependency Review failed. These tests do not implement background workers or prove production identity integration.
+
+## 9. Verification limitations
+
+This audit refresh used the connected GitHub repository and file/check metadata as observed on 2026-12-03. Check states are point-in-time observations and must be refreshed before any merge decision. It did not connect to a production MongoDB deployment, run production migrations, deploy services or validate external identity/payment/hosting providers. GitHub workflow results are recorded only at their observed statuses. This document is a repository evidence snapshot, not a production security certification.
