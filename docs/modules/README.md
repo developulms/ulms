@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. At this baseline: 0 implemented, 0 verified and 91 remaining. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. At this baseline: 5 in progress, 86 planned, 0 implemented, 0 verified and 91 not yet complete. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Initial workstreams
 
