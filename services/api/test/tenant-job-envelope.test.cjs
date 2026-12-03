@@ -104,3 +104,39 @@ test("verifier exceptions fail closed", async () => {
     UnauthorizedException
   );
 });
+
+test("verified payload is an immutable JSON snapshot before signature verification", async () => {
+  const original = envelope();
+  let verifiedSnapshot;
+  const verifier = {
+    verify: async (candidate) => {
+      verifiedSnapshot = candidate;
+      return true;
+    }
+  };
+  const verified = await verifyTenantJobEnvelope(original, verifier, { now });
+  original.payload.recordId = "tampered-after-verification";
+  assert.equal(verified.payload.recordId, "record-1");
+  assert.equal(Object.isFrozen(verified.payload), true);
+  assert.equal(Object.isFrozen(verifiedSnapshot.principal.tenantIds), true);
+});
+
+test("cyclic and prototype-bearing job payloads are rejected", async () => {
+  const cyclic = {};
+  cyclic.self = cyclic;
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ payload: cyclic }), acceptingVerifier, { now }),
+    UnauthorizedException
+  );
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ payload: new Date() }), acceptingVerifier, { now }),
+    UnauthorizedException
+  );
+});
+
+test("invalid verifier timing configuration is rejected", async () => {
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope(), acceptingVerifier, { now, maximumLifetimeMs: Number.NaN }),
+    /Invalid tenant job verification configuration/
+  );
+});
