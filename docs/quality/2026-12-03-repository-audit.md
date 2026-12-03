@@ -2,7 +2,7 @@
 
 **Repository:** [developulms/ulms](https://github.com/developulms/ulms)  
 **Default branch:** `main`  
-**Observed main commit before this audit record:** `942825af68a9b0019b5385f266f8e3e4d3ed3246`  
+**Observed main commit at this audit refresh:** `eeb3f1cf920dde5a4412191c4d51f4d83d90bf0d`  
 **Audit type:** Repository, architecture, implementation-status and delivery-governance reconciliation  
 **Result:** Repository reachable; implementation foundations present; production readiness not established.
 
@@ -61,27 +61,20 @@ The six in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and 
 
 ## 4. CI and pull-request gate snapshot
 
-PR #18 is the current reproducible pnpm lockfile proposal. On its latest observed head:
-- Frozen pnpm installation: passed.
-- Typecheck: passed.
-- Workspace build: passed.
-- Node test suite: passed.
-- Repository governance: passed.
-- CodeQL: passed.
-- Dependency Review: failed because GitHub Dependency Graph is disabled.
+The latest observed `main` commit is `eeb3f1cf920dde5a4412191c4d51f4d83d90bf0d`; its ULMS continuous integration, CodeQL and repository-governance workflows all completed successfully.
 
-PR #18 is therefore **not eligible for merge** while Dependency Review fails. The frozen-install workflow change is included in that PR, not yet on `main`.
+Open implementation PRs #19 (tenant update-boundary hardening), #20 (academic organization service tests) and #21 (outbox dispatcher tests) each have passing CI, CodeQL and repository-governance runs, but each has a failing Dependency Review run. The current PR #21 job log explicitly reports that Dependency Review is unsupported because GitHub Dependency Graph is disabled.
 
-Open dependency-update PRs #1–#5 and #8–#9 also have failing Dependency Review checks at the observed audit snapshot. They must be assessed individually after Dependency Graph is enabled. No pull request with a failing or pending required check is represented as merged.
+PR #18 (reproducible pnpm lockfile/frozen CI) and dependency-update PRs #1–#5 and #8–#9 also remain open and require fresh check review after Dependency Graph is enabled. Do not infer merge eligibility from earlier check snapshots. No PR with a failing or pending required check is eligible for autonomous merge.
 
 PR #13, an earlier lockfile proposal, was superseded and closed. PR #14, a parallel documentation reconciliation, was superseded by main-branch documentation updates and is closed without merging. Its audit evidence has been consolidated into this document.
 
 ## 5. Blockers and owner-side actions
 
 1. Enable GitHub Dependency Graph under repository Settings → Code security and analysis. The available connected GitHub actions do not expose this repository security-setting mutation.
-2. Re-run Dependency Review for affected pull requests after enabling Dependency Graph. Do not bypass the security gate.
-3. Complete PR #18 checks and merge only after every required check passes and the branch is mergeable.
-4. After the lockfile PR merges, confirm `pnpm install --frozen-lockfile` remains enforced in CI.
+2. Re-run Dependency Review for all affected open pull requests after enabling Dependency Graph. Do not bypass the security gate.
+3. Re-evaluate PRs #18–#21 and dependency-update PRs #1–#5 and #8–#9; merge only individually eligible, non-draft PRs after every required check passes and the branch is mergeable.
+4. Confirm the frozen-install change proposed by PR #18 is merged and enforced on `main` before treating lockfile governance as complete.
 5. Verify `main` branch protection/ruleset and required checks in repository settings; the integration cannot confirm the active ruleset.
 6. Complete live MongoDB replica-set integration and migration/restore verification before production acceptance.
 
