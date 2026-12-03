@@ -20,4 +20,4 @@ Maintain versioned, ordered migrations; document compatibility and recovery; rev
 ## Operations
 Specify data classification, retention, encryption, access logging, backup, restore, disaster recovery and secure deletion before production onboarding. Use synthetic fixtures only.
 
-**Status:** Requirements documented. Runtime connections, schemas, migrations, indexes, middleware and transaction behavior are not yet implemented.
+**Status:** MongoDB connection lifecycle is scaffolded. Initial tenant guard/context/query-scope primitives are committed. Authentication, mandatory tenant-scoped repositories, schemas, migrations, controlled indexes, transactional workflows and outbox remain outstanding. See [tenant context and isolation](tenant-isolation.md).
