@@ -1,0 +1,139 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException
+} from "@nestjs/common";
+import { randomUUID } from "node:crypto";
+import { MongoService } from "../database/mongo.service";
+import { AuthorizationService } from "../authorization/authorization.service";
+import { OutboxWriter } from "../events/outbox-writer";
+import { TenantContextService } from "../tenancy/tenant-context.service";
+import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
+import { AcademicCalendarDocument, CreateAcademicCalendarInput } from "./calendar.types";
+import { validateAcademicCalendarInput } from "./calendar.validation";
+
+@Injectable()
+export class AcademicCalendarService {
+  private readonly calendars;
+
+  constructor(
+    private readonly mongo: MongoService,
+    private readonly tenantContext: TenantContextService,
+    private readonly authorization: AuthorizationService,
+    private readonly outbox: OutboxWriter,
+    collections: TenantMongoCollectionFactory
+  ) {
+    this.calendars = collections.forCollection<AcademicCalendarDocument>("academic_calendars");
+  }
+
+  async create(input: CreateAcademicCalendarInput): Promise<AcademicCalendarDocument> {
+    const normalized = validateAcademicCalendarInput(input);
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar", tenantId: context.tenantId },
+      "academic.calendar.create",
+      { requiredPermissions: ["academic.calendar.create"] }
+    );
+
+    const now = new Date();
+    const calendar: AcademicCalendarDocument = {
+      _id: randomUUID(),
+      tenantId: context.tenantId,
+      ...normalized,
+      status: "draft",
+      createdBy: context.subjectId,
+      updatedBy: context.subjectId,
+      createdAt: now,
+      updatedAt: now
+    };
+
+    try {
+      return await this.mongo.withTransaction(async (session) => {
+        await this.calendars.insertOne(calendar, session);
+        await this.outbox.append({
+          eventType: "academic.calendar.created",
+          schemaVersion: 1,
+          aggregateType: "academic-calendar",
+          aggregateId: calendar._id,
+          payload: {
+            calendarId: calendar._id,
+            academicYearCode: calendar.academicYearCode
+          }
+        }, session);
+        return calendar;
+      });
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictException("An academic calendar with this academicYearCode already exists for this tenant.");
+      }
+      throw error;
+    }
+  }
+
+  async getById(calendarId: string): Promise<AcademicCalendarDocument> {
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar", id: calendarId, tenantId: context.tenantId },
+      "academic.calendar.read",
+      { requiredPermissions: ["academic.calendar.read"] }
+    );
+    const calendar = await this.calendars.findOne({ _id: calendarId });
+    if (!calendar) throw new NotFoundException("Academic calendar was not found.");
+    return calendar;
+  }
+
+  async list(limit = 25): Promise<AcademicCalendarDocument[]> {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new ConflictException("Calendar list limit must be between 1 and 100.");
+    }
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar", tenantId: context.tenantId },
+      "academic.calendar.list",
+      { requiredPermissions: ["academic.calendar.read"] }
+    );
+    return this.calendars.find({}).sort({ startDate: -1 }).limit(limit).toArray();
+  }
+
+  async publish(calendarId: string): Promise<AcademicCalendarDocument> {
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.calendars.findOne({ _id: calendarId }, session);
+      if (!current) throw new NotFoundException("Academic calendar was not found.");
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-calendar",
+          id: current._id,
+          tenantId: current.tenantId,
+          attributes: { status: current.status, termCount: current.terms.length }
+        },
+        "academic.calendar.publish",
+        {
+          requiredPermissions: ["academic.calendar.publish"],
+          conditions: [{ path: "resource.attributes.status", operator: "equals", value: "draft" }]
+        }
+      );
+      if (current.status !== "draft" || current.terms.length === 0) {
+        throw new ConflictException("Only a draft academic calendar with at least one term can be published.");
+      }
+
+      const now = new Date();
+      const result = await this.calendars.updateOne(
+        { _id: calendarId, status: "draft" },
+        { $set: { status: "published", publishedAt: now, updatedAt: now, updatedBy: context.subjectId } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic calendar changed before publication; reload and retry.");
+      }
+      await this.outbox.append({
+        eventType: "academic.calendar.published",
+        schemaVersion: 1,
+        aggregateType: "academic-calendar",
+        aggregateId: calendarId,
+        payload: { calendarId }
+      }, session);
+      return { ...current, status: "published", publishedAt: now, updatedAt: now, updatedBy: context.subjectId };
+    });
+  }
+}
