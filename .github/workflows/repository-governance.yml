@@ -1,0 +1,36 @@
+name: Repository governance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  required-documents:
+    name: Required governance documents
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify required documents
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            README.md CONTRIBUTING.md SECURITY.md
+            docs/architecture/overview.md
+            docs/architecture/data-platform.md
+            docs/governance/mac-mad.md
+            docs/engineering/standards.md
+            docs/roadmap/README.md
+            docs/modules/README.md
+            docs/quality/audit-plan.md
+          )
+          for file in "${files[@]}"; do
+            test -s "$file" || { echo "::error file=$file::Missing or empty required file"; exit 1; }
+          done
+          echo "Required governance documents are present."
