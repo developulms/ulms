@@ -43,6 +43,36 @@ function isNonEmptyBoundedString(value: unknown, maxLength: number): value is st
     value.length <= maxLength && value.trim() === value;
 }
 
+function cloneAndFreezeJson(value: unknown, ancestors = new Set<object>()): unknown {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (Array.isArray(value)) {
+    if (ancestors.has(value)) throw new UnauthorizedException("The job payload is invalid.");
+    ancestors.add(value);
+    const clone = value.map((item) => cloneAndFreezeJson(item, ancestors));
+    ancestors.delete(value);
+    return Object.freeze(clone);
+  }
+  if (typeof value === "object" && value !== null) {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new UnauthorizedException("The job payload must contain plain JSON data.");
+    }
+    if (ancestors.has(value)) throw new UnauthorizedException("The job payload is invalid.");
+    ancestors.add(value);
+    const clone: Record<string, unknown> = Object.create(null);
+    for (const [key, item] of Object.entries(value)) {
+      if (key === "__proto__" || key === "prototype" || key === "constructor") {
+        throw new UnauthorizedException("The job payload contains a forbidden property.");
+      }
+      clone[key] = cloneAndFreezeJson(item, ancestors);
+    }
+    ancestors.delete(value);
+    return Object.freeze(clone);
+  }
+  throw new UnauthorizedException("The job payload must contain JSON-compatible data.");
+}
+
 /**
  * Validate the envelope shape and authenticate it before granting tenant
  * context. This helper does not implement a signature algorithm: a trusted
@@ -57,7 +87,13 @@ export async function verifyTenantJobEnvelope(
   const maximumLifetimeMs = options.maximumLifetimeMs ?? 15 * 60 * 1000;
   const clockSkewMs = options.clockSkewMs ?? 30 * 1000;
 
-  if (!Number.isSafeInteger(now) || maximumLifetimeMs <= 0 || clockSkewMs < 0) {
+  if (
+    !Number.isSafeInteger(now) ||
+    !Number.isSafeInteger(maximumLifetimeMs) ||
+    maximumLifetimeMs <= 0 ||
+    !Number.isSafeInteger(clockSkewMs) ||
+    clockSkewMs < 0
+  ) {
     throw new Error("Invalid tenant job verification configuration.");
   }
 
@@ -87,9 +123,18 @@ export async function verifyTenantJobEnvelope(
     throw new ForbiddenException("The job principal is not authorized for the envelope tenant.");
   }
 
+  const snapshot = Object.freeze({
+    ...envelope,
+    principal: Object.freeze({
+      ...principal,
+      tenantIds: Object.freeze([...principal.tenantIds])
+    }),
+    payload: cloneAndFreezeJson(envelope.payload)
+  });
+
   let authenticated = false;
   try {
-    authenticated = await verifier.verify(envelope);
+    authenticated = await verifier.verify(snapshot);
   } catch {
     throw new UnauthorizedException("The tenant job envelope could not be authenticated.");
   }
@@ -98,11 +143,7 @@ export async function verifyTenantJobEnvelope(
   }
 
   return Object.freeze({
-    ...envelope,
-    principal: Object.freeze({
-      ...principal,
-      tenantIds: Object.freeze([...principal.tenantIds])
-    }),
+    ...snapshot,
     verifiedAt: now,
     [verifiedEnvelopeBrand]: true as const
   });
