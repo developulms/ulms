@@ -1,0 +1,44 @@
+import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
+
+export type AcademicCalendarStatus = "draft" | "published" | "archived";
+export type AcademicTermStatus = "scheduled" | "active" | "completed";
+
+export interface AcademicTerm {
+  code: string;
+  name: string;
+  startDate: Date;
+  endDate: Date;
+  status: AcademicTermStatus;
+}
+
+export interface AcademicCalendarDocument extends TenantOwnedDocument {
+  _id: string;
+  academicYearCode: string;
+  name: string;
+  timezone: string;
+  startDate: Date;
+  endDate: Date;
+  status: AcademicCalendarStatus;
+  terms: AcademicTerm[];
+  createdBy: string;
+  updatedBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt?: Date;
+}
+
+export interface CreateAcademicTermInput {
+  code: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface CreateAcademicCalendarInput {
+  academicYearCode: string;
+  name: string;
+  timezone: string;
+  startDate: string;
+  endDate: string;
+  terms: readonly CreateAcademicTermInput[];
+}
