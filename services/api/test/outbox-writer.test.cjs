@@ -15,7 +15,7 @@ test("outbox writer derives tenant from trusted context and requires a transacti
   };
   const context = new TenantContextService();
   const writer = new OutboxWriter(mongo, context);
-  const session = { hasEnded: false };
+  const session = { hasEnded: false, inTransaction: () => true };
 
   await context.run({ tenantId: "university-a", subjectId: "staff-1" }, async () => {
     await assert.rejects(
