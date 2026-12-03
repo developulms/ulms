@@ -2,9 +2,10 @@ import { Module } from "@nestjs/common";
 import { HealthController } from "./health.controller";
 import { MongoModule } from "./database/mongo.module";
 import { TenantContextModule } from "./tenancy/tenant-context.module";
+import { AuthenticationModule } from "./authentication/authentication.module";
 
 @Module({
-  imports: [MongoModule, TenantContextModule],
+  imports: [MongoModule, AuthenticationModule, TenantContextModule],
   controllers: [HealthController]
 })
 export class AppModule {}
