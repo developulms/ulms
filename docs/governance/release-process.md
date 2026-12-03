@@ -24,5 +24,8 @@ Merge only open, non-draft, mergeable pull requests after required checks pass a
 ## Release readiness
 A release requires a reviewed change log, versioning decision, migration/rollback plan, security review, tested build, documented deployment configuration and recovery plan. A successful CI build alone does not establish production readiness.
 
+## Security feature prerequisites
+The Dependency Review workflow requires GitHub's dependency graph feature to be enabled for the repository. Current workflow runs returned HTTP 403 from the dependency-graph comparison endpoint. A repository owner must enable **Settings → Code security and analysis → Dependency graph**, then rerun the failed Dependency Review checks. Until this is done, those checks are not passing evidence.
+
 ## Configuration status
-The policy is documented. The GitHub integration currently cannot read the branch-protection endpoint for this repository, and no verified protection configuration is recorded here. A repository owner must confirm the settings in GitHub before treating `main` as protected.
+The policy is documented. The GitHub integration cannot read the branch-protection endpoint for this repository, and no verified protection configuration is recorded here. A repository owner must confirm the settings in GitHub before treating `main` as protected.
