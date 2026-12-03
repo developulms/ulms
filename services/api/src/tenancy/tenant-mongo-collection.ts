@@ -22,14 +22,22 @@ const FORBIDDEN_AGGREGATION_STAGES = new Set(["$lookup", "$unionWith", "$graphLo
 
 function assertTenantImmutable(update: object): void {
   const operators = update as Record<string, unknown>;
-  for (const operator of ["$set", "$setOnInsert", "$unset", "$rename"]) {
-    const value = operators[operator];
-    if (value && typeof value === "object" && "tenantId" in value) {
+  for (const [operator, value] of Object.entries(operators)) {
+    if (operator === "tenantId" || operator.startsWith("tenantId.")) {
       throw new ForbiddenException("tenantId is immutable after document creation.");
     }
-  }
-  if ("tenantId" in operators) {
-    throw new ForbiddenException("tenantId is immutable after document creation.");
+    if (value && typeof value === "object") {
+      const fields = Object.keys(value);
+      if (fields.some((field) => field === "tenantId" || field.startsWith("tenantId."))) {
+        throw new ForbiddenException("tenantId is immutable after document creation.");
+      }
+      if (
+        operator === "$rename" &&
+        Object.values(value).some((target) => target === "tenantId" || (typeof target === "string" && target.startsWith("tenantId.")))
+      ) {
+        throw new ForbiddenException("tenantId is immutable after document creation.");
+      }
+    }
   }
 }
 
