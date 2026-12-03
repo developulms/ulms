@@ -53,9 +53,11 @@
 - Verified product modules: 0.
 - Implemented product modules: 0.
 - Atomic modules in catalog v0.1.0: 91.
+- In-progress product modules: 5 (PLT-001, IAM-003, IAM-004, ACA-001 and INT-003).
+- Planned product modules: 86.
 - Implemented product modules: 0.
 - Verified product modules: 0.
-- Remaining product modules: 91.
+- Product modules not yet complete: 91.
 - Repository foundation and frontend/backend scaffolds: in progress; these are not counted as completed product modules.
 
 Do not confuse workstreams with atomic modules. Publish authoritative built/remaining counts only after module decomposition and evidence-based status review.
