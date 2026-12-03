@@ -15,6 +15,7 @@ MongoDB is ULMS's native data platform. Production transaction requirements call
 Tenant-owned CRUD operations should use the tenant-scoped collection boundary. It injects the trusted tenant predicate for reads, updates, deletes and counts; inserts derive tenantId from active context; tenantId cannot be reassigned; aggregation pipelines receive an initial tenant match and reject cross-collection/write stages. Repository methods accept a ClientSession for transaction participation. Direct collection access remains restricted to infrastructure/migration code.
 
 ## Transactions and events
+The transaction-bound outbox writer and dispatcher are specified in [transactional outbox](transactional-outbox.md). The initial outbox collection validator and dispatch/history indexes are installed through migration 0002.
 Use MongoDB transactions for workflows whose invariants require atomic multi-document changes. Use a transactional outbox for durable event publication. Consumers must be idempotent and support retries and dead-letter handling.
 
 ## Schema and indexes
