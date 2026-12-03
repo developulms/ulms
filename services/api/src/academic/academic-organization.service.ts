@@ -39,7 +39,7 @@ export class AcademicOrganizationService {
     return this.mongo.withTransaction(async (session) => {
       let parent: AcademicOrganizationDocument | null = null;
       if (input.parentId) {
-        parent = await this.organizations.findOne({ _id: input.parentId }, session);
+        parent = await this.organizations.findOne({ _id: input.parentId, status: "active" }, session);
         if (!parent) throw new NotFoundException("Parent academic organization was not found.");
         const allowedParents = input.type === "department" ? ["faculty", "school"] :
           input.type === "faculty" || input.type === "school" ? ["campus"] : [];
