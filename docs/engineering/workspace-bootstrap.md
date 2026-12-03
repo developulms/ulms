@@ -13,7 +13,7 @@
 - Repository governance workflow has passed on the initial baseline commits.
 - Workspace CI initially failed because setup-node caching required a lockfile that had not yet been committed. The cache setting was removed.
 - Earlier workspace CI runs passed dependency installation, typechecking and build on the commits recorded above; those results do not verify current HEAD.
-- A reproducible pnpm lockfile and frozen-install CI change are proposed in PR #16. On its current head, frozen installation, typecheck, workspace build and Node tests passed; repository governance passed. CodeQL remains in progress and Dependency Review fails because Dependency Graph is disabled.
+- A reproducible pnpm lockfile and frozen-install CI change are proposed in PR #18. On its current head, frozen installation, typecheck, workspace build and Node tests passed; repository governance passed. CodeQL remains in progress and Dependency Review fails because Dependency Graph is disabled.
 - CI uses `pnpm install --no-frozen-lockfile` until the lockfile is merged. Switch to `pnpm install --frozen-lockfile` immediately after merge and verify a clean install.
 - Workflow concurrency now cancels superseded runs for each workflow/ref to reduce stale queued work.
 
@@ -27,10 +27,10 @@
 - Tenant membership guard, AsyncLocalStorage context propagation and tenant-scoped collection boundary are implemented, including scoped CRUD/query operations, immutable tenant ownership and session propagation. Full domain-repository adoption and end-to-end cross-tenant verification remain outstanding.
 
 ## Current CI and repository gates
-- PR #16's frozen install, typecheck, build and test steps passed; its governance check passed; CodeQL passed. Latest main-branch workflow runs remain pending, so current `main` is not marked verified.
+- PR #18's frozen install, typecheck, build, test, governance and CodeQL checks are queued at this snapshot. Latest main-branch workflow runs remain pending, so current `main` is not marked verified.
 - Dependency Review fails because GitHub Dependency Graph is disabled. Enable it under Settings → Code security and analysis; do not bypass this check.
 - Branch protection/ruleset status cannot be read through the connected integration and remains not verified.
-- PR #16 contains the reproducible pnpm lockfile and frozen-install CI update; it is not eligible for merge until all required checks pass.
+- PR #18 contains the reproducible pnpm lockfile and frozen-install CI update; it is not eligible for merge until all required checks pass.
 
 ## Current automated tests
 - Node's built-in test runner is configured for the API workspace.
