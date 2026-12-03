@@ -1,0 +1,14 @@
+{
+  "name": "ulms",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.17.1",
+  "engines": { "node": ">=22.0.0", "pnpm": ">=10.0.0" },
+  "scripts": {
+    "dev:web": "pnpm --filter @ulms/web dev",
+    "dev:api": "pnpm --filter @ulms/api start:dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test"
+  }
+}
