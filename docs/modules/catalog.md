@@ -18,11 +18,11 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 |---|---|---|---|---|---|
 | PLT-001 | Platform and tenant foundations | Tenant context and isolation | IAM-001 | Planned | Every tenant request and async task is bound to trusted tenant context; cross-tenant negative tests pass. |
 | PLT-002 | Platform and tenant foundations | Tenant provisioning and lifecycle | IAM-006 | Planned | Tenant creation, activation, suspension and retirement are authorized, audited and repeatable. |
-| PLT-003 | Platform and tenant foundations | Platform configuration registry | MAC-002 | Planned | Configuration is versioned, validated, scoped and safely auditable. |
+| PLT-003 | Platform and tenant foundations | Platform configuration registry | IAM-001 | Planned | Configuration is versioned, validated, scoped and safely auditable. |
 | PLT-004 | Platform and tenant foundations | Feature flags and policy controls | IAM-003 | Planned | Flags are tenant/platform scoped, permission controlled and observable. |
-| PLT-005 | Platform and tenant foundations | Institutional organization hierarchy | ACA-002 | Planned | Universities, campuses, faculties and departments have validated parent-child ownership. |
-| PLT-006 | Platform and tenant foundations | Localization and regional settings | ACA-001 | Planned | Locale, timezone, currency and academic calendar settings are applied consistently. |
-| IAM-001 | Identity and access management | Authentication and session lifecycle | PLT-001 | Planned | Secure login, logout, session expiry, revocation and recovery are tested. |
+| PLT-005 | Platform and tenant foundations | Institutional organization hierarchy | — | Planned | Universities, campuses, faculties and departments have validated parent-child ownership. |
+| PLT-006 | Platform and tenant foundations | Localization and regional settings | — | Planned | Locale, timezone, currency and academic calendar settings are applied consistently. |
+| IAM-001 | Identity and access management | Authentication and session lifecycle | — | Planned | Secure login, logout, session expiry, revocation and recovery are tested. |
 | IAM-002 | Identity and access management | Multi-factor authentication | IAM-001 | Planned | MFA enrollment, challenge, recovery and privileged-user enforcement work. |
 | IAM-003 | Identity and access management | Role-based access control (RBAC) | IAM-001 | Planned | Role grants are least-privilege, scoped and enforced on APIs and UI actions. |
 | IAM-004 | Identity and access management | Attribute-based access control (ABAC) | IAM-001, PLT-001 | Planned | Policies evaluate trusted subject, resource, action and environment attributes. |
@@ -76,7 +76,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | MAC-001 | Master Admin Console | Tenant administration console | PLT-002, IAM-005 | Planned | Privileged operators provision and manage tenants with auditable controls. |
 | MAC-002 | Master Admin Console | Platform configuration console | PLT-003, IAM-005 | Planned | Platform configuration changes are validated, permissioned and versioned. |
 | MAC-003 | Master Admin Console | Security policy administration | IAM-003, IAM-004, IAM-005 | Planned | Privileged security policies can be managed with approval and audit controls. |
-| MAC-004 | Master Admin Console | Integration and infrastructure administration | INT-001, INT-005, IAM-005 | Planned | Provider and hosting controls are safely managed and observable. |
+| MAC-004 | Master Admin Console | Integration and infrastructure administration | INT-001, IAM-005 | Planned | Provider and hosting controls are safely managed and observable. |
 | MAC-005 | Master Admin Console | Demo-data lifecycle management | PLT-001, IAM-005 | Planned | Synthetic demo data can be enabled/disabled, hidden/unhidden and removed; production seeding is prohibited. |
 | MAD-001 | Master Admin Dashboard | Platform and service health overview | OPS-002, OPS-003 | Planned | Dashboard presents authoritative health state and operational status. |
 | MAD-002 | Master Admin Dashboard | Tenant activity and onboarding visibility | PLT-002, INT-003 | Planned | Provisioning progress and tenant activity are timely and attributable. |
@@ -86,8 +86,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | INT-001 | Integration and orchestration | Provider adapter framework | PLT-003 | Planned | External providers are integrated through versioned, replaceable adapter contracts. |
 | INT-002 | Integration and orchestration | Webhook intake and verification | INT-001 | Planned | Inbound webhooks are authenticated, validated, deduplicated and replay-safe. |
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | PLT-001 | Planned | Committed business changes publish durable events with idempotent consumers. |
-| INT-004 | Integration and orchestration | Payment orchestration | INT-001, INT-002, FIN-003 | Planned | Payment workflows handle initiation, callbacks, retries, reconciliation and failures. |
-| INT-005 | Integration and orchestration | Hosting and infrastructure orchestration | MAC-004, IAM-005 | Planned | Provisioning actions are scoped, auditable, retry-safe and observable. |
+| INT-004 | Integration and orchestration | Payment orchestration | INT-001, INT-002 | Planned | Payment workflows handle initiation, callbacks, retries, reconciliation and failures. |
+| INT-005 | Integration and orchestration | Hosting and infrastructure orchestration | PLT-003, IAM-005 | Planned | Provisioning actions are scoped, auditable, retry-safe and observable. |
 | DEV-001 | Developer ecosystem | Developer API gateway and contracts | IAM-003, INT-001 | Planned | Versioned APIs expose documented, authorized and rate-controlled contracts. |
 | DEV-002 | Developer ecosystem | API credentials, scopes and quotas | IAM-005, DEV-001 | Planned | Credentials are scoped, revocable, rotated and usage-limited. |
 | DEV-003 | Developer ecosystem | ULMS SDK distribution and compatibility | DEV-001 | Planned | Supported SDKs expose stable typed contracts and compatibility guidance. |
@@ -109,7 +109,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | Planned | Search results respect tenant boundaries and record-level permissions. |
 
 ## Catalog totals
-- Workstreams: 16.
+- Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
 - Verified modules: 0.
 - Implemented modules: 0.
