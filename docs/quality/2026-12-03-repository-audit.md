@@ -61,7 +61,7 @@ The six in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and 
 
 ## 4. CI and pull-request gate snapshot
 
-PR #13 is the current reproducible pnpm lockfile proposal. On its latest observed head:
+PR #16 is the current reproducible pnpm lockfile proposal. On its latest observed head:
 - Frozen pnpm installation: passed.
 - Typecheck: passed.
 - Workspace build: passed.
@@ -70,17 +70,17 @@ PR #13 is the current reproducible pnpm lockfile proposal. On its latest observe
 - CodeQL: passed.
 - Dependency Review: failed because GitHub Dependency Graph is disabled.
 
-PR #13 is therefore **not eligible for merge** while Dependency Review fails. The frozen-install workflow change is included in that PR, not yet on `main`.
+PR #16 is therefore **not eligible for merge** while Dependency Review fails. The frozen-install workflow change is included in that PR, not yet on `main`.
 
 Open dependency-update PRs #1–#5 and #8–#9 also have failing Dependency Review checks at the observed audit snapshot. They must be assessed individually after Dependency Graph is enabled. No pull request with a failing or pending required check is represented as merged.
 
-PR #14, a parallel documentation reconciliation, was superseded by the direct main-branch documentation updates and is closed without merging. Its audit evidence has been consolidated into this document.
+PR #13, an earlier lockfile proposal, was superseded and closed. PR #14, a parallel documentation reconciliation, was superseded by main-branch documentation updates and is closed without merging. Its audit evidence has been consolidated into this document.
 
 ## 5. Blockers and owner-side actions
 
 1. Enable GitHub Dependency Graph under repository Settings → Code security and analysis. The available connected GitHub actions do not expose this repository security-setting mutation.
 2. Re-run Dependency Review for affected pull requests after enabling Dependency Graph. Do not bypass the security gate.
-3. Complete PR #13 checks and merge only after every required check passes and the branch is mergeable.
+3. Complete PR #16 checks and merge only after every required check passes and the branch is mergeable.
 4. After the lockfile PR merges, confirm `pnpm install --frozen-lockfile` remains enforced in CI.
 5. Verify `main` branch protection/ruleset and required checks in repository settings; the integration cannot confirm the active ruleset.
 6. Complete live MongoDB replica-set integration and migration/restore verification before production acceptance.
