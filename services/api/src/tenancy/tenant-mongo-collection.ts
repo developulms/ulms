@@ -20,7 +20,7 @@ export interface TenantOwnedDocument extends Document {
 
 const FORBIDDEN_AGGREGATION_STAGES = new Set(["$lookup", "$unionWith", "$graphLookup", "$out", "$merge"]);
 
-function assertTenantImmutable(update: UpdateFilter<TenantOwnedDocument>): void {
+function assertTenantImmutable(update: object): void {
   const operators = update as Record<string, unknown>;
   for (const operator of ["$set", "$setOnInsert", "$unset", "$rename"]) {
     const value = operators[operator];
@@ -70,7 +70,7 @@ export class TenantMongoCollection<TSchema extends TenantOwnedDocument> {
 
   async insertOne(document: OptionalUnlessRequiredId<TSchema>): Promise<InsertOneResult<TSchema>> {
     const tenantId = this.tenantContext.tenantId;
-    const suppliedTenant = (document as Record<string, unknown>).tenantId;
+    const suppliedTenant = (document as unknown as Record<string, unknown>).tenantId;
     if (suppliedTenant !== undefined && suppliedTenant !== tenantId) {
       throw new ForbiddenException("A document cannot be inserted for another tenant.");
     }
@@ -78,7 +78,7 @@ export class TenantMongoCollection<TSchema extends TenantOwnedDocument> {
   }
 
   updateOne(filter: Filter<TSchema>, update: UpdateFilter<TSchema>): Promise<UpdateResult<TSchema>> {
-    assertTenantImmutable(update as UpdateFilter<TenantOwnedDocument>);
+    assertTenantImmutable(update);
     return this.collection.updateOne(withTenantScope(filter, this.tenantContext), update);
   }
 
