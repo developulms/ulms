@@ -27,4 +27,4 @@ Maintain versioned, ordered migrations; document compatibility and recovery; rev
 ## Operations
 Specify data classification, retention, encryption, access logging, backup, restore, disaster recovery and secure deletion before production onboarding. Use synthetic fixtures only.
 
-**Status:** MongoDB connection lifecycle, tenant-scoped repository primitives, checksum-verified migration runner, initial tenant-registry schema/index migration and replica-set transaction wrapper are committed. Concrete identity provider, enforced use by all domain repositories, live migration/replica-set tests and transactional outbox remain outstanding. See [tenant context and isolation](tenant-isolation.md).
+**Status:** MongoDB connection lifecycle, tenant-scoped repository primitives, checksum-verified migration runner, initial tenant-registry schema/index migration and replica-set transaction wrapper are committed. Concrete identity provider, mandatory adoption by every domain repository, live migration/replica-set integration tests, configured event transport, scheduled worker and consumer idempotency remain outstanding. See [tenant context and isolation](tenant-isolation.md).
