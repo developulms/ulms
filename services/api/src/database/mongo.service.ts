@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
-import { Db, MongoClient } from "mongodb";
+import { ClientSession, Db, MongoClient } from "mongodb";
 
 @Injectable()
 export class MongoService implements OnModuleInit, OnModuleDestroy {
@@ -40,6 +40,32 @@ export class MongoService implements OnModuleInit, OnModuleDestroy {
       throw new Error("MongoDB is not connected. Configure MONGODB_URI before using database services.");
     }
     return this.database;
+  }
+
+  async withTransaction<T>(operation: (session: ClientSession) => Promise<T>): Promise<T> {
+    if (!this.client || !this.database) {
+      throw new Error("MongoDB is not connected; a transaction cannot be started.");
+    }
+
+    const topology = await this.database.admin().command({ hello: 1 }) as { setName?: string; msg?: string };
+    if (!topology.setName && topology.msg !== "isdbgrid") {
+      throw new Error("ULMS transactional workflows require a MongoDB replica set or sharded cluster.");
+    }
+
+    const session = this.client.startSession();
+    try {
+      let result: T | undefined;
+      await session.withTransaction(async () => {
+        result = await operation(session);
+        return result;
+      }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" } });
+      if (result === undefined) {
+        throw new Error("MongoDB transaction completed without a result.");
+      }
+      return result;
+    } finally {
+      await session.endSession();
+    }
   }
 
   get isConnected(): boolean {
