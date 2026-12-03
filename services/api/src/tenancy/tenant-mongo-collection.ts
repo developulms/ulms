@@ -1,6 +1,7 @@
 import { ForbiddenException } from "@nestjs/common";
 import {
   Collection,
+  ClientSession,
   DeleteResult,
   Document,
   Filter,
@@ -68,50 +69,50 @@ export class TenantMongoCollection<TSchema extends TenantOwnedDocument> {
     private readonly tenantContext: TenantContextService
   ) {}
 
-  findOne(filter: Filter<TSchema> = {}): Promise<WithId<TSchema> | null> {
-    return this.collection.findOne(withTenantScope(filter, this.tenantContext));
+  findOne(filter: Filter<TSchema> = {}, session?: ClientSession): Promise<WithId<TSchema> | null> {
+    return this.collection.findOne(withTenantScope(filter, this.tenantContext), { session });
   }
 
-  find(filter: Filter<TSchema> = {}): FindCursor<WithId<TSchema>> {
-    return this.collection.find(withTenantScope(filter, this.tenantContext));
+  find(filter: Filter<TSchema> = {}, session?: ClientSession): FindCursor<WithId<TSchema>> {
+    return this.collection.find(withTenantScope(filter, this.tenantContext), { session });
   }
 
-  async insertOne(document: OptionalUnlessRequiredId<TSchema>): Promise<InsertOneResult<TSchema>> {
+  async insertOne(document: OptionalUnlessRequiredId<TSchema>, session?: ClientSession): Promise<InsertOneResult<TSchema>> {
     const tenantId = this.tenantContext.tenantId;
     const suppliedTenant = (document as unknown as Record<string, unknown>).tenantId;
     if (suppliedTenant !== undefined && suppliedTenant !== tenantId) {
       throw new ForbiddenException("A document cannot be inserted for another tenant.");
     }
-    return this.collection.insertOne({ ...document, tenantId } as OptionalUnlessRequiredId<TSchema>);
+    return this.collection.insertOne({ ...document, tenantId } as OptionalUnlessRequiredId<TSchema>, { session });
   }
 
-  updateOne(filter: Filter<TSchema>, update: UpdateFilter<TSchema>): Promise<UpdateResult<TSchema>> {
+  updateOne(filter: Filter<TSchema>, update: UpdateFilter<TSchema>, session?: ClientSession): Promise<UpdateResult<TSchema>> {
     assertTenantImmutable(update);
-    return this.collection.updateOne(withTenantScope(filter, this.tenantContext), update);
+    return this.collection.updateOne(withTenantScope(filter, this.tenantContext), update, { session });
   }
 
-  updateMany(filter: Filter<TSchema>, update: UpdateFilter<TSchema>): Promise<UpdateResult<TSchema>> {
+  updateMany(filter: Filter<TSchema>, update: UpdateFilter<TSchema>, session?: ClientSession): Promise<UpdateResult<TSchema>> {
     assertTenantImmutable(update as UpdateFilter<TenantOwnedDocument>);
-    return this.collection.updateMany(withTenantScope(filter, this.tenantContext), update);
+    return this.collection.updateMany(withTenantScope(filter, this.tenantContext), update, { session });
   }
 
-  deleteOne(filter: Filter<TSchema>): Promise<DeleteResult> {
-    return this.collection.deleteOne(withTenantScope(filter, this.tenantContext));
+  deleteOne(filter: Filter<TSchema>, session?: ClientSession): Promise<DeleteResult> {
+    return this.collection.deleteOne(withTenantScope(filter, this.tenantContext), { session });
   }
 
-  deleteMany(filter: Filter<TSchema>): Promise<DeleteResult> {
-    return this.collection.deleteMany(withTenantScope(filter, this.tenantContext));
+  deleteMany(filter: Filter<TSchema>, session?: ClientSession): Promise<DeleteResult> {
+    return this.collection.deleteMany(withTenantScope(filter, this.tenantContext), { session });
   }
 
-  countDocuments(filter: Filter<TSchema> = {}): Promise<number> {
-    return this.collection.countDocuments(withTenantScope(filter, this.tenantContext));
+  countDocuments(filter: Filter<TSchema> = {}, session?: ClientSession): Promise<number> {
+    return this.collection.countDocuments(withTenantScope(filter, this.tenantContext), { session });
   }
 
-  aggregate<TResult extends Document = Document>(pipeline: readonly Document[]) {
+  aggregate<TResult extends Document = Document>(pipeline: readonly Document[], session?: ClientSession) {
     assertSafeAggregation(pipeline);
     return this.collection.aggregate<TResult>([
       { $match: { tenantId: this.tenantContext.tenantId } },
       ...pipeline
-    ]);
+    ], { session });
   }
 }
