@@ -24,27 +24,60 @@ const FORBIDDEN_AGGREGATION_STAGES = new Set([
   "$search", "$searchMeta", "$vectorSearch", "$geoNear", "$changeStream"
 ]);
 
-function assertTenantImmutable(update: object): void {
-  const operators = update as Record<string, unknown>;
-  for (const [operator, value] of Object.entries(operators)) {
-    if (operator === "tenantId" || operator.startsWith("tenantId.")) {
-      throw new ForbiddenException("tenantId is immutable after document creation.");
+function isTenantPath(path: string): boolean {
+  return path.split(".").some((segment) => segment === "tenantId");
+}
+
+/**
+ * MongoDB accepts replacement documents and update pipelines at runtime even
+ * when callers bypass TypeScript's UpdateFilter type. Both forms can remove or
+ * rewrite tenant ownership, so this boundary accepts only operator updates and
+ * validates every nested field path before sending the update to MongoDB.
+ */
+function assertTenantImmutable(update: unknown): asserts update is Record<string, unknown> {
+  if (!update || typeof update !== "object" || Array.isArray(update)) {
+    throw new ForbiddenException("Tenant-owned documents require a MongoDB operator update.");
+  }
+
+  const entries = Object.entries(update as Record<string, unknown>);
+  if (entries.length === 0 || entries.some(([operator]) => !operator.startsWith("$"))) {
+    throw new ForbiddenException("Replacement and pipeline updates are not permitted for tenant-owned documents.");
+  }
+
+  const visited = new WeakSet<object>();
+  const pending: Array<{ value: unknown; operator: string }> = entries.map(([operator, value]) => ({ value, operator }));
+
+  while (pending.length > 0) {
+    const current = pending.pop()!;
+    const value = current.value;
+    if (!value || typeof value !== "object") {
+      if (current.operator === "$rename" && typeof value === "string" && isTenantPath(value)) {
+        throw new ForbiddenException("tenantId is immutable after document creation.");
+      }
+      continue;
     }
-    if (value && typeof value === "object") {
-      const fields = Object.keys(value);
-      if (fields.some((field) => field === "tenantId" || field.startsWith("tenantId."))) {
+
+    if (visited.has(value)) {
+      throw new ForbiddenException("Cyclic MongoDB update documents are not permitted.");
+    }
+    visited.add(value);
+
+    if (Array.isArray(value)) {
+      for (const item of value) pending.push({ value: item, operator: current.operator });
+      continue;
+    }
+
+    for (const [field, nested] of Object.entries(value as Record<string, unknown>)) {
+      if (isTenantPath(field)) {
         throw new ForbiddenException("tenantId is immutable after document creation.");
       }
-      if (
-        operator === "$rename" &&
-        Object.values(value).some((target) => target === "tenantId" || (typeof target === "string" && target.startsWith("tenantId.")))
-      ) {
+      if (current.operator === "$rename" && typeof nested === "string" && isTenantPath(nested)) {
         throw new ForbiddenException("tenantId is immutable after document creation.");
       }
+      pending.push({ value: nested, operator: current.operator });
     }
   }
 }
-
 function assertSafeAggregation(pipeline: readonly Document[]): void {
   const inspect = (value: unknown): void => {
     if (Array.isArray(value)) {
