@@ -32,13 +32,16 @@ MAC and MAD share platform services, authorization policies, audit infrastructur
 
 - Repository governance and architecture documentation: committed.
 - React/Vite/Tailwind/PWA application shell: scaffold committed; visual shell is a foundation preview, not a complete institutional UI.
-- NestJS/Fastify API: scaffold committed with OpenAPI setup and a liveness endpoint.
+- NestJS/Fastify API: scaffold committed with OpenAPI, liveness/readiness endpoints and initial academic calendar endpoints.
 - MongoDB connection lifecycle, tenant-scoped collection boundary, versioned migrations, replica-set transaction wrapper and transactional outbox writer/dispatcher: committed; live database validation, transport integration and worker scheduling remain outstanding.
 - Tenant context, tenant-scoped MongoDB repository, authentication adapter boundary, route-level RBAC and service-level ABAC foundations: committed; concrete identity provider, MFA workflows and comprehensive integration verification remain outstanding.
 - First academic domain: tenant-scoped academic calendar create/list/read/publish API, embedded term validation, tenant-aware indexes and transactional outbox events committed as an in-progress module.
-- Identity/security, business domains, durable events, offline synchronization and production operations: not yet implemented.
-- Workspace CI: install/typecheck/build pipeline added; inspect its latest run for current status.
-- Atomic module catalog v0.1.0: 91 modules; 5 in progress, 0 fully implemented, 0 verified, 86 not started, 91 remaining. See [module catalog](docs/modules/catalog.md). Do not count scaffolds or workstreams as completed modules.
+- Identity/security: fail-closed authentication adapter, tenant guard, route-level RBAC and service-level ABAC foundations committed; real identity provider, session lifecycle, MFA enrollment/challenge and audit pipeline remain outstanding.
+- Durable events: transactional outbox writer, dispatcher, retry/dead-letter handling and schema migration committed; no production transport or scheduled worker is configured.
+- Academic business domain: initial academic calendar and term API is in progress; other academic/learning workflows remain planned.
+- Offline synchronization and production operations: not yet implemented.
+- Workspace CI: install/typecheck/build/test pipeline added; current-head checks are pending. Lockfile PR #12 is open; Dependency Review requires GitHub Dependency Graph to be enabled.
+- Atomic module catalog v0.1.0: 91 modules; 5 in progress, 0 fully implemented, 0 verified, 86 not started, 91 remaining (including in-progress work). See [module catalog](docs/modules/catalog.md). Do not count scaffolds or workstreams as completed modules.
 
 See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md) and [workspace bootstrap status](docs/engineering/workspace-bootstrap.md).
 
