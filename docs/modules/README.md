@@ -5,6 +5,10 @@ This is the source of truth for atomic module execution status. Workstreams are 
 ## Required module record
 Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership and tenant scope; authorization; API/events; UI surfaces; acceptance criteria; required tests; documentation/operations; status; evidence; risks; review revision.
 
+## Atomic module baseline
+
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. At this baseline: 0 implemented, 0 verified and 91 remaining. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+
 ## Initial workstreams
 
 | ID | Workstream | Status |
@@ -41,4 +45,4 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 | Transactional outbox and durable events | Planned | Requirements only |
 | Offline durable synchronization | Planned | PWA configuration only |
 
-Atomic module decomposition is still required. Until atomic IDs, dependencies and acceptance criteria are approved, total/built/remaining product-module counts remain unbaselined. Verified product modules: 0.
+Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts: 91 total, 0 implemented, 0 verified, 91 remaining. Expand the catalog through documented scope revisions as additional requirements are confirmed.
