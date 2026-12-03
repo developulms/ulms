@@ -3,17 +3,13 @@ name: Bootstrap reproducible pnpm lockfile
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "pnpm-lock.yaml"
+    paths:
+      - ".github/workflows/lockfile-bootstrap.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
-
-concurrency:
-  group: ulms-lockfile-bootstrap
-  cancel-in-progress: false
 
 jobs:
   create-lockfile-pull-request:
