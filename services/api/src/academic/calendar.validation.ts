@@ -1,0 +1,87 @@
+import { BadRequestException } from "@nestjs/common";
+import { CreateAcademicCalendarInput, AcademicTerm } from "./calendar.types";
+
+export interface ValidatedAcademicCalendarInput {
+  academicYearCode: string;
+  name: string;
+  timezone: string;
+  startDate: Date;
+  endDate: Date;
+  terms: AcademicTerm[];
+}
+
+function parseDate(value: string, field: string): Date {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) {
+    throw new BadRequestException(`${field} must be a valid ISO date/time.`);
+  }
+  return date;
+}
+
+export function validateAcademicCalendarInput(input: CreateAcademicCalendarInput): ValidatedAcademicCalendarInput {
+  if (!/^[A-Z0-9_-]{2,32}$/.test(input.academicYearCode)) {
+    throw new BadRequestException("academicYearCode must contain 2–32 uppercase letters, numbers, underscores or hyphens.");
+  }
+  if (typeof input.name !== "string" || input.name.trim().length < 2 || input.name.trim().length > 120) {
+    throw new BadRequestException("Calendar name must contain 2–120 characters.");
+  }
+  if (typeof input.timezone !== "string" || input.timezone.length > 100) {
+    throw new BadRequestException("A valid IANA timezone is required.");
+  }
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: input.timezone });
+  } catch {
+    throw new BadRequestException("A valid IANA timezone is required.");
+  }
+
+  const startDate = parseDate(input.startDate, "startDate");
+  const endDate = parseDate(input.endDate, "endDate");
+  if (startDate >= endDate) {
+    throw new BadRequestException("Academic calendar startDate must be earlier than endDate.");
+  }
+  if (!Array.isArray(input.terms) || input.terms.length > 16) {
+    throw new BadRequestException("An academic calendar may contain no more than 16 terms.");
+  }
+
+  const seenCodes = new Set<string>();
+  const terms = input.terms.map((term): AcademicTerm => {
+    if (!/^[A-Z0-9_-]{1,24}$/.test(term.code)) {
+      throw new BadRequestException("Term codes must contain 1–24 uppercase letters, numbers, underscores or hyphens.");
+    }
+    if (seenCodes.has(term.code)) {
+      throw new BadRequestException(`Duplicate term code: ${term.code}`);
+    }
+    seenCodes.add(term.code);
+
+    if (typeof term.name !== "string" || term.name.trim().length < 2 || term.name.trim().length > 100) {
+      throw new BadRequestException("Term names must contain 2–100 characters.");
+    }
+    const termStart = parseDate(term.startDate, `term ${term.code} startDate`);
+    const termEnd = parseDate(term.endDate, `term ${term.code} endDate`);
+    if (termStart >= termEnd || termStart < startDate || termEnd > endDate) {
+      throw new BadRequestException(`Term ${term.code} must have valid dates within its academic calendar.`);
+    }
+    return {
+      code: term.code,
+      name: term.name.trim(),
+      startDate: termStart,
+      endDate: termEnd,
+      status: "scheduled"
+    };
+  }).sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
+
+  for (let index = 1; index < terms.length; index += 1) {
+    if (terms[index - 1].endDate > terms[index].startDate) {
+      throw new BadRequestException(`Academic terms ${terms[index - 1].code} and ${terms[index].code} overlap.`);
+    }
+  }
+
+  return {
+    academicYearCode: input.academicYearCode,
+    name: input.name.trim(),
+    timezone: input.timezone,
+    startDate,
+    endDate,
+    terms
+  };
+}
