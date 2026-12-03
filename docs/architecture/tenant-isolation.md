@@ -17,30 +17,23 @@ Tenant selection is never proof of tenant membership. The trusted identity/sessi
 
 ## Authentication integration requirement
 
-The authentication/session guard is not implemented yet. It must run before `TenantContextGuard`, validate the signed session/token, resolve current account status and populate `request.user` from trusted server-side claims. Never populate the principal from request body fields or trust an unverified header. Until that authentication guard exists, protected routes reject requests without a trusted principal; this is intentional fail-closed behavior.
+A bearer authentication guard and `TrustedCredentialResolver` adapter boundary are implemented and run before tenant membership enforcement. The configured default resolver intentionally rejects every credential; a production OIDC/SAML/enterprise identity adapter, session lifecycle and account-state lookup are not configured. The production resolver must validate signed credentials and populate `request.user` only from trusted server-side claims. Never populate the principal from request body fields or trust an unverified header.
 
 ## Repository access rules
 
 - Tenant-owned collection operations must use a repository/data-access boundary that requires `TenantContextService`.
-- Every read, update, delete and aggregation must include the active tenant predicate. Aggregation pipelines must inject the tenant match before user-controlled stages.
-- Inserts must assign tenantId from trusted context, not payload values.
+- The current `TenantMongoCollection` boundary scopes reads, updates, deletes, counts and aggregations to the active tenant; inserts derive `tenantId` from trusted context and reject conflicting payload values.
+- Update operations reject tenant ownership reassignment. The current wrapper blocks cross-collection and write aggregation stages.
+- Every domain repository must adopt this boundary; direct `MongoService.db.collection()` access remains possible for infrastructure code and is not yet prohibited by an automated import/lint boundary.
 - Unique indexes for tenant-owned records must include tenantId where uniqueness is tenant-local.
 - Cross-tenant references must be validated in the same authorized tenant scope.
 - Background jobs, outbox messages, reports, exports, search and offline sync must carry an explicit tenantId and validate it at execution boundaries.
 - Platform-wide operations require separate explicit privileged authorization; they must not bypass tenant checks implicitly.
 
-## Required security tests before verification
+## Security verification coverage and remaining tests
 
-1. Missing principal returns 401.
-2. Missing membership or tenant selection is rejected.
-3. Header with multiple values is rejected.
-4. Tenant A cannot select tenant B.
-5. A conflicting tenantId in a repository filter is rejected.
-6. Query helpers always scope to the current tenant.
-7. Async work retains tenant and subject context.
-8. Health probes remain available without tenant identity.
-9. Background work cannot silently fall back to an unscoped collection operation.
+Unit tests now cover missing principals, tenant membership selection, duplicate tenant headers, cross-tenant selection denial, conflicting repository filters, tenant-scoped CRUD/aggregation, immutable tenant ownership and AsyncLocalStorage propagation. Authentication tests cover missing/invalid credentials and trusted-principal attachment. Remaining verification includes HTTP-level guard/interceptor ordering, health-route accessibility, mandatory repository-boundary enforcement, background-job tenant propagation and live MongoDB replica-set integration.
 
 ## Current status
 
-**In progress — initial enforcement primitives committed.** Full tenant isolation is not yet complete or verified: authentication is absent, repository wrappers are not yet mandatory across all data access, inserts/aggregations/background jobs are not yet guarded, and negative integration tests are pending.
+**In progress — initial enforcement primitives and focused unit tests committed.** Full tenant isolation is not yet complete or verified: no production credential resolver is configured, repository-boundary adoption is not yet mandatory across all data access, background-job propagation and HTTP-level integration tests remain pending.
