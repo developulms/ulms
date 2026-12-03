@@ -39,7 +39,8 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | React/Vite/Tailwind/PWA shell | In progress | `apps/web` scaffold |
 | NestJS/Fastify API shell | In progress | `services/api` scaffold |
 | OpenAPI bootstrap and liveness route | In progress | API bootstrap and health controller |
-| MongoDB-native persistence runtime | Planned | Driver listed; connection/repositories absent |
+| MongoDB connection lifecycle | In progress | Managed connection and readiness probe scaffold committed |
+| Tenant-safe repositories, migrations and indexes | Planned | Not implemented |
 | Identity, RBAC/ABAC and MFA | Planned | Requirements only |
 | Tenant-isolation enforcement | Planned | Requirements only |
 | Transactional outbox and durable events | Planned | Requirements only |
