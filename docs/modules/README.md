@@ -27,4 +27,18 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 | WS-16 | Offline, synchronization and Device SDK | Planned |
 | WS-17 | Operations and observability | Planned |
 
-Atomic module decomposition is a required next deliverable. Until then, total/built/remaining atomic module counts are unbaselined.
+## Foundation components (not product-module completion)
+
+| Component | Status | Evidence |
+|---|---|---|
+| Repository governance baseline | In progress | Root policy and docs committed |
+| React/Vite/Tailwind/PWA shell | In progress | `apps/web` scaffold |
+| NestJS/Fastify API shell | In progress | `services/api` scaffold |
+| OpenAPI bootstrap and liveness route | In progress | API bootstrap and health controller |
+| MongoDB-native persistence runtime | Planned | Driver listed; connection/repositories absent |
+| Identity, RBAC/ABAC and MFA | Planned | Requirements only |
+| Tenant-isolation enforcement | Planned | Requirements only |
+| Transactional outbox and durable events | Planned | Requirements only |
+| Offline durable synchronization | Planned | PWA configuration only |
+
+Atomic module decomposition is still required. Until atomic IDs, dependencies and acceptance criteria are approved, total/built/remaining product-module counts remain unbaselined. Verified product modules: 0.
