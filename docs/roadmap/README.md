@@ -16,7 +16,7 @@
 |---|---|---|
 | Repository foundation | Structure, governance, docs, CI | In progress |
 | Identity and access | Authentication, MFA, RBAC, ABAC, privileged access | Planned |
-| Tenant/platform core | Tenant lifecycle, context, configuration | Planned |
+| Tenant/platform core | Tenant lifecycle, context, configuration | In progress |
 | Academic core | Academic structures, terms, courses, enrolment | Planned |
 | Learning operations | Learning delivery, content, activities, assessment | Planned |
 | Grades and records | Grade entry, results, academic records | Planned |
@@ -43,7 +43,7 @@
 | NestJS/Fastify API shell | In progress | `services/api` |
 | OpenAPI and liveness endpoint | In progress | Swagger setup and `/api/health/live`; no domain APIs |
 | MongoDB connection lifecycle | In progress | Managed driver lifecycle and readiness probe committed; no tenant repositories or migrations |
-| Tenant isolation and authorization | Planned | Requirements documented; enforcement absent |
+| Tenant context and request membership guard | In progress | Global guard, AsyncLocalStorage propagation and scoped-query helper committed; authentication and comprehensive enforcement remain outstanding |
 | Workspace CI | In progress | Install/typecheck/build workflow added; latest result must be verified |
 | Branch protection | Not verified | GitHub integration cannot read protection settings; owner verification required |
 
