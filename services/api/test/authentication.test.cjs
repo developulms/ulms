@@ -50,7 +50,8 @@ test("authentication guard attaches an immutable validated snapshot of the trust
   assert.equal(Object.isFrozen(request.user.permissions), true);
   assert.equal(Object.isFrozen(request.user.attributes), true);
   assert.throws(() => request.user.tenantIds.push("university-b"), TypeError);
-  assert.throws(() => { request.user.attributes.department = "finance"; }, TypeError);
+  assert.equal(Reflect.set(request.user.attributes, "department", "finance"), false);
+  assert.equal(request.user.attributes.department, "science");
 });
 
 test("authentication guard rejects active tenant outside authenticated membership", async () => {
