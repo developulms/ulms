@@ -25,4 +25,4 @@ Each organization document contains a stable ID, tenant ID, code, name, type, pa
 
 Reparenting, archival workflows, historical effective dates and institutional-level policy rules are not yet implemented.
 
-**Status:** Initial create/list/read API and MongoDB schema/index migration are committed. The module is in progress and awaits end-to-end tests, identity-provider integration and full lifecycle workflows.
+**Status:** Initial create/list/read API and MongoDB schema/index migration are committed. Focused service tests cover tenant-owned transactional creation, campus-to-faculty hierarchy construction, invalid parent-type rejection and permission enforcement. The module remains in progress and awaits passing CI, end-to-end tests, identity-provider integration and full lifecycle workflows.
