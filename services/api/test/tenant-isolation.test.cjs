@@ -88,6 +88,24 @@ test("tenant collection blocks tenant reassignment and cross-tenant filters", as
       () => repository.updateOne({ recordId: "record-2" }, { $rename: { legacyTenant: "tenantId" } }),
       ForbiddenException
     );
+    assert.throws(
+      () => repository.updateOne({ recordId: "record-3" }, { name: "replacement-document" }),
+      ForbiddenException,
+      "replacement documents must not be allowed to remove tenantId"
+    );
+    assert.throws(
+      () => repository.updateOne({ recordId: "record-4" }, [{ $set: { tenantId: "university-b" } }]),
+      ForbiddenException,
+      "update pipelines must not bypass tenant immutability"
+    );
+    assert.throws(
+      () => repository.updateOne({ recordId: "record-5" }, { $set: { "profile.tenantId": "university-b" } }),
+      ForbiddenException
+    );
+    assert.throws(
+      () => repository.updateMany({ recordId: "record-6" }, { $set: { profile: { nested: { tenantId: "university-b" } } } }),
+      ForbiddenException
+    );
   });
 });
 
