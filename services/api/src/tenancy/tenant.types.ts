@@ -22,4 +22,5 @@ export interface UlmsTenantRequest {
 export interface UlmsTenantContextValue {
   readonly tenantId: string;
   readonly subjectId: string;
+  readonly principal?: UlmsAuthenticatedPrincipal;
 }
