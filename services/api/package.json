@@ -7,7 +7,8 @@
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/*.test.cjs"
+    "test": "node --test test/*.test.cjs",
+    "migrate": "nest build && node dist/database/migrations/run.js"
   },
   "dependencies": {
     "@nestjs/common": "11.1.3",
