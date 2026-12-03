@@ -32,10 +32,10 @@ The connected integration cannot currently read the branch-protection endpoint, 
 
 ## Lockfile and frozen installation
 
-A reproducible pnpm lockfile is proposed in [PR #18](https://github.com/developulms/ulms/pull/18). PR #18 is the current lockfile/frozen-install proposal. Its checks are queued at this snapshot; do not infer success until all results complete.
+A reproducible pnpm lockfile is proposed in [PR #18](https://github.com/developulms/ulms/pull/18). PR #18 is the current lockfile/frozen-install proposal. Its checks must be refreshed before merge; do not infer success from stale snapshots.
 
 Do not merge PR #18 until the Dependency Graph setting is enabled and all required checks, including CodeQL, pass. PR #18 already includes the `pnpm install --frozen-lockfile` CI change. After it is merged, verify that `main` retains the frozen install and rerun a clean workspace validation.
 
 ## Current observed PR gate
 
-At the latest audit, open dependency-update PRs #1–#5, #8–#9 and lockfile PR #18 are gated by Dependency Review, which fails while Dependency Graph is disabled caused by the same disabled Dependency Graph setting. No PR with a failing required check is eligible for autonomous merge.
+At the latest refresh on 2026-12-03, implementation PRs #19, #20 and #21 have passing workspace CI, CodeQL and repository-governance runs, but Dependency Review fails for each because GitHub Dependency Graph is disabled. PR #18 and dependency-update PRs #1–#5 and #8–#9 also require fresh individual check review after Dependency Graph is enabled. No PR with a failing or pending required check is eligible for autonomous merge.
