@@ -1,0 +1,39 @@
+import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { RequireAccess } from "../authorization/require-access.decorator";
+import { AcademicCalendarService } from "./academic-calendar.service";
+import { CreateAcademicCalendarInput } from "./calendar.types";
+
+@ApiTags("academic-calendars")
+@Controller("academic/calendars")
+export class AcademicCalendarController {
+  constructor(private readonly calendars: AcademicCalendarService) {}
+
+  @Post()
+  @RequireAccess({ permissions: ["academic.calendar.create"] })
+  @ApiOperation({ summary: "Create a draft academic calendar" })
+  create(@Body() input: CreateAcademicCalendarInput) {
+    return this.calendars.create(input);
+  }
+
+  @Get()
+  @RequireAccess({ permissions: ["academic.calendar.read"] })
+  @ApiOperation({ summary: "List tenant academic calendars" })
+  list(@Query("limit") limit?: string) {
+    return this.calendars.list(limit === undefined ? 25 : Number(limit));
+  }
+
+  @Get(":calendarId")
+  @RequireAccess({ permissions: ["academic.calendar.read"] })
+  @ApiOperation({ summary: "Get an academic calendar and its terms" })
+  getById(@Param("calendarId") calendarId: string) {
+    return this.calendars.getById(calendarId);
+  }
+
+  @Post(":calendarId/publish")
+  @RequireAccess({ permissions: ["academic.calendar.publish"] })
+  @ApiOperation({ summary: "Publish a validated academic calendar" })
+  publish(@Param("calendarId") calendarId: string) {
+    return this.calendars.publish(calendarId);
+  }
+}
