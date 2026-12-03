@@ -16,7 +16,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 
 | Module ID | Workstream | Module | Dependencies | Status | Completion / acceptance evidence |
 |---|---|---|---|---|---|
-| PLT-001 | Platform and tenant foundations | Tenant context and isolation | IAM-001 | Planned | Every tenant request and async task is bound to trusted tenant context; cross-tenant negative tests pass. |
+| PLT-001 | Platform and tenant foundations | Tenant context and isolation | IAM-001 | In progress | Every tenant request and async task is bound to trusted tenant context; cross-tenant negative tests pass. |
 | PLT-002 | Platform and tenant foundations | Tenant provisioning and lifecycle | IAM-006 | Planned | Tenant creation, activation, suspension and retirement are authorized, audited and repeatable. |
 | PLT-003 | Platform and tenant foundations | Platform configuration registry | IAM-001 | Planned | Configuration is versioned, validated, scoped and safely auditable. |
 | PLT-004 | Platform and tenant foundations | Feature flags and policy controls | IAM-003 | Planned | Flags are tenant/platform scoped, permission controlled and observable. |
