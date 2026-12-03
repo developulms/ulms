@@ -16,7 +16,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | WS-01 | Repository foundation and engineering governance | In progress |
 | WS-02 | Identity and access management | In progress |
 | WS-03 | Tenant and platform core | In progress |
-| WS-04 | Academic core | Planned |
+| WS-04 | Academic core | In progress |
 | WS-05 | Learning operations | Planned |
 | WS-06 | Grades, results and academic records | Planned |
 | WS-07 | Transcript management | Planned |
@@ -39,6 +39,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | React/Vite/Tailwind/PWA shell | In progress | `apps/web` scaffold |
 | NestJS/Fastify API shell | In progress | `services/api` scaffold |
 | OpenAPI bootstrap and liveness route | In progress | API bootstrap and health controller |
+| Academic calendar and term API | In progress | Tenant-scoped create/list/read/publish service, validation, outbox events and migration 0003 committed |
 | MongoDB connection lifecycle | In progress | Managed connection and readiness probe scaffold committed |
 | Tenant-scoped MongoDB repository boundary | In progress | Scoped CRUD/aggregation helper, immutable tenant ownership and session propagation committed |
 | Versioned migrations and index governance | In progress | Locked checksum-verified migration runner and initial tenant registry migration committed |
