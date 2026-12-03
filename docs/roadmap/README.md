@@ -36,31 +36,31 @@
 
 | Foundation | Status | Evidence/limitation |
 |---|---|---|
-| Academic calendar and term API | In progress | Initial tenant-scoped calendar lifecycle and migration committed; UI and integration tests pending |
-| Repository structure and governance docs | In progress | Initial folders and governance documents committed |
-| React application shell | In progress | `apps/web`; no complete domain workflows |
-| Responsive approved-style interface foundation | In progress | Multi-card workspace preview; not a finished product UI |
+| Repository structure and governance docs | In progress | Repository layout, contribution/security policies and documentation committed |
+| React application shell | In progress | `apps/web`; preview only, no complete domain workflows |
+| Responsive approved-style interface foundation | In progress | Multi-card workspace preview; design direction preserved |
 | PWA configuration | In progress | Manifest/plugin scaffold; offline sync not implemented |
 | NestJS/Fastify API shell | In progress | `services/api` |
-| OpenAPI and liveness endpoint | In progress | Swagger setup and `/api/health/live`; no domain APIs |
-| MongoDB-native persistence foundation | In progress | Managed connection, tenant-scoped collection boundary, migration runner, replica-set transaction wrapper and outbox writer/dispatcher committed; live DB integration remains pending |
-| Tenant context and request membership guard | In progress | Global guard, AsyncLocalStorage propagation and scoped-query helper committed; authentication and comprehensive enforcement remain outstanding |
-| Workspace CI | In progress | Typecheck/build/test job added; lockfile PR #12 pending and dependency-review check blocked by repository Dependency Graph setting |
-| Branch protection | Not verified | GitHub integration cannot read protection settings; owner verification required |
+| OpenAPI and domain APIs | In progress | OpenAPI setup, health endpoints and initial academic calendar endpoints |
+| MongoDB-native persistence foundation | In progress | Managed connection, tenant-scoped repository, migrations, replica-set transaction boundary and outbox committed; live DB integration pending |
+| Tenant context and authentication | In progress | Fail-closed credential adapter boundary, tenant guard, async context and scoped repository; real identity provider not configured |
+| RBAC and ABAC | In progress | Route-level permission/role guard and service-level policy evaluator committed; domain-wide policy coverage pending |
+| Transactional outbox | In progress | Transaction-bound writer, lease/retry/dead-letter dispatcher and migration committed; transport/worker scheduling pending |
+| Academic calendar and terms | In progress | Tenant-scoped create/list/read/publish API, validation and migration 0003; UI and live integration tests pending |
+| Workspace CI | In progress | Typecheck/build/test job added; lockfile PR #12 pending and Dependency Review blocked by disabled GitHub Dependency Graph |
+| Branch protection | Not verified | Live settings not verified; owner must confirm protection on `main` |
 
 ## Progress accounting
 - Workstreams: 17.
-- Verified product modules: 0.
-- Implemented product modules: 0.
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress product modules: 5 (PLT-001, IAM-003, IAM-004, ACA-001 and INT-003).
-- Planned product modules: 86.
-- Implemented product modules: 0.
-- Verified product modules: 0.
-- Product modules not yet complete: 91.
-- Repository foundation and frontend/backend scaffolds: in progress; these are not counted as completed product modules.
+- In-progress modules: 5 (PLT-001, IAM-003, IAM-004, ACA-001 and INT-003).
+- Fully implemented modules: 0.
+- Verified modules: 0.
+- Planned/not-started modules: 86.
+- Remaining modules: 91 (includes in-progress work).
+- Repository foundation and frontend/backend scaffolds are not counted as completed product modules.
 
-Do not confuse workstreams with atomic modules. Publish authoritative built/remaining counts only after module decomposition and evidence-based status review.
+Do not confuse workstreams with atomic modules. A module becomes fully implemented only when its complete scope and acceptance criteria are delivered; verification additionally requires passing tests, security/tenant checks and documentation evidence.
 
 ## Delivery sequence
 1. Complete repository governance, workspace bootstrap and CI, including committed lockfile and frozen installs.
