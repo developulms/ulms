@@ -51,14 +51,17 @@
 - Workstreams: 17.
 - Verified product modules: 0.
 - Implemented product modules: 0.
-- Atomic module total and remaining count: not yet baselined; decomposition and acceptance criteria are required first.
-- Repository foundation and frontend/backend scaffolds: in progress; these are not verified business modules.
+- Atomic modules in catalog v0.1.0: 91.
+- Implemented product modules: 0.
+- Verified product modules: 0.
+- Remaining product modules: 91.
+- Repository foundation and frontend/backend scaffolds: in progress; these are not counted as completed product modules.
 
 Do not confuse workstreams with atomic modules. Publish authoritative built/remaining counts only after module decomposition and evidence-based status review.
 
 ## Delivery sequence
 1. Complete repository governance, workspace bootstrap and CI.
-2. Decompose workstreams into atomic modules with dependencies and acceptance criteria.
+2. Refine the 91-module catalog as detailed institutional requirements are confirmed; maintain dependencies and acceptance criteria.
 3. Complete shared foundations: identity, tenant context, authorization, audit, configuration and eventing.
 4. Implement business domains with tests and documentation.
 5. Implement MAC and MAD on shared platform foundations.
