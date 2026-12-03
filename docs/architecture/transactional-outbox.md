@@ -18,10 +18,12 @@ Each event stores:
 - Tenant ID.
 - Event type and schema version.
 - Aggregate type and identifier.
-- Bounded payload document.
+- Bounded JSON payload.
 - Status, attempt count and timestamps.
 - Publication lease owner/expiry.
 - Bounded last-error message.
+
+Payloads must be plain JSON objects containing only null, strings, booleans, finite numbers, arrays and plain objects. The writer rejects cycles, sparse arrays, symbols, accessors, prototype-bearing objects, prototype-sensitive keys, unsupported values, excessive nesting, excessive node counts and payloads over 256 KiB. It copies the payload into a deeply frozen snapshot before the MongoDB insert, so later caller mutation cannot alter the event being persisted.
 
 Payloads should contain only the minimum information required by consumers. Avoid credentials, secrets and unnecessary student/staff personal data. Consumers should fetch additional authorized data through their own tenant-scoped access paths.
 
@@ -48,4 +50,4 @@ Delivery is **at least once**, not exactly once. A transport can succeed while t
 
 ## Current status
 
-**In progress:** outbox envelope, transaction-bound writer, atomic lease repository, retry/dead-letter dispatcher and initial collection validator/index migration are committed. No transport adapter, scheduled background worker, replay console, operational metrics or consumer implementation is configured yet.
+**In progress:** outbox envelope, transaction-bound writer with strict immutable JSON payload snapshots, atomic lease repository, retry/dead-letter dispatcher and initial collection validator/index migration are committed. No transport adapter, scheduled background worker, replay console, operational metrics or consumer implementation is configured yet.
