@@ -151,7 +151,8 @@ test("tenant collection propagates the transaction session and tenant scope acro
     "deleteOne", "deleteMany", "countDocuments", "aggregate"
   ]);
   for (const call of calls) {
-    const options = call.args[1];
+    const optionsIndex = call.method === "updateOne" || call.method === "updateMany" ? 2 : 1;
+    const options = call.args[optionsIndex];
     assert.equal(options.session, session, `${call.method} must preserve the transaction session`);
   }
   for (const call of calls.filter(({ method }) => method !== "insertOne" && method !== "aggregate")) {
@@ -170,6 +171,6 @@ test("tenant collection operations fail closed without an active tenant context"
   };
   const repository = new TenantMongoCollection(collection, new TenantContextService());
 
-  await assert.rejects(repository.findOne({ recordId: "record-1" }), /Tenant context is required/);
+  assert.throws(() => repository.findOne({ recordId: "record-1" }), /Tenant context is required/);
   await assert.rejects(repository.insertOne({ recordId: "record-2" }), /Tenant context is required/);
 });
