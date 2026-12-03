@@ -11,7 +11,7 @@
 - **Resilience:** retries, idempotency, outbox replay, synchronization conflicts, backup/restore and failure recovery.
 
 ## Required quality gates
-Every change runs relevant typechecking, linting, tests and build. Security and dependency checks run in CI. High-risk workflows require integration and negative authorization tests. A green scaffold build does not certify production readiness.
+Every change runs relevant typechecking, tests and build. Security and dependency checks run in CI. The API workspace currently uses Node's built-in test runner for tenant isolation, authentication, RBAC/ABAC, MongoDB transaction boundaries, outbox writes and academic calendar validation. High-risk workflows require integration and negative authorization tests. A green scaffold build does not certify production readiness.
 
 ## Test data
 Use deterministic synthetic fixtures with explicit tenant identities. Keep test/demo datasets separate from production. Never use real student/staff records as fixtures.
