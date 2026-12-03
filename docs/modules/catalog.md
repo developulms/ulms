@@ -111,9 +111,11 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- Verified modules: 0.
+- In-progress modules: 5 (PLT-001, IAM-003, IAM-004, ACA-001 and INT-003).
+- Planned modules: 86.
 - Implemented modules: 0.
-- Remaining modules: 91.
+- Verified modules: 0.
+- Remaining modules not yet implemented/verified: 91.
 - Scaffolding status: frontend and backend foundations exist, but do not count as completed domain modules.
 
 ## Current foundation evidence
