@@ -12,6 +12,8 @@ This repository contains product implementation foundations and automated tests.
 
 The current implementation is a development foundation, not a production-ready university platform. Code presence, scaffolding or a passing isolated test does not establish complete product-module delivery or production readiness.
 
+See the dated evidence register in [2026-12-03 repository audit](2026-12-03-repository-audit.md).
+
 ## Audit execution status
 
 - Repository and architecture documentation: present; reconciliation is ongoing.
