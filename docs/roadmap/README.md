@@ -42,7 +42,7 @@
 | PWA configuration | In progress | Manifest/plugin scaffold; offline sync not implemented |
 | NestJS/Fastify API shell | In progress | `services/api` |
 | OpenAPI and liveness endpoint | In progress | Swagger setup and `/api/health/live`; no domain APIs |
-| MongoDB integration | Planned | Driver dependency only; no connection or repositories |
+| MongoDB connection lifecycle | In progress | Managed driver lifecycle and readiness probe committed; no tenant repositories or migrations |
 | Tenant isolation and authorization | Planned | Requirements documented; enforcement absent |
 | Workspace CI | In progress | Install/typecheck/build workflow added; latest result must be verified |
 | Branch protection | Not verified | GitHub integration cannot read protection settings; owner verification required |
