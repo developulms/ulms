@@ -22,7 +22,7 @@ export class TenantContextInterceptor implements NestInterceptor {
 
     return new Observable((subscriber) =>
       this.tenantContext.run(
-        { tenantId, subjectId: principal.subjectId },
+        { tenantId, subjectId: principal.subjectId, principal },
         () => next.handle().subscribe(subscriber)
       )
     );
