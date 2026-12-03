@@ -52,6 +52,9 @@ export class OutboxRepository {
   }
 
   async markFailed(event: OutboxEvent, ownerId: string, error: unknown, maxAttempts = 12): Promise<"retry" | "dead-letter"> {
+    if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 100) {
+      throw new Error("Outbox maxAttempts must be between 1 and 100.");
+    }
     const deadLetter = event.attempts >= maxAttempts;
     const now = new Date();
     const delayMs = Math.min(60 * 60 * 1000, 1_000 * (2 ** Math.min(event.attempts, 12)));
