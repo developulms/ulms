@@ -40,7 +40,7 @@ MAC and MAD share platform services, authorization policies, audit infrastructur
 - Durable events: transactional outbox writer, dispatcher, retry/dead-letter handling and schema migration committed; no production transport or scheduled worker is configured.
 - Academic business domain: initial academic calendar and term API is in progress; other academic/learning workflows remain planned.
 - Offline synchronization and production operations: not yet implemented.
-- Workspace CI: install/typecheck/build/test pipeline added; current-head checks are pending. Lockfile PR #18 is open; Dependency Review requires GitHub Dependency Graph to be enabled.
+- Workspace CI: install/typecheck/build/test pipeline added; latest observed `main` CI, CodeQL and repository-governance runs pass. Lockfile PR #18 is open; Dependency Review requires GitHub Dependency Graph to be enabled.
 - Atomic module catalog v0.1.0: 91 modules; 6 in progress, 0 fully implemented, 0 verified, 85 not started, 91 remaining (including in-progress work). See [module catalog](docs/modules/catalog.md). Do not count scaffolds or workstreams as completed modules.
 
 See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md) and [workspace bootstrap status](docs/engineering/workspace-bootstrap.md).
