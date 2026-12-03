@@ -6,45 +6,35 @@ import { OutboxEvent } from "./outbox.types";
 export class OutboxRepository {
   constructor(private readonly mongo: MongoService) {}
 
-  async claimBatch(ownerId: string, limit = 25, leaseMs = 60_000): Promise<OutboxEvent[]> {
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-      throw new Error("Outbox batch size must be between 1 and 100.");
-    }
+  async claimNext(ownerId: string, leaseMs = 300_000): Promise<OutboxEvent | null> {
     if (!ownerId.trim() || !Number.isInteger(leaseMs) || leaseMs < 5_000) {
       throw new Error("Outbox lease owner and duration are invalid.");
     }
 
-    const collection = this.mongo.db.collection<OutboxEvent>("outbox_events");
-    const claimed: OutboxEvent[] = [];
-    for (let index = 0; index < limit; index += 1) {
-      const now = new Date();
-      const event = await collection.findOneAndUpdate(
-        {
-          availableAt: { $lte: now },
-          $or: [
-            { status: "pending" },
-            { status: "retry" },
-            { status: "processing", leaseUntil: { $lt: now } }
-          ]
+    const now = new Date();
+    return this.mongo.db.collection<OutboxEvent>("outbox_events").findOneAndUpdate(
+      {
+        availableAt: { $lte: now },
+        $or: [
+          { status: "pending" },
+          { status: "retry" },
+          { status: "processing", leaseUntil: { $lt: now } }
+        ]
+      },
+      {
+        $set: {
+          status: "processing",
+          leaseOwner: ownerId,
+          leaseUntil: new Date(now.getTime() + leaseMs),
+          updatedAt: now
         },
-        {
-          $set: {
-            status: "processing",
-            leaseOwner: ownerId,
-            leaseUntil: new Date(now.getTime() + leaseMs),
-            updatedAt: now
-          },
-          $inc: { attempts: 1 }
-        },
-        {
-          sort: { availableAt: 1, occurredAt: 1 },
-          returnDocument: "after"
-        }
-      );
-      if (!event) break;
-      claimed.push(event);
-    }
-    return claimed;
+        $inc: { attempts: 1 }
+      },
+      {
+        sort: { availableAt: 1, occurredAt: 1 },
+        returnDocument: "after"
+      }
+    );
   }
 
   async markPublished(eventId: string, ownerId: string): Promise<void> {
