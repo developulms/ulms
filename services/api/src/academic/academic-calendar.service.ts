@@ -8,13 +8,14 @@ import { MongoService } from "../database/mongo.service";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
+import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCalendarDocument, CreateAcademicCalendarInput } from "./calendar.types";
 import { validateAcademicCalendarInput } from "./calendar.validation";
 
 @Injectable()
 export class AcademicCalendarService {
-  private readonly calendars;
+  private readonly calendars: TenantMongoCollection<AcademicCalendarDocument>;
 
   constructor(
     private readonly mongo: MongoService,
