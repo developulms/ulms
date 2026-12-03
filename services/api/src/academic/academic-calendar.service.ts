@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException
@@ -85,7 +86,7 @@ export class AcademicCalendarService {
 
   async list(limit = 25): Promise<AcademicCalendarDocument[]> {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-      throw new ConflictException("Calendar list limit must be between 1 and 100.");
+      throw new BadRequestException("Calendar list limit must be between 1 and 100.");
     }
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
