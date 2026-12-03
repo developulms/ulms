@@ -1,6 +1,6 @@
 # ULMS implementation roadmap
 
-**Baseline:** New repository bootstrap. This is a plan, not evidence that product modules are built.
+**Baseline:** Repository bootstrap and initial application/API scaffolds committed. Product-domain implementation remains ahead.
 
 ## Status definitions
 - Planned — specified, not started.
@@ -32,23 +32,37 @@
 | Offline/device | IndexedDB, Service Workers, sync, Device SDK | Planned |
 | Operations | Observability, backup, recovery, deployment | Planned |
 
+## Cross-cutting foundation status
+
+| Foundation | Status | Evidence/limitation |
+|---|---|---|
+| Repository structure and governance docs | In progress | Initial folders and governance documents committed |
+| React application shell | In progress | `apps/web`; no complete domain workflows |
+| Responsive approved-style interface foundation | In progress | Multi-card workspace preview; not a finished product UI |
+| PWA configuration | In progress | Manifest/plugin scaffold; offline sync not implemented |
+| NestJS/Fastify API shell | In progress | `services/api` |
+| OpenAPI and liveness endpoint | In progress | Swagger setup and `/api/health/live`; no domain APIs |
+| MongoDB integration | Planned | Driver dependency only; no connection or repositories |
+| Tenant isolation and authorization | Planned | Requirements documented; enforcement absent |
+| Workspace CI | In progress | Install/typecheck/build workflow added; latest result must be verified |
+| Branch protection | Not verified | GitHub integration cannot read protection settings; owner verification required |
+
 ## Progress accounting
 - Workstreams: 17.
 - Verified product modules: 0.
 - Implemented product modules: 0.
 - Atomic module total and remaining count: not yet baselined; decomposition and acceptance criteria are required first.
-- Repository foundation: bootstrap in progress.
+- Repository foundation and frontend/backend scaffolds: in progress; these are not verified business modules.
 
 Do not confuse workstreams with atomic modules. Publish authoritative built/remaining counts only after module decomposition and evidence-based status review.
 
 ## Delivery sequence
-1. Repository governance and structure.
-2. Atomic module decomposition, dependencies and acceptance criteria.
-3. TypeScript workspace and CI quality gates.
-4. Shared foundations: identity, tenant context, authorization, audit, configuration, eventing.
-5. Business domains, each with tests and documentation.
-6. MAC and MAD using shared platform services.
-7. Integrations and offline/device.
-8. Deployment, security, recovery and operational verification.
+1. Complete repository governance, workspace bootstrap and CI.
+2. Decompose workstreams into atomic modules with dependencies and acceptance criteria.
+3. Complete shared foundations: identity, tenant context, authorization, audit, configuration and eventing.
+4. Implement business domains with tests and documentation.
+5. Implement MAC and MAD on shared platform foundations.
+6. Add integrations, developer ecosystem and offline/device capabilities.
+7. Verify deployment, security, backup, recovery and operational readiness.
 
 Preserve approved architecture and interface. Any change requires a documented decision.
