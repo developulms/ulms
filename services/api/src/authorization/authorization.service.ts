@@ -52,6 +52,19 @@ function evaluateCondition(context: AccessEvaluationContext, condition: AccessCo
 export class AuthorizationService {
   constructor(private readonly tenantContext: TenantContextService) {}
 
+  assertCurrentAllowed(
+    resource: AccessEvaluationContext["resource"],
+    action: string,
+    policy: AccessPolicy,
+    environment: AccessEvaluationContext["environment"] = {}
+  ): void {
+    const principal = this.tenantContext.require().principal;
+    if (!principal) {
+      throw new ForbiddenException("A trusted authenticated principal is required for authorization.");
+    }
+    this.assertAllowed(principal, resource, action, policy, environment);
+  }
+
   assertAllowed(
     subject: AccessEvaluationContext["subject"],
     resource: AccessEvaluationContext["resource"],
