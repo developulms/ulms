@@ -12,9 +12,10 @@
 ## Verification
 - Repository governance workflow has passed on the initial baseline commits.
 - Workspace CI initially failed because setup-node caching required a lockfile that had not yet been committed. The cache setting was removed.
-- A subsequent workspace CI run passed dependency installation, typechecking and build on commit `b80cc5fc04fab410feeb57386122f12d098002c9`.
-- A later web build-script adjustment was committed at `b5b8d87cd2d247c819224de0077085fa53c6858c`; its latest CI run must be checked before declaring the current HEAD verified.
-- No frozen-lockfile guarantee yet. Generate and review `pnpm-lock.yaml`, then switch CI to `pnpm install --frozen-lockfile`.
+- Earlier workspace CI runs passed dependency installation, typechecking and build on the commits recorded above; those results do not verify current HEAD.
+- A reproducible pnpm lockfile is proposed in PR #12. Its current checks are queued; do not claim the current workspace is verified until they complete.
+- CI uses `pnpm install --no-frozen-lockfile` until the lockfile is merged. Switch to `pnpm install --frozen-lockfile` immediately after merge and verify a clean install.
+- Workflow concurrency now cancels superseded runs for each workflow/ref to reduce stale queued work.
 
 ## Current module and verification accounting
 - Atomic module catalog v0.1.0 contains 91 modules: 5 in progress, 0 fully implemented, 0 verified, 86 not started; 91 remain including in-progress work.
@@ -22,12 +23,18 @@
 
 ## Tenant-context implementation status
 - Initial principal contract, fail-closed tenant membership guard, AsyncLocalStorage context service/interceptor and MongoDB filter-scope helper are committed.
-- The authentication/session guard is not yet implemented; protected routes intentionally reject requests until trusted request identity is established.
-- Tenant-safe repositories, insert enforcement, aggregation scoping, background-job context, negative integration tests and full cross-tenant verification remain outstanding.
+- A bearer authentication guard and replaceable trusted-credential resolver contract are implemented. The default resolver rejects all credentials; no production identity provider or session lifecycle is configured.
+- Tenant membership guard, AsyncLocalStorage context propagation and tenant-scoped collection boundary are implemented, including scoped CRUD/query operations, immutable tenant ownership and session propagation. Full domain-repository adoption and end-to-end cross-tenant verification remain outstanding.
+
+## Current CI and repository gates
+- Latest main-branch CI, CodeQL and governance workflow runs are queued/pending; current HEAD is not verified.
+- Dependency Review fails because GitHub Dependency Graph is disabled. Enable it under Settings → Code security and analysis; do not bypass this check.
+- Branch protection/ruleset status cannot be read through the connected integration and remains not verified.
+- PR #12 contains the reproducible pnpm lockfile; it is not eligible for merge until all required checks pass.
 
 ## Explicit limitations
 - This is a development scaffold, not a production-ready platform.
-- MongoDB connection lifecycle is scaffolded through a NestJS module/service with environment configuration, pool-size validation, startup ping and clean shutdown. Tenant-safe repositories, schemas/migrations, controlled indexes and transactional outbox are not implemented.
+- MongoDB connection lifecycle includes environment configuration, pool-size validation, startup ping and clean shutdown. A tenant registry, transactional outbox and academic-calendar schema migrations, explicit migration runner, controlled indexes, and replica-set transaction wrapper are committed. No production database migration has been executed.
 - Authentication adapter boundary and fail-closed guard, route-level RBAC guard and tenant-aware ABAC evaluator are committed. No real identity provider, session lifecycle, MFA enrollment/challenge, audit pipeline or production secrets integration is configured.
 - PWA manifest is configured; offline data strategy, service-worker policies and durable synchronization are not implemented.
 - No production deployment, backup/restore, observability or disaster-recovery configuration exists yet.
