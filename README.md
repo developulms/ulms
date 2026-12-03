@@ -33,7 +33,7 @@ MAC and MAD share platform services, authorization policies, audit infrastructur
 - Repository governance and architecture documentation: committed.
 - React/Vite/Tailwind/PWA application shell: scaffold committed; visual shell is a foundation preview, not a complete institutional UI.
 - NestJS/Fastify API: scaffold committed with OpenAPI setup and a liveness endpoint.
-- MongoDB connection lifecycle, tenant-scoped collection boundary, explicit migration runner and replica-set transaction wrapper: committed; live database validation and transactional outbox remain outstanding.
+- MongoDB connection lifecycle, tenant-scoped collection boundary, versioned migrations, replica-set transaction wrapper and transactional outbox writer/dispatcher: committed; live database validation, transport integration and worker scheduling remain outstanding.
 - Tenant context, tenant-scoped MongoDB repository, authentication adapter boundary, route-level RBAC and service-level ABAC foundations: committed; concrete identity provider, MFA workflows and comprehensive integration verification remain outstanding.
 - Identity/security, business domains, durable events, offline synchronization and production operations: not yet implemented.
 - Workspace CI: install/typecheck/build pipeline added; inspect its latest run for current status.
