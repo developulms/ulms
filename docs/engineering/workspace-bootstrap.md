@@ -13,12 +13,12 @@
 - Repository governance workflow has passed on the initial baseline commits.
 - Workspace CI initially failed because setup-node caching required a lockfile that had not yet been committed. The cache setting was removed.
 - Earlier workspace CI runs passed dependency installation, typechecking and build on the commits recorded above; those results do not verify current HEAD.
-- A reproducible pnpm lockfile is proposed in PR #13. Its current checks are queued; do not claim the current workspace is verified until they complete.
+- A reproducible pnpm lockfile and frozen-install CI change are proposed in PR #13. On its current head, frozen installation, typecheck, workspace build and Node tests passed; repository governance passed. CodeQL remains in progress and Dependency Review fails because Dependency Graph is disabled.
 - CI uses `pnpm install --no-frozen-lockfile` until the lockfile is merged. Switch to `pnpm install --frozen-lockfile` immediately after merge and verify a clean install.
 - Workflow concurrency now cancels superseded runs for each workflow/ref to reduce stale queued work.
 
 ## Current module and verification accounting
-- Atomic module catalog v0.1.0 contains 91 modules: 5 in progress, 0 fully implemented, 0 verified, 86 not started; 91 remain including in-progress work.
+- Atomic module catalog v0.1.0 contains 91 modules: 6 in progress, 0 fully implemented, 0 verified, 85 not started; 91 remain including in-progress work.
 - CI has a dedicated Node test step. Current-head runs are queued and must complete before the latest changes are declared verified.
 
 ## Tenant-context implementation status
@@ -27,14 +27,14 @@
 - Tenant membership guard, AsyncLocalStorage context propagation and tenant-scoped collection boundary are implemented, including scoped CRUD/query operations, immutable tenant ownership and session propagation. Full domain-repository adoption and end-to-end cross-tenant verification remain outstanding.
 
 ## Current CI and repository gates
-- Latest main-branch CI, CodeQL and governance workflow runs are queued/pending; current HEAD is not verified.
+- PR #13's frozen install, typecheck, build and test steps passed; its governance check passed and CodeQL is still in progress. Latest main-branch workflow runs remain pending, so current `main` is not marked verified.
 - Dependency Review fails because GitHub Dependency Graph is disabled. Enable it under Settings → Code security and analysis; do not bypass this check.
 - Branch protection/ruleset status cannot be read through the connected integration and remains not verified.
-- PR #12 contains the reproducible pnpm lockfile; it is not eligible for merge until all required checks pass.
+- PR #13 contains the reproducible pnpm lockfile and frozen-install CI update; it is not eligible for merge until all required checks pass.
 
 ## Current automated tests
 - Node's built-in test runner is configured for the API workspace.
-- Tenant context, tenant query scoping, repository write protections, authentication guard, RBAC/ABAC evaluation, transaction topology/session handling, outbox writer and academic calendar validation have focused tests.
+- Tenant context, tenant query scoping, repository write protections, authentication guard, RBAC/ABAC evaluation, transaction topology/session handling, outbox writer, academic calendar validation and organization hierarchy validation have focused tests.
 - The latest test suite must pass on current `main` before these foundations can be marked verified.
 
 ## Explicit limitations
