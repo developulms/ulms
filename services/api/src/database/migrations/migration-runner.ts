@@ -73,10 +73,13 @@ export class MigrationRunner {
           continue;
         }
 
-        await locks.updateOne(
-          { _id: "global", ownerId },
+        const renewed = await locks.updateOne(
+          { _id: "global", ownerId, leaseUntil: { $gt: new Date() } },
           { $set: { leaseUntil: new Date(Date.now() + 30 * 60 * 1000) } }
         );
+        if (renewed.matchedCount !== 1) {
+          throw new Error("ULMS schema migration lease expired or was lost; refusing to continue.");
+        }
         const record: MigrationRecord = {
           _id: migration.version,
           name: migration.name,
