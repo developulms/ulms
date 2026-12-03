@@ -3,18 +3,19 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
-  UnauthorizedException
+  UnauthorizedException,
+  Inject
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { IS_PUBLIC_ROUTE } from "../common/http/public.decorator";
 import { UlmsTenantRequest } from "../tenancy/tenant.types";
-import { TrustedCredentialResolver } from "./credential-resolver";
+import { TRUSTED_CREDENTIAL_RESOLVER, TrustedCredentialResolver } from "./credential-resolver";
 
 @Injectable()
 export class AuthenticationGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly credentialResolver: TrustedCredentialResolver
+    @Inject(TRUSTED_CREDENTIAL_RESOLVER) private readonly credentialResolver: TrustedCredentialResolver
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
