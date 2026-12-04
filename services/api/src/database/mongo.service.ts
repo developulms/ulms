@@ -1,6 +1,15 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { ClientSession, Db, MongoClient } from "mongodb";
 
+export class MongoSessionCleanupError extends Error {
+  readonly transactionCommitted = true;
+
+  constructor(readonly cleanupError: unknown) {
+    super("MongoDB transaction committed, but session cleanup failed.");
+    this.name = "MongoSessionCleanupError";
+  }
+}
+
 @Injectable()
 export class MongoService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MongoService.name);
@@ -76,7 +85,7 @@ export class MongoService implements OnModuleInit, OnModuleDestroy {
             "MongoDB transaction failed and session cleanup also failed."
           );
         }
-        throw cleanupError;
+        throw new MongoSessionCleanupError(cleanupError);
       }
     }
   }
