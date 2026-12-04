@@ -13,13 +13,14 @@
 
 - Trusted credential resolver interface for replaceable identity-provider/session adapters.
 - Authentication guard for bearer credentials.
-- The authentication guard now validates and copies the resolver principal into an immutable snapshot before attaching it to the request. Tenant memberships and entitlements must be unique, bounded, and well-formed; an active tenant must belong to the authenticated membership set.
-- Principal attributes are bounded to a small scalar-only record, reject prototype-sensitive keys and are frozen with the principal snapshot. Snapshot construction reads own data properties only (never invokes resolver-provided getters), and rejects accessor-backed claims, sparse/decorated entitlement arrays and symbol properties.
+- The authentication guard validates and copies the resolver principal into an immutable snapshot before attaching it to the request. Tenant memberships and entitlements must be unique, bounded, and well-formed; an active tenant must belong to the authenticated membership set.
+- Principal attributes are bounded to a small scalar-only record, reject prototype-sensitive keys and are frozen with the principal snapshot. Snapshot construction reads own data properties only (never invokes resolver-provided getters), and rejects accessor-backed claims, sparse/decorated entitlement arrays, symbol properties, custom-prototype arrays and non-enumerable entitlement indices.
+- Entitlement arrays must be ordinary native arrays with enumerable own data indices; custom prototypes, sparse arrays, accessors, symbols and extra properties are rejected before the snapshot is accepted.
 - Default unconfigured resolver rejects credentials. This is intentionally fail-closed; no production identity provider is configured yet.
 - Tenant membership guard and asynchronous tenant context.
 - Route-level RBAC metadata and guard for required permissions / allowed roles.
 - Service-level ABAC evaluator supports same-tenant resource enforcement, required permissions, role constraints, MFA requirements and safe attribute conditions including path-to-path comparisons.
-- Tests cover immutable principal snapshots, malformed and duplicate memberships/entitlements, invalid active-tenant selection, bounded attributes, tenant scope, cross-tenant denial, owner conditions, permissions and MFA policy decisions.
+- Tests cover immutable principal snapshots, malformed and duplicate memberships/entitlements, invalid active-tenant selection, bounded attributes, accessor safety, malformed array shapes, tenant scope, cross-tenant denial, owner conditions, permissions and MFA policy decisions.
 
 ## Provider implementation contract
 
