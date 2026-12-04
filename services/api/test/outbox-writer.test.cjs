@@ -69,6 +69,34 @@ test("outbox writer rejects a session that is not inside a transaction", async (
   });
 });
 
+test("outbox writer rejects malformed and oversized aggregate identifiers before insertion", async () => {
+  const fixture = setup();
+  const base = {
+    eventType: "academic.grade.recorded",
+    schemaVersion: 1,
+    aggregateType: "grade",
+    aggregateId: "grade-1",
+    payload: {}
+  };
+  const invalidEvents = [
+    { ...base, aggregateType: "" },
+    { ...base, aggregateType: " grade" },
+    { ...base, aggregateType: "x".repeat(129) },
+    { ...base, aggregateType: 42 },
+    { ...base, aggregateId: "" },
+    { ...base, aggregateId: " grade-1 " },
+    { ...base, aggregateId: "x".repeat(257) },
+    { ...base, aggregateId: null }
+  ];
+
+  await fixture.context.run({ tenantId: "university-a", subjectId: "staff-1" }, async () => {
+    for (const event of invalidEvents) {
+      await assert.rejects(fixture.writer.append(event, fixture.session));
+    }
+  });
+  assert.equal(fixture.getInserted(), undefined);
+});
+
 test("outbox writer stores an immutable snapshot isolated from caller mutation", async () => {
   const fixture = setup();
   const payload = { grade: { value: 87 }, tags: ["moderated", "published"] };
