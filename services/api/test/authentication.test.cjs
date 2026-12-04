@@ -149,11 +149,22 @@ test("authentication guard rejects accessor-backed attributes and sparse or deco
   sparse.length = 1;
   const decorated = ["university-a"];
   decorated.extra = "university-b";
+  let arrayGetterInvoked = false;
+  const accessorIndex = ["university-a"];
+  Object.defineProperty(accessorIndex, "0", {
+    configurable: true,
+    enumerable: true,
+    get() { arrayGetterInvoked = true; return "university-a"; }
+  });
+  const symbolBearing = ["university-a"];
+  symbolBearing[Symbol("extra")] = "university-b";
 
   for (const principal of [
     { subjectId: "user-1", tenantIds: ["university-a"], attributes },
     { subjectId: "user-1", tenantIds: sparse },
-    { subjectId: "user-1", tenantIds: decorated }
+    { subjectId: "user-1", tenantIds: decorated },
+    { subjectId: "user-1", tenantIds: accessorIndex },
+    { subjectId: "user-1", tenantIds: symbolBearing }
   ]) {
     await assert.rejects(
       guardFor(async () => principal).canActivate(
@@ -163,6 +174,7 @@ test("authentication guard rejects accessor-backed attributes and sparse or deco
     );
   }
   assert.equal(invoked, false);
+  assert.equal(arrayGetterInvoked, false);
 });
 
 test("authentication guard rejects custom-prototype and non-enumerable entitlement arrays", async () => {
