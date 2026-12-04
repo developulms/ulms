@@ -122,7 +122,6 @@ test("authentication guard rejects duplicate authorization headers", async () =>
   );
 });
 
-
 test("authentication guard rejects accessor-backed principal fields without invoking them", async () => {
   let invoked = false;
   const principal = { tenantIds: ["university-a"] };
@@ -164,4 +163,25 @@ test("authentication guard rejects accessor-backed attributes and sparse or deco
     );
   }
   assert.equal(invoked, false);
+});
+
+test("authentication guard rejects custom-prototype and non-enumerable entitlement arrays", async () => {
+  const customPrototype = ["university-a"];
+  Object.setPrototypeOf(customPrototype, Object.create(Array.prototype));
+  const hiddenIndex = ["university-a"];
+  Object.defineProperty(hiddenIndex, "0", {
+    configurable: true,
+    enumerable: false,
+    value: "university-a",
+    writable: true
+  });
+
+  for (const tenantIds of [customPrototype, hiddenIndex]) {
+    await assert.rejects(
+      guardFor(async () => ({ subjectId: "user-1", tenantIds })).canActivate(
+        contextFor({ headers: { authorization: "Bearer signed-token" } })
+      ),
+      UnauthorizedException
+    );
+  }
 });
