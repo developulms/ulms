@@ -12,7 +12,15 @@ const BLOCKED_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 
 function snapshotJsonDocument(input: unknown): Document {
   let nodes = 0;
+  let serializedBytes = 0;
   const ancestors = new WeakSet<object>();
+
+  const account = (serialized: string): void => {
+    serializedBytes += Buffer.byteLength(serialized, "utf8");
+    if (serializedBytes > MAX_PAYLOAD_BYTES) {
+      throw new Error("Outbox payload exceeds the 256 KiB ULMS event limit.");
+    }
+  };
 
   const clone = (value: unknown, depth: number): unknown => {
     nodes += 1;
@@ -20,9 +28,22 @@ function snapshotJsonDocument(input: unknown): Document {
       throw new Error("Outbox payload exceeds the ULMS structural limits.");
     }
 
-    if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+    if (value === null || typeof value === "boolean") {
+      account(JSON.stringify(value));
+      return value;
+    }
+    if (typeof value === "string") {
+      // Bound before JSON.stringify so hostile control characters cannot force
+      // an unbounded temporary escaped string allocation.
+      if (value.length > MAX_PAYLOAD_BYTES) {
+        throw new Error("Outbox payload exceeds the 256 KiB ULMS event limit.");
+      }
+      account(JSON.stringify(value));
+      return value;
+    }
     if (typeof value === "number") {
       if (!Number.isFinite(value)) throw new Error("Outbox payload numbers must be finite.");
+      account(JSON.stringify(value));
       return value;
     }
     if (typeof value !== "object") throw new Error("Outbox payload must contain only JSON-compatible values.");
@@ -35,14 +56,17 @@ function snapshotJsonDocument(input: unknown): Document {
         if (keys.length !== value.length + 1) {
           throw new Error("Outbox payload arrays must be dense and contain no extra properties.");
         }
+        account("[");
         const result: unknown[] = [];
         for (let index = 0; index < value.length; index += 1) {
+          if (index > 0) account(",");
           const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
           if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
             throw new Error("Outbox payload arrays must contain only enumerable data values.");
           }
           result.push(clone(descriptor.value, depth + 1));
         }
+        account("]");
         return Object.freeze(result);
       }
 
@@ -54,15 +78,20 @@ function snapshotJsonDocument(input: unknown): Document {
       if (keys.some((key) => typeof key !== "string")) {
         throw new Error("Outbox payload objects must not contain symbol keys.");
       }
+      account("{");
       const result: Record<string, unknown> = {};
-      for (const key of keys as string[]) {
+      for (let index = 0; index < keys.length; index += 1) {
+        const key = (keys as string[])[index];
+        if (index > 0) account(",");
         const descriptor = Object.getOwnPropertyDescriptor(value, key);
         if (!key || key.length > 256 || BLOCKED_KEYS.has(key) || !descriptor ||
           !descriptor.enumerable || !("value" in descriptor)) {
           throw new Error("Outbox payload contains an unsupported object property.");
         }
+        account(JSON.stringify(key) + ":");
         result[key] = clone(descriptor.value, depth + 1);
       }
+      account("}");
       return Object.freeze(result);
     } finally {
       ancestors.delete(value);
@@ -72,10 +101,6 @@ function snapshotJsonDocument(input: unknown): Document {
   const snapshot = clone(input, 0);
   if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
     throw new Error("Outbox payload must be a JSON object.");
-  }
-  const serialized = JSON.stringify(snapshot);
-  if (Buffer.byteLength(serialized, "utf8") > MAX_PAYLOAD_BYTES) {
-    throw new Error("Outbox payload exceeds the 256 KiB ULMS event limit.");
   }
   return snapshot as Document;
 }
