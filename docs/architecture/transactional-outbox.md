@@ -17,7 +17,7 @@ Each event stores:
 - Stable event ID.
 - Tenant ID.
 - Event type and schema version.
-- Aggregate type and identifier.
+- Aggregate type (non-empty, trimmed, at most 128 characters) and identifier (non-empty, trimmed, at most 256 characters).
 - Bounded JSON payload.
 - Status, attempt count and timestamps.
 - Publication lease owner/expiry.
