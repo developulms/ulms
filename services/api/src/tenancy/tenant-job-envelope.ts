@@ -96,6 +96,9 @@ function cloneAndFreezeJson(
   ancestors.add(value);
 
   if (Array.isArray(value)) {
+    if (Object.getPrototypeOf(value) !== Array.prototype) {
+      throw new UnauthorizedException("The job payload must contain ordinary JSON arrays.");
+    }
     if (Reflect.ownKeys(value).length !== value.length + 1) {
       throw new UnauthorizedException("The job payload contains non-JSON array properties.");
     }
