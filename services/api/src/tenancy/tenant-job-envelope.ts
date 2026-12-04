@@ -151,17 +151,21 @@ export async function verifyTenantJobEnvelope(
     throw new Error("Invalid tenant job verification configuration.");
   }
 
+  if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) {
+    throw new UnauthorizedException("The tenant job envelope is invalid or expired.");
+  }
+  const envelopeSnapshot = cloneAndFreezeJson(envelope) as TenantJobEnvelope;
+
   if (
-    !envelope ||
-    !isNonEmptyBoundedString(envelope.jobId, 128) ||
-    !isNonEmptyBoundedString(envelope.tenantId, 128) ||
-    !isNonEmptyBoundedString(envelope.signature, 8192) ||
-    !Number.isSafeInteger(envelope.issuedAt) ||
-    !Number.isSafeInteger(envelope.expiresAt) ||
-    envelope.expiresAt <= envelope.issuedAt ||
-    envelope.issuedAt > now + clockSkewMs ||
-    envelope.expiresAt <= now ||
-    envelope.expiresAt - envelope.issuedAt > maximumLifetimeMs
+    !isNonEmptyBoundedString(envelopeSnapshot.jobId, 128) ||
+    !isNonEmptyBoundedString(envelopeSnapshot.tenantId, 128) ||
+    !isNonEmptyBoundedString(envelopeSnapshot.signature, 8192) ||
+    !Number.isSafeInteger(envelopeSnapshot.issuedAt) ||
+    !Number.isSafeInteger(envelopeSnapshot.expiresAt) ||
+    envelopeSnapshot.expiresAt <= envelopeSnapshot.issuedAt ||
+    envelopeSnapshot.issuedAt > now + clockSkewMs ||
+    envelopeSnapshot.expiresAt <= now ||
+    envelopeSnapshot.expiresAt - envelopeSnapshot.issuedAt > maximumLifetimeMs
   ) {
     throw new UnauthorizedException("The tenant job envelope is invalid or expired.");
   }
@@ -172,24 +176,17 @@ export async function verifyTenantJobEnvelope(
     !isNonEmptyBoundedString(principal.subjectId, 256) ||
     !Array.isArray(principal.tenantIds) ||
     principal.tenantIds.some((id) => !isNonEmptyBoundedString(id, 128)) ||
-    !principal.tenantIds.includes(envelope.tenantId)
+    !principal.tenantIds.includes(envelopeSnapshot.tenantId)
   ) {
     throw new ForbiddenException("The job principal is not authorized for the envelope tenant.");
   }
 
-  // The verifier must authenticate the exact immutable principal snapshot
-  // that will later establish tenant context. A shallow copy would leave
-  // nested roles, permissions or attributes mutable during verification.
-  const principalSnapshot = cloneAndFreezeJson(principal) as UlmsAuthenticatedPrincipal;
-  const snapshot = Object.freeze({
-    ...envelope,
-    principal: principalSnapshot,
-    payload: cloneAndFreezeJson(envelope.payload)
-  });
-
+  // The verifier authenticates the exact bounded immutable envelope
+  // snapshot that will later establish tenant context. This includes all
+  // envelope metadata, principal entitlements and payload data.
   let authenticated = false;
   try {
-    authenticated = await verifier.verify(snapshot);
+    authenticated = await verifier.verify(envelopeSnapshot);
   } catch {
     throw new UnauthorizedException("The tenant job envelope could not be authenticated.");
   }
@@ -198,7 +195,7 @@ export async function verifyTenantJobEnvelope(
   }
 
   return Object.freeze({
-    ...snapshot,
+    ...envelopeSnapshot,
     verifiedAt: now,
     [verifiedEnvelopeBrand]: true as const
   });
