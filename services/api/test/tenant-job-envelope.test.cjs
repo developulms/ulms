@@ -224,6 +224,23 @@ test("symbol and hidden properties are rejected as non-JSON input", async () => 
   );
 });
 
+test("envelope metadata accessors are rejected without executing getters", async () => {
+  let getterExecuted = false;
+  const input = envelope();
+  Object.defineProperty(input, "jobId", {
+    enumerable: true,
+    get() {
+      getterExecuted = true;
+      return "job-forged";
+    }
+  });
+  await assert.rejects(
+    verifyTenantJobEnvelope(input, acceptingVerifier, { now }),
+    UnauthorizedException
+  );
+  assert.equal(getterExecuted, false);
+});
+
 test("invalid verifier timing configuration is rejected", async () => {
   await assert.rejects(
     verifyTenantJobEnvelope(envelope(), acceptingVerifier, { now, maximumLifetimeMs: Number.NaN }),
