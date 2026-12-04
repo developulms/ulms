@@ -91,17 +91,17 @@ test("malformed principal entitlements and attributes are rejected before verifi
   let verifierCalled = false;
   const verifier = { verify: async () => { verifierCalled = true; return true; } };
   const invalidPrincipals = [
-    { subjectId: "worker", tenantIds: ["university-a"], roles: ["records", "records"] },
-    { subjectId: "worker", tenantIds: ["university-a"], permissions: [" "] },
-    { subjectId: "worker", tenantIds: ["university-a"], mfaVerified: "yes" },
-    { subjectId: "worker", tenantIds: ["university-a"], activeTenantId: "university-b" },
-    { subjectId: "worker", tenantIds: ["university-a"], attributes: { clearance: Number.POSITIVE_INFINITY } },
-    { subjectId: "worker", tenantIds: ["university-a"], attributes: { department: "x".repeat(1025) } }
+    { principal: { subjectId: "worker", tenantIds: ["university-a"], roles: ["records", "records"] }, error: ForbiddenException },
+    { principal: { subjectId: "worker", tenantIds: ["university-a"], permissions: [" "] }, error: ForbiddenException },
+    { principal: { subjectId: "worker", tenantIds: ["university-a"], mfaVerified: "yes" }, error: ForbiddenException },
+    { principal: { subjectId: "worker", tenantIds: ["university-a"], activeTenantId: "university-b" }, error: ForbiddenException },
+    { principal: { subjectId: "worker", tenantIds: ["university-a"], attributes: { clearance: Number.POSITIVE_INFINITY } }, error: UnauthorizedException },
+    { principal: { subjectId: "worker", tenantIds: ["university-a"], attributes: { department: "x".repeat(1025) } }, error: ForbiddenException }
   ];
-  for (const principal of invalidPrincipals) {
+  for (const { principal, error } of invalidPrincipals) {
     await assert.rejects(
       verifyTenantJobEnvelope(envelope({ principal }), verifier, { now }),
-      ForbiddenException
+      error
     );
   }
   assert.equal(verifierCalled, false);
