@@ -45,7 +45,7 @@ function immutableStringList(value: unknown, label: string, maximum: number, req
   }
   const keys = Reflect.ownKeys(value);
   if (keys.some((key) => typeof key !== "string" ||
-      (key !== "length" && !/^(0|[1-9]\\d*)$/.test(key)) ||
+      (key !== "length" && !/^(0|[1-9]\d*)$/.test(key)) ||
       (typeof key === "string" && key !== "length" && Number(key) >= value.length))) {
     throw new Error(`Tenant context principal contains invalid ${label}.`);
   }
