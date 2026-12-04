@@ -10,14 +10,14 @@ A queue message, event payload or job body is untrusted input. A `tenantId` fiel
 
 - A typed tenant job envelope containing a stable job ID, tenant, issue/expiry times, trusted principal, payload and signature.
 - A required `TrustedTenantJobEnvelopeVerifier` adapter boundary. The adapter must cryptographically verify the signature and enforce issuer, audience, key status/rotation and revocation.
-- Structural validation of identifiers, timestamps, expiry, maximum lifetime and principal tenant membership.
+- Structural validation of identifiers, timestamps, expiry, maximum lifetime and the complete principal contract: unique bounded tenant memberships, roles and permissions; valid active-tenant selection; boolean MFA state; and bounded scalar attributes. Invalid entitlements are rejected before the trusted verifier is called.
 - Fail-closed behavior when verification returns false or throws.
 - A single deep immutable JSON snapshot of the complete envelope—including metadata, payload and principal (tenant memberships, roles, permissions and attributes)—is created before invoking the verifier. The verifier and eventual tenant execution therefore observe the same producer-independent principal data; mutations to the caller-owned envelope cannot change entitlements while verification is in progress.
 - Snapshot construction rejects accessors, non-plain objects, cycles, non-finite numbers, prototype-sensitive keys, hidden/non-enumerable or symbol properties, and payloads exceeding explicit depth, node, collection-size, key-length or string-length bounds. This prevents unbounded recursive copying and avoids executing attacker-controlled getters before verification.
 - `runVerifiedTenantJob`, which establishes `TenantContextService` only after verification and preserves context through asynchronous execution.
 - A short default envelope lifetime (15 minutes) and bounded clock skew (30 seconds), configurable by the trusted worker integration.
 
-Focused tests cover valid asynchronous context propagation, signature rejection, expiry, future issue time, excessive lifetime, tenant-membership mismatch, malformed identifiers, verifier failure, mutation attempts against nested principal entitlements and attributes while asynchronous signature verification is pending, oversized/deep payloads, accessor properties in payloads and envelope metadata, and non-JSON symbol/hidden properties.
+Focused tests cover valid asynchronous context propagation, signature rejection, expiry, future issue time, excessive lifetime, tenant-membership mismatch, malformed identifiers, verifier failure, mutation attempts against nested principal entitlements and attributes while asynchronous signature verification is pending, oversized/deep payloads, accessor properties in payloads and envelope metadata, and non-JSON symbol/hidden properties, and malformed principal roles, permissions, active-tenant selection, MFA state or attributes.
 
 ## Explicit limitations
 
