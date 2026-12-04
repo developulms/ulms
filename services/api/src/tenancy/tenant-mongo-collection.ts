@@ -25,6 +25,12 @@ const FORBIDDEN_AGGREGATION_STAGES = new Set([
 ]);
 
 function assertTenantImmutable(update: object): void {
+  // MongoDB update pipelines can rewrite a document through aggregation
+  // expressions and bypass the operator-path checks below. Keep them disabled
+  // until a pipeline-aware tenant ownership validator exists.
+  if (Array.isArray(update)) {
+    throw new ForbiddenException("Update pipelines are not permitted in tenant-scoped repositories.");
+  }
   const operators = update as Record<string, unknown>;
   for (const [operator, value] of Object.entries(operators)) {
     if (operator === "tenantId" || operator.startsWith("tenantId.")) {
