@@ -11,7 +11,7 @@ Tenant selection is never proof of tenant membership. The trusted identity/sessi
 - A requested `X-Tenant-ID` must be a single value and match an authorized tenant membership.
 - A single-tenant principal may use its only membership without sending the header; multi-tenant principals must select a tenant.
 - `TenantContextInterceptor` propagates the validated tenant and subject through asynchronous request execution using Node.js `AsyncLocalStorage`.
-- `TenantContextService.run()` now validates bounded tenant/subject identifiers, checks that an optional principal matches the subject and contains the selected tenant, and stores copied/frozen principal arrays and attributes. Caller mutation after context establishment cannot change the stored tenant membership or entitlements.
+- `TenantContextService.run()` validates bounded tenant/subject identifiers and validates an optional principal before storing it: tenant memberships, roles and permissions must be bounded, unique identifiers; the active tenant must be a member; MFA state must be boolean; and attributes must be a bounded plain record of finite scalar values without prototype-sensitive keys. It stores copied/frozen lists and a frozen null-prototype attribute record. Caller mutation after context establishment cannot change the stored tenant membership or entitlements.
 - `TenantContextService.require()` fails closed when code attempts to access tenant context outside a tenant-bound execution.
 - `withTenantScope()` adds the active tenant predicate to MongoDB filters and rejects a conflicting caller-supplied tenant identifier.
 - Health probes are explicitly marked public and are not tenant business routes.
