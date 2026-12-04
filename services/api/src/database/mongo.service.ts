@@ -53,6 +53,8 @@ export class MongoService implements OnModuleInit, OnModuleDestroy {
     }
 
     const session = this.client.startSession();
+    let transactionFailed = false;
+    let transactionError: unknown;
     try {
       let result!: T;
       await session.withTransaction(async () => {
@@ -60,8 +62,22 @@ export class MongoService implements OnModuleInit, OnModuleDestroy {
         return result;
       }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" } });
       return result;
+    } catch (error) {
+      transactionFailed = true;
+      transactionError = error;
+      throw error;
     } finally {
-      await session.endSession();
+      try {
+        await session.endSession();
+      } catch (cleanupError) {
+        if (transactionFailed) {
+          throw new AggregateError(
+            [transactionError, cleanupError],
+            "MongoDB transaction failed and session cleanup also failed."
+          );
+        }
+        throw cleanupError;
+      }
     }
   }
 
