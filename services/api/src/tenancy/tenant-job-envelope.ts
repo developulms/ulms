@@ -73,7 +73,10 @@ function cloneAndFreezeJson(
   if (budget.nodes > MAX_JOB_JSON_NODES || depth > MAX_JOB_JSON_DEPTH) {
     throw new UnauthorizedException("The job payload exceeds structural limits.");
   }
-  if (value === null || typeof value === "boolean") return value;
+  if (value === null || typeof value === "boolean") {
+    accountJsonBytes(budget, JSON.stringify(value));
+    return value;
+  }
   if (typeof value === "string") {
     if (value.length > MAX_JOB_JSON_STRING_LENGTH) {
       throw new UnauthorizedException("The job payload contains an oversized string.");
@@ -86,11 +89,6 @@ function cloneAndFreezeJson(
     accountJsonBytes(budget, String(value));
     return value;
   }
-  if (value === null || typeof value === "boolean") {
-    accountJsonBytes(budget, JSON.stringify(value));
-    return value;
-  }
-
   if (typeof value !== "object") {
     throw new UnauthorizedException("The job payload must contain JSON-compatible data.");
   }
