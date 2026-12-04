@@ -11,7 +11,7 @@ ULMS workflows that require atomic multi-document invariants must run on MongoDB
 - Checks the server `hello` response for replica-set or mongos topology before starting.
 - Uses a MongoDB client session.
 - Requests snapshot read concern and majority write concern.
-- Ends the session in a finally block. If both the transaction and cleanup fail, it preserves both failures in an `AggregateError`; a cleanup-only failure is surfaced rather than hidden.
+- Ends the session in a finally block. If both the transaction and cleanup fail, it preserves both failures in an `AggregateError`. If the transaction succeeds but session cleanup fails, it throws `MongoSessionCleanupError` with `transactionCommitted === true` and the cleanup error attached; callers must treat the business transaction as committed and must not blindly retry the business operation.
 - Delegates transient transaction retries to the official driver helper.
 
 Tenant-scoped repository methods accept the same `ClientSession` so all reads/writes in a workflow can participate in one transaction.
@@ -32,6 +32,6 @@ Tenant-scoped repository methods accept the same `ClientSession` so all reads/wr
 - Implement transactional outbox records, dispatcher, retry policy and dead-letter handling.
 - Add integration tests against a real replica-set test deployment.
 - Define transaction duration, retry, timeout and operational monitoring standards.
-- Test rollback and transient transaction failure behavior against a live replica-set test deployment; current unit tests verify callback/driver failure propagation and guaranteed session cleanup with controlled driver doubles.
+- Test rollback and transient transaction failure behavior against a live replica-set test deployment; current unit tests verify callback/driver failure propagation, guaranteed session cleanup with controlled driver doubles, and the explicit committed outcome when cleanup alone fails.
 
 **Status:** Transaction boundary scaffold committed; no production transaction has yet been executed or verified.
