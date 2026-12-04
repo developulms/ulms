@@ -121,3 +121,18 @@ test("tenant context copies only bounded scalar attributes into a safe immutable
     assert.deepEqual({ ...snapshot }, { department: "science", enabled: true, score: 3 });
   });
 });
+
+test("tenant context rejects prototype-sensitive and oversized principal attributes", () => {
+  const service = new TenantContextService();
+  const unsafe = Object.create(null);
+  unsafe["__proto__"] = "polluted";
+  const oversized = { description: "x".repeat(1025) };
+
+  for (const attributes of [unsafe, oversized]) {
+    assert.throws(() => service.run({
+      tenantId: "tenant-a",
+      subjectId: "user-1",
+      principal: { subjectId: "user-1", tenantIds: ["tenant-a"], attributes }
+    }, () => undefined));
+  }
+});
