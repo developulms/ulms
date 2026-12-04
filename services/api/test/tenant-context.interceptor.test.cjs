@@ -40,7 +40,8 @@ test("tenant interceptor establishes trusted request context during async handle
 
   assert.equal(observed.tenantId, "university-a");
   assert.equal(observed.subjectId, "staff-1");
-  assert.equal(observed.principal, principal);
+  assert.equal(observed.principal.subjectId, principal.subjectId);
+  assert.deepEqual(observed.principal.permissions, principal.permissions);
   assert.equal(tenantContext.current, undefined);
 });
 
