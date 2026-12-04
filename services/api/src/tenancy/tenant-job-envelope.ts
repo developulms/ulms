@@ -123,12 +123,13 @@ export async function verifyTenantJobEnvelope(
     throw new ForbiddenException("The job principal is not authorized for the envelope tenant.");
   }
 
+  // The verifier must authenticate the exact immutable principal snapshot
+  // that will later establish tenant context. A shallow copy would leave
+  // nested roles, permissions or attributes mutable during verification.
+  const principalSnapshot = cloneAndFreezeJson(principal) as UlmsAuthenticatedPrincipal;
   const snapshot = Object.freeze({
     ...envelope,
-    principal: Object.freeze({
-      ...principal,
-      tenantIds: Object.freeze([...principal.tenantIds])
-    }),
+    principal: principalSnapshot,
     payload: cloneAndFreezeJson(envelope.payload)
   });
 
