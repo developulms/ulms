@@ -102,14 +102,17 @@ function cloneAndFreezeJson(
     if (value.length > MAX_JOB_JSON_COLLECTION_SIZE) {
       throw new UnauthorizedException("The job payload contains an oversized array.");
     }
+    accountJsonBytes(budget, "[");
     const clone: unknown[] = [];
     for (let index = 0; index < value.length; index += 1) {
+      if (index > 0) accountJsonBytes(budget, ",");
       const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
       if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
         throw new UnauthorizedException("The job payload contains an invalid array element.");
       }
       clone.push(cloneAndFreezeJson(descriptor.value, ancestors, depth + 1, budget));
     }
+    accountJsonBytes(budget, "]");
     ancestors.delete(value);
     return Object.freeze(clone);
   }
@@ -125,8 +128,11 @@ function cloneAndFreezeJson(
   if (keys.length > MAX_JOB_JSON_COLLECTION_SIZE) {
     throw new UnauthorizedException("The job payload contains too many object properties.");
   }
+  accountJsonBytes(budget, "{");
   const clone: Record<string, unknown> = Object.create(null);
-  for (const key of keys) {
+  for (let index = 0; index < keys.length; index += 1) {
+    const key = keys[index];
+    if (index > 0) accountJsonBytes(budget, ",");
     if (
       key.length > 256 ||
       key === "__proto__" ||
@@ -142,6 +148,7 @@ function cloneAndFreezeJson(
     }
     clone[key] = cloneAndFreezeJson(descriptor.value, ancestors, depth + 1, budget);
   }
+  accountJsonBytes(budget, "}");
   ancestors.delete(value);
   return Object.freeze(clone);
 }
