@@ -121,6 +121,42 @@ test("verified payload is an immutable JSON snapshot before signature verificati
   assert.equal(Object.isFrozen(verifiedSnapshot.principal.tenantIds), true);
 });
 
+test("principal entitlements and attributes are immutable before verifier execution", async () => {
+  const original = envelope({
+    principal: {
+      subjectId: "service-worker",
+      tenantIds: ["university-a"],
+      roles: ["records-worker"],
+      permissions: ["academic.records.process"],
+      attributes: { department: "science", clearance: 2 }
+    }
+  });
+  let verifierSnapshot;
+  const verification = verifyTenantJobEnvelope(original, {
+    verify: async (candidate) => {
+      verifierSnapshot = candidate;
+      assert.equal(Object.isFrozen(candidate.principal), true);
+      assert.equal(Object.isFrozen(candidate.principal.tenantIds), true);
+      assert.equal(Object.isFrozen(candidate.principal.roles), true);
+      assert.equal(Object.isFrozen(candidate.principal.permissions), true);
+      assert.equal(Object.isFrozen(candidate.principal.attributes), true);
+      await Promise.resolve();
+      return true;
+    }
+  }, { now });
+
+  // Mutate the producer-owned object while the verifier is awaiting work.
+  original.principal.roles[0] = "platform-admin";
+  original.principal.permissions[0] = "platform.*";
+  original.principal.attributes.department = "law";
+
+  const verified = await verification;
+  assert.deepEqual(verifierSnapshot.principal.roles, ["records-worker"]);
+  assert.deepEqual(verifierSnapshot.principal.permissions, ["academic.records.process"]);
+  assert.equal(verifierSnapshot.principal.attributes.department, "science");
+  assert.deepEqual(verified.principal.roles, ["records-worker"]);
+});
+
 test("cyclic and prototype-bearing job payloads are rejected", async () => {
   const cyclic = {};
   cyclic.self = cyclic;
