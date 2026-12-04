@@ -32,7 +32,7 @@ A bearer authentication guard and `TrustedCredentialResolver` adapter boundary a
 
 ## Security verification coverage and remaining tests
 
-Unit tests cover tenant context requirements, asynchronous context propagation, tenant query scoping, tenant-scoped CRUD/aggregation, conflicting tenant filters and immutable tenant ownership. Authentication tests cover missing/unresolved bearer credentials, duplicate Authorization headers and trusted-principal attachment. Dedicated guard tests now cover tenant membership selection, duplicate X-Tenant-ID headers and cross-tenant selection denial. Remaining verification includes HTTP-level guard/interceptor ordering, health-route accessibility, mandatory repository-boundary enforcement, background-job tenant propagation and live MongoDB replica-set integration.
+Unit tests cover tenant context requirements, asynchronous context propagation, tenant query scoping, tenant-scoped CRUD/aggregation, conflicting tenant filters and immutable tenant ownership. Authentication tests cover missing/unresolved bearer credentials, duplicate Authorization headers and trusted-principal attachment. Dedicated guard tests now cover tenant membership selection, duplicate X-Tenant-ID headers and cross-tenant selection denial. Automated tests now verify that the tenant-context interceptor establishes the trusted tenant context across asynchronous observable execution and does not invent context for public infrastructure requests. Remaining verification includes end-to-end HTTP guard/interceptor ordering, health-route accessibility, extending repository-boundary enforcement to every domain folder, background-job tenant propagation and live MongoDB replica-set integration.
 
 ## Current status
 
