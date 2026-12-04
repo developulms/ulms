@@ -127,6 +127,56 @@ function cloneAndFreezeJson(
   return Object.freeze(clone);
 }
 
+function validatePrincipal(principal: unknown, tenantId: string): principal is UlmsAuthenticatedPrincipal {
+  if (!principal || typeof principal !== "object" || Array.isArray(principal)) return false;
+  const candidate = principal as UlmsAuthenticatedPrincipal;
+  if (
+    !isNonEmptyBoundedString(candidate.subjectId, 256) ||
+    !Array.isArray(candidate.tenantIds) ||
+    candidate.tenantIds.length === 0 ||
+    candidate.tenantIds.length > 100
+  ) return false;
+
+  const tenantIds = new Set<string>();
+  for (const id of candidate.tenantIds) {
+    if (!isNonEmptyBoundedString(id, 128) || tenantIds.has(id)) return false;
+    tenantIds.add(id);
+  }
+  if (!tenantIds.has(tenantId)) return false;
+
+  if (candidate.activeTenantId !== undefined &&
+      (!isNonEmptyBoundedString(candidate.activeTenantId, 128) ||
+       !tenantIds.has(candidate.activeTenantId))) return false;
+  if (candidate.mfaVerified !== undefined && typeof candidate.mfaVerified !== "boolean") return false;
+
+  for (const entitlement of [candidate.roles, candidate.permissions]) {
+    if (entitlement === undefined) continue;
+    if (!Array.isArray(entitlement) || entitlement.length > 500) return false;
+    const seen = new Set<string>();
+    for (const value of entitlement) {
+      if (!isNonEmptyBoundedString(value, 128) || seen.has(value)) return false;
+      seen.add(value);
+    }
+  }
+
+  if (candidate.attributes !== undefined) {
+    const attributes = candidate.attributes;
+    if (!attributes || typeof attributes !== "object" || Array.isArray(attributes)) return false;
+    const entries = Object.entries(attributes);
+    if (entries.length > 100) return false;
+    for (const [key, value] of entries) {
+      if (
+        !key || key.length > 128 ||
+        key === "__proto__" || key === "prototype" || key === "constructor" ||
+        !(value === null || typeof value === "boolean" ||
+          (typeof value === "string" && value.length <= 1024) ||
+          (typeof value === "number" && Number.isFinite(value)))
+      ) return false;
+    }
+  }
+  return true;
+}
+
 /**
  * Validate the envelope shape and authenticate it before granting tenant
  * context. This helper does not implement a signature algorithm: a trusted
@@ -171,14 +221,8 @@ export async function verifyTenantJobEnvelope(
   }
 
   const principal = envelopeSnapshot.principal;
-  if (
-    !principal ||
-    !isNonEmptyBoundedString(principal.subjectId, 256) ||
-    !Array.isArray(principal.tenantIds) ||
-    principal.tenantIds.some((id) => !isNonEmptyBoundedString(id, 128)) ||
-    !principal.tenantIds.includes(envelopeSnapshot.tenantId)
-  ) {
-    throw new ForbiddenException("The job principal is not authorized for the envelope tenant.");
+  if (!validatePrincipal(principal, envelopeSnapshot.tenantId)) {
+    throw new ForbiddenException("The job principal is invalid or not authorized for the envelope tenant.");
   }
 
   // The verifier authenticates the exact bounded immutable envelope
