@@ -107,6 +107,13 @@ test("malformed principal entitlements and attributes are rejected before verifi
   assert.equal(verifierCalled, false);
 });
 
+test("job principal subject identifiers use the same 128-character bound as tenant execution context", async () => {
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ principal: { subjectId: "s".repeat(129), tenantIds: ["university-a"] } }), acceptingVerifier, { now }),
+    ForbiddenException
+  );
+});
+
 test("malformed job identifiers and signature fields are rejected", async () => {
   await assert.rejects(
     verifyTenantJobEnvelope(envelope({ jobId: " " }), acceptingVerifier, { now }),
