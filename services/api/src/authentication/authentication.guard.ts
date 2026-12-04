@@ -51,7 +51,7 @@ function immutableStringList(value: unknown, required: boolean): readonly string
     entries.push(item);
   }
   const ownKeys = Reflect.ownKeys(value);
-  if (ownKeys.some((key) => typeof key !== "string" || (key !== "length" && !/^(0|[1-9]\\d*)$/.test(key)) ||
+  if (ownKeys.some((key) => typeof key !== "string" || (key !== "length" && !/^(0|[1-9]\d*)$/.test(key)) ||
       (typeof key === "string" && key !== "length" && Number(key) >= value.length))) {
     throw new UnauthorizedException("The credential could not be authenticated.");
   }
