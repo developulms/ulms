@@ -1,0 +1,44 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const sourceRoot = path.join(__dirname, "../src");
+const rawCollectionAccess = /\.collection(?:<|\s*\()/;
+const explicitlyPrivilegedPaths = [
+  "tenancy/tenant-mongo-collection.factory.ts",
+  "events/outbox.repository.ts"
+];
+
+function collectTypeScriptFiles(directory, relative = "") {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const childRelative = path.join(relative, entry.name);
+    const childAbsolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) return collectTypeScriptFiles(childAbsolute, childRelative);
+    return entry.isFile() && entry.name.endsWith(".ts") ? [childRelative] : [];
+  });
+}
+
+function isAllowedInfrastructurePath(relativePath) {
+  return explicitlyPrivilegedPaths.includes(relativePath) ||
+    relativePath.startsWith(path.join("database", "migrations") + path.sep);
+}
+
+test("raw MongoDB collection access is restricted to explicit infrastructure boundaries", () => {
+  const violations = collectTypeScriptFiles(sourceRoot).filter((relativePath) => {
+    if (isAllowedInfrastructurePath(relativePath)) return false;
+    const source = fs.readFileSync(path.join(sourceRoot, relativePath), "utf8");
+    return rawCollectionAccess.test(source);
+  });
+
+  assert.deepEqual(
+    violations,
+    [],
+    [
+      "Tenant-owned and domain code must use TenantMongoCollectionFactory.",
+      "Raw collection access is reserved for the tenant collection factory, schema migrations,",
+      "and the global outbox dispatcher repository; the latter still requires a dedicated",
+      "privileged worker execution boundary before production activation."
+    ].join(" ")
+  );
+});
