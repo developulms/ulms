@@ -13,19 +13,41 @@ function isIdentifier(value: unknown): value is string {
     value.length <= MAX_IDENTIFIER_LENGTH && value === value.trim();
 }
 
+function ownDataValue(value: object, key: string): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  if (!descriptor) return undefined;
+  if (!Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+    throw new Error("Tenant context principal contains accessor-backed data.");
+  }
+  return descriptor.value;
+}
+
 function immutableStringList(value: unknown, label: string, maximum: number, required: boolean): readonly string[] | undefined {
   if (value === undefined && !required) return undefined;
   if (!Array.isArray(value) || (required && value.length === 0) || value.length > maximum) {
     throw new Error(`Tenant context principal contains invalid ${label}.`);
   }
+  if (Object.getOwnPropertySymbols(value).length > 0) {
+    throw new Error(`Tenant context principal contains invalid ${label}.`);
+  }
   const seen = new Set<string>();
   const result: string[] = [];
-  for (const item of value as unknown[]) {
-    if (!isIdentifier(item) || seen.has(item)) {
+  for (let index = 0; index < value.length; index += 1) {
+    const key = String(index);
+    const item = ownDataValue(value, key);
+    if (!Object.prototype.hasOwnProperty.call(value, key) || !isIdentifier(item) || seen.has(item)) {
       throw new Error(`Tenant context principal contains invalid ${label}.`);
     }
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor?.enumerable) throw new Error(`Tenant context principal contains invalid ${label}.`);
     seen.add(item);
     result.push(item);
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.some((key) => typeof key !== "string" ||
+      (key !== "length" && !/^(0|[1-9]\\d*)$/.test(key)) ||
+      (typeof key === "string" && key !== "length" && Number(key) >= value.length))) {
+    throw new Error(`Tenant context principal contains invalid ${label}.`);
   }
   return Object.freeze(result);
 }
@@ -39,12 +61,19 @@ function immutableAttributes(value: unknown): UlmsAuthenticatedPrincipal["attrib
   if (prototype !== Object.prototype && prototype !== null) {
     throw new Error("Tenant context principal contains invalid attributes.");
   }
-  const entries = Object.entries(value as Record<string, unknown>);
+  if (Object.getOwnPropertySymbols(value).length > 0) {
+    throw new Error("Tenant context principal contains invalid attributes.");
+  }
+  const entries = Object.entries(Object.getOwnPropertyDescriptors(value));
   if (entries.length > MAX_ATTRIBUTES) {
     throw new Error("Tenant context principal contains invalid attributes.");
   }
   const result: Record<string, string | number | boolean | null> = Object.create(null);
-  for (const [key, item] of entries) {
+  for (const [key, descriptor] of entries) {
+    if (!Object.prototype.hasOwnProperty.call(descriptor, "value") || descriptor.enumerable !== true) {
+      throw new Error("Tenant context principal contains invalid attributes.");
+    }
+    const item = descriptor.value;
     if (
       !key || key.length > MAX_IDENTIFIER_LENGTH || BLOCKED_ATTRIBUTE_KEYS.has(key) ||
       !(item === null || typeof item === "string" || typeof item === "boolean" ||
@@ -64,35 +93,46 @@ function immutablePrincipal(
   subjectId: string
 ): UlmsAuthenticatedPrincipal | undefined {
   if (principal === undefined) return undefined;
-  if (
-    !principal ||
-    principal.subjectId !== subjectId ||
-    !Array.isArray(principal.tenantIds) ||
-    !principal.tenantIds.includes(tenantId)
-  ) {
+  if (!principal || typeof principal !== "object" ||
+      (Object.getPrototypeOf(principal) !== Object.prototype && Object.getPrototypeOf(principal) !== null) ||
+      Object.getOwnPropertySymbols(principal).length > 0) {
+    throw new Error("Tenant context principal is malformed.");
+  }
+
+  const resolvedSubjectId = ownDataValue(principal, "subjectId");
+  const tenantValue = ownDataValue(principal, "tenantIds");
+  const activeTenantId = ownDataValue(principal, "activeTenantId");
+  const rolesValue = ownDataValue(principal, "roles");
+  const permissionsValue = ownDataValue(principal, "permissions");
+  const mfaVerified = ownDataValue(principal, "mfaVerified");
+  const attributesValue = ownDataValue(principal, "attributes");
+  if (resolvedSubjectId !== subjectId || !Array.isArray(tenantValue)) {
     throw new Error("Tenant context principal does not authorize the selected tenant and subject.");
   }
 
-  const tenantIds = immutableStringList(principal.tenantIds, "tenant memberships", MAX_TENANTS, true)!;
-  if (principal.activeTenantId !== undefined &&
-      (!isIdentifier(principal.activeTenantId) || !tenantIds.includes(principal.activeTenantId))) {
+  const tenantIds = immutableStringList(tenantValue, "tenant memberships", MAX_TENANTS, true)!;
+  if (!tenantIds.includes(tenantId)) {
+    throw new Error("Tenant context principal does not authorize the selected tenant and subject.");
+  }
+  if (activeTenantId !== undefined &&
+      (!isIdentifier(activeTenantId) || !tenantIds.includes(activeTenantId))) {
     throw new Error("Tenant context principal contains an invalid active tenant.");
   }
-  if (principal.mfaVerified !== undefined && typeof principal.mfaVerified !== "boolean") {
+  if (mfaVerified !== undefined && typeof mfaVerified !== "boolean") {
     throw new Error("Tenant context principal contains invalid MFA state.");
   }
 
-  const roles = immutableStringList(principal.roles, "roles", MAX_ENTITLEMENTS, false);
-  const permissions = immutableStringList(principal.permissions, "permissions", MAX_ENTITLEMENTS, false);
-  const attributes = immutableAttributes(principal.attributes);
+  const roles = immutableStringList(rolesValue, "roles", MAX_ENTITLEMENTS, false);
+  const permissions = immutableStringList(permissionsValue, "permissions", MAX_ENTITLEMENTS, false);
+  const attributes = immutableAttributes(attributesValue);
 
   return Object.freeze({
-    subjectId: principal.subjectId,
+    subjectId: resolvedSubjectId as string,
     tenantIds,
-    ...(principal.activeTenantId === undefined ? {} : { activeTenantId: principal.activeTenantId }),
+    ...(activeTenantId === undefined ? {} : { activeTenantId }),
     ...(roles === undefined ? {} : { roles }),
     ...(permissions === undefined ? {} : { permissions }),
-    ...(principal.mfaVerified === undefined ? {} : { mfaVerified: principal.mfaVerified }),
+    ...(mfaVerified === undefined ? {} : { mfaVerified }),
     ...(attributes === undefined ? {} : { attributes })
   });
 }
