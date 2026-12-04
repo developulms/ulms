@@ -21,10 +21,12 @@ A bearer authentication guard and `TrustedCredentialResolver` adapter boundary a
 
 ## Repository access rules
 
-- Tenant-owned collection operations must use a repository/data-access boundary that requires `TenantContextService`.
+- Tenant-owned collection operations must use `TenantMongoCollectionFactory` and `TenantMongoCollection`.
 - The current `TenantMongoCollection` boundary scopes reads, updates, deletes, counts and aggregations to the active tenant; inserts derive `tenantId` from trusted context and reject conflicting payload values.
 - Update operations reject tenant ownership reassignment. The current wrapper blocks cross-collection and write aggregation stages.
-- Every domain repository must adopt this boundary; direct `MongoService.db.collection()` access remains possible for infrastructure code and is not yet prohibited by an automated import/lint boundary.
+- An automated API test scans TypeScript source and fails when raw MongoDB collection access appears outside an explicit infrastructure allowlist.
+- The current allowlist is deliberately narrow: the tenant collection factory itself; schema migration code, which operates at database/schema scope; and `OutboxRepository`, which claims events across tenants for the platform dispatcher.
+- `OutboxRepository` is a privileged cross-tenant worker boundary, not a tenant-domain repository. It currently uses raw collection operations by design, but a dedicated authenticated system-worker execution identity, authorization policy, audit trail and lifecycle controls remain required before production worker activation. This exception must not be copied by domain modules.
 - Unique indexes for tenant-owned records must include tenantId where uniqueness is tenant-local.
 - Cross-tenant references must be validated in the same authorized tenant scope.
 - Background jobs, outbox messages, reports, exports, search and offline sync must carry an explicit tenantId and validate it at execution boundaries.
@@ -32,8 +34,8 @@ A bearer authentication guard and `TrustedCredentialResolver` adapter boundary a
 
 ## Security verification coverage and remaining tests
 
-Unit tests cover tenant context requirements, asynchronous context propagation, tenant query scoping, tenant-scoped CRUD/aggregation, conflicting tenant filters and immutable tenant ownership. Authentication tests cover missing/unresolved bearer credentials, duplicate Authorization headers and trusted-principal attachment. Dedicated guard tests now cover tenant membership selection, duplicate X-Tenant-ID headers and cross-tenant selection denial. Remaining verification includes HTTP-level guard/interceptor ordering, health-route accessibility, mandatory repository-boundary enforcement, background-job tenant propagation and live MongoDB replica-set integration.
+Unit tests cover tenant context requirements, asynchronous context propagation, tenant query scoping, tenant-scoped CRUD/aggregation, conflicting tenant filters and immutable tenant ownership. The repository-boundary test scans API TypeScript sources and rejects raw collection access outside the explicit infrastructure allowlist. Authentication tests cover missing/unresolved bearer credentials, duplicate Authorization headers and trusted-principal attachment. Dedicated guard tests cover tenant membership selection, duplicate X-Tenant-ID headers and cross-tenant selection denial. Remaining verification includes HTTP-level guard/interceptor ordering, health-route accessibility, privileged outbox worker identity and audit, background-job tenant propagation and live MongoDB replica-set integration.
 
 ## Current status
 
-**In progress — initial enforcement primitives and focused unit tests committed.** Full tenant isolation is not yet complete or verified: no production credential resolver is configured, repository-boundary adoption is not yet mandatory across all data access, background-job propagation and HTTP-level integration tests remain pending.
+**In progress — tenant-scoped repository primitives and an automated raw-access boundary guard are implemented in the API test suite.** Full tenant isolation is not yet complete or verified: no production credential resolver is configured, the cross-tenant outbox worker lacks its dedicated privileged execution identity, background-job propagation and HTTP-level integration tests remain pending, and live replica-set verification is outstanding.
