@@ -7,7 +7,7 @@ A domain service must perform its MongoDB business writes and append the corresp
 2. Perform tenant-scoped repository writes using the transaction's `ClientSession`.
 3. Append an event through `OutboxWriter.append(event, session)`.
 4. Commit the transaction.
-5. A separate dispatcher claims committed outbox records and publishes them through a configured transport.
+5. A separately authorized system worker may later claim committed outbox records and publish them through a configured transport.
 
 The outbox writer requires a live transaction session and derives `tenantId` from trusted tenant context. It writes through `TenantMongoCollectionFactory`, not a raw MongoDB collection, so the tenant-owned outbox insert follows the same repository boundary and tenant immutability rules as domain records. Callers cannot choose a different tenant.
 
@@ -38,6 +38,8 @@ Payloads should contain only the minimum information required by consumers. Avoi
 
 Delivery is **at least once**, not exactly once. A transport can succeed while the acknowledgement fails; consumers must deduplicate by event ID and be idempotent.
 
+**Security gate:** `OutboxDispatcher` is currently a provider internal to `OutboxModule` and is deliberately not exported to application modules. Its raw cross-tenant repository is restricted to this infrastructure path. Do not activate a worker or expose dispatch calls until a dedicated system-worker execution identity, explicit authorization policy, audit lifecycle, bounded runtime configuration and operational shutdown behavior exist. The unconfigured transport must remain non-publishing.
+
 ## Operational safeguards
 
 - Use a durable transport with authenticated delivery and bounded timeouts.
@@ -50,4 +52,4 @@ Delivery is **at least once**, not exactly once. A transport can succeed while t
 
 ## Current status
 
-**In progress:** outbox envelope, transaction-bound writer with strict immutable JSON payload snapshots and tenant-scoped collection enforcement, atomic lease repository, retry/dead-letter dispatcher and initial collection validator/index migration are committed. No transport adapter, scheduled background worker, replay console, operational metrics or consumer implementation is configured yet.
+**In progress:** outbox envelope, transaction-bound writer with strict immutable JSON payload snapshots and tenant-scoped collection enforcement, atomic lease repository, retry/dead-letter dispatcher and initial collection validator/index migration are committed. The dispatcher remains module-private pending system-worker authorization. No transport adapter, scheduled background worker, replay console, operational metrics or consumer implementation is configured yet.
