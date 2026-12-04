@@ -8,6 +8,14 @@ import {
 
 const BLOCKED_PATH_SEGMENTS = new Set(["__proto__", "prototype", "constructor"]);
 
+function ownDataProperty(value: unknown, key: string): unknown {
+  if (!value || typeof value !== "object") return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
+    : undefined;
+}
+
 function resolvePath(context: AccessEvaluationContext, path: string): unknown {
   const segments = path.split(".");
   if (
@@ -88,13 +96,13 @@ export class AuthorizationService {
     // verified-job boundary in the current tenant context.
     if (
       !trustedSubject ||
-      subject.subjectId !== tenant.subjectId ||
+      ownDataProperty(subject, "subjectId") !== tenant.subjectId ||
       trustedSubject.subjectId !== tenant.subjectId ||
       !trustedSubject.tenantIds.includes(tenant.tenantId)
     ) {
       throw new ForbiddenException("A trusted principal authorized in the active tenant context is required.");
     }
-    if (resource.tenantId !== tenant.tenantId) {
+    if (ownDataProperty(resource, "tenantId") !== tenant.tenantId) {
       throw new ForbiddenException("The resource is outside the active tenant.");
     }
 
