@@ -43,3 +43,53 @@ test("transactions run on replica-set topology and always end the session", asyn
   assert.equal(committed, true);
   assert.equal(ended, true);
 });
+
+test("transaction callback failures propagate and always end the session", async () => {
+  let ended = false;
+  const failure = new Error("domain write failed");
+  const session = {
+    withTransaction: async (operation) => operation(),
+    endSession: async () => { ended = true; }
+  };
+  const service = Object.create(MongoService.prototype);
+  service.client = { startSession: () => session };
+  service.database = { admin: () => ({ command: async () => ({ ok: 1, setName: "rs0" }) }) };
+
+  await assert.rejects(service.withTransaction(async () => { throw failure; }), failure);
+  assert.equal(ended, true);
+});
+
+test("session cleanup runs when the driver transaction helper rejects", async () => {
+  let ended = false;
+  const failure = new Error("commit failed");
+  const session = {
+    withTransaction: async () => { throw failure; },
+    endSession: async () => { ended = true; }
+  };
+  const service = Object.create(MongoService.prototype);
+  service.client = { startSession: () => session };
+  service.database = { admin: () => ({ command: async () => ({ ok: 1, setName: "rs0" }) }) };
+
+  await assert.rejects(service.withTransaction(async () => "unused"), failure);
+  assert.equal(ended, true);
+});
+
+test("transaction callback result reflects the final driver callback attempt", async () => {
+  let attempt = 0;
+  let ended = false;
+  const session = {
+    withTransaction: async (operation) => {
+      await operation();
+      return operation();
+    },
+    endSession: async () => { ended = true; }
+  };
+  const service = Object.create(MongoService.prototype);
+  service.client = { startSession: () => session };
+  service.database = { admin: () => ({ command: async () => ({ ok: 1, setName: "rs0" }) }) };
+
+  const result = await service.withTransaction(async () => ++attempt);
+  assert.equal(attempt, 2);
+  assert.equal(result, 2);
+  assert.equal(ended, true);
+});
