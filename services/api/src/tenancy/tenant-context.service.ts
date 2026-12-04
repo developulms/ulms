@@ -24,7 +24,8 @@ function ownDataValue(value: object, key: string): unknown {
 
 function immutableStringList(value: unknown, label: string, maximum: number, required: boolean): readonly string[] | undefined {
   if (value === undefined && !required) return undefined;
-  if (!Array.isArray(value) || (required && value.length === 0) || value.length > maximum) {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
+      (required && value.length === 0) || value.length > maximum) {
     throw new Error(`Tenant context principal contains invalid ${label}.`);
   }
   if (Object.getOwnPropertySymbols(value).length > 0) {
@@ -34,12 +35,15 @@ function immutableStringList(value: unknown, label: string, maximum: number, req
   const result: string[] = [];
   for (let index = 0; index < value.length; index += 1) {
     const key = String(index);
-    const item = ownDataValue(value, key);
-    if (!Object.prototype.hasOwnProperty.call(value, key) || !isIdentifier(item) || seen.has(item)) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value") ||
+        descriptor.enumerable !== true) {
       throw new Error(`Tenant context principal contains invalid ${label}.`);
     }
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor?.enumerable) throw new Error(`Tenant context principal contains invalid ${label}.`);
+    const item = descriptor.value;
+    if (!isIdentifier(item) || seen.has(item)) {
+      throw new Error(`Tenant context principal contains invalid ${label}.`);
+    }
     seen.add(item);
     result.push(item);
   }
