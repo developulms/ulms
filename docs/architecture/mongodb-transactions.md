@@ -11,7 +11,7 @@ ULMS workflows that require atomic multi-document invariants must run on MongoDB
 - Checks the server `hello` response for replica-set or mongos topology before starting.
 - Uses a MongoDB client session.
 - Requests snapshot read concern and majority write concern.
-- Ends the session in a finally block.
+- Ends the session in a finally block. If both the transaction and cleanup fail, it preserves both failures in an `AggregateError`; a cleanup-only failure is surfaced rather than hidden.
 - Delegates transient transaction retries to the official driver helper.
 
 Tenant-scoped repository methods accept the same `ClientSession` so all reads/writes in a workflow can participate in one transaction.
