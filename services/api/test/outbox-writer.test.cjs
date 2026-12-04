@@ -127,6 +127,26 @@ test("outbox writer rejects non-JSON values, cycles, sparse arrays and prototype
   assert.equal(fixture.getInserted(), undefined);
 });
 
+test("outbox writer accounts for JSON escaping before allocating an oversized serialized payload", async () => {
+  const fixture = setup();
+  // Each NUL is one UTF-8 byte in memory but expands to six bytes in JSON.
+  const escapedExpansion = { data: "\\u0000".repeat(50_000) };
+
+  await fixture.context.run({ tenantId: "university-a", subjectId: "staff-1" }, async () => {
+    await assert.rejects(
+      fixture.writer.append({
+        eventType: "academic.grade.recorded",
+        schemaVersion: 1,
+        aggregateType: "grade",
+        aggregateId: "grade-1",
+        payload: escapedExpansion
+      }, fixture.session),
+      /256 KiB/
+    );
+  });
+  assert.equal(fixture.getInserted(), undefined);
+});
+
 test("outbox writer rejects payloads beyond structural and byte limits", async () => {
   const fixture = setup();
   const tooLarge = { data: "x".repeat(256 * 1024) };
