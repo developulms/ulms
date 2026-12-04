@@ -112,7 +112,10 @@ test("tenant collection rejects tenant ownership changes through every supported
   const collection = { updateOne: async () => ({ acknowledged: true, matchedCount: 1, modifiedCount: 1 }) };
   const context = new TenantContextService();
   const repository = new TenantMongoCollection(collection, context);
+  const customPrototypeSet = Object.create({ inherited: true });
+  customPrototypeSet.tenantId = "university-b";
   const forbiddenUpdates = [
+    { $set: customPrototypeSet },
     { $set: { tenantId: "university-b" } },
     { $set: { "tenantId.region": "other" } },
     { $setOnInsert: { tenantId: "university-b" } },
