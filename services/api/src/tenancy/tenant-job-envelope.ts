@@ -78,6 +78,9 @@ function cloneAndFreezeJson(
   ancestors.add(value);
 
   if (Array.isArray(value)) {
+    if (Reflect.ownKeys(value).length !== value.length + 1) {
+      throw new UnauthorizedException("The job payload contains non-JSON array properties.");
+    }
     if (value.length > MAX_JOB_JSON_COLLECTION_SIZE) {
       throw new UnauthorizedException("The job payload contains an oversized array.");
     }
@@ -98,6 +101,9 @@ function cloneAndFreezeJson(
     throw new UnauthorizedException("The job payload must contain plain JSON data.");
   }
   const keys = Object.keys(value);
+  if (Reflect.ownKeys(value).length !== keys.length) {
+    throw new UnauthorizedException("The job payload contains non-JSON object properties.");
+  }
   if (keys.length > MAX_JOB_JSON_COLLECTION_SIZE) {
     throw new UnauthorizedException("The job payload contains too many object properties.");
   }
