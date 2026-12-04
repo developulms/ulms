@@ -8,6 +8,8 @@ import { NewOutboxEvent, OutboxEvent } from "./outbox.types";
 const MAX_PAYLOAD_BYTES = 256 * 1024;
 const MAX_PAYLOAD_DEPTH = 32;
 const MAX_PAYLOAD_NODES = 10_000;
+const MAX_AGGREGATE_TYPE_LENGTH = 128;
+const MAX_AGGREGATE_ID_LENGTH = 256;
 const BLOCKED_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 
 function snapshotJsonDocument(input: unknown): Document {
@@ -122,8 +124,21 @@ export class OutboxWriter {
     if (!Number.isInteger(event.schemaVersion) || event.schemaVersion < 1) {
       throw new Error("Outbox schemaVersion must be a positive integer.");
     }
-    if (!event.aggregateType.trim() || !event.aggregateId.trim()) {
-      throw new Error("Outbox aggregate type and identifier are required.");
+    if (
+      typeof event.aggregateType !== "string" ||
+      event.aggregateType.length === 0 ||
+      event.aggregateType.length > MAX_AGGREGATE_TYPE_LENGTH ||
+      event.aggregateType !== event.aggregateType.trim()
+    ) {
+      throw new Error("Outbox aggregate type must be a non-empty, trimmed string of at most 128 characters.");
+    }
+    if (
+      typeof event.aggregateId !== "string" ||
+      event.aggregateId.length === 0 ||
+      event.aggregateId.length > MAX_AGGREGATE_ID_LENGTH ||
+      event.aggregateId !== event.aggregateId.trim()
+    ) {
+      throw new Error("Outbox aggregate identifier must be a non-empty, trimmed string of at most 256 characters.");
     }
 
     const payload = snapshotJsonDocument(event.payload);
