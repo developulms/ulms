@@ -180,3 +180,16 @@ test("tenant context rejects accessor attributes, sparse lists and decorated lis
   }
   assert.equal(invoked, false);
 });
+
+
+test("tenant context rejects accessor-backed context envelope without invoking getters", () => {
+  const service = new TenantContextService();
+  let invoked = false;
+  const context = { subjectId: "user-1" };
+  Object.defineProperty(context, "tenantId", {
+    enumerable: true,
+    get() { invoked = true; return "tenant-a"; }
+  });
+  assert.throws(() => service.run(context, () => undefined));
+  assert.equal(invoked, false);
+});
