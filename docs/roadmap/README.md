@@ -1,6 +1,6 @@
 # ULMS implementation roadmap
 
-**Baseline:** Repository bootstrap and initial application/API scaffolds committed. Product-domain implementation remains ahead.
+**Baseline:** Repository bootstrap and initial application/API scaffolds are committed. Product-domain implementation remains ahead. This roadmap is an evidence-based status snapshot, not a claim that open pull-request changes are already on `main`.
 
 ## Status definitions
 - Planned — specified, not started.
@@ -48,8 +48,18 @@
 | Transactional outbox | In progress | Transaction-bound writer, lease/retry/dead-letter dispatcher and migration committed; transport/worker scheduling pending |
 | Academic organization hierarchy | In progress | Tenant-scoped campus/faculty/school/department API, parent validation and migration 0004 committed |
 | Academic calendar and terms | In progress | Tenant-scoped create/list/read/publish API, validation and migration 0003; UI and live integration tests pending |
-| Workspace CI | In progress | Typecheck/build/test job added; lockfile PR #18 pending and Dependency Review blocked by disabled GitHub Dependency Graph |
+| Workspace CI | In progress | CI, CodeQL and repository governance pass on inspected PR heads #18, #28 and #30–#39; Dependency Review fails because GitHub Dependency Graph is disabled. Frozen-lockfile proposal remains open in PR #18 |
 | Branch protection | Not verified | Live settings not verified; owner must confirm protection on `main` |
+
+## Current pull-request and repository gate snapshot — 2026-12-03
+
+- PR #18 (frozen pnpm lockfile and frozen-install CI): CI, CodeQL and repository governance pass on its inspected head; Dependency Review fails because Dependency Graph is disabled. Not merged.
+- PR #28 (readiness requires trusted authentication): CI, CodeQL and repository governance pass on its inspected head; Dependency Review fails for the same repository setting. Not merged.
+- PRs #30–#38: CI, CodeQL and repository governance pass on inspected heads; Dependency Review fails for the same repository setting. Not merged.
+- PR #39 (documentation reconciliation): CI, CodeQL and repository governance pass on its inspected head; Dependency Review fails for the same repository setting. Not merged.
+- Do not merge any of these PRs until Dependency Graph is enabled and every required check passes on the current PR head. Do not disable or bypass Dependency Review.
+- Branch protection/ruleset for `main` remains not verified through the connected integration. The repository owner must confirm it in GitHub Settings.
+- The connected integration cannot change the repository's Code security and analysis settings. Owner action: enable Dependency Graph, then rerun Dependency Review on affected PRs.
 
 ## Progress accounting
 - Workstreams: 17.
@@ -64,7 +74,7 @@
 Do not confuse workstreams with atomic modules. A module becomes fully implemented only when its complete scope and acceptance criteria are delivered; verification additionally requires passing tests, security/tenant checks and documentation evidence.
 
 ## Delivery sequence
-1. Complete repository governance, workspace bootstrap and CI, including committed lockfile and frozen installs.
+1. Resolve the repository Dependency Graph setting; then complete the frozen-lockfile PR #18 gate and verify a clean frozen install on `main`.
 2. Refine the 91-module catalog as detailed institutional requirements are confirmed; maintain dependencies and acceptance criteria.
 3. Complete shared foundations: identity, tenant context, authorization, audit, configuration and eventing.
 4. Implement business domains with tests and documentation.
