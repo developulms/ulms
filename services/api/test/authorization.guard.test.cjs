@@ -58,12 +58,26 @@ test("route RBAC checks tenant membership before accepting route entitlements", 
 
 test("route RBAC denies malformed entitlement collections instead of coercing or substring-matching", () => {
   const base = { subjectId: "staff-1", tenantIds: ["university-a"] };
+  const sparsePermissions = [];
+  sparsePermissions[1] = "academic.course.read";
+  let accessorInvoked = false;
+  const accessorRoles = ["lecturer"];
+  Object.defineProperty(accessorRoles, "0", {
+    enumerable: true,
+    configurable: true,
+    get() {
+      accessorInvoked = true;
+      return "lecturer";
+    }
+  });
   const malformedPrincipals = [
     { ...base, permissions: "academic.course.read", roles: ["lecturer"] },
     { ...base, permissions: ["academic.course.read"], roles: "lecturer" },
     { ...base, permissions: ["academic.course.read", ""], roles: ["lecturer"] },
     { ...base, permissions: ["academic.course.read"], roles: ["lecturer", "l".repeat(129)] },
-    { ...base, tenantIds: "university-a", permissions: ["academic.course.read"], roles: ["lecturer"] }
+    { ...base, tenantIds: "university-a", permissions: ["academic.course.read"], roles: ["lecturer"] },
+    { ...base, permissions: sparsePermissions, roles: ["lecturer"] },
+    { ...base, permissions: ["academic.course.read"], roles: accessorRoles }
   ];
 
   for (const user of malformedPrincipals) {
@@ -72,6 +86,7 @@ test("route RBAC denies malformed entitlement collections instead of coercing or
       ForbiddenException
     );
   }
+  assert.equal(accessorInvoked, false, "authorization must inspect data descriptors without invoking getters");
 });
 
 test("route RBAC denies missing permissions and roles in an authorized tenant", () => {
