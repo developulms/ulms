@@ -24,6 +24,28 @@ const FORBIDDEN_AGGREGATION_STAGES = new Set([
   "$search", "$searchMeta", "$vectorSearch", "$geoNear", "$changeStream"
 ]);
 
+function isPlainRecord(value: object): boolean {
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function ownDataEntries(value: object): [string, unknown][] {
+  const keys = Reflect.ownKeys(value);
+  if (keys.some((key) => typeof key !== "string")) {
+    throw new ForbiddenException("Tenant repository inputs must not contain symbol properties.");
+  }
+  const entries: [string, unknown][] = [];
+  for (const key of keys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new ForbiddenException("Tenant repository inputs must contain enumerable data properties only.");
+    }
+    entries.push([key, descriptor.value]);
+  }
+  return entries;
+}
+
 function assertTenantImmutable(update: object): void {
   // MongoDB update pipelines can rewrite a document through aggregation
   // expressions and bypass the operator-path checks below. Keep them disabled
@@ -31,19 +53,23 @@ function assertTenantImmutable(update: object): void {
   if (Array.isArray(update)) {
     throw new ForbiddenException("Update pipelines are not permitted in tenant-scoped repositories.");
   }
-  const operators = update as Record<string, unknown>;
-  for (const [operator, value] of Object.entries(operators)) {
+  if (!isPlainRecord(update)) {
+    throw new ForbiddenException("Tenant repository updates must be plain data objects.");
+  }
+
+  for (const [operator, value] of ownDataEntries(update)) {
     if (operator === "tenantId" || operator.startsWith("tenantId.")) {
       throw new ForbiddenException("tenantId is immutable after document creation.");
     }
-    if (value && typeof value === "object") {
-      const fields = Object.keys(value);
-      if (fields.some((field) => field === "tenantId" || field.startsWith("tenantId."))) {
+    if (value && typeof value === "object" && !Array.isArray(value) && isPlainRecord(value)) {
+      const fields = ownDataEntries(value);
+      if (fields.some(([field]) => field === "tenantId" || field.startsWith("tenantId."))) {
         throw new ForbiddenException("tenantId is immutable after document creation.");
       }
       if (
         operator === "$rename" &&
-        Object.values(value).some((target) => target === "tenantId" || (typeof target === "string" && target.startsWith("tenantId.")))
+        fields.some(([, target]) => target === "tenantId" ||
+          (typeof target === "string" && target.startsWith("tenantId.")))
       ) {
         throw new ForbiddenException("tenantId is immutable after document creation.");
       }
@@ -54,11 +80,21 @@ function assertTenantImmutable(update: object): void {
 function assertSafeAggregation(pipeline: readonly Document[]): void {
   const inspect = (value: unknown): void => {
     if (Array.isArray(value)) {
-      value.forEach(inspect);
+      if (Reflect.ownKeys(value).length !== value.length + 1) {
+        throw new ForbiddenException("Tenant aggregation arrays must be dense and contain no extra properties.");
+      }
+      for (let index = 0; index < value.length; index += 1) {
+        const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+        if (!descriptor || descriptor.enumerable !== true ||
+            !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+          throw new ForbiddenException("Tenant aggregation arrays must contain data values only.");
+        }
+        inspect(descriptor.value);
+      }
       return;
     }
-    if (!value || typeof value !== "object") return;
-    for (const [key, nested] of Object.entries(value)) {
+    if (!value || typeof value !== "object" || !isPlainRecord(value)) return;
+    for (const [key, nested] of ownDataEntries(value)) {
       if (FORBIDDEN_AGGREGATION_STAGES.has(key)) {
         throw new ForbiddenException(`Aggregation stage ${key} is not permitted in a tenant-scoped repository.`);
       }
