@@ -137,7 +137,6 @@ test("tenant context rejects prototype-sensitive and oversized principal attribu
   }
 });
 
-
 test("tenant context rejects accessor-backed principal claims without invoking getters", () => {
   const service = new TenantContextService();
   let invoked = false;
@@ -181,7 +180,6 @@ test("tenant context rejects accessor attributes, sparse lists and decorated lis
   assert.equal(invoked, false);
 });
 
-
 test("tenant context rejects accessor-backed context envelope without invoking getters", () => {
   const service = new TenantContextService();
   let invoked = false;
@@ -192,4 +190,25 @@ test("tenant context rejects accessor-backed context envelope without invoking g
   });
   assert.throws(() => service.run(context, () => undefined));
   assert.equal(invoked, false);
+});
+
+test("tenant context rejects custom-prototype and non-enumerable entitlement arrays", () => {
+  const service = new TenantContextService();
+  const customPrototype = ["tenant-a"];
+  Object.setPrototypeOf(customPrototype, Object.create(Array.prototype));
+  const hiddenIndex = ["tenant-a"];
+  Object.defineProperty(hiddenIndex, "0", {
+    configurable: true,
+    enumerable: false,
+    value: "tenant-a",
+    writable: true
+  });
+
+  for (const tenantIds of [customPrototype, hiddenIndex]) {
+    assert.throws(() => service.run({
+      tenantId: "tenant-a",
+      subjectId: "user-1",
+      principal: { subjectId: "user-1", tenantIds }
+    }, () => undefined));
+  }
 });
