@@ -83,6 +83,9 @@ function assertTenantImmutable(update: object): void {
 function assertSafeAggregation(pipeline: readonly Document[]): void {
   const inspect = (value: unknown): void => {
     if (Array.isArray(value)) {
+      if (Object.getPrototypeOf(value) !== Array.prototype) {
+        throw new ForbiddenException("Tenant aggregation arrays must use the native array prototype.");
+      }
       if (Reflect.ownKeys(value).length !== value.length + 1) {
         throw new ForbiddenException("Tenant aggregation arrays must be dense and contain no extra properties.");
       }
@@ -96,7 +99,12 @@ function assertSafeAggregation(pipeline: readonly Document[]): void {
       }
       return;
     }
-    if (!value || typeof value !== "object" || !isPlainRecord(value)) return;
+    if (!value || typeof value !== "object") return;
+    // Do not silently skip custom-prototype objects: their own enumerable
+    // properties could otherwise conceal nested aggregation stages.
+    if (!isPlainRecord(value)) {
+      throw new ForbiddenException("Tenant aggregation inputs must use plain data objects.");
+    }
     for (const [key, nested] of ownDataEntries(value)) {
       if (FORBIDDEN_AGGREGATION_STAGES.has(key)) {
         throw new ForbiddenException(`Aggregation stage ${key} is not permitted in a tenant-scoped repository.`);
