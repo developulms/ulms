@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { ClientSession, Document } from "mongodb";
-import { MongoService } from "../database/mongo.service";
 import { TenantContextService } from "../tenancy/tenant-context.service";
+import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { NewOutboxEvent, OutboxEvent } from "./outbox.types";
 
 const MAX_PAYLOAD_BYTES = 256 * 1024;
@@ -20,17 +20,12 @@ function snapshotJsonDocument(input: unknown): Document {
       throw new Error("Outbox payload exceeds the ULMS structural limits.");
     }
 
-    if (value === null || typeof value === "string" || typeof value === "boolean") {
-      return value;
-    }
+    if (value === null || typeof value === "string" || typeof value === "boolean") return value;
     if (typeof value === "number") {
       if (!Number.isFinite(value)) throw new Error("Outbox payload numbers must be finite.");
       return value;
     }
-    if (typeof value !== "object") {
-      throw new Error("Outbox payload must contain only JSON-compatible values.");
-    }
-
+    if (typeof value !== "object") throw new Error("Outbox payload must contain only JSON-compatible values.");
     if (ancestors.has(value)) throw new Error("Outbox payload must not contain cycles.");
     ancestors.add(value);
 
@@ -55,7 +50,6 @@ function snapshotJsonDocument(input: unknown): Document {
       if (prototype !== Object.prototype && prototype !== null) {
         throw new Error("Outbox payload objects must be plain JSON objects.");
       }
-
       const keys = Reflect.ownKeys(value);
       if (keys.some((key) => typeof key !== "string")) {
         throw new Error("Outbox payload objects must not contain symbol keys.");
@@ -63,14 +57,8 @@ function snapshotJsonDocument(input: unknown): Document {
       const result: Record<string, unknown> = {};
       for (const key of keys as string[]) {
         const descriptor = Object.getOwnPropertyDescriptor(value, key);
-        if (
-          !key ||
-          key.length > 256 ||
-          BLOCKED_KEYS.has(key) ||
-          !descriptor ||
-          !descriptor.enumerable ||
-          !("value" in descriptor)
-        ) {
+        if (!key || key.length > 256 || BLOCKED_KEYS.has(key) || !descriptor ||
+          !descriptor.enumerable || !("value" in descriptor)) {
           throw new Error("Outbox payload contains an unsupported object property.");
         }
         result[key] = clone(descriptor.value, depth + 1);
@@ -95,8 +83,8 @@ function snapshotJsonDocument(input: unknown): Document {
 @Injectable()
 export class OutboxWriter {
   constructor(
-    private readonly mongo: MongoService,
-    private readonly tenantContext: TenantContextService
+    private readonly tenantContext: TenantContextService,
+    private readonly collections: TenantMongoCollectionFactory
   ) {}
 
   async append(event: NewOutboxEvent, session: ClientSession): Promise<string> {
@@ -132,7 +120,7 @@ export class OutboxWriter {
       updatedAt: now
     };
 
-    await this.mongo.db.collection<OutboxEvent>("outbox_events").insertOne(record, { session });
+    await this.collections.forCollection<OutboxEvent>("outbox_events").insertOne(record, session);
     return eventId;
   }
 }
