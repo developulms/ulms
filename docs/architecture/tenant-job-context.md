@@ -12,10 +12,11 @@ A queue message, event payload or job body is untrusted input. A `tenantId` fiel
 - A required `TrustedTenantJobEnvelopeVerifier` adapter boundary. The adapter must cryptographically verify the signature and enforce issuer, audience, key status/rotation and revocation.
 - Structural validation of identifiers, timestamps, expiry, maximum lifetime and principal tenant membership.
 - Fail-closed behavior when verification returns false or throws.
+- A deep immutable JSON snapshot of both the job payload and the complete principal (including tenant memberships, roles, permissions and attributes) is created before invoking the verifier. The verifier and eventual tenant execution therefore observe the same producer-independent principal data; mutations to the caller-owned envelope cannot change entitlements while verification is in progress.
 - `runVerifiedTenantJob`, which establishes `TenantContextService` only after verification and preserves context through asynchronous execution.
 - A short default envelope lifetime (15 minutes) and bounded clock skew (30 seconds), configurable by the trusted worker integration.
 
-Focused tests cover valid asynchronous context propagation, signature rejection, expiry, future issue time, excessive lifetime, tenant-membership mismatch, malformed identifiers and verifier failure.
+Focused tests cover valid asynchronous context propagation, signature rejection, expiry, future issue time, excessive lifetime, tenant-membership mismatch, malformed identifiers, verifier failure, and mutation attempts against nested principal entitlements and attributes while asynchronous signature verification is pending.
 
 ## Explicit limitations
 
