@@ -358,6 +358,20 @@ test("tenant context is restored when verified job callback rejects", async () =
 });
 
 
+test("aggregate job JSON budget includes escaped string expansion", async () => {
+  let verifierCalled = false;
+  const payload = { controlData: "\\u0000".repeat(200_000) };
+  await assert.rejects(
+    verifyTenantJobEnvelope(
+      envelope({ payload }),
+      { verify: async () => { verifierCalled = true; return true; } },
+      { now }
+    ),
+    UnauthorizedException
+  );
+  assert.equal(verifierCalled, false, "escaped oversized payloads must be rejected before verification");
+});
+
 test("aggregate job payload size is capped even when each individual string is valid", async () => {
   let verifierCalled = false;
   const payload = Object.fromEntries(
