@@ -249,6 +249,14 @@ test("symbol and hidden properties are rejected as non-JSON input", async () => 
     verifyTenantJobEnvelope(envelope({ payload: arrayPayload }), acceptingVerifier, { now }),
     UnauthorizedException
   );
+
+  const hiddenIndexPayload = [];
+  Object.defineProperty(hiddenIndexPayload, "0", { value: "record-1", enumerable: false });
+  hiddenIndexPayload.length = 1;
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ payload: hiddenIndexPayload }), acceptingVerifier, { now }),
+    UnauthorizedException
+  );
 });
 
 test("envelope metadata accessors are rejected without executing getters", async () => {
