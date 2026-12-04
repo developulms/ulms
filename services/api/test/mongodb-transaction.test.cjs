@@ -93,3 +93,41 @@ test("transaction callback result reflects the final driver callback attempt", a
   assert.equal(result, 2);
   assert.equal(ended, true);
 });
+
+
+test("transaction and cleanup failures are both retained for diagnosis", async () => {
+  const transactionFailure = new Error("commit failed");
+  const cleanupFailure = new Error("session cleanup failed");
+  const session = {
+    withTransaction: async () => { throw transactionFailure; },
+    endSession: async () => { throw cleanupFailure; }
+  };
+  const service = Object.create(MongoService.prototype);
+  service.client = { startSession: () => session };
+  service.database = { admin: () => ({ command: async () => ({ ok: 1, setName: "rs0" }) }) };
+
+  await assert.rejects(
+    service.withTransaction(async () => "unused"),
+    (error) => {
+      assert.equal(error instanceof AggregateError, true);
+      assert.deepEqual(error.errors, [transactionFailure, cleanupFailure]);
+      return true;
+    }
+  );
+});
+
+test("session cleanup failure is surfaced when the transaction itself succeeds", async () => {
+  const cleanupFailure = new Error("session cleanup failed");
+  const session = {
+    withTransaction: async (operation) => operation(),
+    endSession: async () => { throw cleanupFailure; }
+  };
+  const service = Object.create(MongoService.prototype);
+  service.client = { startSession: () => session };
+  service.database = { admin: () => ({ command: async () => ({ ok: 1, setName: "rs0" }) }) };
+
+  await assert.rejects(
+    service.withTransaction(async () => "committed"),
+    (error) => error === cleanupFailure
+  );
+});
