@@ -130,7 +130,7 @@ test("outbox writer rejects non-JSON values, cycles, sparse arrays and prototype
 test("outbox writer accounts for JSON escaping before allocating an oversized serialized payload", async () => {
   const fixture = setup();
   // Each NUL is one UTF-8 byte in memory but expands to six bytes in JSON.
-  const escapedExpansion = { data: "\\u0000".repeat(50_000) };
+  const escapedExpansion = { data: "\u0000".repeat(50_000) };
 
   await fixture.context.run({ tenantId: "university-a", subjectId: "staff-1" }, async () => {
     await assert.rejects(
