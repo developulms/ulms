@@ -32,7 +32,7 @@ test("route RBAC requires a selected tenant belonging to the principal", () => {
     roles: ["lecturer"]
   };
 
-  for (const tenantId of [undefined, "", "university-b", "t".repeat(129)]) {
+  for (const tenantId of [undefined, "", "university-b", "t".repeat(129), " university-a", "university-a "]) {
     assert.throws(
       () => guardFor(requirements).canActivate(contextFor({ user: principal, ulmsTenantId: tenantId })),
       ForbiddenException
@@ -54,6 +54,24 @@ test("route RBAC checks tenant membership before accepting route entitlements", 
 
   request.user.tenantIds = ["university-b"];
   assert.throws(() => guardFor(requirements).canActivate(contextFor(request)), ForbiddenException);
+});
+
+test("route RBAC denies malformed entitlement collections instead of coercing or substring-matching", () => {
+  const base = { subjectId: "staff-1", tenantIds: ["university-a"] };
+  const malformedPrincipals = [
+    { ...base, permissions: "academic.course.read", roles: ["lecturer"] },
+    { ...base, permissions: ["academic.course.read"], roles: "lecturer" },
+    { ...base, permissions: ["academic.course.read", ""], roles: ["lecturer"] },
+    { ...base, permissions: ["academic.course.read"], roles: ["lecturer", "l".repeat(129)] },
+    { ...base, tenantIds: "university-a", permissions: ["academic.course.read"], roles: ["lecturer"] }
+  ];
+
+  for (const user of malformedPrincipals) {
+    assert.throws(
+      () => guardFor(requirements).canActivate(contextFor({ ulmsTenantId: "university-a", user })),
+      ForbiddenException
+    );
+  }
 });
 
 test("route RBAC denies missing permissions and roles in an authorized tenant", () => {
