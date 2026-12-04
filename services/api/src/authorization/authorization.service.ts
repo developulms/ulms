@@ -7,6 +7,24 @@ import {
 } from "./access.types";
 
 const BLOCKED_PATH_SEGMENTS = new Set(["__proto__", "prototype", "constructor"]);
+const MAX_CONDITION_ARRAY_VALUES = 1_000;
+
+function safeArrayValues(value: unknown): readonly unknown[] | undefined {
+  if (!Array.isArray(value) || value.length > MAX_CONDITION_ARRAY_VALUES) return undefined;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== value.length + 1) return undefined;
+
+  const result: unknown[] = [];
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      return undefined;
+    }
+    result.push(descriptor.value);
+  }
+  return result;
+}
 
 function ownDataProperty(value: unknown, key: string): unknown {
   if (!value || typeof value !== "object") return undefined;
@@ -54,10 +72,14 @@ function evaluateCondition(context: AccessEvaluationContext, condition: AccessCo
     }
     case "notEquals":
       return actual !== undefined && !Object.is(actual, condition.value);
-    case "in":
-      return Array.isArray(condition.value) && condition.value.some((candidate) => Object.is(candidate, actual));
-    case "contains":
-      return Array.isArray(actual) && actual.some((candidate) => Object.is(candidate, condition.value));
+    case "in": {
+      const candidates = safeArrayValues(condition.value);
+      return candidates !== undefined && candidates.some((candidate) => Object.is(candidate, actual));
+    }
+    case "contains": {
+      const candidates = safeArrayValues(actual);
+      return candidates !== undefined && candidates.some((candidate) => Object.is(candidate, condition.value));
+    }
     default:
       return false;
   }
