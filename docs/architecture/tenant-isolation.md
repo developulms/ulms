@@ -1,4 +1,4 @@
-# Tenant context and isolation foundation
+# ULMS tenant context and isolation foundation
 
 ## Security boundary
 
@@ -11,6 +11,7 @@ Tenant selection is never proof of tenant membership. The trusted identity/sessi
 - A requested `X-Tenant-ID` must be a single value and match an authorized tenant membership.
 - A single-tenant principal may use its only membership without sending the header; multi-tenant principals must select a tenant.
 - `TenantContextInterceptor` propagates the validated tenant and subject through asynchronous request execution using Node.js `AsyncLocalStorage`.
+- `TenantContextService.run()` now validates bounded tenant/subject identifiers, checks that an optional principal matches the subject and contains the selected tenant, and stores copied/frozen principal arrays and attributes. Caller mutation after context establishment cannot change the stored tenant membership or entitlements.
 - `TenantContextService.require()` fails closed when code attempts to access tenant context outside a tenant-bound execution.
 - `withTenantScope()` adds the active tenant predicate to MongoDB filters and rejects a conflicting caller-supplied tenant identifier.
 - Health probes are explicitly marked public and are not tenant business routes.
@@ -32,7 +33,7 @@ A bearer authentication guard and `TrustedCredentialResolver` adapter boundary a
 
 ## Security verification coverage and remaining tests
 
-Unit tests cover tenant context requirements, asynchronous context propagation, tenant query scoping, tenant-scoped CRUD/aggregation, conflicting tenant filters and immutable tenant ownership. Authentication tests cover missing/unresolved bearer credentials, duplicate Authorization headers and trusted-principal attachment. Dedicated guard tests now cover tenant membership selection, duplicate X-Tenant-ID headers and cross-tenant selection denial. Remaining verification includes HTTP-level guard/interceptor ordering, health-route accessibility, mandatory repository-boundary enforcement, background-job tenant propagation and live MongoDB replica-set integration.
+Unit tests cover tenant context requirements, immutable principal snapshots, nested/asynchronous context isolation, tenant query scoping, tenant-scoped CRUD/aggregation, conflicting tenant filters and immutable tenant ownership. Authentication tests cover missing/unresolved bearer credentials, duplicate Authorization headers and trusted-principal attachment. Dedicated guard tests cover tenant membership selection, duplicate X-Tenant-ID headers and cross-tenant selection denial. Remaining verification includes HTTP-level guard/interceptor ordering, health-route accessibility, mandatory repository-boundary enforcement, background-job tenant propagation and live MongoDB replica-set integration.
 
 ## Current status
 
