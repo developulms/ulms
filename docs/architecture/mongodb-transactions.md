@@ -32,6 +32,6 @@ Tenant-scoped repository methods accept the same `ClientSession` so all reads/wr
 - Implement transactional outbox records, dispatcher, retry policy and dead-letter handling.
 - Add integration tests against a real replica-set test deployment.
 - Define transaction duration, retry, timeout and operational monitoring standards.
-- Test rollback and transient transaction failure behavior.
+- Test rollback and transient transaction failure behavior against a live replica-set test deployment; current unit tests verify callback/driver failure propagation and guaranteed session cleanup with controlled driver doubles.
 
 **Status:** Transaction boundary scaffold committed; no production transaction has yet been executed or verified.
