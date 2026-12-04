@@ -128,6 +128,11 @@ test("session cleanup failure is surfaced when the transaction itself succeeds",
 
   await assert.rejects(
     service.withTransaction(async () => "committed"),
-    (error) => error === cleanupFailure
+    (error) => {
+      assert.equal(error instanceof MongoSessionCleanupError, true);
+      assert.equal(error.transactionCommitted, true);
+      assert.equal(error.cleanupError, cleanupFailure);
+      return true;
+    }
   );
 });
