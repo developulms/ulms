@@ -101,7 +101,6 @@ test("tenant context rejects malformed, duplicate and oversized principal entitl
       principal
     }, () => undefined));
   }
-  assert.equal(getterInvoked, false);
 });
 
 test("tenant context copies only bounded scalar attributes into a safe immutable record", () => {
@@ -221,4 +220,5 @@ test("tenant context rejects custom-prototype and non-enumerable entitlement arr
       principal: { subjectId: "user-1", tenantIds }
     }, () => undefined));
   }
+  assert.equal(getterInvoked, false);
 });
