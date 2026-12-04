@@ -22,7 +22,7 @@ A bearer authentication guard and `TrustedCredentialResolver` adapter boundary a
 ## Repository access rules
 
 - Tenant-owned collection operations must use `TenantMongoCollectionFactory` and `TenantMongoCollection`.
-- The current `TenantMongoCollection` boundary scopes reads, updates, deletes, counts and aggregations to the active tenant; inserts derive `tenantId` from trusted context and reject conflicting payload values.
+- The current `TenantMongoCollection` boundary scopes reads, updates, deletes, counts and aggregations to the active tenant; inserts derive `tenantId` from trusted context and reject conflicting payload values. Update pipelines are explicitly rejected because aggregation-expression rewrites are not covered by the tenant ownership operator validator.
 - Update operations reject tenant ownership reassignment. The current wrapper blocks cross-collection and write aggregation stages.
 - An automated API test scans TypeScript source and fails when raw MongoDB collection access appears outside an explicit infrastructure allowlist.
 - The current allowlist is deliberately narrow: the tenant collection factory itself; schema migration code, which operates at database/schema scope; and `OutboxRepository`, which claims events across tenants for the platform dispatcher.
