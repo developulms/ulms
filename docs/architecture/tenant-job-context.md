@@ -17,7 +17,7 @@ A queue message, event payload or job body is untrusted input. A `tenantId` fiel
 - `runVerifiedTenantJob`, which establishes `TenantContextService` only after verification and preserves context through asynchronous execution.
 - A short default envelope lifetime (15 minutes) and bounded clock skew (30 seconds), configurable by the trusted worker integration.
 
-Focused tests cover valid asynchronous context propagation, signature rejection, expiry, future issue time, excessive lifetime, tenant-membership mismatch, malformed identifiers, verifier failure, mutation attempts against nested principal entitlements and attributes while asynchronous signature verification is pending, oversized/deep payloads, accessor properties in payloads and envelope metadata, and non-JSON symbol/hidden properties, and malformed principal roles, permissions, active-tenant selection, MFA state or attributes.
+Focused tests cover valid asynchronous context propagation, concurrent jobs for separate tenants with interleaved asynchronous execution, context cleanup after handler failure, signature rejection, expiry, future issue time, excessive lifetime, tenant-membership mismatch, malformed identifiers, verifier failure, mutation attempts against nested principal entitlements and attributes while asynchronous signature verification is pending, oversized/deep payloads, accessor properties in payloads and envelope metadata, non-JSON symbol/hidden properties, and malformed principal roles, permissions, active-tenant selection, MFA state or attributes.
 
 ## Explicit limitations
 
