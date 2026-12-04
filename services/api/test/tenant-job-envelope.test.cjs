@@ -195,6 +195,12 @@ test("cyclic and prototype-bearing job payloads are rejected", async () => {
     verifyTenantJobEnvelope(envelope({ payload: new Date() }), acceptingVerifier, { now }),
     UnauthorizedException
   );
+  const customPrototypeArray = ["record-1"];
+  Object.setPrototypeOf(customPrototypeArray, Object.create(Array.prototype));
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ payload: customPrototypeArray }), acceptingVerifier, { now }),
+    UnauthorizedException
+  );
 });
 
 test("oversized and deeply nested job JSON is rejected before verification", async () => {
