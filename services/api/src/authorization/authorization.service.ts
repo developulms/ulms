@@ -76,28 +76,38 @@ export class AuthorizationService {
     environment: AccessEvaluationContext["environment"] = {}
   ): void {
     const tenant = this.tenantContext.require();
+    const trustedSubject = tenant.principal;
 
-    if (subject.subjectId !== tenant.subjectId || !subject.tenantIds.includes(tenant.tenantId)) {
-      throw new ForbiddenException("The subject is not authorized in the active tenant context.");
+    // The caller-supplied subject is only an identity selector. Its roles,
+    // permissions and attributes are never authoritative: policy evaluation
+    // must use the principal established by the trusted authentication or
+    // verified-job boundary in the current tenant context.
+    if (
+      !trustedSubject ||
+      subject.subjectId !== tenant.subjectId ||
+      trustedSubject.subjectId !== tenant.subjectId ||
+      !trustedSubject.tenantIds.includes(tenant.tenantId)
+    ) {
+      throw new ForbiddenException("A trusted principal authorized in the active tenant context is required.");
     }
     if (resource.tenantId !== tenant.tenantId) {
       throw new ForbiddenException("The resource is outside the active tenant.");
     }
 
-    const permissions = subject.permissions ?? [];
+    const permissions = trustedSubject.permissions ?? [];
     if ((policy.requiredPermissions ?? []).some((permission) => !permissions.includes(permission))) {
       throw new ForbiddenException("The subject lacks a required permission.");
     }
 
-    if (policy.anyRoles?.length && !policy.anyRoles.some((role) => (subject.roles ?? []).includes(role))) {
+    if (policy.anyRoles?.length && !policy.anyRoles.some((role) => (trustedSubject.roles ?? []).includes(role))) {
       throw new ForbiddenException("The subject does not hold an allowed role.");
     }
 
-    if (policy.requireMfa && subject.mfaVerified !== true) {
+    if (policy.requireMfa && trustedSubject.mfaVerified !== true) {
       throw new ForbiddenException("This action requires a verified MFA session.");
     }
 
-    const context: AccessEvaluationContext = { subject, resource, action, environment };
+    const context: AccessEvaluationContext = { subject: trustedSubject, resource, action, environment };
     if ((policy.conditions ?? []).some((condition) => !evaluateCondition(context, condition))) {
       throw new ForbiddenException("The subject does not satisfy the resource access policy.");
     }
