@@ -13,14 +13,32 @@ const MAX_IDENTIFIER_LENGTH = 128;
 const MAX_ENTITLEMENTS = 500;
 
 function isBoundedIdentifierList(value: unknown): value is readonly string[] {
-  return Array.isArray(value) &&
-    value.length <= MAX_ENTITLEMENTS &&
-    value.every((item) =>
-      typeof item === "string" &&
-      item.length > 0 &&
-      item.length <= MAX_IDENTIFIER_LENGTH &&
-      item === item.trim()
-    );
+  if (!Array.isArray(value) || value.length > MAX_ENTITLEMENTS) return false;
+
+  // Do not use Array#every here: sparse slots are skipped, and reading an
+  // accessor-backed slot could execute caller-controlled code in the guard.
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== value.length + 1 || keys.some((key) => typeof key !== "string")) {
+    return false;
+  }
+
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      return false;
+    }
+    const item: unknown = descriptor.value;
+    if (
+      typeof item !== "string" ||
+      item.length === 0 ||
+      item.length > MAX_IDENTIFIER_LENGTH ||
+      item !== item.trim()
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 @Injectable()
