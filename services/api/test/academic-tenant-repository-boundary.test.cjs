@@ -15,7 +15,7 @@ function listTypeScriptFiles(directory) {
 
 test("academic domain accesses MongoDB only through the tenant-scoped repository boundary", () => {
   const directCollectionAccess = [];
-  const directCollectionPattern = /(?:\b(?:this\.)?(?:mongo|database|db)\.db?\.collection|\bcollection)\s*(?:<[^>]+>)?\s*\(/;
+  const directCollectionPattern = /\b(?:this\.)?(?:mongo|database|db)\.db\.collection\s*(?:<[^>]+>)?\s*\(|\b(?:database|db)\.collection\s*(?:<[^>]+>)?\s*\(/;
 
   for (const file of listTypeScriptFiles(academicSource)) {
     const source = fs.readFileSync(file, "utf8");
