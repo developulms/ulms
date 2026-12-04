@@ -87,7 +87,7 @@ function cloneAndFreezeJson(
     const clone: unknown[] = [];
     for (let index = 0; index < value.length; index += 1) {
       const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-      if (!descriptor || !("value" in descriptor)) {
+      if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
         throw new UnauthorizedException("The job payload contains an invalid array element.");
       }
       clone.push(cloneAndFreezeJson(descriptor.value, ancestors, depth + 1, budget));
