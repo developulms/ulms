@@ -5,24 +5,30 @@ const { OutboxWriter } = require("../dist/events/outbox-writer");
 
 function setup() {
   let inserted;
-  const mongo = {
-    db: {
-      collection: (name) => {
-        assert.equal(name, "outbox_events");
-        return { insertOne: async (record, options) => { inserted = { record, options }; } };
-      }
+  let requestedCollection;
+  const context = new TenantContextService();
+  const collections = {
+    forCollection: (name) => {
+      requestedCollection = name;
+      return {
+        insertOne: async (record, session) => {
+          assert.equal(record.tenantId, context.tenantId);
+          inserted = { record, session };
+          return { acknowledged: true, insertedId: record._id };
+        }
+      };
     }
   };
-  const context = new TenantContextService();
   return {
-    writer: new OutboxWriter(mongo, context),
+    writer: new OutboxWriter(context, collections),
     context,
     session: { hasEnded: false, inTransaction: () => true },
-    getInserted: () => inserted
+    getInserted: () => inserted,
+    getRequestedCollection: () => requestedCollection
   };
 }
 
-test("outbox writer derives tenant from trusted context and requires a transaction session", async () => {
+test("outbox writer uses the tenant-scoped collection boundary and requires a transaction session", async () => {
   const fixture = setup();
 
   await fixture.context.run({ tenantId: "university-a", subjectId: "staff-1" }, async () => {
@@ -39,11 +45,11 @@ test("outbox writer derives tenant from trusted context and requires a transacti
     }, fixture.session);
   });
 
-  const inserted = fixture.getInserted();
-  assert.equal(inserted.record.tenantId, "university-a");
-  assert.equal(inserted.record.status, "pending");
-  assert.equal(inserted.record.attempts, 0);
-  assert.equal(inserted.options.session, fixture.session);
+  assert.equal(fixture.getRequestedCollection(), "outbox_events");
+  assert.equal(fixture.getInserted().record.tenantId, "university-a");
+  assert.equal(fixture.getInserted().record.status, "pending");
+  assert.equal(fixture.getInserted().record.attempts, 0);
+  assert.equal(fixture.getInserted().session, fixture.session);
 });
 
 test("outbox writer rejects a session that is not inside a transaction", async () => {
