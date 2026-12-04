@@ -101,6 +101,7 @@ test("tenant context rejects malformed, duplicate and oversized principal entitl
       principal
     }, () => undefined));
   }
+  assert.equal(getterInvoked, false);
 });
 
 test("tenant context copies only bounded scalar attributes into a safe immutable record", () => {
@@ -203,8 +204,17 @@ test("tenant context rejects custom-prototype and non-enumerable entitlement arr
     value: "tenant-a",
     writable: true
   });
+  let getterInvoked = false;
+  const accessorIndex = ["tenant-a"];
+  Object.defineProperty(accessorIndex, "0", {
+    configurable: true,
+    enumerable: true,
+    get() { getterInvoked = true; return "tenant-a"; }
+  });
+  const symbolBearing = ["tenant-a"];
+  symbolBearing[Symbol("extra")] = "tenant-b";
 
-  for (const tenantIds of [customPrototype, hiddenIndex]) {
+  for (const tenantIds of [customPrototype, hiddenIndex, accessorIndex, symbolBearing]) {
     assert.throws(() => service.run({
       tenantId: "tenant-a",
       subjectId: "user-1",
