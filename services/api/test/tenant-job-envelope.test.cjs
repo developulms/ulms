@@ -208,6 +208,22 @@ test("job JSON accessors are rejected without executing getters", async () => {
   assert.equal(getterExecuted, false);
 });
 
+test("symbol and hidden properties are rejected as non-JSON input", async () => {
+  const payload = { recordId: "record-1" };
+  Object.defineProperty(payload, Symbol("hidden"), { value: "not-json" });
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ payload }), acceptingVerifier, { now }),
+    UnauthorizedException
+  );
+
+  const arrayPayload = ["record-1"];
+  arrayPayload.metadata = "not-json";
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ payload: arrayPayload }), acceptingVerifier, { now }),
+    UnauthorizedException
+  );
+});
+
 test("invalid verifier timing configuration is rejected", async () => {
   await assert.rejects(
     verifyTenantJobEnvelope(envelope(), acceptingVerifier, { now, maximumLifetimeMs: Number.NaN }),
