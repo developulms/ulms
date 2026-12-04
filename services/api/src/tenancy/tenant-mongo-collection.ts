@@ -61,7 +61,10 @@ function assertTenantImmutable(update: object): void {
     if (operator === "tenantId" || operator.startsWith("tenantId.")) {
       throw new ForbiddenException("tenantId is immutable after document creation.");
     }
-    if (value && typeof value === "object" && !Array.isArray(value) && isPlainRecord(value)) {
+    if (operator.startsWith("$") && value && typeof value === "object" && !Array.isArray(value)) {
+      if (!isPlainRecord(value)) {
+        throw new ForbiddenException("Tenant repository update operators must use plain data objects.");
+      }
       const fields = ownDataEntries(value);
       if (fields.some(([field]) => field === "tenantId" || field.startsWith("tenantId."))) {
         throw new ForbiddenException("tenantId is immutable after document creation.");
