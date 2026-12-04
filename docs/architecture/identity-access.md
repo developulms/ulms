@@ -17,7 +17,7 @@
 - Tenant membership guard and asynchronous tenant context.
 - Route-level RBAC metadata and guard for required permissions / allowed roles.
 - Service-level ABAC evaluator supports same-tenant resource enforcement, required permissions, role constraints, MFA requirements and safe attribute conditions including path-to-path comparisons.
-- Authorization decisions now take roles, permissions, MFA state and subject attributes exclusively from the trusted principal bound to the active tenant execution context. A caller-supplied subject object is not an entitlement source, even when its subject ID matches the authenticated identity. ABAC path resolution reads own data properties only and treats accessor-backed attributes as missing without invoking getters. Authorization fails closed if the context has no trusted principal.
+- Authorization decisions now take roles, permissions, MFA state and subject attributes exclusively from the trusted principal bound to the active tenant execution context. A caller-supplied subject object is not an entitlement source, even when its subject ID matches the authenticated identity. ABAC path resolution and the top-level subject/resource tenant selectors read own data properties only; inherited or accessor-backed selectors are rejected without invoking getters. Authorization fails closed if the context has no trusted principal.
 - Tests cover tenant scope, cross-tenant denial, owner conditions, permissions and MFA policy decisions, plus caller-supplied privilege-escalation attempts, missing trusted-principal context and accessor-backed resource/environment attributes.
 
 ## Provider implementation contract
