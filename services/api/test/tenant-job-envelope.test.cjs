@@ -170,6 +170,44 @@ test("cyclic and prototype-bearing job payloads are rejected", async () => {
   );
 });
 
+test("oversized and deeply nested job JSON is rejected before verification", async () => {
+  let verifierCalled = false;
+  const verifier = { verify: async () => { verifierCalled = true; return true; } };
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ payload: Array.from({ length: 1001 }, () => "x") }), verifier, { now }),
+    UnauthorizedException
+  );
+
+  let deeplyNested = {};
+  let cursor = deeplyNested;
+  for (let index = 0; index < 34; index += 1) {
+    cursor.child = {};
+    cursor = cursor.child;
+  }
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ payload: deeplyNested }), verifier, { now }),
+    UnauthorizedException
+  );
+  assert.equal(verifierCalled, false);
+});
+
+test("job JSON accessors are rejected without executing getters", async () => {
+  let getterExecuted = false;
+  const payload = {};
+  Object.defineProperty(payload, "secret", {
+    enumerable: true,
+    get() {
+      getterExecuted = true;
+      return "unexpected";
+    }
+  });
+  await assert.rejects(
+    verifyTenantJobEnvelope(envelope({ payload }), acceptingVerifier, { now }),
+    UnauthorizedException
+  );
+  assert.equal(getterExecuted, false);
+});
+
 test("invalid verifier timing configuration is rejected", async () => {
   await assert.rejects(
     verifyTenantJobEnvelope(envelope(), acceptingVerifier, { now, maximumLifetimeMs: Number.NaN }),
