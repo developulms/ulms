@@ -170,7 +170,7 @@ export async function verifyTenantJobEnvelope(
     throw new UnauthorizedException("The tenant job envelope is invalid or expired.");
   }
 
-  const principal = envelope.principal;
+  const principal = envelopeSnapshot.principal;
   if (
     !principal ||
     !isNonEmptyBoundedString(principal.subjectId, 256) ||
