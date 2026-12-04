@@ -121,3 +121,47 @@ test("authentication guard rejects duplicate authorization headers", async () =>
     /Authorization header must be supplied at most once/
   );
 });
+
+
+test("authentication guard rejects accessor-backed principal fields without invoking them", async () => {
+  let invoked = false;
+  const principal = { tenantIds: ["university-a"] };
+  Object.defineProperty(principal, "subjectId", {
+    enumerable: true,
+    get() { invoked = true; return "user-1"; }
+  });
+  await assert.rejects(
+    guardFor(async () => principal).canActivate(
+      contextFor({ headers: { authorization: "Bearer signed-token" } })
+    ),
+    UnauthorizedException
+  );
+  assert.equal(invoked, false);
+});
+
+test("authentication guard rejects accessor-backed attributes and sparse or decorated entitlement arrays", async () => {
+  let invoked = false;
+  const attributes = {};
+  Object.defineProperty(attributes, "department", {
+    enumerable: true,
+    get() { invoked = true; return "science"; }
+  });
+  const sparse = [];
+  sparse.length = 1;
+  const decorated = ["university-a"];
+  decorated.extra = "university-b";
+
+  for (const principal of [
+    { subjectId: "user-1", tenantIds: ["university-a"], attributes },
+    { subjectId: "user-1", tenantIds: sparse },
+    { subjectId: "user-1", tenantIds: decorated }
+  ]) {
+    await assert.rejects(
+      guardFor(async () => principal).canActivate(
+        contextFor({ headers: { authorization: "Bearer signed-token" } })
+      ),
+      UnauthorizedException
+    );
+  }
+  assert.equal(invoked, false);
+});
