@@ -15,9 +15,9 @@
 - Authentication guard for bearer credentials.
 - Default unconfigured resolver rejects credentials. This is intentionally fail-closed; no production identity provider is configured yet.
 - Tenant membership guard and asynchronous tenant context.
-- Route-level RBAC metadata and guard for required permissions / allowed roles.
+- Route-level RBAC metadata and guard for required permissions / allowed roles. For routes declaring RBAC requirements, the guard also requires the validated selected tenant (`ulmsTenantId`) to be present and included in the authenticated principal's tenant memberships before evaluating permissions or roles. This explicit check is necessary because NestJS guards execute before interceptors establish the asynchronous tenant context.
 - Service-level ABAC evaluator supports same-tenant resource enforcement, required permissions, role constraints, MFA requirements and safe attribute conditions including path-to-path comparisons.
-- Tests cover tenant scope, cross-tenant denial, owner conditions, permissions and MFA policy decisions.
+- Tests cover tenant scope, cross-tenant denial, owner conditions, permissions and MFA policy decisions. Route-guard tests cover missing principals, missing or invalid tenant selection, cross-tenant denial and permission/role enforcement.
 
 ## Provider implementation contract
 
