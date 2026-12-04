@@ -20,10 +20,14 @@ function resolvePath(context: AccessEvaluationContext, path: string): unknown {
 
   let value: unknown = context;
   for (const segment of segments) {
-    if (!value || typeof value !== "object" || !Object.prototype.hasOwnProperty.call(value, segment)) {
+    if (!value || typeof value !== "object") return undefined;
+    // Attribute evaluation must be observational: never execute getters on
+    // resource or environment objects supplied by domain/application code.
+    const descriptor = Object.getOwnPropertyDescriptor(value, segment);
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
       return undefined;
     }
-    value = (value as Record<string, unknown>)[segment];
+    value = descriptor.value;
   }
   return value;
 }
