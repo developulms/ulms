@@ -131,7 +131,7 @@ function validatePrincipal(principal: unknown, tenantId: string): principal is U
   if (!principal || typeof principal !== "object" || Array.isArray(principal)) return false;
   const candidate = principal as UlmsAuthenticatedPrincipal;
   if (
-    !isNonEmptyBoundedString(candidate.subjectId, 256) ||
+    !isNonEmptyBoundedString(candidate.subjectId, 128) ||
     !Array.isArray(candidate.tenantIds) ||
     candidate.tenantIds.length === 0 ||
     candidate.tenantIds.length > 100
