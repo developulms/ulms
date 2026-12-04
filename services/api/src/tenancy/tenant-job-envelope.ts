@@ -47,16 +47,27 @@ const MAX_JOB_JSON_DEPTH = 32;
 const MAX_JOB_JSON_NODES = 10_000;
 const MAX_JOB_JSON_COLLECTION_SIZE = 1_000;
 const MAX_JOB_JSON_STRING_LENGTH = 1_000_000;
+// Bound the complete serialized payload, not only each individual value.
+// This prevents many individually valid strings from exhausting worker memory.
+const MAX_JOB_JSON_BYTES = 1024 * 1024;
 
 interface JsonCloneBudget {
   nodes: number;
+  bytes: number;
+}
+
+function accountJsonBytes(budget: JsonCloneBudget, value: string): void {
+  budget.bytes += Buffer.byteLength(value, "utf8");
+  if (budget.bytes > MAX_JOB_JSON_BYTES) {
+    throw new UnauthorizedException("The job payload exceeds the 1 MiB serialized size limit.");
+  }
 }
 
 function cloneAndFreezeJson(
   value: unknown,
   ancestors = new Set<object>(),
   depth = 0,
-  budget: JsonCloneBudget = { nodes: 0 }
+  budget: JsonCloneBudget = { nodes: 0, bytes: 0 }
 ): unknown {
   budget.nodes += 1;
   if (budget.nodes > MAX_JOB_JSON_NODES || depth > MAX_JOB_JSON_DEPTH) {
@@ -67,9 +78,18 @@ function cloneAndFreezeJson(
     if (value.length > MAX_JOB_JSON_STRING_LENGTH) {
       throw new UnauthorizedException("The job payload contains an oversized string.");
     }
+    // JSON escaping can expand a string, so account using its serialized form.
+    accountJsonBytes(budget, JSON.stringify(value));
     return value;
   }
-  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "number" && Number.isFinite(value)) {
+    accountJsonBytes(budget, String(value));
+    return value;
+  }
+  if (value === null || typeof value === "boolean") {
+    accountJsonBytes(budget, JSON.stringify(value));
+    return value;
+  }
 
   if (typeof value !== "object") {
     throw new UnauthorizedException("The job payload must contain JSON-compatible data.");
@@ -117,6 +137,7 @@ function cloneAndFreezeJson(
     ) {
       throw new UnauthorizedException("The job payload contains a forbidden property.");
     }
+    accountJsonBytes(budget, JSON.stringify(key) + ":");
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
       throw new UnauthorizedException("The job payload contains an invalid property.");
