@@ -136,3 +136,47 @@ test("tenant context rejects prototype-sensitive and oversized principal attribu
     }, () => undefined));
   }
 });
+
+
+test("tenant context rejects accessor-backed principal claims without invoking getters", () => {
+  const service = new TenantContextService();
+  let invoked = false;
+  const principal = { tenantIds: ["tenant-a"] };
+  Object.defineProperty(principal, "subjectId", {
+    enumerable: true,
+    get() { invoked = true; return "user-1"; }
+  });
+  assert.throws(() => service.run({
+    tenantId: "tenant-a",
+    subjectId: "user-1",
+    principal
+  }, () => undefined));
+  assert.equal(invoked, false);
+});
+
+test("tenant context rejects accessor attributes, sparse lists and decorated lists", () => {
+  const service = new TenantContextService();
+  let invoked = false;
+  const attributes = {};
+  Object.defineProperty(attributes, "department", {
+    enumerable: true,
+    get() { invoked = true; return "science"; }
+  });
+  const sparse = [];
+  sparse.length = 1;
+  const decorated = ["tenant-a"];
+  decorated.extra = "tenant-b";
+
+  for (const principal of [
+    { subjectId: "user-1", tenantIds: ["tenant-a"], attributes },
+    { subjectId: "user-1", tenantIds: sparse },
+    { subjectId: "user-1", tenantIds: decorated }
+  ]) {
+    assert.throws(() => service.run({
+      tenantId: "tenant-a",
+      subjectId: "user-1",
+      principal
+    }, () => undefined));
+  }
+  assert.equal(invoked, false);
+});
