@@ -32,11 +32,11 @@ Payloads should contain only the minimum information required by consumers. Avoi
 `OutboxRepository` atomically claims one eligible event at a time using a lease. This avoids multiple workers publishing the same unexpired lease. The dispatcher:
 - Publishes through an injected transport adapter.
 - Marks an event published only when the worker still owns the lease.
-- Applies bounded exponential retry delay after failures.
+- Applies bounded exponential retry delay only when transport publication fails.
 - Moves events to dead-letter status after the configured maximum attempts.
 - Leaves expired processing leases eligible for recovery after worker failure.
 
-Delivery is **at least once**, not exactly once. A transport can succeed while the acknowledgement fails; consumers must deduplicate by event ID and be idempotent.
+Delivery is **at least once**, not exactly once. A transport can succeed while the acknowledgement fails; consumers must deduplicate by event ID and be idempotent. The dispatcher deliberately treats transport publication and MongoDB acknowledgement as separate failure boundaries: if publishing succeeds but `markPublished` fails, it propagates the acknowledgement error and leaves the lease to expire. It must not misclassify that case as a transport failure or attempt a second state transition; redelivery after lease expiry is the safe at-least-once recovery path.
 
 **Security gate:** `OutboxDispatcher` is currently a provider internal to `OutboxModule` and is deliberately not exported to application modules. Its raw cross-tenant repository is restricted to this infrastructure path. Do not activate a worker or expose dispatch calls until a dedicated system-worker execution identity, explicit authorization policy, audit lifecycle, bounded runtime configuration and operational shutdown behavior exist. The unconfigured transport must remain non-publishing.
 
