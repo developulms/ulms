@@ -168,3 +168,55 @@ test("ABAC fails closed on accessor-backed resource and environment attributes w
   assert.equal(resourceGetterInvoked, false);
   assert.equal(environmentGetterInvoked, false);
 });
+
+test("ABAC identity and tenant selectors require own data properties without invoking getters", () => {
+  const tenantContext = new TenantContextService();
+  const authorization = new AuthorizationService(tenantContext);
+  const trustedSubject = {
+    subjectId: "staff-1",
+    tenantIds: ["university-a"],
+    permissions: ["records.read"]
+  };
+  let subjectGetterInvoked = false;
+  let resourceGetterInvoked = false;
+  const accessorSubject = {};
+  Object.defineProperty(accessorSubject, "subjectId", {
+    enumerable: true,
+    get() {
+      subjectGetterInvoked = true;
+      return "staff-1";
+    }
+  });
+  const accessorResource = { type: "record" };
+  Object.defineProperty(accessorResource, "tenantId", {
+    enumerable: true,
+    get() {
+      resourceGetterInvoked = true;
+      return "university-a";
+    }
+  });
+  const inheritedResource = Object.create({ tenantId: "university-a" });
+  inheritedResource.type = "record";
+
+  tenantContext.run({
+    tenantId: "university-a",
+    subjectId: "staff-1",
+    principal: trustedSubject
+  }, () => {
+    assert.throws(
+      () => authorization.assertAllowed(accessorSubject, { type: "record", tenantId: "university-a" }, "read", {}),
+      ForbiddenException
+    );
+    assert.throws(
+      () => authorization.assertAllowed(trustedSubject, accessorResource, "read", {}),
+      ForbiddenException
+    );
+    assert.throws(
+      () => authorization.assertAllowed(trustedSubject, inheritedResource, "read", {}),
+      ForbiddenException
+    );
+  });
+
+  assert.equal(subjectGetterInvoked, false);
+  assert.equal(resourceGetterInvoked, false);
+});
