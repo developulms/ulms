@@ -62,3 +62,14 @@ test("tenant guard rejects an invalid active tenant claim", () => {
   };
   assert.throws(() => guard().canActivate(contextFor(request)), ForbiddenException);
 });
+
+
+test("tenant guard rejects empty, padded, oversized and non-string tenant selectors", () => {
+  const principal = { subjectId: "user-1", tenantIds: ["university-a"], activeTenantId: "university-a" };
+  for (const value of ["", " university-a", "university-a ", "x".repeat(129), 42]) {
+    assert.throws(
+      () => guard().canActivate(contextFor({ headers: { "x-tenant-id": value }, user: principal })),
+      BadRequestException
+    );
+  }
+});
