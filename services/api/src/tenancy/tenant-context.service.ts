@@ -142,14 +142,22 @@ export class TenantContextService {
   private readonly storage = new AsyncLocalStorage<UlmsTenantContextValue>();
 
   run<T>(context: UlmsTenantContextValue, callback: () => T): T {
-    if (!context || !isIdentifier(context.tenantId) || !isIdentifier(context.subjectId)) {
+    if (!context || typeof context !== "object" ||
+        (Object.getPrototypeOf(context) !== Object.prototype && Object.getPrototypeOf(context) !== null) ||
+        Object.getOwnPropertySymbols(context).length > 0) {
+      throw new Error("A valid tenant and subject are required to establish tenant context.");
+    }
+    const tenantId = ownDataValue(context, "tenantId");
+    const subjectId = ownDataValue(context, "subjectId");
+    const suppliedPrincipal = ownDataValue(context, "principal");
+    if (!isIdentifier(tenantId) || !isIdentifier(subjectId)) {
       throw new Error("A valid tenant and subject are required to establish tenant context.");
     }
 
-    const principal = immutablePrincipal(context.principal, context.tenantId, context.subjectId);
+    const principal = immutablePrincipal(suppliedPrincipal as UlmsAuthenticatedPrincipal | undefined, tenantId, subjectId);
     const snapshot: UlmsTenantContextValue = Object.freeze({
-      tenantId: context.tenantId,
-      subjectId: context.subjectId,
+      tenantId,
+      subjectId,
       ...(principal === undefined ? {} : { principal })
     });
     return this.storage.run(snapshot, callback);
