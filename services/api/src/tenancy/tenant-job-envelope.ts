@@ -43,34 +43,82 @@ function isNonEmptyBoundedString(value: unknown, maxLength: number): value is st
     value.length <= maxLength && value.trim() === value;
 }
 
-function cloneAndFreezeJson(value: unknown, ancestors = new Set<object>()): unknown {
-  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+const MAX_JOB_JSON_DEPTH = 32;
+const MAX_JOB_JSON_NODES = 10_000;
+const MAX_JOB_JSON_COLLECTION_SIZE = 1_000;
+const MAX_JOB_JSON_STRING_LENGTH = 1_000_000;
+
+interface JsonCloneBudget {
+  nodes: number;
+}
+
+function cloneAndFreezeJson(
+  value: unknown,
+  ancestors = new Set<object>(),
+  depth = 0,
+  budget: JsonCloneBudget = { nodes: 0 }
+): unknown {
+  budget.nodes += 1;
+  if (budget.nodes > MAX_JOB_JSON_NODES || depth > MAX_JOB_JSON_DEPTH) {
+    throw new UnauthorizedException("The job payload exceeds structural limits.");
+  }
+  if (value === null || typeof value === "boolean") return value;
+  if (typeof value === "string") {
+    if (value.length > MAX_JOB_JSON_STRING_LENGTH) {
+      throw new UnauthorizedException("The job payload contains an oversized string.");
+    }
+    return value;
+  }
   if (typeof value === "number" && Number.isFinite(value)) return value;
+
+  if (typeof value !== "object") {
+    throw new UnauthorizedException("The job payload must contain JSON-compatible data.");
+  }
+  if (ancestors.has(value)) throw new UnauthorizedException("The job payload is invalid.");
+  ancestors.add(value);
+
   if (Array.isArray(value)) {
-    if (ancestors.has(value)) throw new UnauthorizedException("The job payload is invalid.");
-    ancestors.add(value);
-    const clone = value.map((item) => cloneAndFreezeJson(item, ancestors));
-    ancestors.delete(value);
-    return Object.freeze(clone);
-  }
-  if (typeof value === "object" && value !== null) {
-    const prototype = Object.getPrototypeOf(value);
-    if (prototype !== Object.prototype && prototype !== null) {
-      throw new UnauthorizedException("The job payload must contain plain JSON data.");
+    if (value.length > MAX_JOB_JSON_COLLECTION_SIZE) {
+      throw new UnauthorizedException("The job payload contains an oversized array.");
     }
-    if (ancestors.has(value)) throw new UnauthorizedException("The job payload is invalid.");
-    ancestors.add(value);
-    const clone: Record<string, unknown> = Object.create(null);
-    for (const [key, item] of Object.entries(value)) {
-      if (key === "__proto__" || key === "prototype" || key === "constructor") {
-        throw new UnauthorizedException("The job payload contains a forbidden property.");
+    const clone: unknown[] = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || !("value" in descriptor)) {
+        throw new UnauthorizedException("The job payload contains an invalid array element.");
       }
-      clone[key] = cloneAndFreezeJson(item, ancestors);
+      clone.push(cloneAndFreezeJson(descriptor.value, ancestors, depth + 1, budget));
     }
     ancestors.delete(value);
     return Object.freeze(clone);
   }
-  throw new UnauthorizedException("The job payload must contain JSON-compatible data.");
+
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new UnauthorizedException("The job payload must contain plain JSON data.");
+  }
+  const keys = Object.keys(value);
+  if (keys.length > MAX_JOB_JSON_COLLECTION_SIZE) {
+    throw new UnauthorizedException("The job payload contains too many object properties.");
+  }
+  const clone: Record<string, unknown> = Object.create(null);
+  for (const key of keys) {
+    if (
+      key.length > 256 ||
+      key === "__proto__" ||
+      key === "prototype" ||
+      key === "constructor"
+    ) {
+      throw new UnauthorizedException("The job payload contains a forbidden property.");
+    }
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
+      throw new UnauthorizedException("The job payload contains an invalid property.");
+    }
+    clone[key] = cloneAndFreezeJson(descriptor.value, ancestors, depth + 1, budget);
+  }
+  ancestors.delete(value);
+  return Object.freeze(clone);
 }
 
 /**
