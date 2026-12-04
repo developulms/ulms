@@ -13,7 +13,7 @@ A queue message, event payload or job body is untrusted input. A `tenantId` fiel
 - Structural validation of identifiers, timestamps, expiry, maximum lifetime and principal tenant membership.
 - Fail-closed behavior when verification returns false or throws.
 - A deep immutable JSON snapshot of both the job payload and the complete principal (including tenant memberships, roles, permissions and attributes) is created before invoking the verifier. The verifier and eventual tenant execution therefore observe the same producer-independent principal data; mutations to the caller-owned envelope cannot change entitlements while verification is in progress.
-- Snapshot construction rejects accessors, non-plain objects, cycles, non-finite numbers, prototype-sensitive keys, and payloads exceeding explicit depth, node, collection-size, key-length or string-length bounds. This prevents unbounded recursive copying and avoids executing attacker-controlled getters before verification.
+- Snapshot construction rejects accessors, non-plain objects, cycles, non-finite numbers, prototype-sensitive keys, hidden/non-enumerable or symbol properties, and payloads exceeding explicit depth, node, collection-size, key-length or string-length bounds. This prevents unbounded recursive copying and avoids executing attacker-controlled getters before verification.
 - `runVerifiedTenantJob`, which establishes `TenantContextService` only after verification and preserves context through asynchronous execution.
 - A short default envelope lifetime (15 minutes) and bounded clock skew (30 seconds), configurable by the trusted worker integration.
 
