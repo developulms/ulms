@@ -356,3 +356,20 @@ test("tenant context is restored when verified job callback rejects", async () =
 
   assert.equal(context.current, undefined);
 });
+
+
+test("aggregate job payload size is capped even when each individual string is valid", async () => {
+  let verifierCalled = false;
+  const payload = Object.fromEntries(
+    Array.from({ length: 400 }, (_, index) => [`field-${index}`, "x".repeat(3000)])
+  );
+  await assert.rejects(
+    verifyTenantJobEnvelope(
+      envelope({ payload }),
+      { verify: async () => { verifierCalled = true; return true; } },
+      { now }
+    ),
+    UnauthorizedException
+  );
+  assert.equal(verifierCalled, false, "oversized payloads must be rejected before cryptographic verification");
+});
