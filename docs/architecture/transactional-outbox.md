@@ -9,7 +9,7 @@ A domain service must perform its MongoDB business writes and append the corresp
 4. Commit the transaction.
 5. A separate dispatcher claims committed outbox records and publishes them through a configured transport.
 
-The outbox writer requires a live transaction session and derives `tenantId` from trusted tenant context. Callers cannot choose a different tenant.
+The outbox writer requires a live transaction session and derives `tenantId` from trusted tenant context. It writes through `TenantMongoCollectionFactory`, not a raw MongoDB collection, so the tenant-owned outbox insert follows the same repository boundary and tenant immutability rules as domain records. Callers cannot choose a different tenant.
 
 ## Event envelope
 
@@ -50,4 +50,4 @@ Delivery is **at least once**, not exactly once. A transport can succeed while t
 
 ## Current status
 
-**In progress:** outbox envelope, transaction-bound writer with strict immutable JSON payload snapshots, atomic lease repository, retry/dead-letter dispatcher and initial collection validator/index migration are committed. No transport adapter, scheduled background worker, replay console, operational metrics or consumer implementation is configured yet.
+**In progress:** outbox envelope, transaction-bound writer with strict immutable JSON payload snapshots and tenant-scoped collection enforcement, atomic lease repository, retry/dead-letter dispatcher and initial collection validator/index migration are committed. No transport adapter, scheduled background worker, replay console, operational metrics or consumer implementation is configured yet.
