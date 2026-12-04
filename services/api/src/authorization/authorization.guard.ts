@@ -13,7 +13,8 @@ const MAX_IDENTIFIER_LENGTH = 128;
 const MAX_ENTITLEMENTS = 500;
 
 function isBoundedIdentifierList(value: unknown): value is readonly string[] {
-  if (!Array.isArray(value) || value.length > MAX_ENTITLEMENTS) return false;
+  if (!Array.isArray(value) || value.length > MAX_ENTITLEMENTS ||
+      Object.getPrototypeOf(value) !== Array.prototype) return false;
 
   // Do not use Array#every here: sparse slots are skipped, and reading an
   // accessor-backed slot could execute caller-controlled code in the guard.
