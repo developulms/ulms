@@ -230,3 +230,28 @@ test("tenant aggregation validation rejects accessor-backed stages without invok
   });
   assert.equal(getterInvoked, false);
 });
+
+
+test("tenant aggregation rejects custom-prototype arrays and objects before reaching MongoDB", () => {
+  let aggregateCalled = false;
+  const collection = {
+    aggregate: () => {
+      aggregateCalled = true;
+      return { toArray: async () => [] };
+    }
+  };
+  const context = new TenantContextService();
+  const repository = new TenantMongoCollection(collection, context);
+  const customPrototypeArray = [{ $lookup: { from: "other_tenant_data", as: "records" } }];
+  Object.setPrototypeOf(customPrototypeArray, Object.create(Array.prototype));
+  const customPrototypeStage = Object.create({ inherited: true });
+  customPrototypeStage.$facet = {
+    nested: [{ $lookup: { from: "other_tenant_data", as: "records" } }]
+  };
+
+  context.run({ tenantId: "university-a", subjectId: "user-1" }, () => {
+    assert.throws(() => repository.aggregate(customPrototypeArray), ForbiddenException);
+    assert.throws(() => repository.aggregate([customPrototypeStage]), ForbiddenException);
+  });
+  assert.equal(aggregateCalled, false);
+});
