@@ -24,20 +24,36 @@ function isBoundedIdentifier(value: unknown): value is string {
     value === value.trim();
 }
 
+function ownDataValue(value: object, key: string): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  if (!descriptor) return undefined;
+  if (!Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+    throw new UnauthorizedException("The credential could not be authenticated.");
+  }
+  return descriptor.value;
+}
+
 function immutableStringList(value: unknown, required: boolean): readonly string[] | undefined {
   if (value === undefined && !required) return undefined;
-  if (!Array.isArray(value) || (required && value.length === 0) || value.length > (required ? MAX_TENANTS : MAX_ENTITLEMENTS)) {
+  if (!Array.isArray(value) || (required && value.length === 0) || value.length > (required ? MAX_TENANTS : MAX_ENTITLEMENTS) ||
+      Object.getOwnPropertySymbols(value).length > 0) {
     throw new UnauthorizedException("The credential could not be authenticated.");
   }
 
   const entries: string[] = [];
   const seen = new Set<string>();
-  for (const item of value as unknown[]) {
-    if (!isBoundedIdentifier(item) || seen.has(item)) {
+  for (let index = 0; index < value.length; index += 1) {
+    const item = ownDataValue(value, String(index));
+    if (!Object.prototype.hasOwnProperty.call(value, String(index)) || !isBoundedIdentifier(item) || seen.has(item)) {
       throw new UnauthorizedException("The credential could not be authenticated.");
     }
     seen.add(item);
     entries.push(item);
+  }
+  const ownKeys = Reflect.ownKeys(value);
+  if (ownKeys.some((key) => typeof key !== "string" || (key !== "length" && !/^(0|[1-9]\\d*)$/.test(key)) ||
+      (typeof key === "string" && key !== "length" && Number(key) >= value.length))) {
+    throw new UnauthorizedException("The credential could not be authenticated.");
   }
   return Object.freeze(entries);
 }
@@ -53,13 +69,21 @@ function immutableAttributes(value: unknown): UlmsAuthenticatedPrincipal["attrib
     throw new UnauthorizedException("The credential could not be authenticated.");
   }
 
-  const entries = Object.entries(value as Record<string, unknown>);
+  if (Object.getOwnPropertySymbols(value).length > 0) {
+    throw new UnauthorizedException("The credential could not be authenticated.");
+  }
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  const entries = Object.entries(descriptors);
   if (entries.length > MAX_ATTRIBUTES) {
     throw new UnauthorizedException("The credential could not be authenticated.");
   }
 
   const attributes: Record<string, string | number | boolean | null> = Object.create(null);
-  for (const [key, item] of entries) {
+  for (const [key, descriptor] of entries) {
+    if (!Object.prototype.hasOwnProperty.call(descriptor, "value") || descriptor.enumerable !== true) {
+      throw new UnauthorizedException("The credential could not be authenticated.");
+    }
+    const item = descriptor.value;
     if (
       !key ||
       key.length > MAX_IDENTIFIER_LENGTH ||
@@ -76,27 +100,40 @@ function immutableAttributes(value: unknown): UlmsAuthenticatedPrincipal["attrib
 }
 
 function immutablePrincipal(value: UlmsAuthenticatedPrincipal | null): UlmsAuthenticatedPrincipal {
-  if (!value || typeof value !== "object" || !isBoundedIdentifier(value.subjectId)) {
+  if (!value || typeof value !== "object" ||
+      (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) ||
+      Object.getOwnPropertySymbols(value).length > 0) {
     throw new UnauthorizedException("The credential could not be authenticated.");
   }
 
-  const tenantIds = immutableStringList(value.tenantIds, true)!;
-  if (value.activeTenantId !== undefined &&
-      (!isBoundedIdentifier(value.activeTenantId) || !tenantIds.includes(value.activeTenantId))) {
+  const subjectId = ownDataValue(value, "subjectId");
+  const tenantValue = ownDataValue(value, "tenantIds");
+  const activeTenantId = ownDataValue(value, "activeTenantId");
+  const rolesValue = ownDataValue(value, "roles");
+  const permissionsValue = ownDataValue(value, "permissions");
+  const mfaVerified = ownDataValue(value, "mfaVerified");
+  const attributesValue = ownDataValue(value, "attributes");
+  if (!isBoundedIdentifier(subjectId)) {
     throw new UnauthorizedException("The credential could not be authenticated.");
   }
-  if (value.mfaVerified !== undefined && typeof value.mfaVerified !== "boolean") {
+
+  const tenantIds = immutableStringList(tenantValue, true)!;
+  if (activeTenantId !== undefined &&
+      (!isBoundedIdentifier(activeTenantId) || !tenantIds.includes(activeTenantId))) {
+    throw new UnauthorizedException("The credential could not be authenticated.");
+  }
+  if (mfaVerified !== undefined && typeof mfaVerified !== "boolean") {
     throw new UnauthorizedException("The credential could not be authenticated.");
   }
 
   return Object.freeze({
-    subjectId: value.subjectId,
+    subjectId,
     tenantIds,
-    ...(value.activeTenantId === undefined ? {} : { activeTenantId: value.activeTenantId }),
-    ...(value.roles === undefined ? {} : { roles: immutableStringList(value.roles, false)! }),
-    ...(value.permissions === undefined ? {} : { permissions: immutableStringList(value.permissions, false)! }),
-    ...(value.mfaVerified === undefined ? {} : { mfaVerified: value.mfaVerified }),
-    ...(value.attributes === undefined ? {} : { attributes: immutableAttributes(value.attributes)! })
+    ...(activeTenantId === undefined ? {} : { activeTenantId }),
+    ...(rolesValue === undefined ? {} : { roles: immutableStringList(rolesValue, false)! }),
+    ...(permissionsValue === undefined ? {} : { permissions: immutableStringList(permissionsValue, false)! }),
+    ...(mfaVerified === undefined ? {} : { mfaVerified }),
+    ...(attributesValue === undefined ? {} : { attributes: immutableAttributes(attributesValue)! })
   });
 }
 
