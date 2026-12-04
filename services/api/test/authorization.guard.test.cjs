@@ -110,3 +110,30 @@ test("route RBAC denies missing permissions and roles in an authorized tenant", 
 test("routes without RBAC metadata remain governed by authentication and tenant guards", () => {
   assert.equal(guardFor(undefined).canActivate(contextFor({})), true);
 });
+
+
+test("route RBAC rejects custom-prototype tenant and entitlement arrays", () => {
+  const customArray = (values) => {
+    const result = [...values];
+    Object.setPrototypeOf(result, Object.create(Array.prototype));
+    return result;
+  };
+  const base = {
+    subjectId: "staff-1",
+    tenantIds: ["university-a"],
+    permissions: ["academic.course.read"],
+    roles: ["lecturer"]
+  };
+  const malformedPrincipals = [
+    { ...base, tenantIds: customArray(["university-a"]) },
+    { ...base, permissions: customArray(["academic.course.read"]) },
+    { ...base, roles: customArray(["lecturer"]) }
+  ];
+
+  for (const user of malformedPrincipals) {
+    assert.throws(
+      () => guardFor(requirements).canActivate(contextFor({ ulmsTenantId: "university-a", user })),
+      ForbiddenException
+    );
+  }
+});
