@@ -24,6 +24,20 @@ export class AuthorizationGuard implements CanActivate {
     const principal = request.user;
     if (!principal) throw new UnauthorizedException("Authentication is required.");
 
+    // Route RBAC runs in the guard phase, before interceptors establish
+    // AsyncLocalStorage. Bind the route decision directly to the tenant
+    // selection already validated by TenantContextGuard.
+    const tenantId = request.ulmsTenantId;
+    if (
+      typeof tenantId !== "string" ||
+      tenantId.length === 0 ||
+      tenantId.length > 128 ||
+      !Array.isArray(principal.tenantIds) ||
+      !principal.tenantIds.includes(tenantId)
+    ) {
+      throw new ForbiddenException("The authenticated identity is not authorized in the selected tenant.");
+    }
+
     const permissions = principal.permissions ?? [];
     if ((requirements.permissions ?? []).some((permission) => !permissions.includes(permission))) {
       throw new ForbiddenException("The subject lacks a required permission.");
