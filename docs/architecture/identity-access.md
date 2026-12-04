@@ -14,7 +14,7 @@
 - Trusted credential resolver interface for replaceable identity-provider/session adapters.
 - Authentication guard for bearer credentials.
 - The authentication guard now validates and copies the resolver principal into an immutable snapshot before attaching it to the request. Tenant memberships and entitlements must be unique, bounded, and well-formed; an active tenant must belong to the authenticated membership set.
-- Principal attributes are bounded to a small scalar-only record, reject prototype-sensitive keys and are frozen with the principal snapshot.
+- Principal attributes are bounded to a small scalar-only record, reject prototype-sensitive keys and are frozen with the principal snapshot. Snapshot construction reads own data properties only (never invokes resolver-provided getters), and rejects accessor-backed claims, sparse/decorated entitlement arrays and symbol properties.
 - Default unconfigured resolver rejects credentials. This is intentionally fail-closed; no production identity provider is configured yet.
 - Tenant membership guard and asynchronous tenant context.
 - Route-level RBAC metadata and guard for required permissions / allowed roles.
