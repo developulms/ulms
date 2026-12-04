@@ -22,7 +22,7 @@ test("RBAC and ABAC permit a same-tenant owner with required permission and MFA"
     attributes: { status: "draft" }
   };
 
-  tenantContext.run({ tenantId: "university-a", subjectId: "staff-1" }, () => {
+  tenantContext.run({ tenantId: "university-a", subjectId: "staff-1", principal: subject }, () => {
     assert.doesNotThrow(() => authorization.assertAllowed(subject, resource, "read", {
       requiredPermissions: ["academic.grade.read"],
       anyRoles: ["lecturer", "registrar"],
@@ -55,7 +55,7 @@ test("ABAC denies privileged actions without MFA", () => {
   const subject = { subjectId: "admin-1", tenantIds: ["university-a"], permissions: ["finance.refund.approve"] };
   const resource = { type: "refund", tenantId: "university-a" };
 
-  tenantContext.run({ tenantId: "university-a", subjectId: "admin-1" }, () => {
+  tenantContext.run({ tenantId: "university-a", subjectId: "admin-1", principal: subject }, () => {
     assert.throws(
       () => authorization.assertAllowed(subject, resource, "approve", {
         requiredPermissions: ["finance.refund.approve"],
@@ -85,5 +85,39 @@ test("ABAC comparisons fail closed when either attribute is missing", () => {
       }),
       ForbiddenException
     );
+  });
+});
+
+test("ABAC ignores caller-supplied privilege escalation and uses the trusted context principal", () => {
+  const tenantContext = new TenantContextService();
+  const authorization = new AuthorizationService(tenantContext);
+  const trustedSubject = {
+    subjectId: "staff-1", tenantIds: ["university-a"], roles: ["lecturer"],
+    permissions: ["academic.grade.read"], mfaVerified: false,
+    attributes: { department: "science" }
+  };
+  const forgedSubject = {
+    subjectId: "staff-1", tenantIds: ["university-a", "university-b"],
+    roles: ["platform-admin"], permissions: ["*"], mfaVerified: true,
+    attributes: { department: "finance" }
+  };
+  const resource = { type: "grade-record", tenantId: "university-a" };
+
+  tenantContext.run({ tenantId: "university-a", subjectId: "staff-1", principal: trustedSubject }, () => {
+    assert.throws(() => authorization.assertAllowed(forgedSubject, resource, "approve", {
+      requiredPermissions: ["finance.refund.approve"], anyRoles: ["platform-admin"], requireMfa: true
+    }), ForbiddenException);
+    assert.throws(() => authorization.assertAllowed(forgedSubject, resource, "read", {
+      conditions: [{ path: "subject.attributes.department", operator: "equals", value: "finance" }]
+    }), ForbiddenException);
+  });
+});
+
+test("authorization denies when tenant context has no trusted principal", () => {
+  const tenantContext = new TenantContextService();
+  const authorization = new AuthorizationService(tenantContext);
+  const caller = { subjectId: "staff-1", tenantIds: ["university-a"], permissions: ["*"] };
+  tenantContext.run({ tenantId: "university-a", subjectId: "staff-1" }, () => {
+    assert.throws(() => authorization.assertAllowed(caller, { type: "record", tenantId: "university-a" }, "read", {}), ForbiddenException);
   });
 });
