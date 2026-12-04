@@ -220,3 +220,63 @@ test("ABAC identity and tenant selectors require own data properties without inv
   assert.equal(subjectGetterInvoked, false);
   assert.equal(resourceGetterInvoked, false);
 });
+
+test("ABAC in and contains operators reject accessor-backed arrays without invoking getters", () => {
+  const tenantContext = new TenantContextService();
+  const authorization = new AuthorizationService(tenantContext);
+  const trustedSubject = {
+    subjectId: "staff-1",
+    tenantIds: ["university-a"],
+    permissions: ["records.read"]
+  };
+  let actualGetterInvoked = false;
+  let policyGetterInvoked = false;
+  const actualValues = [];
+  Object.defineProperty(actualValues, "0", {
+    enumerable: true,
+    configurable: true,
+    get() {
+      actualGetterInvoked = true;
+      return "active";
+    }
+  });
+  actualValues.length = 1;
+  const policyValues = [];
+  Object.defineProperty(policyValues, "0", {
+    enumerable: true,
+    configurable: true,
+    get() {
+      policyGetterInvoked = true;
+      return "active";
+    }
+  });
+  policyValues.length = 1;
+
+  tenantContext.run({
+    tenantId: "university-a",
+    subjectId: "staff-1",
+    principal: trustedSubject
+  }, () => {
+    assert.throws(
+      () => authorization.assertAllowed(
+        trustedSubject,
+        { type: "record", tenantId: "university-a", attributes: { tags: actualValues } },
+        "read",
+        { conditions: [{ path: "resource.attributes.tags", operator: "contains", value: "active" }] }
+      ),
+      ForbiddenException
+    );
+    assert.throws(
+      () => authorization.assertAllowed(
+        trustedSubject,
+        { type: "record", tenantId: "university-a", attributes: { status: "active" } },
+        "read",
+        { conditions: [{ path: "resource.attributes.status", operator: "in", value: policyValues }] }
+      ),
+      ForbiddenException
+    );
+  });
+
+  assert.equal(actualGetterInvoked, false);
+  assert.equal(policyGetterInvoked, false);
+});
