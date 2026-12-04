@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { MongoService } = require("../dist/database/mongo.service");
+const { MongoService, MongoSessionCleanupError } = require("../dist/database/mongo.service");
 
 test("transactions fail when MongoDB is not connected", async () => {
   const service = Object.create(MongoService.prototype);
