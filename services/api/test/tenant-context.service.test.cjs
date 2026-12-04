@@ -79,3 +79,45 @@ test("nested and asynchronous tenant contexts remain isolated", async () => {
   });
   assert.throws(() => service.require(), /Tenant context is required/);
 });
+
+test("tenant context rejects malformed, duplicate and oversized principal entitlements", () => {
+  const service = new TenantContextService();
+  const invalidPrincipals = [
+    { subjectId: "user-1", tenantIds: ["tenant-a", "tenant-a"] },
+    { subjectId: "user-1", tenantIds: ["tenant-a"], roles: ["lecturer", "lecturer"] },
+    { subjectId: "user-1", tenantIds: ["tenant-a"], permissions: ["course.read", ""] },
+    { subjectId: "user-1", tenantIds: ["tenant-a"], activeTenantId: "tenant-b" },
+    { subjectId: "user-1", tenantIds: ["tenant-a"], mfaVerified: "true" },
+    { subjectId: "user-1", tenantIds: ["tenant-a"], attributes: { department: { name: "science" } } },
+    { subjectId: "user-1", tenantIds: ["tenant-a"], attributes: { score: Number.POSITIVE_INFINITY } },
+    { subjectId: "user-1", tenantIds: ["tenant-a"], attributes: Object.fromEntries(Array.from({ length: 101 }, (_, index) => ["field-" + index, "value"])) },
+    { subjectId: "user-1", tenantIds: ["tenant-a"], roles: Array.from({ length: 501 }, (_, index) => "role-" + index) }
+  ];
+
+  for (const principal of invalidPrincipals) {
+    assert.throws(() => service.run({
+      tenantId: "tenant-a",
+      subjectId: "user-1",
+      principal
+    }, () => undefined));
+  }
+});
+
+test("tenant context copies only bounded scalar attributes into a safe immutable record", () => {
+  const service = new TenantContextService();
+  const attributes = Object.create(null);
+  attributes.department = "science";
+  attributes.enabled = true;
+  attributes.score = 3;
+
+  service.run({
+    tenantId: "tenant-a",
+    subjectId: "user-1",
+    principal: { subjectId: "user-1", tenantIds: ["tenant-a"], attributes }
+  }, () => {
+    const snapshot = service.require().principal.attributes;
+    assert.equal(Object.getPrototypeOf(snapshot), null);
+    assert.equal(Object.isFrozen(snapshot), true);
+    assert.deepEqual({ ...snapshot }, { department: "science", enabled: true, score: 3 });
+  });
+});
