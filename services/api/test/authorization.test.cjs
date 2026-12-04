@@ -121,3 +121,50 @@ test("authorization denies when tenant context has no trusted principal", () => 
     assert.throws(() => authorization.assertAllowed(caller, { type: "record", tenantId: "university-a" }, "read", {}), ForbiddenException);
   });
 });
+
+
+test("ABAC fails closed on accessor-backed resource and environment attributes without invoking getters", () => {
+  const tenantContext = new TenantContextService();
+  const authorization = new AuthorizationService(tenantContext);
+  const trustedSubject = {
+    subjectId: "staff-1", tenantIds: ["university-a"], permissions: ["records.read"]
+  };
+  let resourceGetterInvoked = false;
+  let environmentGetterInvoked = false;
+  const attributes = {};
+  Object.defineProperty(attributes, "classification", {
+    enumerable: true,
+    get() {
+      resourceGetterInvoked = true;
+      return "public";
+    }
+  });
+  const environment = {};
+  Object.defineProperty(environment, "network", {
+    enumerable: true,
+    get() {
+      environmentGetterInvoked = true;
+      return "trusted";
+    }
+  });
+
+  tenantContext.run({ tenantId: "university-a", subjectId: "staff-1", principal: trustedSubject }, () => {
+    assert.throws(() => authorization.assertAllowed(
+      trustedSubject,
+      { type: "record", tenantId: "university-a", attributes },
+      "read",
+      { conditions: [{ path: "resource.attributes.classification", operator: "equals", value: "public" }] },
+      environment
+    ), ForbiddenException);
+    assert.throws(() => authorization.assertAllowed(
+      trustedSubject,
+      { type: "record", tenantId: "university-a" },
+      "read",
+      { conditions: [{ path: "environment.network", operator: "equals", value: "trusted" }] },
+      environment
+    ), ForbiddenException);
+  });
+
+  assert.equal(resourceGetterInvoked, false);
+  assert.equal(environmentGetterInvoked, false);
+});
