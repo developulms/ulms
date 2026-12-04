@@ -35,7 +35,8 @@ function ownDataValue(value: object, key: string): unknown {
 
 function immutableStringList(value: unknown, required: boolean): readonly string[] | undefined {
   if (value === undefined && !required) return undefined;
-  if (!Array.isArray(value) || (required && value.length === 0) || value.length > (required ? MAX_TENANTS : MAX_ENTITLEMENTS) ||
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
+      (required && value.length === 0) || value.length > (required ? MAX_TENANTS : MAX_ENTITLEMENTS) ||
       Object.getOwnPropertySymbols(value).length > 0) {
     throw new UnauthorizedException("The credential could not be authenticated.");
   }
@@ -43,8 +44,14 @@ function immutableStringList(value: unknown, required: boolean): readonly string
   const entries: string[] = [];
   const seen = new Set<string>();
   for (let index = 0; index < value.length; index += 1) {
-    const item = ownDataValue(value, String(index));
-    if (!Object.prototype.hasOwnProperty.call(value, String(index)) || !isBoundedIdentifier(item) || seen.has(item)) {
+    const key = String(index);
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value") ||
+        descriptor.enumerable !== true) {
+      throw new UnauthorizedException("The credential could not be authenticated.");
+    }
+    const item = descriptor.value;
+    if (!isBoundedIdentifier(item) || seen.has(item)) {
       throw new UnauthorizedException("The credential could not be authenticated.");
     }
     seen.add(item);
