@@ -127,6 +127,42 @@ test("outbox writer rejects non-JSON values, cycles, sparse arrays and prototype
   assert.equal(fixture.getInserted(), undefined);
 });
 
+test("outbox writer rejects accessors and hidden or symbol properties without invoking getters", async () => {
+  const fixture = setup();
+  let getterInvoked = false;
+  const accessorPayload = {};
+  Object.defineProperty(accessorPayload, "secret", {
+    enumerable: true,
+    get() {
+      getterInvoked = true;
+      return "must-not-be-read";
+    }
+  });
+  const hiddenPayload = {};
+  Object.defineProperty(hiddenPayload, "secret", { value: "hidden", enumerable: false });
+  const symbolPayload = { visible: true };
+  symbolPayload[Symbol("hidden")] = "not-json";
+  const hiddenArray = [];
+  Object.defineProperty(hiddenArray, "0", { value: "hidden", enumerable: false });
+  hiddenArray.length = 1;
+
+  await fixture.context.run({ tenantId: "university-a", subjectId: "staff-1" }, async () => {
+    for (const payload of [accessorPayload, hiddenPayload, symbolPayload, { values: hiddenArray }]) {
+      await assert.rejects(
+        fixture.writer.append({
+          eventType: "academic.grade.recorded",
+          schemaVersion: 1,
+          aggregateType: "grade",
+          aggregateId: "grade-1",
+          payload
+        }, fixture.session)
+      );
+    }
+  });
+  assert.equal(getterInvoked, false);
+  assert.equal(fixture.getInserted(), undefined);
+});
+
 test("outbox writer accounts for JSON escaping before allocating an oversized serialized payload", async () => {
   const fixture = setup();
   // Each NUL is one UTF-8 byte in memory but expands to six bytes in JSON.
