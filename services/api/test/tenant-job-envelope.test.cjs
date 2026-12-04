@@ -274,3 +274,77 @@ test("invalid verifier timing configuration is rejected", async () => {
     /Invalid tenant job verification configuration/
   );
 });
+
+
+test("concurrent verified jobs retain isolated tenant contexts across asynchronous interleaving", async () => {
+  const context = new TenantContextService();
+  let release;
+  const barrier = new Promise((resolve) => { release = resolve; });
+  let arrivals = 0;
+
+  const run = (tenantId, subjectId) => runVerifiedTenantJob(
+    context,
+    envelope({
+      jobId: `job-${tenantId}`,
+      tenantId,
+      principal: { subjectId, tenantIds: [tenantId], permissions: ["academic.records.process"] }
+    }),
+    acceptingVerifier,
+    async () => {
+      const before = context.require();
+      arrivals += 1;
+      if (arrivals === 2) release();
+      await barrier;
+      await Promise.resolve();
+      const after = context.require();
+      return {
+        tenantId: context.tenantId,
+        subjectId: after.subjectId,
+        beforeTenantId: before.tenantId,
+        afterTenantId: after.tenantId
+      };
+    },
+    { now }
+  );
+
+  const [tenantA, tenantB] = await Promise.all([
+    run("university-a", "worker-a"),
+    run("university-b", "worker-b")
+  ]);
+
+  assert.deepEqual(tenantA, {
+    tenantId: "university-a",
+    subjectId: "worker-a",
+    beforeTenantId: "university-a",
+    afterTenantId: "university-a"
+  });
+  assert.deepEqual(tenantB, {
+    tenantId: "university-b",
+    subjectId: "worker-b",
+    beforeTenantId: "university-b",
+    afterTenantId: "university-b"
+  });
+  assert.equal(context.current, undefined);
+});
+
+test("tenant context is restored when verified job callback rejects", async () => {
+  const context = new TenantContextService();
+  const failure = new Error("job handler failed");
+
+  await assert.rejects(
+    runVerifiedTenantJob(
+      context,
+      envelope(),
+      acceptingVerifier,
+      async () => {
+        await Promise.resolve();
+        assert.equal(context.tenantId, "university-a");
+        throw failure;
+      },
+      { now }
+    ),
+    (error) => error === failure
+  );
+
+  assert.equal(context.current, undefined);
+});
