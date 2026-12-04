@@ -177,3 +177,53 @@ test("tenant collection rejects MongoDB update pipelines until tenant-safe valid
 
   assert.deepEqual(calls, []);
 });
+
+test("tenant update validation rejects accessors without invoking getters", async () => {
+  let getterInvoked = false;
+  let updateCalled = false;
+  const collection = {
+    updateOne: async () => { updateCalled = true; return { acknowledged: true, matchedCount: 1, modifiedCount: 1 }; }
+  };
+  const context = new TenantContextService();
+  const repository = new TenantMongoCollection(collection, context);
+  const fields = {};
+  Object.defineProperty(fields, "tenantId", {
+    enumerable: true,
+    get() {
+      getterInvoked = true;
+      return "university-b";
+    }
+  });
+
+  await context.run({ tenantId: "university-a", subjectId: "user-1" }, async () => {
+    assert.throws(
+      () => repository.updateOne({ recordId: "record-1" }, { $set: fields }),
+      ForbiddenException
+    );
+  });
+  assert.equal(getterInvoked, false);
+  assert.equal(updateCalled, false);
+});
+
+test("tenant aggregation validation rejects accessor-backed stages without invoking getters", () => {
+  let getterInvoked = false;
+  const collection = { aggregate: () => ({ toArray: async () => [] }) };
+  const context = new TenantContextService();
+  const repository = new TenantMongoCollection(collection, context);
+  const stage = {};
+  Object.defineProperty(stage, "$lookup", {
+    enumerable: true,
+    get() {
+      getterInvoked = true;
+      return { from: "other_tenant_data", as: "records" };
+    }
+  });
+
+  context.run({ tenantId: "university-a", subjectId: "user-1" }, () => {
+    assert.throws(
+      () => repository.aggregate([stage]),
+      ForbiddenException
+    );
+  });
+  assert.equal(getterInvoked, false);
+});
