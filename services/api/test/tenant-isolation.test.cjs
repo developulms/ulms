@@ -107,3 +107,46 @@ test("tenant aggregation prepends tenant match and rejects cross-collection stag
     assert.throws(() => repository.aggregate([{ $vectorSearch: { index: "idx" } }]), ForbiddenException);
   });
 });
+
+test("tenant collection rejects tenant ownership changes through every supported update operator", async () => {
+  const collection = { updateOne: async () => ({ acknowledged: true, matchedCount: 1, modifiedCount: 1 }) };
+  const context = new TenantContextService();
+  const repository = new TenantMongoCollection(collection, context);
+  const forbiddenUpdates = [
+    { $set: { tenantId: "university-b" } },
+    { $set: { "tenantId.region": "other" } },
+    { $setOnInsert: { tenantId: "university-b" } },
+    { $unset: { tenantId: "" } },
+    { $inc: { tenantId: 1 } },
+    { $rename: { tenantId: "formerTenantId" } },
+    { $rename: { formerTenantId: "tenantId" } }
+  ];
+
+  await context.run({ tenantId: "university-a", subjectId: "user-1" }, async () => {
+    for (const update of forbiddenUpdates) {
+      assert.throws(() => repository.updateOne({ recordId: "record-1" }, update), ForbiddenException);
+      assert.throws(() => repository.updateMany({ recordId: "record-1" }, update), ForbiddenException);
+    }
+  });
+});
+
+test("tenant aggregation rejects prohibited stages nested in pipeline expressions", () => {
+  const collection = { aggregate: () => ({ toArray: async () => [] }) };
+  const context = new TenantContextService();
+  const repository = new TenantMongoCollection(collection, context);
+
+  context.run({ tenantId: "university-a", subjectId: "user-1" }, () => {
+    assert.throws(
+      () => repository.aggregate([{ $facet: { joined: [{ $lookup: { from: "users", as: "users" } }] } }]),
+      ForbiddenException
+    );
+    assert.throws(
+      () => repository.aggregate([{ $facet: { merged: [{ $unionWith: "other_tenant_data" }] } }]),
+      ForbiddenException
+    );
+    assert.throws(
+      () => repository.aggregate([{ $facet: { output: [{ $merge: { into: "global_records" } }] } }]),
+      ForbiddenException
+    );
+  });
+});
