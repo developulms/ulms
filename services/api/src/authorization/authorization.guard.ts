@@ -9,6 +9,20 @@ import { Reflector } from "@nestjs/core";
 import { ACCESS_REQUIREMENTS, AccessRequirements } from "./require-access.decorator";
 import { UlmsTenantRequest } from "../tenancy/tenant.types";
 
+const MAX_IDENTIFIER_LENGTH = 128;
+const MAX_ENTITLEMENTS = 500;
+
+function isBoundedIdentifierList(value: unknown): value is readonly string[] {
+  return Array.isArray(value) &&
+    value.length <= MAX_ENTITLEMENTS &&
+    value.every((item) =>
+      typeof item === "string" &&
+      item.length > 0 &&
+      item.length <= MAX_IDENTIFIER_LENGTH &&
+      item === item.trim()
+    );
+}
+
 @Injectable()
 export class AuthorizationGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
@@ -31,19 +45,24 @@ export class AuthorizationGuard implements CanActivate {
     if (
       typeof tenantId !== "string" ||
       tenantId.length === 0 ||
-      tenantId.length > 128 ||
-      !Array.isArray(principal.tenantIds) ||
+      tenantId.length > MAX_IDENTIFIER_LENGTH ||
+      tenantId !== tenantId.trim() ||
+      !isBoundedIdentifierList(principal.tenantIds) ||
       !principal.tenantIds.includes(tenantId)
     ) {
       throw new ForbiddenException("The authenticated identity is not authorized in the selected tenant.");
     }
 
     const permissions = principal.permissions ?? [];
+    const roles = principal.roles ?? [];
+    if (!isBoundedIdentifierList(permissions) || !isBoundedIdentifierList(roles)) {
+      throw new ForbiddenException("The authenticated identity contains invalid route entitlements.");
+    }
     if ((requirements.permissions ?? []).some((permission) => !permissions.includes(permission))) {
       throw new ForbiddenException("The subject lacks a required permission.");
     }
 
-    if (requirements.anyRoles?.length && !requirements.anyRoles.some((role) => (principal.roles ?? []).includes(role))) {
+    if (requirements.anyRoles?.length && !requirements.anyRoles.some((role) => roles.includes(role))) {
       throw new ForbiddenException("The subject does not hold an allowed role.");
     }
 
