@@ -150,3 +150,30 @@ test("tenant aggregation rejects prohibited stages nested in pipeline expression
     );
   });
 });
+
+test("tenant collection rejects MongoDB update pipelines until tenant-safe validation exists", async () => {
+  const calls = [];
+  const collection = {
+    updateOne: async (...args) => { calls.push(["updateOne", ...args]); return { acknowledged: true, matchedCount: 1, modifiedCount: 1 }; },
+    updateMany: async (...args) => { calls.push(["updateMany", ...args]); return { acknowledged: true, matchedCount: 1, modifiedCount: 1 }; }
+  };
+  const context = new TenantContextService();
+  const repository = new TenantMongoCollection(collection, context);
+  const pipeline = [
+    { $set: { tenantId: "university-b" } },
+    { $replaceWith: { $mergeObjects: ["$$ROOT", { tenantId: "university-c" }] } }
+  ];
+
+  await context.run({ tenantId: "university-a", subjectId: "user-1" }, async () => {
+    assert.throws(
+      () => repository.updateOne({ recordId: "record-1" }, pipeline),
+      ForbiddenException
+    );
+    assert.throws(
+      () => repository.updateMany({ recordId: "record-1" }, pipeline),
+      ForbiddenException
+    );
+  });
+
+  assert.deepEqual(calls, []);
+});
