@@ -87,6 +87,26 @@ test("job principal must be a member of the envelope tenant", async () => {
   );
 });
 
+test("malformed principal entitlements and attributes are rejected before verification", async () => {
+  let verifierCalled = false;
+  const verifier = { verify: async () => { verifierCalled = true; return true; } };
+  const invalidPrincipals = [
+    { subjectId: "worker", tenantIds: ["university-a"], roles: ["records", "records"] },
+    { subjectId: "worker", tenantIds: ["university-a"], permissions: [" "] },
+    { subjectId: "worker", tenantIds: ["university-a"], mfaVerified: "yes" },
+    { subjectId: "worker", tenantIds: ["university-a"], activeTenantId: "university-b" },
+    { subjectId: "worker", tenantIds: ["university-a"], attributes: { clearance: Number.POSITIVE_INFINITY } },
+    { subjectId: "worker", tenantIds: ["university-a"], attributes: { department: "x".repeat(1025) } }
+  ];
+  for (const principal of invalidPrincipals) {
+    await assert.rejects(
+      verifyTenantJobEnvelope(envelope({ principal }), verifier, { now }),
+      ForbiddenException
+    );
+  }
+  assert.equal(verifierCalled, false);
+});
+
 test("malformed job identifiers and signature fields are rejected", async () => {
   await assert.rejects(
     verifyTenantJobEnvelope(envelope({ jobId: " " }), acceptingVerifier, { now }),
