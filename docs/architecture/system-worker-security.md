@@ -40,7 +40,7 @@ The proposed database-scoped role is defined in `infra/mongodb/system-worker-rol
 
 It grants no tenant collection access, worker registry/revocation mutation, audit update/delete, outbox insert/delete or database administration.
 
-**Do not assign this role to the current API MongoDB connection.** The verifier, audit writer and outbox repository currently share the API's `MongoService`. A dedicated worker process and MongoClient, with those components explicitly wired to that client, must be implemented and tested first. The role script is not applied by CI or application startup.
+**Do not assign this role to the current API MongoDB connection.** PR #58 wires the verifier, audit writer and outbox repository to `SystemWorkerMongoService`, which creates a distinct MongoClient using only `SYSTEM_WORKER_MONGODB_URI`; it never falls back to the API's `MONGODB_URI`. The API `MongoService` remains separate. This establishes connection and credential isolation within the API host, but a separately deployed worker process/scheduler and live positive/negative MongoDB role tests are still required. The role script is not applied by CI or application startup.
 
 ## Activation gate
 
@@ -56,4 +56,4 @@ Do not activate outbox dispatch until all of the following exist and are verifie
 
 ## Current status
 
-**Signed credential verification implementation merged in PR #56; all five required checks passed on its exact head.** The MongoDB least-privilege role definition and deployment contract are proposed in a separate pull request. No production issuer/JWKS, worker registry provisioning, revocation writer, dedicated worker runtime/client, role/user provisioning, durable transport, scheduled runtime, retention policy or operational alerting is configured. Production activation remains blocked by design until explicitly configured and verified.
+**Signed credential verification implementation merged in PR #56; all five required checks passed on its exact head. PR #58 adds a dedicated worker MongoClient boundary; its production URI, role/user provisioning and live authorization tests remain unconfigured. No production issuer/JWKS, worker registry provisioning, revocation writer, separately deployed worker process/scheduler, durable transport, retention policy or operational alerting is configured. Production activation remains blocked by design until explicitly configured and verified.
