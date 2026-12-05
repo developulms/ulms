@@ -10,6 +10,9 @@ export interface UlmsAuthenticatedPrincipal {
   readonly roles?: readonly string[];
   readonly permissions?: readonly string[];
   readonly mfaVerified?: boolean;
+  /** Verified access-token metadata for authenticated session lifecycle operations. */
+  readonly tokenId?: string;
+  readonly tokenExpiresAt?: number;
   readonly attributes?: Readonly<Record<string, string | number | boolean | null>>;
 }
 
