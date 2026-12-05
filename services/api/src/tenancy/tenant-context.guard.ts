@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { IS_PUBLIC_ROUTE } from "../common/http/public.decorator";
+import { ALLOW_WITHOUT_TENANT } from "./allow-without-tenant.decorator";
 import { UlmsTenantRequest } from "./tenant.types";
 
 @Injectable()
@@ -20,6 +21,11 @@ export class TenantContextGuard implements CanActivate {
       context.getClass()
     ]);
     if (isPublic) return true;
+    const allowWithoutTenant = this.reflector.getAllAndOverride<boolean>(ALLOW_WITHOUT_TENANT, [
+      context.getHandler(),
+      context.getClass()
+    ]);
+    if (allowWithoutTenant) return true;
 
     const request = context.switchToHttp().getRequest<UlmsTenantRequest>();
     const principal = request.user;
