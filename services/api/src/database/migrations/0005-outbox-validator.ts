@@ -4,11 +4,12 @@ export const hardenOutboxValidatorMigration = defineMigration({
   version: "0005",
   name: "align-transactional-outbox-validator",
   async up(database) {
-    const exists = await database.listCollections(
+    // Exhaust the filtered cursor so its server-side resources are released.
+    const collections = await database.listCollections(
       { name: "outbox_events" },
       { nameOnly: true }
-    ).hasNext();
-    if (!exists) {
+    ).toArray();
+    if (collections.length === 0) {
       throw new Error("The outbox collection must exist before its validator can be upgraded.");
     }
 
