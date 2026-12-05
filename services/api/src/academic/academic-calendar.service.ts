@@ -16,16 +16,17 @@ import { validateAcademicCalendarInput } from "./calendar.validation";
 
 @Injectable()
 export class AcademicCalendarService {
-  private readonly calendars: TenantMongoCollection<AcademicCalendarDocument>;
-
   constructor(
     private readonly mongo: MongoService,
     private readonly tenantContext: TenantContextService,
     private readonly authorization: AuthorizationService,
     private readonly outbox: OutboxWriter,
-    collections: TenantMongoCollectionFactory
-  ) {
-    this.calendars = collections.forCollection<AcademicCalendarDocument>("academic_calendars");
+    private readonly collections: TenantMongoCollectionFactory
+  ) {}
+
+  private get calendars(): TenantMongoCollection<AcademicCalendarDocument> {
+    // MongoService connects during module initialization; resolve the collection lazily.
+    return this.collections.forCollection<AcademicCalendarDocument>("academic_calendars");
   }
 
   async create(input: CreateAcademicCalendarInput): Promise<AcademicCalendarDocument> {
