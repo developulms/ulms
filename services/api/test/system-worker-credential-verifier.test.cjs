@@ -58,7 +58,7 @@ function fakeMongo({ revoked = false, assignment = {
 }
 
 test("worker verifier options require complete HTTPS issuer, audience and JWKS configuration", () => {
-  assert.equal(systemWorkerVerifierOptionsFromEnvironment({}).issuer, undefined);
+  assert.equal(systemWorkerVerifierOptionsFromEnvironment({}), null);
   assert.equal(systemWorkerVerifierOptionsFromEnvironment({
     SYSTEM_WORKER_ISSUER: "http://workers.example",
     SYSTEM_WORKER_AUDIENCE: "ulms-system-worker",
