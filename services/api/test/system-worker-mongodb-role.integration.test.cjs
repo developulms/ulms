@@ -13,9 +13,11 @@ test("dedicated system-worker MongoDB role permits only its declared collection 
   const username = "ulms_worker_" + randomBytes(6).toString("hex");
   const password = randomBytes(24).toString("hex");
   let worker;
+  let adminConnected = false;
 
   try {
     await admin.connect();
+    adminConnected = true;
     const database = admin.db(databaseName);
     const privileges = [
       { resource: { db: databaseName, collection: "outbox_events" }, actions: ["find", "update"] },
@@ -70,10 +72,8 @@ test("dedicated system-worker MongoDB role permits only its declared collection 
     assert.equal(await database.collection("platform_audit_events").countDocuments({ _id: "forbidden-event" }), 0);
   } finally {
     if (worker) await worker.close().catch(() => undefined);
-    if (admin) {
-      if (admin.topology?.isConnected()) {
-        await admin.db(databaseName).dropDatabase().catch(() => undefined);
-      }
+    if (adminConnected) {
+      await admin.db(databaseName).dropDatabase().catch(() => undefined);
       await admin.close().catch(() => undefined);
     }
   }
