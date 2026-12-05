@@ -29,7 +29,7 @@ Use an administrative deployment identity only for this provisioning operation. 
 
 ## Critical activation constraint
 
-**Do not apply this role to the current API MongoDB connection.** The present NestJS system-worker verifier, audit writer and outbox repository use the shared `MongoService`. Applying this restricted role to that shared connection would either break ordinary API database operations or require broadening the worker role, defeating isolation.
+**Do not apply this role to the current API MongoDB connection.** The verifier, audit writer and outbox repository are wired to `SystemWorkerMongoService`, which opens a separate MongoClient using only `SYSTEM_WORKER_MONGODB_URI`. It never falls back to the API `MONGODB_URI`. The ordinary API `MongoService` remains separate. This is client/credential isolation within the current API host; a separately deployed worker process and scheduler are still outstanding. The URI is not configured by application defaults.
 
 Before provisioning a worker user:
 1. Introduce a dedicated worker process/runtime and a separate MongoClient configured with a worker-only URI.

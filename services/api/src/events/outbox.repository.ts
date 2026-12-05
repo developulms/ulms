@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { MongoService } from "../database/mongo.service";
+import { SystemWorkerMongoService } from "../system-workers/system-worker-mongo.service";
 import { OutboxEvent } from "./outbox.types";
 
 @Injectable()
 export class OutboxRepository {
-  constructor(private readonly mongo: MongoService) {}
+  constructor(private readonly mongo: SystemWorkerMongoService) {}
 
   async claimNext(ownerId: string, leaseMs = 300_000): Promise<OutboxEvent | null> {
     if (typeof ownerId !== "string" || !ownerId.trim() || ownerId.length > 128 ||
