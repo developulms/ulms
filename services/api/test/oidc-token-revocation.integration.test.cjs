@@ -42,8 +42,8 @@ test("OIDC token revocation is durable, audited, idempotent and expires safely",
     };
 
     assert.equal(await revocations.revoke(input), true);
-    assert.equal(await identityDirectory.isTokenRevoked(input.tokenId, input.subjectId), true);
-    assert.equal(await identityDirectory.isTokenRevoked(input.tokenId, "another-user"), false);
+    assert.equal(await identityDirectory.isTokenRevoked(input.tokenId, input.subjectId, Math.floor(Date.now() / 1000)), true);
+    assert.equal(await identityDirectory.isTokenRevoked(input.tokenId, "another-user", Math.floor(Date.now() / 1000)), false);
 
     const stored = await mongo.db.collection("platform_token_revocations").findOne({ _id: input.tokenId });
     assert.equal(stored.reason, "User logout");
@@ -68,7 +68,7 @@ test("OIDC token revocation is durable, audited, idempotent and expires safely",
       expiresAt: new Date(Date.now() - 1000)
     });
     assert.equal(expired, false);
-    assert.equal(await identityDirectory.isTokenRevoked("already-expired-token", "user-1"), false);
+    assert.equal(await identityDirectory.isTokenRevoked("already-expired-token", "user-1", Math.floor(Date.now() / 1000)), false);
 
     const indexes = await mongo.db.collection("platform_token_revocations").listIndexes().toArray();
     assert.ok(indexes.some((index) => index.name === "ttl_platform_token_revocations_expiry" &&
