@@ -1,0 +1,28 @@
+# Dependency security remediation — 2026-12-05
+
+## Findings
+
+The GitHub Dependency Review job for the frozen-lockfile workstream identified three affected dependency families in the resolved workspace graph:
+
+1. `@fastify/middie@9.0.3` — critical request-path and authentication-bypass advisories. The dependency is used transitively by the NestJS Fastify adapter.
+2. `vite@7.0.6` — high-severity development-server path and file-handling advisories.
+3. `@tailwindcss/oxide@4.1.11` — resolved `tar@7.5.24`, which was affected by multiple high-severity archive extraction advisories.
+
+## Remediation
+
+- Pin `@fastify/middie` to 9.3.10 through a root pnpm override and update the lockfile integrity and dependency snapshots.
+- Upgrade Vite to 6.4.6, a patched Vite 6 release supported by the current React, Tailwind and PWA plugin peer ranges.
+- Upgrade `@tailwindcss/vite`, `tailwindcss`, `@tailwindcss/node` and `@tailwindcss/oxide` together to 4.3.5. The new oxide package no longer resolves the affected `tar@7.5.24` dependency.
+- Remove the vulnerable package resolutions from the lockfile rather than leaving unused vulnerable versions in the graph.
+- Enforce `pnpm install --frozen-lockfile` in CI so manifest/lockfile drift fails before build and test steps.
+
+## Verification requirements
+
+The merge gate is the exact current PR head passing:
+- Frozen pnpm install.
+- Typecheck and workspace build.
+- Full workspace tests, including the MongoDB replica-set integration test.
+- CodeQL and repository governance.
+- GitHub Dependency Review.
+
+Do not bypass Dependency Review or treat a package override alone as proof of remediation. Production deployment still requires the same dependency graph to be installed and scanned by the production build pipeline.
