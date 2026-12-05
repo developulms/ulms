@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { Test } = require("@nestjs/testing");
+const { FastifyAdapter } = require("@nestjs/platform-fastify");
 const { AppModule } = require("../dist/app.module");
 const { MongoService } = require("../dist/database/mongo.service");
 const { MongoTokenRevocationService } = require("../dist/authentication/mongo-token-revocation.service");
@@ -21,8 +22,9 @@ test("OIDC token revocation is durable, audited, idempotent and expires safely",
   let mongo;
   try {
     const testingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = testingModule.createNestApplication();
+    app = testingModule.createNestApplication(new FastifyAdapter());
     await app.init();
+    await app.getHttpAdapter().getInstance().ready();
     mongo = app.get(MongoService, { strict: false });
     const revocations = app.get(MongoTokenRevocationService, { strict: false });
     const identityDirectory = app.get(MongoIdentityDirectory, { strict: false });
