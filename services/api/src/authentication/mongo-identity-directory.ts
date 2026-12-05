@@ -107,6 +107,22 @@ export class MongoIdentityDirectory implements TrustedIdentityDirectory {
     return this.mongo.isConnected;
   }
 
+  async isTokenRevoked(tokenId: string, subjectId: string): Promise<boolean> {
+    if (!this.isConfigured() || !isIdentifier(tokenId) || !isIdentifier(subjectId)) return true;
+    try {
+      const now = new Date();
+      const revoked = await this.mongo.db.collection("platform_token_revocations").findOne({
+        _id: tokenId,
+        subjectId,
+        expiresAt: { $gt: now }
+      }, { projection: { _id: 1 } });
+      return revoked !== null;
+    } catch {
+      // A revocation-store outage must never turn into successful authentication.
+      return true;
+    }
+  }
+
   async resolve(
     subjectId: string,
     tenantHint?: string,
