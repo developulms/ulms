@@ -2,44 +2,22 @@
 
 Repository: [developulms/ulms](https://github.com/developulms/ulms)
 
-## Required owner-side security setting
+## Dependency Review status
 
-The Dependency Review workflow is configured and must remain a required security gate. The current failure is:
+Dependency Review remains a required security gate. Earlier workflow runs failed because GitHub reported that Dependency Graph was unavailable. After the subsequent repository check refresh, Dependency Review has passed on the recently merged PR heads (#38, #42–#46) and the refreshed PR #43–#45 work. The previous failure is therefore no longer reproducing on current work.
 
-> Dependency review is not supported on this repository. Please ensure that Dependency graph is enabled.
+Keep Dependency Review enabled and required. Do not bypass or mark a failed check successful. If the disabled-graph error recurs, the repository owner should inspect **Settings → Code security and analysis** and confirm Dependency graph is enabled. The connected GitHub integration cannot read or change that repository setting directly.
 
-This is a repository configuration failure, not evidence of a vulnerable dependency or a source-code test failure.
+## Current merged verification
 
-Owner action:
-1. Open **Settings → Code security and analysis**.
-2. Enable **Dependency graph**.
-3. Enable **Dependabot alerts** where available.
-4. Keep Dependency Review enabled; do not bypass, remove or mark the failed check successful.
-5. Re-run Dependency Review for every affected open PR after enabling the graph.
+The following implementation PRs were merged only after all required checks passed on their exact heads:
+- #31, #34, #35, #38 and #39 — tenant job context, immutable tenant context, MongoDB replica-set CI, authentication/RBAC and documentation.
+- #42–#45 — ABAC decision-boundary hardening, tenant/outbox repository boundary, HTTP interceptor lifecycle tests and system-worker identity/audit foundation.
+- #46 — roadmap status reconciliation.
 
-The connected GitHub integration can inspect and update source files and pull requests, but it does not expose the repository security-analysis settings mutation. This setting remains owner-action required and must not be reported as completed.
+PR #35's live MongoDB replica-set CI run passed 54 API tests with zero failures and zero skips. This verifies the CI test replica set, not production failover or operational readiness.
 
-## Current pull-request gate — 2026-12-03
-
-Fresh workflow-run inspection of the current heads of PRs #30–#38 confirms:
-- ULMS continuous integration: passed on all nine heads.
-- CodeQL: passed on all nine heads.
-- Repository governance: passed on all nine heads.
-- Dependency Review: failed on all nine heads with the same disabled-Dependency-Graph message.
-- All nine PRs are non-draft and GitHub reports them mergeable, but a failing required check means none is eligible for merge.
-
-Affected PRs:
-- #30 continuity recovery and module-count reconciliation
-- #31 verified tenant context for background jobs
-- #32 immutable authenticated-principal snapshots
-- #33 immutable JSON snapshots for outbox events
-- #34 immutable tenant execution-context snapshots
-- #35 MongoDB transaction cleanup and retry-result tests
-- #36 trusted-principal ABAC authorization
-- #37 HTTP tenant-context interceptor lifecycle tests
-- #38 tenant-bound route RBAC
-
-Older dependency-update PRs #1–#5 and #8–#9 and lockfile PR #18 also require fresh, current-head evaluation; do not reuse historical check results.
+Older PRs #18, #20, #22, #23, #25–#28 and #30 must be refreshed and assessed individually. Do not reuse historical check results or infer merge eligibility from a stale base/head snapshot.
 
 ## Branch and pull-request controls
 
