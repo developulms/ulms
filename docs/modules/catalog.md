@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 5 (PLT-001, IAM-003, IAM-004, ACA-001 and INT-003).
-- Planned modules: 86.
+- In-progress modules: 6 (PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and INT-003).
+- Planned modules: 85.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
@@ -120,6 +120,9 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 
 ## Current foundation evidence
 - PLT-001 tenant context and isolation: in progress; request guard, AsyncLocalStorage context, tenant-scoped collection boundary and negative unit tests are committed. Authentication and full integration coverage remain pending.
+- PLT-005 institutional organization hierarchy: in progress; tenant-scoped campus/faculty/school/department API, parent validation and migration 0004 are committed; broader lifecycle and live-database verification remain pending.
+- ACA-001 academic calendar and term management: in progress; tenant-scoped API, validation and migration 0003 are committed; UI and live-database integration verification remain pending.
+- INT-003 transactional outbox: in progress; transaction-bound writer and retry/lease/dead-letter dispatcher are committed; production transport and worker scheduling remain pending.
 - IAM-003 RBAC: in progress; route-level permission/role guard is committed. A trusted identity provider is not configured.
 - IAM-004 ABAC: in progress; service-level policy evaluator is committed. Domain resource integration and broader policy tests remain pending.
 - MongoDB migration/transaction foundations are supporting infrastructure and do not count as additional product modules.
