@@ -9,6 +9,14 @@ import { AuthenticationSessionService } from "./authentication-session.service";
 export class AuthenticationController {
   constructor(private readonly sessions: AuthenticationSessionService) {}
 
+  @Post("logout-all")
+  @AllowWithoutTenant()
+  @ApiOperation({ summary: "Revoke all current and earlier OIDC access tokens for the authenticated identity" })
+  logoutAll(@Req() request: UlmsTenantRequest) {
+    if (!request.user) throw new UnauthorizedException("An authenticated identity is required.");
+    return this.sessions.logoutAll(request.user);
+  }
+
   @Post("logout")
   @AllowWithoutTenant()
   @ApiOperation({ summary: "Revoke the current OIDC access token" })
