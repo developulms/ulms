@@ -16,6 +16,7 @@ test("authenticated logout works without tenant selection and revokes subsequent
   const databaseName = "ulms_logout_integration_" + process.pid + "_" + Date.now();
   const tokenId = "logout-token-jti";
   const subjectId = "logout-user";
+  const tokenIssuedAt = Math.floor(Date.now() / 1000) - 10;
   process.env.MONGODB_URI = process.env.MONGODB_REPLICA_SET_TEST_URI;
   process.env.MONGODB_DATABASE = databaseName;
 
@@ -27,7 +28,7 @@ test("authenticated logout works without tenant selection and revokes subsequent
       isConfigured: () => true,
       resolve: async (credential, tenantHint) => {
         if (credential !== "logout-integration-token" || !identityDirectory) return null;
-        if (await identityDirectory.isTokenRevoked(tokenId, subjectId)) return null;
+        if (await identityDirectory.isTokenRevoked(tokenId, subjectId, tokenIssuedAt)) return null;
         return {
           subjectId,
           tenantIds: ["university-a"],
