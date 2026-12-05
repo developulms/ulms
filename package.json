@@ -17,7 +17,8 @@
   "pnpm": {
     "overrides": {
       "@fastify/middie": "9.3.10",
-      "picomatch": "4.0.7"
+      "picomatch": "4.0.7",
+      "glob@11.0.1": "11.1.0"
     }
   }
 }
