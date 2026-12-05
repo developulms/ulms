@@ -1,0 +1,93 @@
+import { BadRequestException, Injectable, ConflictException } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
+import { MongoService } from "../database/mongo.service";
+
+export interface RevokeOidcTokenInput {
+  readonly tokenId: string;
+  readonly subjectId: string;
+  readonly actorId: string;
+  readonly reason: string;
+  readonly correlationId: string;
+  readonly expiresAt: Date;
+}
+
+function validIdentifier(value: unknown): value is string {
+  return typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 128 &&
+    value === value.trim();
+}
+
+/**
+ * Internal revocation writer. It is intentionally not exported from
+ * AuthenticationModule; session/logout or privileged identity workflows
+ * must be added inside that module before exposing a route.
+ */
+@Injectable()
+export class MongoTokenRevocationService {
+  constructor(private readonly mongo: MongoService) {}
+
+  async revoke(input: RevokeOidcTokenInput): Promise<boolean> {
+    if (!input || !validIdentifier(input.tokenId) ||
+        !validIdentifier(input.subjectId) ||
+        !validIdentifier(input.actorId) ||
+        !validIdentifier(input.correlationId) ||
+        typeof input.reason !== "string" ||
+        input.reason.trim().length < 2 ||
+        input.reason.trim().length > 500 ||
+        !(input.expiresAt instanceof Date) ||
+        !Number.isFinite(input.expiresAt.getTime())) {
+      throw new BadRequestException("OIDC token revocation input is invalid.");
+    }
+
+    const now = new Date();
+    if (input.expiresAt <= now) return false;
+    if (input.expiresAt.getTime() > now.getTime() + 3900_000) {
+      throw new BadRequestException("Token revocation expiry exceeds the supported access-token lifetime.");
+    }
+
+    try {
+      return await this.mongo.withTransaction(async (session) => {
+        const collection = this.mongo.db.collection("platform_token_revocations");
+        const existing = await collection.findOne({ _id: input.tokenId }, { session });
+        if (existing) {
+          if (existing.subjectId !== input.subjectId) {
+            throw new ConflictException("Token identifier is already associated with another subject.");
+          }
+          return false;
+        }
+
+        await collection.insertOne({
+          _id: input.tokenId,
+          subjectId: input.subjectId,
+          actorId: input.actorId,
+          reason: input.reason.trim(),
+          correlationId: input.correlationId,
+          revokedAt: now,
+          expiresAt: input.expiresAt
+        }, { session });
+
+        await this.mongo.db.collection("platform_audit_events").insertOne({
+          _id: randomUUID(),
+          actorType: "identity",
+          actorId: input.actorId,
+          action: "identity.token.revoked",
+          resourceType: "oidc-access-token",
+          resourceId: input.tokenId,
+          outcome: "succeeded",
+          correlationId: input.correlationId,
+          occurredAt: now
+        }, { session });
+
+        return true;
+      });
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        const existing = await this.mongo.db.collection("platform_token_revocations")
+          .findOne({ _id: input.tokenId });
+        if (existing?.subjectId === input.subjectId) return false;
+      }
+      throw error;
+    }
+  }
+}
