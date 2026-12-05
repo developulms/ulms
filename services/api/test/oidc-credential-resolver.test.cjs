@@ -17,6 +17,7 @@ function makeToken(claimOverrides = {}, key = privateKey, keyId = "ulms-key-1", 
     iss: issuer,
     aud: audience,
     sub: "user-1",
+    jti: "token-1",
     iat: now,
     auth_time: now,
     exp: now + 120,
@@ -32,6 +33,7 @@ function makeToken(claimOverrides = {}, key = privateKey, keyId = "ulms-key-1", 
 
 function createResolver(directory = {
   isConfigured: () => true,
+  isTokenRevoked: async () => false,
   resolve: async (subjectId, tenantHint, mfaVerified) => ({
     subjectId,
     tenantIds: ["university-a", "university-b"],
@@ -67,6 +69,7 @@ test("OIDC resolver verifies RS256 and resolves tenant-scoped entitlements from 
   let directoryArgs;
   const directory = {
     isConfigured: () => true,
+    isTokenRevoked: async () => false,
     resolve: async (...args) => {
       directoryArgs = args;
       return {
@@ -113,6 +116,25 @@ test("OIDC resolver does not treat malformed auth_time as a verified MFA event",
   const now = Math.floor(Date.now() / 1000);
   const principal = await resolver.resolve(makeToken({ auth_time: now + 0.5 }), "university-a");
   assert.equal(principal.mfaVerified, false);
+});
+
+test("OIDC resolver rejects revoked token identifiers before resolving tenant membership", async () => {
+  let membershipLookups = 0;
+  const directory = {
+    isConfigured: () => true,
+    isTokenRevoked: async (tokenId, subjectId) => tokenId === "token-1" && subjectId === "user-1",
+    resolve: async () => { membershipLookups += 1; return null; }
+  };
+  const { resolver } = createResolver(directory);
+  assert.equal(await resolver.resolve(makeToken(), "university-a"), null);
+  assert.equal(membershipLookups, 0);
+});
+
+test("OIDC resolver requires a bounded token identifier for revocation", async () => {
+  const { resolver } = createResolver();
+  assert.equal(await resolver.resolve(makeToken({ jti: undefined })), null);
+  assert.equal(await resolver.resolve(makeToken({ jti: " " })), null);
+  assert.equal(await resolver.resolve(makeToken({ jti: "x".repeat(129) })), null);
 });
 
 test("OIDC resolver rejects unsupported algorithms and invalid signatures", async () => {
