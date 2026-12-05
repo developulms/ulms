@@ -16,7 +16,7 @@ The context service independently validates and snapshots the verifier result:
 - Accessor-backed fields, custom-prototype/sparse/decorated arrays, unknown properties and malformed identities fail closed.
 - The resulting identity and permission list are copied and frozen in `AsyncLocalStorage`; no resolver-owned mutable object is retained.
 
-Protected worker operations call `assertPermission()` at the execution boundary. A valid worker identity is not a blanket platform superuser grant.
+Protected worker operations call `assertPermission()` at the execution boundary. A valid worker identity is not a blanket platform superuser grant. The outbox worker requires both `outbox.dispatch` and `audit.write` before it records a start event or invokes the dispatcher.
 
 ## Audit contract
 
@@ -26,7 +26,7 @@ The service exposes no update or delete operation. Production MongoDB credential
 
 ## Activation gate
 
-The default `UnconfiguredSystemWorkerCredentialVerifier` rejects every credential. `SystemWorkerModule` is not imported into the API runtime, no scheduled worker is registered, and `OutboxDispatcher` remains private to `OutboxModule`.
+The default `UnconfiguredSystemWorkerCredentialVerifier` rejects every credential. `SystemWorkerModule` is now imported by `OutboxModule`. `OutboxWorkerService` is the only exported dispatch entry point; it requires a verified short-lived worker credential, explicit `outbox.dispatch` and `audit.write` permissions, and records started/succeeded/failed outcomes. The raw `OutboxDispatcher` and repository remain private. The default verifier still rejects every credential, and no scheduled worker runtime is registered.
 
 Do not activate outbox dispatch until all of the following exist and are verified:
 1. A production credential issuer and verifier with key rotation, revocation and audience enforcement.
@@ -39,4 +39,4 @@ Do not activate outbox dispatch until all of the following exist and are verifie
 
 ## Current status
 
-**Foundation implemented; production activation blocked by design.** Identity snapshot validation, permission checks, a fail-closed verifier and append-only audit-writing API have focused tests. No production verifier, worker credential issuer, worker runtime, MongoDB audit role, retention policy or operational alerting is configured. The outbox dispatcher remains inaccessible to application modules.
+**Credential-gated dispatch boundary implemented; production activation blocked by design.** Identity snapshot validation, permission checks, a fail-closed verifier, append-only audit-writing API and the audited outbox worker entry point have focused tests. The outbox worker cannot dispatch until a production verifier accepts a credential with both required permissions. No production verifier, worker credential issuer, scheduled worker runtime, MongoDB audit role, retention policy or operational alerting is configured.
