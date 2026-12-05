@@ -108,8 +108,8 @@ export class MongoIdentityDirectory implements TrustedIdentityDirectory {
     return this.mongo.isConnected;
   }
 
-  async isTokenRevoked(tokenId: string, subjectId: string): Promise<boolean> {
-    if (!this.isConfigured() || !isIdentifier(tokenId) || !isIdentifier(subjectId)) return true;
+  async isTokenRevoked(tokenId: string, subjectId: string, tokenIssuedAt: number): Promise<boolean> {
+    if (!this.isConfigured() || !isIdentifier(tokenId) || !isIdentifier(subjectId) || !Number.isSafeInteger(tokenIssuedAt)) return true;
     try {
       const now = new Date();
       const revoked = await this.mongo.db.collection<Document & { _id: string; subjectId: string; expiresAt: Date }>("platform_token_revocations").findOne({
@@ -117,7 +117,13 @@ export class MongoIdentityDirectory implements TrustedIdentityDirectory {
         subjectId,
         expiresAt: { $gt: now }
       }, { projection: { _id: 1 } });
-      return revoked !== null;
+      if (revoked) return true;
+
+      const subjectRevocation = await this.mongo.db.collection<Document & { _id: string; revokedBefore: Date }>("platform_subject_revocations").findOne({
+        _id: subjectId,
+        revokedBefore: { $gte: new Date(tokenIssuedAt * 1000) }
+      }, { projection: { _id: 1 } });
+      return subjectRevocation !== null;
     } catch {
       // A revocation-store outage must never turn into successful authentication.
       return true;
