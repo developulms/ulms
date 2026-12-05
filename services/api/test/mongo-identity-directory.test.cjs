@@ -124,12 +124,12 @@ test("identity directory ignores expired revocation records", async () => {
 
 test("identity directory fails closed when revocation storage is unavailable", async () => {
   const { directory } = directoryFor(rows, true, [], true);
-  assert.equal(await directory.isTokenRevoked("token-1", "user-1"), true);
+  assert.equal(await directory.isTokenRevoked("token-1", "user-1", Math.floor(Date.now() / 1000)), true);
 });
 
 test("identity directory fails closed when MongoDB is unavailable for revocation checks", async () => {
   const { directory } = directoryFor(rows, false);
-  assert.equal(await directory.isTokenRevoked("token-1", "user-1"), true);
+  assert.equal(await directory.isTokenRevoked("token-1", "user-1", Math.floor(Date.now() / 1000)), true);
 });
 
 test("identity directory rejects tokens issued before the subject-wide revocation cutoff", async () => {
