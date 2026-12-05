@@ -22,18 +22,11 @@ test("authenticated logout works without tenant selection and revokes subsequent
   let app;
   let mongo;
   try {
-    const testingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = testingModule.createNestApplication(new FastifyAdapter());
-    await app.init();
-    await app.getHttpAdapter().getInstance().ready();
-    mongo = app.get(MongoService, { strict: false });
-    const identityDirectory = app.get(MongoIdentityDirectory, { strict: false });
-
-    app.getHttpAdapter().getInstance();
+    let identityDirectory;
     const resolver = {
       isConfigured: () => true,
       resolve: async (credential, tenantHint) => {
-        if (credential !== "logout-integration-token") return null;
+        if (credential !== "logout-integration-token" || !identityDirectory) return null;
         if (await identityDirectory.isTokenRevoked(tokenId, subjectId)) return null;
         return {
           subjectId,
@@ -52,11 +45,11 @@ test("authenticated logout works without tenant selection and revokes subsequent
       .overrideProvider(TRUSTED_CREDENTIAL_RESOLVER)
       .useValue(resolver)
       .compile();
-    await app.close();
     app = moduleRef.createNestApplication(new FastifyAdapter());
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
     mongo = app.get(MongoService, { strict: false });
+    identityDirectory = app.get(MongoIdentityDirectory, { strict: false });
 
     const logout = await app.getHttpAdapter().getInstance().inject({
       method: "POST",
