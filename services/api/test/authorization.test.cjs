@@ -317,3 +317,56 @@ test("ABAC in and contains operators reject custom-prototype arrays", () => {
     );
   });
 });
+
+
+test("authorization revalidates trusted principal tenant and entitlement arrays at the decision boundary", () => {
+  const tenantContext = new TenantContextService();
+  const authorization = new AuthorizationService(tenantContext);
+  const customArray = (values) => {
+    const result = [...values];
+    Object.setPrototypeOf(result, Object.create(Array.prototype));
+    return result;
+  };
+  const malformedPrincipals = [
+    { subjectId: "staff-1", tenantIds: customArray(["university-a"]), permissions: ["records.read"] },
+    { subjectId: "staff-1", tenantIds: ["university-a"], permissions: customArray(["records.read"]) },
+    { subjectId: "staff-1", tenantIds: ["university-a"], permissions: ["records.read"], roles: customArray(["lecturer"]) },
+    { subjectId: "staff-1", tenantIds: ["university-a"], permissions: ["records.read", "records.read"] },
+    { subjectId: "staff-1", tenantIds: ["university-a"], permissions: [" records.read"] },
+    { subjectId: "staff-1", tenantIds: ["university-a"], permissions: new Array(501).fill("records.read") }
+  ];
+  let getterInvoked = false;
+  const accessorPermissions = ["records.read"];
+  Object.defineProperty(accessorPermissions, "0", {
+    enumerable: true,
+    configurable: true,
+    get() {
+      getterInvoked = true;
+      return "records.read";
+    }
+  });
+  malformedPrincipals.push({
+    subjectId: "staff-1",
+    tenantIds: ["university-a"],
+    permissions: accessorPermissions
+  });
+
+  for (const principal of malformedPrincipals) {
+    tenantContext.run({
+      tenantId: "university-a",
+      subjectId: "staff-1",
+      principal
+    }, () => {
+      assert.throws(
+        () => authorization.assertAllowed(
+          principal,
+          { type: "record", tenantId: "university-a" },
+          "read",
+          { requiredPermissions: ["records.read"] }
+        ),
+        ForbiddenException
+      );
+    });
+  }
+  assert.equal(getterInvoked, false);
+});
