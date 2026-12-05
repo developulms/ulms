@@ -41,7 +41,15 @@ test("authentication guard attaches only the trusted resolver principal", async 
   });
 
   assert.equal(await guard.canActivate(contextFor(request)), true);
-  assert.equal(request.user, principal);
+  assert.notEqual(request.user, principal);
+  assert.equal(Object.isFrozen(request.user), true);
+  assert.equal(Object.isFrozen(request.user.tenantIds), true);
+  assert.equal(Object.isFrozen(request.user.permissions), true);
+  assert.deepEqual(request.user.tenantIds, ["university-a"]);
+  principal.tenantIds.push("university-b");
+  principal.permissions[0] = "platform.admin";
+  assert.deepEqual(request.user.tenantIds, ["university-a"]);
+  assert.deepEqual(request.user.permissions, ["academic.course.read"]);
 });
 
 test("authentication guard rejects duplicate authorization headers", async () => {
@@ -112,6 +120,40 @@ test("authentication guard rejects oversized and decorated resolver entitlement 
     });
     await assert.rejects(
       guard.canActivate(contextFor({ headers: { authorization: "Bearer signed-token" } })),
+      UnauthorizedException
+    );
+  }
+});
+
+
+test("authentication guard snapshots principal attributes and rejects unsafe attributes", async () => {
+  const source = {
+    subjectId: "user-1",
+    tenantIds: ["university-a"],
+    attributes: { faculty: "science", enabled: true }
+  };
+  const request = { headers: { authorization: "Bearer signed-token" } };
+  const guard = new AuthenticationGuard(reflector, { resolve: async () => source });
+
+  assert.equal(await guard.canActivate(contextFor(request)), true);
+  assert.notEqual(request.user.attributes, source.attributes);
+  assert.equal(Object.isFrozen(request.user.attributes), true);
+  source.attributes.faculty = "law";
+  assert.equal(request.user.attributes.faculty, "science");
+
+  const unsafeAttributes = Object.create({ inherited: "value" });
+  unsafeAttributes.faculty = "science";
+  for (const attributes of [
+    unsafeAttributes,
+    { score: Number.POSITIVE_INFINITY },
+    { description: "x".repeat(1025) },
+    { nested: { role: "admin" } }
+  ]) {
+    const invalidGuard = new AuthenticationGuard(reflector, {
+      resolve: async () => ({ subjectId: "user-1", tenantIds: ["university-a"], attributes })
+    });
+    await assert.rejects(
+      invalidGuard.canActivate(contextFor({ headers: { authorization: "Bearer signed-token" } })),
       UnauthorizedException
     );
   }
