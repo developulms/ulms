@@ -23,7 +23,7 @@ Each event stores:
 - Publication lease owner/expiry.
 - Bounded non-sensitive last-error marker.
 
-Payloads must be plain JSON objects containing only null, strings, booleans, finite numbers, arrays and plain objects. The writer rejects cycles, sparse arrays, symbols, accessors, prototype-bearing objects, prototype-sensitive keys, unsupported values, excessive nesting, excessive node counts and payloads over 256 KiB. It accounts for serialized UTF-8 bytes incrementally while snapshotting—including JSON escaping, object keys and structural delimiters—and rejects oversized strings before creating a potentially large escaped representation. It copies the payload into a deeply frozen snapshot before the MongoDB insert, so later caller mutation cannot alter the event being persisted.
+Payloads must be plain JSON objects containing only null, strings, booleans, finite numbers, arrays and plain objects. The writer rejects cycles, sparse arrays, custom-prototype arrays, symbols, accessors, prototype-bearing objects, prototype-sensitive keys, unsupported values, excessive nesting, excessive node counts and payloads over 256 KiB. It accounts for serialized UTF-8 bytes incrementally while snapshotting—including JSON escaping, object keys and structural delimiters—and rejects oversized strings before creating a potentially large escaped representation. It copies the payload into a deeply frozen snapshot before the MongoDB insert, so later caller mutation cannot alter the event being persisted.
 
 Payloads should contain only the minimum information required by consumers. Avoid credentials, secrets and unnecessary student/staff personal data. Consumers should fetch additional authorized data through their own tenant-scoped access paths.
 
