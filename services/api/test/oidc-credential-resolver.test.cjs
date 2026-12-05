@@ -138,9 +138,12 @@ test("OIDC resolver requires a bounded token identifier for revocation", async (
 });
 
 test("OIDC resolver rejects RSA signing keys weaker than 2048 bits", async () => {
-  const weakPair = generateKeyPairSync("rsa", { modulusLength: 1024 });
+  // Supply a structurally valid 1024-bit JWK without generating or retaining
+  // a cryptographically weak private key in the test suite.
   const weakJwk = {
-    ...weakPair.publicKey.export({ format: "jwk" }),
+    kty: "RSA",
+    n: Buffer.concat([Buffer.from([0x80]), Buffer.alloc(127, 0xff)]).toString("base64url"),
+    e: "AQAB",
     kid: "weak-key",
     use: "sig",
     alg: "RS256",
@@ -160,7 +163,7 @@ test("OIDC resolver rejects RSA signing keys weaker than 2048 bits", async () =>
     isTokenRevoked: async () => false,
     resolve: async () => ({ subjectId: "user-1", tenantIds: ["university-a"] })
   });
-  assert.equal(await weakResolver.resolve(makeToken({}, weakPair.privateKey, "weak-key")), null);
+  assert.equal(await weakResolver.resolve(makeToken({}, privateKey, "weak-key")), null);
 });
 
 test("OIDC resolver enforces authorized-party binding when azp is present or required", async () => {
