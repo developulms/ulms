@@ -123,7 +123,7 @@ function snapshotTrustedPrincipal(value: unknown): UlmsAuthenticatedPrincipal | 
     (mfaVerified !== undefined && typeof mfaVerified !== "boolean") ||
     attributes === null ||
     (tokenId !== undefined && !isIdentifier(tokenId)) ||
-    (tokenExpiresAt !== undefined && (!Number.isSafeInteger(tokenExpiresAt) || tokenExpiresAt <= 0)) ||
+    (tokenExpiresAt !== undefined && (typeof tokenExpiresAt !== "number" || !Number.isSafeInteger(tokenExpiresAt) || tokenExpiresAt <= 0)) ||
     ((tokenId === undefined) !== (tokenExpiresAt === undefined))
   ) return null;
 
