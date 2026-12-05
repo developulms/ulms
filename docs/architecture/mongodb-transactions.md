@@ -30,8 +30,8 @@ Tenant-scoped repository methods accept the same `ClientSession` so all reads/wr
 
 - Implement domain-specific transactional repositories and workflows.
 - Implement transactional outbox records, dispatcher, retry policy and dead-letter handling.
-- Add integration tests against a real replica-set test deployment.
+- CI now provisions an ephemeral MongoDB 7.0 single-node replica set and runs a live integration test proving commit and rollback behavior through the real Node.js driver.
 - Define transaction duration, retry, timeout and operational monitoring standards.
-- Test rollback and transient transaction failure behavior against a live replica-set test deployment; current unit tests verify callback/driver failure propagation, guaranteed session cleanup with controlled driver doubles, and the explicit committed outcome when cleanup alone fails.
+- Verify the production replica-set deployment, failover behavior and transient transaction retry behavior. CI's live integration test covers real commit and rollback; unit tests cover callback/driver failure propagation, guaranteed session cleanup with controlled driver doubles, and the explicit committed outcome when cleanup alone fails.
 
-**Status:** Transaction boundary scaffold committed; no production transaction has yet been executed or verified.
+**Status:** Transaction boundary and CI replica-set integration coverage are implemented. Production replica-set deployment and operational failover verification remain outstanding.
