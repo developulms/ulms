@@ -1,0 +1,188 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { Test } = require("@nestjs/testing");
+const { FastifyAdapter } = require("@nestjs/platform-fastify");
+const { AppModule } = require("../dist/app.module");
+const { MongoService } = require("../dist/database/mongo.service");
+const { TRUSTED_CREDENTIAL_RESOLVER } = require("../dist/authentication/credential-resolver");
+
+const tenantIds = ["university-a", "university-b"];
+const permissions = [
+  "academic.calendar.create",
+  "academic.calendar.read",
+  "academic.calendar.publish",
+  "academic.organization.create",
+  "academic.organization.read"
+];
+
+function headers(tenantId) {
+  return {
+    authorization: "Bearer academic-tenant-integration-user",
+    ...(tenantId === undefined ? {} : { "x-tenant-id": tenantId })
+  };
+}
+
+function calendarPayload(code, tenantId) {
+  return {
+    academicYearCode: code,
+    name: "Academic Year 2026",
+    timezone: "Africa/Kampala",
+    startDate: "2026-01-01T00:00:00.000Z",
+    endDate: "2026-12-31T23:59:59.999Z",
+    terms: [{
+      code: "SEM1",
+      name: "Semester One",
+      startDate: "2026-01-15T00:00:00.000Z",
+      endDate: "2026-06-15T23:59:59.999Z"
+    }],
+    // A hostile caller-supplied tenant value must never override request context.
+    tenantId
+  };
+}
+
+test("academic calendar and organization HTTP APIs enforce real tenant isolation on MongoDB replica set", {
+  skip: !process.env.MONGODB_REPLICA_SET_TEST_URI && "MongoDB replica-set test URI is not configured.",
+  timeout: 90_000
+}, async () => {
+  const previousUri = process.env.MONGODB_URI;
+  const previousDatabase = process.env.MONGODB_DATABASE;
+  const databaseName = "ulms_academic_tenant_" + process.pid + "_" + Date.now();
+  process.env.MONGODB_URI = process.env.MONGODB_REPLICA_SET_TEST_URI;
+  process.env.MONGODB_DATABASE = databaseName;
+
+  let app;
+  let mongo;
+  try {
+    const testingModule = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(TRUSTED_CREDENTIAL_RESOLVER)
+      .useValue({
+        isConfigured: () => true,
+        resolve: async (credential, tenantHint) => {
+          if (credential !== "academic-tenant-integration-user") return null;
+          const activeTenantId = tenantIds.includes(tenantHint) ? tenantHint : undefined;
+          return {
+            subjectId: "academic-tenant-integration-subject",
+            tenantIds,
+            ...(activeTenantId ? { activeTenantId } : {}),
+            roles: ["institution-admin"],
+            permissions,
+            mfaVerified: true
+          };
+        }
+      })
+      .compile();
+
+    app = testingModule.createNestApplication(new FastifyAdapter());
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+    mongo = app.get(MongoService, { strict: false });
+
+    const inject = (method, url, tenantId, payload) =>
+      app.getHttpAdapter().getInstance().inject({
+        method,
+        url,
+        headers: headers(tenantId),
+        ...(payload === undefined ? {} : { payload })
+      });
+
+    const calendarAResponse = await inject(
+      "POST", "/academic/calendars", "university-a",
+      calendarPayload("AY-2026", "university-b")
+    );
+    assert.equal(calendarAResponse.statusCode, 201);
+    const calendarA = calendarAResponse.json();
+    assert.equal(calendarA.tenantId, "university-a");
+
+    const calendarBResponse = await inject(
+      "POST", "/academic/calendars", "university-b",
+      calendarPayload("AY-2026", "university-a")
+    );
+    assert.equal(calendarBResponse.statusCode, 201);
+    const calendarB = calendarBResponse.json();
+    assert.equal(calendarB.tenantId, "university-b");
+
+    const calendarListA = await inject("GET", "/academic/calendars", "university-a");
+    const calendarListB = await inject("GET", "/academic/calendars", "university-b");
+    assert.equal(calendarListA.statusCode, 200);
+    assert.equal(calendarListB.statusCode, 200);
+    assert.deepEqual(calendarListA.json().map((item) => item._id), [calendarA._id]);
+    assert.deepEqual(calendarListB.json().map((item) => item._id), [calendarB._id]);
+
+    const crossTenantCalendarRead = await inject(
+      "GET", "/academic/calendars/" + calendarB._id, "university-a"
+    );
+    assert.equal(crossTenantCalendarRead.statusCode, 404);
+
+    const crossTenantCalendarPublish = await inject(
+      "POST", "/academic/calendars/" + calendarB._id + "/publish", "university-a"
+    );
+    assert.equal(crossTenantCalendarPublish.statusCode, 404);
+
+    const publishOwnCalendar = await inject(
+      "POST", "/academic/calendars/" + calendarA._id + "/publish", "university-a"
+    );
+    assert.equal(publishOwnCalendar.statusCode, 201);
+    assert.equal(publishOwnCalendar.json().status, "published");
+
+    const campusAResponse = await inject("POST", "/academic/organizations", "university-a", {
+      code: "MAIN",
+      name: "Main Campus",
+      type: "campus",
+      tenantId: "university-b"
+    });
+    assert.equal(campusAResponse.statusCode, 201);
+    const campusA = campusAResponse.json();
+    assert.equal(campusA.tenantId, "university-a");
+
+    const campusBResponse = await inject("POST", "/academic/organizations", "university-b", {
+      code: "MAIN",
+      name: "Main Campus",
+      type: "campus"
+    });
+    assert.equal(campusBResponse.statusCode, 201);
+    const campusB = campusBResponse.json();
+    assert.equal(campusB.tenantId, "university-b");
+
+    const organizationsA = await inject("GET", "/academic/organizations", "university-a");
+    const organizationsB = await inject("GET", "/academic/organizations", "university-b");
+    assert.equal(organizationsA.statusCode, 200);
+    assert.equal(organizationsB.statusCode, 200);
+    assert.deepEqual(organizationsA.json().map((item) => item._id), [campusA._id]);
+    assert.deepEqual(organizationsB.json().map((item) => item._id), [campusB._id]);
+
+    const crossTenantOrganizationRead = await inject(
+      "GET", "/academic/organizations/" + campusB._id, "university-a"
+    );
+    assert.equal(crossTenantOrganizationRead.statusCode, 404);
+
+    const crossTenantParent = await inject("POST", "/academic/organizations", "university-a", {
+      code: "SCI",
+      name: "Faculty of Science",
+      type: "faculty",
+      parentId: campusB._id
+    });
+    assert.equal(crossTenantParent.statusCode, 404);
+
+    const sameTenantParent = await inject("POST", "/academic/organizations", "university-a", {
+      code: "SCI",
+      name: "Faculty of Science",
+      type: "faculty",
+      parentId: campusA._id
+    });
+    assert.equal(sameTenantParent.statusCode, 201);
+    assert.equal(sameTenantParent.json().tenantId, "university-a");
+
+    const missingTenant = await inject("GET", "/academic/calendars");
+    assert.equal(missingTenant.statusCode, 400);
+
+    const spoofedTenant = await inject("GET", "/academic/organizations", "university-c");
+    assert.equal(spoofedTenant.statusCode, 403);
+  } finally {
+    if (mongo) await mongo.db.dropDatabase().catch(() => undefined);
+    if (app) await app.close().catch(() => undefined);
+    if (previousUri === undefined) delete process.env.MONGODB_URI;
+    else process.env.MONGODB_URI = previousUri;
+    if (previousDatabase === undefined) delete process.env.MONGODB_DATABASE;
+    else process.env.MONGODB_DATABASE = previousDatabase;
+  }
+});
