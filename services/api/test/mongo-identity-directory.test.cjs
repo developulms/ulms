@@ -115,3 +115,8 @@ test("identity directory fails closed when revocation storage is unavailable", a
   const { directory } = directoryFor(rows, true, [], true);
   assert.equal(await directory.isTokenRevoked("token-1", "user-1"), true);
 });
+
+test("identity directory fails closed when MongoDB is unavailable for revocation checks", async () => {
+  const { directory } = directoryFor(rows, false);
+  assert.equal(await directory.isTokenRevoked("token-1", "user-1"), true);
+});
