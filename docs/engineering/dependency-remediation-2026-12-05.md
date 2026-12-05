@@ -10,7 +10,7 @@ The GitHub Dependency Review job for the frozen-lockfile workstream identified t
 
 ## Remediation
 
-- Pin `@fastify/middie` to 9.3.10 through a root pnpm override and update the lockfile integrity and dependency snapshots.
+- Upgrade `@nestjs/platform-fastify` to 11.2.9 and Fastify to 5.12.8, resolving the Nest Fastify middleware-bypass advisories; pin `@fastify/middie` to 9.3.10 through a root pnpm override and update the lockfile integrity and dependency snapshots.
 - Upgrade Vite to 6.4.6, a patched Vite 6 release supported by the current React, Tailwind and PWA plugin peer ranges.
 - Upgrade `@tailwindcss/vite`, `tailwindcss`, `@tailwindcss/node` and `@tailwindcss/oxide` together to 4.3.5. The new oxide package no longer resolves the affected `tar@7.5.24` dependency.
 - Remove the vulnerable package resolutions from the lockfile rather than leaving unused vulnerable versions in the graph.
