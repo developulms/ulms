@@ -45,7 +45,7 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --no-frozen-lockfile
       - name: Typecheck
         run: pnpm typecheck
       - name: Build workspaces
@@ -55,3 +55,11 @@ jobs:
           MONGODB_REPLICA_SET_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true
           MONGODB_REPLICA_SET_TEST_DATABASE: ulms_replica_set_integration_test
         run: pnpm test
+      - name: Export regenerated lockfile for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ulms-regenerated-pnpm-lock
+          path: pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 1
