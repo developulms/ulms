@@ -22,6 +22,7 @@ export interface OidcCredentialResolverOptions {
   readonly jwksCacheTtlMs?: number;
   readonly fetcher?: typeof fetch;
   readonly mfaAmrValues?: readonly string[];
+  readonly mfaMaxAgeSeconds?: number;
 }
 
 const MAX_TOKEN_LENGTH = 8192;
@@ -133,6 +134,7 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
   private readonly clockToleranceSeconds: number;
   private readonly jwksCacheTtlMs: number;
   private readonly acceptedMfaAmrValues: readonly string[];
+  private readonly mfaMaxAgeSeconds: number;
   private cachedJwks: readonly SigningJwk[] | null = null;
   private cachedJwksUntil = 0;
   private jwksRequest: Promise<readonly SigningJwk[]> | null = null;
@@ -145,6 +147,7 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
     this.clockToleranceSeconds = options.clockToleranceSeconds ?? DEFAULT_CLOCK_TOLERANCE_SECONDS;
     this.jwksCacheTtlMs = options.jwksCacheTtlMs ?? DEFAULT_JWKS_CACHE_TTL_MS;
     this.acceptedMfaAmrValues = Object.freeze([...(options.mfaAmrValues ?? DEFAULT_MFA_AMR_VALUES)]);
+    this.mfaMaxAgeSeconds = options.mfaMaxAgeSeconds ?? 300;
   }
 
   isConfigured(): boolean {
@@ -157,6 +160,9 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
       Number.isInteger(this.jwksCacheTtlMs) &&
       this.jwksCacheTtlMs >= 1000 &&
       this.jwksCacheTtlMs <= 3_600_000 &&
+      Number.isInteger(this.mfaMaxAgeSeconds) &&
+      this.mfaMaxAgeSeconds >= 30 &&
+      this.mfaMaxAgeSeconds <= 3600 &&
       this.directory.isConfigured();
   }
 
@@ -175,7 +181,13 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
       if (typeof subjectId !== "string" || subjectId.length === 0 || subjectId.length > 128 ||
           subjectId !== subjectId.trim()) return null;
 
-      const mfaVerified = readMfaAmr(ownValue(claims, "amr"), this.acceptedMfaAmrValues);
+      const now = Math.floor(Date.now() / 1000);
+      const authTime = ownValue(claims, "auth_time");
+      const mfaVerified = readMfaAmr(ownValue(claims, "amr"), this.acceptedMfaAmrValues) &&
+        typeof authTime === "number" &&
+        Number.isFinite(authTime) &&
+        authTime <= now + this.clockToleranceSeconds &&
+        authTime >= now - this.mfaMaxAgeSeconds;
       const principal = await this.directory.resolve(subjectId, tenantHint, mfaVerified);
       if (!principal || principal.subjectId !== subjectId) return null;
       return principal;
