@@ -46,7 +46,7 @@ jobs:
           node-version: 22
       - name: Regenerate dependency lockfile
         run: pnpm install --no-frozen-lockfile
-      - name: Commit lockfile repair and restore read-only frozen CI
+      - name: Commit generated lockfile only
         if: github.event_name == 'pull_request' && github.event.pull_request.number == 51
         env:
           BRANCH_NAME: ${{ github.head_ref }}
@@ -59,22 +59,11 @@ jobs:
           fi
           git checkout -B "${BRANCH_NAME}" "origin/${BRANCH_NAME}"
           cp /tmp/ulms-pnpm-lock.yaml pnpm-lock.yaml
-          python - <<'PY'
-          from pathlib import Path
-          path = Path(".github/workflows/ci.yml")
-          workflow = path.read_text()
-          workflow = workflow.replace("run: pnpm install --no-frozen-lockfile", "run: pnpm install --frozen-lockfile")
-          start = workflow.index("      - name: Commit lockfile repair and restore read-only frozen CI")
-          end = workflow.index("      - name: Typecheck", start)
-          workflow = workflow[:start] + workflow[end:]
-          workflow = workflow.replace("  contents: write", "  contents: read")
-          path.write_text(workflow)
-          PY
+          git add pnpm-lock.yaml
+          git diff --cached --quiet && { echo "Generated lockfile is already current."; exit 0; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pnpm-lock.yaml .github/workflows/ci.yml
-          git diff --cached --quiet && { echo "No generated lockfile changes to commit."; exit 1; }
-          git commit -m "fix(deps): regenerate lockfile and restore frozen read-only CI"
+          git commit -m "fix(deps): regenerate pnpm lockfile for patched dependencies"
           git push origin "HEAD:refs/heads/${BRANCH_NAME}"
       - name: Typecheck
         run: pnpm typecheck
