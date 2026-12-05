@@ -30,14 +30,18 @@ export class OutboxDispatcher {
 
       try {
         await this.transport.publish(event);
-        await this.repository.markPublished(event._id, ownerId);
-        published += 1;
       } catch (error) {
         const result = await this.repository.markFailed(event, ownerId, error);
         if (result === "retry") retried += 1;
         else deadLettered += 1;
-        this.logger.warn(`Outbox event ${event._id} was not published; status=${result}.`);
+        this.logger.warn(`Outbox event ${event._id} publication failed; status=${result}.`);
+        continue;
       }
+
+      // Acknowledgement failure is not a transport failure. Leave the lease to
+      // expire so the event can be redelivered; never rewrite it as a retry here.
+      await this.repository.markPublished(event._id, ownerId);
+      published += 1;
     }
 
     return { claimed, published, retried, deadLettered };

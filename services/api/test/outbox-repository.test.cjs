@@ -29,6 +29,7 @@ test("claimNext atomically claims one due event with a bounded lease", async () 
   assert.equal(update.$set.leaseOwner, "worker-a");
   assert.equal(options.returnDocument, "after");
   assert.equal(options.sort.availableAt, 1);
+  assert.ok(update.$set.leaseUntil - update.$set.updatedAt <= 30_000);
 });
 
 test("markPublished acknowledges only an event owned by the worker lease", async () => {
@@ -48,26 +49,35 @@ test("markPublished acknowledges only an event owned by the worker lease", async
   assert.ok(update.$set.publishedAt instanceof Date);
 });
 
-test("markFailed schedules bounded retries and dead-letters exhausted events", async () => {
-  const updates = [];
+test("markFailed stores no raw provider error details", async () => {
+  let update;
   const repository = repositoryWith({
-    updateOne: async (q, u) => {
-      updates.push({ q, u });
+    updateOne: async (_q, u) => {
+      update = u;
       return { modifiedCount: 1 };
     }
   });
-  const base = { _id: "evt-1", attempts: 2 };
+  const secret = "Bearer highly-sensitive-token";
+  assert.equal(await repository.markFailed({ _id: "evt-1", attempts: 2 }, "worker-a", new Error(secret)), "retry");
+  assert.equal(update.$set.status, "retry");
+  assert.ok(update.$set.availableAt > new Date());
+  assert.equal(update.$set.lastError.includes(secret), false);
+  assert.match(update.$set.lastError, /sensitive provider details intentionally omitted/);
+});
 
-  assert.equal(await repository.markFailed(base, "worker-a", new Error("temporary")), "retry");
-  assert.equal(updates[0].u.$set.status, "retry");
-  assert.ok(updates[0].u.$set.availableAt > new Date());
-
-  assert.equal(await repository.markFailed({ ...base, attempts: 12 }, "worker-a", new Error("permanent")), "dead-letter");
-  assert.equal(updates[1].u.$set.status, "dead-letter");
+test("markFailed dead-letters exhausted events", async () => {
+  let update;
+  const repository = repositoryWith({
+    updateOne: async (_q, u) => { update = u; return { modifiedCount: 1 }; }
+  });
+  assert.equal(await repository.markFailed({ _id: "evt-1", attempts: 12 }, "worker-a", new Error("permanent")), "dead-letter");
+  assert.equal(update.$set.status, "dead-letter");
 });
 
 test("claimNext rejects invalid lease parameters", async () => {
   const repository = repositoryWith({});
   await assert.rejects(repository.claimNext("", 30_000), /lease owner and duration are invalid/);
   await assert.rejects(repository.claimNext("worker-a", 100), /lease owner and duration are invalid/);
+  await assert.rejects(repository.claimNext("x".repeat(129), 30_000), /lease owner and duration are invalid/);
+  await assert.rejects(repository.claimNext("worker-a", 3_600_001), /lease owner and duration are invalid/);
 });

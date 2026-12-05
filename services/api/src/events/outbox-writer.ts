@@ -1,15 +1,120 @@
 import { Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { ClientSession } from "mongodb";
-import { MongoService } from "../database/mongo.service";
+import { ClientSession, Document } from "mongodb";
 import { TenantContextService } from "../tenancy/tenant-context.service";
+import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { NewOutboxEvent, OutboxEvent } from "./outbox.types";
+
+const MAX_PAYLOAD_BYTES = 256 * 1024;
+const MAX_PAYLOAD_DEPTH = 32;
+const MAX_PAYLOAD_NODES = 10_000;
+const MAX_AGGREGATE_TYPE_LENGTH = 128;
+const MAX_AGGREGATE_ID_LENGTH = 256;
+const BLOCKED_KEYS = new Set(["__proto__", "prototype", "constructor"]);
+
+function snapshotJsonDocument(input: unknown): Document {
+  let nodes = 0;
+  let serializedBytes = 0;
+  const ancestors = new WeakSet<object>();
+
+  const account = (serialized: string): void => {
+    serializedBytes += Buffer.byteLength(serialized, "utf8");
+    if (serializedBytes > MAX_PAYLOAD_BYTES) {
+      throw new Error("Outbox payload exceeds the 256 KiB ULMS event limit.");
+    }
+  };
+
+  const clone = (value: unknown, depth: number): unknown => {
+    nodes += 1;
+    if (nodes > MAX_PAYLOAD_NODES || depth > MAX_PAYLOAD_DEPTH) {
+      throw new Error("Outbox payload exceeds the ULMS structural limits.");
+    }
+
+    if (value === null || typeof value === "boolean") {
+      account(JSON.stringify(value));
+      return value;
+    }
+    if (typeof value === "string") {
+      // Bound before JSON.stringify so hostile control characters cannot force
+      // an unbounded temporary escaped string allocation.
+      if (value.length > MAX_PAYLOAD_BYTES) {
+        throw new Error("Outbox payload exceeds the 256 KiB ULMS event limit.");
+      }
+      account(JSON.stringify(value));
+      return value;
+    }
+    if (typeof value === "number") {
+      if (!Number.isFinite(value)) throw new Error("Outbox payload numbers must be finite.");
+      account(JSON.stringify(value));
+      return value;
+    }
+    if (typeof value !== "object") throw new Error("Outbox payload must contain only JSON-compatible values.");
+    if (ancestors.has(value)) throw new Error("Outbox payload must not contain cycles.");
+    ancestors.add(value);
+
+    try {
+      if (Array.isArray(value)) {
+        if (Object.getPrototypeOf(value) !== Array.prototype) {
+          throw new Error("Outbox payload arrays must use the native Array prototype.");
+        }
+        const keys = Reflect.ownKeys(value);
+        if (keys.length !== value.length + 1) {
+          throw new Error("Outbox payload arrays must be dense and contain no extra properties.");
+        }
+        account("[");
+        const result: unknown[] = [];
+        for (let index = 0; index < value.length; index += 1) {
+          if (index > 0) account(",");
+          const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+          if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
+            throw new Error("Outbox payload arrays must contain only enumerable data values.");
+          }
+          result.push(clone(descriptor.value, depth + 1));
+        }
+        account("]");
+        return Object.freeze(result);
+      }
+
+      const prototype = Object.getPrototypeOf(value);
+      if (prototype !== Object.prototype && prototype !== null) {
+        throw new Error("Outbox payload objects must be plain JSON objects.");
+      }
+      const keys = Reflect.ownKeys(value);
+      if (keys.some((key) => typeof key !== "string")) {
+        throw new Error("Outbox payload objects must not contain symbol keys.");
+      }
+      account("{");
+      const result: Record<string, unknown> = {};
+      for (let index = 0; index < keys.length; index += 1) {
+        const key = (keys as string[])[index];
+        if (index > 0) account(",");
+        const descriptor = Object.getOwnPropertyDescriptor(value, key);
+        if (!key || key.length > 256 || BLOCKED_KEYS.has(key) || !descriptor ||
+          !descriptor.enumerable || !("value" in descriptor)) {
+          throw new Error("Outbox payload contains an unsupported object property.");
+        }
+        account(JSON.stringify(key) + ":");
+        result[key] = clone(descriptor.value, depth + 1);
+      }
+      account("}");
+      return Object.freeze(result);
+    } finally {
+      ancestors.delete(value);
+    }
+  };
+
+  const snapshot = clone(input, 0);
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
+    throw new Error("Outbox payload must be a JSON object.");
+  }
+  return snapshot as Document;
+}
 
 @Injectable()
 export class OutboxWriter {
   constructor(
-    private readonly mongo: MongoService,
-    private readonly tenantContext: TenantContextService
+    private readonly tenantContext: TenantContextService,
+    private readonly collections: TenantMongoCollectionFactory
   ) {}
 
   async append(event: NewOutboxEvent, session: ClientSession): Promise<string> {
@@ -22,14 +127,24 @@ export class OutboxWriter {
     if (!Number.isInteger(event.schemaVersion) || event.schemaVersion < 1) {
       throw new Error("Outbox schemaVersion must be a positive integer.");
     }
-    if (!event.aggregateType.trim() || !event.aggregateId.trim()) {
-      throw new Error("Outbox aggregate type and identifier are required.");
+    if (
+      typeof event.aggregateType !== "string" ||
+      event.aggregateType.length === 0 ||
+      event.aggregateType.length > MAX_AGGREGATE_TYPE_LENGTH ||
+      event.aggregateType !== event.aggregateType.trim()
+    ) {
+      throw new Error("Outbox aggregate type must be a non-empty, trimmed string of at most 128 characters.");
+    }
+    if (
+      typeof event.aggregateId !== "string" ||
+      event.aggregateId.length === 0 ||
+      event.aggregateId.length > MAX_AGGREGATE_ID_LENGTH ||
+      event.aggregateId !== event.aggregateId.trim()
+    ) {
+      throw new Error("Outbox aggregate identifier must be a non-empty, trimmed string of at most 256 characters.");
     }
 
-    if (Buffer.byteLength(JSON.stringify(event.payload) ?? "", "utf8") > 256 * 1024) {
-      throw new Error("Outbox payload exceeds the 256 KiB ULMS event limit.");
-    }
-
+    const payload = snapshotJsonDocument(event.payload);
     const tenantId = this.tenantContext.tenantId;
     const eventId = randomUUID();
     const now = new Date();
@@ -40,7 +155,7 @@ export class OutboxWriter {
       schemaVersion: event.schemaVersion,
       aggregateType: event.aggregateType,
       aggregateId: event.aggregateId,
-      payload: event.payload,
+      payload,
       status: "pending",
       attempts: 0,
       occurredAt: now,
@@ -48,7 +163,7 @@ export class OutboxWriter {
       updatedAt: now
     };
 
-    await this.mongo.db.collection<OutboxEvent>("outbox_events").insertOne(record, { session });
+    await this.collections.forCollection<OutboxEvent>("outbox_events").insertOne(record, session);
     return eventId;
   }
 }

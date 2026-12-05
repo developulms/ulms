@@ -7,7 +7,8 @@ export class OutboxRepository {
   constructor(private readonly mongo: MongoService) {}
 
   async claimNext(ownerId: string, leaseMs = 300_000): Promise<OutboxEvent | null> {
-    if (!ownerId.trim() || !Number.isInteger(leaseMs) || leaseMs < 5_000) {
+    if (typeof ownerId !== "string" || !ownerId.trim() || ownerId.length > 128 ||
+      !Number.isInteger(leaseMs) || leaseMs < 5_000 || leaseMs > 3_600_000) {
       throw new Error("Outbox lease owner and duration are invalid.");
     }
 
@@ -38,6 +39,9 @@ export class OutboxRepository {
   }
 
   async markPublished(eventId: string, ownerId: string): Promise<void> {
+    if (typeof eventId !== "string" || !eventId || typeof ownerId !== "string" || !ownerId) {
+      throw new Error("Outbox event and lease identifiers are required.");
+    }
     const now = new Date();
     const result = await this.mongo.db.collection<OutboxEvent>("outbox_events").updateOne(
       { _id: eventId, status: "processing", leaseOwner: ownerId },
@@ -51,21 +55,25 @@ export class OutboxRepository {
     }
   }
 
-  async markFailed(event: OutboxEvent, ownerId: string, error: unknown, maxAttempts = 12): Promise<"retry" | "dead-letter"> {
-    if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 100) {
-      throw new Error("Outbox maxAttempts must be between 1 and 100.");
+  async markFailed(event: OutboxEvent, ownerId: string, _error: unknown, maxAttempts = 12): Promise<"retry" | "dead-letter"> {
+    if (!event || typeof event._id !== "string" || !event._id ||
+      typeof ownerId !== "string" || !ownerId ||
+      !Number.isInteger(event.attempts) || event.attempts < 1 ||
+      !Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 100) {
+      throw new Error("Outbox failure transition parameters are invalid.");
     }
     const deadLetter = event.attempts >= maxAttempts;
     const now = new Date();
     const delayMs = Math.min(60 * 60 * 1000, 1_000 * (2 ** Math.min(event.attempts, 12)));
-    const message = (error instanceof Error ? error.message : "Unknown event publication failure").slice(0, 1000);
+    // Do not persist provider exception messages: they can contain credentials,
+    // connection strings, personal data or remote response bodies.
     const result = await this.mongo.db.collection<OutboxEvent>("outbox_events").updateOne(
       { _id: event._id, status: "processing", leaseOwner: ownerId },
       {
         $set: {
           status: deadLetter ? "dead-letter" : "retry",
           availableAt: deadLetter ? now : new Date(now.getTime() + delayMs),
-          lastError: message,
+          lastError: "Event publication failed; sensitive provider details intentionally omitted.",
           updatedAt: now
         },
         $unset: { leaseOwner: "", leaseUntil: "" }

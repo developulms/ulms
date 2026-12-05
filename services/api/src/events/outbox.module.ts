@@ -17,6 +17,8 @@ import { UnconfiguredOutboxTransport } from "./unconfigured-outbox-transport";
     UnconfiguredOutboxTransport,
     { provide: OUTBOX_TRANSPORT, useExisting: UnconfiguredOutboxTransport }
   ],
-  exports: [OutboxWriter, OutboxDispatcher]
+  // Dispatch remains module-private until a dedicated authenticated system-worker
+  // execution identity, authorization policy and audit lifecycle are implemented.
+  exports: [OutboxWriter]
 })
 export class OutboxModule {}
