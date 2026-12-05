@@ -34,9 +34,10 @@ test("webhook transport signs exact body and supplies stable idempotency key", a
   const originalFetch = global.fetch;
   configure();
   let request;
+  let responseCanceled = false;
   global.fetch = async (url, options) => {
     request = { url, options };
-    return { ok: true, status: 202 };
+    return { ok: true, status: 202, body: { cancel: async () => { responseCanceled = true; } } };
   };
   try {
     const transport = new WebhookOutboxTransport();
@@ -50,6 +51,7 @@ test("webhook transport signs exact body and supplies stable idempotency key", a
       .digest("hex");
     assert.equal(request.options.headers["x-ulms-signature"], "sha256=" + expected);
     assert.equal(JSON.parse(request.options.body)._id, event._id);
+    assert.equal(responseCanceled, true);
   } finally {
     global.fetch = originalFetch;
     clearConfiguration();
@@ -59,10 +61,16 @@ test("webhook transport signs exact body and supplies stable idempotency key", a
 test("webhook transport rejects non-success provider responses for retry", async () => {
   const originalFetch = global.fetch;
   configure();
-  global.fetch = async () => ({ ok: false, status: 503 });
+  let responseCanceled = false;
+  global.fetch = async () => ({
+    ok: false,
+    status: 503,
+    body: { cancel: async () => { responseCanceled = true; } }
+  });
   try {
     const transport = new WebhookOutboxTransport();
     await assert.rejects(transport.publish(event), /HTTP 503/);
+    assert.equal(responseCanceled, true);
   } finally {
     global.fetch = originalFetch;
     clearConfiguration();
