@@ -8,7 +8,7 @@ function databaseWithOutbox(exists = true) {
   const commands = [];
   return {
     commands,
-    listCollections: () => ({ hasNext: async () => exists }),
+    listCollections: () => ({ toArray: async () => exists ? [{ name: "outbox_events" }] : [] }),
     command: async (command) => {
       commands.push(command);
       return { ok: 1 };
