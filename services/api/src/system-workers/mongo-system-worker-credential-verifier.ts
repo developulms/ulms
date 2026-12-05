@@ -1,5 +1,5 @@
 import { createPublicKey, verify as verifySignature } from "node:crypto";
-import { MongoService } from "../database/mongo.service";
+import { SystemWorkerMongoService } from "./system-worker-mongo.service";
 import { TrustedSystemWorkerCredentialVerifier } from "./system-worker.types";
 
 type JsonRecord = Record<string, unknown>;
@@ -99,7 +99,7 @@ export class MongoSystemWorkerCredentialVerifier implements TrustedSystemWorkerC
 
   constructor(
     private readonly options: SystemWorkerVerifierOptions,
-    private readonly mongo: MongoService
+    private readonly mongo: SystemWorkerMongoService
   ) {
     this.fetcher = options.fetcher ?? fetch;
     this.cacheTtlMs = options.jwksCacheTtlMs ?? 300_000;
