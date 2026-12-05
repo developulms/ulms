@@ -44,7 +44,8 @@ function createResolver(directory = {
   })
 }) {
   let fetchCount = 0;
-  const fetcher = async () => {
+  const fetcher = async (_url, options) => {
+    assert.equal(options.redirect, "error");
     fetchCount += 1;
     return {
       ok: true,
@@ -93,6 +94,25 @@ test("OIDC resolver rejects expired tokens and issuer/audience mismatches", asyn
   assert.equal(await resolver.resolve(makeToken({ exp: now - 120 })), null);
   assert.equal(await resolver.resolve(makeToken({ iss: "https://attacker.example" })), null);
   assert.equal(await resolver.resolve(makeToken({ aud: "another-api" })), null);
+});
+
+test("OIDC resolver requires safe integer iat/exp and caps access-token lifetime at one hour", async () => {
+  const { resolver } = createResolver();
+  const now = Math.floor(Date.now() / 1000);
+  assert.equal(await resolver.resolve(makeToken({ iat: undefined })), null);
+  assert.equal(await resolver.resolve(makeToken({ iat: now + 600 })), null);
+  assert.equal(await resolver.resolve(makeToken({ iat: now + 0.5 })), null);
+  assert.equal(await resolver.resolve(makeToken({ exp: now + 3601 })), null);
+  assert.equal(await resolver.resolve(makeToken({ exp: now + 0.5 })), null);
+  assert.equal(await resolver.resolve(makeToken({ exp: now - 10, iat: now })), null);
+  assert.equal(await resolver.resolve(makeToken({ nbf: now + 0.5 })), null);
+});
+
+test("OIDC resolver does not treat malformed auth_time as a verified MFA event", async () => {
+  const { resolver } = createResolver();
+  const now = Math.floor(Date.now() / 1000);
+  const principal = await resolver.resolve(makeToken({ auth_time: now + 0.5 }), "university-a");
+  assert.equal(principal.mfaVerified, false);
 });
 
 test("OIDC resolver rejects unsupported algorithms and invalid signatures", async () => {
