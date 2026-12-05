@@ -196,7 +196,13 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
 
       const principal = await this.directory.resolve(subjectId, tenantHint, mfaVerified);
       if (!principal || principal.subjectId !== subjectId) return null;
-      return principal;
+      const tokenExpiry = ownValue(claims, "exp");
+      if (typeof tokenExpiry !== "number" || !Number.isSafeInteger(tokenExpiry)) return null;
+      return Object.freeze({
+        ...principal,
+        tokenId,
+        tokenExpiresAt: tokenExpiry
+      });
     } catch {
       // Network, parsing, key and signature failures all fail closed.
       return null;
