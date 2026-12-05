@@ -193,7 +193,7 @@ export class MongoSystemWorkerCredentialVerifier implements TrustedSystemWorkerC
         (jwk.use !== undefined && jwk.use !== "sig") ||
         (jwk.alg !== undefined && jwk.alg !== "RS256") ||
         (jwk.key_ops !== undefined &&
-          (!Array.isArray(jwk.key_ops) || !jwk.key_ops.includes("verify"))) return null;
+          (!Array.isArray(jwk.key_ops) || !jwk.key_ops.includes("verify")))) return null;
 
     const publicKey = createPublicKey({ key: jwk as never, format: "jwk" });
     if (!verifySignature(
