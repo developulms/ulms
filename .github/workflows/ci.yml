@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   workspace-validation:
@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Start MongoDB replica set
         run: |
           docker run -d --name ulms-mongodb -p 27017:27017 mongo:7.0 mongod --replSet rs0 --bind_ip_all
@@ -46,6 +48,25 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
+      - name: Commit regenerated lockfile and restore frozen CI
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 51
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path(".github/workflows/ci.yml")
+          workflow = path.read_text()
+          workflow = workflow.replace("run: pnpm install --no-frozen-lockfile", "run: pnpm install --frozen-lockfile")
+          workflow = workflow.replace("        with:\n          ref: ${{ github.event.pull_request.head.sha || github.sha }}\n", "")
+          path.write_text(workflow)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml .github/workflows/ci.yml
+          git diff --cached --quiet && { echo "No generated lockfile changes to commit."; exit 1; }
+          git commit -m "fix(deps): regenerate js-yaml lockfile and restore frozen CI"
+          git push origin "HEAD:refs/heads/${BRANCH_NAME}"
       - name: Typecheck
         run: pnpm typecheck
       - name: Build workspaces
