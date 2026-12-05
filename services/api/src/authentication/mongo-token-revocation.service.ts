@@ -83,7 +83,8 @@ export class MongoTokenRevocationService {
       throw new BadRequestException("Subject revocation cutoff cannot be in the future.");
     }
 
-    return this.mongo.withTransaction(async (session) => {
+    try {
+      return await this.mongo.withTransaction(async (session) => {
       const collection = this.mongo.db.collection<SubjectRevocationRecord>("platform_subject_revocations");
       const existing = await collection.findOne({ _id: input.subjectId }, { session });
       if (existing && existing.revokedBefore >= input.revokedBefore) return false;
@@ -113,7 +114,15 @@ export class MongoTokenRevocationService {
         occurredAt: now
       }, { session });
       return true;
-    });
+      });
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        const existing = await this.mongo.db.collection<SubjectRevocationRecord>("platform_subject_revocations")
+          .findOne({ _id: input.subjectId });
+        if (existing && existing.revokedBefore >= input.revokedBefore) return false;
+      }
+      throw error;
+    }
   }
 
   async revoke(input: RevokeOidcTokenInput): Promise<boolean> {
