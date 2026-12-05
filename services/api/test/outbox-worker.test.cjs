@@ -63,6 +63,16 @@ test("outbox batch rejects missing worker permission before audit or dispatch", 
   assert.deepEqual(state.auditRecords, []);
 });
 
+test("outbox batch requires explicit audit.write permission before dispatch", async () => {
+  const state = setup({ permissions: ["outbox.dispatch"] });
+  await assert.rejects(
+    state.worker.dispatchBatch("signed-worker-credential"),
+    ForbiddenException
+  );
+  assert.equal(state.dispatchCalls, 0);
+  assert.deepEqual(state.auditRecords, []);
+});
+
 test("outbox batch rejects unconfigured or invalid worker credentials", async () => {
   const state = setup();
   await assert.rejects(state.worker.dispatchBatch(" "), UnauthorizedException);
