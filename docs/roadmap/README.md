@@ -48,12 +48,14 @@
 | Transactional outbox | In progress | Transaction-bound writer, immutable bounded payload snapshots, hardened tenant repository boundary, forward-only validator migration and module-private dispatcher merged; production transport, scheduled worker, replay tooling and operational metrics remain pending |
 | Academic organization hierarchy | In progress | Tenant-scoped campus/faculty/school/department API, parent validation and migration 0004 committed |
 | Academic calendar and terms | In progress | Tenant-scoped create/list/read/publish API, validation and migration 0003; UI and live integration tests pending |
-| Workspace CI | In progress | Workspace install/typecheck/build, API tests, CodeQL, repository governance and Dependency Review have passed on the recently merged security work. Reproducible frozen-lockfile enforcement remains open in PR #18; branch protection/ruleset is still not verified |
+| Workspace CI | In progress | Workspace install/typecheck/build, API tests, CodeQL and governance have passed on merged engineering work. PR #3 (pnpm/action-setup v6) and PR #4 (actions/checkout v7) are merged after all five inspected checks passed. Frozen-lockfile enforcement/security remediation remains blocked in PRs #18 and #51; PR #51 currently fails frozen install because the lockfile lacks the React snapshot and fails Dependency Review on glob@11.0.1. Branch protection/ruleset is still not verified |
 | Branch protection | Not verified | Live settings not verified; owner must confirm protection on `main` |
 
 ## Current pull-request and repository gate snapshot — 2026-12-05
 
 ### Merged engineering work
+- PR #3 — upgrade `pnpm/action-setup` to v6; all five inspected checks passed before squash merge.
+- PR #4 — upgrade `actions/checkout` to v7; all five inspected checks passed before squash merge.
 - PR #31 — verified tenant background-job envelope and execution context.
 - PR #34 — deeply immutable tenant-context snapshots and validation.
 - PR #35 — transaction cleanup semantics and live MongoDB replica-set CI; its run passed 54 API tests with zero failures and zero skips.
@@ -71,10 +73,11 @@
 - PR #37 was closed after its interceptor lifecycle tests were rebased and merged through PR #44.
 
 ### Remaining repository gates
-- PR #18 remains open for frozen pnpm lockfile and frozen-install enforcement.
+- PR #18 remains open for frozen pnpm lockfile and frozen-install enforcement; its current Dependency Review check fails.
+- PR #51 is the active security remediation attempt for Fastify middleware, Vite/Tailwind dependency updates and frozen-lockfile CI. It is **not mergeable yet**: frozen install reports `ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY` for `react@19.1.0`, and Dependency Review reports vulnerable `glob@11.0.1` (GHSA-5j98-mcp5-4vw2). The lockfile must be regenerated with pnpm 10.17.1 and glob upgraded to a patched release (11.1.0 or later), then every required check must pass on the resulting exact head.
 - PR #28 remains open for readiness behavior while trusted authentication is unconfigured.
 - PRs #19–#30 include remaining tenant/session, academic-service integration, audit and documentation work; each must be re-evaluated against the merged implementations to avoid duplicate scope.
-- Dependency Review previously failed on older PR heads. Re-runs now pass on the recently merged and refreshed security PRs; every future merge still requires all checks to pass on the exact current head.
+- Dependency Review failures remain on PRs #1, #2, #5, #8, #9, #18 and #51 at the last inspected heads. PRs #3 and #4 passed Dependency Review and were merged. Every future merge requires all required checks to pass on the exact current head.
 - The production identity provider, worker credential issuer/verifier, insert-only audit database role, durable outbox transport, replay tooling and production worker runtime are not configured.
 - Branch protection/ruleset for `main` remains not verified through the connected integration. The repository owner must confirm required reviews, required status checks and restrictions in GitHub Settings.
 
@@ -92,7 +95,7 @@ Do not bypass required checks or merge a PR with conflicts, stale head checks or
 Do not confuse workstreams with atomic modules. A module becomes fully implemented only when its complete scope and acceptance criteria are delivered; verification additionally requires passing tests, security/tenant checks and documentation evidence.
 
 ## Delivery sequence
-1. Complete the frozen-lockfile PR #18 gate and verify a clean frozen install on `main`; keep Dependency Review required on every PR.
+1. Repair and verify the frozen lockfile and dependency graph through PR #51 (or a superseding PR), including removal of vulnerable `glob@11.0.1`; then reconcile/close superseded PR #18 only after the replacement is merged. Keep Dependency Review required on every PR.
 2. Refine the 91-module catalog as detailed institutional requirements are confirmed; maintain dependencies and acceptance criteria.
 3. Complete shared foundations: identity, tenant context, authorization, audit, configuration and eventing.
 4. Implement business domains with tests and documentation.
