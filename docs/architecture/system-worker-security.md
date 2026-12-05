@@ -30,7 +30,7 @@ The default `UnconfiguredSystemWorkerCredentialVerifier` rejects every credentia
 
 Do not activate outbox dispatch until all of the following exist and are verified:
 1. Configure a production credential issuer and HTTPS JWKS endpoint; the verifier enforces RS256, issuer, audience, bounded lifetime and key refresh.
-2. Provision server-controlled worker identities and least-privilege permissions in `platform_system_workers`; implement a controlled revocation writer for `platform_system_worker_revocations`.
+2. Provision server-controlled worker identities and least-privilege permissions in `platform_system_workers`; implement a controlled revocation writer for `platform_system_worker_revocations`. Migration `0007` establishes collection validation and indexes but does not provision identities.
 3. An execution runtime with bounded concurrency, timeouts, cancellation and graceful shutdown.
 4. Mandatory audit writes for dispatch start, success, failure, replay and administrative intervention.
 5. Insert-only MongoDB audit credentials, retention/archival policy and monitoring/alerting.
@@ -39,4 +39,4 @@ Do not activate outbox dispatch until all of the following exist and are verifie
 
 ## Current status
 
-**Signed credential verification implementation added; production activation remains blocked by design until explicitly configured and provisioned.** The verifier has focused cryptographic, revocation, assignment, permission-source and fail-closed tests. No production issuer/JWKS, worker registry provisioning, revocation writer, scheduled runtime, MongoDB audit role, retention policy or operational alerting is configured.
+**Signed credential verification implementation added; production activation remains blocked by design until explicitly configured and provisioned.** The verifier has focused cryptographic, revocation, assignment, permission-source and fail-closed tests. Migration `0007` creates strict validators and indexes for the worker registry, credential revocations and platform audit events. No production issuer/JWKS, worker registry provisioning, revocation writer, scheduled runtime, MongoDB insert-only audit role, retention policy or operational alerting is configured.
