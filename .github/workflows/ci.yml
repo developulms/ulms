@@ -59,6 +59,16 @@ jobs:
           workflow = path.read_text()
           workflow = workflow.replace("run: pnpm install --no-frozen-lockfile", "run: pnpm install --frozen-lockfile")
           workflow = workflow.replace("        with:\n          ref: ${{ github.event.pull_request.head.sha || github.sha }}\n", "")
+          workflow = workflow.replace("  contents: write", "  contents: read")
+          workflow = workflow.replace("""      - name: Export regenerated lockfile for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ulms-regenerated-pnpm-lock
+          path: pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 1
+""", "")
           path.write_text(workflow)
           PY
           git config user.name "github-actions[bot]"
