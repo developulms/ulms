@@ -178,7 +178,9 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     const spoofedTenant = await inject("GET", "/academic/organizations", "university-c");
     assert.equal(spoofedTenant.statusCode, 403);
   } finally {
-    if (mongo) await mongo.db.dropDatabase().catch(() => undefined);
+    if (mongo) {
+      try { await mongo.db.dropDatabase(); } catch { /* Preserve the original integration failure. */ }
+    }
     if (app) await app.close().catch(() => undefined);
     if (previousUri === undefined) delete process.env.MONGODB_URI;
     else process.env.MONGODB_URI = previousUri;
