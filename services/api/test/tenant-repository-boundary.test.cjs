@@ -7,7 +7,8 @@ const sourceRoot = path.join(__dirname, "../src");
 const rawCollectionAccess = /\.collection(?:<|\s*\()/;
 const explicitlyPrivilegedPaths = [
   "tenancy/tenant-mongo-collection.factory.ts",
-  "events/outbox.repository.ts"
+  "events/outbox.repository.ts",
+  "system-workers/system-worker-audit.service.ts"
 ];
 
 function collectTypeScriptFiles(directory, relative = "") {
@@ -37,8 +38,8 @@ test("raw MongoDB collection access is restricted to explicit infrastructure bou
     [
       "Tenant-owned and domain code must use TenantMongoCollectionFactory.",
       "Raw collection access is reserved for the tenant collection factory, schema migrations,",
-      "and the global outbox dispatcher repository; the latter still requires a dedicated",
-      "privileged worker execution boundary before production activation."
+      "the global outbox repository, and the append-only platform audit writer. The audit writer",
+      "requires a verified system-worker identity and insert-only database permissions."
     ].join(" ")
   );
 });
