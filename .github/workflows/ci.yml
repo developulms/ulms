@@ -38,7 +38,7 @@ jobs:
           done
           echo "MongoDB replica set did not elect a primary."
           exit 1
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.17.1
       - uses: actions/setup-node@v4
