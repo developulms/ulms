@@ -16,7 +16,8 @@
   },
   "pnpm": {
     "overrides": {
-      "@fastify/middie": "9.3.10"
+      "@fastify/middie": "9.3.10",
+      "picomatch": "4.0.7"
     }
   }
 }
