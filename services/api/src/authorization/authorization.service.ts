@@ -7,6 +7,56 @@ import {
 } from "./access.types";
 
 const BLOCKED_PATH_SEGMENTS = new Set(["__proto__", "prototype", "constructor"]);
+const MAX_CONDITION_ARRAY_VALUES = 1_000;
+const MAX_ENTITLEMENT_VALUES = 500;
+const MAX_IDENTIFIER_LENGTH = 128;
+
+function safeArrayValues(value: unknown): readonly unknown[] | undefined {
+  if (
+    !Array.isArray(value) ||
+    Object.getPrototypeOf(value) !== Array.prototype ||
+    value.length > MAX_CONDITION_ARRAY_VALUES
+  ) return undefined;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== value.length + 1) return undefined;
+
+  const result: unknown[] = [];
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      return undefined;
+    }
+    result.push(descriptor.value);
+  }
+  return result;
+}
+
+function safeIdentifierList(value: unknown, optional = false): readonly string[] | undefined {
+  if (value === undefined && optional) return [];
+  const values = safeArrayValues(value);
+  if (!values || values.length > MAX_ENTITLEMENT_VALUES) return undefined;
+  const seen = new Set<string>();
+  for (const item of values) {
+    if (
+      typeof item !== "string" ||
+      item.length === 0 ||
+      item.length > MAX_IDENTIFIER_LENGTH ||
+      item !== item.trim() ||
+      seen.has(item)
+    ) return undefined;
+    seen.add(item);
+  }
+  return values as readonly string[];
+}
+
+function ownDataProperty(value: unknown, key: string): unknown {
+  if (!value || typeof value !== "object") return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value")
+    ? descriptor.value
+    : undefined;
+}
 
 function resolvePath(context: AccessEvaluationContext, path: string): unknown {
   const segments = path.split(".");
@@ -20,10 +70,12 @@ function resolvePath(context: AccessEvaluationContext, path: string): unknown {
 
   let value: unknown = context;
   for (const segment of segments) {
-    if (!value || typeof value !== "object" || !Object.prototype.hasOwnProperty.call(value, segment)) {
+    if (!value || typeof value !== "object") return undefined;
+    const descriptor = Object.getOwnPropertyDescriptor(value, segment);
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
       return undefined;
     }
-    value = (value as Record<string, unknown>)[segment];
+    value = descriptor.value;
   }
   return value;
 }
@@ -42,10 +94,14 @@ function evaluateCondition(context: AccessEvaluationContext, condition: AccessCo
     }
     case "notEquals":
       return actual !== undefined && !Object.is(actual, condition.value);
-    case "in":
-      return Array.isArray(condition.value) && condition.value.some((candidate) => Object.is(candidate, actual));
-    case "contains":
-      return Array.isArray(actual) && actual.some((candidate) => Object.is(candidate, condition.value));
+    case "in": {
+      const candidates = safeArrayValues(condition.value);
+      return candidates !== undefined && candidates.some((candidate) => Object.is(candidate, actual));
+    }
+    case "contains": {
+      const candidates = safeArrayValues(actual);
+      return candidates !== undefined && candidates.some((candidate) => Object.is(candidate, condition.value));
+    }
     default:
       return false;
   }
@@ -76,28 +132,44 @@ export class AuthorizationService {
     environment: AccessEvaluationContext["environment"] = {}
   ): void {
     const tenant = this.tenantContext.require();
+    const trustedSubject = tenant.principal;
+    const trustedSubjectId = ownDataProperty(trustedSubject, "subjectId");
+    const tenantIds = safeIdentifierList(ownDataProperty(trustedSubject, "tenantIds"));
+    const permissions = safeIdentifierList(ownDataProperty(trustedSubject, "permissions"), true);
+    const roles = safeIdentifierList(ownDataProperty(trustedSubject, "roles"), true);
 
-    if (subject.subjectId !== tenant.subjectId || !subject.tenantIds.includes(tenant.tenantId)) {
-      throw new ForbiddenException("The subject is not authorized in the active tenant context.");
+    // Re-validate principal claims at the decision boundary. A context
+    // producer must not smuggle mutable, accessor-backed or non-native
+    // entitlement arrays into authorization policy evaluation.
+    if (
+      !trustedSubject ||
+      typeof trustedSubjectId !== "string" ||
+      trustedSubjectId !== tenant.subjectId ||
+      ownDataProperty(subject, "subjectId") !== tenant.subjectId ||
+      !tenantIds ||
+      !tenantIds.includes(tenant.tenantId) ||
+      !permissions ||
+      !roles
+    ) {
+      throw new ForbiddenException("A trusted principal authorized in the active tenant context is required.");
     }
-    if (resource.tenantId !== tenant.tenantId) {
+    if (ownDataProperty(resource, "tenantId") !== tenant.tenantId) {
       throw new ForbiddenException("The resource is outside the active tenant.");
     }
 
-    const permissions = subject.permissions ?? [];
     if ((policy.requiredPermissions ?? []).some((permission) => !permissions.includes(permission))) {
       throw new ForbiddenException("The subject lacks a required permission.");
     }
 
-    if (policy.anyRoles?.length && !policy.anyRoles.some((role) => (subject.roles ?? []).includes(role))) {
+    if (policy.anyRoles?.length && !policy.anyRoles.some((role) => roles.includes(role))) {
       throw new ForbiddenException("The subject does not hold an allowed role.");
     }
 
-    if (policy.requireMfa && subject.mfaVerified !== true) {
+    if (policy.requireMfa && ownDataProperty(trustedSubject, "mfaVerified") !== true) {
       throw new ForbiddenException("This action requires a verified MFA session.");
     }
 
-    const context: AccessEvaluationContext = { subject, resource, action, environment };
+    const context: AccessEvaluationContext = { subject: trustedSubject, resource, action, environment };
     if ((policy.conditions ?? []).some((condition) => !evaluateCondition(context, condition))) {
       throw new ForbiddenException("The subject does not satisfy the resource access policy.");
     }
