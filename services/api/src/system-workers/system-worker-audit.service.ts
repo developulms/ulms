@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { MongoService } from "../database/mongo.service";
+import { SystemWorkerMongoService } from "./system-worker-mongo.service";
 import { ClientSession, Document } from "mongodb";
 import { SystemWorkerContextService } from "./system-worker-context.service";
 
@@ -31,7 +31,7 @@ function isBoundedIdentifier(value: unknown): value is string {
 @Injectable()
 export class SystemWorkerAuditService {
   constructor(
-    private readonly mongo: MongoService,
+    private readonly mongo: SystemWorkerMongoService,
     private readonly workerContext: SystemWorkerContextService
   ) {}
 
