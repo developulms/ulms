@@ -185,8 +185,14 @@ export class MongoSystemWorkerCredentialVerifier implements TrustedSystemWorkerC
     const kid = own(header, "kid");
     if (typeof kid !== "string" || kid.length === 0 || kid.length > 128) return null;
 
-    const keys = await this.getKeys();
-    const matches = keys.filter((key) => key.kid === kid);
+    let keys = await this.getKeys(false);
+    let matches = keys.filter((key) => key.kid === kid);
+    // A previously unseen kid can indicate legitimate issuer key rotation.
+    // Refresh once before rejecting, while retaining the bounded fetch/cache.
+    if (matches.length === 0) {
+      keys = await this.getKeys(true);
+      matches = keys.filter((key) => key.kid === kid);
+    }
     if (matches.length !== 1) return null;
     const jwk = matches[0];
     if (jwk.kty !== "RSA" || typeof jwk.n !== "string" || typeof jwk.e !== "string" ||
@@ -224,9 +230,9 @@ export class MongoSystemWorkerCredentialVerifier implements TrustedSystemWorkerC
     return claims;
   }
 
-  private async getKeys(): Promise<readonly SigningJwk[]> {
-    if (this.cachedKeys && Date.now() < this.cacheExpiresAt) return this.cachedKeys;
-    if (this.inFlight) return this.inFlight;
+  private async getKeys(forceRefresh: boolean): Promise<readonly SigningJwk[]> {
+    if (!forceRefresh && this.cachedKeys && Date.now() < this.cacheExpiresAt) return this.cachedKeys;
+    if (!forceRefresh && this.inFlight) return this.inFlight;
     const request = this.fetchKeys();
     this.inFlight = request;
     try {
