@@ -42,6 +42,10 @@ Delivery is **at least once**, not exactly once. A transport can succeed while t
 
 **Security gate:** `OutboxDispatcher` is currently a provider internal to `OutboxModule` and is deliberately not exported to application modules. A regression test asserts that only `OutboxWriter` is exported and that dispatcher/repository internals remain private. Its raw cross-tenant repository is restricted to this infrastructure path. Do not activate a worker or expose dispatch calls until a dedicated system-worker execution identity, explicit authorization policy, audit lifecycle, bounded runtime configuration and operational shutdown behavior exist. The unconfigured transport must remain non-publishing.
 
+## Privileged worker identity and audit
+
+The outbox dispatcher must run only inside a verified system-worker context with the explicit `outbox.dispatch` permission. Every dispatch batch and controlled replay must emit correlated append-only audit records through `SystemWorkerAuditService`, requiring `audit.write`. The fail-closed identity verifier and audit contract are documented in [system-worker security](system-worker-security.md). The worker module is not yet active and the dispatcher remains module-private.
+
 ## Operational safeguards
 
 - Use a durable transport with authenticated delivery and bounded timeouts.
