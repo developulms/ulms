@@ -10,7 +10,11 @@ const BLOCKED_PATH_SEGMENTS = new Set(["__proto__", "prototype", "constructor"])
 const MAX_CONDITION_ARRAY_VALUES = 1_000;
 
 function safeArrayValues(value: unknown): readonly unknown[] | undefined {
-  if (!Array.isArray(value) || value.length > MAX_CONDITION_ARRAY_VALUES) return undefined;
+  if (
+    !Array.isArray(value) ||
+    Object.getPrototypeOf(value) !== Array.prototype ||
+    value.length > MAX_CONDITION_ARRAY_VALUES
+  ) return undefined;
   const keys = Reflect.ownKeys(value);
   if (keys.length !== value.length + 1) return undefined;
 
