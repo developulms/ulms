@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Start MongoDB replica set
         run: |
           docker run -d --name ulms-mongodb -p 27017:27017 mongo:7.0 mongod --replSet rs0 --bind_ip_all
@@ -56,6 +58,7 @@ jobs:
           path = Path(".github/workflows/ci.yml")
           workflow = path.read_text()
           workflow = workflow.replace("run: pnpm install --no-frozen-lockfile", "run: pnpm install --frozen-lockfile")
+          workflow = workflow.replace("        with:\\n          ref: ${{ github.event.pull_request.head.sha || github.sha }}\\n", "")
           path.write_text(workflow)
           PY
           git config user.name "github-actions[bot]"
