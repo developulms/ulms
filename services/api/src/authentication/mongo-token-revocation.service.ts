@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, ConflictException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { Document } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 
 export interface RevokeOidcTokenInput {
@@ -48,7 +49,7 @@ export class MongoTokenRevocationService {
 
     try {
       return await this.mongo.withTransaction(async (session) => {
-        const collection = this.mongo.db.collection("platform_token_revocations");
+        const collection = this.mongo.db.collection<Document & { _id: string; subjectId: string; actorId: string; reason: string; correlationId: string; revokedAt: Date; expiresAt: Date }>("platform_token_revocations");
         const existing = await collection.findOne({ _id: input.tokenId }, { session });
         if (existing) {
           if (existing.subjectId !== input.subjectId) {
@@ -67,7 +68,7 @@ export class MongoTokenRevocationService {
           expiresAt: input.expiresAt
         }, { session });
 
-        await this.mongo.db.collection("platform_audit_events").insertOne({
+        await this.mongo.db.collection<Document & { _id: string; actorType: string; actorId: string; action: string; resourceType: string; resourceId: string; outcome: string; correlationId: string; occurredAt: Date }>("platform_audit_events").insertOne({
           _id: randomUUID(),
           actorType: "identity",
           actorId: input.actorId,
