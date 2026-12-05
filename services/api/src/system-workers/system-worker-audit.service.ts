@@ -1,12 +1,12 @@
 import { ForbiddenException, Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { MongoService } from "../database/mongo.service";
-import { ClientSession } from "mongodb";
+import { ClientSession, Document } from "mongodb";
 import { SystemWorkerContextService } from "./system-worker-context.service";
 
 export type SystemWorkerAuditOutcome = "started" | "succeeded" | "failed";
 
-export interface SystemWorkerAuditRecord {
+export interface SystemWorkerAuditRecord extends Document {
   readonly _id: string;
   readonly actorType: "system-worker";
   readonly actorId: string;
