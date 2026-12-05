@@ -51,6 +51,12 @@ test("authenticated logout works without tenant selection and revokes subsequent
     mongo = app.get(MongoService, { strict: false });
     identityDirectory = app.get(MongoIdentityDirectory, { strict: false });
 
+    const unauthenticatedLogout = await app.getHttpAdapter().getInstance().inject({
+      method: "POST",
+      url: "/auth/logout"
+    });
+    assert.equal(unauthenticatedLogout.statusCode, 401);
+
     const logout = await app.getHttpAdapter().getInstance().inject({
       method: "POST",
       url: "/auth/logout",
