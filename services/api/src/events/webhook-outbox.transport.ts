@@ -24,7 +24,7 @@ function readConfiguration(environment: NodeJS.ProcessEnv): {
     throw new Error("ULMS_OUTBOX_WEBHOOK_URL must be a valid HTTPS URL.");
   }
   if (parsed.protocol !== "https:" || parsed.username || parsed.password ||
-      parsed.search || parsed.hash || parsed.href !== endpoint) {
+      parsed.search || parsed.hash || (parsed.href !== endpoint && parsed.href !== `${endpoint}/`)) {
     throw new Error("ULMS_OUTBOX_WEBHOOK_URL must be a canonical HTTPS URL without credentials, query or fragment.");
   }
   if (typeof secret !== "string" || Buffer.byteLength(secret, "utf8") < 32 ||
