@@ -9,7 +9,8 @@ const explicitlyPrivilegedPaths = [
   "tenancy/tenant-mongo-collection.factory.ts",
   "authentication/mongo-identity-directory.ts",
   "events/outbox.repository.ts",
-  "system-workers/system-worker-audit.service.ts"
+  "system-workers/system-worker-audit.service.ts",
+  "system-workers/mongo-system-worker-credential-verifier.ts"
 ];
 
 function collectTypeScriptFiles(directory, relative = "") {
@@ -39,7 +40,7 @@ test("raw MongoDB collection access is restricted to explicit infrastructure bou
     [
       "Tenant-owned and domain code must use TenantMongoCollectionFactory.",
       "Raw collection access is reserved for the tenant collection factory, schema migrations,",
-      "the platform identity directory, the global outbox repository, and the append-only platform audit writer.",
+      "the platform identity directory, the global outbox repository, the signed system-worker credential verifier, and the append-only platform audit writer.",
       "The identity directory performs bounded active-membership lookups; the audit writer",
       "requires a verified system-worker identity and insert-only database permissions."
     ].join(" ")
