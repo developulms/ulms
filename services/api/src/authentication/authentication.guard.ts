@@ -17,7 +17,7 @@ const MAX_ENTITLEMENTS = 500;
 const MAX_ATTRIBUTES = 100;
 const BLOCKED_ATTRIBUTE_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const PRINCIPAL_KEYS = new Set([
-  "subjectId", "tenantIds", "activeTenantId", "roles", "permissions", "mfaVerified", "attributes"
+  "subjectId", "tenantIds", "activeTenantId", "roles", "permissions", "mfaVerified", "attributes", "tokenId", "tokenExpiresAt"
 ]);
 
 function ownDataValue(value: unknown, key: string): unknown {
@@ -110,6 +110,8 @@ function snapshotTrustedPrincipal(value: unknown): UlmsAuthenticatedPrincipal | 
   const permissions = snapshotIdentifierList(ownDataValue(value, "permissions"), MAX_ENTITLEMENTS, false);
   const mfaVerified = ownDataValue(value, "mfaVerified");
   const attributes = snapshotAttributes(ownDataValue(value, "attributes"));
+  const tokenId = ownDataValue(value, "tokenId");
+  const tokenExpiresAt = ownDataValue(value, "tokenExpiresAt");
 
   if (
     !isIdentifier(subjectId) ||
@@ -119,7 +121,10 @@ function snapshotTrustedPrincipal(value: unknown): UlmsAuthenticatedPrincipal | 
     roles === null ||
     permissions === null ||
     (mfaVerified !== undefined && typeof mfaVerified !== "boolean") ||
-    attributes === null
+    attributes === null ||
+    (tokenId !== undefined && !isIdentifier(tokenId)) ||
+    (tokenExpiresAt !== undefined && (!Number.isSafeInteger(tokenExpiresAt) || tokenExpiresAt <= 0)) ||
+    ((tokenId === undefined) !== (tokenExpiresAt === undefined))
   ) return null;
 
   return Object.freeze({
@@ -129,7 +134,9 @@ function snapshotTrustedPrincipal(value: unknown): UlmsAuthenticatedPrincipal | 
     ...(roles === undefined ? {} : { roles }),
     ...(permissions === undefined ? {} : { permissions }),
     ...(mfaVerified === undefined ? {} : { mfaVerified }),
-    ...(attributes === undefined ? {} : { attributes })
+    ...(attributes === undefined ? {} : { attributes }),
+    ...(tokenId === undefined ? {} : { tokenId }),
+    ...(tokenExpiresAt === undefined ? {} : { tokenExpiresAt })
   });
 }
 
