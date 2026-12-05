@@ -9,7 +9,7 @@ export const TRUSTED_IDENTITY_DIRECTORY = Symbol("ULMS_TRUSTED_IDENTITY_DIRECTOR
  */
 export interface TrustedIdentityDirectory {
   isConfigured(): boolean;
-  isTokenRevoked(tokenId: string, subjectId: string): Promise<boolean>;
+  isTokenRevoked(tokenId: string, subjectId: string, tokenIssuedAt: number): Promise<boolean>;
   resolve(
     subjectId: string,
     tenantHint?: string,
