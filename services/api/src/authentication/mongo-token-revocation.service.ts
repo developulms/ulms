@@ -13,6 +13,15 @@ type TokenRevocationRecord = Document & {
   expiresAt: Date;
 };
 
+type SubjectRevocationRecord = Document & {
+  _id: string;
+  actorId: string;
+  reason: string;
+  correlationId: string;
+  revokedBefore: Date;
+  updatedAt: Date;
+};
+
 type PlatformAuditEvent = Document & {
   _id: string;
   actorType: string;
@@ -24,6 +33,14 @@ type PlatformAuditEvent = Document & {
   correlationId: string;
   occurredAt: Date;
 };
+
+export interface RevokeAllSubjectSessionsInput {
+  readonly subjectId: string;
+  readonly actorId: string;
+  readonly reason: string;
+  readonly correlationId: string;
+  readonly revokedBefore: Date;
+}
 
 export interface RevokeOidcTokenInput {
   readonly tokenId: string;
@@ -43,12 +60,61 @@ function validIdentifier(value: unknown): value is string {
 
 /**
  * Internal revocation writer. It is intentionally not exported from
- * AuthenticationModule; session/logout or privileged identity workflows
- * must be added inside that module before exposing a route.
+ * AuthenticationModule; only authenticated session workflows call it.
  */
 @Injectable()
 export class MongoTokenRevocationService {
   constructor(private readonly mongo: MongoService) {}
+
+  async revokeAllForSubject(input: RevokeAllSubjectSessionsInput): Promise<boolean> {
+    if (!input || !validIdentifier(input.subjectId) ||
+        !validIdentifier(input.actorId) ||
+        !validIdentifier(input.correlationId) ||
+        typeof input.reason !== "string" ||
+        input.reason.trim().length < 2 ||
+        input.reason.trim().length > 500 ||
+        !(input.revokedBefore instanceof Date) ||
+        !Number.isFinite(input.revokedBefore.getTime())) {
+      throw new BadRequestException("Subject session revocation input is invalid.");
+    }
+
+    const now = new Date();
+    if (input.revokedBefore.getTime() > now.getTime() + 60_000) {
+      throw new BadRequestException("Subject revocation cutoff cannot be in the future.");
+    }
+
+    return this.mongo.withTransaction(async (session) => {
+      const collection = this.mongo.db.collection<SubjectRevocationRecord>("platform_subject_revocations");
+      const existing = await collection.findOne({ _id: input.subjectId }, { session });
+      if (existing && existing.revokedBefore >= input.revokedBefore) return false;
+
+      const record = {
+        actorId: input.actorId,
+        reason: input.reason.trim(),
+        correlationId: input.correlationId,
+        revokedBefore: input.revokedBefore,
+        updatedAt: now
+      };
+      if (existing) {
+        await collection.updateOne({ _id: input.subjectId }, { $set: record }, { session });
+      } else {
+        await collection.insertOne({ _id: input.subjectId, ...record }, { session });
+      }
+
+      await this.mongo.db.collection<PlatformAuditEvent>("platform_audit_events").insertOne({
+        _id: randomUUID(),
+        actorType: "identity",
+        actorId: input.actorId,
+        action: "identity.sessions.revoked",
+        resourceType: "identity-subject",
+        resourceId: input.subjectId,
+        outcome: "succeeded",
+        correlationId: input.correlationId,
+        occurredAt: now
+      }, { session });
+      return true;
+    });
+  }
 
   async revoke(input: RevokeOidcTokenInput): Promise<boolean> {
     if (!input || !validIdentifier(input.tokenId) ||
