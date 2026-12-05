@@ -26,11 +26,11 @@ The service exposes no update or delete operation. Production MongoDB credential
 
 ## Activation gate
 
-The default `UnconfiguredSystemWorkerCredentialVerifier` rejects every credential. `SystemWorkerModule` is now imported by `OutboxModule`. `OutboxWorkerService` is the only exported dispatch entry point; it requires a verified short-lived worker credential, explicit `outbox.dispatch` and `audit.write` permissions, and records started/succeeded/failed outcomes. The raw `OutboxDispatcher` and repository remain private. The default verifier still rejects every credential, and no scheduled worker runtime is registered.
+The default `UnconfiguredSystemWorkerCredentialVerifier` rejects every credential. A production-capable `MongoSystemWorkerCredentialVerifier` is now available when `SYSTEM_WORKER_ISSUER`, `SYSTEM_WORKER_AUDIENCE` and `SYSTEM_WORKER_JWKS_URI` are configured. It verifies RS256 signatures, issuer/audience, bounded token lifetime, key IDs and bounded HTTPS JWKS retrieval; rejects revoked `jti` values; and resolves enabled worker identities and permissions from the server-controlled `platform_system_workers` collection. Token-supplied permissions are ignored. If configuration is absent, MongoDB is unavailable, verification fails or the worker is disabled, the verifier rejects the credential. `OutboxWorkerService` remains the only exported dispatch entry point; it requires `outbox.dispatch` and `audit.write` and records started/succeeded/failed outcomes. The raw dispatcher and repository remain private. No production issuer, worker registry provisioning, revocation writer or scheduled worker runtime is configured.
 
 Do not activate outbox dispatch until all of the following exist and are verified:
-1. A production credential issuer and verifier with key rotation, revocation and audience enforcement.
-2. Server-controlled worker identities and least-privilege permission assignments.
+1. Configure a production credential issuer and HTTPS JWKS endpoint; the verifier enforces RS256, issuer, audience, bounded lifetime and key refresh.
+2. Provision server-controlled worker identities and least-privilege permissions in `platform_system_workers`; implement a controlled revocation writer for `platform_system_worker_revocations`. Migration `0007` establishes collection validation and indexes but does not provision identities.
 3. An execution runtime with bounded concurrency, timeouts, cancellation and graceful shutdown.
 4. Mandatory audit writes for dispatch start, success, failure, replay and administrative intervention.
 5. Insert-only MongoDB audit credentials, retention/archival policy and monitoring/alerting.
@@ -39,4 +39,4 @@ Do not activate outbox dispatch until all of the following exist and are verifie
 
 ## Current status
 
-**Credential-gated dispatch boundary implemented; production activation blocked by design.** Identity snapshot validation, permission checks, a fail-closed verifier, append-only audit-writing API and the audited outbox worker entry point have focused tests. The outbox worker cannot dispatch until a production verifier accepts a credential with both required permissions. No production verifier, worker credential issuer, scheduled worker runtime, MongoDB audit role, retention policy or operational alerting is configured.
+**Signed credential verification implementation added; production activation remains blocked by design until explicitly configured and provisioned.** The verifier has focused cryptographic, revocation, assignment, permission-source and fail-closed tests. Migration `0007` creates strict validators and indexes for the worker registry, credential revocations and platform audit events. No production issuer/JWKS, worker registry provisioning, revocation writer, scheduled runtime, MongoDB insert-only audit role, retention policy or operational alerting is configured.
