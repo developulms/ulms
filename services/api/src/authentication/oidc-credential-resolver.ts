@@ -237,6 +237,11 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
       return null;
     }
 
+    // RS256 must use a cryptographically adequate RSA key. Accepting legacy
+    // 1024-bit keys would make a correctly signed token materially weaker.
+    if (publicKey.asymmetricKeyType !== "rsa" ||
+        (publicKey.asymmetricKeyDetails?.modulusLength ?? 0) < 2048) return null;
+
     const signingInput = Buffer.from(encodedHeader + "." + encodedClaims, "ascii");
     if (!verifySignature("RSA-SHA256", signingInput, publicKey, signature)) return null;
 
@@ -256,8 +261,9 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
         expiration <= issuedAt ||
         expiration - issuedAt > MAX_ACCESS_TOKEN_LIFETIME_SECONDS) return null;
 
-    if (Array.isArray(audience) && audience.length > 1 &&
-        authorizedParty !== this.options.audience) return null;
+    if ((Array.isArray(audience) && audience.length > 1 &&
+         authorizedParty !== this.options.audience) ||
+        (authorizedParty !== undefined && authorizedParty !== this.options.audience)) return null;
 
     const now = Math.floor(Date.now() / 1000);
     const tolerance = this.clockToleranceSeconds;
