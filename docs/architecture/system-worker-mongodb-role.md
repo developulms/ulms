@@ -39,4 +39,18 @@ Before provisioning a worker user:
 5. Verify connection rotation, secret delivery, startup failure behavior, monitoring and emergency revocation.
 6. Only then provision the user with this role and enable dispatch after the remaining issuer, registry, transport and operational gates are satisfied.
 
-This is a deployment artifact and documented permission contract, not evidence that a production MongoDB role or worker runtime has been provisioned or tested.
+## Dedicated client configuration
+
+The application-side worker client is implemented by `SystemWorkerMongoService` and is deliberately independent of the API `MongoService`.
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `SYSTEM_WORKER_MONGODB_URI` | Yes, to connect | Dedicated worker-only MongoDB connection string; never reuse the API URI |
+| `SYSTEM_WORKER_MONGODB_DATABASE` | No | Worker database name; defaults to `ulms` |
+| `SYSTEM_WORKER_MONGODB_MAX_POOL_SIZE` | No | Bounded pool size from 1 to 50; defaults to 5 |
+
+If `SYSTEM_WORKER_MONGODB_URI` is absent, the worker database service remains disconnected and credential verification fails closed. If it is present but cannot connect or ping, application initialization fails rather than silently using API credentials. Store the URI in the deployment secret manager; never commit it or place it in logs.
+
+PR #58 merged the dedicated client wiring for worker credential verification, outbox repository operations and append-only audit writes. This is client isolation within the API host, not a separately deployed worker process. Do not apply the role or enable dispatch until the standalone worker runtime, credential issuer, production database user and positive/negative authorization tests are complete.
+
+This is a deployment artifact and documented permission contract, not evidence that a production MongoDB role/user or worker runtime has been provisioned or tested.
