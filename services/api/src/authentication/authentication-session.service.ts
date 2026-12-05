@@ -7,6 +7,22 @@ import { MongoTokenRevocationService } from "./mongo-token-revocation.service";
 export class AuthenticationSessionService {
   constructor(private readonly revocations: MongoTokenRevocationService) {}
 
+  async logoutAll(principal: UlmsAuthenticatedPrincipal): Promise<{ loggedOut: true; allSessions: true }> {
+    if (!principal.tokenId || !Number.isSafeInteger(principal.tokenExpiresAt) ||
+        typeof principal.tokenExpiresAt !== "number") {
+      throw new UnauthorizedException("The authenticated credential cannot be revoked.");
+    }
+
+    await this.revocations.revokeAllForSubject({
+      subjectId: principal.subjectId,
+      actorId: principal.subjectId,
+      reason: "User requested logout from all sessions",
+      correlationId: randomUUID(),
+      revokedBefore: new Date()
+    });
+    return { loggedOut: true, allSessions: true };
+  }
+
   async logout(principal: UlmsAuthenticatedPrincipal): Promise<{ loggedOut: true }> {
     if (!principal.tokenId || !Number.isSafeInteger(principal.tokenExpiresAt) ||
         typeof principal.tokenExpiresAt !== "number") {
