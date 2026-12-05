@@ -21,7 +21,7 @@ Each event stores:
 - Bounded JSON payload.
 - Status, attempt count and timestamps.
 - Publication lease owner/expiry.
-- Bounded last-error message.
+- Bounded non-sensitive last-error marker.
 
 Payloads must be plain JSON objects containing only null, strings, booleans, finite numbers, arrays and plain objects. The writer rejects cycles, sparse arrays, symbols, accessors, prototype-bearing objects, prototype-sensitive keys, unsupported values, excessive nesting, excessive node counts and payloads over 256 KiB. It accounts for serialized UTF-8 bytes incrementally while snapshotting—including JSON escaping, object keys and structural delimiters—and rejects oversized strings before creating a potentially large escaped representation. It copies the payload into a deeply frozen snapshot before the MongoDB insert, so later caller mutation cannot alter the event being persisted.
 
@@ -29,12 +29,14 @@ Payloads should contain only the minimum information required by consumers. Avoi
 
 ## Dispatch lifecycle
 
-`OutboxRepository` atomically claims one eligible event at a time using a lease. This avoids multiple workers publishing the same unexpired lease. The dispatcher:
+`OutboxRepository` atomically claims one eligible event at a time using a lease. Lease duration is bounded between five seconds and one hour, and lease owner identifiers are bounded. This avoids multiple workers publishing the same unexpired lease. The dispatcher:
 - Publishes through an injected transport adapter.
 - Marks an event published only when the worker still owns the lease.
 - Applies bounded exponential retry delay only when transport publication fails.
 - Moves events to dead-letter status after the configured maximum attempts.
 - Leaves expired processing leases eligible for recovery after worker failure.
+
+Provider exception messages are never persisted because they may contain credentials, connection strings, personal data or remote response bodies. The repository records a fixed non-sensitive failure marker; detailed provider diagnostics belong in a separately secured, redacted observability pipeline.
 
 Delivery is **at least once**, not exactly once. A transport can succeed while the acknowledgement fails; consumers must deduplicate by event ID and be idempotent. The dispatcher deliberately treats transport publication and MongoDB acknowledgement as separate failure boundaries: if publishing succeeds but `markPublished` fails, it propagates the acknowledgement error and leaves the lease to expire. It must not misclassify that case as a transport failure or attempt a second state transition; redelivery after lease expiry is the safe at-least-once recovery path.
 
