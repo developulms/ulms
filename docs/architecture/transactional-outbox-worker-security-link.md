@@ -1,0 +1,1 @@
+See [system-worker security](system-worker-security.md) for the verified identity and audit activation gate.
