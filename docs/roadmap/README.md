@@ -48,7 +48,7 @@
 | Transactional outbox | In progress | Transaction-bound writer, immutable bounded payload snapshots, hardened tenant repository boundary and validator migration merged. PR #53 adds the only exported dispatch entry point: verified system-worker credentials plus explicit `outbox.dispatch` and `audit.write` permissions, with start/success/failure audit lifecycle. Default verifier remains fail-closed; production transport, credential issuer/verifier, scheduled runtime, replay tooling and operational metrics remain pending |
 | Academic organization hierarchy | In progress | Tenant-scoped campus/faculty/school/department API, parent validation and migration 0004 committed |
 | Academic calendar and terms | In progress | Tenant-scoped create/list/read/publish API, validation and migration 0003; UI and live integration tests pending |
-| Workspace CI | In progress | PRs #3, #4, #1, #2, #5 and #51 are merged after required checks passed on their exact heads. PR #51 establishes the committed pnpm lockfile and frozen-install CI; its five checks (CI, Dependency Review, CodeQL, TypeScript/JavaScript analysis and repository governance) all passed on head `a5d1189056f95dcbbb04e85bc9efd00ab46fad69`. The lockfile resolves patched `@fastify/middie@9.3.10`, `glob@11.1.0`, `js-yaml@4.3.2`, `lodash@4.18.1` and `path-to-regexp@8.4.2`. CI uses read-only repository permissions and does not self-mutate or push lockfile changes. Main-branch CI passed after merge; main-branch CodeQL is still running. Production branch protection/ruleset remains unverified |
+| Workspace CI | In progress | PRs #3, #4, #1, #2, #5 and #51 are merged after required checks passed on their exact heads. PR #51 establishes the committed pnpm lockfile and frozen-install CI; its five checks (CI, Dependency Review, CodeQL, TypeScript/JavaScript analysis and repository governance) all passed on head `a5d1189056f95dcbbb04e85bc9efd00ab46fad69`. The lockfile resolves patched `@fastify/middie@9.3.10`, `glob@11.1.0`, `js-yaml@4.3.2`, `lodash@4.18.1` and `path-to-regexp@8.4.2`. CI uses read-only repository permissions and does not self-mutate or push lockfile changes. Main-branch CI, CodeQL and repository governance all passed after merge. Production branch protection/ruleset remains unverified |
 | Branch protection | Not verified | Live settings not verified; owner must confirm protection on `main` |
 
 ## Current pull-request and repository gate snapshot — 2026-12-05
@@ -70,6 +70,7 @@
 - PR #45 — fail-closed system-worker identity and append-only audit foundation. The verifier remains unconfigured; this is not production activation.
 - PR #53 — credential-gated audited outbox worker boundary. Only `OutboxWorkerService` is exported; raw dispatcher/repository remain private. Requires both `outbox.dispatch` and `audit.write`; default verifier remains unconfigured and no scheduler is enabled.
 - PR #51 — patched Fastify middleware and dependency graph; committed pnpm v9 lockfile; frozen-lockfile CI with read-only permissions and no CI self-mutation. The final exact head passed all five inspected checks before squash merge.
+- PR #54 — fail-closed RS256 OIDC token verification, bounded HTTPS JWKS retrieval, server-controlled MongoDB tenant-membership directory, migration `0006`, tenant-specific entitlements and fresh MFA `auth_time` validation. All five required checks passed on the exact head before squash merge. No production issuer or membership-provisioning workflow is configured.
 
 ### Superseded pull requests
 - PR #32 was closed after its immutable principal snapshot work was incorporated and strengthened in PR #38.
@@ -80,8 +81,10 @@
 ### Remaining repository gates
 - PR #18 has been closed as superseded by merged PR #51. Its only changes were the pnpm lockfile and frozen-install CI, both now delivered by PR #51 with dependency remediation and passing verification.
 - PR #28 is closed and merged; its readiness behavior must still remain fail-closed while trusted authentication is unconfigured.
-- PRs #8 and #9 remain open. Their last Dependency Review runs (2026-12-03, action v4) failed with `Dependency review is not supported on this repository` because the dependency graph was unavailable to that workflow. Those results predate PR #51's merged lockfile and action v5; fresh checks against the updated main branch are required before merge. Their unique dev/prod dependency upgrades must be reviewed for compatibility rather than discarded.
-- The production identity provider, worker credential issuer/verifier, insert-only audit database role, durable outbox transport, replay tooling and production worker runtime are not configured.
+- PRs #8 and #9 remain open and are not merge-eligible. Their last Dependency Review runs used the older action v4 and failed because dependency review was unsupported without the committed lockfile/dependency graph. Those runs predate PR #51's merged lockfile and action v5; fresh checks against current main are still required. The latest Dependabot refresh jobs also failed while resolving recently published transitive versions under the package manager's minimum-release-age protection. Do not bypass that supply-chain delay or add broad exclusions merely to force an update; retry when versions mature or select an eligible patched version.
+- OIDC token verification and active tenant-membership lookup are implemented, but no production issuer is configured. Token revocation/introspection, account status and lifecycle, login/logout/refresh/session management, membership provisioning/administration, MFA enrollment/recovery and SAML federation remain outstanding.
+- The privileged system-worker credential issuer/verifier, insert-only audit database role, durable outbox transport, replay tooling and production worker runtime are not configured.
+- End-to-end HTTP plus MongoDB replica-set tenant-isolation coverage still needs to exercise the actual guarded request path and cross-tenant read/write denial.
 - Branch protection/ruleset for `main` remains not verified through the connected integration. The repository owner must confirm required reviews, required status checks and restrictions in GitHub Settings.
 
 Do not bypass required checks or merge a PR with conflicts, stale head checks or unverified required gates.
@@ -98,12 +101,12 @@ Do not bypass required checks or merge a PR with conflicts, stale head checks or
 Do not confuse workstreams with atomic modules. A module becomes fully implemented only when its complete scope and acceptance criteria are delivered; verification additionally requires passing tests, security/tenant checks and documentation evidence.
 
 ## Delivery sequence
-1. Revalidate and reconcile the remaining Dependabot dependency PRs (#8 and #9) against the new main-branch lockfile and current Dependency Review action. Preserve the patched dependency overrides and frozen install. Keep Dependency Review required on every PR.
-2. Refine the 91-module catalog as detailed institutional requirements are confirmed; maintain dependencies and acceptance criteria.
-3. Complete shared foundations: identity, tenant context, authorization, audit, configuration and eventing.
-4. Implement business domains with tests and documentation.
-5. Implement MAC and MAD on shared platform foundations.
-6. Add integrations, developer ecosystem and offline/device capabilities.
+1. Reconcile PRs #8 and #9 after their transitive dependency versions clear the release-age policy; refresh Dependency Review and frozen-lockfile checks on exact current heads.
+2. Complete production identity integration: configure the trusted OIDC issuer, add token revocation/introspection and account/session lifecycle controls, implement membership provisioning and MFA enrollment/recovery.
+3. Complete privileged worker credential issuance/verification, insert-only audit database permissions, durable outbox delivery and replay controls.
+4. Add end-to-end HTTP and MongoDB replica-set tenant-isolation tests for actual guarded reads/writes and cross-tenant denial.
+5. Refine and implement the 91-module catalog with institutional requirements, acceptance criteria and module status tracking.
+6. Implement MAC and MAD on shared platform foundations, then integrations, developer APIs/SDKs and offline/device capabilities.
 7. Verify deployment, security, backup, recovery and operational readiness.
 
 Preserve approved architecture and interface. Any change requires a documented decision.
