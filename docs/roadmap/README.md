@@ -48,7 +48,7 @@
 | Transactional outbox | In progress | Transaction-bound writer, immutable bounded payload snapshots, hardened tenant repository boundary and validator migration merged. PR #53 adds the only exported dispatch entry point: verified system-worker credentials plus explicit `outbox.dispatch` and `audit.write` permissions, with start/success/failure audit lifecycle. Default verifier remains fail-closed; production transport, credential issuer/verifier, scheduled runtime, replay tooling and operational metrics remain pending |
 | Academic organization hierarchy | In progress | Tenant-scoped campus/faculty/school/department API, parent validation and migration 0004 committed |
 | Academic calendar and terms | In progress | Tenant-scoped create/list/read/publish API, validation and migration 0003; UI and live integration tests pending |
-| Workspace CI | In progress | Workspace install/typecheck/build, API tests, CodeQL and governance have passed on merged engineering work. PR #3 (pnpm/action-setup v6) and PR #4 (actions/checkout v7) are merged after all five inspected checks passed. Frozen-lockfile enforcement/security remediation remains blocked in PRs #18 and #51. PR #51 has removed the vulnerable `glob@11.0.1` resolution in its generated dependency graph, but Dependency Review then identified high-severity `js-yaml@4.1.0` advisories (GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj and GHSA-2883-xcg3-v3hh). A targeted `js-yaml@4.3.2` override is staged; the matching lockfile and final frozen-install check still require verification. CI must not self-mutate or push its own branch as a lockfile repair mechanism. Branch protection/ruleset is still not verified |
+| Workspace CI | In progress | PRs #3, #4, #1, #2 and #5 are merged after their inspected required checks passed. PR #51 is the active dependency-security and frozen-lockfile remediation. Its latest lockfile resolves `@fastify/middie@9.3.10`, `glob@11.1.0`, `js-yaml@4.3.2` and `lodash@4.18.1`; the prior Dependency Review run found `lodash@4.17.21`, which has been removed from the lockfile. The latest PR #51 head is `ccd170bb152265184c81737874444956eb6870ff`; frozen install, typecheck/build/tests, Dependency Review, CodeQL and governance are being re-run on that exact head. CI now uses `pnpm install --frozen-lockfile`, read-only repository permissions and no self-mutating lockfile push. Production branch protection/ruleset remains unverified |
 | Branch protection | Not verified | Live settings not verified; owner must confirm protection on `main` |
 
 ## Current pull-request and repository gate snapshot — 2026-12-05
@@ -56,6 +56,9 @@
 ### Merged engineering work
 - PR #3 — upgrade `pnpm/action-setup` to v6; all five inspected checks passed before squash merge.
 - PR #4 — upgrade `actions/checkout` to v7; all five inspected checks passed before squash merge.
+- PR #1 — upgrade `actions/dependency-review-action` to v5; all five inspected checks passed before squash merge.
+- PR #2 — upgrade `github/codeql-action` to v4; all five inspected checks passed before squash merge.
+- PR #5 — upgrade `actions/setup-node` to v7; all five inspected checks passed before squash merge.
 - PR #31 — verified tenant background-job envelope and execution context.
 - PR #34 — deeply immutable tenant-context snapshots and validation.
 - PR #35 — transaction cleanup semantics and live MongoDB replica-set CI; its run passed 54 API tests with zero failures and zero skips.
@@ -74,11 +77,10 @@
 - PR #37 was closed after its interceptor lifecycle tests were rebased and merged through PR #44.
 
 ### Remaining repository gates
-- PR #18 remains open for frozen pnpm lockfile and frozen-install enforcement; its current Dependency Review check fails.
-- PR #51 is the active security remediation attempt for Fastify middleware, Vite/Tailwind dependency updates and frozen-lockfile CI. The generated dependency graph now resolves `glob@11.1.0` instead of `glob@11.0.1`, but Dependency Review detected three high-severity advisories affecting `js-yaml@4.1.0`. A targeted override to `js-yaml@4.3.2` is staged. The lockfile must be regenerated and committed for the exact manifest state, CI self-mutation/push logic must be removed, frozen install must pass, and every required check must pass on the exact resulting head before merge.
-- PR #28 remains open for readiness behavior while trusted authentication is unconfigured.
-- PRs #19–#30 include remaining tenant/session, academic-service integration, audit and documentation work; each must be re-evaluated against the merged implementations to avoid duplicate scope.
-- Dependency Review failures remain on PRs #8, #9, #18 and #51 at the last inspected heads. PRs #1 and #2 have passed their latest inspected Dependency Review runs but their full required-check state must be rechecked before merge; PR #5 also requires a fresh full check review. PRs #3 and #4 passed all inspected checks and were merged. Every future merge requires all required checks to pass on the exact current head.
+- PR #51 is the active security remediation PR. The latest manifest and lockfile contain patched `@fastify/middie@9.3.10`, `glob@11.1.0`, `js-yaml@4.3.2` and `lodash@4.18.1`. A Dependency Review run on the immediately preceding head found `lodash@4.17.21`; the new override and lockfile update remove that vulnerable resolution. The latest exact head `ccd170bb152265184c81737874444956eb6870ff` has fresh CI, Dependency Review, CodeQL and governance runs in progress; do not merge until every required check succeeds on that exact head.
+- PR #18 remains open as an overlapping frozen-lockfile attempt. Re-evaluate and close it as superseded only after PR #51 is merged and the frozen lockfile is verified on `main`.
+- PR #28 is closed and merged; its readiness behavior must still remain fail-closed while trusted authentication is unconfigured.
+- PRs #8 and #9 still require dependency-security remediation and fresh required-check review. PRs #1, #2 and #5 have now been merged after all five inspected checks passed on their exact heads. PRs #3 and #4 were previously merged after all inspected checks passed. Every future merge requires all required checks to pass on the exact current head.
 - The production identity provider, worker credential issuer/verifier, insert-only audit database role, durable outbox transport, replay tooling and production worker runtime are not configured.
 - Branch protection/ruleset for `main` remains not verified through the connected integration. The repository owner must confirm required reviews, required status checks and restrictions in GitHub Settings.
 
@@ -96,7 +98,7 @@ Do not bypass required checks or merge a PR with conflicts, stale head checks or
 Do not confuse workstreams with atomic modules. A module becomes fully implemented only when its complete scope and acceptance criteria are delivered; verification additionally requires passing tests, security/tenant checks and documentation evidence.
 
 ## Delivery sequence
-1. Repair and verify the frozen lockfile and dependency graph through PR #51 (or a superseding PR), including removal of vulnerable `glob@11.0.1`; then reconcile/close superseded PR #18 only after the replacement is merged. Keep Dependency Review required on every PR.
+1. Complete PR #51 security remediation and verify frozen lockfile CI plus Dependency Review on the exact head. The current lockfile includes patched `@fastify/middie@9.3.10`, `glob@11.1.0`, `js-yaml@4.3.2` and `lodash@4.18.1`. After merge, reconcile/close overlapping PR #18 as superseded. Keep Dependency Review required on every PR.
 2. Refine the 91-module catalog as detailed institutional requirements are confirmed; maintain dependencies and acceptance criteria.
 3. Complete shared foundations: identity, tenant context, authorization, audit, configuration and eventing.
 4. Implement business domains with tests and documentation.
