@@ -280,3 +280,40 @@ test("ABAC in and contains operators reject accessor-backed arrays without invok
   assert.equal(actualGetterInvoked, false);
   assert.equal(policyGetterInvoked, false);
 });
+
+test("ABAC in and contains operators reject custom-prototype arrays", () => {
+  const tenantContext = new TenantContextService();
+  const authorization = new AuthorizationService(tenantContext);
+  const trustedSubject = {
+    subjectId: "staff-1",
+    tenantIds: ["university-a"],
+    permissions: ["records.read"]
+  };
+  const customArray = ["active"];
+  Object.setPrototypeOf(customArray, Object.create(Array.prototype));
+
+  tenantContext.run({
+    tenantId: "university-a",
+    subjectId: "staff-1",
+    principal: trustedSubject
+  }, () => {
+    assert.throws(
+      () => authorization.assertAllowed(
+        trustedSubject,
+        { type: "record", tenantId: "university-a", attributes: { tags: customArray } },
+        "read",
+        { conditions: [{ path: "resource.attributes.tags", operator: "contains", value: "active" }] }
+      ),
+      ForbiddenException
+    );
+    assert.throws(
+      () => authorization.assertAllowed(
+        trustedSubject,
+        { type: "record", tenantId: "university-a", attributes: { status: "active" } },
+        "read",
+        { conditions: [{ path: "resource.attributes.status", operator: "in", value: customArray }] }
+      ),
+      ForbiddenException
+    );
+  });
+});
