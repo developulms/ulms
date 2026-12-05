@@ -29,13 +29,13 @@ Use an administrative deployment identity only for this provisioning operation. 
 
 ## Critical activation constraint
 
-**Do not apply this role to the current API MongoDB connection.** The verifier, audit writer and outbox repository are wired to `SystemWorkerMongoService`, which opens a separate MongoClient using only `SYSTEM_WORKER_MONGODB_URI`. It never falls back to the API `MONGODB_URI`. The ordinary API `MongoService` remains separate. This is client/credential isolation within the current API host; a separately deployed worker process and scheduler are still outstanding. The URI is not configured by application defaults.
+**Do not apply this role to the current API MongoDB connection.** The verifier, audit writer and outbox repository are wired to `SystemWorkerMongoService`, which opens a separate MongoClient using only `SYSTEM_WORKER_MONGODB_URI`. It never falls back to the API `MONGODB_URI`. The ordinary API `MongoService` remains separate. Merged PR #60 adds a standalone one-shot worker process with a narrow Nest application context and a separate worker MongoClient. It excludes the HTTP AppModule, API MongoModule, controllers and tenant request guards. The code is not a deployed service: production worker URI, user and external scheduler/secret manager remain unconfigured.
 
 Before provisioning a worker user:
 1. Deploy the standalone one-shot worker process from PR #60 with a separate MongoClient configured with a worker-only URI.
 2. Route only the verifier, outbox repository and audit writer in that runtime through the dedicated client.
 3. Prove the API connection remains independent and cannot be reached using worker credentials.
-4. Run positive tests for each listed action and negative tests for audit update/delete, worker/revocation mutation, tenant collection access, and database administration.
+4. PR #61 runs positive and negative authorization tests against an authenticated MongoDB instance in CI: outbox find/update, registry/revocation find and audit insert are allowed; audit mutation, outbox insert, registry/revocation mutation and tenant collection reads are denied. Repeat the same checks against the production deployment before activation.
 5. Verify connection rotation, secret delivery, startup failure behavior, monitoring and emergency revocation.
 6. Only then provision the user with this role and enable dispatch after the remaining issuer, registry, transport and operational gates are satisfied.
 
@@ -51,6 +51,6 @@ The application-side worker client is implemented by `SystemWorkerMongoService` 
 
 If `SYSTEM_WORKER_MONGODB_URI` is absent, the worker database service remains disconnected and credential verification fails closed. If it is present but cannot connect or ping, application initialization fails rather than silently using API credentials. Store the URI in the deployment secret manager; never commit it or place it in logs.
 
-PR #58 merged the dedicated client wiring for worker credential verification, outbox repository operations and append-only audit writes. PR #60 adds the separate one-shot runtime and HMAC-authenticated HTTPS webhook transport. The process is not deployed and no production credentials, endpoint, or role assignment are configured. Do not apply the role or enable production dispatch until the credential issuer, production database user, external scheduler/secret manager, receiver-side idempotency and positive/negative authorization tests are complete.
+PR #58 merged the dedicated client wiring for worker credential verification, outbox repository operations and append-only audit writes. PR #60 merged the separate one-shot runtime and HMAC-authenticated HTTPS webhook transport. PR #61 merged authenticated MongoDB allow/deny integration coverage; 184 API tests and all four required workflows passed on its exact head. The process is not deployed and no production credentials, endpoint, or role assignment are configured. Do not apply the role or enable production dispatch until the credential issuer, production database user, external scheduler/secret manager, receiver-side idempotency and production authorization tests are complete.
 
 This is a deployment artifact and documented permission contract, not evidence that a production MongoDB role/user or worker runtime has been provisioned or tested.
