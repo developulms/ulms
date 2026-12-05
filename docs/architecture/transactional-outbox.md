@@ -36,6 +36,10 @@ Payloads should contain only the minimum information required by consumers. Avoi
 
 Delivery is **at least once**, not exactly once. A transport can succeed while the acknowledgement fails; consumers must deduplicate by event ID and be idempotent.
 
+## Privileged worker identity and audit
+
+The outbox dispatcher must run only inside a verified system-worker context with the explicit `outbox.dispatch` permission. Every dispatch batch and controlled replay must emit correlated append-only audit records through `SystemWorkerAuditService`, requiring `audit.write`. The fail-closed identity verifier and audit contract are documented in [system-worker security](system-worker-security.md). The worker module is not yet active and the dispatcher remains module-private.
+
 ## Operational safeguards
 
 - Use a durable transport with authenticated delivery and bounded timeouts.
