@@ -3,6 +3,28 @@ import { randomUUID } from "node:crypto";
 import { Document } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 
+type TokenRevocationRecord = Document & {
+  _id: string;
+  subjectId: string;
+  actorId: string;
+  reason: string;
+  correlationId: string;
+  revokedAt: Date;
+  expiresAt: Date;
+};
+
+type PlatformAuditEvent = Document & {
+  _id: string;
+  actorType: string;
+  actorId: string;
+  action: string;
+  resourceType: string;
+  resourceId: string;
+  outcome: string;
+  correlationId: string;
+  occurredAt: Date;
+};
+
 export interface RevokeOidcTokenInput {
   readonly tokenId: string;
   readonly subjectId: string;
@@ -49,7 +71,7 @@ export class MongoTokenRevocationService {
 
     try {
       return await this.mongo.withTransaction(async (session) => {
-        const collection = this.mongo.db.collection<Document & { _id: string; subjectId: string; actorId: string; reason: string; correlationId: string; revokedAt: Date; expiresAt: Date }>("platform_token_revocations");
+        const collection = this.mongo.db.collection<TokenRevocationRecord>("platform_token_revocations");
         const existing = await collection.findOne({ _id: input.tokenId }, { session });
         if (existing) {
           if (existing.subjectId !== input.subjectId) {
@@ -68,7 +90,7 @@ export class MongoTokenRevocationService {
           expiresAt: input.expiresAt
         }, { session });
 
-        await this.mongo.db.collection<Document & { _id: string; actorType: string; actorId: string; action: string; resourceType: string; resourceId: string; outcome: string; correlationId: string; occurredAt: Date }>("platform_audit_events").insertOne({
+        await this.mongo.db.collection<PlatformAuditEvent>("platform_audit_events").insertOne({
           _id: randomUUID(),
           actorType: "identity",
           actorId: input.actorId,
@@ -84,7 +106,7 @@ export class MongoTokenRevocationService {
       });
     } catch (error) {
       if ((error as { code?: number }).code === 11000) {
-        const existing = await this.mongo.db.collection("platform_token_revocations")
+        const existing = await this.mongo.db.collection<TokenRevocationRecord>("platform_token_revocations")
           .findOne({ _id: input.tokenId });
         if (existing?.subjectId === input.subjectId) return false;
       }
