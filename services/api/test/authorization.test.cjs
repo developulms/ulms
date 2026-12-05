@@ -352,21 +352,22 @@ test("authorization revalidates trusted principal tenant and entitlement arrays 
   });
 
   for (const principal of malformedPrincipals) {
-    tenantContext.run({
+    // Simulate an upstream context producer that bypasses TenantContextService's
+    // snapshot validation. Authorization must independently fail closed.
+    tenantContext.require = () => ({
       tenantId: "university-a",
       subjectId: "staff-1",
       principal
-    }, () => {
-      assert.throws(
-        () => authorization.assertAllowed(
-          principal,
-          { type: "record", tenantId: "university-a" },
-          "read",
-          { requiredPermissions: ["records.read"] }
-        ),
-        ForbiddenException
-      );
     });
+    assert.throws(
+      () => authorization.assertAllowed(
+        principal,
+        { type: "record", tenantId: "university-a" },
+        "read",
+        { requiredPermissions: ["records.read"] }
+      ),
+      ForbiddenException
+    );
   }
   assert.equal(getterInvoked, false);
 });
