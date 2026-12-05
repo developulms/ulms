@@ -15,16 +15,17 @@ import { validateOrganizationInput } from "./organization.validation";
 
 @Injectable()
 export class AcademicOrganizationService {
-  private readonly organizations: TenantMongoCollection<AcademicOrganizationDocument>;
-
   constructor(
     private readonly mongo: MongoService,
     private readonly tenantContext: TenantContextService,
     private readonly authorization: AuthorizationService,
     private readonly outbox: OutboxWriter,
-    collections: TenantMongoCollectionFactory
-  ) {
-    this.organizations = collections.forCollection<AcademicOrganizationDocument>("academic_organizations");
+    private readonly collections: TenantMongoCollectionFactory
+  ) {}
+
+  private get organizations(): TenantMongoCollection<AcademicOrganizationDocument> {
+    // MongoService connects during module initialization; resolve the collection lazily.
+    return this.collections.forCollection<AcademicOrganizationDocument>("academic_organizations");
   }
 
   async create(input: CreateAcademicOrganizationInput): Promise<AcademicOrganizationDocument> {
