@@ -8,5 +8,7 @@ export const TRUSTED_CREDENTIAL_RESOLVER = Symbol("ULMS_TRUSTED_CREDENTIAL_RESOL
  * account status, then resolve current tenant memberships and entitlements.
  */
 export interface TrustedCredentialResolver {
+  /** True only after a production-capable trusted identity adapter is configured. */
+  isConfigured(): boolean;
   resolve(credential: string): Promise<UlmsAuthenticatedPrincipal | null>;
 }
