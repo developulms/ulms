@@ -1,0 +1,24 @@
+import { Module } from "@nestjs/common";
+import { OutboxDispatcher } from "../events/outbox.dispatcher";
+import { OutboxRepository } from "../events/outbox.repository";
+import { OUTBOX_TRANSPORT } from "../events/outbox.types";
+import { WebhookOutboxTransport } from "../events/webhook-outbox.transport";
+import { OutboxWorkerService } from "../events/outbox-worker.service";
+import { SystemWorkerModule } from "./system-worker.module";
+
+/**
+ * Standalone worker dependency graph. Deliberately excludes AppModule,
+ * MongoModule, HTTP controllers and tenant request guards. Privileged database
+ * access is provided only by SystemWorkerMongoModule via its worker-only URI.
+ */
+@Module({
+  imports: [SystemWorkerModule],
+  providers: [
+    OutboxRepository,
+    OutboxDispatcher,
+    OutboxWorkerService,
+    WebhookOutboxTransport,
+    { provide: OUTBOX_TRANSPORT, useExisting: WebhookOutboxTransport }
+  ]
+})
+export class OutboxRuntimeModule {}

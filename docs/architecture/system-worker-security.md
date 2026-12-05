@@ -40,14 +40,20 @@ The proposed database-scoped role is defined in `infra/mongodb/system-worker-rol
 
 It grants no tenant collection access, worker registry/revocation mutation, audit update/delete, outbox insert/delete or database administration.
 
-**Do not assign this role to the current API MongoDB connection.** Merged PR #58 wires the verifier, audit writer and outbox repository to `SystemWorkerMongoService`, which creates a distinct MongoClient using only `SYSTEM_WORKER_MONGODB_URI`; it never falls back to the API's `MONGODB_URI`. The API `MongoService` remains separate. This establishes connection and credential isolation within the API host, but a separately deployed worker process/scheduler and live positive/negative MongoDB role tests are still required. The role script is not applied by CI or application startup.
+**Do not assign this role to the current API MongoDB connection.** Merged PR #58 wires the verifier, audit writer and outbox repository to `SystemWorkerMongoService`, which creates a distinct MongoClient using only `SYSTEM_WORKER_MONGODB_URI`; it never falls back to the API's `MONGODB_URI`. PR #60 adds a standalone Nest application-context worker entry point that excludes the HTTP `AppModule`, API `MongoModule`, tenant request guards and HTTP controllers. It performs one bounded, credential-verified batch and exits; an external scheduler/secret manager must supply a fresh short-lived credential for each invocation. The API `MongoService` remains separate. The role script is not applied by CI or application startup.
+
+## Standalone runtime and webhook transport
+
+PR #60 adds `pnpm --filter @ulms/api start:worker`, a one-shot worker process with a deliberately narrow dependency graph. It requires `SYSTEM_WORKER_CREDENTIAL`, `SYSTEM_WORKER_MONGODB_URI`, `SYSTEM_WORKER_ISSUER`, `SYSTEM_WORKER_AUDIENCE`, `SYSTEM_WORKER_JWKS_URI`, `ULMS_OUTBOX_WEBHOOK_URL` and `ULMS_OUTBOX_WEBHOOK_SECRET`. The webhook URL must be canonical HTTPS; the secret must contain at least 32 UTF-8 bytes. Requests are HMAC-SHA256 signed over `timestamp + "." + exact request body`, include a stable event ID for consumer idempotency, reject redirects, and use a bounded timeout. Non-2xx responses fail the delivery so the outbox lease/retry policy can operate. Delivery is at-least-once; the receiving integration must deduplicate event IDs. No endpoint, secret, worker issuer, MongoDB user or production credential is provisioned by this code.
+
+The process handles one bounded batch and exits. It does not embed a scheduler, credential issuer, secret manager, webhook receiver or production deployment. A scheduler/orchestrator must securely inject a fresh credential (maximum 15-minute token lifetime enforced by the verifier) for each invocation and supervise retries/restarts. The worker process does not import the HTTP API application or its ordinary MongoDB module.
 
 ## Activation gate
 
-Do not activate outbox dispatch until all of the following exist and are verified:
+Do not activate production outbox dispatch until all of the following exist and are verified:
 1. Configure a production credential issuer and HTTPS JWKS endpoint; the verifier enforces RS256, issuer, audience, bounded lifetime and key refresh.
 2. Provision server-controlled worker identities and least-privilege permissions in `platform_system_workers`; implement a controlled revocation writer for `platform_system_worker_revocations`. Migration `0007` establishes collection validation and indexes but does not provision identities.
-3. Implement a dedicated worker runtime and MongoClient, isolate its credentials from the API, and verify the least-privilege role with positive and negative database authorization tests.
+3. Deploy the standalone one-shot runtime from PR #60 with a worker-only URI; verify the least-privilege role with positive and negative database authorization tests. The application code alone does not provision or deploy it.
 4. Provide bounded concurrency, timeouts, cancellation and graceful shutdown.
 5. Enforce mandatory audit writes for dispatch start, success, failure, replay and administrative intervention.
 6. Configure retention/archival policy, monitoring/alerting and durable transport authentication.
@@ -56,4 +62,4 @@ Do not activate outbox dispatch until all of the following exist and are verifie
 
 ## Current status
 
-**Signed credential verification implementation merged in PR #56; all five required checks passed on its exact head. PR #58 merged the dedicated worker MongoClient boundary; its production URI, role/user provisioning and live authorization tests remain unconfigured. No production issuer/JWKS, worker registry provisioning, revocation writer, separately deployed worker process/scheduler, durable transport, retention policy or operational alerting is configured. Production activation remains blocked by design until explicitly configured and verified.
+**Signed credential verification implementation merged in PR #56; PR #58 merged the dedicated worker MongoClient boundary. PR #60 adds a standalone one-shot worker runtime and HMAC-authenticated HTTPS webhook transport, subject to exact-head CI/security checks. Production worker URI/user, role application, issuer/JWKS, registry provisioning, revocation writer, scheduler/secret-manager deployment, webhook endpoint/secret, consumer idempotency, live authorization tests, retention and operational alerting remain unconfigured. Production activation remains blocked by design until explicitly deployed and verified.
