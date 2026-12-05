@@ -28,6 +28,7 @@ export interface OidcCredentialResolverOptions {
 const MAX_TOKEN_LENGTH = 8192;
 const MAX_JWKS_BYTES = 65_536;
 const MAX_JWKS_KEYS = 20;
+const MAX_ACCESS_TOKEN_LIFETIME_SECONDS = 3600;
 const DEFAULT_CLOCK_TOLERANCE_SECONDS = 60;
 const DEFAULT_JWKS_CACHE_TTL_MS = 300_000;
 const DEFAULT_MFA_AMR_VALUES = Object.freeze(["mfa", "otp", "hwk", "webauthn", "fido", "swk"]);
@@ -185,7 +186,7 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
       const authTime = ownValue(claims, "auth_time");
       const mfaVerified = readMfaAmr(ownValue(claims, "amr"), this.acceptedMfaAmrValues) &&
         typeof authTime === "number" &&
-        Number.isFinite(authTime) &&
+        Number.isSafeInteger(authTime) &&
         authTime <= now + this.clockToleranceSeconds &&
         authTime >= now - this.mfaMaxAgeSeconds;
       const principal = await this.directory.resolve(subjectId, tenantHint, mfaVerified);
@@ -238,18 +239,20 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
     if (issuer !== this.options.issuer ||
         !isAudienceMatch(audience, this.options.audience) ||
         typeof expiration !== "number" ||
-        !Number.isFinite(expiration)) return null;
+        !Number.isSafeInteger(expiration) ||
+        typeof issuedAt !== "number" ||
+        !Number.isSafeInteger(issuedAt) ||
+        expiration <= issuedAt ||
+        expiration - issuedAt > MAX_ACCESS_TOKEN_LIFETIME_SECONDS) return null;
 
     if (Array.isArray(audience) && audience.length > 1 &&
         authorizedParty !== this.options.audience) return null;
 
     const now = Math.floor(Date.now() / 1000);
     const tolerance = this.clockToleranceSeconds;
-    if (expiration <= now - tolerance) return null;
+    if (issuedAt > now + tolerance || expiration <= now - tolerance) return null;
     if (notBefore !== undefined &&
-        (typeof notBefore !== "number" || !Number.isFinite(notBefore) || notBefore > now + tolerance)) return null;
-    if (issuedAt !== undefined &&
-        (typeof issuedAt !== "number" || !Number.isFinite(issuedAt) || issuedAt > now + tolerance)) return null;
+        (typeof notBefore !== "number" || !Number.isSafeInteger(notBefore) || notBefore > now + tolerance)) return null;
 
     return claims;
   }
@@ -296,6 +299,7 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
     const response = await this.fetcher(this.options.jwksUri, {
       method: "GET",
       headers: { accept: "application/json" },
+      redirect: "error",
       signal: AbortSignal.timeout(5000)
     });
     if (!response.ok) throw new Error("OIDC JWKS endpoint returned a non-success status.");
