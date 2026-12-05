@@ -18,6 +18,7 @@ function makeToken(claimOverrides = {}, key = privateKey, keyId = "ulms-key-1", 
     aud: audience,
     sub: "user-1",
     iat: now,
+    auth_time: now,
     exp: now + 120,
     amr: ["pwd", "mfa"],
     ...claimOverrides
@@ -123,4 +124,15 @@ test("OIDC resolver caches the JWKS response for repeated valid credentials", as
   assert.ok(await resolver.resolve(makeToken(), "university-a"));
   assert.ok(await resolver.resolve(makeToken(), "university-b"));
   assert.equal(getFetchCount(), 1);
+});
+
+test("OIDC resolver marks MFA verified only when the signed auth_time is fresh", async () => {
+  const { resolver } = createResolver();
+  const now = Math.floor(Date.now() / 1000);
+  const fresh = await resolver.resolve(makeToken({ auth_time: now }), "university-a");
+  const stale = await resolver.resolve(makeToken({ auth_time: now - 600 }), "university-a");
+  const missing = await resolver.resolve(makeToken({ auth_time: undefined }), "university-a");
+  assert.equal(fresh.mfaVerified, true);
+  assert.equal(stale.mfaVerified, false);
+  assert.equal(missing.mfaVerified, false);
 });
