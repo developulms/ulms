@@ -6,41 +6,41 @@
 - Responsive multi-card ULMS workspace shell aligned with the approved visual direction.
 - NestJS/TypeScript backend using the Fastify adapter.
 - OpenAPI documentation setup and a basic liveness endpoint.
-- GitHub Actions workflow for workspace installation, typechecking and builds.
+- GitHub Actions workflow for workspace installation, typechecking, build and API tests.
 - Repository governance workflow for required documentation.
 
-## Verification
-- Repository governance workflow has passed on the initial baseline commits.
-- Workspace CI initially failed because setup-node caching required a lockfile that had not yet been committed. The cache setting was removed.
-- Earlier workspace CI runs passed dependency installation, typechecking and build on the commits recorded above; those results do not verify current HEAD.
-- A reproducible pnpm lockfile and frozen-install CI change are proposed in PR #18. On its current head, frozen installation, typecheck, workspace build and Node tests passed; repository governance passed. CodeQL remains in progress and Dependency Review fails because Dependency Graph is disabled.
-- CI uses `pnpm install --no-frozen-lockfile` until the lockfile is merged. Switch to `pnpm install --frozen-lockfile` immediately after merge and verify a clean install.
-- Workflow concurrency now cancels superseded runs for each workflow/ref to reduce stale queued work.
+## Verification and current CI snapshot — 2026-12-03
+- The latest inspected heads of PRs #30–#38 each pass ULMS continuous integration, CodeQL and repository governance.
+- Dependency Review fails on all nine inspected heads because GitHub Dependency Graph is disabled for the repository. The workflow reports that Dependency Review is unsupported until Dependency Graph is enabled.
+- This common failure is a repository security configuration blocker, not a test or CodeQL failure. Enable Dependency Graph under Settings → Code security and analysis, then rerun Dependency Review. Do not bypass the gate.
+- PR #18 contains the reproducible pnpm lockfile and frozen-install CI proposal. Its current-head checks must be re-evaluated after the repository setting is corrected; historical run results are not sufficient.
+- Branch protection/ruleset state for `main` cannot be read through the connected integration and remains **not verified**.
+- A green PR workflow does not establish that current `main` is verified, that a production deployment exists, or that a production database has been validated.
 
-## Current module and verification accounting
-- Atomic module catalog v0.1.0 contains 91 modules: 6 in progress, 0 fully implemented, 0 verified, 85 not started; 91 remain including in-progress work.
-- CI has a dedicated Node test step. Current-head runs are queued and must complete before the latest changes are declared verified.
+## Current module accounting
+- Atomic module catalog v0.1.0: 91 modules.
+- In progress: 6 (PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and INT-003).
+- Fully implemented: 0.
+- Verified: 0.
+- Planned/not started: 85.
+- Remaining: 91, including in-progress work.
+- Scaffolds, shared infrastructure and test-only changes do not count as completed product modules.
 
-## Tenant-context implementation status
-- Initial principal contract, fail-closed tenant membership guard, AsyncLocalStorage context service/interceptor and MongoDB filter-scope helper are committed.
-- A bearer authentication guard and replaceable trusted-credential resolver contract are implemented. The default resolver rejects all credentials; no production identity provider or session lifecycle is configured.
-- Tenant membership guard, AsyncLocalStorage context propagation and tenant-scoped collection boundary are implemented, including scoped CRUD/query operations, immutable tenant ownership and session propagation. Full domain-repository adoption and end-to-end cross-tenant verification remain outstanding.
-
-## Current CI and repository gates
-- PR #18's frozen install, typecheck, build, test, governance and CodeQL checks are queued at this snapshot. Latest main-branch workflow runs remain pending, so current `main` is not marked verified.
-- Dependency Review fails because GitHub Dependency Graph is disabled. Enable it under Settings → Code security and analysis; do not bypass this check.
-- Branch protection/ruleset status cannot be read through the connected integration and remains not verified.
-- PR #18 contains the reproducible pnpm lockfile and frozen-install CI update; it is not eligible for merge until all required checks pass.
+## Tenant-context and identity implementation status
+- The main branch contains initial principal contracts, fail-closed tenant membership enforcement, AsyncLocalStorage context propagation and tenant-scoped MongoDB access foundations.
+- A bearer authentication guard and replaceable trusted-credential resolver contract exist. The default resolver rejects credentials; no production identity provider or session lifecycle is configured.
+- Tenant membership guards and tenant-scoped collection boundaries have focused tests. Full domain-repository adoption and end-to-end cross-tenant verification remain outstanding.
+- Additional hardening is proposed in open PRs #31, #32, #34, #36, #37 and #38. These changes must not be described as merged or part of main until their PRs are merged.
 
 ## Current automated tests
 - Node's built-in test runner is configured for the API workspace.
-- Tenant context and membership guard, tenant query scoping, repository write protections, authentication guard, RBAC/ABAC evaluation, transaction topology/session handling, outbox writer, academic calendar validation and organization hierarchy validation have focused tests.
-- The latest test suite must pass on current `main` before these foundations can be marked verified.
+- Focused tests cover tenant context and membership guard, tenant query scoping, repository write protections, authentication guard, RBAC/ABAC evaluation, transaction topology/session handling, outbox writer, academic calendar validation and organization hierarchy validation.
+- Additional regression coverage is proposed in open PRs #35 and #37. Test coverage is not equivalent to live MongoDB replica-set integration or production validation.
 
 ## Explicit limitations
 - This is a development scaffold, not a production-ready platform.
-- MongoDB connection lifecycle includes environment configuration, pool-size validation, startup ping and clean shutdown. Tenant registry, transactional outbox, academic-calendar and academic-organization schema migrations, explicit migration runner, controlled indexes, and replica-set transaction wrapper are committed. No production database migration has been executed.
-- Authentication adapter boundary and fail-closed guard, route-level RBAC guard and tenant-aware ABAC evaluator are committed. No real identity provider, session lifecycle, MFA enrollment/challenge, audit pipeline or production secrets integration is configured.
+- No production database migration has been executed or live replica-set integration verified.
+- No real identity provider, session lifecycle, MFA enrollment/challenge, audit pipeline or production secrets integration is configured.
 - PWA manifest is configured; offline data strategy, service-worker policies and durable synchronization are not implemented.
 - No production deployment, backup/restore, observability or disaster-recovery configuration exists yet.
 - The UI shell is a foundation preview, not a full implementation of the approved ULMS screens or domain workflows.
