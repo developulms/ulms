@@ -236,3 +236,26 @@ test("outbox writer rejects payloads beyond structural and byte limits", async (
   });
   assert.equal(fixture.getInserted(), undefined);
 });
+
+test("outbox writer rejects arrays with custom prototypes, including nested payload arrays", async () => {
+  const fixture = setup();
+  const customPrototype = Object.create(Array.prototype);
+  const customArray = ["not-native"];
+  Object.setPrototypeOf(customArray, customPrototype);
+
+  await fixture.context.run({ tenantId: "university-a", subjectId: "staff-1" }, async () => {
+    for (const payload of [{ values: customArray }, customArray]) {
+      await assert.rejects(
+        fixture.writer.append({
+          eventType: "academic.grade.recorded",
+          schemaVersion: 1,
+          aggregateType: "grade",
+          aggregateId: "grade-1",
+          payload
+        }, fixture.session),
+        /native Array prototype/
+      );
+    }
+  });
+  assert.equal(fixture.getInserted(), undefined);
+});
