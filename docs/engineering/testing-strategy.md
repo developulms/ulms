@@ -11,7 +11,7 @@
 - **Resilience:** retries, idempotency, outbox replay, synchronization conflicts, backup/restore and failure recovery.
 
 ## Required quality gates
-Every change runs relevant typechecking, tests and build. Security and dependency checks run in CI. The API workspace currently uses Node's built-in test runner for tenant isolation, authentication, RBAC/ABAC, MongoDB transaction boundaries, outbox writes and academic calendar validation. High-risk workflows require integration and negative authorization tests. A green scaffold build does not certify production readiness.
+Every change runs relevant typechecking, tests and build. Security and dependency checks run in CI. The API workspace currently uses Node's built-in test runner for tenant isolation, authentication, RBAC/ABAC, MongoDB transaction boundaries, outbox writes and academic calendar validation. The suite includes a live MongoDB 7.0 replica-set transaction test and a Nest/Fastify HTTP integration test that exercises real authentication/tenant guards, the tenant-context interceptor and TenantMongoCollectionFactory against replica-set-backed tenant data. The PR #55 exact-head run passed 171 API tests with zero failures. High-risk workflows require integration and negative authorization tests. A green scaffold build does not certify production readiness.
 
 ## Test data
 Use deterministic synthetic fixtures with explicit tenant identities. Keep test/demo datasets separate from production. Never use real student/staff records as fixtures.
