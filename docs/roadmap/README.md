@@ -82,6 +82,10 @@
 - PR #64 — live Nest/Fastify HTTP plus MongoDB replica-set tests for the actual academic calendar and organization APIs. Verified tenant-specific create/list, cross-tenant read/publish denial, cross-tenant organization-parent denial, tenantId body-spoof rejection and tenant-selection failures. All 185 API tests and all four exact-head workflows passed before squash merge.
 - PR #65 — live transaction rollback tests proving academic calendar creation, organization creation and calendar publication do not commit when the transactional outbox append fails. All 186 API tests and all four exact-head workflows passed before squash merge.
 - PR #66 — extended the live academic API integration test to verify successful calendar/organization mutations commit matching tenant-scoped outbox events, with no events for rejected cross-tenant operations. All 186 API tests and all four exact-head workflows passed before squash merge.
+- PR #67 — reconciled academic tenant-isolation and outbox evidence in the roadmap.
+- PR #68 — hardened OIDC `iat`/`exp` validation using safe integers, enforced a maximum one-hour access-token lifetime and rejected JWKS redirects.
+- PR #69 — added required OIDC `jti` validation, subject-bound revocation lookup, transactional revocation/audit persistence and migration `0008`.
+- PR #70 — added authenticated `POST /auth/logout`, which revokes only the current access token without requiring tenant selection while preserving authentication. Live MongoDB replica-set HTTP coverage verifies unauthenticated rejection, successful logout, durable revocation/audit records and rejection of the same token on the next protected request. All four required exact-head workflows (CI, Dependency Review, CodeQL and repository governance) passed.
 
 ### Superseded pull requests
 - PR #32 was closed after its immutable principal snapshot work was incorporated and strengthened in PR #38.
