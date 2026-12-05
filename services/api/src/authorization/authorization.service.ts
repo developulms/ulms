@@ -8,6 +8,8 @@ import {
 
 const BLOCKED_PATH_SEGMENTS = new Set(["__proto__", "prototype", "constructor"]);
 const MAX_CONDITION_ARRAY_VALUES = 1_000;
+const MAX_ENTITLEMENT_VALUES = 500;
+const MAX_IDENTIFIER_LENGTH = 128;
 
 function safeArrayValues(value: unknown): readonly unknown[] | undefined {
   if (
@@ -28,6 +30,24 @@ function safeArrayValues(value: unknown): readonly unknown[] | undefined {
     result.push(descriptor.value);
   }
   return result;
+}
+
+function safeIdentifierList(value: unknown, optional = false): readonly string[] | undefined {
+  if (value === undefined && optional) return [];
+  const values = safeArrayValues(value);
+  if (!values || values.length > MAX_ENTITLEMENT_VALUES) return undefined;
+  const seen = new Set<string>();
+  for (const item of values) {
+    if (
+      typeof item !== "string" ||
+      item.length === 0 ||
+      item.length > MAX_IDENTIFIER_LENGTH ||
+      item !== item.trim() ||
+      seen.has(item)
+    ) return undefined;
+    seen.add(item);
+  }
+  return values as readonly string[];
 }
 
 function ownDataProperty(value: unknown, key: string): unknown {
@@ -51,8 +71,6 @@ function resolvePath(context: AccessEvaluationContext, path: string): unknown {
   let value: unknown = context;
   for (const segment of segments) {
     if (!value || typeof value !== "object") return undefined;
-    // Attribute evaluation must be observational: never execute getters on
-    // resource or environment objects supplied by domain/application code.
     const descriptor = Object.getOwnPropertyDescriptor(value, segment);
     if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
       return undefined;
@@ -115,16 +133,23 @@ export class AuthorizationService {
   ): void {
     const tenant = this.tenantContext.require();
     const trustedSubject = tenant.principal;
+    const trustedSubjectId = ownDataProperty(trustedSubject, "subjectId");
+    const tenantIds = safeIdentifierList(ownDataProperty(trustedSubject, "tenantIds"));
+    const permissions = safeIdentifierList(ownDataProperty(trustedSubject, "permissions"), true);
+    const roles = safeIdentifierList(ownDataProperty(trustedSubject, "roles"), true);
 
-    // The caller-supplied subject is only an identity selector. Its roles,
-    // permissions and attributes are never authoritative: policy evaluation
-    // must use the principal established by the trusted authentication or
-    // verified-job boundary in the current tenant context.
+    // Re-validate principal claims at the decision boundary. A context
+    // producer must not smuggle mutable, accessor-backed or non-native
+    // entitlement arrays into authorization policy evaluation.
     if (
       !trustedSubject ||
+      typeof trustedSubjectId !== "string" ||
+      trustedSubjectId !== tenant.subjectId ||
       ownDataProperty(subject, "subjectId") !== tenant.subjectId ||
-      trustedSubject.subjectId !== tenant.subjectId ||
-      !trustedSubject.tenantIds.includes(tenant.tenantId)
+      !tenantIds ||
+      !tenantIds.includes(tenant.tenantId) ||
+      !permissions ||
+      !roles
     ) {
       throw new ForbiddenException("A trusted principal authorized in the active tenant context is required.");
     }
@@ -132,16 +157,15 @@ export class AuthorizationService {
       throw new ForbiddenException("The resource is outside the active tenant.");
     }
 
-    const permissions = trustedSubject.permissions ?? [];
     if ((policy.requiredPermissions ?? []).some((permission) => !permissions.includes(permission))) {
       throw new ForbiddenException("The subject lacks a required permission.");
     }
 
-    if (policy.anyRoles?.length && !policy.anyRoles.some((role) => (trustedSubject.roles ?? []).includes(role))) {
+    if (policy.anyRoles?.length && !policy.anyRoles.some((role) => roles.includes(role))) {
       throw new ForbiddenException("The subject does not hold an allowed role.");
     }
 
-    if (policy.requireMfa && trustedSubject.mfaVerified !== true) {
+    if (policy.requireMfa && ownDataProperty(trustedSubject, "mfaVerified") !== true) {
       throw new ForbiddenException("This action requires a verified MFA session.");
     }
 
