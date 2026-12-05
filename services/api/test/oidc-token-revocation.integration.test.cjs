@@ -7,6 +7,7 @@ const { MongoService } = require("../dist/database/mongo.service");
 const { MongoTokenRevocationService } = require("../dist/authentication/mongo-token-revocation.service");
 const { MongoIdentityDirectory } = require("../dist/authentication/mongo-identity-directory");
 const { tokenRevocationsMigration } = require("../dist/database/migrations/0008-oidc-token-revocations");
+const { subjectRevocationsMigration } = require("../dist/database/migrations/0009-oidc-subject-revocations");
 
 test("OIDC token revocation is durable, audited, idempotent and expires safely", {
   skip: !process.env.MONGODB_REPLICA_SET_TEST_URI && "MongoDB replica-set test URI is not configured.",
@@ -31,6 +32,8 @@ test("OIDC token revocation is durable, audited, idempotent and expires safely",
 
     await tokenRevocationsMigration.up(mongo.db);
     await tokenRevocationsMigration.up(mongo.db);
+    await subjectRevocationsMigration.up(mongo.db);
+    await subjectRevocationsMigration.up(mongo.db);
 
     const input = {
       tokenId: "oidc-token-1",
@@ -61,6 +64,25 @@ test("OIDC token revocation is durable, audited, idempotent and expires safely",
       revocations.revoke({ ...input, subjectId: "another-user" }),
       (error) => error && error.status === 409
     );
+
+    const cutoff = new Date();
+    const allSessionsInput = {
+      subjectId: "user-2",
+      actorId: "admin-1",
+      reason: "User requested logout from all sessions",
+      correlationId: "correlation-logout-all-1",
+      revokedBefore: cutoff
+    };
+    assert.equal(await revocations.revokeAllForSubject(allSessionsInput), true);
+    assert.equal(await identityDirectory.isTokenRevoked(
+      "user-2-old-token", "user-2", Math.floor((cutoff.getTime() - 1000) / 1000)
+    ), true);
+    assert.equal(await identityDirectory.isTokenRevoked(
+      "user-2-new-token", "user-2", Math.floor((cutoff.getTime() + 2000) / 1000)
+    ), false);
+    assert.equal(await revocations.revokeAllForSubject(allSessionsInput), false);
+    assert.equal(await mongo.db.collection("platform_audit_events")
+      .countDocuments({ action: "identity.sessions.revoked", resourceId: "user-2" }), 1);
 
     const expired = await revocations.revoke({
       ...input,
