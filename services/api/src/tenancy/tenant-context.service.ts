@@ -1,13 +1,170 @@
 import { Injectable } from "@nestjs/common";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { UlmsTenantContextValue } from "./tenant.types";
+import { UlmsAuthenticatedPrincipal, UlmsTenantContextValue } from "./tenant.types";
+
+const MAX_IDENTIFIER_LENGTH = 128;
+const MAX_TENANTS = 100;
+const MAX_ENTITLEMENTS = 500;
+const MAX_ATTRIBUTES = 100;
+const BLOCKED_ATTRIBUTE_KEYS = new Set(["__proto__", "prototype", "constructor"]);
+
+function isIdentifier(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 &&
+    value.length <= MAX_IDENTIFIER_LENGTH && value === value.trim();
+}
+
+function ownDataValue(value: object, key: string): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  if (!descriptor) return undefined;
+  if (!Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+    throw new Error("Tenant context principal contains accessor-backed data.");
+  }
+  return descriptor.value;
+}
+
+function immutableStringList(value: unknown, label: string, maximum: number, required: boolean): readonly string[] | undefined {
+  if (value === undefined && !required) return undefined;
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
+      (required && value.length === 0) || value.length > maximum) {
+    throw new Error(`Tenant context principal contains invalid ${label}.`);
+  }
+  if (Object.getOwnPropertySymbols(value).length > 0) {
+    throw new Error(`Tenant context principal contains invalid ${label}.`);
+  }
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (let index = 0; index < value.length; index += 1) {
+    const key = String(index);
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value") ||
+        descriptor.enumerable !== true) {
+      throw new Error(`Tenant context principal contains invalid ${label}.`);
+    }
+    const item = descriptor.value;
+    if (!isIdentifier(item) || seen.has(item)) {
+      throw new Error(`Tenant context principal contains invalid ${label}.`);
+    }
+    seen.add(item);
+    result.push(item);
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.some((key) => typeof key !== "string" ||
+      (key !== "length" && !/^(0|[1-9]\d*)$/.test(key)) ||
+      (typeof key === "string" && key !== "length" && Number(key) >= value.length))) {
+    throw new Error(`Tenant context principal contains invalid ${label}.`);
+  }
+  return Object.freeze(result);
+}
+
+function immutableAttributes(value: unknown): UlmsAuthenticatedPrincipal["attributes"] {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Tenant context principal contains invalid attributes.");
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new Error("Tenant context principal contains invalid attributes.");
+  }
+  if (Object.getOwnPropertySymbols(value).length > 0) {
+    throw new Error("Tenant context principal contains invalid attributes.");
+  }
+  const entries = Object.entries(Object.getOwnPropertyDescriptors(value));
+  if (entries.length > MAX_ATTRIBUTES) {
+    throw new Error("Tenant context principal contains invalid attributes.");
+  }
+  const result: Record<string, string | number | boolean | null> = Object.create(null);
+  for (const [key, descriptor] of entries) {
+    if (!Object.prototype.hasOwnProperty.call(descriptor, "value") || descriptor.enumerable !== true) {
+      throw new Error("Tenant context principal contains invalid attributes.");
+    }
+    const item = descriptor.value;
+    if (
+      !key || key.length > MAX_IDENTIFIER_LENGTH || BLOCKED_ATTRIBUTE_KEYS.has(key) ||
+      !(item === null || typeof item === "string" || typeof item === "boolean" ||
+        (typeof item === "number" && Number.isFinite(item))) ||
+      (typeof item === "string" && item.length > 1024)
+    ) {
+      throw new Error("Tenant context principal contains invalid attributes.");
+    }
+    result[key] = item;
+  }
+  return Object.freeze(result);
+}
+
+function immutablePrincipal(
+  principal: UlmsAuthenticatedPrincipal | undefined,
+  tenantId: string,
+  subjectId: string
+): UlmsAuthenticatedPrincipal | undefined {
+  if (principal === undefined) return undefined;
+  if (!principal || typeof principal !== "object" ||
+      (Object.getPrototypeOf(principal) !== Object.prototype && Object.getPrototypeOf(principal) !== null) ||
+      Object.getOwnPropertySymbols(principal).length > 0) {
+    throw new Error("Tenant context principal is malformed.");
+  }
+
+  const resolvedSubjectId = ownDataValue(principal, "subjectId");
+  const tenantValue = ownDataValue(principal, "tenantIds");
+  const activeTenantId = ownDataValue(principal, "activeTenantId");
+  const rolesValue = ownDataValue(principal, "roles");
+  const permissionsValue = ownDataValue(principal, "permissions");
+  const mfaVerified = ownDataValue(principal, "mfaVerified");
+  const attributesValue = ownDataValue(principal, "attributes");
+  if (resolvedSubjectId !== subjectId || !Array.isArray(tenantValue)) {
+    throw new Error("Tenant context principal does not authorize the selected tenant and subject.");
+  }
+
+  const tenantIds = immutableStringList(tenantValue, "tenant memberships", MAX_TENANTS, true)!;
+  if (!tenantIds.includes(tenantId)) {
+    throw new Error("Tenant context principal does not authorize the selected tenant and subject.");
+  }
+  if (activeTenantId !== undefined &&
+      (!isIdentifier(activeTenantId) || !tenantIds.includes(activeTenantId))) {
+    throw new Error("Tenant context principal contains an invalid active tenant.");
+  }
+  if (mfaVerified !== undefined && typeof mfaVerified !== "boolean") {
+    throw new Error("Tenant context principal contains invalid MFA state.");
+  }
+
+  const roles = immutableStringList(rolesValue, "roles", MAX_ENTITLEMENTS, false);
+  const permissions = immutableStringList(permissionsValue, "permissions", MAX_ENTITLEMENTS, false);
+  const attributes = immutableAttributes(attributesValue);
+
+  return Object.freeze({
+    subjectId: resolvedSubjectId as string,
+    tenantIds,
+    ...(activeTenantId === undefined ? {} : { activeTenantId }),
+    ...(roles === undefined ? {} : { roles }),
+    ...(permissions === undefined ? {} : { permissions }),
+    ...(mfaVerified === undefined ? {} : { mfaVerified }),
+    ...(attributes === undefined ? {} : { attributes })
+  });
+}
 
 @Injectable()
 export class TenantContextService {
   private readonly storage = new AsyncLocalStorage<UlmsTenantContextValue>();
 
   run<T>(context: UlmsTenantContextValue, callback: () => T): T {
-    return this.storage.run(Object.freeze({ ...context }), callback);
+    if (!context || typeof context !== "object" ||
+        (Object.getPrototypeOf(context) !== Object.prototype && Object.getPrototypeOf(context) !== null) ||
+        Object.getOwnPropertySymbols(context).length > 0) {
+      throw new Error("A valid tenant and subject are required to establish tenant context.");
+    }
+    const tenantId = ownDataValue(context, "tenantId");
+    const subjectId = ownDataValue(context, "subjectId");
+    const suppliedPrincipal = ownDataValue(context, "principal");
+    if (!isIdentifier(tenantId) || !isIdentifier(subjectId)) {
+      throw new Error("A valid tenant and subject are required to establish tenant context.");
+    }
+
+    const principal = immutablePrincipal(suppliedPrincipal as UlmsAuthenticatedPrincipal | undefined, tenantId, subjectId);
+    const snapshot: UlmsTenantContextValue = Object.freeze({
+      tenantId,
+      subjectId,
+      ...(principal === undefined ? {} : { principal })
+    });
+    return this.storage.run(snapshot, callback);
   }
 
   get current(): UlmsTenantContextValue | undefined {

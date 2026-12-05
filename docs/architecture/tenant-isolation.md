@@ -1,4 +1,4 @@
-# Tenant context and isolation foundation
+# ULMS tenant context and isolation foundation
 
 ## Security boundary
 
@@ -8,9 +8,11 @@ Tenant selection is never proof of tenant membership. The trusted identity/sessi
 
 - `UlmsAuthenticatedPrincipal` defines the trusted request identity contract.
 - `TenantContextGuard` fails closed for protected routes when no authenticated principal and tenant membership are present.
-- A requested `X-Tenant-ID` must be a single value and match an authorized tenant membership.
+- A requested `X-Tenant-ID` must be a single, non-empty, trimmed identifier of at most 128 characters and match an authorized tenant membership; malformed or repeated selectors are rejected rather than silently treated as absent.
 - A single-tenant principal may use its only membership without sending the header; multi-tenant principals must select a tenant.
 - `TenantContextInterceptor` propagates the validated tenant and subject through asynchronous request execution using Node.js `AsyncLocalStorage`.
+- `TenantContextService.run()` validates bounded tenant/subject identifiers and validates an optional principal before storing it: tenant memberships, roles and permissions must be bounded, unique identifiers; the active tenant must be a member; MFA state must be boolean; and attributes must be a bounded plain record of finite scalar values without prototype-sensitive keys. It stores copied/frozen lists and a frozen null-prototype attribute record. Caller mutation after context establishment cannot change the stored tenant membership or entitlements. Snapshot creation reads own data properties only for both the context envelope and principal, rejects accessor-backed claims, sparse/decorated arrays and symbol properties, and does not invoke caller-provided getters.
+- Entitlement arrays must be ordinary native arrays with enumerable own data indices; custom prototypes, sparse arrays, accessors, symbols, non-enumerable indices and extra properties are rejected.
 - `TenantContextService.require()` fails closed when code attempts to access tenant context outside a tenant-bound execution.
 - `withTenantScope()` adds the active tenant predicate to MongoDB filters and rejects a conflicting caller-supplied tenant identifier.
 - Health probes are explicitly marked public and are not tenant business routes.
@@ -32,7 +34,7 @@ A bearer authentication guard and `TrustedCredentialResolver` adapter boundary a
 
 ## Security verification coverage and remaining tests
 
-Unit tests cover tenant context requirements, asynchronous context propagation, tenant query scoping, tenant-scoped CRUD/aggregation, conflicting tenant filters and immutable tenant ownership. Authentication tests cover missing/unresolved bearer credentials, duplicate Authorization headers and trusted-principal attachment. Dedicated guard tests now cover tenant membership selection, duplicate X-Tenant-ID headers and cross-tenant selection denial. Remaining verification includes HTTP-level guard/interceptor ordering, health-route accessibility, mandatory repository-boundary enforcement, background-job tenant propagation and live MongoDB replica-set integration.
+Unit tests cover tenant context requirements, immutable principal snapshots, nested/asynchronous context isolation, tenant query scoping, tenant-scoped CRUD/aggregation, conflicting tenant filters and immutable tenant ownership. Authentication tests cover missing/unresolved bearer credentials, duplicate Authorization headers and trusted-principal attachment. Dedicated guard tests cover tenant membership selection, duplicate X-Tenant-ID headers and cross-tenant selection denial. Remaining verification includes HTTP-level guard/interceptor ordering, health-route accessibility, mandatory repository-boundary enforcement, background-job tenant propagation and live MongoDB replica-set integration.
 
 ## Current status
 

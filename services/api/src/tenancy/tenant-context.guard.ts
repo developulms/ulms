@@ -35,12 +35,17 @@ export class TenantContextGuard implements CanActivate {
       throw new UnauthorizedException("An authenticated tenant membership is required.");
     }
 
-    const headerValue = request.headers["x-tenant-id"];
+    const headerValue: unknown = request.headers["x-tenant-id"];
     if (Array.isArray(headerValue)) {
       throw new BadRequestException("X-Tenant-ID must be supplied at most once.");
     }
+    if (headerValue !== undefined &&
+        (typeof headerValue !== "string" || headerValue.length === 0 ||
+         headerValue.length > 128 || headerValue !== headerValue.trim())) {
+      throw new BadRequestException("X-Tenant-ID must be a non-empty, trimmed identifier of at most 128 characters.");
+    }
 
-    const requestedTenantId = headerValue?.trim();
+    const requestedTenantId = headerValue as string | undefined;
     const activeTenantId = principal.activeTenantId;
     if (activeTenantId && !principal.tenantIds.includes(activeTenantId)) {
       throw new ForbiddenException("The active tenant is not part of the authenticated membership.");
