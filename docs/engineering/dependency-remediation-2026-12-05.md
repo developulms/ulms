@@ -10,6 +10,9 @@ The GitHub Dependency Review job for the frozen-lockfile workstream identified t
 
 4. `glob@11.0.1` — high-severity CLI command-injection advisory. The root pnpm override pins the affected 11.0.1 line to patched `glob@11.1.0`; the regenerated lockfile removes the stale vulnerable 11.0.1 package record.
 
+
+5. `js-yaml@4.1.0` — high-severity YAML parsing denial-of-service advisories. The root pnpm override pins this dependency line to patched `js-yaml@4.3.2`; the lockfile must be regenerated and frozen-install verified.
+
 ## Remediation
 
 - Upgrade `@nestjs/platform-fastify` to 11.2.9 and Fastify to 5.12.8, resolving the Nest Fastify middleware-bypass advisories; pin `@fastify/middie` to 9.3.10 through a root pnpm override and update the lockfile integrity and dependency snapshots.
