@@ -1,34 +1,5 @@
 import { defineMigration } from "./define-migration";
 
-const outboxValidator = {
-  $jsonSchema: {
-    bsonType: "object",
-    required: [
-      "_id", "tenantId", "eventType", "schemaVersion", "aggregateType",
-      "aggregateId", "payload", "status", "attempts", "occurredAt",
-      "availableAt", "updatedAt"
-    ],
-    properties: {
-      _id: { bsonType: "string" },
-      tenantId: { bsonType: "string", minLength: 1 },
-      eventType: { bsonType: "string", minLength: 3, maxLength: 128 },
-      schemaVersion: { bsonType: "int", minimum: 1 },
-      aggregateType: { bsonType: "string", minLength: 1, maxLength: 128 },
-      aggregateId: { bsonType: "string", minLength: 1, maxLength: 256 },
-      payload: { bsonType: "object" },
-      status: { enum: ["pending", "processing", "retry", "published", "dead-letter"] },
-      attempts: { bsonType: "int", minimum: 0 },
-      occurredAt: { bsonType: "date" },
-      availableAt: { bsonType: "date" },
-      updatedAt: { bsonType: "date" },
-      publishedAt: { bsonType: "date" },
-      leaseOwner: { bsonType: "string" },
-      leaseUntil: { bsonType: "date" },
-      lastError: { bsonType: "string", maxLength: 1000 }
-    }
-  }
-};
-
 export const outboxEventsMigration = defineMigration({
   version: "0002",
   name: "create-transactional-outbox",
@@ -40,16 +11,34 @@ export const outboxEventsMigration = defineMigration({
 
     if (!exists) {
       await database.createCollection("outbox_events", {
-        validator: outboxValidator,
-        validationLevel: "strict",
-        validationAction: "error"
-      });
-    } else {
-      // Existing collections must receive the same strict validator as new ones;
-      // otherwise deployment history silently changes the data contract.
-      await database.command({
-        collMod: "outbox_events",
-        validator: outboxValidator,
+        validator: {
+          $jsonSchema: {
+            bsonType: "object",
+            required: [
+              "_id", "tenantId", "eventType", "schemaVersion", "aggregateType",
+              "aggregateId", "payload", "status", "attempts", "occurredAt",
+              "availableAt", "updatedAt"
+            ],
+            properties: {
+              _id: { bsonType: "string" },
+              tenantId: { bsonType: "string", minLength: 1 },
+              eventType: { bsonType: "string", minLength: 3, maxLength: 128 },
+              schemaVersion: { bsonType: "int", minimum: 1 },
+              aggregateType: { bsonType: "string", minLength: 1, maxLength: 100 },
+              aggregateId: { bsonType: "string", minLength: 1, maxLength: 200 },
+              payload: { bsonType: "object" },
+              status: { enum: ["pending", "processing", "retry", "published", "dead-letter"] },
+              attempts: { bsonType: "int", minimum: 0 },
+              occurredAt: { bsonType: "date" },
+              availableAt: { bsonType: "date" },
+              updatedAt: { bsonType: "date" },
+              publishedAt: { bsonType: "date" },
+              leaseOwner: { bsonType: "string" },
+              leaseUntil: { bsonType: "date" },
+              lastError: { bsonType: "string", maxLength: 1000 }
+            }
+          }
+        },
         validationLevel: "strict",
         validationAction: "error"
       });
