@@ -248,6 +248,7 @@ export class MongoSystemWorkerCredentialVerifier implements TrustedSystemWorkerC
   private async fetchKeys(): Promise<readonly SigningJwk[]> {
     const response = await this.fetcher(this.options.jwksUri, {
       method: "GET",
+      redirect: "error",
       headers: { accept: "application/json" },
       signal: AbortSignal.timeout(5000)
     });

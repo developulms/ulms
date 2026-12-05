@@ -70,12 +70,12 @@ export const systemWorkerSecurityMigration = defineMigration({
         ],
         properties: {
           _id: { bsonType: "string" },
-          actorType: { enum: ["system-worker"] },
+          actorType: { bsonType: "string", minLength: 1, maxLength: 64 },
           actorId: { bsonType: "string", minLength: 1, maxLength: 128 },
           action: { bsonType: "string", minLength: 1, maxLength: 128 },
           resourceType: { bsonType: "string", minLength: 1, maxLength: 128 },
           resourceId: { bsonType: "string", minLength: 1, maxLength: 128 },
-          outcome: { enum: ["started", "succeeded", "failed"] },
+          outcome: { bsonType: "string", minLength: 1, maxLength: 64 },
           correlationId: { bsonType: "string", minLength: 1, maxLength: 128 },
           occurredAt: { bsonType: "date" }
         }
