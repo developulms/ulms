@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const sourceRoot = path.join(__dirname, "../src");
-const rawCollectionAccess = /\\.collection(?:<|\\s*\\()/;
+const rawCollectionAccess = /\.collection(?:<|\s*\()/;
 const explicitlyPrivilegedPaths = [
   "tenancy/tenant-mongo-collection.factory.ts",
   "authentication/mongo-identity-directory.ts",
