@@ -85,35 +85,35 @@ export class MongoTokenRevocationService {
 
     try {
       return await this.mongo.withTransaction(async (session) => {
-      const collection = this.mongo.db.collection<SubjectRevocationRecord>("platform_subject_revocations");
-      const existing = await collection.findOne({ _id: input.subjectId }, { session });
-      if (existing && existing.revokedBefore >= input.revokedBefore) return false;
+        const collection = this.mongo.db.collection<SubjectRevocationRecord>("platform_subject_revocations");
+        const existing = await collection.findOne({ _id: input.subjectId }, { session });
+        if (existing && existing.revokedBefore >= input.revokedBefore) return false;
 
-      const record = {
-        actorId: input.actorId,
-        reason: input.reason.trim(),
-        correlationId: input.correlationId,
-        revokedBefore: input.revokedBefore,
-        updatedAt: now
-      };
-      if (existing) {
-        await collection.updateOne({ _id: input.subjectId }, { $set: record }, { session });
-      } else {
-        await collection.insertOne({ _id: input.subjectId, ...record }, { session });
-      }
+        const record = {
+          actorId: input.actorId,
+          reason: input.reason.trim(),
+          correlationId: input.correlationId,
+          revokedBefore: input.revokedBefore,
+          updatedAt: now
+        };
+        if (existing) {
+          await collection.updateOne({ _id: input.subjectId }, { $set: record }, { session });
+        } else {
+          await collection.insertOne({ _id: input.subjectId, ...record }, { session });
+        }
 
-      await this.mongo.db.collection<PlatformAuditEvent>("platform_audit_events").insertOne({
-        _id: randomUUID(),
-        actorType: "identity",
-        actorId: input.actorId,
-        action: "identity.sessions.revoked",
-        resourceType: "identity-subject",
-        resourceId: input.subjectId,
-        outcome: "succeeded",
-        correlationId: input.correlationId,
-        occurredAt: now
-      }, { session });
-      return true;
+        await this.mongo.db.collection<PlatformAuditEvent>("platform_audit_events").insertOne({
+          _id: randomUUID(),
+          actorType: "identity",
+          actorId: input.actorId,
+          action: "identity.sessions.revoked",
+          resourceType: "identity-subject",
+          resourceId: input.subjectId,
+          outcome: "succeeded",
+          correlationId: input.correlationId,
+          occurredAt: now
+        }, { session });
+        return true;
       });
     } catch (error) {
       if ((error as { code?: number }).code === 11000) {
