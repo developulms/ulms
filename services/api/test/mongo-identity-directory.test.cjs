@@ -2,19 +2,33 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { MongoIdentityDirectory } = require("../dist/authentication/mongo-identity-directory");
 
-function directoryFor(rows, connected = true) {
+function directoryFor(rows, connected = true, revokedRows = [], failRevocationRead = false) {
   let capturedPipeline;
   const mongo = {
     isConnected: connected,
     db: {
       collection(name) {
-        assert.equal(name, "tenant_memberships");
-        return {
-          aggregate(pipeline) {
-            capturedPipeline = pipeline;
-            return { toArray: async () => rows };
-          }
-        };
+        if (name === "tenant_memberships") {
+          return {
+            aggregate(pipeline) {
+              capturedPipeline = pipeline;
+              return { toArray: async () => rows };
+            }
+          };
+        }
+        if (name === "platform_token_revocations") {
+          return {
+            findOne: async (filter) => {
+              if (failRevocationRead) throw new Error("revocation store unavailable");
+              return revokedRows.find((row) =>
+                row._id === filter._id &&
+                row.subjectId === filter.subjectId &&
+                row.expiresAt > filter.expiresAt.$gt
+              ) ?? null;
+            }
+          };
+        }
+        throw new Error("Unexpected collection: " + name);
       }
     }
   };
@@ -76,4 +90,28 @@ test("identity directory reports unconfigured MongoDB as unavailable", async () 
   const { directory } = directoryFor(rows, false);
   assert.equal(directory.isConfigured(), false);
   assert.equal(await directory.resolve("user-1", "university-a"), null);
+});
+
+test("identity directory rejects an active revoked token identifier", async () => {
+  const { directory } = directoryFor(rows, true, [{
+    _id: "token-1",
+    subjectId: "user-1",
+    expiresAt: new Date(Date.now() + 60_000)
+  }]);
+  assert.equal(await directory.isTokenRevoked("token-1", "user-1"), true);
+  assert.equal(await directory.isTokenRevoked("token-1", "user-2"), false);
+});
+
+test("identity directory ignores expired revocation records", async () => {
+  const { directory } = directoryFor(rows, true, [{
+    _id: "token-1",
+    subjectId: "user-1",
+    expiresAt: new Date(Date.now() - 60_000)
+  }]);
+  assert.equal(await directory.isTokenRevoked("token-1", "user-1"), false);
+});
+
+test("identity directory fails closed when revocation storage is unavailable", async () => {
+  const { directory } = directoryFor(rows, true, [], true);
+  assert.equal(await directory.isTokenRevoked("token-1", "user-1"), true);
 });
