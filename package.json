@@ -3,12 +3,25 @@
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.17.1",
-  "engines": { "node": ">=22.0.0", "pnpm": ">=10.0.0" },
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
   "scripts": {
     "dev:web": "pnpm --filter @ulms/web dev",
     "dev:api": "pnpm --filter @ulms/api start:dev",
     "build": "pnpm -r --if-present build",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test"
+  },
+  "pnpm": {
+    "overrides": {
+      "@fastify/middie": "9.3.10",
+      "picomatch": "4.0.7",
+      "glob@11.0.1": "11.1.0",
+      "js-yaml@4.1.0": "4.3.2",
+      "lodash": "4.18.1",
+      "path-to-regexp@8.2.0": "8.4.2"
+    }
   }
 }
