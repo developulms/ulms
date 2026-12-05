@@ -1,0 +1,79 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { MongoIdentityDirectory } = require("../dist/authentication/mongo-identity-directory");
+
+function directoryFor(rows, connected = true) {
+  let capturedPipeline;
+  const mongo = {
+    isConnected: connected,
+    db: {
+      collection(name) {
+        assert.equal(name, "tenant_memberships");
+        return {
+          aggregate(pipeline) {
+            capturedPipeline = pipeline;
+            return { toArray: async () => rows };
+          }
+        };
+      }
+    }
+  };
+  return {
+    directory: new MongoIdentityDirectory(mongo),
+    getPipeline: () => capturedPipeline
+  };
+}
+
+const rows = [
+  {
+    tenantId: "university-a",
+    roles: ["student"],
+    permissions: ["learning.content.read"],
+    attributes: { faculty: "science" }
+  },
+  {
+    tenantId: "university-b",
+    roles: ["lecturer"],
+    permissions: ["academic.course.read"],
+    attributes: { faculty: "engineering" }
+  }
+];
+
+test("identity directory selects only the requested tenant's entitlements", async () => {
+  const { directory, getPipeline } = directoryFor(rows);
+  const principal = await directory.resolve("user-1", "university-b", true);
+  assert.deepEqual(principal.tenantIds, ["university-a", "university-b"]);
+  assert.equal(principal.activeTenantId, "university-b");
+  assert.deepEqual(principal.roles, ["lecturer"]);
+  assert.deepEqual(principal.permissions, ["academic.course.read"]);
+  assert.equal(principal.attributes.faculty, "engineering");
+  assert.equal(principal.mfaVerified, true);
+  assert.equal(Object.isFrozen(principal), true);
+  assert.equal(Object.isFrozen(principal.tenantIds), true);
+  assert.equal(getPipeline().some(stage => stage.$lookup?.from === "tenant_registry"), true);
+});
+
+test("multi-tenant identities without a selection receive no unioned entitlements", async () => {
+  const { directory } = directoryFor(rows);
+  const principal = await directory.resolve("user-1");
+  assert.deepEqual(principal.tenantIds, ["university-a", "university-b"]);
+  assert.equal(principal.activeTenantId, undefined);
+  assert.equal(principal.roles, undefined);
+  assert.equal(principal.permissions, undefined);
+});
+
+test("identity directory rejects tenant hints outside active memberships", async () => {
+  const { directory } = directoryFor(rows);
+  assert.equal(await directory.resolve("user-1", "university-c"), null);
+});
+
+test("identity directory fails closed for malformed membership records", async () => {
+  const { directory } = directoryFor([{ tenantId: "university-a", roles: ["admin"], permissions: ["*"] }]);
+  assert.equal(await directory.resolve("user-1", "university-a"), null);
+});
+
+test("identity directory reports unconfigured MongoDB as unavailable", async () => {
+  const { directory } = directoryFor(rows, false);
+  assert.equal(directory.isConfigured(), false);
+  assert.equal(await directory.resolve("user-1", "university-a"), null);
+});

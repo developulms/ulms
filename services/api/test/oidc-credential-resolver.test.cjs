@@ -1,0 +1,138 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { generateKeyPairSync, createSign } = require("node:crypto");
+const { OidcCredentialResolver } = require("../dist/authentication/oidc-credential-resolver");
+
+const issuer = "https://identity.example.edu";
+const audience = "ulms-api";
+const jwksUri = "https://identity.example.edu/.well-known/jwks.json";
+const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const exported = publicKey.export({ format: "jwk" });
+const jwk = { ...exported, kid: "ulms-key-1", use: "sig", alg: "RS256", key_ops: ["verify"] };
+
+function makeToken(claimOverrides = {}, key = privateKey, keyId = "ulms-key-1", algorithm = "RS256") {
+  const now = Math.floor(Date.now() / 1000);
+  const header = Buffer.from(JSON.stringify({ alg: algorithm, typ: "JWT", kid: keyId })).toString("base64url");
+  const claims = Buffer.from(JSON.stringify({
+    iss: issuer,
+    aud: audience,
+    sub: "user-1",
+    iat: now,
+    auth_time: now,
+    exp: now + 120,
+    amr: ["pwd", "mfa"],
+    ...claimOverrides
+  })).toString("base64url");
+  const signer = createSign("RSA-SHA256");
+  signer.update(header + "." + claims);
+  signer.end();
+  const signature = signer.sign(key).toString("base64url");
+  return header + "." + claims + "." + signature;
+}
+
+function createResolver(directory = {
+  isConfigured: () => true,
+  resolve: async (subjectId, tenantHint, mfaVerified) => ({
+    subjectId,
+    tenantIds: ["university-a", "university-b"],
+    ...(tenantHint ? {
+      activeTenantId: tenantHint,
+      roles: tenantHint === "university-b" ? ["lecturer"] : ["student"],
+      permissions: tenantHint === "university-b" ? ["academic.course.read"] : ["learning.content.read"]
+    } : {}),
+    mfaVerified
+  })
+}) {
+  let fetchCount = 0;
+  const fetcher = async () => {
+    fetchCount += 1;
+    return {
+      ok: true,
+      headers: { get: () => String(JSON.stringify({ keys: [jwk] }).length) },
+      text: async () => JSON.stringify({ keys: [jwk] })
+    };
+  };
+  const resolver = new OidcCredentialResolver({
+    issuer,
+    audience,
+    jwksUri,
+    fetcher,
+    jwksCacheTtlMs: 60_000
+  }, directory);
+  return { resolver, getFetchCount: () => fetchCount };
+}
+
+test("OIDC resolver verifies RS256 and resolves tenant-scoped entitlements from the directory", async () => {
+  let directoryArgs;
+  const directory = {
+    isConfigured: () => true,
+    resolve: async (...args) => {
+      directoryArgs = args;
+      return {
+        subjectId: args[0],
+        tenantIds: ["university-a", "university-b"],
+        activeTenantId: args[1],
+        roles: ["lecturer"],
+        permissions: ["academic.course.read"],
+        mfaVerified: args[2]
+      };
+    }
+  };
+  const { resolver } = createResolver(directory);
+  const principal = await resolver.resolve(makeToken(), "university-b");
+  assert.equal(principal.subjectId, "user-1");
+  assert.equal(principal.activeTenantId, "university-b");
+  assert.deepEqual(principal.permissions, ["academic.course.read"]);
+  assert.equal(principal.mfaVerified, true);
+  assert.deepEqual(directoryArgs, ["user-1", "university-b", true]);
+});
+
+test("OIDC resolver rejects expired tokens and issuer/audience mismatches", async () => {
+  const { resolver } = createResolver();
+  const now = Math.floor(Date.now() / 1000);
+  assert.equal(await resolver.resolve(makeToken({ exp: now - 120 })), null);
+  assert.equal(await resolver.resolve(makeToken({ iss: "https://attacker.example" })), null);
+  assert.equal(await resolver.resolve(makeToken({ aud: "another-api" })), null);
+});
+
+test("OIDC resolver rejects unsupported algorithms and invalid signatures", async () => {
+  const { resolver } = createResolver();
+  assert.equal(await resolver.resolve(makeToken({}, privateKey, "ulms-key-1", "HS256")), null);
+  const other = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  assert.equal(await resolver.resolve(makeToken({}, other.privateKey)), null);
+});
+
+test("OIDC resolver rejects unknown signing keys and malformed credentials", async () => {
+  const { resolver } = createResolver();
+  assert.equal(await resolver.resolve(makeToken({}, privateKey, "unknown-key")), null);
+  assert.equal(await resolver.resolve("not.a.jwt"), null);
+  assert.equal(await resolver.resolve("x".repeat(9000)), null);
+});
+
+test("OIDC resolver fails closed when the identity directory is not configured", async () => {
+  const { resolver, getFetchCount } = createResolver({
+    isConfigured: () => false,
+    resolve: async () => null
+  });
+  assert.equal(resolver.isConfigured(), false);
+  assert.equal(await resolver.resolve(makeToken()), null);
+  assert.equal(getFetchCount(), 0);
+});
+
+test("OIDC resolver caches the JWKS response for repeated valid credentials", async () => {
+  const { resolver, getFetchCount } = createResolver();
+  assert.ok(await resolver.resolve(makeToken(), "university-a"));
+  assert.ok(await resolver.resolve(makeToken(), "university-b"));
+  assert.equal(getFetchCount(), 1);
+});
+
+test("OIDC resolver marks MFA verified only when the signed auth_time is fresh", async () => {
+  const { resolver } = createResolver();
+  const now = Math.floor(Date.now() / 1000);
+  const fresh = await resolver.resolve(makeToken({ auth_time: now }), "university-a");
+  const stale = await resolver.resolve(makeToken({ auth_time: now - 600 }), "university-a");
+  const missing = await resolver.resolve(makeToken({ auth_time: undefined }), "university-a");
+  assert.equal(fresh.mfaVerified, true);
+  assert.equal(stale.mfaVerified, false);
+  assert.equal(missing.mfaVerified, false);
+});

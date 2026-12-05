@@ -158,10 +158,12 @@ export class AuthenticationGuard implements CanActivate {
     const match = /^Bearer ([A-Za-z0-9._~+/-]+=*)$/.exec(authorization.trim());
     if (!match) throw new UnauthorizedException("A valid bearer credential is required.");
 
-    const resolvedPrincipal = await this.credentialResolver.resolve(match[1]);
-    // Copy validated own data descriptors into a fresh, deeply immutable
-    // snapshot. Downstream request handling never retains the resolver's
-    // mutable object or its entitlement/attribute arrays.
+    // The header is only a tenant-selection hint. The trusted identity
+    // directory must verify active membership before returning that tenant's
+    // roles and permissions; the tenant guard independently authorizes it.
+    const tenantHeader = request.headers["x-tenant-id"];
+    const tenantHint = typeof tenantHeader === "string" ? tenantHeader : undefined;
+    const resolvedPrincipal = await this.credentialResolver.resolve(match[1], tenantHint);
     const principal = snapshotTrustedPrincipal(resolvedPrincipal);
     if (!principal) {
       throw new UnauthorizedException("The credential could not be authenticated.");

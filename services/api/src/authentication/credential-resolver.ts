@@ -4,11 +4,14 @@ export const TRUSTED_CREDENTIAL_RESOLVER = Symbol("ULMS_TRUSTED_CREDENTIAL_RESOL
 
 /**
  * Adapter boundary for trusted authentication providers.
- * Implementations must verify signature/issuer/audience/expiry, revocation and
- * account status, then resolve current tenant memberships and entitlements.
+ * Implementations must verify signature/issuer/audience/expiry/revocation,
+ * then resolve current server-controlled tenant memberships and entitlements.
+ *
+ * tenantHint is an untrusted selection hint only. The directory must prove
+ * membership before returning entitlements for that tenant.
  */
 export interface TrustedCredentialResolver {
   /** True only after a production-capable trusted identity adapter is configured. */
   isConfigured(): boolean;
-  resolve(credential: string): Promise<UlmsAuthenticatedPrincipal | null>;
+  resolve(credential: string, tenantHint?: string): Promise<UlmsAuthenticatedPrincipal | null>;
 }
