@@ -22,21 +22,38 @@ Protected worker operations call `assertPermission()` at the execution boundary.
 
 `SystemWorkerAuditService` appends immutable records to `platform_audit_events`. Each record identifies the system-worker actor, action, resource type and ID, outcome, correlation ID and timestamp. Audit writes require the explicit `audit.write` permission.
 
-The service exposes no update or delete operation. Production MongoDB credentials for a worker runtime must be restricted to insert-only access on the audit collection. Retention, archival, tamper-evidence, alerting and platform administrator read access require separate controls and are not yet configured.
+The service exposes no update or delete operation. The intended dedicated worker MongoDB role grants only `insert` on the audit collection. Retention, archival, tamper-evidence, alerting and platform administrator read access require separate controls and are not yet configured.
+
+## Credential verifier
+
+The default `UnconfiguredSystemWorkerCredentialVerifier` rejects every credential. A production-capable `MongoSystemWorkerCredentialVerifier` is available when `SYSTEM_WORKER_ISSUER`, `SYSTEM_WORKER_AUDIENCE` and `SYSTEM_WORKER_JWKS_URI` are configured. It verifies RS256 signatures, issuer/audience, bounded token lifetime, key IDs and bounded HTTPS JWKS retrieval; rejects revoked `jti` values; and resolves enabled worker identities and permissions from the server-controlled `platform_system_workers` collection. Token-supplied permissions are ignored. If configuration is absent, MongoDB is unavailable, verification fails or the worker is disabled, the verifier rejects the credential.
+
+`OutboxWorkerService` remains the only exported dispatch entry point; it requires `outbox.dispatch` and `audit.write` and records started/succeeded/failed outcomes. The raw dispatcher and repository remain private. Migration `0007` establishes collection validation and indexes but does not provision identities.
+
+## MongoDB least privilege
+
+The proposed database-scoped role is defined in `infra/mongodb/system-worker-role.js` and documented in [system-worker MongoDB role](system-worker-mongodb-role.md). It grants:
+- `outbox_events`: `find`, `update`
+- `platform_system_workers`: `find`
+- `platform_system_worker_revocations`: `find`
+- `platform_audit_events`: `insert`
+
+It grants no tenant collection access, worker registry/revocation mutation, audit update/delete, outbox insert/delete or database administration.
+
+**Do not assign this role to the current API MongoDB connection.** The verifier, audit writer and outbox repository currently share the API's `MongoService`. A dedicated worker process and MongoClient, with those components explicitly wired to that client, must be implemented and tested first. The role script is not applied by CI or application startup.
 
 ## Activation gate
-
-The default `UnconfiguredSystemWorkerCredentialVerifier` rejects every credential. A production-capable `MongoSystemWorkerCredentialVerifier` is now available when `SYSTEM_WORKER_ISSUER`, `SYSTEM_WORKER_AUDIENCE` and `SYSTEM_WORKER_JWKS_URI` are configured. It verifies RS256 signatures, issuer/audience, bounded token lifetime, key IDs and bounded HTTPS JWKS retrieval; rejects revoked `jti` values; and resolves enabled worker identities and permissions from the server-controlled `platform_system_workers` collection. Token-supplied permissions are ignored. If configuration is absent, MongoDB is unavailable, verification fails or the worker is disabled, the verifier rejects the credential. `OutboxWorkerService` remains the only exported dispatch entry point; it requires `outbox.dispatch` and `audit.write` and records started/succeeded/failed outcomes. The raw dispatcher and repository remain private. No production issuer, worker registry provisioning, revocation writer or scheduled worker runtime is configured.
 
 Do not activate outbox dispatch until all of the following exist and are verified:
 1. Configure a production credential issuer and HTTPS JWKS endpoint; the verifier enforces RS256, issuer, audience, bounded lifetime and key refresh.
 2. Provision server-controlled worker identities and least-privilege permissions in `platform_system_workers`; implement a controlled revocation writer for `platform_system_worker_revocations`. Migration `0007` establishes collection validation and indexes but does not provision identities.
-3. An execution runtime with bounded concurrency, timeouts, cancellation and graceful shutdown.
-4. Mandatory audit writes for dispatch start, success, failure, replay and administrative intervention.
-5. Insert-only MongoDB audit credentials, retention/archival policy and monitoring/alerting.
-6. Durable transport authentication, idempotent consumers, dead-letter inspection and audited replay.
-7. Integration tests for expired/revoked credentials, permission denial, tenant-crossing operations, worker restart and audit durability.
+3. Implement a dedicated worker runtime and MongoClient, isolate its credentials from the API, and verify the least-privilege role with positive and negative database authorization tests.
+4. Provide bounded concurrency, timeouts, cancellation and graceful shutdown.
+5. Enforce mandatory audit writes for dispatch start, success, failure, replay and administrative intervention.
+6. Configure retention/archival policy, monitoring/alerting and durable transport authentication.
+7. Implement idempotent consumers, dead-letter inspection and audited replay.
+8. Test expired/revoked credentials, permission denial, tenant-crossing operations, worker restart and audit durability.
 
 ## Current status
 
-**Signed credential verification implementation merged in PR #56; all five required checks passed on its exact head. Production activation remains blocked by design until explicitly configured and provisioned.** The verifier has focused cryptographic, revocation, assignment, permission-source and fail-closed tests. Migration `0007` creates strict validators and indexes for the worker registry, credential revocations and platform audit events. No production issuer/JWKS, worker registry provisioning, revocation writer, scheduled runtime, MongoDB insert-only audit role, retention policy or operational alerting is configured.
+**Signed credential verification implementation merged in PR #56; all five required checks passed on its exact head.** The MongoDB least-privilege role definition and deployment contract are proposed in a separate pull request. No production issuer/JWKS, worker registry provisioning, revocation writer, dedicated worker runtime/client, role/user provisioning, durable transport, scheduled runtime, retention policy or operational alerting is configured. Production activation remains blocked by design until explicitly configured and verified.
