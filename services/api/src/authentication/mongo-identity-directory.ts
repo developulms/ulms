@@ -51,7 +51,7 @@ function immutableIdentifierList(value: unknown): readonly string[] | null {
         descriptor.enumerable !== true ||
         !Object.prototype.hasOwnProperty.call(descriptor, "value")) return null;
     const item = descriptor.value;
-    if (!isIdentifier(item) || seen.has(item)) return null;
+    if (!isIdentifier(item) || item === "*" || seen.has(item)) return null;
     seen.add(item);
     result.push(item);
   }
