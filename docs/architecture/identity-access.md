@@ -57,6 +57,6 @@ The API can select the OIDC verifier only when all of the following are present 
 - `MONGODB_URI` and the applied migration set, including migration `0006`.
 - `OIDC_MFA_AMR_VALUES` is optional; by default, the verifier recognizes `mfa`, `otp`, `hwk`, `webauthn`, `fido` and `swk` as MFA authentication methods.
 
-The verifier does not issue tokens, create accounts or grant memberships. An operator must configure the trusted issuer and provision active tenant membership records through a separately authorized workflow before protected routes can authenticate users.
+The verifier does not issue tokens, create accounts or grant memberships. Token revocation/introspection, account suspension state, device/session status and provider logout are not yet implemented; deployments must not treat this adapter as production-complete until those controls are added and verified. An operator must configure the trusted issuer and provision active tenant membership records through a separately authorized workflow before protected routes can authenticate users.
 
 **Status:** OIDC token verification and server-controlled tenant membership lookup are implemented with fail-closed defaults. Identity and authorization are still not production-ready: no issuer is configured, membership provisioning and account lifecycle workflows are absent, and HTTP integration against a real/test OIDC issuer remains required. Protected routes reject requests until OIDC configuration, MongoDB and active tenant memberships are available.
