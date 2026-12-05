@@ -37,6 +37,8 @@ Migration `0001` creates the platform-level `tenant_registry` collection with st
 
 The tenant registry is a control-plane collection, not a tenant-owned data collection. Access must be limited to privileged platform services and audited. No demo or tenant records are seeded.
 
+Migration `0005` adds a forward-only correction to the transactional outbox validator. It preserves the checksum of the original `0002` migration while aligning the validator's aggregate type and identifier bounds with the writer contract (128 and 256 characters). Existing outbox collections receive the strict validator through `collMod`; the migration fails closed if the collection expected from `0002` is missing.
+
 ## Index standards
 
 - Define indexes from documented query patterns and access paths.
