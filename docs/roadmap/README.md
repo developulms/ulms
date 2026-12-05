@@ -116,7 +116,7 @@ Do not confuse workstreams with atomic modules. A module becomes fully implement
 
 ## Delivery sequence
 1. Reconcile PRs #8 and #9 after their transitive dependency versions clear the release-age policy; refresh Dependency Review and frozen-lockfile checks on exact current heads.
-2. Complete production identity integration: configure the trusted OIDC issuer, add token revocation/introspection and account/session lifecycle controls, implement membership provisioning and MFA enrollment/recovery.
+2. Complete production identity integration: configure the trusted OIDC issuer, implement token introspection and refresh-token rotation, account-wide session invalidation/status management, membership provisioning and MFA enrollment/recovery; the jti revocation store and current-token logout foundation are merged.
 3. Deploy and test the merged standalone one-shot worker runtime; configure its external scheduler/secret manager and webhook receiver, then provision the system-worker issuer/JWKS, least-privilege worker registry records and controlled revocation writer; apply the proposed role only to a dedicated worker user; establish durable outbox delivery, replay controls and the bounded worker runtime.
 4. Extend the live HTTP/MongoDB tenant-isolation suite across academic domain APIs, transaction rollback/concurrency, outbox consumers and background-worker tenant propagation.
 5. Refine and implement the 91-module catalog with institutional requirements, acceptance criteria and module status tracking.
