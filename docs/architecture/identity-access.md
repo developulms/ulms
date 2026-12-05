@@ -18,6 +18,9 @@
 - Membership entitlements are tenant-specific. The `X-Tenant-ID` header is only an untrusted selection hint; the directory verifies membership and returns roles/permissions for that one tenant. Entitlements are never unioned across tenants.
 - Migration `0006` creates the `tenant_memberships` collection with strict document validation and unique `(tenantId, subjectId)` plus subject/status indexes.
 - The provider factory remains fail-closed when OIDC configuration is absent or MongoDB is unavailable. No production identity provider is configured yet.
+- OIDC access tokens require a bounded, safe-integer `jti`; the MongoDB identity directory checks the subject-bound revocation store on every credential resolution and fails closed when the revocation store is unavailable.
+- Migration `0008` adds the validated token-revocation store and indexes. Revocation records are written transactionally with an append-only platform audit event; repeated revocation for the same subject is idempotent and token expiry is bounded by the one-hour access-token policy.
+- `POST /auth/logout` requires a verified bearer credential but intentionally does not require tenant selection. It revokes only the current access token using the verified `jti`, subject and expiry; it does not invalidate other devices/sessions or revoke refresh tokens.
 - Tenant membership guard and asynchronous tenant context.
 - Route-level RBAC metadata and guard for required permissions / allowed roles. For routes declaring RBAC requirements, the guard also requires the validated selected tenant (`ulmsTenantId`) to be present and included in the authenticated principal's tenant memberships before evaluating permissions or roles. It independently rejects malformed, oversized, empty or whitespace-padded tenant, membership, role and permission identifiers, including sparse, custom-prototype or accessor-backed entitlement arrays rather than relying solely on TypeScript types or adapter validation. This explicit check is necessary because NestJS guards execute before interceptors establish the asynchronous tenant context.
 - Service-level ABAC evaluator supports same-tenant resource enforcement, required permissions, role constraints, MFA requirements and safe attribute conditions including path-to-path comparisons.
@@ -40,11 +43,11 @@ A production resolver must:
 ## Not yet implemented
 
 - Production OIDC issuer registration, discovery and deployment configuration; SAML/enterprise federation adapters.
-- Login, logout, refresh, session issuance, revocation and recovery workflows.
+- Login and session issuance; refresh-token rotation, refresh-token revocation, session/device-wide invalidation, token introspection and recovery workflows. Current-token logout is implemented.
 - Membership, role and permission administration/provisioning workflows and audit trails.
 - MFA enrollment, challenge, recovery and step-up workflows.
 - Privileged platform identity and policy implementation.
-- Audit-event persistence and security event alerting.
+- Broader audit-event persistence, alerting and security-event monitoring. Token-revocation audit events are implemented transactionally.
 - End-to-end HTTP authentication and authorization tests against a configured OIDC test issuer and MongoDB replica set.
 
 ## OIDC deployment configuration
@@ -57,6 +60,6 @@ The API can select the OIDC verifier only when all of the following are present 
 - `MONGODB_URI` and the applied migration set, including migration `0006`.
 - `OIDC_MFA_AMR_VALUES` is optional; by default, the verifier recognizes `mfa`, `otp`, `hwk`, `webauthn`, `fido` and `swk` as MFA authentication methods.
 
-The verifier does not issue tokens, create accounts or grant memberships. Token revocation/introspection, account suspension state, device/session status and provider logout are not yet implemented; deployments must not treat this adapter as production-complete until those controls are added and verified. An operator must configure the trusted issuer and provision active tenant membership records through a separately authorized workflow before protected routes can authenticate users.
+The verifier does not issue tokens, create accounts or grant memberships. Current-token logout and subject-bound access-token revocation are implemented; refresh-token rotation, token introspection, account suspension state, device/session-wide status and upstream provider logout are not yet implemented. Deployments must not treat this adapter as production-complete until those controls are added and verified. An operator must configure the trusted issuer and provision active tenant membership records through a separately authorized workflow before protected routes can authenticate users.
 
 **Status:** OIDC token verification and server-controlled tenant membership lookup are implemented with fail-closed defaults. Identity and authorization are still not production-ready: no issuer is configured, membership provisioning and account lifecycle workflows are absent, and HTTP integration against a real/test OIDC issuer remains required. Protected routes reject requests until OIDC configuration, MongoDB and active tenant memberships are available.
