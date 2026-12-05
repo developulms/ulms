@@ -192,7 +192,8 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
       const tokenId = ownValue(claims, "jti");
       if (typeof tokenId !== "string" || tokenId.length === 0 ||
           tokenId.length > 128 || tokenId !== tokenId.trim()) return null;
-      if (await this.directory.isTokenRevoked(tokenId, subjectId)) return null;
+      if (typeof issuedAt !== "number" || !Number.isSafeInteger(issuedAt)) return null;
+      if (await this.directory.isTokenRevoked(tokenId, subjectId, issuedAt)) return null;
 
       const principal = await this.directory.resolve(subjectId, tenantHint, mfaVerified);
       if (!principal || principal.subjectId !== subjectId) return null;
