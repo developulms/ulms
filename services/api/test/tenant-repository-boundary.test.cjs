@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const sourceRoot = path.join(__dirname, "../src");
-const rawCollectionAccess = /\.collection(?:<|\s*\()/;
+const rawCollectionAccess = /\\.collection(?:<|\\s*\\()/;
 const explicitlyPrivilegedPaths = [
   "tenancy/tenant-mongo-collection.factory.ts",
   "authentication/mongo-identity-directory.ts",
@@ -39,7 +39,8 @@ test("raw MongoDB collection access is restricted to explicit infrastructure bou
     [
       "Tenant-owned and domain code must use TenantMongoCollectionFactory.",
       "Raw collection access is reserved for the tenant collection factory, schema migrations,",
-      "the platform identity directory, the global outbox repository, and the append-only platform audit writer. The identity directory performs bounded active-membership lookups; the audit writer
+      "the platform identity directory, the global outbox repository, and the append-only platform audit writer.",
+      "The identity directory performs bounded active-membership lookups; the audit writer",
       "requires a verified system-worker identity and insert-only database permissions."
     ].join(" ")
   );
