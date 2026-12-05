@@ -54,6 +54,9 @@ function snapshotJsonDocument(input: unknown): Document {
 
     try {
       if (Array.isArray(value)) {
+        if (Object.getPrototypeOf(value) !== Array.prototype) {
+          throw new Error("Outbox payload arrays must use the native Array prototype.");
+        }
         const keys = Reflect.ownKeys(value);
         if (keys.length !== value.length + 1) {
           throw new Error("Outbox payload arrays must be dense and contain no extra properties.");
