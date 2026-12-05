@@ -8,7 +8,8 @@
     "start:dev": "nest start --watch",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.cjs",
-    "migrate": "nest build && node dist/database/migrations/run.js"
+    "migrate": "nest build && node dist/database/migrations/run.js",
+    "start:worker": "nest build && node dist/system-workers/outbox-worker.main.js"
   },
   "dependencies": {
     "@nestjs/common": "11.1.3",
