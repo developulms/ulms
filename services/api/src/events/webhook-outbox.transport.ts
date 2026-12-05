@@ -83,6 +83,13 @@ export class WebhookOutboxTransport implements OutboxTransport {
     } catch {
       throw new Error("ULMS outbox webhook delivery failed or timed out.");
     }
+    // Release the response stream on both success and failure so repeated
+    // batches cannot accumulate unread response bodies or hold sockets open.
+    try {
+      await response.body?.cancel();
+    } catch {
+      // The delivery outcome is determined by the HTTP status, not body cleanup.
+    }
     if (!response.ok) {
       throw new Error(`ULMS outbox webhook returned HTTP ${response.status}.`);
     }
