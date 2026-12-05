@@ -259,3 +259,22 @@ test("outbox writer rejects arrays with custom prototypes, including nested payl
   });
   assert.equal(fixture.getInserted(), undefined);
 });
+
+test("outbox writer accepts aggregate identifiers at the documented database limits", async () => {
+  const fixture = setup();
+  const aggregateType = "t".repeat(128);
+  const aggregateId = "i".repeat(256);
+
+  await fixture.context.run({ tenantId: "university-a", subjectId: "staff-1" }, async () => {
+    await fixture.writer.append({
+      eventType: "academic.grade.recorded",
+      schemaVersion: 1,
+      aggregateType,
+      aggregateId,
+      payload: {}
+    }, fixture.session);
+  });
+
+  assert.equal(fixture.getInserted().record.aggregateType, aggregateType);
+  assert.equal(fixture.getInserted().record.aggregateId, aggregateId);
+});
