@@ -19,7 +19,7 @@ jobs:
     name: Workspace install, typecheck and build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start MongoDB replica set
         run: |
           docker run -d --name ulms-mongodb -p 27017:27017 mongo:7.0 mongod --replSet rs0 --bind_ip_all
