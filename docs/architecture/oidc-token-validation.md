@@ -16,9 +16,10 @@ The resolver verifies:
 - A maximum access-token lifetime of 3,600 seconds.
 - Issued-at clock skew and expiration against the configured bounded tolerance.
 - If present, nbf must be a safe integer and not in the future beyond tolerance.
-- A bounded subject identifier and current server-controlled tenant membership.
+- A bounded subject identifier, required bounded jti token identifier, and current server-controlled tenant membership.
+- A server-side revocation lookup by jti and subject. Revoked tokens are rejected before tenant membership resolution; revocation-store errors fail closed.
 
-The OIDC resolver does not accept access tokens with missing/fractional timestamps, future issuance, expired validity or a lifetime greater than one hour.
+The OIDC resolver does not accept access tokens with missing/fractional timestamps, missing/invalid jti, future issuance, expired validity or a lifetime greater than one hour.
 
 ## MFA freshness
 
@@ -28,6 +29,12 @@ MFA is marked verified only when a signed amr claim contains an accepted MFA met
 
 JWKS retrieval uses HTTPS, rejects redirects, limits response size and key count, bounds network timeouts and caches keys for a bounded period. Unknown key IDs trigger one bounded refresh to support legitimate key rotation. Network, parsing, key and signature failures fail closed.
 
+## Token revocation storage
+
+Migration 0008 creates the validated platform_token_revocations collection with a TTL index on expiresAt and a subject/expiry lookup index. MongoTokenRevocationService stores revocation and its platform audit event in one MongoDB transaction; duplicate revocations are idempotent and a jti collision across subjects is rejected. MongoIdentityDirectory checks the revocation store before returning tenant memberships and fails closed if the store is unavailable.
+
+The revocation writer is an internal provider and is not exported from AuthenticationModule or exposed as an HTTP endpoint. It is a foundation for the future authenticated logout/session-management workflow, not a claim that end-user logout or administrator-driven session invalidation is complete.
+
 ## Remaining identity lifecycle controls
 
-Token verification is not a complete account/session lifecycle. Production issuer configuration, account provisioning/status management, token revocation/introspection, logout/session invalidation, refresh-token rotation, MFA enrollment/recovery and SAML federation remain separate outstanding deliverables. The current resolver does not claim that jti revocation or refresh-token/session state has been implemented.
+Token verification is not a complete account/session lifecycle. Production issuer configuration, account provisioning/status management, token revocation/introspection, logout/session invalidation, refresh-token rotation, MFA enrollment/recovery and SAML federation remain separate outstanding deliverables. The jti revocation storage and lookup foundation is implemented, but no public logout/session endpoint, token introspection integration, refresh-token rotation or account-wide session invalidation has been delivered.

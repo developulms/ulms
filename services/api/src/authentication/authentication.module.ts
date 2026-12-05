@@ -2,6 +2,7 @@ import { Global, Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { MongoModule } from "../database/mongo.module";
 import { MongoIdentityDirectory } from "./mongo-identity-directory";
+import { MongoTokenRevocationService } from "./mongo-token-revocation.service";
 import { AuthenticationGuard } from "./authentication.guard";
 import { TRUSTED_CREDENTIAL_RESOLVER } from "./credential-resolver";
 import { TRUSTED_IDENTITY_DIRECTORY } from "./trusted-identity-directory";
@@ -13,6 +14,7 @@ import { UnconfiguredCredentialResolver } from "./unconfigured-credential-resolv
   imports: [MongoModule],
   providers: [
     MongoIdentityDirectory,
+    MongoTokenRevocationService,
     {
       provide: TRUSTED_IDENTITY_DIRECTORY,
       useExisting: MongoIdentityDirectory

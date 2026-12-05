@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { Document } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { TrustedIdentityDirectory } from "./trusted-identity-directory";
@@ -105,6 +106,22 @@ export class MongoIdentityDirectory implements TrustedIdentityDirectory {
 
   isConfigured(): boolean {
     return this.mongo.isConnected;
+  }
+
+  async isTokenRevoked(tokenId: string, subjectId: string): Promise<boolean> {
+    if (!this.isConfigured() || !isIdentifier(tokenId) || !isIdentifier(subjectId)) return true;
+    try {
+      const now = new Date();
+      const revoked = await this.mongo.db.collection<Document & { _id: string; subjectId: string; expiresAt: Date }>("platform_token_revocations").findOne({
+        _id: tokenId,
+        subjectId,
+        expiresAt: { $gt: now }
+      }, { projection: { _id: 1 } });
+      return revoked !== null;
+    } catch {
+      // A revocation-store outage must never turn into successful authentication.
+      return true;
+    }
   }
 
   async resolve(

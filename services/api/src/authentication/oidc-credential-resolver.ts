@@ -189,6 +189,11 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
         Number.isSafeInteger(authTime) &&
         authTime <= now + this.clockToleranceSeconds &&
         authTime >= now - this.mfaMaxAgeSeconds;
+      const tokenId = ownValue(claims, "jti");
+      if (typeof tokenId !== "string" || tokenId.length === 0 ||
+          tokenId.length > 128 || tokenId !== tokenId.trim()) return null;
+      if (await this.directory.isTokenRevoked(tokenId, subjectId)) return null;
+
       const principal = await this.directory.resolve(subjectId, tenantHint, mfaVerified);
       if (!principal || principal.subjectId !== subjectId) return null;
       return principal;
