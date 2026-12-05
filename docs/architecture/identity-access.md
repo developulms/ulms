@@ -19,6 +19,9 @@
 - Service-level ABAC evaluator supports same-tenant resource enforcement, required permissions, role constraints, MFA requirements and safe attribute conditions including path-to-path comparisons.
 - Tests cover tenant scope, cross-tenant denial, owner conditions, permissions and MFA policy decisions. Route-guard tests cover missing principals, missing or invalid tenant selection, cross-tenant denial, permission/role enforcement, malformed entitlement collections (including custom-prototype arrays) and bounded identifier validation. Authentication tests cover malformed resolver principals, sparse/accessor/custom-prototype/decorated arrays, duplicate memberships, immutable request snapshots, defensive copies of scalar attributes and safe rejection without getter invocation.
 
+
+The ABAC decision boundary independently revalidates the trusted principal's tenant memberships, roles and permissions as bounded, unique, trimmed identifiers in native dense arrays. Malformed principal claims fail closed even if a context producer bypasses the normal snapshot boundary. Custom-prototype, sparse, oversized, accessor-backed, symbol-bearing and extra-property arrays are rejected without invoking array getters.
+
 ## Provider implementation contract
 
 A production resolver must:
