@@ -57,6 +57,27 @@ test("OIDC token revocation is durable, audited, idempotent and expires safely",
     assert.equal(await mongo.db.collection("platform_audit_events")
       .countDocuments({ action: "identity.token.revoked", resourceId: input.tokenId }), 1);
 
+    // Concurrent logout/revocation requests for one credential must converge
+    // on one durable revocation and one audit event.
+    const concurrentInput = {
+      ...input,
+      tokenId: "oidc-token-concurrent",
+      correlationId: "correlation-concurrent-revocation-1"
+    };
+    const concurrentResults = await Promise.all(
+      Array.from({ length: 8 }, () => revocations.revoke(concurrentInput))
+    );
+    assert.equal(concurrentResults.filter(Boolean).length, 1);
+    assert.equal(concurrentResults.filter((value) => value === false).length, 7);
+    assert.equal(await identityDirectory.isTokenRevoked(
+      concurrentInput.tokenId, concurrentInput.subjectId
+    ), true);
+    assert.equal(await mongo.db.collection("platform_audit_events")
+      .countDocuments({
+        action: "identity.token.revoked",
+        resourceId: concurrentInput.tokenId
+      }), 1);
+
     await assert.rejects(
       revocations.revoke({ ...input, subjectId: "another-user" }),
       (error) => error && error.status === 409
