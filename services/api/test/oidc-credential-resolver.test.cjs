@@ -137,6 +137,43 @@ test("OIDC resolver requires a bounded token identifier for revocation", async (
   assert.equal(await resolver.resolve(makeToken({ jti: "x".repeat(129) })), null);
 });
 
+test("OIDC resolver rejects RSA signing keys weaker than 2048 bits", async () => {
+  // Supply a structurally valid 1024-bit JWK without generating or retaining
+  // a cryptographically weak private key in the test suite.
+  const weakJwk = {
+    kty: "RSA",
+    n: Buffer.concat([Buffer.from([0x80]), Buffer.alloc(127, 0xff)]).toString("base64url"),
+    e: "AQAB",
+    kid: "weak-key",
+    use: "sig",
+    alg: "RS256",
+    key_ops: ["verify"]
+  };
+  const weakResolver = new OidcCredentialResolver({
+    issuer,
+    audience,
+    jwksUri,
+    fetcher: async () => ({
+      ok: true,
+      headers: { get: () => null },
+      text: async () => JSON.stringify({ keys: [weakJwk] })
+    })
+  }, {
+    isConfigured: () => true,
+    isTokenRevoked: async () => false,
+    resolve: async () => ({ subjectId: "user-1", tenantIds: ["university-a"] })
+  });
+  assert.equal(await weakResolver.resolve(makeToken({}, privateKey, "weak-key")), null);
+});
+
+test("OIDC resolver enforces authorized-party binding when azp is present or required", async () => {
+  const { resolver } = createResolver();
+  assert.equal(await resolver.resolve(makeToken({ aud: [audience, "another-api"] })), null);
+  assert.equal(await resolver.resolve(makeToken({ aud: [audience, "another-api"], azp: "another-client" })), null);
+  assert.ok(await resolver.resolve(makeToken({ aud: [audience, "another-api"], azp: audience })));
+  assert.equal(await resolver.resolve(makeToken({ azp: "another-client" })), null);
+});
+
 test("OIDC resolver rejects unsupported algorithms and invalid signatures", async () => {
   const { resolver } = createResolver();
   assert.equal(await resolver.resolve(makeToken({}, privateKey, "ulms-key-1", "HS256")), null);
