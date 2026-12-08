@@ -58,7 +58,7 @@ The API can select the OIDC verifier only when all of the following are present 
 - `OIDC_AUDIENCE` — expected API audience.
 - `OIDC_JWKS_URI` — HTTPS signing-key endpoint.
 - `MONGODB_URI` and the applied migration set, including migration `0006`.
-- `OIDC_MFA_AMR_VALUES` is optional; by default, the verifier recognizes `mfa`, `otp`, `hwk`, `webauthn`, `fido` and `swk` as MFA authentication methods.
+- `OIDC_MFA_AMR_VALUES` is optional; by default, only the explicit `mfa` authentication-method reference is accepted as MFA evidence. Values such as `otp`, `hwk` or `webauthn` are not sufficient by themselves because they can represent a single authentication factor. A deployment may opt in to provider-specific AMR values only after verifying that the identity provider uses them to assert multi-factor authentication, not merely one authentication method.
 
 The verifier does not issue tokens, create accounts or grant memberships. Current-token logout and subject-bound access-token revocation are implemented; refresh-token rotation, token introspection, account suspension state, device/session-wide status and upstream provider logout are not yet implemented. Deployments must not treat this adapter as production-complete until those controls are added and verified. An operator must configure the trusted issuer and provision active tenant membership records through a separately authorized workflow before protected routes can authenticate users.
 
