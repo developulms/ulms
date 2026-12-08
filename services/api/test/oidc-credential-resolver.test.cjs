@@ -205,6 +205,17 @@ test("OIDC resolver caches the JWKS response for repeated valid credentials", as
   assert.equal(getFetchCount(), 1);
 });
 
+test("OIDC resolver does not infer MFA from a single authentication method", async () => {
+  const { resolver } = createResolver();
+  const now = Math.floor(Date.now() / 1000);
+  for (const amr of ["otp", "hwk", "webauthn", "fido", "swk", ["pwd", "otp"]]) {
+    const principal = await resolver.resolve(makeToken({ amr, auth_time: now }), "university-a");
+    assert.equal(principal.mfaVerified, false, String(amr));
+  }
+  const explicitMfa = await resolver.resolve(makeToken({ amr: ["pwd", "mfa"], auth_time: now }), "university-a");
+  assert.equal(explicitMfa.mfaVerified, true);
+});
+
 test("OIDC resolver marks MFA verified only when the signed auth_time is fresh", async () => {
   const { resolver } = createResolver();
   const now = Math.floor(Date.now() / 1000);
