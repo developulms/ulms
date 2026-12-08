@@ -31,7 +31,10 @@ const MAX_JWKS_KEYS = 20;
 const MAX_ACCESS_TOKEN_LIFETIME_SECONDS = 3600;
 const DEFAULT_CLOCK_TOLERANCE_SECONDS = 60;
 const DEFAULT_JWKS_CACHE_TTL_MS = 300_000;
-// Only the explicit provider MFA marker is trusted by default. Methods such as\n// OTP or a hardware key can be single-factor on their own; deployments may\n// opt in to provider-specific AMR values after validating their semantics.\nconst DEFAULT_MFA_AMR_VALUES = Object.freeze(["mfa"]);
+// Only the explicit provider MFA marker is trusted by default. Methods such as
+// OTP or a hardware key can be single-factor on their own; deployments may
+// opt in to provider-specific AMR values after validating their semantics.
+const DEFAULT_MFA_AMR_VALUES = Object.freeze(["mfa"]);
 
 function isPlainRecord(value: unknown): value is JwtRecord {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
