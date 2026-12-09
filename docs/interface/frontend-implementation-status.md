@@ -11,6 +11,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - API calls use same-origin /api by default, configurable through VITE_API_BASE_URL, include cookies and display explicit authorization, unavailable and empty states.
 - Added separate MAC control and MAD operational-visibility surfaces. Unimplemented capabilities are explicitly marked unconnected.
 - Added honest PWA/offline and developer API reference surfaces.
+- PR #80 adds a searchable, filterable browser for all 91 atomic module records across 16 product-domain groupings, with source status, dependencies and acceptance criteria. The module data is derived directly from `docs/modules/catalog.md` and does not change module counts.
 
 ## Boundaries
 - Sign-in, session issuance, MFA, tenant selection and role switching are not simulated. The backend does not yet expose a complete interactive authentication lifecycle.
