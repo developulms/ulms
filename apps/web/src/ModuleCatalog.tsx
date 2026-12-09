@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { MODULE_CATALOG, type ModuleStatus } from "./module-catalog-data";
+import { MODULE_CATALOG } from "./module-catalog-data";
 
 export default function ModuleCatalog() {
   const [query, setQuery] = useState("");
