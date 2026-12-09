@@ -1,0 +1,23 @@
+# ULMS frontend implementation status
+
+## Design commitment
+Preserve the approved clean, professional, modular, multi-card and multi-tabbed responsive web/PWA interface. This work extends the saved architecture and does not replace it.
+
+## Delivered in this increment
+- Replaced the overview-only shell with grouped responsive navigation across workspace, academic, learning, people, records, university services, platform and governance.
+- Added tenant-context and guest/authentication state labels; no tenant, role or institutional data is fabricated.
+- Added navigation filtering, workspace/activity tabs, mobile navigation, notification disclosure, focus-visible styling and reduced-motion support.
+- Added API integration for GET and POST /api/academic/calendars, POST /api/academic/calendars/:id/publish, and GET and POST /api/academic/organizations.
+- API calls use same-origin /api by default, configurable through VITE_API_BASE_URL, include cookies and display explicit authorization, unavailable and empty states.
+- Added separate MAC control and MAD operational-visibility surfaces. Unimplemented capabilities are explicitly marked unconnected.
+- Added honest PWA/offline and developer API reference surfaces.
+
+## Boundaries
+- Sign-in, session issuance, MFA, tenant selection and role switching are not simulated. The backend does not yet expose a complete interactive authentication lifecycle.
+- Calendar and organization create/read/publish controls call the actual documented API routes and require a valid authenticated tenant context and corresponding permissions.
+- Other domain workspaces are navigation and implementation boundaries, not completed product modules. They do not display fabricated records or pretend actions succeeded.
+- Vite PWA plugin configuration already exists. This increment does not claim IndexedDB durable sync, encrypted offline storage, conflict resolution, device registration or offline authorization are complete.
+- MAC demo-data controls are not exposed as active actions until the privileged governance service exists. No production seeding occurs.
+
+## Verification required
+Run pnpm --filter @ulms/web typecheck and pnpm --filter @ulms/web build in CI. Review API error handling, responsive layouts and keyboard interaction before production release. Each domain still requires backend contracts, authorization rules, tests and complete user workflows.
