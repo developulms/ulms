@@ -1,55 +1,117 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 
-const tabs = ["Overview", "Learning", "Academic", "Administration"] as const;
-type Tab = (typeof tabs)[number];
-
-const cards = [
-  { title: "Academic operations", detail: "Academic structures, courses, enrolment and progression.", area: "ACADEMIC" },
-  { title: "Learning experience", detail: "Learning delivery, course spaces, activities and assessment.", area: "LEARNING" },
-  { title: "People and records", detail: "Student records, staff profiles, grades and transcripts.", area: "RECORDS" },
-  { title: "Institutional services", detail: "Finance, library resources and university communication.", area: "SERVICES" }
-];
-
-export default function App() {
-  const [activeTab, setActiveTab] = useState<Tab>("Overview");
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <aside className="sidebar">
-        <div className="brand"><span className="brand-mark">U</span><span>ULMS<small>UNIVERSITY PLATFORM</small></span></div>
-        <div className="nav-label">WORKSPACE</div>
-        <nav aria-label="Primary navigation">
-          {tabs.map((tab) => (
-            <button key={tab} className={activeTab === tab ? "nav-item active" : "nav-item"} onClick={() => setActiveTab(tab)}>
-              <span className="nav-dot" />{tab}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-foot"><span className="status-dot" />Platform foundation</div>
-      </aside>
-      <main className="main-area">
-        <header className="topbar">
-          <div><p className="eyebrow">UNIVERSITY WORKSPACE</p><h1>{activeTab}</h1></div>
-          <div className="topbar-meta"><span className="environment">FOUNDATION PREVIEW</span><span className="avatar">U</span></div>
-        </header>
-        <section className="welcome">
-          <div><p className="eyebrow light">ULMS PLATFORM</p><h2>One connected university ecosystem.</h2><p className="welcome-copy">A modular foundation for academic, learning and institutional operations.</p></div>
-          <div className="welcome-orbit" aria-hidden="true"><div className="orbit-ring"><span>U</span></div></div>
-        </section>
-        <div className="section-heading"><div><p className="eyebrow">PLATFORM DOMAINS</p><h2>Workspace overview</h2></div><span className="muted-label">FOUNDATION · NOT PRODUCTION DATA</span></div>
-        <section className="domain-grid" aria-label="Platform domains">
-          {cards.map((card, index) => (
-            <article className="domain-card" key={card.title}>
-              <div className="card-top"><span className="card-index">0{index + 1}</span><span className="card-area">{card.area}</span></div>
-              <h3>{card.title}</h3><p>{card.detail}</p><span className="card-link">Domain foundation <span aria-hidden="true">↗</span></span>
-            </article>
-          ))}
-        </section>
-        <section className="governance-grid">
-          <article className="governance-card"><p className="eyebrow">PLATFORM CONTROL</p><h3>MAC</h3><p>Master Admin Console</p><span>Controls and configures the platform</span></article>
-          <article className="governance-card"><p className="eyebrow">OPERATIONAL VISIBILITY</p><h3>MAD</h3><p>Master Admin Dashboard</p><span>Monitors platform state and service health</span></article>
-        </section>
-        <footer className="page-footer">ULMS · Approved modular interface direction <span>Early foundation preview · No live institutional data</span></footer>
-      </main>
-    </div>
-  );
+type View = "overview"|"calendar"|"organizations"|"courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"developer"|"devices"|"settings"|"mac"|"mad"|"mywork";
+type ApiState = "idle"|"loading"|"ready"|"unauthorized"|"unavailable";
+type Calendar = { _id:string; academicYearCode:string; name:string; startDate:string; endDate:string; status:string; terms?:{code:string;name:string}[] };
+type Organization = { _id:string; code:string; name:string; type:string; status:string };
+const groups:{title:string;items:{id:View;label:string;icon:string;api?:boolean}[]}[]=[
+{title:"MY WORKSPACE",items:[{id:"overview",label:"Overview",icon:"⌂"},{id:"mywork",label:"My work",icon:"▤"}]},
+{title:"ACADEMIC",items:[{id:"calendar",label:"Academic calendars",icon:"▦",api:true},{id:"organizations",label:"Organizations",icon:"⌘",api:true},{id:"courses",label:"Courses & curriculum",icon:"▧"},{id:"enrolment",label:"Enrolment",icon:"⇄"}]},
+{title:"TEACHING & LEARNING",items:[{id:"learning",label:"Learning spaces",icon:"◫"},{id:"assessment",label:"Assessment",icon:"✓"}]},
+{title:"PEOPLE & RECORDS",items:[{id:"students",label:"Students",icon:"♙"},{id:"staff",label:"Staff & faculty",icon:"♧"},{id:"records",label:"Grades & transcripts",icon:"▤"}]},
+{title:"UNIVERSITY SERVICES",items:[{id:"finance",label:"Finance",icon:"¤"},{id:"library",label:"Library",icon:"▥"},{id:"communications",label:"Communications",icon:"✉"}]},
+{title:"PLATFORM",items:[{id:"tenant",label:"Institution settings",icon:"⚙"},{id:"integrations",label:"Integrations",icon:"⤳"},{id:"developer",label:"Developer portal",icon:"</>"},{id:"devices",label:"Devices & offline",icon:"▣"},{id:"settings",label:"Preferences",icon:"☷"}]},
+{title:"PLATFORM GOVERNANCE",items:[{id:"mac",label:"MAC · Platform control",icon:"⬡"},{id:"mad",label:"MAD · Operations",icon:"◉"}]}];
+const meta:Record<View,{title:string;group:string;description:string}> = {
+overview:{title:"University overview",group:"WORKSPACE",description:"A connected view of academic, learning and institutional operations."},
+mywork:{title:"My work",group:"PERSONAL WORKSPACE",description:"Tasks and approvals assigned to your authenticated account."},
+calendar:{title:"Academic calendars",group:"ACADEMIC OPERATIONS",description:"Create and manage institution academic years, terms and publication status."},
+organizations:{title:"Academic organizations",group:"ACADEMIC OPERATIONS",description:"Manage campuses, faculties, schools and departments."},
+courses:{title:"Courses & curriculum",group:"ACADEMIC OPERATIONS",description:"Course catalogues, programme structures, curriculum versions and prerequisites."},
+enrolment:{title:"Enrolment",group:"ACADEMIC OPERATIONS",description:"Admissions, registration, course selection and enrolment progression."},
+learning:{title:"Learning spaces",group:"TEACHING & LEARNING",description:"Course spaces, learning materials, activities and learner engagement."},
+assessment:{title:"Assessment",group:"TEACHING & LEARNING",description:"Assessment design, submissions, marking, moderation and feedback."},
+students:{title:"Student records",group:"PEOPLE & RECORDS",description:"Student profiles, identity, status, support and lifecycle records."},
+staff:{title:"Staff & faculty",group:"PEOPLE & RECORDS",description:"Academic and professional staff, appointments, roles and workload."},
+records:{title:"Grades & transcripts",group:"PEOPLE & RECORDS",description:"Results, grading rules, progression, awards and verified transcripts."},
+finance:{title:"Finance",group:"UNIVERSITY SERVICES",description:"Student accounts, fees, invoices, scholarships and payments."},
+library:{title:"Library",group:"UNIVERSITY SERVICES",description:"Library catalogue, circulation, digital resources and access services."},
+communications:{title:"Communications",group:"UNIVERSITY SERVICES",description:"Announcements, notifications, messaging and institution communications."},
+tenant:{title:"Institution settings",group:"PLATFORM",description:"Tenant profile, academic configuration, membership and institutional policy."},
+integrations:{title:"Integrations",group:"PLATFORM",description:"Provider connections, webhooks, event delivery and integration health."},
+developer:{title:"Developer portal",group:"PLATFORM",description:"API documentation, application credentials, webhooks and SDK resources."},
+devices:{title:"Devices & offline",group:"PLATFORM",description:"Registered devices, offline access and durable synchronization."},
+settings:{title:"Preferences",group:"PLATFORM",description:"Personal workspace, accessibility and notification preferences."},
+mac:{title:"Master Admin Console",group:"PLATFORM GOVERNANCE · CONTROL",description:"Privileged platform configuration, tenant governance, security and ecosystem administration."},
+mad:{title:"Master Admin Dashboard",group:"PLATFORM GOVERNANCE · VISIBILITY",description:"Operational visibility into platform health, tenant activity, service performance and alerts."}
+};
+async function request<T>(path:string,init?:RequestInit):Promise<T>{
+ const base=(import.meta.env.VITE_API_BASE_URL as string|undefined)?.replace(/\/$/,"")||"/api";
+ const response=await fetch(base+path,{...init,credentials:"include",headers:{"content-type":"application/json",...(init?.headers||{})}});
+ if(response.status===401||response.status===403)throw new Error("AUTH");
+ if(!response.ok)throw new Error("API");
+ if(response.status===204)return undefined as T;
+ return response.json() as Promise<T>;
 }
+function Pill({children,tone="neutral"}:{children:ReactNode;tone?:"neutral"|"green"|"amber"|"red"}){return <span className={"pill "+tone}><i/>{children}</span>}
+function Heading({view,action}:{view:View;action?:ReactNode}){return <div className="page-heading"><div><p className="eyebrow">{meta[view].group}</p><h1>{meta[view].title}</h1><p>{meta[view].description}</p></div>{action}</div>}
+function Empty({title,detail}:{title:string;detail:string}){return <div className="empty"><span>⌁</span><h3>{title}</h3><p>{detail}</p></div>}
+export default function App(){
+ const [view,setView]=useState<View>("overview"),[tab,setTab]=useState<"workspace"|"activity">("workspace"),[search,setSearch]=useState(""),[mobile,setMobile]=useState(false),[notice,setNotice]=useState(false);
+ const [calState,setCalState]=useState<ApiState>("idle"),[orgState,setOrgState]=useState<ApiState>("idle"),[calendars,setCalendars]=useState<Calendar[]>([]),[orgs,setOrgs]=useState<Organization[]>([]);
+ const [message,setMessage]=useState(""),[calendarForm,setCalendarForm]=useState(false),[orgForm,setOrgForm]=useState(false),[saving,setSaving]=useState(false);
+ const [calName,setCalName]=useState(""),[calCode,setCalCode]=useState(""),[calStart,setCalStart]=useState(""),[calEnd,setCalEnd]=useState("");
+ const [orgName,setOrgName]=useState(""),[orgCode,setOrgCode]=useState(""),[orgType,setOrgType]=useState("campus");
+ const loadCalendars=useCallback(async()=>{setCalState("loading");try{setCalendars(await request<Calendar[]>("/academic/calendars?limit=50"));setCalState("ready");setMessage("");}catch(e){setCalState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");setMessage(e instanceof Error&&e.message==="AUTH"?"Institutional sign-in and academic.calendar.read permission are required.":"Academic calendar API is unavailable. Check VITE_API_BASE_URL and API health.");}},[]);
+ const loadOrgs=useCallback(async()=>{setOrgState("loading");try{setOrgs(await request<Organization[]>("/academic/organizations"));setOrgState("ready");setMessage("");}catch(e){setOrgState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");setMessage(e instanceof Error&&e.message==="AUTH"?"Institutional sign-in and academic.organization.read permission are required.":"Academic organization API is unavailable. Check VITE_API_BASE_URL and API health.");}},[]);
+ useEffect(()=>{if(view==="calendar")void loadCalendars();if(view==="organizations")void loadOrgs();},[view,loadCalendars,loadOrgs]);
+ const nav=useMemo(()=>groups.map(g=>({...g,items:g.items.filter(i=>i.label.toLowerCase().includes(search.toLowerCase()))})).filter(g=>g.items.length),[search]);
+ const go=(id:View)=>{setView(id);setTab("workspace");setMobile(false);setMessage("");};
+ async function saveCalendar(e:FormEvent){e.preventDefault();setSaving(true);try{await request("/academic/calendars",{method:"POST",body:JSON.stringify({academicYearCode:calCode,name:calName,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC",startDate:calStart,endDate:calEnd,terms:[]})});setCalendarForm(false);setCalName("");setCalCode("");setCalStart("");setCalEnd("");await loadCalendars();}catch(e){setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to create academic calendars.":"Calendar creation failed. Check input, tenant context and API.");}finally{setSaving(false);}}
+ async function saveOrg(e:FormEvent){e.preventDefault();setSaving(true);try{await request("/academic/organizations",{method:"POST",body:JSON.stringify({code:orgCode,name:orgName,type:orgType,parentId:null})});setOrgForm(false);setOrgName("");setOrgCode("");await loadOrgs();}catch(e){setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to create academic organizations.":"Organization creation failed. Check input, tenant context and API.");}finally{setSaving(false);}}
+ async function publish(id:string){try{await request("/academic/calendars/"+encodeURIComponent(id)+"/publish",{method:"POST"});await loadCalendars();}catch(e){setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to publish this calendar.":"Calendar publication failed. Check validation and API.");}}
+ const action=view==="calendar"?<button className="btn primary" onClick={()=>setCalendarForm(!calendarForm)}>＋ New calendar</button>:view==="organizations"?<button className="btn primary" onClick={()=>setOrgForm(!orgForm)}>＋ Add organization</button>:null;
+ return <div className="app-shell">
+ <aside className={"sidebar "+(mobile?"mobile-open":"")}><a className="brand" href="#overview" onClick={e=>{e.preventDefault();go("overview");}}><span className="brand-mark">U</span><span>ULMS<small>UNIVERSITY PLATFORM</small></span></a>
+ <div className="tenant"><span className="tenant-icon">I</span><span><b>Institution workspace</b><small>Tenant context required</small></span><span className="chevron">⌄</span></div>
+ <label className="nav-search"><span>⌕</span><input aria-label="Search navigation" placeholder="Find a workspace..." value={search} onChange={e=>setSearch(e.target.value)}/></label>
+ <nav aria-label="Primary navigation">{nav.map(g=><div className="nav-group" key={g.title}><p>{g.title}</p>{g.items.map(i=><button key={i.id} className={"nav-item "+(view===i.id?"active":"")} onClick={()=>go(i.id)}><span className="nav-icon">{i.icon}</span>{i.label}{i.api&&<small>API</small>}</button>)}</div>)}</nav>
+ <div className="sidebar-bottom"><div className="connection"><i/>API connection not verified</div><div className="guest"><span>?</span><div><b>Guest workspace</b><small>Authentication required</small></div></div></div></aside>
+ <main className="main-area"><header className="topbar"><button className="mobile-menu" onClick={()=>setMobile(!mobile)} aria-label="Toggle navigation">☰</button><div className="breadcrumb">ULMS <span>/</span><b>{meta[view].title}</b></div><div className="top-actions"><span className="environment">FOUNDATION BUILD</span><button className="notify" aria-label="Notifications" onClick={()=>setNotice(!notice)}>♧</button><button className="guest-chip" onClick={()=>setNotice(!notice)}> <span>?</span> Guest ⌄</button></div></header>
+ {notice&&<div className="notice"><b>Notifications</b><p>Sign-in and notification services are not configured in this environment.</p><button className="text-button" onClick={()=>setNotice(false)}>Dismiss</button></div>}
+ <div className="content"><div className="tabs" role="tablist"><button role="tab" aria-selected={tab==="workspace"} className={tab==="workspace"?"selected":""} onClick={()=>setTab("workspace")}>Workspace</button><button role="tab" aria-selected={tab==="activity"} className={tab==="activity"?"selected":""} onClick={()=>setTab("activity")}>Activity</button></div>
+ {tab==="activity"?<><Heading view="mywork"/><div className="panel"><Empty title="No authenticated activity" detail="Activity appears after identity, audit and event services are connected to your account."/></div></>:
+ view==="overview"?<Overview go={go}/>:
+ view==="calendar"?<><Heading view={view} action={action}/>{message&&<div className="alert">{message}</div>}{calendarForm&&<form className="form-panel" onSubmit={saveCalendar}><div className="panel-head"><div><h2>Create academic calendar</h2><p>Creates a draft calendar in the active tenant.</p></div><button type="button" className="close" onClick={()=>setCalendarForm(false)}>×</button></div><div className="form-grid"><label>Calendar name<input required value={calName} onChange={e=>setCalName(e.target.value)} placeholder="Academic year 2027/28"/></label><label>Academic year code<input required value={calCode} onChange={e=>setCalCode(e.target.value)} placeholder="2027-2028"/></label><label>Start date<input type="date" required value={calStart} onChange={e=>setCalStart(e.target.value)}/></label><label>End date<input type="date" min={calStart||undefined} required value={calEnd} onChange={e=>setCalEnd(e.target.value)}/></label></div><div className="form-actions"><button type="button" className="btn secondary" onClick={()=>setCalendarForm(false)}>Cancel</button><button className="btn primary" disabled={saving}>{saving?"Creating…":"Create draft"}</button></div></form>}<CalendarPanel state={calState} rows={calendars} retry={loadCalendars} publish={publish}/></>:
+ view==="organizations"?<><Heading view={view} action={action}/>{message&&<div className="alert">{message}</div>}{orgForm&&<form className="form-panel" onSubmit={saveOrg}><div className="panel-head"><div><h2>Add academic organization</h2><p>Creates a root organization in the active tenant.</p></div><button type="button" className="close" onClick={()=>setOrgForm(false)}>×</button></div><div className="form-grid"><label>Organization name<input required value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder="Faculty of Science"/></label><label>Organization code<input required value={orgCode} onChange={e=>setOrgCode(e.target.value)} placeholder="SCI"/></label><label>Organization type<select value={orgType} onChange={e=>setOrgType(e.target.value)}><option value="campus">Campus</option><option value="faculty">Faculty</option><option value="school">School</option><option value="department">Department</option></select></label></div><div className="form-actions"><button type="button" className="btn secondary" onClick={()=>setOrgForm(false)}>Cancel</button><button className="btn primary" disabled={saving}>{saving?"Creating…":"Create organization"}</button></div></form>}<OrganizationPanel state={orgState} rows={orgs} retry={loadOrgs}/></>:
+ view==="mac"||view==="mad"?<Governance view={view}/>:
+ view==="devices"?<Devices/>:view==="developer"?<Developer/>:view==="settings"?<Settings/>:<ComingSoon view={view} go={go}/>}
+ <footer className="footer"><span>ULMS · University Learning Management System</span><span>Architecture-aligned foundation · No synthetic production data</span></footer></div></main></div>;
+}
+function Overview({go}:{go:(v:View)=>void}){
+ const cards:{id:View;title:string;detail:string;tag:string;available:boolean}[]=[
+ {id:"calendar",title:"Academic operations",detail:"Academic calendars, terms and institutional organization hierarchy.",tag:"ACADEMIC",available:true},
+ {id:"learning",title:"Learning experience",detail:"Course spaces, learning content, activities and assessment journeys.",tag:"LEARNING",available:false},
+ {id:"students",title:"People & records",detail:"Student and staff lifecycle, academic records and progression.",tag:"RECORDS",available:false},
+ {id:"finance",title:"Institutional services",detail:"Finance, library resources and university communications.",tag:"SERVICES",available:false}];
+ return <><section className="hero"><div><p className="eyebrow light">ONE CONNECTED UNIVERSITY ECOSYSTEM</p><h1>Good work starts with a connected campus.</h1><p>One modular workspace for academic operations, teaching and learning, people, records and institutional services.</p><button className="btn hero-btn" onClick={()=>go("calendar")}>Open academic operations →</button><small>Tenant data appears after secure sign-in</small></div><div className="orbit" aria-hidden="true"><div className="orbit-core">U</div><i>A</i><b>L</b><em>P</em></div></section>
+ <div className="section-title"><div><p className="eyebrow">YOUR UNIVERSITY</p><h2>Workspace overview</h2><p>Navigate the core domains of your institution.</p></div><Pill tone="amber">Foundation environment</Pill></div>
+ <section className="domain-grid">{cards.map((c,i)=><button className="domain-card" key={c.id} onClick={()=>go(c.id)}><div className="card-top"><span>0{i+1}</span><b>{c.tag}</b></div><h3>{c.title}</h3><p>{c.detail}</p><div className="card-bottom"><Pill tone={c.available?"green":"amber"}>{c.available?"API foundation":"Planned workflow"}</Pill><span>↗</span></div></button>)}</section>
+ <div className="section-title lower"><div><p className="eyebrow">PLATFORM GOVERNANCE</p><h2>Control and operational visibility</h2><p>Distinct responsibilities on shared platform foundations.</p></div></div>
+ <section className="governance-grid"><button className="governance-card" onClick={()=>go("mac")}><span className="gov-icon">⬡</span><div><p className="eyebrow">PLATFORM CONTROL</p><h3>MAC</h3><b>Master Admin Console</b><p>Controls and configures tenants, platform policy, integrations and ecosystem governance.</p><strong>Explore control surface →</strong></div></button><button className="governance-card" onClick={()=>go("mad")}><span className="gov-icon">◉</span><div><p className="eyebrow">OPERATIONAL VISIBILITY</p><h3>MAD</h3><b>Master Admin Dashboard</b><p>Monitors platform health, tenant activity, resource utilization, finance and operational alerts.</p><strong>Explore operations view →</strong></div></button></section>
+ <section className="bottom-grid"><div className="panel"><div className="panel-head"><h3>Quick access</h3></div><div className="quick-links">{(["calendar","organizations","learning","records"] as View[]).map(v=><button key={v} onClick={()=>go(v)}>{meta[v].title}<b>→</b></button>)}</div></div><div className="panel"><div className="panel-head"><h3>Environment readiness</h3><Pill tone="amber">Not verified</Pill></div>{[["Identity provider","Not configured"],["Tenant context","Required"],["Academic APIs","Connect on access"]].map(([a,b])=><div className="readiness" key={a}><span>{a}</span><small>{b}</small></div>)}</div></section></>;
+}
+function CalendarPanel({state,rows,retry,publish}:{state:ApiState;rows:Calendar[];retry:()=>void;publish:(id:string)=>void}){
+ if(state==="loading"||state==="idle")return <div className="panel loading">Loading academic calendars…</div>;
+ if(state!=="ready")return <div className="panel"><Empty title={state==="unauthorized"?"Institutional sign-in required":"Academic calendar service unavailable"} detail="No sample records are displayed. Connect an authenticated tenant session to retrieve real calendars."/><div className="center"><button className="btn secondary" onClick={retry}>Retry connection</button></div></div>;
+ if(!rows.length)return <div className="panel"><Empty title="No academic calendars yet" detail="Create the first draft calendar for the active institution."/></div>;
+ return <div className="panel table-panel"><div className="panel-head"><div><h2>Academic calendars</h2><p>{rows.length} tenant-scoped record(s)</p></div><button className="btn secondary" onClick={retry}>↻ Refresh</button></div><div className="table-scroll"><table><thead><tr><th>Academic year</th><th>Period</th><th>Terms</th><th>Status</th><th>Actions</th></tr></thead><tbody>{rows.map(r=><tr key={r._id}><td><b>{r.name}</b><small>{r.academicYearCode}</small></td><td>{new Date(r.startDate).toLocaleDateString()} – {new Date(r.endDate).toLocaleDateString()}</td><td>{r.terms?.length||0}</td><td><Pill tone={r.status==="published"?"green":"amber"}>{r.status}</Pill></td><td>{r.status==="draft"?<button className="text-button" onClick={()=>publish(r._id)}>Publish</button>:"—"}</td></tr>)}</tbody></table></div></div>;
+}
+function OrganizationPanel({state,rows,retry}:{state:ApiState;rows:Organization[];retry:()=>void}){
+ if(state==="loading"||state==="idle")return <div className="panel loading">Loading academic organizations…</div>;
+ if(state!=="ready")return <div className="panel"><Empty title="Institutional access required" detail="Organization records are not fabricated. Connect an authenticated tenant session to retrieve the real hierarchy."/><div className="center"><button className="btn secondary" onClick={retry}>Retry connection</button></div></div>;
+ if(!rows.length)return <div className="panel"><Empty title="No root organizations found" detail="Create a campus or other root-level organization to begin the hierarchy."/></div>;
+ return <div className="panel table-panel"><div className="panel-head"><div><h2>Organization directory</h2><p>{rows.length} tenant-scoped record(s)</p></div><button className="btn secondary" onClick={retry}>↻ Refresh</button></div><div className="table-scroll"><table><thead><tr><th>Name</th><th>Code</th><th>Type</th><th>Status</th></tr></thead><tbody>{rows.map(r=><tr key={r._id}><td><b>{r.name}</b></td><td>{r.code}</td><td>{r.type}</td><td><Pill tone={r.status==="active"?"green":"amber"}>{r.status}</Pill></td></tr>)}</tbody></table></div></div>;
+}
+function Governance({view}:{view:"mac"|"mad"}){
+ const mac=view==="mac";
+ const rows=mac?[["Tenant lifecycle","Provisioning, suspension, configuration and tenant isolation.","Tenant lifecycle APIs required"],["Security governance","Identity policy, privileged access, MFA policy and audit.","Policy administration APIs required"],["Integration governance","Provider adapters, webhooks, payments and hosting.","Integration control plane required"],["Demo data governance","Enable, disable, hide, unhide and remove isolated non-production synthetic data.","MAC-controlled demo-data service required"],["Platform configuration","Feature controls, environment configuration and ecosystem governance.","Privileged configuration service required"]]:[["Platform health","Service health, readiness, dependencies and incidents.","Operational telemetry required"],["Tenant activity","Onboarding progress, activity and service consumption.","Tenant metrics pipeline required"],["Resource utilization","Capacity, database, worker and infrastructure utilization.","Infrastructure telemetry required"],["Financial operations","Platform financial metrics and payment orchestration health.","Finance telemetry required"],["Operational alerts","Actionable alerts, incidents and service-level indicators.","Alerting and observability required"]];
+ return <><Heading view={view}/><div className="gov-banner"><div><Pill tone="amber">Console foundation</Pill><h2>{mac?"Configure the platform with controlled authority.":"Observe the platform as one operational system."}</h2><p>{mac?"MAC is the privileged control surface. Actions must use shared platform services, policy enforcement and immutable audit.":"MAD observes platform state; it does not replace MAC or directly mutate configuration."}</p></div><strong>{mac?"MAC":"MAD"}</strong></div><div className="section-title"><div><p className="eyebrow">{mac?"CONTROL DOMAINS":"OBSERVABILITY DOMAINS"}</p><h2>{mac?"Platform administration":"Operational intelligence"}</h2></div></div><div className="capabilities">{rows.map(([a,b,c],i)=><article key={a}><span>0{i+1}</span><div><b>{a}</b><p>{b}</p><small>{c}</small></div><Pill tone="amber">Not connected</Pill></article>)}</div><div className="inline-note"><b>Governance boundary:</b> {mac?"Privileged actions require explicit permissions, step-up authentication where applicable, scope validation and audit evidence.":"Metrics must be sourced from production telemetry and show freshness and provenance. No sample values are presented as live metrics."}</div></>;
+}
+function ComingSoon({view,go}:{view:View;go:(v:View)=>void}){
+ const links:View[]=view==="courses"||view==="enrolment"?["calendar","organizations"]:view==="learning"||view==="assessment"?["courses","students"]:["students","calendar"];
+ return <><Heading view={view}/><div className="module-intro"><span>{groups.flatMap(g=>g.items).find(i=>i.id===view)?.icon||"◇"}</span><div><Pill tone="amber">Product workflow not yet implemented</Pill><h2>{meta[view].title} workspace</h2><p>This area is reserved in the approved ULMS information architecture. Navigation and responsive workspace are present, but operational records and actions will only appear after the domain APIs, authorization policies and tests are delivered.</p></div></div><div className="section-title"><div><p className="eyebrow">DEPENDENCIES</p><h2>Connected foundations</h2></div></div><div className="dependency-grid">{links.map(v=><button key={v} onClick={()=>go(v)}><small>{meta[v].group}</small><b>{meta[v].title}</b><i>Open workspace →</i></button>)}</div><div className="inline-note"><b>Implementation rule:</b> no fabricated students, grades, balances, enrolments, library holdings or activity. This workspace becomes operational when its backend contract and role permissions are implemented.</div></>;
+}
+function Devices(){return <><Heading view="devices"/><div className="module-intro"><span>▣</span><div><Pill tone="amber">PWA foundation present</Pill><h2>Offline-ready by design</h2><p>The Vite PWA plugin and installable manifest foundation are configured. Durable offline records, encrypted storage, device registration, conflict resolution and synchronization APIs remain to be implemented.</p></div></div><div className="settings-grid">{[["App installation","Manifest and service-worker generation are configured.","Build foundation","green"],["Offline data","IndexedDB, tenant-scoped cache and secure local data lifecycle.","Not implemented","amber"],["Device synchronization","Durable sync queue, conflict resolution, retry and revocation.","Not implemented","amber"]].map(x=><div className="panel" key={x[0]}><h3>{x[0]}</h3><p>{x[1]}</p><Pill tone={x[3] as "green"|"amber"}>{x[2]}</Pill></div>)}</div></>}
+function Developer(){return <><Heading view="developer"/><div className="panel developer"><p className="eyebrow">API REFERENCE</p><h2>ULMS developer resources</h2><p>OpenAPI documentation is served by the API at <code>/api/docs</code> on the configured API host.</p>{[["GET /api/academic/calendars","Tenant-scoped academic calendars"],["GET /api/academic/organizations","Tenant-scoped organization hierarchy"],["POST /api/academic/calendars","Create a draft academic calendar"]].map(x=><div className="api-row" key={x[0]}><code>{x[0]}</code><span>{x[1]}</span></div>)}<p className="muted">API keys, OAuth application registration, SDK downloads and webhook management are not yet implemented.</p></div></>}
+function Settings(){return <><Heading view="settings"/><div className="settings-grid">{[["Accessibility","Preferences will be account-scoped after authentication is available.","Account settings API required"],["Notifications","Delivery and subscription preferences are not yet connected.","Notification service required"],["Security","Session, MFA and trusted-device controls require the identity service.","Identity lifecycle incomplete"]].map(x=><div className="panel" key={x[0]}><h3>{x[0]}</h3><p>{x[1]}</p><Pill tone="amber">{x[2]}</Pill></div>)}</div></>}
