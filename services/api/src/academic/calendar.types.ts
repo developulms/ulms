@@ -42,3 +42,7 @@ export interface CreateAcademicCalendarInput {
   endDate: string;
   terms: readonly CreateAcademicTermInput[];
 }
+
+export interface UpdateAcademicCalendarTermsInput {
+  terms: readonly CreateAcademicTermInput[];
+}
