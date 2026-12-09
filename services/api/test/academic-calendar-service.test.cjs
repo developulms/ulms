@@ -33,7 +33,7 @@ function setup(existingCalendar = null) {
   const principal = {
     subjectId: "registrar-1",
     tenantIds: ["university-a"],
-    permissions: ["academic.calendar.create", "academic.calendar.read", "academic.calendar.publish"]
+    permissions: ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish"]
   };
   return { context, calls, service, principal, session };
 }
@@ -99,5 +99,44 @@ test("calendar publication is conditional and emits an event in the same transac
   assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft" });
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.published");
+  assert.equal(calls.events[0].session, session);
+});
+
+
+test("draft term updates are authorized, validated and committed with their outbox event", async () => {
+  const existing = {
+    _id: "calendar-1",
+    tenantId: "university-a",
+    academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27",
+    timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"),
+    endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "draft",
+    terms: [{ code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "scheduled" }],
+    createdBy: "registrar-1",
+    updatedBy: "registrar-1",
+    createdAt: new Date(),
+    updatedAt: new Date()
+  };
+  const { context, calls, service, principal, session } = setup(existing);
+  const updated = await context.run({
+    tenantId: "university-a",
+    subjectId: "registrar-1",
+    principal
+  }, () => service.updateTerms("calendar-1", [{
+    code: "T2",
+    name: "Semester Two",
+    startDate: "2027-01-10T00:00:00.000Z",
+    endDate: "2027-05-30T00:00:00.000Z"
+  }]));
+
+  assert.equal(updated.terms.length, 1);
+  assert.equal(updated.terms[0].code, "T2");
+  assert.equal(updated.updatedBy, "registrar-1");
+  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft" });
+  assert.equal(calls.updates[0].session, session);
+  assert.equal(calls.events[0].event.eventType, "academic.calendar.terms.updated");
+  assert.deepEqual(calls.events[0].event.payload, { calendarId: "calendar-1", termCount: 1 });
   assert.equal(calls.events[0].session, session);
 });
