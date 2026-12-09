@@ -11,7 +11,11 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicCalendarDocument, CreateAcademicCalendarInput } from "./calendar.types";
+import {
+  AcademicCalendarDocument,
+  CreateAcademicCalendarInput,
+  CreateAcademicTermInput
+} from "./calendar.types";
 import { validateAcademicCalendarInput } from "./calendar.validation";
 
 @Injectable()
@@ -96,6 +100,62 @@ export class AcademicCalendarService {
       { requiredPermissions: ["academic.calendar.read"] }
     );
     return this.calendars.find({}).sort({ startDate: -1 }).limit(limit).toArray();
+  }
+
+  async updateTerms(
+    calendarId: string,
+    terms: readonly CreateAcademicTermInput[]
+  ): Promise<AcademicCalendarDocument> {
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.calendars.findOne({ _id: calendarId }, session);
+      if (!current) throw new NotFoundException("Academic calendar was not found.");
+
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-calendar",
+          id: current._id,
+          tenantId: current.tenantId,
+          attributes: { status: current.status, termCount: current.terms.length }
+        },
+        "academic.calendar.update",
+        {
+          requiredPermissions: ["academic.calendar.update"],
+          conditions: [{ path: "resource.attributes.status", operator: "equals", value: "draft" }]
+        }
+      );
+      if (current.status !== "draft") {
+        throw new ConflictException("Only draft academic calendars can have their terms changed.");
+      }
+
+      const normalized = validateAcademicCalendarInput({
+        academicYearCode: current.academicYearCode,
+        name: current.name,
+        timezone: current.timezone,
+        startDate: current.startDate.toISOString(),
+        endDate: current.endDate.toISOString(),
+        terms
+      });
+      const now = new Date();
+      const result = await this.calendars.updateOne(
+        { _id: calendarId, status: "draft" },
+        { $set: { terms: normalized.terms, updatedAt: now, updatedBy: context.subjectId } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic calendar changed before its terms were updated; reload and retry.");
+      }
+
+      await this.outbox.append({
+        eventType: "academic.calendar.terms.updated",
+        schemaVersion: 1,
+        aggregateType: "academic-calendar",
+        aggregateId: calendarId,
+        payload: { calendarId, termCount: normalized.terms.length }
+      }, session);
+
+      return { ...current, terms: normalized.terms, updatedAt: now, updatedBy: context.subjectId };
+    });
   }
 
   async publish(calendarId: string): Promise<AcademicCalendarDocument> {
