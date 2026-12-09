@@ -116,12 +116,12 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
-- Scaffolding status: frontend and backend foundations exist, but do not count as completed domain modules.
+- Scaffolding status: responsive frontend workspace and searchable 91-module catalog explorer, plus backend foundations, exist; these do not count as completed domain modules.
 
 ## Current foundation evidence
 - PLT-001 tenant context and isolation: in progress; request guard, AsyncLocalStorage context, tenant-scoped collection boundary and negative unit tests are committed. Authentication and full integration coverage remain pending.
 - PLT-005 institutional organization hierarchy: in progress; tenant-scoped campus/faculty/school/department API, parent validation and migration 0004 are committed; broader lifecycle and live-database verification remain pending.
-- ACA-001 academic calendar and term management: in progress; tenant-scoped API, validation and migration 0003 are committed; UI and live-database integration verification remain pending.
+- ACA-001 academic calendar and term management: in progress; tenant-scoped API, validation and migration 0003 are committed; PR #79 adds tenant-scoped frontend list/create/publish integration. Detailed term editing and live-database UI acceptance remain pending.
 - INT-003 transactional outbox: in progress; transaction-bound writer and retry/lease/dead-letter dispatcher are committed; production transport and worker scheduling remain pending.
 - IAM-003 RBAC: in progress; route-level permission/role guard is committed. A trusted identity provider is not configured.
 - IAM-004 ABAC: in progress; service-level policy evaluator is committed. Domain resource integration and broader policy tests remain pending.

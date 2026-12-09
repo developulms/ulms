@@ -36,11 +36,11 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | Component | Status | Evidence |
 |---|---|---|
 | Repository governance baseline | In progress | Root policy and docs committed |
-| React/Vite/Tailwind/PWA shell | In progress | `apps/web` scaffold |
+| React/Vite/Tailwind/PWA shell | In progress | Responsive grouped workspace navigation, multi-card overview, activity/workspace tabs, API-backed calendar/organization screens and explicit backend-dependent states in `apps/web`; Vite PWA build foundation reused |
 | NestJS/Fastify API shell | In progress | `services/api` scaffold |
 | OpenAPI bootstrap and liveness route | In progress | API bootstrap and health controller |
 | Academic organization hierarchy API | In progress | Tenant-scoped campus/faculty/school/department hierarchy, parent validation, migration 0004 and outbox event committed |
-| Academic calendar and term API | In progress | Tenant-scoped create/list/read/publish service, validation, outbox events and migration 0003 committed |
+| Academic calendar and term API | In progress | Tenant-scoped create/list/read/publish service, validation, outbox events and migration 0003 committed; PR #79 adds frontend list/create/publish integration; detailed term editing remains pending |
 | MongoDB connection lifecycle | In progress | Managed connection and readiness probe scaffold committed |
 | Tenant-scoped MongoDB repository boundary | In progress | Scoped CRUD/aggregation helper, immutable tenant ownership and session propagation committed |
 | Versioned migrations and index governance | In progress | Locked checksum-verified migration runner and initial tenant registry migration committed |
