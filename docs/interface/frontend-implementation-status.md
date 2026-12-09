@@ -8,6 +8,8 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - Added tenant-context and guest/authentication state labels; no tenant, role or institutional data is fabricated.
 - Added navigation filtering, workspace/activity tabs, mobile navigation, notification disclosure, focus-visible styling and reduced-motion support.
 - Added API integration for GET and POST /api/academic/calendars, POST /api/academic/calendars/:id/publish, and GET and POST /api/academic/organizations.
+- PR #82 adds nested academic-term editing to calendar creation (up to 16 terms, date bounds and term identifiers), plus calendar term summaries.
+- PR #82 adds recursive tenant-scoped organization hierarchy loading and valid parent selection: faculties/schools under campuses, departments under faculties/schools, and campuses at the tenant root.
 - API calls use same-origin /api by default, configurable through VITE_API_BASE_URL, include cookies and display explicit authorization, unavailable and empty states.
 - Added separate MAC control and MAD operational-visibility surfaces. Unimplemented capabilities are explicitly marked unconnected.
 - Added honest PWA/offline and developer API reference surfaces.
