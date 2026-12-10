@@ -9,6 +9,10 @@ export interface AcademicTerm {
   startDate: Date;
   endDate: Date;
   status: AcademicTermStatus;
+  registrationStartDate?: Date;
+  registrationEndDate?: Date;
+  examinationStartDate?: Date;
+  examinationEndDate?: Date;
 }
 
 export interface AcademicCalendarDocument extends TenantOwnedDocument {
@@ -33,6 +37,10 @@ export interface CreateAcademicTermInput {
   name: string;
   startDate: string;
   endDate: string;
+  registrationStartDate?: string;
+  registrationEndDate?: string;
+  examinationStartDate?: string;
+  examinationEndDate?: string;
 }
 
 export interface CreateAcademicCalendarInput {
