@@ -20,23 +20,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Start MongoDB replica set
+      - name: Start three-member MongoDB replica set
         run: |
-          docker run -d --name ulms-mongodb -p 27017:27017 mongo:7.0 mongod --replSet rs0 --bind_ip_all
-          for attempt in $(seq 1 30); do
-            if docker exec ulms-mongodb mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' | grep -q 1; then
+          docker run --detach --name ulms-mongodb --network host mongo:7.0 bash -lc '
+            mkdir -p /data/db1 /data/db2 /data/db3
+            mongod --replSet rs0 --port 27017 --dbpath /data/db1 --bind_ip_all --setParameter enableTestCommands=1 --fork --logpath /tmp/mongo1.log
+            mongod --replSet rs0 --port 27018 --dbpath /data/db2 --bind_ip_all --setParameter enableTestCommands=1 --fork --logpath /tmp/mongo2.log
+            mongod --replSet rs0 --port 27019 --dbpath /data/db3 --bind_ip_all --setParameter enableTestCommands=1 --fork --logpath /tmp/mongo3.log
+            tail -f /dev/null
+          '
+          for attempt in $(seq 1 60); do
+            if docker exec ulms-mongodb mongosh --quiet --host 127.0.0.1 --port 27017 --eval 'db.adminCommand({ ping: 1 }).ok' | grep -q 1; then
               break
             fi
             sleep 1
           done
-          docker exec ulms-mongodb mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
-          for attempt in $(seq 1 30); do
-            if docker exec ulms-mongodb mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true; then
+          docker exec ulms-mongodb mongosh --quiet --host 127.0.0.1 --port 27017 --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"},{_id:1,host:"127.0.0.1:27018"},{_id:2,host:"127.0.0.1:27019"}]})'
+          for attempt in $(seq 1 90); do
+            if docker exec ulms-mongodb mongosh --quiet --host 127.0.0.1 --port 27017 --eval 'const s=rs.status(); s.members.length===3 && s.members.filter(m=>m.stateStr==="PRIMARY").length===1 && s.members.filter(m=>m.stateStr==="SECONDARY").length===2' | grep -q true; then
               exit 0
             fi
             sleep 1
           done
-          echo "MongoDB replica set did not elect a primary."
+          echo "MongoDB three-member replica set did not reach one primary and two secondaries."
+          docker exec ulms-mongodb mongosh --quiet --host 127.0.0.1 --port 27017 --eval 'rs.status()' || true
+          docker logs ulms-mongodb || true
           exit 1
       - name: Start authenticated MongoDB for worker-role tests
         run: |
@@ -62,7 +70,7 @@ jobs:
         run: pnpm build
       - name: Run tests
         env:
-          MONGODB_REPLICA_SET_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true
+          MONGODB_REPLICA_SET_TEST_URI: mongodb://127.0.0.1:27017,127.0.0.1:27018,127.0.0.1:27019/?replicaSet=rs0
           MONGODB_REPLICA_SET_TEST_DATABASE: ulms_replica_set_integration_test
           SYSTEM_WORKER_MONGODB_AUTH_TEST_ADMIN_URI: mongodb://ci_root:ci_root_password_2026@127.0.0.1:27018/?authSource=admin
           SYSTEM_WORKER_MONGODB_AUTH_TEST_DATABASE: ulms_worker_auth_integration_test
