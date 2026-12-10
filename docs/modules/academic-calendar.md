@@ -70,7 +70,7 @@ This increment does not implement policy retirement, policy-specific durable aud
 
 ## Immutable policy-version pinning and calendar rule enforcement
 
-Migration `0012` upgrades the calendar validator to accept an optional immutable `policyRef` and adds a tenant/policy/status lookup index. Calendar creation may supply `policyId`; the API loads the tenant-scoped policy in the same transaction, requires a published version, and stores its policy ID, policy code and version in the calendar and its first immutable revision. The reference is not editable through calendar metadata or term-update payloads.
+Migration `0012` upgrades both the calendar and immutable revision-snapshot validators to accept the same optional `policyRef` shape, and adds a tenant/policy/status lookup index. Calendar creation may supply `policyId`; the API loads the tenant-scoped policy in the same transaction, requires a published version, and stores its policy ID, policy code and version in the calendar and its first immutable revision. The reference is not editable through calendar metadata or term-update payloads.
 
 For pinned calendars, draft metadata updates, term replacements and publication revalidate the pinned policy version: policy publication state, timezone, effective period, local academic-year boundary, term count, term duration and inter-term gaps calculated in institutional local calendar days. These checks run inside the calendar transaction before the state write. Existing unpinned calendars remain readable and retain their prior lifecycle behavior; policy selection is optional during this compatibility increment.
 
