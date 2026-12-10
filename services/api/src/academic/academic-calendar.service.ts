@@ -112,10 +112,11 @@ export class AcademicCalendarService {
     );
 
     const now = new Date();
+    const { policyId, ...calendarInput } = normalized;
     const calendar: AcademicCalendarDocument = {
       _id: randomUUID(),
       tenantId: context.tenantId,
-      ...normalized,
+      ...calendarInput,
       status: "draft",
       createdBy: context.subjectId,
       updatedBy: context.subjectId,
@@ -125,8 +126,8 @@ export class AcademicCalendarService {
 
     try {
       return await this.mongo.withTransaction(async (session) => {
-        if (normalized.policyId) {
-          calendar.policyRef = await this.validateAndPinPolicy(normalized.policyId, calendar, session);
+        if (policyId) {
+          calendar.policyRef = await this.validateAndPinPolicy(policyId, calendar, session);
         }
         await this.calendars.insertOne(calendar, session);
         await this.appendRevision(calendar, "created", context.subjectId, session);
