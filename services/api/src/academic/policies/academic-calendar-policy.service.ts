@@ -272,7 +272,7 @@ export class AcademicCalendarPolicyService {
     expectedUpdatedAt: string
   ): Promise<AcademicCalendarPolicyDocument> {
     if (typeof reason !== "string" || reason.trim().length < 10 ||
-        reason.trim().length > 500 || /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/.test(reason)) {
+        reason.trim().length > 500 || /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(reason)) {
       throw new BadRequestException("A retirement reason between 10 and 500 characters is required.");
     }
     if (typeof expectedUpdatedAt !== "string") {
