@@ -11,11 +11,14 @@ const event = Object.freeze({
   aggregateType: "course",
   aggregateId: "course-1",
   payload: { courseId: "course-1" },
-  status: "pending",
-  attempts: 1,
+  status: "processing",
+  attempts: 3,
   occurredAt: new Date("2026-01-01T00:00:00.000Z"),
   availableAt: new Date("2026-01-01T00:00:00.000Z"),
-  updatedAt: new Date("2026-01-01T00:00:00.000Z")
+  updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+  leaseOwner: "internal-worker-lease-secret",
+  leaseUntil: new Date("2026-01-01T00:05:00.000Z"),
+  lastError: "internal retry state"
 });
 
 function configure() {
@@ -50,7 +53,20 @@ test("webhook transport signs exact body and supplies stable idempotency key", a
       .update(request.options.headers["x-ulms-timestamp"] + "." + request.options.body)
       .digest("hex");
     assert.equal(request.options.headers["x-ulms-signature"], "sha256=" + expected);
-    assert.equal(JSON.parse(request.options.body)._id, event._id);
+    const delivered = JSON.parse(request.options.body);
+    assert.equal(delivered._id, event._id);
+    assert.deepEqual(Object.keys(delivered), [
+      "_id", "tenantId", "eventType", "schemaVersion",
+      "aggregateType", "aggregateId", "payload", "occurredAt"
+    ]);
+    assert.equal(delivered.occurredAt, event.occurredAt.toISOString());
+    assert.equal("status" in delivered, false);
+    assert.equal("attempts" in delivered, false);
+    assert.equal("availableAt" in delivered, false);
+    assert.equal("updatedAt" in delivered, false);
+    assert.equal("leaseOwner" in delivered, false);
+    assert.equal("leaseUntil" in delivered, false);
+    assert.equal("lastError" in delivered, false);
     assert.equal(responseCanceled, true);
   } finally {
     global.fetch = originalFetch;
