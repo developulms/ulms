@@ -134,6 +134,46 @@ export default function App(){
  function closeCalendarHistory(){setCalendarHistoryId(null);setCalendarHistory([]);setCalendarHistoryCursor(null);setCalendarHistoryHasMore(false);setCalendarHistoryState("idle");}
  async function saveCalendar(e:FormEvent){e.preventDefault();setSaving(true);try{await request("/academic/calendars",{method:"POST",body:JSON.stringify({academicYearCode:calCode,name:calName,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC",startDate:calStart,endDate:calEnd,terms:termDrafts})});setCalendarForm(false);setCalName("");setCalCode("");setCalStart("");setCalEnd("");setTermDrafts([{code:"TERM1",name:"Term 1",startDate:"",endDate:""}]);await loadCalendars();}catch(e){setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to create academic calendars.":"Calendar creation failed. Check term dates, non-overlap, code formats, tenant context and API.");}finally{setSaving(false);}}
 
+ async function activateTerm(calendar:Calendar,term:{code:string;name:string;status:string}){
+  if(calendar.status!=="published"||term.status!=="scheduled"||!window.confirm("Activate "+term.name+"? Only one term may be active in this calendar."))return;
+  setSaving(true);setMessage("");
+  try{
+   await request("/academic/calendars/"+encodeURIComponent(calendar._id)+"/terms/"+encodeURIComponent(term.code)+"/activate",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   await loadCalendars();setMessage(term.name+" is now active.");
+  }catch(e){
+   setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to activate academic terms.":e instanceof Error&&e.message==="API"?"The calendar changed, or another term is already active. Refresh and retry.":"Term activation failed. Refresh the calendar and retry.");
+  }finally{setSaving(false);}
+ }
+ async function completeTerm(calendar:Calendar,term:{code:string;name:string;status:string}){
+  if(calendar.status!=="published"||term.status!=="active"||!window.confirm("Mark "+term.name+" as completed?"))return;
+  setSaving(true);setMessage("");
+  try{
+   await request("/academic/calendars/"+encodeURIComponent(calendar._id)+"/terms/"+encodeURIComponent(term.code)+"/complete",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   await loadCalendars();setMessage(term.name+" has been completed.");
+  }catch(e){
+   setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to complete academic terms.":e instanceof Error&&e.message==="API"?"The calendar changed, or the term is no longer active. Refresh and retry.":"Term completion failed. Refresh the calendar and retry.");
+  }finally{setSaving(false);}
+ }
+ async function archiveCalendar(calendar:Calendar){
+  if(calendar.status!=="published"||!window.confirm("Archive "+calendar.name+"? Calendars with an active term cannot be archived. This is a reversible lifecycle action."))return;
+  setSaving(true);setMessage("");
+  try{
+   await request("/academic/calendars/"+encodeURIComponent(calendar._id)+"/archive",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   await loadCalendars();setMessage("Academic calendar archived. Its history and terms are retained.");
+  }catch(e){
+   setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to archive academic calendars.":e instanceof Error&&e.message==="API"?"The calendar changed, or has an active term. Refresh and retry after checking its lifecycle.":"Calendar archival failed. Refresh the record and retry.");
+  }finally{setSaving(false);}
+ }
+ async function reopenCalendar(calendar:Calendar){
+  if(calendar.status!=="archived"||!window.confirm("Reopen "+calendar.name+" and return it to published status?"))return;
+  setSaving(true);setMessage("");
+  try{
+   await request("/academic/calendars/"+encodeURIComponent(calendar._id)+"/reopen",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   await loadCalendars();setMessage("Academic calendar reopened and returned to published status.");
+  }catch(e){
+   setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to reopen academic calendars.":e instanceof Error&&e.message==="API"?"The calendar changed or is not eligible to reopen. Refresh and retry.":"Calendar reopening failed. Refresh the record and retry.");
+  }finally{setSaving(false);}
+ }
  function editCalendarMetadata(calendar:Calendar){
   if(calendar.status!=="draft")return;
   setCalendarEditId(calendar._id);
