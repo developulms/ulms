@@ -14,10 +14,12 @@ import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection
 import {
   AcademicCalendarDocument,
   CreateAcademicCalendarInput,
+  ArchiveAcademicCalendarInput,
+  ReopenAcademicCalendarInput,
   UpdateAcademicCalendarMetadataInput,
   UpdateAcademicCalendarTermsInput
 } from "./calendar.types";
-import { validateAcademicCalendarInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput } from "./calendar.validation";
+import { validateAcademicCalendarInput, validateAcademicCalendarLifecycleInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput } from "./calendar.validation";
 
 @Injectable()
 export class AcademicCalendarService {
@@ -248,6 +250,110 @@ export class AcademicCalendarService {
       }, session);
 
       return { ...current, terms: normalized.terms, updatedAt: now, updatedBy: context.subjectId };
+    });
+  }
+
+
+  async archive(
+    calendarId: string,
+    input: ArchiveAcademicCalendarInput
+  ): Promise<AcademicCalendarDocument> {
+    validateAcademicCalendarLifecycleInput(input);
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.calendars.findOne({ _id: calendarId }, session);
+      if (!current) throw new NotFoundException("Academic calendar was not found.");
+
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-calendar",
+          id: current._id,
+          tenantId: current.tenantId,
+          attributes: { status: current.status, activeTermCount: current.terms.filter((term) => term.status === "active").length }
+        },
+        "academic.calendar.archive",
+        {
+          requiredPermissions: ["academic.calendar.archive"],
+          conditions: [{ path: "resource.attributes.status", operator: "equals", value: "published" }]
+        }
+      );
+      if (current.status !== "published") {
+        throw new ConflictException("Only published academic calendars can be archived.");
+      }
+      if (current.terms.some((term) => term.status === "active")) {
+        throw new ConflictException("A calendar with an active academic term cannot be archived.");
+      }
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("Academic calendar changed before archival; reload and retry.");
+      }
+
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      const result = await this.calendars.updateOne(
+        { _id: calendarId, status: "published", updatedAt: current.updatedAt },
+        { $set: { status: "archived", updatedAt: now, updatedBy: context.subjectId } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic calendar changed before archival; reload and retry.");
+      }
+      await this.outbox.append({
+        eventType: "academic.calendar.archived",
+        schemaVersion: 1,
+        aggregateType: "academic-calendar",
+        aggregateId: calendarId,
+        payload: { calendarId }
+      }, session);
+      return { ...current, status: "archived", updatedAt: now, updatedBy: context.subjectId };
+    });
+  }
+
+  async reopen(
+    calendarId: string,
+    input: ReopenAcademicCalendarInput
+  ): Promise<AcademicCalendarDocument> {
+    validateAcademicCalendarLifecycleInput(input);
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.calendars.findOne({ _id: calendarId }, session);
+      if (!current) throw new NotFoundException("Academic calendar was not found.");
+
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-calendar",
+          id: current._id,
+          tenantId: current.tenantId,
+          attributes: { status: current.status, hasPublishedAt: Boolean(current.publishedAt) }
+        },
+        "academic.calendar.reopen",
+        {
+          requiredPermissions: ["academic.calendar.reopen"],
+          conditions: [{ path: "resource.attributes.status", operator: "equals", value: "archived" }]
+        }
+      );
+      if (current.status !== "archived" || !current.publishedAt) {
+        throw new ConflictException("Only previously published archived calendars can be reopened.");
+      }
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("Academic calendar changed before reopening; reload and retry.");
+      }
+
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      const result = await this.calendars.updateOne(
+        { _id: calendarId, status: "archived", updatedAt: current.updatedAt },
+        { $set: { status: "published", updatedAt: now, updatedBy: context.subjectId } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic calendar changed before reopening; reload and retry.");
+      }
+      await this.outbox.append({
+        eventType: "academic.calendar.reopened",
+        schemaVersion: 1,
+        aggregateType: "academic-calendar",
+        aggregateId: calendarId,
+        payload: { calendarId }
+      }, session);
+      return { ...current, status: "published", updatedAt: now, updatedBy: context.subjectId };
     });
   }
 
