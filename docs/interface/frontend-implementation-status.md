@@ -83,3 +83,15 @@ The academic-calendar workspace now loads the active tenant's published institut
 The UI does not create, edit, publish, retire or audit institutional policies; those operations remain backend APIs without a complete policy-management experience. The browser only offers policies returned by the authenticated tenant-scoped API. Policy effective-period, maximum-window, holiday and lifecycle enforcement remains authoritative in the backend. No frontend-only validation is treated as a security or business-rule boundary.
 
 This increment does not complete registration/examination scheduling integrations, dependency adapters, cancellation/restore management UX, live replica-set acceptance or identity-provider E2E/accessibility acceptance. ACA-001 remains in progress.
+
+
+## Academic calendar policy pinning and term-window UI — merged PR #151
+
+- The academic-calendar workspace loads published policy versions for the active tenant and offers an optional immutable policy pin during draft calendar creation.
+- Existing calendar rows display the pinned policy code/version.
+- Draft term creation and editing expose paired registration and examination date windows; the calendar table displays configured windows.
+- The frontend submits only complete date pairs. The backend remains authoritative for policy effective-period, maximum-duration, timezone and holiday validation.
+- Policy authoring, draft editing, publication, retirement and audit-history administration remain backend APIs without a complete policy-management UI.
+- Cancellation, dependency registration/release and guarded revision-restore administration are not yet exposed in the frontend.
+- Actual registration/examination scheduling integrations, automatic downstream dependency adapters, live replica-set policy/audit/restore race and rollback acceptance, production audit-role enforcement and identity-provider browser E2E/accessibility acceptance remain outstanding.
+- PR #151 passed all five exact-head checks and post-merge main CI, CodeQL and repository governance. ACA-001 remains in progress; module accounting remains unchanged.
