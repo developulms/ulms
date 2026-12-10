@@ -244,7 +244,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Policy code is immutable within a version; published and retired policy versions cannot be edited. Successful draft updates advance the version token and emit a transactional outbox event atomically with the policy mutation.
 - Older draft records without `updatedAt` remain editable once using their immutable `createdAt` timestamp as the initial concurrency token.
 - Focused tests cover successful edits, stale tokens, immutable policy code, published-policy rejection and transactional outbox wiring. Exact-head CI, CodeQL, Dependency Review and repository governance are required before merge.
-- This is one policy-authoring increment only. Policy retirement, policy-specific audit records, full registration/examination-window and holiday enforcement, live concurrent-publisher replica-set acceptance, term cancellation/rollback and guarded revision restore remain outstanding. ACA-001 stays in progress; module counts are unchanged.
+- This is one policy-authoring increment only. Policy audit evidence/history and policy retirement are now delivered in PRs #140–#142. Full registration/examination-window and holiday enforcement, live concurrent-publisher/retirement replica-set acceptance, term cancellation/rollback and guarded revision restore remain outstanding. ACA-001 stays in progress; module counts are unchanged.
 
 
 ## Academic calendar policy pinning (2026-12-10)
@@ -254,7 +254,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Pinned calendars revalidate policy publication state, timezone, effective date boundaries, local academic-year boundary, term count, term duration and inter-term gaps calculated in institutional local calendar days during draft metadata changes, term replacement and calendar publication.
 - Existing calendars without a policy pin remain compatible. Policy selection is optional in this increment; registration/examination-window and holiday enforcement is not yet integrated with dependent workflows.
 - Focused tests cover policy pin persistence, immutable revision capture, unpublished-policy rejection, term-rule rejection and revalidation on term updates. Exact-head CI, CodeQL, Dependency Review and repository governance are required before merge.
-- ACA-001 remains in progress; policy retirement, dedicated policy audit, live replica-set concurrency/rollback acceptance, term cancellation/rollback, guarded history restore and timetable/enrolment integration remain open. Module counts remain 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
+- ACA-001 remains in progress; live replica-set concurrency/rollback acceptance, term cancellation/rollback, guarded history restore and timetable/enrolment integration remain open. Policy audit evidence/history and retirement are delivered in PRs #140–#142. Module counts remain 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
 
 
 ### Academic calendar policy audit (2026-12-10)
@@ -262,25 +262,25 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - PR candidate `feat/academic-calendar-policy-audit` adds migration `0013` for strict tenant-scoped policy audit records.
 - Policy draft creation, optimistic-concurrency draft editing and publication append an audit record in the same MongoDB transaction/session as the policy state mutation and outbox event.
 - Records identify tenant, policy ID/code/version, action, actor and occurrence time; draft edits additionally capture prior/resulting update timestamps.
-- The tenant-scoped audit repository exposes insertion only; production database roles must still enforce insert-only permissions. No audit-history read API or live replica-set rollback acceptance is claimed.
+- The tenant-scoped audit repository exposes insertion only; production database roles must still enforce insert-only permissions. The read-only audit-history endpoint is delivered in PR #141. Live replica-set rollback acceptance remains outstanding.
 - ACA-001 remains in progress. Module accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
 
 
 ### Policy audit history API (2026-12-10)
 
-- PR candidate `feat/academic-calendar-policy-audit-history-api` adds `GET /academic/calendar-policies/:policyId/audit`.
+- PR #141 (`feat/academic-calendar-policy-audit-history-api`) delivers `GET /academic/calendar-policies/:policyId/audit`.
 - The endpoint requires `academic.calendar.policy.audit.read`, verifies the policy is tenant-owned, and returns at most 100 records per request.
 - Stable descending pagination uses the paired canonical ISO timestamp and record-ID cursor; audit records remain read-only.
-- Exact-head CI, CodeQL, Dependency Review and repository governance are required before merge. ACA-001 remains in progress; module accounting remains unchanged.
+- Exact-head CI, CodeQL, Dependency Review and repository governance passed; PR #141 is merged. ACA-001 remains in progress; module accounting remains unchanged.
 
 
 ### Guarded policy retirement (2026-12-10)
 
-- PR candidate `feat/academic-calendar-policy-retirement` adds a reasoned retirement endpoint protected by `academic.calendar.policy.retire` and canonical optimistic concurrency.
+- PR #142 (`feat/academic-calendar-policy-retirement`) delivers a reasoned retirement endpoint protected by `academic.calendar.policy.retire` and canonical optimistic concurrency.
 - Migration `0014` extends the strict audit validator and requires a 10–500 character reason for every retirement audit event.
 - Retirement, new calendar policy pinning and policy publication share the tenant/policy-code guard. A retired policy cannot be newly pinned; existing calendars retain and continue validating their immutable policy version.
 - Audit evidence and `academic.calendar.policy.retired` outbox events are committed with the policy state transition.
-- Exact-head CI, CodeQL, Dependency Review and governance are required before merge. Live replica-set race/rollback acceptance remains open.
+- Exact-head CI, CodeQL, Dependency Review and governance passed; PR #142 is merged. Live replica-set race/rollback acceptance remains open.
 
 
 ### Guarded academic-term cancellation and dependency lifecycle (2026-12-10)
