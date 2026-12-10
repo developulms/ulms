@@ -42,7 +42,7 @@
 /* Inline organization editing stays compact within the responsive hierarchy table. */
 .org-edit{display:flex;align-items:center;gap:8px;min-width:260px;flex-wrap:wrap}
 .org-edit input{min-width:140px;max-width:260px;width:100%;border:1px solid var(--border,#d9e0e8);border-radius:7px;padding:7px 9px;background:var(--surface,#fff);color:var(--text,#182230);font:inherit;font-size:12px}
-.org-edit input:focus{outline:2px solid var(--accent,#5367d5);outline-offset:1px}
+.org-edit input:focus{outline:2px solid var(--accent,#5367d5);outline-offset:1px}.org-edit select{min-width:170px;max-width:260px;width:100%;border:1px solid var(--border,#d9e0e8);border-radius:7px;padding:7px 9px;background:var(--surface,#fff);color:var(--text,#182230);font:inherit;font-size:12px}.org-edit select:focus{outline:2px solid var(--accent,#5367d5);outline-offset:1px}
 .muted-action{color:var(--muted,#667085)}
 @media(max-width:760px){.org-edit{min-width:210px}.org-edit input{min-width:120px;max-width:180px}}
 
