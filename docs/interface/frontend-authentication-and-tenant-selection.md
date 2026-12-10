@@ -71,3 +71,7 @@ Access tokens remain in JavaScript memory only. PKCE state and verifier are shor
 ## Explicitly not complete
 
 Refresh-token rotation, silent reauthentication, provider single logout, step-up MFA challenge UX, account recovery, device trust management, tenant invitation/onboarding and full browser E2E acceptance remain separate implementation work. The current client must not be presented as production-ready until the deployment checklist and automated acceptance tests pass.
+
+## Verification record
+
+The frontend typecheck failure in the dependent domain-workspace configuration was corrected in the integration branch. The combined PR must pass the repository's required install, typecheck, build and test workflow before merge. A green documentation or security scan is not a substitute for that CI gate.
