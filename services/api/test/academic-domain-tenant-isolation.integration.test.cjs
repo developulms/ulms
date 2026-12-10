@@ -231,7 +231,7 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
 
     const archiveCampus = await inject(
       "PATCH", "/academic/organizations/" + campusA._id + "/archive", "university-a", {
-        expectedUpdatedAt: updatedCampus.updatedAt
+        expectedUpdatedAt: campusWithChild.updatedAt
       }
     );
     assert.equal(archiveCampus.statusCode, 200);
