@@ -229,3 +229,10 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Integration coverage verifies cross-tenant denial, all lifecycle snapshots, ordered multi-page cursor boundaries, invalid limit/cursor rejection and rollback when the transactional outbox fails.
 - Issue #128's implementation scope is delivered by PR #130; close that tracking issue with this merge evidence. Do not mark ACA-001 complete: institutional date rules, term cancellation/rollback, restore-from-history, timetable/enrolment integration and wider academic acceptance remain open.
 - Catalog accounting remains unchanged: 91 total modules; 6 in progress; 85 planned; 0 fully implemented; 0 verified; 91 remaining including in-progress work. A feature increment does not imply atomic module completion.
+
+
+## Academic calendar governance backlog (2026-12-10)
+
+- Issue [#133](https://github.com/developulms/ulms/issues/133) now tracks the remaining ACA-001 scope: effective-dated institutional date policies (including registration/examination windows and holidays), safe term cancellation/rollback, guarded restore from immutable revisions as a new audited mutation, and timetable/course-offering/enrolment integration.
+- The issue defines required tenant isolation, dedicated authorization, optimistic concurrency, atomic outbox/audit behavior, append-only revision history, migration and live replica-set acceptance. It is a backlog definition, not an implementation claim.
+- ACA-001 remains in progress; the 91-module accounting is unchanged (6 in progress, 85 planned, 0 fully implemented, 0 verified).
