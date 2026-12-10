@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException
@@ -10,7 +11,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicOrganizationDocument, ArchiveAcademicOrganizationInput, CreateAcademicOrganizationInput, RestoreAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
+import { AcademicOrganizationDocument, AcademicOrganizationStatus, ArchiveAcademicOrganizationInput, CreateAcademicOrganizationInput, RestoreAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
 import { validateArchiveOrganizationInput, validateOrganizationInput, validateRestoreOrganizationInput, validateUpdateOrganizationInput } from "./organization.validation";
 
 @Injectable()
@@ -305,14 +306,20 @@ export class AcademicOrganizationService {
     });
   }
 
-  async listChildren(parentId?: string): Promise<AcademicOrganizationDocument[]> {
+  async listChildren(
+    parentId?: string,
+    status: AcademicOrganizationStatus = "active"
+  ): Promise<AcademicOrganizationDocument[]> {
+    if (status !== "active" && status !== "archived") {
+      throw new BadRequestException("Organization status must be active or archived.");
+    }
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
       { type: "academic-organization", tenantId: context.tenantId },
       "academic.organization.list",
       { requiredPermissions: ["academic.organization.read"] }
     );
-    return this.organizations.find({ parentId: parentId ?? null, status: "active" })
+    return this.organizations.find({ parentId: parentId ?? null, status })
       .sort({ type: 1, name: 1 }).limit(100).toArray();
   }
 }
