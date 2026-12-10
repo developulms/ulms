@@ -50,8 +50,8 @@ export class AcademicOrganizationController {
   @Get()
   @RequireAccess({ permissions: ["academic.organization.read"] })
   @ApiOperation({ summary: "List active root organizations or children" })
-  listChildren(@Query("parentId") parentId?: string) {
-    return this.organizations.listChildren(parentId);
+  listChildren(@Query("parentId") parentId?: string, @Query("status") status?: "active" | "archived") {
+    return this.organizations.listChildren(parentId, status ?? "active");
   }
 
   @Get(":organizationId")
