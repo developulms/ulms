@@ -119,3 +119,53 @@ export function validateUpdateAcademicCalendarTermsInput(input: unknown): assert
     throw new BadRequestException("An academic calendar may contain no more than 16 terms.");
   }
 }
+
+
+export function validateUpdateAcademicCalendarMetadataInput(input: unknown): asserts input is {
+  academicYearCode: string;
+  name: string;
+  timezone: string;
+  startDate: string;
+  endDate: string;
+  expectedUpdatedAt: string;
+} {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("An academic calendar metadata update payload is required.");
+  }
+  const expectedKeys = ["academicYearCode", "name", "timezone", "startDate", "endDate", "expectedUpdatedAt"];
+  const keys = Reflect.ownKeys(input);
+  if (keys.length !== expectedKeys.length || keys.some((key) => typeof key !== "string" || !expectedKeys.includes(key))) {
+    throw new BadRequestException("Only academicYearCode, name, timezone, startDate, endDate and expectedUpdatedAt may be supplied.");
+  }
+  const value = input as Record<string, unknown>;
+  if (typeof value.expectedUpdatedAt !== "string") {
+    throw new BadRequestException("expectedUpdatedAt must be the current calendar version timestamp.");
+  }
+  const parsed = new Date(value.expectedUpdatedAt);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== value.expectedUpdatedAt) {
+    throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+  }
+  if (typeof value.academicYearCode !== "string" || !/^[A-Z0-9_-]{2,32}$/.test(value.academicYearCode)) {
+    throw new BadRequestException("academicYearCode must contain 2–32 uppercase letters, numbers, underscores or hyphens.");
+  }
+  if (typeof value.name !== "string" || value.name.trim().length < 2 || value.name.trim().length > 120) {
+    throw new BadRequestException("Calendar name must contain 2–120 characters.");
+  }
+  if (typeof value.timezone !== "string" || value.timezone.length > 100) {
+    throw new BadRequestException("A valid IANA timezone is required.");
+  }
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value.timezone });
+  } catch {
+    throw new BadRequestException("A valid IANA timezone is required.");
+  }
+  for (const field of ["startDate", "endDate"] as const) {
+    if (typeof value[field] !== "string" || !Number.isFinite(new Date(value[field]).getTime())) {
+      throw new BadRequestException(field + " must be a valid ISO date/time.");
+    }
+  }
+  if (new Date(value.startDate as string) >= new Date(value.endDate as string)) {
+    throw new BadRequestException("Academic calendar startDate must be earlier than endDate.");
+  }
+}

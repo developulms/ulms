@@ -226,3 +226,97 @@ test("draft term updates require the dedicated permission and reject published c
   assert.equal(published.calls.updates.length, 0);
   assert.equal(published.calls.events.length, 0);
 });
+
+
+test("draft calendar metadata updates preserve terms and publish an outbox event transactionally", async () => {
+  const existing = {
+    _id: "calendar-1",
+    tenantId: "university-a",
+    academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27",
+    timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"),
+    endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "draft",
+    terms: [{ code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "scheduled" }],
+    createdBy: "registrar-1",
+    updatedBy: "registrar-1",
+    createdAt: new Date(),
+    updatedAt: new Date("2026-12-10T07:00:00.000Z")
+  };
+  const { context, calls, service, principal, session } = setup(existing);
+  const updated = await context.run({
+    tenantId: "university-a",
+    subjectId: "registrar-1",
+    principal
+  }, () => service.updateMetadata("calendar-1", {
+    academicYearCode: "AY_2026_27",
+    name: "Academic Year 2026/27 Revised",
+    timezone: "Europe/Amsterdam",
+    startDate: "2026-08-01T00:00:00.000Z",
+    endDate: "2027-07-31T23:59:59.999Z",
+    expectedUpdatedAt: existing.updatedAt.toISOString()
+  }));
+
+  assert.equal(updated.academicYearCode, "AY_2026_27");
+  assert.equal(updated.name, "Academic Year 2026/27 Revised");
+  assert.equal(updated.timezone, "Europe/Amsterdam");
+  assert.equal(updated.terms[0].code, "T1");
+  assert.ok(updated.updatedAt.getTime() > existing.updatedAt.getTime());
+  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft", updatedAt: existing.updatedAt });
+  assert.equal(calls.updates[0].session, session);
+  assert.equal(calls.events[0].event.eventType, "academic.calendar.updated");
+  assert.equal(calls.events[0].session, session);
+});
+
+test("draft calendar metadata updates reject stale versions, invalid term boundaries and missing permission", async () => {
+  const existing = {
+    _id: "calendar-1",
+    tenantId: "university-a",
+    academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27",
+    timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"),
+    endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "draft",
+    terms: [{ code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "scheduled" }],
+    createdBy: "registrar-1",
+    updatedBy: "registrar-1",
+    createdAt: new Date(),
+    updatedAt: new Date("2026-12-10T07:00:00.000Z")
+  };
+  const payload = {
+    academicYearCode: "AY_2026_27",
+    name: "Academic Year 2026/27 Revised",
+    timezone: "Europe/Amsterdam",
+    startDate: "2026-08-01T00:00:00.000Z",
+    endDate: "2027-07-31T23:59:59.999Z",
+    expectedUpdatedAt: existing.updatedAt.toISOString()
+  };
+  const stale = setup(existing);
+  await assert.rejects(
+    stale.context.run({ tenantId: "university-a", subjectId: "registrar-1", principal: stale.principal },
+      () => stale.service.updateMetadata("calendar-1", { ...payload, expectedUpdatedAt: "2026-12-09T07:00:00.000Z" })),
+    /changed since metadata editing began/
+  );
+  assert.equal(stale.calls.updates.length, 0);
+  assert.equal(stale.calls.events.length, 0);
+
+  const invalidRange = setup(existing);
+  await assert.rejects(
+    invalidRange.context.run({ tenantId: "university-a", subjectId: "registrar-1", principal: invalidRange.principal },
+      () => invalidRange.service.updateMetadata("calendar-1", { ...payload, startDate: "2027-01-01T00:00:00.000Z" })),
+    /must have valid dates within its academic calendar/
+  );
+  assert.equal(invalidRange.calls.updates.length, 0);
+  assert.equal(invalidRange.calls.events.length, 0);
+
+  const unauthorized = setup(existing, ["academic.calendar.read"]);
+  await assert.rejects(
+    unauthorized.context.run({ tenantId: "university-a", subjectId: "registrar-1", principal: unauthorized.principal },
+      () => unauthorized.service.updateMetadata("calendar-1", payload)),
+    ForbiddenException
+  );
+  assert.equal(unauthorized.calls.updates.length, 0);
+  assert.equal(unauthorized.calls.events.length, 0);
+});
