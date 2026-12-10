@@ -306,7 +306,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 
 ### Internal dependency-writer serialization hardening (2026-12-10)
 
-- Candidate branch `fix/serialize-internal-term-dependency-writes` updates the shared `AcademicTermDependencyService` so its registration and release methods advance the same tenant/calendar/term guard as the calendar HTTP endpoints and cancellation workflow.
+- PR #147 (`fix/serialize-internal-term-dependency-writes`) merged as `d98e31b5d725c0a0d41e3e8887cf846ae77ec35b`; it updates the shared `AcademicTermDependencyService` so registration and release advance the same tenant/calendar/term guard as the calendar HTTP endpoints and cancellation workflow.
 - This closes the internal cross-domain write path that could otherwise bypass cancellation's serialization guard.
 - A MongoDB replica-set integration test races internal dependency registration against term cancellation and asserts the invariant: cancellation and an active dependency can never both commit.
-- Exact-head CI, CodeQL, Dependency Review and governance checks are required before merge. This is a hardening increment; ACA-001 remains in progress and module accounting is unchanged.
+- Exact-head ULMS CI, CodeQL, Dependency Review, repository governance and required governance documents all passed before merge. Post-merge main workflows are being verified. This is a hardening increment; ACA-001 remains in progress and module accounting is unchanged.
