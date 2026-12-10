@@ -6,6 +6,7 @@ const { AppModule } = require("../dist/app.module");
 const { MongoService } = require("../dist/database/mongo.service");
 const { TRUSTED_CREDENTIAL_RESOLVER } = require("../dist/authentication/credential-resolver");
 const { AcademicTermDependencyService } = require("../dist/academic/academic-term-dependency.service");
+const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
 
 test("internal dependency registration and term cancellation serialize on a real MongoDB replica set", {
   skip: !process.env.MONGODB_REPLICA_SET_TEST_URI && "MongoDB replica-set test URI is not configured.",
@@ -49,6 +50,7 @@ test("internal dependency registration and term cancellation serialize on a real
     await app.getHttpAdapter().getInstance().ready();
     mongo = app.get(MongoService, { strict: false });
     const dependencies = app.get(AcademicTermDependencyService, { strict: false });
+    const tenantContext = app.get(TenantContextService, { strict: false });
     const inject = (method, url, payload) =>
       app.getHttpAdapter().getInstance().inject({
         method,
@@ -79,12 +81,15 @@ test("internal dependency registration and term cancellation serialize on a real
     assert.equal(published.statusCode, 201);
     const publishedCalendar = published.json();
 
-    const register = mongo.withTransaction((session) => dependencies.register({
+    const register = tenantContext.run(
+      { tenantId, subjectId: "term-guard-timetable-worker" },
+      () => mongo.withTransaction((session) => dependencies.register({
       calendarId: calendar._id,
       termCode: "SEM1",
       dependencyType: "timetable",
       dependencyId: "timetable-race-1"
-    }, session));
+    }, session))
+    );
     const cancel = inject("PATCH", "/academic/calendars/" + calendar._id + "/terms/SEM1/cancel", {
       expectedUpdatedAt: publishedCalendar.updatedAt,
       reason: "The institution approved a revised term delivery schedule."
