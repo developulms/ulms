@@ -62,3 +62,8 @@ Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](cata
 - The responsive frontend exposes revision history with pagination and clears its state on sign-out and institution changes. Replica-set integration tests cover cross-tenant access denial, lifecycle snapshots, pagination boundaries and outbox rollback.
 - The atomic module remains **in progress**. This feature delivery does not satisfy institutional date rules, term cancellation/rollback, restore-from-history, timetable/enrolment integration or the full ACA-001 acceptance criteria.
 - Module accounting is unchanged: 91 total; 6 in progress; 85 planned; 0 fully implemented; 0 verified; 91 remaining including in-progress work.
+
+
+## Workspace crosswalk
+
+See [the proposed 91-module to workspace crosswalk](repository-workspace-crosswalk.md). It maps all atomic IDs to the recovered original's 38 workspace destinations, records unmapped workspace scope gaps, and keeps the separate 32-entry legacy register unresolved pending evidence.
