@@ -19,7 +19,7 @@ Terms are embedded because the term list is bounded (maximum 16) and calendar/te
 
 ## Authorization
 
-API routes declare separate create/read/update/publish permissions. Term updates require `academic.calendar.update` and an exact `expectedUpdatedAt` token; the service rechecks draft state, authorization and current version inside the transaction. Domain services repeat authorization using the trusted tenant principal. Publishing also checks the resource's current draft state through an ABAC condition. The configured credential resolver remains fail-closed until a real identity provider/session adapter is installed.
+API routes declare separate create/read/update/publish permissions. Metadata and term updates require `academic.calendar.update` and an exact `expectedUpdatedAt` token; the service rechecks draft state, authorization and current version inside the transaction. Domain services repeat authorization using the trusted tenant principal. Publishing also checks the resource's current draft state through an ABAC condition. The configured credential resolver remains fail-closed until a real identity provider/session adapter is installed.
 
 ## MongoDB
 
@@ -27,10 +27,10 @@ Migration 0003 creates the `academic_calendars` collection with strict JSON Sche
 
 ## Not yet implemented
 
-- Calendar metadata editing, version history, archival and reopen workflows.
+- Version history, archival and reopen workflows.
 - Registration windows, examination windows, holidays and institution-specific date rules.
 - Timetable, course offering and enrolment integration.
 - Real identity-provider role grants and browser end-to-end/accessibility tests against a configured provider.
 - Production replica-set migration/backup/restore verification.
 
-**Status:** Tenant-scoped create/list/read, draft term replacement with optimistic concurrency, publish and transactional outbox events are implemented. The approved ULMS interface supports calendar list/create, draft metadata editing, draft term editing and publish. PR #115 delivered the draft metadata API and editor; all five exact-head CI/security/governance checks passed before merge. Live replica-set HTTP coverage verifies cross-tenant denial, successful term updates, stale-version rejection and tenant-scoped outbox events. This remains an in-progress module; version history, archival/reopen, institutional date policies and full production acceptance are outstanding.
+**Status:** Tenant-scoped create/list/read, draft metadata updates and term replacement with optimistic concurrency, publish and transactional outbox events are implemented. The approved ULMS interface supports calendar list/create, draft metadata editing, draft term editing and publish. Live replica-set HTTP coverage verifies cross-tenant denial, successful metadata and term updates, stale-version rejection and tenant-scoped outbox events; outbox failure tests verify metadata writes roll back. This remains an in-progress module; version history, archival/reopen, institutional date policies and full production acceptance are outstanding.
