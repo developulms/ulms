@@ -17,6 +17,9 @@ function payload() {
 function setup(existing = []) {
   const context = new TenantContextService();
   const calls = { inserts: [], events: [], filters: [], guardInserts: [], guardUpdates: [] };
+  let guardDocument = existing.some((item) => item.status === "draft")
+    ? { _id: "university-a:STANDARD", tenantId: "university-a", policyCode: "STANDARD", revision: 0, updatedAt: new Date() }
+    : null;
   const collection = {
     find: (filter, session) => ({
       sort: (sort) => ({
@@ -30,8 +33,8 @@ function setup(existing = []) {
     updateOne: async (filter, update, session) => { calls.policyUpdate = { filter, update, session }; return { modifiedCount: 1 }; }
   };
   const guards = {
-    findOne: async (filter) => ({ _id: filter._id, tenantId: "university-a", policyCode: "STANDARD", revision: 0, updatedAt: new Date() }),
-    insertOne: async (document, session) => { calls.guardInserts.push({ document, session }); },
+    findOne: async () => guardDocument,
+    insertOne: async (document, session) => { calls.guardInserts.push({ document, session }); guardDocument = document; },
     updateOne: async (filter, update, session) => { calls.guardUpdates.push({ filter, update, session }); return { modifiedCount: 1 }; }
   };
   const collections = { forCollection: (name) => {
