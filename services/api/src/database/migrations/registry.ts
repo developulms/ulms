@@ -9,6 +9,7 @@ import { tokenRevocationsMigration } from "./0008-oidc-token-revocations";
 import { academicCalendarRevisionsMigration } from "./0009-academic-calendar-revisions";
 import { academicCalendarPoliciesMigration } from "./0010-academic-calendar-policies";
 import { academicCalendarPolicyGuardsMigration } from "./0011-academic-calendar-policy-guards";
+import { academicCalendarPolicyPinningMigration } from "./0012-academic-calendar-policy-pinning";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -22,5 +23,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   tokenRevocationsMigration,
   academicCalendarRevisionsMigration,
   academicCalendarPoliciesMigration,
-  academicCalendarPolicyGuardsMigration
+  academicCalendarPolicyGuardsMigration,
+  academicCalendarPolicyPinningMigration
 ];
