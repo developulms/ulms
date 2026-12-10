@@ -180,5 +180,5 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Draft calendar metadata can be updated through a permission-guarded API using a canonical `expectedUpdatedAt` token and MongoDB compare-and-set. Existing term dates are revalidated against revised calendar boundaries; duplicate year codes and stale versions are rejected.
 - Metadata changes advance the calendar version monotonically and publish `academic.calendar.updated` through the transactional outbox in the same transaction.
 - The approved frontend adds a draft-only Edit details form, preserves the inclusive end-of-day boundary, and clears unsaved calendar drafts on sign-out.
-- Focused validation/service tests, live replica-set tenant-isolation and stale-write tests, and an outbox-failure rollback test are included. Exact-head CI/security/governance checks are required before merge.
+- Focused validation/service tests, live replica-set tenant-isolation and stale-write tests, and an outbox-failure rollback test are included. PR #115 merged as `0f34142170572e2e409daafa410c29d5d628851f`; all five exact-head CI/security/governance checks passed before merge.
 - ACA-001 remains in progress; version history, archival/reopen, institutional date rules and timetable/enrolment integration remain outstanding.
