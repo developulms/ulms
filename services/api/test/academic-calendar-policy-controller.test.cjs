@@ -36,16 +36,10 @@ test("policy retirement rejects absent and non-object HTTP bodies with a client 
   const controller = new AcademicCalendarPolicyController({
     retire: async () => { throw new Error("service must not be called for malformed body"); }
   });
-  await assert.rejects(controller.retire("policy-1", undefined), {
-    status: 400,
-    message: "A retirement reason and expectedUpdatedAt token are required."
-  });
-  await assert.rejects(controller.retire("policy-1", null), {
-    status: 400,
-    message: "A retirement reason and expectedUpdatedAt token are required."
-  });
-  await assert.rejects(controller.retire("policy-1", []), {
-    status: 400,
-    message: "A retirement reason and expectedUpdatedAt token are required."
-  });
+  await assert.rejects(controller.retire("policy-1", undefined), (error) => error.getStatus() === 400 &&
+    error.message === "A retirement reason and expectedUpdatedAt token are required.");
+  await assert.rejects(controller.retire("policy-1", null), (error) => error.getStatus() === 400 &&
+    error.message === "A retirement reason and expectedUpdatedAt token are required.");
+  await assert.rejects(controller.retire("policy-1", []), (error) => error.getStatus() === 400 &&
+    error.message === "A retirement reason and expectedUpdatedAt token are required.");
 });
