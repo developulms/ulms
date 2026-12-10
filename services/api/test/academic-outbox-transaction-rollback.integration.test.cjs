@@ -134,6 +134,7 @@ test("academic mutations roll back when their transactional outbox append fails"
     assert.equal(afterMetadataFailure.name, "Publish Rollback Calendar");
     assert.equal(afterMetadataFailure.timezone, "Africa/Kampala");
     assert.equal(afterMetadataFailure.updatedAt.toISOString(), now.toISOString());
+    assert.equal(await mongo.db.collection("academic_calendar_revisions").countDocuments({ tenantId }), 0);
   } finally {
     if (mongo) {
       try { await mongo.db.dropDatabase(); } catch { /* Preserve the original integration failure. */ }
