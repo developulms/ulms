@@ -47,3 +47,13 @@ export interface UpdateAcademicCalendarTermsInput {
   terms: readonly CreateAcademicTermInput[];
   expectedUpdatedAt: string;
 }
+
+
+export interface UpdateAcademicCalendarMetadataInput {
+  academicYearCode: string;
+  name: string;
+  timezone: string;
+  startDate: string;
+  endDate: string;
+  expectedUpdatedAt: string;
+}
