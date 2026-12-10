@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { AcademicCalendarService } from "./academic-calendar.service";
-import { AcademicCalendarTermLifecycleInput, ArchiveAcademicCalendarInput, CancelAcademicTermInput, CreateAcademicCalendarInput, ReopenAcademicCalendarInput, UpdateAcademicCalendarMetadataInput, UpdateAcademicCalendarTermsInput, RegisterAcademicTermDependencyInput } from "./calendar.types";
+import { AcademicCalendarTermLifecycleInput, ArchiveAcademicCalendarInput, CancelAcademicTermInput, CreateAcademicCalendarInput, ReopenAcademicCalendarInput, UpdateAcademicCalendarMetadataInput, UpdateAcademicCalendarTermsInput, RegisterAcademicTermDependencyInput, RestoreAcademicCalendarRevisionInput } from "./calendar.types";
 
 @ApiTags("academic-calendars")
 @Controller("academic/calendars")
@@ -46,6 +46,16 @@ export class AcademicCalendarController {
     @Body() input: UpdateAcademicCalendarMetadataInput
   ) {
     return this.calendars.updateMetadata(calendarId, input);
+  }
+
+  @Post(":calendarId/revisions/restore")
+  @RequireAccess({ permissions: ["academic.calendar.revision.restore"] })
+  @ApiOperation({ summary: "Restore a historical draft snapshot as a new immutable calendar revision" })
+  restoreRevision(
+    @Param("calendarId") calendarId: string,
+    @Body() input: RestoreAcademicCalendarRevisionInput
+  ) {
+    return this.calendars.restoreRevision(calendarId, input);
   }
 
   @Patch(":calendarId/terms")
