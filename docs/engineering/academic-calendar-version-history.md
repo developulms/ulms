@@ -2,8 +2,8 @@
 
 ## Contract
 
-- `GET /academic/calendars/:calendarId/revisions?limit=25` returns immutable calendar snapshots for the active tenant, newest calendar version first.
-- The limit defaults to 25 and is bounded from 1 through 100.
+- `GET /academic/calendars/:calendarId/revisions?limit=25&before=<ISO timestamp>` returns immutable calendar snapshots for the active tenant, newest calendar version first. The `before` cursor is the `calendarUpdatedAt` value of the last item from the previous page.
+- The limit defaults to 25 and is bounded from 1 through 100. The optional `before` cursor must be a canonical ISO timestamp and returns only older versions.
 - The endpoint requires `academic.calendar.read` and first resolves the calendar through the tenant-scoped repository. A calendar belonging to another tenant is returned as not found.
 - Each revision contains `calendarId`, `calendarUpdatedAt`, `action`, `recordedAt`, `recordedBy` and the complete calendar snapshot, including its embedded terms and status.
 - Actions are `created`, `metadata-updated`, `terms-updated` and `published`.
