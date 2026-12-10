@@ -171,6 +171,25 @@ export class AcademicCalendarService {
     if (month !== policy.academicYearBoundary.month || day !== policy.academicYearBoundary.day) {
       throw new BadRequestException("Calendar start date must match the pinned policy academic-year boundary.");
     }
+    const isHolidayDay = (date: Date): boolean => {
+      const day = this.localDayOrdinal(date, policy.timezone);
+      return policy.holidays.some((holiday) =>
+        day >= this.localDayOrdinal(holiday.startDate, policy.timezone) &&
+        day <= this.localDayOrdinal(holiday.endDate, policy.timezone)
+      );
+    };
+    const windowIntersectsHoliday = (start: Date, end: Date): boolean => {
+      const startDay = this.localDayOrdinal(start, policy.timezone);
+      const endDay = this.localDayOrdinal(end, policy.timezone);
+      return policy.holidays.some((holiday) => {
+        const holidayStart = this.localDayOrdinal(holiday.startDate, policy.timezone);
+        const holidayEnd = this.localDayOrdinal(holiday.endDate, policy.timezone);
+        return startDay <= holidayEnd && endDay >= holidayStart;
+      });
+    };
+    if (isHolidayDay(calendar.startDate) || isHolidayDay(calendar.endDate)) {
+      throw new BadRequestException("Academic calendar boundaries cannot fall on an institutional holiday.");
+    }
     const rules = policy.termRules;
     if (calendar.terms.length < rules.minimumTerms || calendar.terms.length > rules.maximumTerms) {
       throw new BadRequestException("Calendar term count is outside the pinned policy limits.");
@@ -180,6 +199,43 @@ export class AcademicCalendarService {
       const durationDays = this.localDayOrdinal(term.endDate, policy.timezone) - this.localDayOrdinal(term.startDate, policy.timezone) + 1;
       if (durationDays < rules.minimumDurationDays || durationDays > rules.maximumDurationDays) {
         throw new BadRequestException("Term " + term.code + " duration is outside the pinned policy limits.");
+      }
+      if (isHolidayDay(term.startDate) || isHolidayDay(term.endDate)) {
+        throw new BadRequestException("Term " + term.code + " cannot start or end on an institutional holiday.");
+      }
+      if (term.registrationStartDate && term.registrationEndDate) {
+        if (policy.registrationWindowDays === 0) {
+          throw new BadRequestException("Registration windows are disabled by the pinned institutional policy.");
+        }
+        const registrationDays = this.localDayOrdinal(term.registrationEndDate, policy.timezone) -
+          this.localDayOrdinal(term.registrationStartDate, policy.timezone) + 1;
+        if (registrationDays > policy.registrationWindowDays) {
+          throw new BadRequestException("Term " + term.code + " registration window exceeds the pinned policy limit.");
+        }
+        if (term.registrationStartDate < policy.effectiveFrom ||
+            (policy.effectiveTo && term.registrationEndDate >= policy.effectiveTo)) {
+          throw new BadRequestException("Term " + term.code + " registration window falls outside the policy effective period.");
+        }
+        if (windowIntersectsHoliday(term.registrationStartDate, term.registrationEndDate)) {
+          throw new BadRequestException("Term " + term.code + " registration window overlaps an institutional holiday.");
+        }
+      }
+      if (term.examinationStartDate && term.examinationEndDate) {
+        if (policy.examinationWindowDays === 0) {
+          throw new BadRequestException("Examination windows are disabled by the pinned institutional policy.");
+        }
+        const examinationDays = this.localDayOrdinal(term.examinationEndDate, policy.timezone) -
+          this.localDayOrdinal(term.examinationStartDate, policy.timezone) + 1;
+        if (examinationDays > policy.examinationWindowDays) {
+          throw new BadRequestException("Term " + term.code + " examination window exceeds the pinned policy limit.");
+        }
+        if (term.examinationStartDate < policy.effectiveFrom ||
+            (policy.effectiveTo && term.examinationEndDate >= policy.effectiveTo)) {
+          throw new BadRequestException("Term " + term.code + " examination window falls outside the policy effective period.");
+        }
+        if (windowIntersectsHoliday(term.examinationStartDate, term.examinationEndDate)) {
+          throw new BadRequestException("Term " + term.code + " examination window overlaps an institutional holiday.");
+        }
       }
       if (index > 0) {
         const gapDays = Math.max(0, this.localDayOrdinal(term.startDate, policy.timezone) - this.localDayOrdinal(calendar.terms[index - 1].endDate, policy.timezone) - 1);
