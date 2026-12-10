@@ -5,9 +5,9 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicCalendarService } = require("../dist/academic/academic-calendar.service");
 
-function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete"], existingPolicy = null) {
+function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete", "academic.calendar.term.cancel"], existingPolicy = null, dependencyRows = []) {
   const context = new TenantContextService();
-  const calls = { inserts: [], updates: [], events: [], revisions: [], revisionRows: [] };
+  const calls = { inserts: [], updates: [], events: [], revisions: [], revisionRows: [], dependencyFind: [] };
   const collection = {
     insertOne: async (document, session) => { calls.inserts.push({ document, session }); },
     findOne: async (filter, session) => {
@@ -27,6 +27,19 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
     updateOne: async (filter, update, session) => { calls.policyGuardUpdate = { filter, update, session }; return { modifiedCount: 1 }; },
     insertOne: async (document, session) => { calls.policyGuardInsert = { document, session }; }
   };
+  const dependencyCollection = {
+    find: (filter, session) => {
+      let limitValue;
+      const cursor = {
+        limit: (limit) => { limitValue = limit; return cursor; },
+        toArray: async () => {
+          calls.dependencyFind.push({ filter, session, limit: limitValue });
+          return dependencyRows.slice(0, limitValue);
+        }
+      };
+      return cursor;
+    }
+  };
   const revisionCollection = {
     insertOne: async (document, session) => { calls.revisions.push({ document, session }); },
     find: (filter, session) => ({ sort: (sort) => { calls.revisionFind = { filter, session }; calls.revisionSort = sort; return { limit: (limit) => { calls.revisionLimit = limit; return { toArray: async () => calls.revisionRows }; } }; } })
@@ -36,6 +49,7 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
     if (name === "academic_calendar_revisions") return revisionCollection;
     if (name === "academic_calendar_policies") return policyCollection;
     if (name === "academic_calendar_policy_guards") return policyGuardCollection;
+    if (name === "academic_term_dependencies") return dependencyCollection;
     throw new Error("Unexpected collection: " + name);
   } };
   const session = { id: "session-1" };
@@ -767,4 +781,88 @@ test("existing calendars retain their immutable retired policy pin for safe term
   assert.equal(calls.policyFind.session, session);
   assert.equal(calls.policyGuardUpdate, undefined);
   assert.equal(calls.updates.length, 1);
+});
+
+
+function publishedCalendarForCancellation(status = "scheduled") {
+  const createdAt = new Date("2026-01-01T00:00:00.000Z");
+  return {
+    _id: "calendar-cancel", tenantId: "university-a", academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27", timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "published",
+    terms: [{ code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status }],
+    createdBy: "registrar-1", updatedBy: "registrar-1",
+    createdAt, updatedAt: new Date("2026-02-01T00:00:00.000Z")
+  };
+}
+
+test("scheduled term cancellation uses dependency guard, CAS, outbox and immutable reasoned revision", async () => {
+  const existing = publishedCalendarForCancellation();
+  const { context, calls, service, principal, session } = setup(existing);
+  const reason = "The institution approved a revised academic delivery schedule.";
+  const updated = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.cancelTerm("calendar-cancel", "T1", {
+      expectedUpdatedAt: existing.updatedAt.toISOString(), reason
+    })
+  );
+  assert.equal(updated.terms[0].status, "cancelled");
+  assert.ok(updated.updatedAt.getTime() > existing.updatedAt.getTime());
+  assert.deepEqual(calls.dependencyFind[0].filter, {
+    calendarId: "calendar-cancel", termCode: "T1", status: "active"
+  });
+  assert.equal(calls.dependencyFind[0].session, session);
+  assert.equal(calls.dependencyFind[0].limit, 1);
+  assert.deepEqual(calls.updates[0].filter, {
+    _id: "calendar-cancel", status: "published", updatedAt: existing.updatedAt
+  });
+  assert.equal(calls.updates[0].session, session);
+  assert.equal(calls.events[0].event.eventType, "academic.calendar.term.cancelled");
+  assert.deepEqual(calls.events[0].event.payload, {
+    calendarId: "calendar-cancel", termCode: "T1", reason
+  });
+  assert.equal(calls.events[0].session, session);
+  assert.equal(calls.revisions[0].document.action, "term-cancelled");
+  assert.equal(calls.revisions[0].document.reason, reason);
+  assert.equal(calls.revisions[0].document.snapshot.terms[0].status, "cancelled");
+  assert.equal(calls.revisions[0].session, session);
+});
+
+test("term cancellation is blocked by active registered dependencies", async () => {
+  const existing = publishedCalendarForCancellation();
+  const dependency = {
+    _id: "dependency-1", tenantId: "university-a", calendarId: "calendar-cancel",
+    termCode: "T1", dependencyType: "timetable", dependencyId: "timetable-1", status: "active"
+  };
+  const { context, calls, service, principal } = setup(existing, undefined, null, [dependency]);
+  await assert.rejects(
+    context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal },
+      () => service.cancelTerm("calendar-cancel", "T1", {
+        expectedUpdatedAt: existing.updatedAt.toISOString(),
+        reason: "The institution approved a revised academic delivery schedule."
+      })
+    ),
+    /active timetable, course, enrolment, attendance, assessment or finance dependencies/
+  );
+  assert.equal(calls.updates.length, 0);
+  assert.equal(calls.events.length, 0);
+  assert.equal(calls.revisions.length, 0);
+});
+
+test("term cancellation rejects active/completed terms, stale versions and invalid reasons", async () => {
+  const active = publishedCalendarForCancellation("active");
+  const { context, service, principal, calls } = setup(active);
+  const run = (calendar, reason, token) => context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.cancelTerm(calendar._id, "T1", { expectedUpdatedAt: token, reason })
+  );
+  await assert.rejects(run(active, "A valid cancellation reason for governance.", active.updatedAt.toISOString()), /Only scheduled academic terms/);
+  const scheduled = publishedCalendarForCancellation();
+  await assert.rejects(run(scheduled, "short", scheduled.updatedAt.toISOString()), /between 10 and 500/);
+  await assert.rejects(run(scheduled, "A valid cancellation reason for governance.", "2026-02-02T00:00:00.000Z"), /changed before term cancellation/);
+  assert.equal(calls.updates.length, 0);
+  assert.equal(calls.events.length, 0);
+  assert.equal(calls.revisions.length, 0);
 });
