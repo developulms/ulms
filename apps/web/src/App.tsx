@@ -86,16 +86,19 @@ export default function App(){
  const loadOrgs=useCallback(async()=>{
   setOrgState("loading");
   try{
-   const loadHierarchy=async(status:"active"|"archived")=>{
+   const loadHierarchy=async(status:"active"|"archived",activeParents:Organization[] = [])=>{
     const root=await request<Organization[]>("/academic/organizations?status="+status);
-    let all=[...root],frontier=root;
+    let all=[...root],frontier=status==="archived"?[...root,...activeParents]:root;
     for(let level=0;level<3&&frontier.length&&all.length<500;level++){
      const childLists=await Promise.all(frontier.map(parent=>request<Organization[]>("/academic/organizations?parentId="+encodeURIComponent(parent._id)+"&status="+status)));
-     frontier=childLists.flat();all=all.concat(frontier);
+     const known=new Set(all.map(item=>item._id));
+     frontier=childLists.flat().filter(item=>!known.has(item._id));
+     all=all.concat(frontier);
     }
     return all;
    };
-   const [active,archived]=await Promise.all([loadHierarchy("active"),loadHierarchy("archived")]);
+   const active=await loadHierarchy("active");
+   const archived=await loadHierarchy("archived",active);
    setOrgs(active);setArchivedOrgs(archived);setOrgState("ready");setMessage("");
   }catch(e){
    setOrgState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");
