@@ -73,6 +73,8 @@ export type AcademicCalendarRevisionAction =
   | "metadata-updated"
   | "terms-updated"
   | "published"
+  | "term-activated"
+  | "term-completed"
   | "archived"
   | "reopened";
 
