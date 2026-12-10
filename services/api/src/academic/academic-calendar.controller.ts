@@ -28,9 +28,10 @@ export class AcademicCalendarController {
   @ApiOperation({ summary: "List immutable versions of a tenant academic calendar" })
   listRevisions(
     @Param("calendarId") calendarId: string,
-    @Query("limit") limit?: string
+    @Query("limit") limit?: string,
+    @Query("before") before?: string
   ) {
-    return this.calendars.listRevisions(calendarId, limit === undefined ? 25 : Number(limit));
+    return this.calendars.listRevisions(calendarId, limit === undefined ? 25 : Number(limit), before);
   }
 
   @Get(":calendarId")
