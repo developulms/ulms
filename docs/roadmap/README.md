@@ -182,3 +182,11 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - The approved frontend adds a draft-only Edit details form, preserves the inclusive end-of-day boundary, and clears unsaved calendar drafts on sign-out.
 - Focused validation/service tests, live replica-set tenant-isolation and stale-write tests, and an outbox-failure rollback test are included. PR #115 merged as `0f34142170572e2e409daafa410c29d5d628851f`; all five exact-head CI/security/governance checks passed before merge.
 - ACA-001 remains in progress; version history, archival/reopen, institutional date rules and timetable/enrolment integration remain outstanding.
+
+
+## Academic calendar immutable version history increment (2026-12-10)
+
+- Adds migration `0009` for the strictly validated `academic_calendar_revisions` collection, a unique tenant/calendar/version index and a bounded history lookup index.
+- Calendar create, metadata update, term replacement and publish now append complete snapshots in the same MongoDB transaction as the calendar mutation and transactional outbox event.
+- `GET /academic/calendars/:calendarId/revisions` enforces tenant-scoped parent-calendar lookup, `academic.calendar.read` and a 1–100 result limit. Snapshots are application-append-only; no restore or delete endpoint is exposed.
+- Focused service/migration tests, live replica-set tenant-isolation/history tests and outbox rollback assertions are included in PR #120, awaiting exact-head CI/security/governance checks. ACA-001 remains in progress; restore from history, archival/reopen, institutional date policies, timetable/enrolment integration and full production acceptance remain outstanding. Catalog accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
