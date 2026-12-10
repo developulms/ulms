@@ -18,6 +18,10 @@ function setup(parent = null, permissions = ["academic.organization.create", "ac
       calls.inserts.push({ document, session: activeSession });
       return { acknowledged: true };
     },
+    updateOne: async (filter, update, activeSession) => {
+      calls.updates.push({ filter, update, session: activeSession });
+      return { acknowledged: true, matchedCount: 1, modifiedCount: 1 };
+    },
     find: () => ({ sort: () => ({ limit: () => ({ toArray: async () => [] }) }) })
   };
   const collections = {
