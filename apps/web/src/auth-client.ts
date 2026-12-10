@@ -167,7 +167,10 @@ export async function completeSignIn(search: string): Promise<boolean> {
   } catch {
     throw new Error("The sign-in request could not be verified. Please try again.");
   }
-  if (typeof pending.state !== "string" || typeof pending.verifier !== "string" ||\n      pending.verifier.length < 43 || pending.verifier.length > 128 ||\n      !Number.isSafeInteger(pending.createdAt) || pending.state !== returnedState ||\n      Date.now() - pending.createdAt < 0 || Date.now() - pending.createdAt > MAX_PENDING_AGE_MS) {
+  if (typeof pending.state !== "string" || typeof pending.verifier !== "string" ||
+      pending.verifier.length < 43 || pending.verifier.length > 128 ||
+      !Number.isSafeInteger(pending.createdAt) || pending.state !== returnedState ||
+      Date.now() - pending.createdAt < 0 || Date.now() - pending.createdAt > MAX_PENDING_AGE_MS) {
     throw new Error("The sign-in request expired or failed state validation. Please try again.");
   }
 
