@@ -121,8 +121,8 @@ export default function App(){
    setCalendarHistoryHasMore(page.length===25);
    setCalendarHistoryState("ready");
   }catch(error){
-   setCalendarHistoryState(error instanceof Error&&error.message==="AUTH"?"unauthorized":"unavailable");
-   setCalendarHistoryHasMore(false);
+   if(before){setMessage("Could not load older calendar versions. Check connectivity and retry.");}
+   else setCalendarHistoryState(error instanceof Error&&error.message==="AUTH"?"unauthorized":"unavailable");
   }finally{setCalendarHistoryLoadingMore(false);}
  }
  function viewCalendarHistory(calendar:Calendar){
