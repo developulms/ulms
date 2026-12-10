@@ -6,7 +6,7 @@
 - The limit defaults to 25 and is bounded from 1 through 100. The optional `before` cursor must be a canonical ISO timestamp and returns only older versions.
 - The endpoint requires `academic.calendar.read` and first resolves the calendar through the tenant-scoped repository. A calendar belonging to another tenant is returned as not found.
 - Each revision contains `calendarId`, `calendarUpdatedAt`, `action`, `recordedAt`, `recordedBy` and the complete calendar snapshot, including its embedded terms and status.
-- Actions are `created`, `metadata-updated`, `terms-updated` and `published`.
+- Actions are `created`, `metadata-updated`, `terms-updated`, `term-activated`, `term-completed`, `published`, `archived` and `reopened`.
 
 ## Transaction and immutability
 
@@ -24,4 +24,4 @@ Migration `0009` creates `academic_calendar_revisions` and the following indexes
 
 ## Boundaries
 
-Version history is read-only. Restoring an old snapshot, archival/reopen, effective-dated calendar policies, browser accessibility acceptance and production backup/restore verification remain separate work. The module remains in progress.
+Version history is read-only. The frontend provides a cursor-paginated History viewer. Restoring an old snapshot, term cancellation/rollback, effective-dated calendar policies, browser accessibility acceptance and production backup/restore verification remain separate work. The module remains in progress.
