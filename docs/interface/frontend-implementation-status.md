@@ -66,7 +66,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - Workspace scope coverage: 91 of 91 modules represented.
 - Catalog status baseline: 6 modules in progress, 85 planned, and 0 recorded as fully built and verified.
 - The 6 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and INT-003. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
-- The frontend foundation, OIDC/tenant-session integration, PWA cached-shell readiness and academic organization lifecycle UI (inline edit, active-leaf archive, archived-record restore and constrained subtree Move) are merged. The complete university product, most domain APIs and all durable offline/device capabilities remain in progress.
+- The frontend foundation, OIDC/tenant-session integration, PWA cached-shell readiness, academic organization lifecycle UI (inline edit, active-leaf archive, archived-record restore and constrained subtree Move) and draft academic-calendar metadata editor are merged. Calendar metadata and term changes use server-issued version tokens; full browser/accessibility acceptance remains outstanding. The complete university product, most domain APIs and all durable offline/device capabilities remain in progress.
 
 ## Verification and release gates
 
