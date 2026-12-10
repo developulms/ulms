@@ -1,0 +1,95 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
+const { AcademicTermDependencyService } = require("../dist/academic/academic-term-dependency.service");
+
+function setup(calendar = null, existingDependency = null) {
+  const context = new TenantContextService();
+  const calls = {};
+  const calendars = {
+    findOne: async (filter, session) => { calls.calendarFind = { filter, session }; return calendar; }
+  };
+  const dependencies = {
+    insertOne: async (document, session) => { calls.insert = { document, session }; },
+    findOne: async (filter, session) => { calls.dependencyFind = { filter, session }; return existingDependency; },
+    updateOne: async (filter, update, session) => { calls.update = { filter, update, session }; return { modifiedCount: 1 }; }
+  };
+  const collections = {
+    forCollection: (name) => {
+      if (name === "academic_calendars") return calendars;
+      if (name === "academic_term_dependencies") return dependencies;
+      throw new Error("Unexpected collection " + name);
+    }
+  };
+  const service = new AcademicTermDependencyService(context, collections);
+  const session = { id: "dependency-session" };
+  return { context, calls, service, session };
+}
+
+function calendar(status = "published", termStatus = "scheduled") {
+  return {
+    _id: "calendar-1", tenantId: "university-a", status,
+    terms: [{ code: "T1", status: termStatus }]
+  };
+}
+
+test("term dependency registration is tenant-attributed and uses the caller transaction", async () => {
+  const { context, calls, service, session } = setup(calendar());
+  const dependency = await context.run(
+    { tenantId: "university-a", subjectId: "timetable-worker" },
+    () => service.register({
+      calendarId: "calendar-1", termCode: "T1",
+      dependencyType: "timetable", dependencyId: "timetable-42"
+    }, session)
+  );
+  assert.equal(dependency.tenantId, "university-a");
+  assert.equal(dependency.createdBy, "timetable-worker");
+  assert.equal(dependency.status, "active");
+  assert.deepEqual(calls.calendarFind, { filter: { _id: "calendar-1" }, session });
+  assert.equal(calls.insert.session, session);
+  assert.equal(calls.insert.document.dependencyType, "timetable");
+});
+
+test("term dependency registration rejects missing calendars, unpublished calendars and terminal terms", async () => {
+  const input = { calendarId: "calendar-1", termCode: "T1", dependencyType: "enrolment", dependencyId: "enrolment-1" };
+  const missing = setup(null);
+  await assert.rejects(
+    missing.context.run({ tenantId: "university-a", subjectId: "registrar-1" }, () => missing.service.register(input, missing.session)),
+    /Academic calendar was not found/
+  );
+  const unpublished = setup(calendar("draft"));
+  await assert.rejects(
+    unpublished.context.run({ tenantId: "university-a", subjectId: "registrar-1" }, () => unpublished.service.register(input, unpublished.session)),
+    /published academic calendars/
+  );
+  const cancelled = setup(calendar("published", "cancelled"));
+  await assert.rejects(
+    cancelled.context.run({ tenantId: "university-a", subjectId: "registrar-1" }, () => cancelled.service.register(input, cancelled.session)),
+    /cancelled or completed terms/
+  );
+});
+
+test("term dependency release uses tenant scope, soft release and the caller transaction", async () => {
+  const existing = {
+    _id: "dependency-1", tenantId: "university-a", calendarId: "calendar-1",
+    termCode: "T1", dependencyType: "timetable", dependencyId: "timetable-42",
+    status: "active", createdBy: "timetable-worker", createdAt: new Date()
+  };
+  const { context, calls, service, session } = setup(calendar(), existing);
+  await context.run(
+    { tenantId: "university-a", subjectId: "timetable-worker" },
+    () => service.release({
+      calendarId: "calendar-1", termCode: "T1",
+      dependencyType: "timetable", dependencyId: "timetable-42"
+    }, session)
+  );
+  assert.deepEqual(calls.dependencyFind.filter, {
+    calendarId: "calendar-1", termCode: "T1",
+    dependencyType: "timetable", dependencyId: "timetable-42"
+  });
+  assert.equal(calls.dependencyFind.session, session);
+  assert.deepEqual(calls.update.filter, { _id: "dependency-1", status: "active" });
+  assert.equal(calls.update.update.$set.status, "released");
+  assert.equal(calls.update.update.$set.releasedBy, "timetable-worker");
+  assert.equal(calls.update.session, session);
+});
