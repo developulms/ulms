@@ -74,6 +74,17 @@ export interface AcademicCalendarTermLifecycleInput {
   expectedUpdatedAt: string;
 }
 
+export type AcademicTermDependencyType = "timetable" | "course-offering" | "enrolment" | "attendance" | "assessment" | "finance";
+
+export interface RegisterAcademicTermDependencyInput {
+  dependencyType: AcademicTermDependencyType;
+  dependencyId: string;
+}
+
+export interface ReleaseAcademicTermDependencyInput {
+  reason: string;
+}
+
 export interface CancelAcademicTermInput {
   expectedUpdatedAt: string;
   reason: string;
