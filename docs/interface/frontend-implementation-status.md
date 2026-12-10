@@ -11,7 +11,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - PR #82 adds nested academic-term editing to calendar creation (up to 16 terms, date bounds and term identifiers), plus calendar term summaries.
 - PR #84 adds a draft-only term editor for existing calendars. It uses the `academic.calendar.update` permission and the tenant-scoped PATCH endpoint; the API enforces persisted calendar boundaries, unique codes, non-overlap and draft-only state. The change passed frontend typecheck/build and all API tests before merge.
 - PR #82 adds recursive tenant-scoped organization hierarchy loading and valid parent selection: faculties/schools under campuses, departments under faculties/schools, and campuses at the tenant root.
-- API calls use same-origin /api by default, configurable through VITE_API_BASE_URL, include cookies and display explicit authorization, unavailable and empty states.
+- API calls use same-origin /api by default, configurable through VITE_API_BASE_URL, and display explicit authorization, unavailable and empty states. Protected API requests use a Bearer access token; browser cookies are not used as the API authentication mechanism.
 - Added separate MAC control and MAD operational-visibility surfaces. Unimplemented capabilities are explicitly marked unconnected.
 - Added honest PWA/offline and developer API reference surfaces.
 - PR #80 adds a searchable, filterable browser for all 91 atomic module records across 16 product-domain groupings, with source status, dependencies and acceptance criteria. The module data is derived directly from `docs/modules/catalog.md` and does not change module counts.
