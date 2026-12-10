@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateOrganizationInput } = require("../dist/academic/organization.validation");
+const { validateOrganizationInput, validateUpdateOrganizationInput } = require("../dist/academic/organization.validation");
 const { BadRequestException } = require("@nestjs/common");
 
 test("organization validation accepts root campuses and faculties", () => {
@@ -24,4 +24,28 @@ test("organization validation rejects unsupported types and empty parent IDs", (
     () => validateOrganizationInput({ code: "SCI", name: "Science", type: "faculty", parentId: " " }),
     BadRequestException
   );
+});
+
+
+test("organization update validation accepts only a name and canonical concurrency timestamp", () => {
+  assert.doesNotThrow(() => validateUpdateOrganizationInput({
+    name: "Main Campus Updated",
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z"
+  }));
+});
+
+test("organization update validation rejects privileged fields and malformed timestamps", () => {
+  assert.throws(() => validateUpdateOrganizationInput({
+    name: "Main Campus",
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z",
+    tenantId: "university-b"
+  }), BadRequestException);
+  assert.throws(() => validateUpdateOrganizationInput({
+    name: "Main Campus",
+    expectedUpdatedAt: "not-a-date"
+  }), BadRequestException);
+  assert.throws(() => validateUpdateOrganizationInput({
+    name: " ",
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z"
+  }), BadRequestException);
 });
