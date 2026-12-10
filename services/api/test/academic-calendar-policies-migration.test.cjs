@@ -8,6 +8,7 @@ const { academicCalendarPolicyAuditMigration } = require("../dist/database/migra
 const { academicCalendarPolicyRetirementAuditMigration } = require("../dist/database/migrations/0014-academic-calendar-policy-retirement-audit");
 const { academicCalendarTermCancellationMigration } = require("../dist/database/migrations/0015-academic-calendar-term-cancellation");
 const { academicCalendarRevisionRestoreMigration } = require("../dist/database/migrations/0016-academic-calendar-revision-restore");
+const { academicCalendarTermPolicyWindowsMigration } = require("../dist/database/migrations/0017-academic-calendar-term-policy-windows");
 
 function fakeDatabase(exists = false) {
   const calls = { created: [], commands: [], indexes: [] };
@@ -27,8 +28,8 @@ test("institutional calendar policy migrations are registered in forward order",
   assert.equal(academicCalendarPolicyAuditMigration.version, "0013");
   assert.equal(academicCalendarPolicyRetirementAuditMigration.version, "0014");
   assert.equal(academicCalendarTermCancellationMigration.version, "0015");
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0016");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarRevisionRestoreMigration.checksum);
+  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0017");
+  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarTermPolicyWindowsMigration.checksum);
 });
 
 test("migration creates a strict tenant-scoped effective-dated policy collection", async () => {
@@ -184,4 +185,21 @@ test("revision restore migration adds a reasoned append-only restore action", as
   assert.deepEqual(schema.oneOf[2].properties.reason, {
     bsonType: "string", minLength: 10, maxLength: 500
   });
+});
+
+
+test("term policy windows migration adds date fields to calendar and immutable revision snapshots", async () => {
+  const database = fakeDatabase(true);
+  await academicCalendarTermPolicyWindowsMigration.up(database);
+  assert.equal(database.calls.commands.length, 2);
+  assert.equal(database.calls.commands[0].collMod, "academic_calendars");
+  assert.equal(database.calls.commands[1].collMod, "academic_calendar_revisions");
+  const calendarTerm = database.calls.commands[0].validator.$jsonSchema.properties.terms.items;
+  const revisionTerm = database.calls.commands[1].validator.$jsonSchema.properties.snapshot.properties.terms.items;
+  for (const field of ["registrationStartDate", "registrationEndDate", "examinationStartDate", "examinationEndDate"]) {
+    assert.deepEqual(calendarTerm.properties[field], { bsonType: "date" });
+    assert.deepEqual(revisionTerm.properties[field], { bsonType: "date" });
+  }
+  assert.equal(database.calls.commands[0].validationLevel, "strict");
+  assert.equal(database.calls.commands[1].validationAction, "error");
 });
