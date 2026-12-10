@@ -26,3 +26,31 @@ export function validateOrganizationInput(input: CreateAcademicOrganizationInput
     throw new BadRequestException("A department must belong to a faculty or school.");
   }
 }
+
+
+export function validateUpdateOrganizationInput(input: unknown): asserts input is {
+  name: string;
+  expectedUpdatedAt: string;
+} {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("An academic organization update payload is required.");
+  }
+  const keys = Reflect.ownKeys(input);
+  if (keys.length !== 2 || keys.some((key) => typeof key !== "string") ||
+      !keys.includes("name") || !keys.includes("expectedUpdatedAt")) {
+    throw new BadRequestException("Only name and expectedUpdatedAt may be supplied.");
+  }
+  const name = (input as { name?: unknown }).name;
+  const expectedUpdatedAt = (input as { expectedUpdatedAt?: unknown }).expectedUpdatedAt;
+  if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 120) {
+    throw new BadRequestException("Organization name must contain 2–120 characters.");
+  }
+  if (typeof expectedUpdatedAt !== "string") {
+    throw new BadRequestException("expectedUpdatedAt must be an ISO timestamp from the latest organization record.");
+  }
+  const parsed = new Date(expectedUpdatedAt);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== expectedUpdatedAt) {
+    throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+  }
+}
