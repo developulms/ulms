@@ -24,6 +24,10 @@ The update records the authenticated subject and timestamp. The outbox payload c
 
 The academic calendar workspace exposes term editing only for draft records. It uses the authenticated API and does not synthesize tenant IDs or sample calendar records. Validation remains authoritative on the API.
 
+## Version history
+
+Every calendar create, metadata update, term replacement and publish operation records a full immutable snapshot in `academic_calendar_revisions` in the same MongoDB transaction. Read history with `GET /academic/calendars/:calendarId/revisions?limit=25`; the endpoint requires `academic.calendar.read`, resolves the parent calendar through the active tenant scope, and returns at most 100 snapshots ordered by calendar version descending. Failed writes or outbox appends roll back the revision with the calendar mutation. See [academic calendar version history](academic-calendar-version-history.md).
+
 ## Verification
 
 Service tests cover strict payload validation, stale-token rejection, compare-and-set race rejection without outbox publication, actor attribution, transaction session reuse and event publication. The live replica-set HTTP test covers same-tenant success, stale-write conflict, cross-tenant denial and tenant-scoped outbox events. The validation suite covers date boundaries, unique codes, term limits and overlap rejection. The pull request must pass the repository's exact-head CI, security and governance workflows before merge.
