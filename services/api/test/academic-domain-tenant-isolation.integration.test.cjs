@@ -11,6 +11,7 @@ const permissions = [
   "academic.calendar.create",
   "academic.calendar.read",
   "academic.calendar.publish",
+  "academic.calendar.update",
   "academic.organization.create",
   "academic.organization.read",
   "academic.organization.update",
