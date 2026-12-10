@@ -21,6 +21,10 @@ Terms are embedded because the term list is bounded (maximum 16) and calendar/te
 - Record create, metadata-update, term-update, publish, term-activation, term-completion, archive and reopen events in the transactional outbox in the same MongoDB transaction as the calendar write.
 - Persist an immutable tenant-scoped calendar snapshot for each successful lifecycle mutation in that same transaction; history is read-only and cursor-paginated.
 
+## Immutable revision history
+
+The revision API, transaction contract, migration and indexes, frontend behavior and verification evidence are specified in [Academic calendar version history](../engineering/academic-calendar-version-history.md). Each successful calendar lifecycle mutation stores its immutable snapshot in the same transaction as the state change and outbox event. The read-only history endpoint is tenant-authorized and bounded to 1–100 records per page.
+
 ## Authorization
 
 API routes declare separate create/read/update/publish/archive/reopen/term.activate/term.complete permissions. Metadata and term updates require `academic.calendar.update` and an exact `expectedUpdatedAt` token; the service rechecks draft state, authorization and current version inside the transaction. Domain services repeat authorization using the trusted tenant principal. Publishing also checks the resource's current draft state through an ABAC condition. The configured credential resolver remains fail-closed until a real identity provider/session adapter is installed.
