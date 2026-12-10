@@ -209,3 +209,13 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - The approved frontend exposes Activate and Complete actions for eligible terms; it explains that archival is blocked while a term is active.
 - Focused service tests and live replica-set HTTP coverage include cross-tenant denial, single-active-term enforcement, activation/completion, archive blocking while active, and outbox rollback on activation failure. Exact-head checks are required before merge.
 - ACA-001 remains in progress; version history, term cancellation/rollback, institutional date policies and timetable/enrolment integration remain outstanding.
+
+
+## Academic calendar immutable version history increment (2026-12-10)
+
+- Adds migration `0009` for the strictly validated `academic_calendar_revisions` collection, a unique tenant/calendar/version index and a bounded history lookup index.
+- Calendar create, metadata update, term replacement, term activation/completion, publish, archive and reopen append complete snapshots in the same MongoDB transaction as the calendar mutation and transactional outbox event.
+- `GET /academic/calendars/:calendarId/revisions` enforces tenant-scoped parent-calendar lookup, `academic.calendar.read`, bounded page size and canonical `before` cursor pagination.
+- The frontend provides a read-only History viewer for draft, published and archived calendars. History and unsaved calendar drafts clear on sign-out, tenant switch and workspace navigation.
+- Focused service/migration tests, live replica-set tenant-isolation/history tests, lifecycle snapshot sequence checks and outbox rollback assertions are included in PR #128, awaiting exact-head CI/security/governance checks.
+- ACA-001 remains in progress; restore from history, term cancellation/rollback, institutional date policies, timetable/enrolment integration and full production acceptance remain outstanding. Catalog accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
