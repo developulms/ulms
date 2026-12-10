@@ -14,9 +14,10 @@ import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection
 import {
   AcademicCalendarDocument,
   CreateAcademicCalendarInput,
+  UpdateAcademicCalendarMetadataInput,
   UpdateAcademicCalendarTermsInput
 } from "./calendar.types";
-import { validateAcademicCalendarInput, validateUpdateAcademicCalendarTermsInput } from "./calendar.validation";
+import { validateAcademicCalendarInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput } from "./calendar.validation";
 
 @Injectable()
 export class AcademicCalendarService {
@@ -100,6 +101,94 @@ export class AcademicCalendarService {
       { requiredPermissions: ["academic.calendar.read"] }
     );
     return this.calendars.find({}).sort({ startDate: -1 }).limit(limit).toArray();
+  }
+
+
+  async updateMetadata(
+    calendarId: string,
+    input: UpdateAcademicCalendarMetadataInput
+  ): Promise<AcademicCalendarDocument> {
+    validateUpdateAcademicCalendarMetadataInput(input);
+    const context = this.tenantContext.require();
+    try {
+      return await this.mongo.withTransaction(async (session) => {
+        const current = await this.calendars.findOne({ _id: calendarId }, session);
+        if (!current) throw new NotFoundException("Academic calendar was not found.");
+
+        this.authorization.assertCurrentAllowed(
+          {
+            type: "academic-calendar",
+            id: current._id,
+            tenantId: current.tenantId,
+            attributes: { status: current.status, termCount: current.terms.length }
+          },
+          "academic.calendar.update",
+          {
+            requiredPermissions: ["academic.calendar.update"],
+            conditions: [{ path: "resource.attributes.status", operator: "equals", value: "draft" }]
+          }
+        );
+        if (current.status !== "draft") {
+          throw new ConflictException("Only draft academic calendars can have their metadata changed.");
+        }
+        if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+          throw new ConflictException("Academic calendar changed since metadata editing began; reload and retry.");
+        }
+
+        const normalized = validateAcademicCalendarInput({
+          academicYearCode: input.academicYearCode,
+          name: input.name,
+          timezone: input.timezone,
+          startDate: input.startDate,
+          endDate: input.endDate,
+          terms: current.terms.map((term) => ({
+            code: term.code,
+            name: term.name,
+            startDate: term.startDate.toISOString(),
+            endDate: term.endDate.toISOString()
+          }))
+        });
+        const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+        const result = await this.calendars.updateOne(
+          { _id: calendarId, status: "draft", updatedAt: current.updatedAt },
+          { $set: {
+            academicYearCode: normalized.academicYearCode,
+            name: normalized.name,
+            timezone: normalized.timezone,
+            startDate: normalized.startDate,
+            endDate: normalized.endDate,
+            updatedAt: now,
+            updatedBy: context.subjectId
+          } },
+          session
+        );
+        if (result.modifiedCount !== 1) {
+          throw new ConflictException("Academic calendar changed before metadata was updated; reload and retry.");
+        }
+        await this.outbox.append({
+          eventType: "academic.calendar.updated",
+          schemaVersion: 1,
+          aggregateType: "academic-calendar",
+          aggregateId: calendarId,
+          payload: { calendarId, changedFields: ["academicYearCode", "name", "timezone", "startDate", "endDate"] }
+        }, session);
+        return {
+          ...current,
+          academicYearCode: normalized.academicYearCode,
+          name: normalized.name,
+          timezone: normalized.timezone,
+          startDate: normalized.startDate,
+          endDate: normalized.endDate,
+          updatedAt: now,
+          updatedBy: context.subjectId
+        };
+      });
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictException("An academic calendar with this academicYearCode already exists for this tenant.");
+      }
+      throw error;
+    }
   }
 
   async updateTerms(
