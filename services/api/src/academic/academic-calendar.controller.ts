@@ -37,7 +37,7 @@ export class AcademicCalendarController {
     @Param("calendarId") calendarId: string,
     @Body() input: UpdateAcademicCalendarTermsInput
   ) {
-    return this.calendars.updateTerms(calendarId, input.terms);
+    return this.calendars.updateTerms(calendarId, input);
   }
 
   @Post(":calendarId/publish")
