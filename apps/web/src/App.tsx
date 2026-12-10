@@ -131,7 +131,7 @@ export default function App(){
   if(!current){setMessage("The calendar is no longer in the current list. Refresh and reopen the editor.");return;}
   setSaving(true);setMessage("");
   try{
-   await request("/academic/calendars/"+encodeURIComponent(calendarEditId),{method:"PATCH",body:JSON.stringify({...calendarEditDraft,expectedUpdatedAt:current.updatedAt})});
+   await request("/academic/calendars/"+encodeURIComponent(calendarEditId),{method:"PATCH",body:JSON.stringify({...calendarEditDraft,endDate:calendarEditDraft.endDate+"T23:59:59.999Z",expectedUpdatedAt:current.updatedAt})});
    cancelCalendarMetadataEdit();await loadCalendars();
    setMessage("Draft calendar details updated.");
   }catch(e){
