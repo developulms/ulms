@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateOrganizationInput, validateUpdateOrganizationInput } = require("../dist/academic/organization.validation");
+const { validateOrganizationInput, validateRestoreOrganizationInput, validateUpdateOrganizationInput } = require("../dist/academic/organization.validation");
 const { BadRequestException } = require("@nestjs/common");
 
 test("organization validation accepts root campuses and faculties", () => {
@@ -47,5 +47,22 @@ test("organization update validation rejects privileged fields and malformed tim
   assert.throws(() => validateUpdateOrganizationInput({
     name: " ",
     expectedUpdatedAt: "2026-12-10T07:00:00.000Z"
+  }), BadRequestException);
+});
+
+
+test("organization restore validation accepts only a canonical concurrency timestamp", () => {
+  assert.doesNotThrow(() => validateRestoreOrganizationInput({
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z"
+  }));
+});
+
+test("organization restore validation rejects extra fields and malformed timestamps", () => {
+  assert.throws(() => validateRestoreOrganizationInput({
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z",
+    status: "active"
+  }), BadRequestException);
+  assert.throws(() => validateRestoreOrganizationInput({
+    expectedUpdatedAt: "not-a-date"
   }), BadRequestException);
 });
