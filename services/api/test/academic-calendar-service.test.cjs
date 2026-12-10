@@ -96,7 +96,7 @@ test("calendar publication is conditional and emits an event in the same transac
   }, () => service.publish("calendar-1"));
 
   assert.equal(published.status, "published");
-  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft", updatedAt: existing.updatedAt });
+  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft" });
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.published");
   assert.equal(calls.events[0].session, session);
@@ -124,17 +124,20 @@ test("draft term updates are authorized, validated and committed with their outb
     tenantId: "university-a",
     subjectId: "registrar-1",
     principal
-  }, () => service.updateTerms("calendar-1", [{
-    code: "T2",
-    name: "Semester Two",
-    startDate: "2027-01-10T00:00:00.000Z",
-    endDate: "2027-05-30T00:00:00.000Z"
-  }]));
+  }, () => service.updateTerms("calendar-1", {
+    terms: [{
+      code: "T2",
+      name: "Semester Two",
+      startDate: "2027-01-10T00:00:00.000Z",
+      endDate: "2027-05-30T00:00:00.000Z"
+    }],
+    expectedUpdatedAt: existing.updatedAt.toISOString()
+  }));
 
   assert.equal(updated.terms.length, 1);
   assert.equal(updated.terms[0].code, "T2");
   assert.equal(updated.updatedBy, "registrar-1");
-  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft" });
+  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft", updatedAt: existing.updatedAt });
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.terms.updated");
   assert.deepEqual(calls.events[0].event.payload, { calendarId: "calendar-1", termCount: 1 });
