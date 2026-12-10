@@ -27,11 +27,10 @@ Migration 0003 creates the `academic_calendars` collection with strict JSON Sche
 
 ## Not yet implemented
 
-- Academic organizational hierarchy and faculty/department relationships.
 - Version history, archival and reopen workflows.
 - Registration windows, examination windows, holidays and institution-specific date rules.
 - Timetable, course offering and enrolment integration.
-- UI screens in the approved ULMS interface.
-- Real identity provider role grants, end-to-end tests and live replica-set migration validation.
+- Real identity-provider role grants and browser end-to-end/accessibility tests against a configured provider.
+- Production replica-set migration/backup/restore verification.
 
-**Status:** Tenant-scoped create/list/read, draft term replacement with optimistic concurrency, publish and transactional outbox events are implemented. The approved ULMS interface supports calendar list/create, draft metadata editing, draft term editing and publish. Live replica-set HTTP coverage verifies cross-tenant denial, successful term updates, stale-version rejection and tenant-scoped outbox events. This remains an in-progress module; version history, archival/reopen, institutional date policies and full production acceptance are outstanding.
+**Status:** Tenant-scoped create/list/read, draft metadata editing, draft term replacement with optimistic concurrency, publish and transactional outbox events are implemented. The approved ULMS interface supports calendar list/create, draft metadata editing, draft term editing and publish. Live replica-set HTTP coverage verifies cross-tenant denial, successful metadata and term updates, stale-version rejection and tenant-scoped outbox events. This remains an in-progress module; version history, archival/reopen, institutional date policies and full production acceptance are outstanding.
