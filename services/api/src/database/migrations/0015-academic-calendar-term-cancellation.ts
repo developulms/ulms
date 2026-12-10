@@ -157,6 +157,44 @@ export const academicCalendarTermCancellationMigration = defineMigration({
       });
     }
 
+    const guardExists = await database.listCollections(
+      { name: "academic_term_dependency_guards" },
+      { nameOnly: true }
+    ).hasNext();
+    const guardValidator = {
+      $jsonSchema: {
+        bsonType: "object",
+        required: ["_id", "tenantId", "calendarId", "termCode", "revision", "updatedAt"],
+        properties: {
+          _id: { bsonType: "string", minLength: 1, maxLength: 256 },
+          tenantId: { bsonType: "string", minLength: 1, maxLength: 128 },
+          calendarId: { bsonType: "string", minLength: 1, maxLength: 128 },
+          termCode: { bsonType: "string", minLength: 1, maxLength: 24 },
+          revision: { bsonType: "int", minimum: 0 },
+          updatedAt: { bsonType: "date" }
+        },
+        additionalProperties: false
+      }
+    };
+    if (!guardExists) {
+      await database.createCollection("academic_term_dependency_guards", {
+        validator: guardValidator,
+        validationLevel: "strict",
+        validationAction: "error"
+      });
+    } else {
+      await database.command({
+        collMod: "academic_term_dependency_guards",
+        validator: guardValidator,
+        validationLevel: "strict",
+        validationAction: "error"
+      });
+    }
+    await database.collection("academic_term_dependency_guards").createIndex(
+      { tenantId: 1, calendarId: 1, termCode: 1 },
+      { unique: true, name: "uq_academic_term_dependency_guard" }
+    );
+
     const dependencies = database.collection("academic_term_dependencies");
     await dependencies.createIndex(
       { tenantId: 1, calendarId: 1, termCode: 1, dependencyType: 1, dependencyId: 1 },
