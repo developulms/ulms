@@ -9,6 +9,10 @@ export const academicCalendarPolicyRetirementAuditMigration = defineMigration({
       validator: {
         $jsonSchema: {
           bsonType: "object",
+          oneOf: [
+            { properties: { action: { enum: ["draft-created", "draft-updated", "published"] } } },
+            { properties: { action: { enum: ["retired"] }, reason: { bsonType: "string", minLength: 10, maxLength: 500 } }, required: ["reason"] }
+          ],
           required: [
             "_id", "tenantId", "policyId", "policyCode", "version",
             "action", "actorId", "occurredAt"
