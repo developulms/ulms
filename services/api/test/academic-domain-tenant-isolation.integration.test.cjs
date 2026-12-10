@@ -311,6 +311,39 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
       "published", "archived", "published", "published", "published", "draft", "draft", "draft"
     ]);
 
+    const firstHistoryPage = await inject(
+      "GET", "/academic/calendars/" + calendarA._id + "/revisions?limit=3", "university-a"
+    );
+    assert.equal(firstHistoryPage.statusCode, 200);
+    assert.equal(firstHistoryPage.json().length, 3);
+    const firstPageCursor = firstHistoryPage.json()[2].calendarUpdatedAt;
+    const secondHistoryPage = await inject(
+      "GET", "/academic/calendars/" + calendarA._id + "/revisions?limit=3&before=" + encodeURIComponent(firstPageCursor), "university-a"
+    );
+    assert.equal(secondHistoryPage.statusCode, 200);
+    assert.equal(secondHistoryPage.json().length, 3);
+    assert.ok(secondHistoryPage.json().every((revision) => new Date(revision.calendarUpdatedAt) < new Date(firstPageCursor)));
+    const secondPageCursor = secondHistoryPage.json()[2].calendarUpdatedAt;
+    const thirdHistoryPage = await inject(
+      "GET", "/academic/calendars/" + calendarA._id + "/revisions?limit=3&before=" + encodeURIComponent(secondPageCursor), "university-a"
+    );
+    assert.equal(thirdHistoryPage.statusCode, 200);
+    assert.equal(thirdHistoryPage.json().length, 2);
+    const pagedRevisionIds = [
+      ...firstHistoryPage.json(), ...secondHistoryPage.json(), ...thirdHistoryPage.json()
+    ].map((revision) => revision._id);
+    assert.equal(new Set(pagedRevisionIds).size, 8);
+    assert.deepEqual(pagedRevisionIds, fullCalendarHistory.json().map((revision) => revision._id));
+
+    const invalidHistoryLimit = await inject(
+      "GET", "/academic/calendars/" + calendarA._id + "/revisions?limit=0", "university-a"
+    );
+    assert.equal(invalidHistoryLimit.statusCode, 400);
+    const invalidHistoryCursor = await inject(
+      "GET", "/academic/calendars/" + calendarA._id + "/revisions?before=not-a-date", "university-a"
+    );
+    assert.equal(invalidHistoryCursor.statusCode, 400);
+
     const campusAResponse = await inject("POST", "/academic/organizations", "university-a", {
       code: "MAIN",
       name: "Main Campus",
