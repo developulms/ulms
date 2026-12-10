@@ -192,3 +192,22 @@ test("draft policy editing rejects stale versions, published policies and policy
     /Only a draft academic calendar policy can be edited/
   );
 });
+
+test("legacy draft without updatedAt uses createdAt for its first compare-and-set", async () => {
+  const createdAt = new Date("2026-02-01T00:00:00.000Z");
+  const legacyDraft = {
+    _id: "legacy-draft", tenantId: "university-a", policyCode: "STANDARD", version: 1,
+    ...payload(), effectiveFrom: new Date(payload().effectiveFrom), effectiveTo: null,
+    status: "draft", createdBy: "registrar-1", createdAt
+  };
+  const { context, calls, service, principal } = setup([legacyDraft]);
+  const updated = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.updateDraft("legacy-draft", payload(), createdAt.toISOString())
+  );
+  assert.ok(updated.updatedAt instanceof Date);
+  assert.deepEqual(calls.policyUpdate.filter, {
+    _id: "legacy-draft", status: "draft", updatedAt: { $exists: false }
+  });
+  assert.equal(calls.events.at(-1).event.eventType, "academic.calendar.policy.draft-updated");
+});
