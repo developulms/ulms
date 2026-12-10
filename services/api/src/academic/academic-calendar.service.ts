@@ -27,7 +27,7 @@ import {
 import { validateAcademicCalendarInput, validateAcademicCalendarLifecycleInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput, validateCancelAcademicTermInput, validateRegisterAcademicTermDependencyInput, validateReleaseAcademicTermDependencyInput } from "./calendar.validation";
 import { AcademicCalendarPolicyDocument } from "./policies/calendar-policy.types";
 
-interface AcademicTermDependencyDocument extends TenantOwnedDocument {
+export interface AcademicTermDependencyDocument extends TenantOwnedDocument {
   _id: string;
   calendarId: string;
   termCode: string;
