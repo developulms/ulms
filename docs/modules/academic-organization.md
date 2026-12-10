@@ -21,7 +21,9 @@ Each organization document contains a stable ID, tenant ID, code, name, type, pa
 - Maximum hierarchy depth of three levels below the tenant root.
 - Parent type constraints and active-parent checks.
 - Tenant-scoped repository reads/writes.
-- Create and update events written to the transactional outbox in the same transaction.\n- Name updates require `academic.organization.update`, are restricted to active organizations, and use an `expectedUpdatedAt` compare-and-set token to reject stale edits.\n- The update request accepts only `name` and `expectedUpdatedAt`; tenant ID, type, code, parent, status and audit fields cannot be changed through this route.
+- Create and update events written to the transactional outbox in the same transaction.
+- Name updates require `academic.organization.update`, are restricted to active organizations, and use an `expectedUpdatedAt` compare-and-set token to reject stale edits.
+- The update request accepts only `name` and `expectedUpdatedAt`; tenant ID, type, code, parent, status and audit fields cannot be changed through this route.
 
 Reparenting, archival workflows, historical effective dates and institutional-level policy rules are not yet implemented.
 
