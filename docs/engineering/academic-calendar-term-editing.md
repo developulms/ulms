@@ -30,4 +30,4 @@ Service tests cover strict payload validation, stale-token rejection, compare-an
 
 ## Remaining scope
 
-This capability does not complete the academic calendar product module. Calendar-level editing, version history, term lifecycle transitions, archival, broader academic workflows and production identity provisioning remain separate work.
+This capability does not complete the academic calendar product module. Draft calendar metadata editing (year code, display name, IANA timezone and outer date range) is delivered separately through the permission-guarded metadata endpoint and editor in PR #115. Version history, term lifecycle transitions, archival/reopen, broader academic workflows and production identity provisioning remain separate work.
