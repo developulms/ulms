@@ -4,6 +4,7 @@ const { academicCalendarPoliciesMigration } = require("../dist/database/migratio
 const { ULMS_MIGRATIONS } = require("../dist/database/migrations/registry");
 const { academicCalendarPolicyGuardsMigration } = require("../dist/database/migrations/0011-academic-calendar-policy-guards");
 const { academicCalendarPolicyPinningMigration } = require("../dist/database/migrations/0012-academic-calendar-policy-pinning");
+const { academicCalendarPolicyAuditMigration } = require("../dist/database/migrations/0013-academic-calendar-policy-audit");
 
 function fakeDatabase(exists = false) {
   const calls = { created: [], commands: [], indexes: [] };
@@ -20,8 +21,9 @@ test("institutional calendar policy migrations are registered in forward order",
   assert.equal(academicCalendarPoliciesMigration.version, "0010");
   assert.equal(academicCalendarPolicyGuardsMigration.version, "0011");
   assert.equal(academicCalendarPolicyPinningMigration.version, "0012");
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0012");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarPolicyPinningMigration.checksum);
+  assert.equal(academicCalendarPolicyAuditMigration.version, "0013");
+  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0013");
+  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarPolicyAuditMigration.checksum);
 });
 
 test("migration creates a strict tenant-scoped effective-dated policy collection", async () => {
@@ -86,4 +88,31 @@ test("calendar policy pin migration adds strict policyRef shape and tenant looku
   const revisionSnapshot = database.calls.commands[1].validator.$jsonSchema.properties.snapshot;
   assert.deepEqual(revisionSnapshot.properties.policyRef.required, ["policyId", "policyCode", "version"]);
   assert.equal(database.calls.indexes[0].options.name, "ix_academic_calendar_pinned_policy");
+});
+
+
+test("policy audit migration creates strict append-only tenant audit records and history indexes", async () => {
+  const database = fakeDatabase();
+  await academicCalendarPolicyAuditMigration.up(database);
+  const created = database.calls.created[0];
+  assert.equal(created.name, "academic_calendar_policy_audit");
+  assert.equal(created.options.validationLevel, "strict");
+  assert.equal(created.options.validationAction, "error");
+  const schema = created.options.validator.$jsonSchema;
+  assert.ok(schema.required.includes("tenantId"));
+  assert.ok(schema.required.includes("policyId"));
+  assert.ok(schema.required.includes("actorId"));
+  assert.deepEqual(schema.properties.action.enum, ["draft-created", "draft-updated", "published"]);
+  assert.equal(schema.additionalProperties, false);
+  assert.deepEqual(database.calls.indexes.map((entry) => entry.options.name), [
+    "ix_academic_calendar_policy_audit_history",
+    "ix_academic_calendar_policy_audit_version_action"
+  ]);
+});
+
+test("policy audit migration upgrades an existing audit collection validator", async () => {
+  const database = fakeDatabase(true);
+  await academicCalendarPolicyAuditMigration.up(database);
+  assert.equal(database.calls.created.length, 0);
+  assert.equal(database.calls.commands[0].collMod, "academic_calendar_policy_audit");
 });

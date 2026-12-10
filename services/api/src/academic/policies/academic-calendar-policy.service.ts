@@ -4,10 +4,22 @@ import { AuthorizationService } from "../../authorization/authorization.service"
 import { MongoService } from "../../database/mongo.service";
 import { OutboxWriter } from "../../events/outbox-writer";
 import { TenantContextService } from "../../tenancy/tenant-context.service";
-import { TenantMongoCollection } from "../../tenancy/tenant-mongo-collection";
+import { TenantMongoCollection, TenantOwnedDocument } from "../../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../../tenancy/tenant-mongo-collection.factory";
 import { AcademicCalendarPolicyDocument } from "./calendar-policy.types";
 import { validateCreateAcademicCalendarPolicy } from "./calendar-policy.input";
+
+interface AcademicCalendarPolicyAuditDocument extends TenantOwnedDocument {
+  _id: string;
+  policyId: string;
+  policyCode: string;
+  version: number;
+  action: "draft-created" | "draft-updated" | "published";
+  actorId: string;
+  occurredAt: Date;
+  previousUpdatedAt?: Date;
+  resultingUpdatedAt?: Date;
+}
 
 @Injectable()
 export class AcademicCalendarPolicyService {
@@ -19,8 +31,32 @@ export class AcademicCalendarPolicyService {
     private readonly collections: TenantMongoCollectionFactory
   ) {}
 
+  private get policyAudit(): TenantMongoCollection<AcademicCalendarPolicyAuditDocument> {
+    return this.collections.forCollection<AcademicCalendarPolicyAuditDocument>("academic_calendar_policy_audit");
+  }
+
   private get policies(): TenantMongoCollection<AcademicCalendarPolicyDocument> {
     return this.collections.forCollection<AcademicCalendarPolicyDocument>("academic_calendar_policies");
+  }
+
+  private async appendAudit(
+    policy: Pick<AcademicCalendarPolicyDocument, "_id" | "policyCode" | "version">,
+    action: AcademicCalendarPolicyAuditDocument["action"],
+    actorId: string,
+    session: import("mongodb").ClientSession,
+    timestamps: { previousUpdatedAt?: Date; resultingUpdatedAt?: Date } = {}
+  ): Promise<void> {
+    await this.policyAudit.insertOne({
+      _id: randomUUID(),
+      tenantId: this.tenantContext.tenantId,
+      policyId: policy._id,
+      policyCode: policy.policyCode,
+      version: policy.version,
+      action,
+      actorId,
+      occurredAt: new Date(),
+      ...timestamps
+    }, session);
   }
 
   async createDraft(input: unknown): Promise<AcademicCalendarPolicyDocument> {
@@ -33,6 +69,11 @@ export class AcademicCalendarPolicyService {
     );
     try {
       return await this.mongo.withTransaction(async (session) => {
+        this.authorization.assertCurrentAllowed(
+          { type: "academic-calendar-policy", tenantId: context.tenantId },
+          "academic.calendar.policy.create",
+          { requiredPermissions: ["academic.calendar.policy.create"] }
+        );
         // The unique tenant/code/version index is the final concurrency guard.
         // A competing creator that chooses the same next version is rejected,
         // never silently assigned a duplicate version.
@@ -62,6 +103,7 @@ export class AcademicCalendarPolicyService {
           updatedAt: now
         };
         await this.policies.insertOne(policy, session);
+        await this.appendAudit(policy, "draft-created", context.subjectId, session);
         await this.outbox.append({
           eventType: "academic.calendar.policy.draft-created",
           schemaVersion: 1,
@@ -93,6 +135,11 @@ export class AcademicCalendarPolicyService {
       { requiredPermissions: ["academic.calendar.policy.update"] }
     );
     return this.mongo.withTransaction(async (session) => {
+      this.authorization.assertCurrentAllowed(
+        { type: "academic-calendar-policy", id: policyId, tenantId: context.tenantId },
+        "academic.calendar.policy.update",
+        { requiredPermissions: ["academic.calendar.policy.update"] }
+      );
       const current = await this.policies.findOne({ _id: policyId }, session);
       if (!current) throw new NotFoundException("Academic calendar policy was not found.");
       if (current.status !== "draft") {
@@ -118,6 +165,10 @@ export class AcademicCalendarPolicyService {
       if (result.modifiedCount !== 1) {
         throw new ConflictException("The policy draft changed; reload before editing.");
       }
+      await this.appendAudit(current, "draft-updated", context.subjectId, session, {
+        previousUpdatedAt: currentUpdatedAt,
+        resultingUpdatedAt: updatedAt
+      });
       await this.outbox.append({
         eventType: "academic.calendar.policy.draft-updated",
         schemaVersion: 1,
@@ -139,6 +190,11 @@ export class AcademicCalendarPolicyService {
 
     try {
       return await this.mongo.withTransaction(async (session) => {
+        this.authorization.assertCurrentAllowed(
+          { type: "academic-calendar-policy", id: policyId, tenantId: context.tenantId },
+          "academic.calendar.policy.publish",
+          { requiredPermissions: ["academic.calendar.policy.publish"] }
+        );
         const policy = await this.policies.findOne({ _id: policyId }, session);
         if (!policy) throw new NotFoundException("Academic calendar policy was not found.");
         if (policy.status !== "draft") {
@@ -191,6 +247,7 @@ export class AcademicCalendarPolicyService {
         if (result.modifiedCount !== 1) {
           throw new ConflictException("The policy changed before publication; reload and retry.");
         }
+        await this.appendAudit(policy, "published", context.subjectId, session);
         await this.outbox.append({
           eventType: "academic.calendar.policy.published",
           schemaVersion: 1,

@@ -59,13 +59,13 @@ Migration 0011 adds a tenant/policy-code publication guard with a unique key and
 
 The policy API now exposes tenant-authorized draft creation, bounded listing and single-version reads at `/academic/calendar-policies`. Draft creation assigns the next tenant/policy-code version inside a MongoDB transaction, persists through the tenant-scoped repository, and appends `academic.calendar.policy.draft-created` to the transactional outbox in that same transaction. The unique tenant/policy-code/version index rejects concurrent duplicate version assignment. Input validation rejects unsupported fields, invalid IANA timezones, impossible academic-year boundaries, inconsistent term bounds, invalid effectivity ranges, duplicate holidays and malformed dates.
 
-**Still not delivered:** policy retirement lifecycle, policy-specific durable audit records, full replica-set concurrency/rollback acceptance, registration/examination-window and holiday enforcement, and frontend policy management UI. Draft editing is now available through the optimistic-concurrency endpoint described below. Publication overlap checks now use a shared tenant/code guard and transactional outbox, but production acceptance still requires live concurrent-publisher tests on a replica set. Draft creation and publication do not yet automatically make a policy govern existing or newly created calendars.
+**Still not delivered:** policy retirement lifecycle, full replica-set concurrency/rollback acceptance, registration/examination-window and holiday enforcement, and frontend policy management UI. Draft editing is now available through the optimistic-concurrency endpoint described below. Publication overlap checks now use a shared tenant/code guard and transactional outbox, but production acceptance still requires live concurrent-publisher tests on a replica set. Draft creation and publication do not yet automatically make a policy govern existing or newly created calendars.
 
 ## Draft institutional policy editing — implementation increment
 
 Draft policy versions can now be edited through `PATCH /academic/calendar-policies/:policyId`. The request supplies the complete validated policy payload and the canonical `expectedUpdatedAt` token. The service repeats tenant authorization inside the MongoDB transaction, permits edits only while the version remains a draft, keeps the policy code immutable, and uses a tenant-scoped compare-and-set. Successful edits advance `updatedAt` monotonically and append `academic.calendar.policy.draft-updated` to the transactional outbox in the same transaction. Older draft records without `updatedAt` use their immutable `createdAt` value for the first compare-and-set; subsequent edits persist `updatedAt`.
 
-This increment does not implement policy retirement, policy-specific durable audit records, full registration/examination-window and holiday enforcement, or frontend policy management. ACA-001 remains in progress.
+This increment does not implement policy retirement, full registration/examination-window and holiday enforcement, or frontend policy management. ACA-001 remains in progress.
 
 
 ## Immutable policy-version pinning and calendar rule enforcement
@@ -74,4 +74,11 @@ Migration `0012` upgrades both the calendar and immutable revision-snapshot vali
 
 For pinned calendars, draft metadata updates, term replacements and publication revalidate the pinned policy version: policy publication state, timezone, effective period, local academic-year boundary, term count, term duration and inter-term gaps calculated in institutional local calendar days. These checks run inside the calendar transaction before the state write. Existing unpinned calendars remain readable and retain their prior lifecycle behavior; policy selection is optional during this compatibility increment.
 
-Registration/examination window lengths and holiday definitions are stored in the policy but are not yet enforced against downstream registration, assessment or timetable workflows. Policy retirement, dedicated policy audit records, actual replica-set concurrent publication/rollback acceptance and frontend policy management remain outstanding. The 91-module accounting is unchanged.
+Registration/examination window lengths and holiday definitions are stored in the policy but are not yet enforced against downstream registration, assessment or timetable workflows. Policy retirement, audit-history read APIs, actual replica-set concurrent publication/rollback acceptance and frontend policy management remain outstanding. The 91-module accounting is unchanged.
+
+
+## Transactional policy audit evidence — implementation increment
+
+Migration `0013` creates the strict tenant-owned `academic_calendar_policy_audit` collection with bounded policy identity, version, action, actor and occurrence-time fields. The service appends audit records for draft creation, draft editing and publication using the same MongoDB session as the policy mutation and transactional outbox event. Draft edits include the prior and resulting update timestamps. The application service exposes no update/delete operation for these records; production database credentials and operational roles must still enforce insert-only access to the audit collection.
+
+The audit records are tenant-scoped through the trusted tenant repository and are written atomically with the corresponding state change. A transaction failure therefore rolls back policy state, outbox event and audit evidence together. The migration adds tenant/policy history and policy-version/action indexes. This increment does not yet add policy retirement, audit-history read APIs, live replica-set audit rollback acceptance, or the remaining downstream policy enforcement.
