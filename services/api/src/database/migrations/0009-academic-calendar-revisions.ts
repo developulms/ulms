@@ -21,7 +21,7 @@ export const academicCalendarRevisionsMigration = defineMigration({
           tenantId: { bsonType: "string", minLength: 1, maxLength: 128 },
           calendarId: { bsonType: "string", minLength: 1, maxLength: 128 },
           calendarUpdatedAt: { bsonType: "date" },
-          action: { enum: ["created", "metadata-updated", "terms-updated", "published", "archived", "reopened"] },
+          action: { enum: ["created", "metadata-updated", "terms-updated", "published", "term-activated", "term-completed", "archived", "reopened"] },
           recordedAt: { bsonType: "date" },
           recordedBy: { bsonType: "string", minLength: 1, maxLength: 128 },
           snapshot: {
