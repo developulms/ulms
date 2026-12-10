@@ -24,7 +24,21 @@ function setup(existing = []) {
     find: (filter, session) => ({
       sort: (sort) => ({
         limit: (limit) => ({
-          toArray: async () => { calls.filters.push({ filter, session, sort, limit }); return existing.filter((item) => Object.entries(filter).every(([key, value]) => item[key] === value)); }
+          toArray: async () => {
+            calls.filters.push({ filter, session, sort, limit });
+            const matches = (item) => Object.entries(filter).every(([key, value]) => {
+              if (key === "$or") return value.some((clause) => Object.entries(clause).every(([field, condition]) => {
+                if (condition === null) return item[field] === null;
+                if (condition && condition.$gt !== undefined) return item[field] > condition.$gt;
+                if (condition && condition.$lt !== undefined) return item[field] < condition.$lt;
+                return item[field] === condition;
+              }));
+              if (value && typeof value === "object" && value.$lt !== undefined) return item[key] < value.$lt;
+              if (value && typeof value === "object" && value.$gt !== undefined) return item[key] > value.$gt;
+              return item[key] === value;
+            });
+            return existing.filter(matches);
+          }
         })
       })
     }),
