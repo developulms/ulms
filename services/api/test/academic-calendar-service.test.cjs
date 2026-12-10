@@ -5,9 +5,9 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicCalendarService } = require("../dist/academic/academic-calendar.service");
 
-function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete", "academic.calendar.term.cancel"], existingPolicy = null, dependencyRows = []) {
+function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete", "academic.calendar.term.cancel", "academic.calendar.term.dependency.manage"], existingPolicy = null, dependencyRows = []) {
   const context = new TenantContextService();
-  const calls = { inserts: [], updates: [], events: [], revisions: [], revisionRows: [], dependencyFind: [] };
+  const calls = { inserts: [], updates: [], events: [], revisions: [], revisionRows: [], dependencyFind: [], dependencyInserts: [], dependencyUpdates: [], dependencyGuardUpdates: [], dependencyGuardInserts: [] };
   const collection = {
     insertOne: async (document, session) => { calls.inserts.push({ document, session }); },
     findOne: async (filter, session) => {
@@ -27,7 +27,18 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
     updateOne: async (filter, update, session) => { calls.policyGuardUpdate = { filter, update, session }; return { modifiedCount: 1 }; },
     insertOne: async (document, session) => { calls.policyGuardInsert = { document, session }; }
   };
+  const dependencyGuardCollection = {
+    findOne: async (filter, session) => { calls.dependencyGuardFind = { filter, session }; return { _id: "university-a:calendar-cancel:T1", tenantId: "university-a", calendarId: "calendar-cancel", termCode: "T1", revision: 1, updatedAt: new Date() }; },
+    insertOne: async (document, session) => { calls.dependencyGuardInserts.push({ document, session }); },
+    updateOne: async (filter, update, session) => { calls.dependencyGuardUpdates.push({ filter, update, session }); return { modifiedCount: 1 }; }
+  };
   const dependencyCollection = {
+    findOne: async (filter, session) => {
+      calls.dependencyFindOne = { filter, session };
+      return dependencyRows.find((row) => row._id === filter._id && row.calendarId === filter.calendarId && row.termCode === filter.termCode && row.status === filter.status) ?? null;
+    },
+    insertOne: async (document, session) => { calls.dependencyInserts.push({ document, session }); },
+    updateOne: async (filter, update, session) => { calls.dependencyUpdates.push({ filter, update, session }); return { modifiedCount: 1 }; },
     find: (filter, session) => {
       let limitValue;
       const cursor = {
@@ -50,6 +61,7 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
     if (name === "academic_calendar_policies") return policyCollection;
     if (name === "academic_calendar_policy_guards") return policyGuardCollection;
     if (name === "academic_term_dependencies") return dependencyCollection;
+    if (name === "academic_term_dependency_guards") return dependencyGuardCollection;
     throw new Error("Unexpected collection: " + name);
   } };
   const session = { id: "session-1" };
@@ -814,6 +826,8 @@ test("scheduled term cancellation uses dependency guard, CAS, outbox and immutab
   });
   assert.equal(calls.dependencyFind[0].session, session);
   assert.equal(calls.dependencyFind[0].limit, 1);
+  assert.equal(calls.dependencyGuardUpdates[0].session, session);
+  assert.deepEqual(calls.dependencyGuardUpdates[0].filter, { _id: "university-a:calendar-cancel:T1" });
   assert.deepEqual(calls.updates[0].filter, {
     _id: "calendar-cancel", status: "published", updatedAt: existing.updatedAt
   });
@@ -877,4 +891,65 @@ test("term cancellation rejects active/completed terms, stale versions and inval
   assert.equal(calls.revisions.length, 0);
   assert.equal(staleSetup.calls.updates.length, 0);
   assert.equal(staleSetup.calls.events.length, 0);
+});
+
+
+test("dependency registration and release share the cancellation serialization guard and transaction", async () => {
+  const existing = publishedCalendarForCancellation();
+  const setupResult = setup(existing);
+  const { context, calls, service, principal, session } = setupResult;
+  const dependency = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.registerTermDependency("calendar-cancel", "T1", {
+      dependencyType: "timetable", dependencyId: "timetable-42"
+    })
+  );
+  assert.equal(dependency.status, "active");
+  assert.equal(dependency.dependencyId, "timetable-42");
+  assert.equal(calls.dependencyGuardUpdates[0].session, session);
+  assert.equal(calls.dependencyInserts[0].session, session);
+  assert.equal(calls.events[0].event.eventType, "academic.calendar.term.dependency.registered");
+  assert.equal(calls.events[0].session, session);
+
+  const dependencyRow = { ...dependency };
+  const released = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.releaseTermDependency("calendar-cancel", "T1", dependency._id, {
+      reason: "The linked timetable was withdrawn by the academic office."
+    })
+  );
+  assert.deepEqual(released, { dependencyId: dependency._id, status: "released" });
+  assert.equal(calls.dependencyFindOne.filter._id, dependency._id);
+  assert.equal(calls.dependencyUpdates[0].filter.status, "active");
+  assert.equal(calls.dependencyUpdates[0].update.$set.status, "released");
+  assert.equal(calls.dependencyUpdates[0].session, session);
+  assert.equal(calls.dependencyGuardUpdates.length, 2);
+  assert.equal(calls.events[1].event.eventType, "academic.calendar.term.dependency.released");
+  assert.equal(calls.events[1].event.payload.reason, "The linked timetable was withdrawn by the academic office.");
+  assert.equal(calls.events[1].session, session);
+});
+
+test("term dependency registration rejects closed terms and strict payload extras", async () => {
+  const cancelled = publishedCalendarForCancellation("cancelled");
+  const { context, calls, service, principal } = setup(cancelled);
+  await assert.rejects(
+    context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal },
+      () => service.registerTermDependency("calendar-cancel", "T1", {
+        dependencyType: "timetable", dependencyId: "timetable-42"
+      })
+    ),
+    /Dependencies can only be registered/
+  );
+  await assert.rejects(
+    context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal },
+      () => service.registerTermDependency("calendar-cancel", "T1", {
+        dependencyType: "timetable", dependencyId: "timetable-42", tenantId: "forged"
+      })
+    ),
+    /Only dependencyType and dependencyId/
+  );
+  assert.equal(calls.dependencyInserts.length, 0);
+  assert.equal(calls.events.length, 0);
 });
