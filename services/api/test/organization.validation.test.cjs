@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateOrganizationInput, validateRestoreOrganizationInput, validateUpdateOrganizationInput } = require("../dist/academic/organization.validation");
+const { validateOrganizationInput, validateReparentOrganizationInput, validateRestoreOrganizationInput, validateUpdateOrganizationInput } = require("../dist/academic/organization.validation");
 const { BadRequestException } = require("@nestjs/common");
 
 test("organization validation accepts root campuses and faculties", () => {
@@ -63,6 +63,34 @@ test("organization restore validation rejects extra fields and malformed timesta
     status: "active"
   }), BadRequestException);
   assert.throws(() => validateRestoreOrganizationInput({
+    expectedUpdatedAt: "not-a-date"
+  }), BadRequestException);
+});
+
+
+test("organization reparent validation accepts a parent ID or explicit root", () => {
+  assert.doesNotThrow(() => validateReparentOrganizationInput({
+    newParentId: "campus-2",
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z"
+  }));
+  assert.doesNotThrow(() => validateReparentOrganizationInput({
+    newParentId: null,
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z"
+  }));
+});
+
+test("organization reparent validation rejects extra fields, empty parents and malformed timestamps", () => {
+  assert.throws(() => validateReparentOrganizationInput({
+    newParentId: "campus-2",
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z",
+    tenantId: "university-b"
+  }), BadRequestException);
+  assert.throws(() => validateReparentOrganizationInput({
+    newParentId: " ",
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z"
+  }), BadRequestException);
+  assert.throws(() => validateReparentOrganizationInput({
+    newParentId: null,
     expectedUpdatedAt: "not-a-date"
   }), BadRequestException);
 });
