@@ -53,3 +53,10 @@ Issue [#133 — academic calendar governance](https://github.com/developulms/ulm
 Migration `0010` introduces a strict tenant-owned `academic_calendar_policies` collection. It stores immutable policy versions by tenant and policy code, publication lifecycle state, timezone, effective-from/effective-to boundaries, academic-year boundary, bounded term-duration/count/gap rules, registration and examination window lengths, and bounded holiday definitions. Unique tenant/code/version and tenant/effectivity indexes are created. The migration is forward-only and upgrades an existing collection validator with `collMod`.
 
 This is a persistence foundation only. Policy authoring/publishing APIs, overlap detection under concurrent writes, policy selection and version pinning during calendar validation, policy audit events, and replica-set acceptance are not delivered by this migration and remain required before institutional policy enforcement can be considered implemented.
+
+
+## Policy authoring API — draft foundation
+
+The policy API now exposes tenant-authorized draft creation, bounded listing and single-version reads at `/academic/calendar-policies`. Draft creation assigns the next tenant/policy-code version inside a MongoDB transaction, persists through the tenant-scoped repository, and appends `academic.calendar.policy.draft-created` to the transactional outbox in that same transaction. The unique tenant/policy-code/version index rejects concurrent duplicate version assignment. Input validation rejects unsupported fields, invalid IANA timezones, impossible academic-year boundaries, inconsistent term bounds, invalid effectivity ranges, duplicate holidays and malformed dates.
+
+**Still not delivered:** policy editing, publication/retirement lifecycle, concurrent effective-date overlap serialization, calendar policy selection/version pinning, policy-specific audit records, full replica-set concurrency tests and frontend management UI. Draft APIs must not be interpreted as effective policy enforcement.
