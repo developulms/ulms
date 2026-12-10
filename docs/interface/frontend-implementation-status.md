@@ -40,7 +40,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 
 ## Domain workflow boundaries
 
-- Calendar and organization interfaces call real documented API routes and require a valid Bearer credential, verified tenant context and corresponding backend permissions.
+- Calendar and organization interfaces call real documented API routes and require a valid Bearer credential, verified tenant context and corresponding backend permissions. The organization hierarchy supports inline name editing through `PATCH /academic/organizations/:organizationId`; the backend requires `academic.organization.update` and an `expectedUpdatedAt` concurrency token.
 - Other domain workspaces are structured frontend experiences and workflow specifications; their record lists and mutations remain unavailable until their real APIs, authorization policies and backend tests are implemented.
 - Role-oriented navigation is not a client-side role switch. Server-side identity, tenant context, effective role and permission checks remain authoritative.
 - MAC demo-data controls are not exposed as active actions until the privileged governance service exists. Demo data remains isolated synthetic non-production data; production seeding is prohibited.
@@ -48,8 +48,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 
 ## PWA and offline boundaries
 
-- ULMS application icon is registered in the PWA manifest and exposed as the favicon; Vite PWA service-worker generation is configured. PR #92 adds Workbox static app-shell precaching, obsolete-cache cleanup, API navigation-fallback exclusion, browser network-state awareness and supported installation prompt.
-- Workbox precaches the static application shell assets and removes obsolete caches. Navigation fallback explicitly excludes `/api` routes so API requests are never answered with the application HTML fallback.
+- ULMS application icon is registered in the PWA manifest and exposed as the favicon. PR #92 configures Vite PWA/Workbox static app-shell precaching, obsolete-cache cleanup, API navigation-fallback exclusion, browser network-state awareness and the supported installation prompt.
 - The UI detects `online`/`offline` events and warns that offline mode currently provides only the cached shell. Authentication, live records and mutations require connectivity; no mutations are queued or replayed.
 - IndexedDB durable persistence, encrypted offline storage, durable synchronization, retry orchestration, conflict resolution, offline authorization, device registration and ULMS Device SDK are not yet complete. The current service worker must not be interpreted as offline-capable business data storage.
 - Offline cache policy must enforce tenant/user isolation, data classification, expiry and revocation before any sensitive data is cached.
