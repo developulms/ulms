@@ -18,7 +18,12 @@ Terms are embedded because the term list is bounded (maximum 16) and calendar/te
 - Activate only a scheduled term in a published calendar; only one term may be active at a time.
 - Complete only the currently active term in a published calendar. Activation and completion both require their dedicated permission and current calendar version token.
 - Archive a published calendar only when none of its terms is active; reopen only calendars that were previously published. Both transitions require their own permission and current `expectedUpdatedAt` version.
-- Record create, metadata-update, term-update, publish, archive and reopen events in the transactional outbox in the same MongoDB transaction as the calendar write.
+- Record create, metadata-update, term-update, publish, term-activation, term-completion, archive and reopen events in the transactional outbox in the same MongoDB transaction as the calendar write.
+- Persist an immutable tenant-scoped calendar snapshot for each successful lifecycle mutation in that same transaction; history is read-only and cursor-paginated.
+
+## Immutable revision history
+
+The revision API, transaction contract, migration and indexes, frontend behavior and verification evidence are specified in [Academic calendar version history](../engineering/academic-calendar-version-history.md). Each successful calendar lifecycle mutation stores its immutable snapshot in the same transaction as the state change and outbox event. The read-only history endpoint is tenant-authorized and bounded to 1–100 records per page.
 
 ## Authorization
 
@@ -30,10 +35,10 @@ Migration 0003 creates the `academic_calendars` collection with strict JSON Sche
 
 ## Not yet implemented
 
-- Version history and term lifecycle transition workflows.
+- Restoring a historical snapshot and term cancellation/rollback workflows.
 - Registration windows, examination windows, holidays and institution-specific date rules.
 - Timetable, course offering and enrolment integration.
 - Real identity-provider role grants and browser end-to-end/accessibility tests against a configured provider.
 - Production replica-set migration/backup/restore verification.
 
-**Status:** Tenant-scoped create/list/read, draft metadata editing and term replacement with optimistic concurrency, publish, guarded term activation/completion, published-calendar archive and previously-published calendar reopen with dedicated permissions and transactional outbox events are implemented. The approved ULMS interface supports calendar list/create, draft metadata editing, draft term editing, publish, term activation/completion, archive and reopen actions. PR #115 delivered the draft metadata API and editor; all five exact-head CI/security/governance checks passed before merge. Live replica-set HTTP coverage verifies cross-tenant denial, successful metadata and term updates, stale-version rejection, active-term archive prevention, archive/reopen transitions and tenant-scoped outbox events. Outbox-failure rollback coverage includes metadata updates and archival. This remains an in-progress module; version history, term cancellation/rollback, institutional date policies and full production acceptance are outstanding.
+**Status:** Tenant-scoped create/list/read, draft metadata editing and term replacement with optimistic concurrency, publish, guarded term activation/completion, published-calendar archive and previously-published calendar reopen with dedicated permissions and transactional outbox events are implemented. The approved ULMS interface supports calendar list/create, draft metadata editing, draft term editing, publish, term activation/completion, archive and reopen actions. PR #115 delivered the draft metadata API and editor; all five exact-head CI/security/governance checks passed before merge. Live replica-set HTTP coverage verifies cross-tenant denial, successful metadata and term updates, stale-version rejection, active-term archive prevention, archive/reopen transitions and tenant-scoped outbox events. Outbox-failure rollback coverage includes metadata updates and archival. PR #130 merged as `4940ab2b559e43d75727b7f3d2a91e8a6d9cca53` after exact-head CI/typecheck/build/tests, CodeQL, Dependency Review and repository governance passed. It adds migration 0009, immutable tenant-scoped snapshots for create, metadata update, term update, publish, term activation/completion, archive and reopen; bounded tenant-authorized revision history; and a responsive frontend History viewer with pagination and sign-out/institution-switch cleanup. Replica-set tests cover cross-tenant denial, lifecycle snapshots, cursor boundaries, invalid cursors/limits and outbox rollback. The module remains in progress: historical snapshot restore, term cancellation/rollback, institutional date policies, timetable/enrolment integration and full production acceptance remain outstanding.
