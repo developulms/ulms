@@ -21,27 +21,31 @@ function setup(existing = []) {
     ? { _id: "university-a:STANDARD", tenantId: "university-a", policyCode: "STANDARD", revision: 0, updatedAt: new Date() }
     : null;
   const collection = {
-    find: (filter, session) => ({
-      sort: (sort) => ({
-        limit: (limit) => ({
-          toArray: async () => {
-            calls.filters.push({ filter, session, sort, limit });
-            const matches = (item) => Object.entries(filter).every(([key, value]) => {
-              if (key === "$or") return value.some((clause) => Object.entries(clause).every(([field, condition]) => {
-                if (condition === null) return item[field] === null;
-                if (condition && condition.$gt !== undefined) return item[field] > condition.$gt;
-                if (condition && condition.$lt !== undefined) return item[field] < condition.$lt;
-                return item[field] === condition;
-              }));
-              if (value && typeof value === "object" && value.$lt !== undefined) return item[key] < value.$lt;
-              if (value && typeof value === "object" && value.$gt !== undefined) return item[key] > value.$gt;
-              return item[key] === value;
-            });
-            return existing.filter(matches);
-          }
-        })
-      })
-    }),
+    find: (filter, session) => {
+      let sortSpec;
+      let limitValue;
+      const cursor = {
+        sort: (sort) => { sortSpec = sort; return cursor; },
+        limit: (limit) => { limitValue = limit; return cursor; },
+        toArray: async () => {
+          calls.filters.push({ filter, session, sort: sortSpec, limit: limitValue });
+          const matches = (item) => Object.entries(filter).every(([key, value]) => {
+            if (key === "$or") return value.some((clause) => Object.entries(clause).every(([field, condition]) => {
+              if (condition === null) return item[field] === null;
+              if (condition && condition.$gt !== undefined) return item[field] > condition.$gt;
+              if (condition && condition.$lt !== undefined) return item[field] < condition.$lt;
+              return item[field] === condition;
+            }));
+            if (value && typeof value === "object" && value.$lt !== undefined) return item[key] < value.$lt;
+            if (value && typeof value === "object" && value.$gt !== undefined) return item[key] > value.$gt;
+            return item[key] === value;
+          });
+          const rows = existing.filter(matches);
+          return limitValue === undefined ? rows : rows.slice(0, limitValue);
+        }
+      };
+      return cursor;
+    },
     findOne: async (filter) => { calls.findOne = filter; return existing.find((item) => item._id === filter._id) ?? null; },
     insertOne: async (document, session) => { calls.inserts.push({ document, session }); },
     updateOne: async (filter, update, session) => { calls.policyUpdate = { filter, update, session }; return { modifiedCount: 1 }; }
