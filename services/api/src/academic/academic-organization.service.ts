@@ -10,8 +10,8 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicOrganizationDocument, ArchiveAcademicOrganizationInput, CreateAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
-import { validateArchiveOrganizationInput, validateOrganizationInput, validateUpdateOrganizationInput } from "./organization.validation";
+import { AcademicOrganizationDocument, ArchiveAcademicOrganizationInput, CreateAcademicOrganizationInput, RestoreAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
+import { validateArchiveOrganizationInput, validateOrganizationInput, validateRestoreOrganizationInput, validateUpdateOrganizationInput } from "./organization.validation";
 
 @Injectable()
 export class AcademicOrganizationService {
@@ -226,6 +226,82 @@ export class AcademicOrganizationService {
       }, session);
 
       return { ...current, status: "archived", updatedAt: now, updatedBy: context.subjectId };
+    });
+  }
+
+
+  async restore(
+    organizationId: string,
+    input: RestoreAcademicOrganizationInput
+  ): Promise<AcademicOrganizationDocument> {
+    validateRestoreOrganizationInput(input);
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.organizations.findOne({ _id: organizationId }, session);
+      if (!current) throw new NotFoundException("Academic organization was not found.");
+
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-organization",
+          id: current._id,
+          tenantId: context.tenantId,
+          attributes: { status: current.status, type: current.type, depth: current.depth }
+        },
+        "academic.organization.restore",
+        { requiredPermissions: ["academic.organization.restore"] }
+      );
+      if (current.status !== "archived") {
+        throw new ConflictException("Only archived academic organizations can be restored.");
+      }
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("Academic organization changed before restoration; reload and retry.");
+      }
+
+      if (current.parentId) {
+        const parent = await this.organizations.findOne(
+          { _id: current.parentId, status: "active" },
+          session
+        );
+        if (!parent) {
+          throw new ConflictException("Restore the parent organization before restoring this child unit.");
+        }
+        const allowedParents = current.type === "department" ? ["faculty", "school"] :
+          current.type === "faculty" || current.type === "school" ? ["campus"] : [];
+        if (!allowedParents.includes(parent.type)) {
+          throw new ConflictException("The archived organization no longer has a valid active parent.");
+        }
+        // Serialize child restoration with parent archival just as child
+        // creation does. A concurrent parent archive must conflict/retry.
+        const parentUpdatedAt = new Date(Math.max(Date.now(), parent.updatedAt.getTime() + 1));
+        const parentTouch = await this.organizations.updateOne(
+          { _id: parent._id, status: "active", updatedAt: parent.updatedAt },
+          { $set: { updatedAt: parentUpdatedAt, updatedBy: context.subjectId } },
+          session
+        );
+        if (parentTouch.modifiedCount !== 1) {
+          throw new ConflictException("Parent organization changed before restoration; reload and retry.");
+        }
+      }
+
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      const result = await this.organizations.updateOne(
+        { _id: organizationId, status: "archived", updatedAt: current.updatedAt },
+        { $set: { status: "active", updatedAt: now, updatedBy: context.subjectId } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic organization changed before restoration; reload and retry.");
+      }
+
+      await this.outbox.append({
+        eventType: "academic.organization.restored",
+        schemaVersion: 1,
+        aggregateType: "academic-organization",
+        aggregateId: organizationId,
+        payload: { organizationId, organizationType: current.type, parentId: current.parentId }
+      }, session);
+
+      return { ...current, status: "active", updatedAt: now, updatedBy: context.subjectId };
     });
   }
 

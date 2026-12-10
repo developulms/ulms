@@ -5,7 +5,7 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicOrganizationService } = require("../dist/academic/academic-organization.service");
 
-function setup(parent = null, permissions = ["academic.organization.create", "academic.organization.read", "academic.organization.update", "academic.organization.archive"], activeChild = null) {
+function setup(parent = null, permissions = ["academic.organization.create", "academic.organization.read", "academic.organization.update", "academic.organization.archive", "academic.organization.restore"], activeChild = null) {
   const context = new TenantContextService();
   const calls = { lookups: [], inserts: [], updates: [], events: [] };
   const session = { id: "academic-org-session" };
@@ -291,6 +291,64 @@ test("rejects stale archival and missing archive permission without writes", asy
       subjectId: "registrar-1",
       principal: unauthorized.principal
     }, () => unauthorized.service.archive("campus-1", {
+      expectedUpdatedAt: existing.updatedAt.toISOString()
+    })),
+    ForbiddenException
+  );
+  assert.equal(unauthorized.calls.updates.length, 0);
+  assert.equal(unauthorized.calls.events.length, 0);
+});
+
+
+test("restores an archived root organization with optimistic concurrency and transactional outbox", async () => {
+  const existing = { ...campus(), status: "archived" };
+  const { context, calls, service, principal, session } = setup(existing);
+  const restored = await context.run({
+    tenantId: "university-a",
+    subjectId: "registrar-1",
+    principal
+  }, () => service.restore("campus-1", {
+    expectedUpdatedAt: existing.updatedAt.toISOString()
+  }));
+
+  assert.equal(restored.status, "active");
+  assert.equal(restored.updatedBy, "registrar-1");
+  assert.equal(calls.updates.length, 1);
+  assert.deepEqual(calls.updates[0].filter, {
+    _id: "campus-1",
+    status: "archived",
+    updatedAt: existing.updatedAt
+  });
+  assert.equal(calls.updates[0].update.$set.status, "active");
+  assert.equal(calls.updates[0].session, session);
+  assert.equal(calls.events.length, 1);
+  assert.equal(calls.events[0].event.eventType, "academic.organization.restored");
+  assert.equal(calls.events[0].session, session);
+});
+
+test("rejects stale organization restoration and missing restore permission without writes", async () => {
+  const existing = { ...campus(), status: "archived" };
+  const stale = setup(existing);
+  await assert.rejects(
+    stale.context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal: stale.principal
+    }, () => stale.service.restore("campus-1", {
+      expectedUpdatedAt: "2026-01-01T00:00:00.000Z"
+    })),
+    /changed before restoration/
+  );
+  assert.equal(stale.calls.updates.length, 0);
+  assert.equal(stale.calls.events.length, 0);
+
+  const unauthorized = setup(existing, ["academic.organization.read"]);
+  await assert.rejects(
+    unauthorized.context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal: unauthorized.principal
+    }, () => unauthorized.service.restore("campus-1", {
       expectedUpdatedAt: existing.updatedAt.toISOString()
     })),
     ForbiddenException
