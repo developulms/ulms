@@ -22,6 +22,11 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
   const policyCollection = {
     findOne: async (filter, session) => { calls.policyFind = { filter, session }; return existingPolicy; }
   };
+  const policyGuardCollection = {
+    findOne: async (filter, session) => { calls.policyGuardFind = { filter, session }; return { _id: "university-a:STANDARD", tenantId: "university-a", policyCode: "STANDARD", revision: 1, updatedAt: new Date() }; },
+    updateOne: async (filter, update, session) => { calls.policyGuardUpdate = { filter, update, session }; return { modifiedCount: 1 }; },
+    insertOne: async (document, session) => { calls.policyGuardInsert = { document, session }; }
+  };
   const revisionCollection = {
     insertOne: async (document, session) => { calls.revisions.push({ document, session }); },
     find: (filter, session) => ({ sort: (sort) => { calls.revisionFind = { filter, session }; calls.revisionSort = sort; return { limit: (limit) => { calls.revisionLimit = limit; return { toArray: async () => calls.revisionRows }; } }; } })
@@ -30,6 +35,7 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
     if (name === "academic_calendars") return collection;
     if (name === "academic_calendar_revisions") return revisionCollection;
     if (name === "academic_calendar_policies") return policyCollection;
+    if (name === "academic_calendar_policy_guards") return policyGuardCollection;
     throw new Error("Unexpected collection: " + name);
   } };
   const session = { id: "session-1" };
@@ -633,7 +639,7 @@ test("calendar policy pinning rejects unpublished policies and policy rule viola
       { tenantId: "university-a", subjectId: "registrar-1", principal: first.principal },
       () => first.service.create({ ...input(), policyId: "policy-1" })
     ),
-    /Only a published academic calendar policy/
+    /Only a published policy can be newly pinned/
   );
   assert.equal(first.calls.inserts.length, 0);
 
@@ -705,4 +711,60 @@ test("pinned policy inter-term gaps use institutional local dates across dayligh
   );
   assert.equal(calendar.policyRef.version, 3);
   assert.equal(calls.inserts.length, 1);
+});
+
+
+test("new calendars cannot pin retired policies", async () => {
+  const retired = {
+    _id: "policy-retired", tenantId: "university-a", policyCode: "STANDARD", version: 3,
+    name: "Standard policy", status: "retired", timezone: "Africa/Kampala",
+    effectiveFrom: new Date("2026-01-01T00:00:00.000Z"), effectiveTo: null,
+    academicYearBoundary: { month: 8, day: 1 },
+    termRules: { minimumTerms: 1, maximumTerms: 3, minimumDurationDays: 1, maximumDurationDays: 200, minimumGapDays: 0, maximumGapDays: 100 },
+    registrationWindowDays: 30, examinationWindowDays: 30, holidays: [],
+    createdBy: "registrar-1", createdAt: new Date("2025-01-01T00:00:00.000Z")
+  };
+  const { context, calls, service, principal } = setup(null, undefined, retired);
+  await assert.rejects(
+    context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal },
+      () => service.create({ ...input(), policyId: "policy-retired" })
+    ),
+    /Only a published policy can be newly pinned/
+  );
+  assert.equal(calls.inserts.length, 0);
+});
+
+test("existing calendars retain their immutable retired policy pin for safe term edits", async () => {
+  const existing = {
+    _id: "calendar-retired-policy", tenantId: "university-a", academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27", timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "draft",
+    terms: [{ code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "scheduled" }],
+    policyRef: { policyId: "policy-retired", policyCode: "STANDARD", version: 3 },
+    createdBy: "registrar-1", updatedBy: "registrar-1",
+    createdAt: new Date("2026-01-01T00:00:00.000Z"), updatedAt: new Date("2026-01-02T00:00:00.000Z")
+  };
+  const retired = {
+    _id: "policy-retired", tenantId: "university-a", policyCode: "STANDARD", version: 3,
+    name: "Standard policy", status: "retired", timezone: "Africa/Kampala",
+    effectiveFrom: new Date("2026-01-01T00:00:00.000Z"), effectiveTo: null,
+    academicYearBoundary: { month: 8, day: 1 },
+    termRules: { minimumTerms: 1, maximumTerms: 3, minimumDurationDays: 1, maximumDurationDays: 200, minimumGapDays: 0, maximumGapDays: 100 },
+    registrationWindowDays: 30, examinationWindowDays: 30, holidays: [],
+    createdBy: "registrar-1", createdAt: new Date("2025-01-01T00:00:00.000Z")
+  };
+  const { context, calls, service, principal, session } = setup(existing, undefined, retired);
+  const updated = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.updateTerms("calendar-retired-policy", {
+      terms: [{ code: "T1", name: "Semester One", startDate: "2026-08-01T00:00:00.000Z", endDate: "2026-12-20T23:59:59.999Z" }],
+      expectedUpdatedAt: existing.updatedAt.toISOString()
+    })
+  );
+  assert.deepEqual(updated.policyRef, existing.policyRef);
+  assert.equal(calls.policyFind.session, session);
+  assert.equal(calls.policyGuardUpdate, undefined);
+  assert.equal(calls.updates.length, 1);
 });

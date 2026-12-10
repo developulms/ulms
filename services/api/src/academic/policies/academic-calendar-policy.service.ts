@@ -14,7 +14,8 @@ export interface AcademicCalendarPolicyAuditDocument extends TenantOwnedDocument
   policyId: string;
   policyCode: string;
   version: number;
-  action: "draft-created" | "draft-updated" | "published";
+  action: "draft-created" | "draft-updated" | "published" | "retired";
+  reason?: string;
   actorId: string;
   occurredAt: Date;
   previousUpdatedAt?: Date;
@@ -44,7 +45,7 @@ export class AcademicCalendarPolicyService {
     action: AcademicCalendarPolicyAuditDocument["action"],
     actorId: string,
     session: import("mongodb").ClientSession,
-    timestamps: { previousUpdatedAt?: Date; resultingUpdatedAt?: Date } = {}
+    timestamps: { previousUpdatedAt?: Date; resultingUpdatedAt?: Date; reason?: string } = {}
   ): Promise<void> {
     await this.policyAudit.insertOne({
       _id: randomUUID(),
@@ -260,6 +261,109 @@ export class AcademicCalendarPolicyService {
     } catch (error) {
       if ((error as { code?: number }).code === 11000) {
         throw new ConflictException("A policy publication or version assignment changed concurrently; reload and retry.");
+      }
+      throw error;
+    }
+  }
+
+  async retire(
+    policyId: string,
+    reason: string,
+    expectedUpdatedAt: string
+  ): Promise<AcademicCalendarPolicyDocument> {
+    if (typeof reason !== "string" || reason.trim().length < 10 ||
+        reason.trim().length > 500 || /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(reason)) {
+      throw new BadRequestException("A retirement reason between 10 and 500 characters is required.");
+    }
+    if (typeof expectedUpdatedAt !== "string") {
+      throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+    }
+    const expected = new Date(expectedUpdatedAt);
+    if (!Number.isFinite(expected.getTime()) || expected.toISOString() !== expectedUpdatedAt) {
+      throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+    }
+
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar-policy", id: policyId, tenantId: context.tenantId },
+      "academic.calendar.policy.retire",
+      { requiredPermissions: ["academic.calendar.policy.retire"] }
+    );
+
+    try {
+      return await this.mongo.withTransaction(async (session) => {
+        this.authorization.assertCurrentAllowed(
+          { type: "academic-calendar-policy", id: policyId, tenantId: context.tenantId },
+          "academic.calendar.policy.retire",
+          { requiredPermissions: ["academic.calendar.policy.retire"] }
+        );
+        const current = await this.policies.findOne({ _id: policyId }, session);
+        if (!current) throw new NotFoundException("Academic calendar policy was not found.");
+        if (current.status !== "published") {
+          throw new ConflictException("Only a published academic calendar policy can be retired.");
+        }
+        const currentUpdatedAt = current.updatedAt ?? current.createdAt;
+        if (currentUpdatedAt.toISOString() !== expectedUpdatedAt) {
+          throw new ConflictException("The policy changed; reload before retirement.");
+        }
+
+        // Retirement and new calendar pinning contend on the same tenant/code guard.
+        const guardId = context.tenantId + ":" + current.policyCode;
+        const guards = this.collections.forCollection<{
+          _id: string; tenantId: string; policyCode: string; revision: number; updatedAt: Date;
+        } & TenantOwnedDocument>("academic_calendar_policy_guards");
+        const guard = await guards.findOne({ _id: guardId }, session);
+        if (!guard) {
+          await guards.insertOne({
+            _id: guardId, tenantId: context.tenantId, policyCode: current.policyCode,
+            revision: 0, updatedAt: new Date()
+          }, session);
+        }
+        const guardedAt = new Date();
+        const guardUpdate = await guards.updateOne(
+          { _id: guardId },
+          { $inc: { revision: 1 }, $set: { updatedAt: guardedAt } },
+          session
+        );
+        if (guardUpdate.modifiedCount !== 1) {
+          throw new ConflictException("Policy retirement guard changed; retry retirement.");
+        }
+
+        const retiredAt = new Date();
+        const updatedAt = new Date(Math.max(retiredAt.getTime(), currentUpdatedAt.getTime() + 1));
+        const versionFilter = current.updatedAt
+          ? { updatedAt: expected }
+          : { updatedAt: { $exists: false } };
+        const result = await this.policies.updateOne(
+          { _id: policyId, status: "published", ...versionFilter },
+          { $set: { status: "retired", retiredAt, updatedAt } },
+          session
+        );
+        if (result.modifiedCount !== 1) {
+          throw new ConflictException("The policy changed before retirement; reload and retry.");
+        }
+        await this.appendAudit(current, "retired", context.subjectId, session, {
+          previousUpdatedAt: currentUpdatedAt,
+          resultingUpdatedAt: updatedAt,
+          reason: reason.trim()
+        });
+        await this.outbox.append({
+          eventType: "academic.calendar.policy.retired",
+          schemaVersion: 1,
+          aggregateType: "academic-calendar-policy",
+          aggregateId: current._id,
+          payload: {
+            policyId: current._id,
+            policyCode: current.policyCode,
+            version: current.version,
+            reason: reason.trim()
+          }
+        }, session);
+        return { ...current, status: "retired", retiredAt, updatedAt };
+      });
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictException("Policy retirement changed concurrently; reload and retry.");
       }
       throw error;
     }

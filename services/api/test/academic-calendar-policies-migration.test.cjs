@@ -5,6 +5,7 @@ const { ULMS_MIGRATIONS } = require("../dist/database/migrations/registry");
 const { academicCalendarPolicyGuardsMigration } = require("../dist/database/migrations/0011-academic-calendar-policy-guards");
 const { academicCalendarPolicyPinningMigration } = require("../dist/database/migrations/0012-academic-calendar-policy-pinning");
 const { academicCalendarPolicyAuditMigration } = require("../dist/database/migrations/0013-academic-calendar-policy-audit");
+const { academicCalendarPolicyRetirementAuditMigration } = require("../dist/database/migrations/0014-academic-calendar-policy-retirement-audit");
 
 function fakeDatabase(exists = false) {
   const calls = { created: [], commands: [], indexes: [] };
@@ -22,8 +23,9 @@ test("institutional calendar policy migrations are registered in forward order",
   assert.equal(academicCalendarPolicyGuardsMigration.version, "0011");
   assert.equal(academicCalendarPolicyPinningMigration.version, "0012");
   assert.equal(academicCalendarPolicyAuditMigration.version, "0013");
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0013");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarPolicyAuditMigration.checksum);
+  assert.equal(academicCalendarPolicyRetirementAuditMigration.version, "0014");
+  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0014");
+  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarPolicyRetirementAuditMigration.checksum);
 });
 
 test("migration creates a strict tenant-scoped effective-dated policy collection", async () => {
@@ -115,4 +117,19 @@ test("policy audit migration upgrades an existing audit collection validator", a
   await academicCalendarPolicyAuditMigration.up(database);
   assert.equal(database.calls.created.length, 0);
   assert.equal(database.calls.commands[0].collMod, "academic_calendar_policy_audit");
+});
+
+
+test("policy retirement migration upgrades the strict audit validator for reasoned retirement evidence", async () => {
+  const database = fakeDatabase(true);
+  await academicCalendarPolicyRetirementAuditMigration.up(database);
+  const command = database.calls.commands[0];
+  assert.equal(command.collMod, "academic_calendar_policy_audit");
+  assert.equal(command.validationLevel, "strict");
+  assert.equal(command.validationAction, "error");
+  const schema = command.validator.$jsonSchema;
+  assert.deepEqual(schema.properties.action.enum, ["draft-created", "draft-updated", "published", "retired"]);
+  assert.deepEqual(schema.properties.reason, { bsonType: "string", minLength: 10, maxLength: 500 });
+  assert.equal(schema.additionalProperties, false);
+  assert.deepEqual(schema.oneOf[1].required, ["reason"]);
 });

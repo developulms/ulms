@@ -82,7 +82,7 @@ function setup(existing = [], auditRows = []) {
   const outbox = { append: async (event, activeSession) => { calls.events.push({ event, session: activeSession }); } };
   const authorization = new AuthorizationService(context);
   const service = new AcademicCalendarPolicyService(mongo, context, authorization, outbox, collections);
-  const principal = { subjectId: "registrar-1", tenantIds: ["university-a"], permissions: ["academic.calendar.policy.create", "academic.calendar.policy.read", "academic.calendar.policy.publish", "academic.calendar.policy.update", "academic.calendar.policy.audit.read"] };
+  const principal = { subjectId: "registrar-1", tenantIds: ["university-a"], permissions: ["academic.calendar.policy.create", "academic.calendar.policy.read", "academic.calendar.policy.publish", "academic.calendar.policy.update", "academic.calendar.policy.audit.read", "academic.calendar.policy.retire"] };
   return { context, calls, service, principal, session };
 }
 
@@ -287,4 +287,73 @@ test("policy audit history rejects incomplete, noncanonical and oversized cursor
   await assert.rejects(run(10, "2026-01-01T00:00:00.000Z", undefined), /requires both/);
   await assert.rejects(run(10, "2026-01-01", "audit-1"), /canonical ISO timestamp/);
   await assert.rejects(run(101, undefined, undefined), /between 1 and 100/);
+});
+
+
+test("published policy retirement uses guarded optimistic concurrency and atomic audit/outbox", async () => {
+  const createdAt = new Date("2026-01-01T00:00:00.000Z");
+  const published = {
+    _id: "retire-1", tenantId: "university-a", policyCode: "STANDARD", version: 4,
+    ...payload(), effectiveFrom: new Date(payload().effectiveFrom), effectiveTo: null,
+    status: "published", createdBy: "registrar-1", createdAt, updatedAt: createdAt,
+    publishedAt: new Date("2026-01-02T00:00:00.000Z")
+  };
+  const { context, calls, service, principal, session } = setup([published]);
+  const retired = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.retire("retire-1", "Institutional policy superseded after governance review.", createdAt.toISOString())
+  );
+  assert.equal(retired.status, "retired");
+  assert.ok(retired.retiredAt instanceof Date);
+  assert.ok(retired.updatedAt.getTime() > createdAt.getTime());
+  assert.deepEqual(calls.guardInserts[0].document, {
+    _id: "university-a:STANDARD", tenantId: "university-a", policyCode: "STANDARD",
+    revision: 0, updatedAt: calls.guardInserts[0].document.updatedAt
+  });
+  assert.equal(calls.guardInserts[0].session, session);
+  assert.equal(calls.guardUpdates[0].session, session);
+  assert.deepEqual(calls.policyUpdate.filter, {
+    _id: "retire-1", status: "published", updatedAt: createdAt
+  });
+  assert.equal(calls.policyUpdate.update.$set.status, "retired");
+  assert.equal(calls.policyUpdate.session, session);
+  assert.equal(calls.audits[0].document.action, "retired");
+  assert.equal(calls.audits[0].document.reason, "Institutional policy superseded after governance review.");
+  assert.equal(calls.audits[0].document.previousUpdatedAt, createdAt);
+  assert.equal(calls.audits[0].document.resultingUpdatedAt, retired.updatedAt);
+  assert.equal(calls.audits[0].session, session);
+  assert.equal(calls.events.at(-1).event.eventType, "academic.calendar.policy.retired");
+  assert.equal(calls.events.at(-1).session, session);
+});
+
+test("policy retirement rejects invalid reasons, stale versions and non-published policies", async () => {
+  const createdAt = new Date("2026-01-01T00:00:00.000Z");
+  const published = {
+    _id: "retire-2", tenantId: "university-a", policyCode: "STANDARD", version: 1,
+    ...payload(), effectiveFrom: new Date(payload().effectiveFrom), effectiveTo: null,
+    status: "published", createdBy: "registrar-1", createdAt, updatedAt: createdAt
+  };
+  const { context, service, principal, calls } = setup([published]);
+  const run = (reason, token) => context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.retire("retire-2", reason, token)
+  );
+  await assert.rejects(run("too short", createdAt.toISOString()), /between 10 and 500/);
+  await assert.rejects(run("A valid governance retirement reason.", "2026-01-02T00:00:00.000Z"), /changed; reload/);
+  assert.equal(calls.policyUpdate, undefined);
+  assert.equal(calls.audits.length, 0);
+  assert.equal(calls.events.length, 0);
+
+  const draft = { ...published, _id: "retire-draft", status: "draft" };
+  const second = setup([draft]);
+  await assert.rejects(
+    second.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: second.principal },
+      () => second.service.retire("retire-draft", "A valid governance retirement reason.", createdAt.toISOString())
+    ),
+    /Only a published/
+  );
+  assert.equal(second.calls.policyUpdate, undefined);
+  assert.equal(second.calls.audits.length, 0);
+  assert.equal(second.calls.events.length, 0);
 });
