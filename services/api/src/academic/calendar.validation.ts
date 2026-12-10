@@ -239,7 +239,7 @@ export function validateRegisterAcademicTermDependencyInput(input: unknown): ass
     throw new BadRequestException("Unsupported academic term dependency type.");
   }
   if (typeof value.dependencyId !== "string" || value.dependencyId.trim().length < 1 ||
-      value.dependencyId.length > 128 || /[\\u0000-\\u001F]/.test(value.dependencyId)) {
+      value.dependencyId.length > 128 || /[\u0000-\u001F]/.test(value.dependencyId)) {
     throw new BadRequestException("dependencyId must be a non-empty identifier of at most 128 characters.");
   }
 }
@@ -255,7 +255,7 @@ export function validateReleaseAcademicTermDependencyInput(input: unknown): asse
   }
   const reason = (input as { reason?: unknown }).reason;
   if (typeof reason !== "string" || reason.trim().length < 10 || reason.trim().length > 500 ||
-      /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/.test(reason)) {
+      /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(reason)) {
     throw new BadRequestException("A dependency release reason between 10 and 500 characters is required.");
   }
 }
