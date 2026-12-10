@@ -76,7 +76,7 @@ export default function App(){
  const callbackHandled=useRef(false);
  useEffect(()=>{const params=new URLSearchParams(window.location.search);if(callbackHandled.current||(!params.has("code")&&!params.has("error")))return;callbackHandled.current=true;void completeSignIn(window.location.search).then(async completed=>{if(completed){const session=await request<{subjectId:string;tenantIds:string[];activeTenantId?:string}>("/auth/session");setTenantIds(session.tenantIds);const selected=session.activeTenantId||(session.tenantIds.length===1?session.tenantIds[0]:null);setActiveTenantId(selected);setActiveTenant(selected);setAuthenticated(true);setAuthMessage("");}}).catch(error=>{setAuthMessage(error instanceof Error?error.message:"Sign-in failed. Please try again.");});},[]);
  async function signIn(){setAuthMessage("");try{await beginSignIn();}catch(error){setAuthMessage(error instanceof Error?error.message:"Unable to start sign-in.");}}
- async function signOut(){setAuthMessage("");try{if(getAccessToken())await request<{loggedOut:true}>("/auth/logout",{method:"POST"});}catch(error){setAuthMessage(error instanceof Error&&error.message==="AUTH"?"The session has expired; local sign-in state was cleared.":"The server could not confirm logout. Local credentials were cleared.");}finally{clearSession();setAuthenticated(false);setTenantIds([]);setActiveTenant(null);setCalendars([]);setOrgs([]);setArchivedOrgs([]);setOrgEditId(null);setOrgEditName("");setCalState("idle");setOrgState("idle");}}
+ async function signOut(){setAuthMessage("");try{if(getAccessToken())await request<{loggedOut:true}>("/auth/logout",{method:"POST"});}catch(error){setAuthMessage(error instanceof Error&&error.message==="AUTH"?"The session has expired; local sign-in state was cleared.":"The server could not confirm logout. Local credentials were cleared.");}finally{clearSession();setAuthenticated(false);setTenantIds([]);setActiveTenant(null);setCalendars([]);setOrgs([]);setArchivedOrgs([]);setOrgEditId(null);setOrgEditName("");setOrgView("active");setCalState("idle");setOrgState("idle");}}
  const [termEditId,setTermEditId]=useState<string|null>(null),[termEditDrafts,setTermEditDrafts]=useState<TermDraft[]>([]);
  const [calName,setCalName]=useState(""),[calCode,setCalCode]=useState(""),[calStart,setCalStart]=useState(""),[calEnd,setCalEnd]=useState("");
  const [termDrafts,setTermDrafts]=useState<TermDraft[]>([{code:"TERM1",name:"Term 1",startDate:"",endDate:""}]);
@@ -123,7 +123,7 @@ export default function App(){
  }
  async function archiveOrg(org:Organization){
   if(org.status!=="active"||orgs.some(child=>child.parentId===org._id&&child.status==="active"))return;
-  if(!window.confirm("Archive "+org.name+"? This is a soft archive. The record is retained and can be restored only through a future authorized workflow."))return;
+  if(!window.confirm("Archive "+org.name+"? This is a soft archive. The record and audit history are retained. You can restore it later from the Archived view after its parent is active."))return;
   setSaving(true);setMessage("");
   try{
    await request("/academic/organizations/"+encodeURIComponent(org._id)+"/archive",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:org.updatedAt})});
