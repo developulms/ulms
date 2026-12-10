@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateAcademicCalendarInput, validateUpdateAcademicCalendarTermsInput, validateUpdateAcademicCalendarMetadataInput, validateAcademicCalendarLifecycleInput } = require("../dist/academic/calendar.validation");
+const { validateAcademicCalendarInput, validateUpdateAcademicCalendarTermsInput, validateUpdateAcademicCalendarMetadataInput, validateAcademicCalendarLifecycleInput, validateCancelAcademicTermInput, validateRegisterAcademicTermDependencyInput, validateReleaseAcademicTermDependencyInput } = require("../dist/academic/calendar.validation");
 const { BadRequestException } = require("@nestjs/common");
 
 const validInput = () => ({
@@ -98,5 +98,36 @@ test("academic calendar lifecycle validation accepts only a canonical version to
   assert.throws(() => validateAcademicCalendarLifecycleInput({
     expectedUpdatedAt: "2026-12-10T07:00:00.000Z",
     tenantId: "university-b"
+  }), BadRequestException);
+});
+
+
+test("term cancellation and dependency lifecycle payloads are strict and reject control characters", () => {
+  assert.doesNotThrow(() => validateCancelAcademicTermInput({
+    expectedUpdatedAt: "2026-02-01T00:00:00.000Z",
+    reason: "Institutional delivery dates were formally revised."
+  }));
+  assert.throws(() => validateCancelAcademicTermInput({
+    expectedUpdatedAt: "2026-02-01T00:00:00.000Z",
+    reason: "Short"
+  }), BadRequestException);
+  assert.throws(() => validateCancelAcademicTermInput({
+    expectedUpdatedAt: "2026-02-01T00:00:00.000Z",
+    reason: "Institutional delivery dates were revised." + String.fromCharCode(0)
+  }), BadRequestException);
+  assert.doesNotThrow(() => validateRegisterAcademicTermDependencyInput({
+    dependencyType: "timetable", dependencyId: "timetable-001"
+  }));
+  assert.throws(() => validateRegisterAcademicTermDependencyInput({
+    dependencyType: "timetable", dependencyId: "timetable-001" + String.fromCharCode(0)
+  }), BadRequestException);
+  assert.throws(() => validateRegisterAcademicTermDependencyInput({
+    dependencyType: "unknown", dependencyId: "timetable-001"
+  }), BadRequestException);
+  assert.doesNotThrow(() => validateReleaseAcademicTermDependencyInput({
+    reason: "The linked timetable was formally withdrawn."
+  }));
+  assert.throws(() => validateReleaseAcademicTermDependencyInput({
+    reason: "short"
   }), BadRequestException);
 });

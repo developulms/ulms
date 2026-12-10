@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { CreateAcademicCalendarInput, AcademicTerm } from "./calendar.types";
+import { CreateAcademicCalendarInput, AcademicTerm, CancelAcademicTermInput, RegisterAcademicTermDependencyInput } from "./calendar.types";
 
 export interface ValidatedAcademicCalendarInput {
   academicYearCode: string;
@@ -195,5 +195,67 @@ export function validateAcademicCalendarLifecycleInput(input: unknown): asserts 
   const parsed = new Date(expectedUpdatedAt);
   if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== expectedUpdatedAt) {
     throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+  }
+}
+
+
+export function validateCancelAcademicTermInput(input: unknown): asserts input is CancelAcademicTermInput {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("A term cancellation payload is required.");
+  }
+  const keys = Reflect.ownKeys(input);
+  if (keys.length !== 2 || keys.some((key) => typeof key !== "string") ||
+      !keys.includes("reason") || !keys.includes("expectedUpdatedAt")) {
+    throw new BadRequestException("Only reason and expectedUpdatedAt may be supplied for term cancellation.");
+  }
+  const value = input as Record<string, unknown>;
+  if (typeof value.expectedUpdatedAt !== "string") {
+    throw new BadRequestException("expectedUpdatedAt must be the current calendar version timestamp.");
+  }
+  const expected = new Date(value.expectedUpdatedAt);
+  if (!Number.isFinite(expected.getTime()) || expected.toISOString() !== value.expectedUpdatedAt) {
+    throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+  }
+  if (typeof value.reason !== "string" || value.reason.trim().length < 10 ||
+      value.reason.trim().length > 500 || /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(value.reason)) {
+    throw new BadRequestException("A cancellation reason between 10 and 500 characters is required.");
+  }
+}
+
+
+export function validateRegisterAcademicTermDependencyInput(input: unknown): asserts input is RegisterAcademicTermDependencyInput {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("A term dependency payload is required.");
+  }
+  const keys = Reflect.ownKeys(input);
+  if (keys.length !== 2 || keys.some((key) => typeof key !== "string") ||
+      !keys.includes("dependencyType") || !keys.includes("dependencyId")) {
+    throw new BadRequestException("Only dependencyType and dependencyId may be supplied.");
+  }
+  const value = input as Record<string, unknown>;
+  if (!["timetable", "course-offering", "enrolment", "attendance", "assessment", "finance"].includes(String(value.dependencyType))) {
+    throw new BadRequestException("Unsupported academic term dependency type.");
+  }
+  if (typeof value.dependencyId !== "string" || value.dependencyId.trim().length < 1 ||
+      value.dependencyId.length > 128 || /[\u0000-\u001F]/.test(value.dependencyId)) {
+    throw new BadRequestException("dependencyId must be a non-empty identifier of at most 128 characters.");
+  }
+}
+
+export function validateReleaseAcademicTermDependencyInput(input: unknown): asserts input is { reason: string } {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("A dependency release payload is required.");
+  }
+  const keys = Reflect.ownKeys(input);
+  if (keys.length !== 1 || keys[0] !== "reason") {
+    throw new BadRequestException("Only reason may be supplied when releasing a dependency.");
+  }
+  const reason = (input as { reason?: unknown }).reason;
+  if (typeof reason !== "string" || reason.trim().length < 10 || reason.trim().length > 500 ||
+      /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(reason)) {
+    throw new BadRequestException("A dependency release reason between 10 and 500 characters is required.");
   }
 }

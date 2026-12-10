@@ -6,6 +6,7 @@ const { academicCalendarPolicyGuardsMigration } = require("../dist/database/migr
 const { academicCalendarPolicyPinningMigration } = require("../dist/database/migrations/0012-academic-calendar-policy-pinning");
 const { academicCalendarPolicyAuditMigration } = require("../dist/database/migrations/0013-academic-calendar-policy-audit");
 const { academicCalendarPolicyRetirementAuditMigration } = require("../dist/database/migrations/0014-academic-calendar-policy-retirement-audit");
+const { academicCalendarTermCancellationMigration } = require("../dist/database/migrations/0015-academic-calendar-term-cancellation");
 
 function fakeDatabase(exists = false) {
   const calls = { created: [], commands: [], indexes: [] };
@@ -24,8 +25,9 @@ test("institutional calendar policy migrations are registered in forward order",
   assert.equal(academicCalendarPolicyPinningMigration.version, "0012");
   assert.equal(academicCalendarPolicyAuditMigration.version, "0013");
   assert.equal(academicCalendarPolicyRetirementAuditMigration.version, "0014");
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0014");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarPolicyRetirementAuditMigration.checksum);
+  assert.equal(academicCalendarTermCancellationMigration.version, "0015");
+  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0015");
+  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarTermCancellationMigration.checksum);
 });
 
 test("migration creates a strict tenant-scoped effective-dated policy collection", async () => {
@@ -132,4 +134,37 @@ test("policy retirement migration upgrades the strict audit validator for reason
   assert.deepEqual(schema.properties.reason, { bsonType: "string", minLength: 10, maxLength: 500 });
   assert.equal(schema.additionalProperties, false);
   assert.deepEqual(schema.oneOf[1].required, ["reason"]);
+});
+
+
+test("term cancellation migration expands calendar/revision validators and creates dependency registry", async () => {
+  const database = fakeDatabase(false);
+  await academicCalendarTermCancellationMigration.up(database);
+  assert.equal(database.calls.commands[0].collMod, "academic_calendars");
+  assert.deepEqual(
+    database.calls.commands[0].validator.$jsonSchema.properties.terms.items.properties.status.enum,
+    ["scheduled", "active", "completed", "cancelled"]
+  );
+  assert.equal(database.calls.commands[1].collMod, "academic_calendar_revisions");
+  const revisionSchema = database.calls.commands[1].validator.$jsonSchema;
+  assert.ok(revisionSchema.properties.action.enum.includes("term-cancelled"));
+  assert.deepEqual(revisionSchema.oneOf[1].required, ["reason"]);
+  const dependency = database.calls.created.find((entry) => entry.name === "academic_term_dependencies");
+  assert.equal(dependency.options.validationLevel, "strict");
+  assert.ok(dependency.options.validator.$jsonSchema.required.includes("tenantId"));
+  const guard = database.calls.created.find((entry) => entry.name === "academic_term_dependency_guards");
+  assert.equal(guard.options.validationLevel, "strict");
+  assert.ok(guard.options.validator.$jsonSchema.required.includes("calendarId"));
+  assert.deepEqual(database.calls.indexes.map((entry) => entry.options.name), [
+    "uq_academic_term_dependency_guard",
+    "uq_academic_term_dependency_identity",
+    "ix_academic_term_dependency_guard"
+  ]);
+});
+
+test("term cancellation migration upgrades an existing dependency registry", async () => {
+  const database = fakeDatabase(true);
+  await academicCalendarTermCancellationMigration.up(database);
+  assert.equal(database.calls.commands[2].collMod, "academic_term_dependencies");
+  assert.equal(database.calls.commands[3].collMod, "academic_term_dependency_guards");
 });

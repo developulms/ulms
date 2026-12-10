@@ -9,7 +9,7 @@ import { MongoService } from "../database/mongo.service";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
-import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
+import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import {
   AcademicCalendarDocument,
@@ -20,10 +20,25 @@ import {
   ArchiveAcademicCalendarInput,
   ReopenAcademicCalendarInput,
   UpdateAcademicCalendarMetadataInput,
-  UpdateAcademicCalendarTermsInput
+  UpdateAcademicCalendarTermsInput,
+  CancelAcademicTermInput,
+  RegisterAcademicTermDependencyInput
 } from "./calendar.types";
-import { validateAcademicCalendarInput, validateAcademicCalendarLifecycleInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput } from "./calendar.validation";
+import { validateAcademicCalendarInput, validateAcademicCalendarLifecycleInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput, validateCancelAcademicTermInput, validateRegisterAcademicTermDependencyInput, validateReleaseAcademicTermDependencyInput } from "./calendar.validation";
 import { AcademicCalendarPolicyDocument } from "./policies/calendar-policy.types";
+
+export interface AcademicTermDependencyDocument extends TenantOwnedDocument {
+  _id: string;
+  calendarId: string;
+  termCode: string;
+  dependencyType: "timetable" | "course-offering" | "enrolment" | "attendance" | "assessment" | "finance";
+  dependencyId: string;
+  status: "active" | "released";
+  createdBy: string;
+  createdAt: Date;
+  releasedBy?: string;
+  releasedAt?: Date;
+}
 
 @Injectable()
 export class AcademicCalendarService {
@@ -70,6 +85,47 @@ export class AcademicCalendarService {
     );
     if (result.modifiedCount !== 1) {
       throw new ConflictException("Academic calendar policy guard changed; retry the operation.");
+    }
+  }
+
+  private get dependencies(): TenantMongoCollection<AcademicTermDependencyDocument> {
+    return this.collections.forCollection<AcademicTermDependencyDocument>("academic_term_dependencies");
+  }
+
+  private get dependencyGuards(): TenantMongoCollection<{
+    _id: string; calendarId: string; termCode: string; revision: number; updatedAt: Date;
+  } & TenantOwnedDocument> {
+    return this.collections.forCollection("academic_term_dependency_guards");
+  }
+
+  private async advanceTermDependencyGuard(
+    calendarId: string,
+    termCode: string,
+    session: import("mongodb").ClientSession
+  ): Promise<void> {
+    const context = this.tenantContext.require();
+    const guardId = context.tenantId + ":" + calendarId + ":" + termCode;
+    const guard = await this.dependencyGuards.findOne({ _id: guardId }, session);
+    if (!guard) {
+      try {
+        await this.dependencyGuards.insertOne({
+          _id: guardId, tenantId: context.tenantId, calendarId, termCode,
+          revision: 0, updatedAt: new Date()
+        }, session);
+      } catch (error) {
+        if ((error as { code?: number }).code === 11000) {
+          throw new ConflictException("Academic term dependency guard changed concurrently; retry the operation.");
+        }
+        throw error;
+      }
+    }
+    const result = await this.dependencyGuards.updateOne(
+      { _id: guardId },
+      { $inc: { revision: 1 }, $set: { updatedAt: new Date() } },
+      session
+    );
+    if (result.modifiedCount !== 1) {
+      throw new ConflictException("Academic term dependency guard changed; retry the operation.");
     }
   }
 
@@ -137,9 +193,9 @@ export class AcademicCalendarService {
   private get revisions(): TenantMongoCollection<AcademicCalendarRevisionDocument> {
     return this.collections.forCollection<AcademicCalendarRevisionDocument>("academic_calendar_revisions");
   }
-  private appendRevision(calendar: AcademicCalendarDocument, action: AcademicCalendarRevisionAction, actorId: string, session: import("mongodb").ClientSession): Promise<unknown> {
+  private appendRevision(calendar: AcademicCalendarDocument, action: AcademicCalendarRevisionAction, actorId: string, session: import("mongodb").ClientSession, reason?: string): Promise<unknown> {
     const snapshot: AcademicCalendarDocument = { ...calendar, terms: calendar.terms.map((term) => ({ ...term })) };
-    return this.revisions.insertOne({ _id: randomUUID(), tenantId: calendar.tenantId, calendarId: calendar._id, calendarUpdatedAt: calendar.updatedAt, action, recordedAt: new Date(), recordedBy: actorId, snapshot }, session);
+    return this.revisions.insertOne({ _id: randomUUID(), tenantId: calendar.tenantId, calendarId: calendar._id, calendarUpdatedAt: calendar.updatedAt, action, recordedAt: new Date(), recordedBy: actorId, snapshot, ...(reason ? { reason } : {}) }, session);
   }
   async listRevisions(calendarId: string, limit = 25, before?: string): Promise<AcademicCalendarRevisionDocument[]> {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException("Calendar revision list limit must be between 1 and 100.");
@@ -493,6 +549,191 @@ export class AcademicCalendarService {
       }, session);
       const updated: AcademicCalendarDocument = { ...current, terms, updatedAt: now, updatedBy: context.subjectId };
       await this.appendRevision(updated, "term-completed", context.subjectId, session);
+      return updated;
+    });
+  }
+
+  async registerTermDependency(
+    calendarId: string,
+    termCode: string,
+    input: RegisterAcademicTermDependencyInput
+  ): Promise<AcademicTermDependencyDocument> {
+    validateRegisterAcademicTermDependencyInput(input);
+    if (!/^[A-Z0-9_-]{1,24}$/.test(termCode)) {
+      throw new BadRequestException("termCode must contain 1–24 uppercase letters, numbers, underscores or hyphens.");
+    }
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar-term", id: calendarId + ":" + termCode, tenantId: context.tenantId },
+      "academic.calendar.term.dependency.manage",
+      { requiredPermissions: ["academic.calendar.term.dependency.manage"] }
+    );
+    try {
+      return await this.mongo.withTransaction(async (session) => {
+        const calendar = await this.calendars.findOne({ _id: calendarId }, session);
+        if (!calendar) throw new NotFoundException("Academic calendar was not found.");
+        const term = calendar.terms.find((entry) => entry.code === termCode);
+        if (!term) throw new NotFoundException("Academic calendar term was not found.");
+        if (calendar.status !== "published" || !["scheduled", "active"].includes(term.status)) {
+          throw new ConflictException("Dependencies can only be registered against scheduled or active terms in a published calendar.");
+        }
+        this.authorization.assertCurrentAllowed(
+          {
+            type: "academic-calendar-term", id: calendarId + ":" + termCode,
+            tenantId: calendar.tenantId,
+            attributes: { calendarStatus: calendar.status, termStatus: term.status }
+          },
+          "academic.calendar.term.dependency.manage",
+          { requiredPermissions: ["academic.calendar.term.dependency.manage"] }
+        );
+        await this.advanceTermDependencyGuard(calendarId, termCode, session);
+        const dependency: AcademicTermDependencyDocument = {
+          _id: randomUUID(),
+          tenantId: context.tenantId,
+          calendarId,
+          termCode,
+          dependencyType: input.dependencyType,
+          dependencyId: input.dependencyId.trim(),
+          status: "active",
+          createdBy: context.subjectId,
+          createdAt: new Date()
+        };
+        await this.dependencies.insertOne(dependency, session);
+        await this.outbox.append({
+          eventType: "academic.calendar.term.dependency.registered",
+          schemaVersion: 1,
+          aggregateType: "academic-calendar-term",
+          aggregateId: calendarId + ":" + termCode,
+          payload: { calendarId, termCode, dependencyType: dependency.dependencyType, dependencyId: dependency.dependencyId }
+        }, session);
+        return dependency;
+      });
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictException("This academic term dependency is already registered.");
+      }
+      throw error;
+    }
+  }
+
+  async releaseTermDependency(
+    calendarId: string,
+    termCode: string,
+    dependencyId: string,
+    input: { reason: string }
+  ): Promise<{ dependencyId: string; status: "released" }> {
+    validateReleaseAcademicTermDependencyInput(input);
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar-term", id: calendarId + ":" + termCode, tenantId: context.tenantId },
+      "academic.calendar.term.dependency.manage",
+      { requiredPermissions: ["academic.calendar.term.dependency.manage"] }
+    );
+    return this.mongo.withTransaction(async (session) => {
+      const dependency = await this.dependencies.findOne({
+        _id: dependencyId, calendarId, termCode, status: "active"
+      }, session);
+      if (!dependency) throw new NotFoundException("Active academic term dependency was not found.");
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-calendar-term", id: calendarId + ":" + termCode,
+          tenantId: context.tenantId,
+          attributes: { dependencyType: dependency.dependencyType, dependencyStatus: dependency.status }
+        },
+        "academic.calendar.term.dependency.manage",
+        { requiredPermissions: ["academic.calendar.term.dependency.manage"] }
+      );
+      await this.advanceTermDependencyGuard(calendarId, termCode, session);
+      const releasedAt = new Date();
+      const result = await this.dependencies.updateOne(
+        { _id: dependencyId, calendarId, termCode, status: "active" },
+        { $set: { status: "released", releasedBy: context.subjectId, releasedAt } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic term dependency changed before release; reload and retry.");
+      }
+      await this.outbox.append({
+        eventType: "academic.calendar.term.dependency.released",
+        schemaVersion: 1,
+        aggregateType: "academic-calendar-term",
+        aggregateId: calendarId + ":" + termCode,
+        payload: { calendarId, termCode, dependencyType: dependency.dependencyType, dependencyId, reason: input.reason.trim() }
+      }, session);
+      return { dependencyId, status: "released" };
+    });
+  }
+
+  async cancelTerm(
+    calendarId: string,
+    termCode: string,
+    input: CancelAcademicTermInput
+  ): Promise<AcademicCalendarDocument> {
+    validateCancelAcademicTermInput(input);
+    if (!/^[A-Z0-9_-]{1,24}$/.test(termCode)) {
+      throw new BadRequestException("termCode must contain 1–24 uppercase letters, numbers, underscores or hyphens.");
+    }
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.calendars.findOne({ _id: calendarId }, session);
+      if (!current) throw new NotFoundException("Academic calendar was not found.");
+      const target = current.terms.find((term) => term.code === termCode);
+      if (!target) throw new NotFoundException("Academic calendar term was not found.");
+
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-calendar-term",
+          id: calendarId + ":" + termCode,
+          tenantId: current.tenantId,
+          attributes: { calendarStatus: current.status, termStatus: target.status }
+        },
+        "academic.calendar.term.cancel",
+        { requiredPermissions: ["academic.calendar.term.cancel"] }
+      );
+      if (current.status !== "published") {
+        throw new ConflictException("Only scheduled terms in a published calendar can be cancelled.");
+      }
+      if (target.status !== "scheduled") {
+        throw new ConflictException("Only scheduled academic terms can be cancelled.");
+      }
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("Academic calendar changed before term cancellation; reload and retry.");
+      }
+
+      await this.advanceTermDependencyGuard(calendarId, termCode, session);
+
+      const dependencies = await this.dependencies.find({
+        calendarId,
+        termCode,
+        status: "active"
+      }, session).limit(1).toArray();
+      if (dependencies.length > 0) {
+        throw new ConflictException("The academic term has active timetable, course, enrolment, attendance, assessment or finance dependencies and cannot be cancelled.");
+      }
+
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      const terms = current.terms.map((term) =>
+        term.code === termCode ? { ...term, status: "cancelled" as const } : term
+      );
+      const result = await this.calendars.updateOne(
+        { _id: calendarId, status: "published", updatedAt: current.updatedAt },
+        { $set: { terms, updatedAt: now, updatedBy: context.subjectId } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic calendar changed before term cancellation; reload and retry.");
+      }
+      await this.outbox.append({
+        eventType: "academic.calendar.term.cancelled",
+        schemaVersion: 1,
+        aggregateType: "academic-calendar",
+        aggregateId: calendarId,
+        payload: { calendarId, termCode, reason: input.reason.trim() }
+      }, session);
+      const updated: AcademicCalendarDocument = {
+        ...current, terms, updatedAt: now, updatedBy: context.subjectId
+      };
+      await this.appendRevision(updated, "term-cancelled", context.subjectId, session, input.reason.trim());
       return updated;
     });
   }
