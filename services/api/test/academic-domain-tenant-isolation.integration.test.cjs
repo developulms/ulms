@@ -14,7 +14,8 @@ const permissions = [
   "academic.organization.create",
   "academic.organization.read",
   "academic.organization.update",
-  "academic.organization.archive"
+  "academic.organization.archive",
+  "academic.organization.restore"
 ];
 
 function headers(tenantId) {
@@ -214,6 +215,13 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(crossTenantOrganizationArchive.statusCode, 404);
 
+    const crossTenantOrganizationRestore = await inject(
+      "PATCH", "/academic/organizations/" + campusB._id + "/restore", "university-a", {
+        expectedUpdatedAt: campusB.updatedAt
+      }
+    );
+    assert.equal(crossTenantOrganizationRestore.statusCode, 404);
+
     const parentArchiveBlocked = await inject(
       "PATCH", "/academic/organizations/" + campusA._id + "/archive", "university-a", {
         expectedUpdatedAt: campusWithChild.updatedAt
@@ -241,10 +249,35 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     assert.equal(archivedRootList.statusCode, 200);
     assert.deepEqual(archivedRootList.json(), []);
 
+    const restoreCampus = await inject(
+      "PATCH", "/academic/organizations/" + campusA._id + "/restore", "university-a", {
+        expectedUpdatedAt: archiveCampus.json().updatedAt
+      }
+    );
+    assert.equal(restoreCampus.statusCode, 200);
+    assert.equal(restoreCampus.json().status, "active");
+
+    const restoreFaculty = await inject(
+      "PATCH", "/academic/organizations/" + facultyA._id + "/restore", "university-a", {
+        expectedUpdatedAt: archiveFaculty.json().updatedAt
+      }
+    );
+    assert.equal(restoreFaculty.statusCode, 200);
+    assert.equal(restoreFaculty.json().status, "active");
+
+    const restoredRoots = await inject("GET", "/academic/organizations", "university-a");
+    assert.equal(restoredRoots.statusCode, 200);
+    assert.deepEqual(restoredRoots.json().map((item) => item._id), [campusA._id]);
+    const restoredChildren = await inject(
+      "GET", "/academic/organizations?parentId=" + encodeURIComponent(campusA._id), "university-a"
+    );
+    assert.equal(restoredChildren.statusCode, 200);
+    assert.deepEqual(restoredChildren.json().map((item) => item._id), [facultyA._id]);
+
     const committedOutboxEvents = await mongo.db.collection("outbox_events").find({}).toArray();
     const outboxA = committedOutboxEvents.filter((event) => event.tenantId === "university-a");
     const outboxB = committedOutboxEvents.filter((event) => event.tenantId === "university-b");
-    assert.equal(committedOutboxEvents.length, 9);
+    assert.equal(committedOutboxEvents.length, 11);
     assert.deepEqual(outboxA.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
       "academic.calendar.published",
@@ -252,7 +285,9 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
       "academic.organization.archived",
       "academic.organization.created",
       "academic.organization.created",
-      "academic.organization.updated"
+      "academic.organization.updated",
+      "academic.organization.restored",
+      "academic.organization.restored"
     ].sort());
     assert.deepEqual(outboxB.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
