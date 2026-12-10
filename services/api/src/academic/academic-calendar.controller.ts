@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { AcademicCalendarService } from "./academic-calendar.service";
-import { AcademicCalendarTermLifecycleInput, ArchiveAcademicCalendarInput, CancelAcademicTermInput, CreateAcademicCalendarInput, ReopenAcademicCalendarInput, UpdateAcademicCalendarMetadataInput, UpdateAcademicCalendarTermsInput } from "./calendar.types";
+import { AcademicCalendarTermLifecycleInput, ArchiveAcademicCalendarInput, CancelAcademicTermInput, CreateAcademicCalendarInput, ReopenAcademicCalendarInput, UpdateAcademicCalendarMetadataInput, UpdateAcademicCalendarTermsInput, RegisterAcademicTermDependencyInput } from "./calendar.types";
 
 @ApiTags("academic-calendars")
 @Controller("academic/calendars")
@@ -69,6 +69,29 @@ export class AcademicCalendarController {
     @Body() input: AcademicCalendarTermLifecycleInput
   ) {
     return this.calendars.activateTerm(calendarId, termCode, input);
+  }
+
+  @Post(":calendarId/terms/:termCode/dependencies")
+  @RequireAccess({ permissions: ["academic.calendar.term.dependency.manage"] })
+  @ApiOperation({ summary: "Register a tenant-scoped timetable, course, enrolment or other dependency against an academic term" })
+  registerTermDependency(
+    @Param("calendarId") calendarId: string,
+    @Param("termCode") termCode: string,
+    @Body() input: RegisterAcademicTermDependencyInput
+  ) {
+    return this.calendars.registerTermDependency(calendarId, termCode, input);
+  }
+
+  @Patch(":calendarId/terms/:termCode/dependencies/:dependencyId/release")
+  @RequireAccess({ permissions: ["academic.calendar.term.dependency.manage"] })
+  @ApiOperation({ summary: "Release a term dependency with a reason" })
+  releaseTermDependency(
+    @Param("calendarId") calendarId: string,
+    @Param("termCode") termCode: string,
+    @Param("dependencyId") dependencyId: string,
+    @Body() input: { reason: string }
+  ) {
+    return this.calendars.releaseTermDependency(calendarId, termCode, dependencyId, input);
   }
 
   @Patch(":calendarId/terms/:termCode/cancel")
