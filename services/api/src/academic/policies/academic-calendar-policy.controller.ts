@@ -15,6 +15,13 @@ export class AcademicCalendarPolicyController {
     return this.policies.createDraft(input);
   }
 
+  @Post(":policyId/publish")
+  @RequireAccess({ permissions: ["academic.calendar.policy.publish"] })
+  @ApiOperation({ summary: "Publish a draft policy after serialized effective-date overlap validation" })
+  publish(@Param("policyId") policyId: string) {
+    return this.policies.publish(policyId);
+  }
+
   @Get()
   @RequireAccess({ permissions: ["academic.calendar.policy.read"] })
   @ApiOperation({ summary: "List tenant academic calendar policy versions" })
