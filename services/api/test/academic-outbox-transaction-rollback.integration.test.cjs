@@ -36,6 +36,8 @@ test("academic mutations roll back when their transactional outbox append fails"
               "academic.calendar.create",
               "academic.calendar.read",
               "academic.calendar.update",
+              "academic.calendar.archive",
+              "academic.calendar.reopen",
               "academic.calendar.publish",
               "academic.organization.create",
               "academic.organization.read"
@@ -134,6 +136,18 @@ test("academic mutations roll back when their transactional outbox append fails"
     assert.equal(afterMetadataFailure.name, "Publish Rollback Calendar");
     assert.equal(afterMetadataFailure.timezone, "Africa/Kampala");
     assert.equal(afterMetadataFailure.updatedAt.toISOString(), now.toISOString());
+
+    await mongo.db.collection("academic_calendars").updateOne(
+      { _id: calendarId, tenantId },
+      { $set: { status: "published", publishedAt: now, "terms.0.status": "completed" } }
+    );
+    const archiveFailure = await inject("PATCH", "/academic/calendars/" + calendarId + "/archive", {
+      expectedUpdatedAt: now.toISOString()
+    });
+    assert.equal(archiveFailure.statusCode, 500);
+    const afterArchiveFailure = await mongo.db.collection("academic_calendars").findOne({ _id: calendarId, tenantId });
+    assert.equal(afterArchiveFailure.status, "published");
+    assert.equal(afterArchiveFailure.updatedAt.toISOString(), now.toISOString());
   } finally {
     if (mongo) {
       try { await mongo.db.dropDatabase(); } catch { /* Preserve the original integration failure. */ }
