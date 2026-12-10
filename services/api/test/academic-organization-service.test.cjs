@@ -100,6 +100,14 @@ test("creates a faculty beneath a campus and records the complete ancestry", asy
   assert.equal(calls.lookups.length, 1);
   assert.deepEqual(calls.lookups[0].filter, { _id: "campus-1", status: "active" });
   assert.equal(calls.lookups[0].session, session);
+  assert.equal(calls.updates.length, 1);
+  assert.deepEqual(calls.updates[0].filter, {
+    _id: "campus-1",
+    status: "active",
+    updatedAt: campus().updatedAt
+  });
+  assert.equal(calls.updates[0].session, session);
+  assert.equal(calls.updates[0].update.$set.updatedBy, "registrar-1");
   assert.equal(created.parentId, "campus-1");
   assert.deepEqual(created.ancestorIds, ["campus-1"]);
   assert.equal(created.depth, 1);
