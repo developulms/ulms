@@ -24,9 +24,15 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
     find: (filter, session) => {
       calls.revisionFind = { filter, session };
       return {
-        sort: () => ({
-          limit: () => ({ toArray: async () => calls.revisionRows })
-        })
+        sort: (sort) => {
+          calls.revisionSort = sort;
+          return {
+            limit: (limit) => {
+              calls.revisionLimit = limit;
+              return { toArray: async () => calls.revisionRows };
+            }
+          };
+        }
       };
     }
   };
@@ -364,6 +370,8 @@ test("calendar version history is tenant-scoped, bounded and newest-version firs
   assert.deepEqual(rows, expected);
   assert.deepEqual(calls.revisionFind.filter, { calendarId: "calendar-1" });
   assert.equal(calls.revisionFind.session, undefined);
+  assert.deepEqual(calls.revisionSort, { calendarUpdatedAt: -1 });
+  assert.equal(calls.revisionLimit, 10);
 
   await context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () =>
     service.listRevisions("calendar-1", 10, "2026-12-10T07:00:00.000Z")
