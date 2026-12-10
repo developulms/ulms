@@ -221,7 +221,7 @@ test("draft term updates require the dedicated permission and reject published c
       terms: [],
       expectedUpdatedAt: existing.updatedAt.toISOString()
     })),
-    ConflictException
+    ForbiddenException
   );
   assert.equal(published.calls.updates.length, 0);
   assert.equal(published.calls.events.length, 0);
