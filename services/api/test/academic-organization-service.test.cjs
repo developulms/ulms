@@ -5,9 +5,9 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicOrganizationService } = require("../dist/academic/academic-organization.service");
 
-function setup(parent = null, permissions = ["academic.organization.create", "academic.organization.read"]) {
+function setup(parent = null, permissions = ["academic.organization.create", "academic.organization.read", "academic.organization.update"]) {
   const context = new TenantContextService();
-  const calls = { lookups: [], inserts: [], events: [] };
+  const calls = { lookups: [], inserts: [], updates: [], events: [] };
   const session = { id: "academic-org-session" };
   const collection = {
     findOne: async (filter, activeSession) => {
@@ -17,6 +17,10 @@ function setup(parent = null, permissions = ["academic.organization.create", "ac
     insertOne: async (document, activeSession) => {
       calls.inserts.push({ document, session: activeSession });
       return { acknowledged: true };
+    },
+    updateOne: async (filter, update, activeSession) => {
+      calls.updates.push({ filter, update, session: activeSession });
+      return { acknowledged: true, matchedCount: 1, modifiedCount: 1 };
     },
     find: () => ({ sort: () => ({ limit: () => ({ toArray: async () => [] }) }) })
   };
@@ -137,5 +141,70 @@ test("rejects creation when the trusted principal lacks the required permission"
     ForbiddenException
   );
   assert.equal(calls.inserts.length, 0);
+  assert.equal(calls.events.length, 0);
+});
+
+
+test("updates an active organization name with optimistic concurrency and transactional outbox", async () => {
+  const existing = campus();
+  const { context, calls, service, principal, session } = setup(existing);
+  const updated = await context.run({
+    tenantId: "university-a",
+    subjectId: "registrar-1",
+    principal
+  }, () => service.update("campus-1", {
+    name: "Main and Innovation Campus",
+    expectedUpdatedAt: existing.updatedAt.toISOString()
+  }));
+
+  assert.equal(updated.name, "Main and Innovation Campus");
+  assert.equal(updated.updatedBy, "registrar-1");
+  assert.equal(calls.updates.length, 1);
+  assert.deepEqual(calls.updates[0].filter, {
+    _id: "campus-1",
+    status: "active",
+    updatedAt: existing.updatedAt
+  });
+  assert.equal(calls.updates[0].session, session);
+  assert.equal(calls.updates[0].update.$set.name, "Main and Innovation Campus");
+  assert.equal(calls.events.length, 1);
+  assert.equal(calls.events[0].event.eventType, "academic.organization.updated");
+  assert.deepEqual(calls.events[0].event.payload.changedFields, ["name"]);
+  assert.equal(calls.events[0].session, session);
+});
+
+test("rejects a stale organization update without writing or publishing", async () => {
+  const existing = campus();
+  const { context, calls, service, principal } = setup(existing);
+  await assert.rejects(
+    context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal
+    }, () => service.update("campus-1", {
+      name: "Stale Campus Name",
+      expectedUpdatedAt: "2026-01-01T00:00:00.000Z"
+    })),
+    /changed before this update/
+  );
+  assert.equal(calls.updates.length, 0);
+  assert.equal(calls.events.length, 0);
+});
+
+test("rejects organization updates without the dedicated update permission", async () => {
+  const existing = campus();
+  const { context, calls, service, principal } = setup(existing, ["academic.organization.read"]);
+  await assert.rejects(
+    context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal
+    }, () => service.update("campus-1", {
+      name: "Unauthorized Campus Name",
+      expectedUpdatedAt: existing.updatedAt.toISOString()
+    })),
+    ForbiddenException
+  );
+  assert.equal(calls.updates.length, 0);
   assert.equal(calls.events.length, 0);
 });

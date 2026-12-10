@@ -21,8 +21,10 @@ Each organization document contains a stable ID, tenant ID, code, name, type, pa
 - Maximum hierarchy depth of three levels below the tenant root.
 - Parent type constraints and active-parent checks.
 - Tenant-scoped repository reads/writes.
-- Create events written to the transactional outbox in the same transaction.
+- Create and update events written to the transactional outbox in the same transaction.
+- Name updates require `academic.organization.update`, are restricted to active organizations, and use an `expectedUpdatedAt` compare-and-set token to reject stale edits.
+- The update request accepts only `name` and `expectedUpdatedAt`; tenant ID, type, code, parent, status and audit fields cannot be changed through this route.
 
 Reparenting, archival workflows, historical effective dates and institutional-level policy rules are not yet implemented.
 
-**Status:** Initial create/list/read API and MongoDB schema/index migration are committed. Focused service tests cover tenant-owned transactional creation, campus-to-faculty hierarchy construction, invalid parent-type rejection and permission enforcement. The module remains in progress and awaits passing CI, end-to-end tests, identity-provider integration and full lifecycle workflows.
+**Status:** Create/list/read and permission-guarded name-update API are implemented. The update path performs a tenant-scoped read, permission check, active-state check, optimistic concurrency compare-and-set, and transactional outbox write. Focused tests cover update authorization, stale-write rejection and transactional event publication; live replica-set HTTP tests cover same-tenant update, cross-tenant denial and stale update. The frontend hierarchy currently remains read/create oriented and does not yet expose the new edit action. Reparenting, archival workflows, historical effective dates and institutional-level policy rules remain unimplemented; the module remains in progress pending CI and full lifecycle acceptance.

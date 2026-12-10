@@ -10,8 +10,8 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicOrganizationDocument, CreateAcademicOrganizationInput } from "./organization.types";
-import { validateOrganizationInput } from "./organization.validation";
+import { AcademicOrganizationDocument, CreateAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
+import { validateOrganizationInput, validateUpdateOrganizationInput } from "./organization.validation";
 
 @Injectable()
 export class AcademicOrganizationService {
@@ -105,6 +105,55 @@ export class AcademicOrganizationService {
     const organization = await this.organizations.findOne({ _id: organizationId });
     if (!organization) throw new NotFoundException("Academic organization was not found.");
     return organization;
+  }
+
+  async update(
+    organizationId: string,
+    input: UpdateAcademicOrganizationInput
+  ): Promise<AcademicOrganizationDocument> {
+    validateUpdateOrganizationInput(input);
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.organizations.findOne({ _id: organizationId }, session);
+      if (!current) throw new NotFoundException("Academic organization was not found.");
+
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-organization",
+          id: current._id,
+          tenantId: context.tenantId,
+          attributes: { status: current.status, type: current.type }
+        },
+        "academic.organization.update",
+        { requiredPermissions: ["academic.organization.update"] }
+      );
+      if (current.status !== "active") {
+        throw new ConflictException("Only active academic organizations can be updated.");
+      }
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("Academic organization changed before this update; reload and retry.");
+      }
+
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      const result = await this.organizations.updateOne(
+        { _id: organizationId, status: "active", updatedAt: current.updatedAt },
+        { $set: { name: input.name.trim(), updatedAt: now, updatedBy: context.subjectId } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic organization changed before this update; reload and retry.");
+      }
+
+      await this.outbox.append({
+        eventType: "academic.organization.updated",
+        schemaVersion: 1,
+        aggregateType: "academic-organization",
+        aggregateId: organizationId,
+        payload: { organizationId, changedFields: ["name"] }
+      }, session);
+
+      return { ...current, name: input.name.trim(), updatedAt: now, updatedBy: context.subjectId };
+    });
   }
 
   async listChildren(parentId?: string): Promise<AcademicOrganizationDocument[]> {

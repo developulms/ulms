@@ -12,7 +12,8 @@ const permissions = [
   "academic.calendar.read",
   "academic.calendar.publish",
   "academic.organization.create",
-  "academic.organization.read"
+  "academic.organization.read",
+  "academic.organization.update"
 ];
 
 function headers(tenantId) {
@@ -155,6 +156,31 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(crossTenantOrganizationRead.statusCode, 404);
 
+    const crossTenantOrganizationUpdate = await inject(
+      "PATCH", "/academic/organizations/" + campusB._id, "university-a", {
+        name: "Unauthorized Cross-Tenant Name",
+        expectedUpdatedAt: campusB.updatedAt
+      }
+    );
+    assert.equal(crossTenantOrganizationUpdate.statusCode, 404);
+
+    const updateOwnOrganization = await inject(
+      "PATCH", "/academic/organizations/" + campusA._id, "university-a", {
+        name: "Main and Innovation Campus",
+        expectedUpdatedAt: campusA.updatedAt
+      }
+    );
+    assert.equal(updateOwnOrganization.statusCode, 200);
+    assert.equal(updateOwnOrganization.json().name, "Main and Innovation Campus");
+
+    const staleOrganizationUpdate = await inject(
+      "PATCH", "/academic/organizations/" + campusA._id, "university-a", {
+        name: "Stale Campus Name",
+        expectedUpdatedAt: campusA.updatedAt
+      }
+    );
+    assert.equal(staleOrganizationUpdate.statusCode, 409);
+
     const crossTenantParent = await inject("POST", "/academic/organizations", "university-a", {
       code: "SCI",
       name: "Faculty of Science",
@@ -175,12 +201,13 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     const committedOutboxEvents = await mongo.db.collection("outbox_events").find({}).toArray();
     const outboxA = committedOutboxEvents.filter((event) => event.tenantId === "university-a");
     const outboxB = committedOutboxEvents.filter((event) => event.tenantId === "university-b");
-    assert.equal(committedOutboxEvents.length, 6);
+    assert.equal(committedOutboxEvents.length, 7);
     assert.deepEqual(outboxA.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
       "academic.calendar.published",
       "academic.organization.created",
-      "academic.organization.created"
+      "academic.organization.created",
+      "academic.organization.updated"
     ]);
     assert.deepEqual(outboxB.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
