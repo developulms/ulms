@@ -16,28 +16,35 @@ function payload() {
 
 function setup(existing = []) {
   const context = new TenantContextService();
-  const calls = { inserts: [], events: [], filters: [] };
+  const calls = { inserts: [], events: [], filters: [], guardInserts: [], guardUpdates: [] };
   const collection = {
     find: (filter, session) => ({
       sort: (sort) => ({
         limit: (limit) => ({
-          toArray: async () => { calls.filters.push({ filter, session, sort, limit }); return existing; }
+          toArray: async () => { calls.filters.push({ filter, session, sort, limit }); return existing.filter((item) => Object.entries(filter).every(([key, value]) => item[key] === value)); }
         })
       })
     }),
     findOne: async (filter) => { calls.findOne = filter; return existing.find((item) => item._id === filter._id) ?? null; },
-    insertOne: async (document, session) => { calls.inserts.push({ document, session }); }
+    insertOne: async (document, session) => { calls.inserts.push({ document, session }); },
+    updateOne: async (filter, update, session) => { calls.policyUpdate = { filter, update, session }; return { modifiedCount: 1 }; }
+  };
+  const guards = {
+    findOne: async (filter) => ({ _id: filter._id, tenantId: "university-a", policyCode: "STANDARD", revision: 0, updatedAt: new Date() }),
+    insertOne: async (document, session) => { calls.guardInserts.push({ document, session }); },
+    updateOne: async (filter, update, session) => { calls.guardUpdates.push({ filter, update, session }); return { modifiedCount: 1 }; }
   };
   const collections = { forCollection: (name) => {
-    assert.equal(name, "academic_calendar_policies");
-    return collection;
+    if (name === "academic_calendar_policies") return collection;
+    if (name === "academic_calendar_policy_guards") return guards;
+    throw new Error("Unexpected collection " + name);
   } };
   const session = { id: "policy-session" };
   const mongo = { withTransaction: async (operation) => operation(session) };
   const outbox = { append: async (event, activeSession) => { calls.events.push({ event, session: activeSession }); } };
   const authorization = new AuthorizationService(context);
   const service = new AcademicCalendarPolicyService(mongo, context, authorization, outbox, collections);
-  const principal = { subjectId: "registrar-1", tenantIds: ["university-a"], permissions: ["academic.calendar.policy.create", "academic.calendar.policy.read"] };
+  const principal = { subjectId: "registrar-1", tenantIds: ["university-a"], permissions: ["academic.calendar.policy.create", "academic.calendar.policy.read", "academic.calendar.policy.publish"] };
   return { context, calls, service, principal, session };
 }
 
@@ -50,6 +57,8 @@ test("policy draft creation assigns next tenant-scoped version and commits outbo
   assert.equal(policy.status, "draft");
   assert.equal(calls.inserts.length, 1);
   assert.equal(calls.inserts[0].session, session);
+  assert.equal(calls.guardInserts.length, 1);
+  assert.equal(calls.guardInserts[0].session, session);
   assert.equal(calls.events.length, 1);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.policy.draft-created");
   assert.equal(calls.events[0].session, session);
@@ -67,4 +76,48 @@ test("policy read cannot cross tenant scope because repository adds trusted tena
   const { context, calls, service, principal } = setup();
   await assert.rejects(context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () => service.getById("foreign-id")), /Academic calendar policy was not found/);
   assert.deepEqual(calls.findOne, { _id: "foreign-id" });
+});
+
+test("policy publication serializes by tenant/code and emits an atomic outbox event", async () => {
+  const draft = {
+    _id: "draft-1", tenantId: "university-a", policyCode: "STANDARD", version: 2,
+    name: "Standard policy", status: "draft", timezone: "Europe/Amsterdam",
+    effectiveFrom: new Date("2027-01-01T00:00:00.000Z"), effectiveTo: new Date("2027-12-31T23:59:59.000Z"),
+    academicYearBoundary: { month: 9, day: 1 },
+    termRules: { minimumTerms: 2, maximumTerms: 4, minimumDurationDays: 30, maximumDurationDays: 180, minimumGapDays: 0, maximumGapDays: 30 },
+    registrationWindowDays: 30, examinationWindowDays: 14, holidays: [], createdBy: "registrar-1", createdAt: new Date()
+  };
+  const { context, calls, service, principal, session } = setup([draft]);
+  const published = await context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () => service.publish("draft-1"));
+  assert.equal(published.status, "published");
+  assert.ok(published.publishedAt instanceof Date);
+  assert.equal(calls.guardUpdates.length, 1);
+  assert.equal(calls.guardUpdates[0].session, session);
+  assert.equal(calls.guardUpdates[0].update.$inc.revision, 1);
+  assert.equal(calls.policyUpdate.update.$set.status, "published");
+  assert.equal(calls.policyUpdate.session, session);
+  assert.equal(calls.events.at(-1).event.eventType, "academic.calendar.policy.published");
+  assert.equal(calls.events.at(-1).session, session);
+});
+
+test("policy publication rejects an overlapping published effective period", async () => {
+  const draft = {
+    _id: "draft-2", tenantId: "university-a", policyCode: "STANDARD", version: 2,
+    name: "Second policy", status: "draft", timezone: "Europe/Amsterdam",
+    effectiveFrom: new Date("2027-06-01T00:00:00.000Z"), effectiveTo: null,
+    academicYearBoundary: { month: 9, day: 1 },
+    termRules: { minimumTerms: 2, maximumTerms: 4, minimumDurationDays: 30, maximumDurationDays: 180, minimumGapDays: 0, maximumGapDays: 30 },
+    registrationWindowDays: 30, examinationWindowDays: 14, holidays: [], createdBy: "registrar-1", createdAt: new Date()
+  };
+  const prior = {
+    ...draft, _id: "published-1", version: 1, status: "published",
+    effectiveFrom: new Date("2027-01-01T00:00:00.000Z"),
+    effectiveTo: new Date("2027-12-31T23:59:59.000Z")
+  };
+  const { context, calls, service, principal } = setup([draft, prior]);
+  await assert.rejects(
+    context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () => service.publish("draft-2")),
+    /overlaps an already published version/
+  );
+  assert.equal(calls.policyUpdate, undefined);
 });
