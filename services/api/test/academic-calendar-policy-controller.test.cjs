@@ -30,3 +30,16 @@ test("policy retirement is exposed as a permission-guarded POST route", async ()
   assert.deepEqual(result, { _id: "policy-1", status: "retired" });
   assert.deepEqual(calls, [["policy-1", input.reason, input.expectedUpdatedAt]]);
 });
+
+
+test("policy retirement rejects absent and non-object HTTP bodies with a client error", async () => {
+  const controller = new AcademicCalendarPolicyController({
+    retire: async () => { throw new Error("service must not be called for malformed body"); }
+  });
+  assert.throws(() => controller.retire("policy-1", undefined), (error) => error.getStatus() === 400 &&
+    error.message === "A retirement reason and expectedUpdatedAt token are required.");
+  assert.throws(() => controller.retire("policy-1", null), (error) => error.getStatus() === 400 &&
+    error.message === "A retirement reason and expectedUpdatedAt token are required.");
+  assert.throws(() => controller.retire("policy-1", []), (error) => error.getStatus() === 400 &&
+    error.message === "A retirement reason and expectedUpdatedAt token are required.");
+});
