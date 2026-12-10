@@ -78,9 +78,12 @@ test("calendar policy pin migration adds strict policyRef shape and tenant looku
   const database = fakeDatabase(true);
   await academicCalendarPolicyPinningMigration.up(database);
   assert.equal(database.calls.commands[0].collMod, "academic_calendars");
+  assert.equal(database.calls.commands[1].collMod, "academic_calendar_revisions");
   const schema = database.calls.commands[0].validator.$jsonSchema;
   assert.ok(schema.required.includes("tenantId"));
   assert.deepEqual(schema.properties.policyRef.required, ["policyId", "policyCode", "version"]);
   assert.equal(schema.properties.policyRef.additionalProperties, false);
+  const revisionSnapshot = database.calls.commands[1].validator.$jsonSchema.properties.snapshot;
+  assert.deepEqual(revisionSnapshot.properties.policyRef.required, ["policyId", "policyCode", "version"]);
   assert.equal(database.calls.indexes[0].options.name, "ix_academic_calendar_pinned_policy");
 });
