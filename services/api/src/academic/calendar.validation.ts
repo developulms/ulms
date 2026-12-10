@@ -91,3 +91,29 @@ export function validateAcademicCalendarInput(input: CreateAcademicCalendarInput
     terms
   };
 }
+
+
+export function validateUpdateAcademicCalendarTermsInput(input: unknown): asserts input is {
+  terms: readonly import("./calendar.types").CreateAcademicTermInput[];
+  expectedUpdatedAt: string;
+} {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("An academic calendar term update payload is required.");
+  }
+  const keys = Reflect.ownKeys(input);
+  if (keys.length !== 2 || !keys.includes("terms") || !keys.includes("expectedUpdatedAt")) {
+    throw new BadRequestException("Only terms and expectedUpdatedAt may be supplied when updating calendar terms.");
+  }
+  const value = input as { terms?: unknown; expectedUpdatedAt?: unknown };
+  if (!Array.isArray(value.terms)) {
+    throw new BadRequestException("terms must be an array.");
+  }
+  if (typeof value.expectedUpdatedAt !== "string") {
+    throw new BadRequestException("expectedUpdatedAt must be the current calendar version in canonical ISO format.");
+  }
+  const parsed = new Date(value.expectedUpdatedAt);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== value.expectedUpdatedAt) {
+    throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+  }
+}
