@@ -75,3 +75,11 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - Run browser E2E and accessibility tests against the configured identity provider and a test tenant.
 - Verify tenant membership rejection, cross-tenant isolation, permission denial, token expiry, token revocation and logout.
 - Continue to update this status file and the canonical module roadmap only when implementation and verification evidence justify a status change.
+
+## Academic calendar policy-window frontend increment
+
+The academic-calendar workspace now loads the active tenant's published institutional calendar policies and offers an optional policy pin when creating a draft calendar. It displays the immutable policy code/version pinned to existing calendars. Term creation and draft term editing expose paired registration and examination date windows; saved values are sent only as complete pairs, and the calendar table displays configured windows.
+
+The UI does not create, edit, publish, retire or audit institutional policies; those operations remain backend APIs without a complete policy-management experience. The browser only offers policies returned by the authenticated tenant-scoped API. Policy effective-period, maximum-window, holiday and lifecycle enforcement remains authoritative in the backend. No frontend-only validation is treated as a security or business-rule boundary.
+
+This increment does not complete registration/examination scheduling integrations, dependency adapters, cancellation/restore management UX, live replica-set acceptance or identity-provider E2E/accessibility acceptance. ACA-001 remains in progress.
