@@ -65,7 +65,7 @@ function setup(existing = []) {
   const outbox = { append: async (event, activeSession) => { calls.events.push({ event, session: activeSession }); } };
   const authorization = new AuthorizationService(context);
   const service = new AcademicCalendarPolicyService(mongo, context, authorization, outbox, collections);
-  const principal = { subjectId: "registrar-1", tenantIds: ["university-a"], permissions: ["academic.calendar.policy.create", "academic.calendar.policy.read", "academic.calendar.policy.publish"] };
+  const principal = { subjectId: "registrar-1", tenantIds: ["university-a"], permissions: ["academic.calendar.policy.create", "academic.calendar.policy.read", "academic.calendar.policy.publish", "academic.calendar.policy.update"] };
   return { context, calls, service, principal, session };
 }
 
@@ -141,4 +141,54 @@ test("policy publication rejects an overlapping published effective period", asy
     /overlaps an already published version/
   );
   assert.equal(calls.policyUpdate, undefined);
+});
+
+
+test("draft policy editing uses tenant-scoped optimistic concurrency and atomic outbox", async () => {
+  const createdAt = new Date("2026-01-01T00:00:00.000Z");
+  const draft = {
+    _id: "editable-1", tenantId: "university-a", policyCode: "STANDARD", version: 1,
+    ...payload(), effectiveFrom: new Date(payload().effectiveFrom), effectiveTo: null,
+    status: "draft", createdBy: "registrar-1", createdAt, updatedAt: createdAt
+  };
+  const { context, calls, service, principal, session } = setup([draft]);
+  const expectedUpdatedAt = createdAt.toISOString();
+  const updated = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.updateDraft("editable-1", { ...payload(), name: "Revised policy" }, expectedUpdatedAt)
+  );
+  assert.equal(updated.name, "Revised policy");
+  assert.ok(updated.updatedAt.getTime() > createdAt.getTime());
+  assert.deepEqual(calls.policyUpdate.filter, {
+    _id: "editable-1", status: "draft", updatedAt: createdAt
+  });
+  assert.equal(calls.policyUpdate.session, session);
+  assert.equal(calls.events.at(-1).event.eventType, "academic.calendar.policy.draft-updated");
+  assert.equal(calls.events.at(-1).session, session);
+});
+
+test("draft policy editing rejects stale versions, published policies and policy-code changes", async () => {
+  const createdAt = new Date("2026-01-01T00:00:00.000Z");
+  const draft = {
+    _id: "editable-2", tenantId: "university-a", policyCode: "STANDARD", version: 1,
+    ...payload(), effectiveFrom: new Date(payload().effectiveFrom), effectiveTo: null,
+    status: "draft", createdBy: "registrar-1", createdAt, updatedAt: createdAt
+  };
+  const { context, service, principal, calls } = setup([draft]);
+  const run = (input, token) => context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.updateDraft("editable-2", input, token)
+  );
+  await assert.rejects(run(payload(), "2026-01-02T00:00:00.000Z"), /changed; reload/);
+  await assert.rejects(run({ ...payload(), policyCode: "OTHER" }, createdAt.toISOString()), /policyCode is immutable/);
+  assert.equal(calls.events.length, 0);
+  const published = { ...draft, status: "published" };
+  const second = setup([published]);
+  await assert.rejects(
+    second.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: second.principal },
+      () => second.service.updateDraft("editable-2", payload(), createdAt.toISOString())
+    ),
+    /Only a draft academic calendar policy can be edited/
+  );
 });
