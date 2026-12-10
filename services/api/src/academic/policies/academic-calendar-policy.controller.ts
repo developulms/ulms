@@ -40,6 +40,23 @@ export class AcademicCalendarPolicyController {
     return this.policies.list(policyCode, status, limit === undefined ? 25 : Number(limit));
   }
 
+  @Get(":policyId/audit")
+  @RequireAccess({ permissions: ["academic.calendar.policy.audit.read"] })
+  @ApiOperation({ summary: "List tenant-scoped academic calendar policy audit history" })
+  listAuditHistory(
+    @Param("policyId") policyId: string,
+    @Query("limit") limit?: string,
+    @Query("before") before?: string,
+    @Query("beforeId") beforeId?: string
+  ) {
+    return this.policies.listAuditHistory(
+      policyId,
+      limit === undefined ? 25 : Number(limit),
+      before,
+      beforeId
+    );
+  }
+
   @Get(":policyId")
   @RequireAccess({ permissions: ["academic.calendar.policy.read"] })
   @ApiOperation({ summary: "Get a tenant academic calendar policy version" })
