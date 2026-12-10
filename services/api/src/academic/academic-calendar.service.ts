@@ -20,10 +20,22 @@ import {
   ArchiveAcademicCalendarInput,
   ReopenAcademicCalendarInput,
   UpdateAcademicCalendarMetadataInput,
-  UpdateAcademicCalendarTermsInput
+  UpdateAcademicCalendarTermsInput,
+  CancelAcademicTermInput
 } from "./calendar.types";
-import { validateAcademicCalendarInput, validateAcademicCalendarLifecycleInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput } from "./calendar.validation";
+import { validateAcademicCalendarInput, validateAcademicCalendarLifecycleInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput, validateCancelAcademicTermInput } from "./calendar.validation";
 import { AcademicCalendarPolicyDocument } from "./policies/calendar-policy.types";
+
+interface AcademicTermDependencyDocument extends import("../tenancy/tenant-mongo-collection").TenantOwnedDocument {
+  _id: string;
+  calendarId: string;
+  termCode: string;
+  dependencyType: "timetable" | "course-offering" | "enrolment" | "attendance" | "assessment" | "finance";
+  dependencyId: string;
+  status: "active" | "released";
+  createdBy: string;
+  createdAt: Date;
+}
 
 @Injectable()
 export class AcademicCalendarService {
@@ -71,6 +83,10 @@ export class AcademicCalendarService {
     if (result.modifiedCount !== 1) {
       throw new ConflictException("Academic calendar policy guard changed; retry the operation.");
     }
+  }
+
+  private get dependencies(): TenantMongoCollection<AcademicTermDependencyDocument> {
+    return this.collections.forCollection<AcademicTermDependencyDocument>("academic_term_dependencies");
   }
 
   private get policies(): TenantMongoCollection<AcademicCalendarPolicyDocument> {
@@ -137,9 +153,9 @@ export class AcademicCalendarService {
   private get revisions(): TenantMongoCollection<AcademicCalendarRevisionDocument> {
     return this.collections.forCollection<AcademicCalendarRevisionDocument>("academic_calendar_revisions");
   }
-  private appendRevision(calendar: AcademicCalendarDocument, action: AcademicCalendarRevisionAction, actorId: string, session: import("mongodb").ClientSession): Promise<unknown> {
+  private appendRevision(calendar: AcademicCalendarDocument, action: AcademicCalendarRevisionAction, actorId: string, session: import("mongodb").ClientSession, reason?: string): Promise<unknown> {
     const snapshot: AcademicCalendarDocument = { ...calendar, terms: calendar.terms.map((term) => ({ ...term })) };
-    return this.revisions.insertOne({ _id: randomUUID(), tenantId: calendar.tenantId, calendarId: calendar._id, calendarUpdatedAt: calendar.updatedAt, action, recordedAt: new Date(), recordedBy: actorId, snapshot }, session);
+    return this.revisions.insertOne({ _id: randomUUID(), tenantId: calendar.tenantId, calendarId: calendar._id, calendarUpdatedAt: calendar.updatedAt, action, recordedAt: new Date(), recordedBy: actorId, snapshot, ...(reason ? { reason } : {}) }, session);
   }
   async listRevisions(calendarId: string, limit = 25, before?: string): Promise<AcademicCalendarRevisionDocument[]> {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException("Calendar revision list limit must be between 1 and 100.");
@@ -493,6 +509,84 @@ export class AcademicCalendarService {
       }, session);
       const updated: AcademicCalendarDocument = { ...current, terms, updatedAt: now, updatedBy: context.subjectId };
       await this.appendRevision(updated, "term-completed", context.subjectId, session);
+      return updated;
+    });
+  }
+
+  async cancelTerm(
+    calendarId: string,
+    termCode: string,
+    input: CancelAcademicTermInput
+  ): Promise<AcademicCalendarDocument> {
+    validateCancelAcademicTermInput(input);
+    if (!/^[A-Z0-9_-]{1,24}$/.test(termCode)) {
+      throw new BadRequestException("termCode must contain 1–24 uppercase letters, numbers, underscores or hyphens.");
+    }
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.calendars.findOne({ _id: calendarId }, session);
+      if (!current) throw new NotFoundException("Academic calendar was not found.");
+      const target = current.terms.find((term) => term.code === termCode);
+      if (!target) throw new NotFoundException("Academic calendar term was not found.");
+
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-calendar-term",
+          id: calendarId + ":" + termCode,
+          tenantId: current.tenantId,
+          attributes: { calendarStatus: current.status, termStatus: target.status }
+        },
+        "academic.calendar.term.cancel",
+        {
+          requiredPermissions: ["academic.calendar.term.cancel"],
+          conditions: [
+            { path: "resource.attributes.calendarStatus", operator: "equals", value: "published" },
+            { path: "resource.attributes.termStatus", operator: "equals", value: "scheduled" }
+          ]
+        }
+      );
+      if (current.status !== "published") {
+        throw new ConflictException("Only scheduled terms in a published calendar can be cancelled.");
+      }
+      if (target.status !== "scheduled") {
+        throw new ConflictException("Only scheduled academic terms can be cancelled.");
+      }
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("Academic calendar changed before term cancellation; reload and retry.");
+      }
+
+      const dependencies = await this.dependencies.find({
+        calendarId,
+        termCode,
+        status: "active"
+      }, session).limit(1).toArray();
+      if (dependencies.length > 0) {
+        throw new ConflictException("The academic term has active timetable, course, enrolment, attendance, assessment or finance dependencies and cannot be cancelled.");
+      }
+
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      const terms = current.terms.map((term) =>
+        term.code === termCode ? { ...term, status: "cancelled" as const } : term
+      );
+      const result = await this.calendars.updateOne(
+        { _id: calendarId, status: "published", updatedAt: current.updatedAt },
+        { $set: { terms, updatedAt: now, updatedBy: context.subjectId } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic calendar changed before term cancellation; reload and retry.");
+      }
+      await this.outbox.append({
+        eventType: "academic.calendar.term.cancelled",
+        schemaVersion: 1,
+        aggregateType: "academic-calendar",
+        aggregateId: calendarId,
+        payload: { calendarId, termCode, reason: input.reason.trim() }
+      }, session);
+      const updated: AcademicCalendarDocument = {
+        ...current, terms, updatedAt: now, updatedBy: context.subjectId
+      };
+      await this.appendRevision(updated, "term-cancelled", context.subjectId, session, input.reason.trim());
       return updated;
     });
   }
