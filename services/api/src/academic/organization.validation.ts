@@ -76,3 +76,25 @@ export function validateArchiveOrganizationInput(input: unknown): asserts input 
     throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
   }
 }
+
+
+export function validateRestoreOrganizationInput(input: unknown): asserts input is {
+  expectedUpdatedAt: string;
+} {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("An academic organization restore payload is required.");
+  }
+  const keys = Reflect.ownKeys(input);
+  if (keys.length !== 1 || keys[0] !== "expectedUpdatedAt") {
+    throw new BadRequestException("Only expectedUpdatedAt may be supplied when restoring an organization.");
+  }
+  const expectedUpdatedAt = (input as { expectedUpdatedAt?: unknown }).expectedUpdatedAt;
+  if (typeof expectedUpdatedAt !== "string") {
+    throw new BadRequestException("expectedUpdatedAt must be an ISO timestamp from the latest organization record.");
+  }
+  const parsed = new Date(expectedUpdatedAt);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== expectedUpdatedAt) {
+    throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+  }
+}
