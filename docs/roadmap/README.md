@@ -216,7 +216,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - PR #127 merged as `a24a20f7f0b859203c70803273b733eb956e05bd`; exact-head Repository governance, Dependency review, CodeQL and ULMS continuous integration workflows all passed on head `d7b270bca617e1307be00411ab3ff432cf0c40aa`.
 - The merged increment adds permission-guarded scheduled-term activation (one active term per calendar) and active-term completion, each protected by the current `expectedUpdatedAt` token and a transactional outbox event. Archive remains blocked while a term is active.
 - PR #125 merged as `7a7ee03c0fde00d05ba99c17b93b96b75847afff`; all four exact-head governance, CI, CodeQL and Dependency Review workflows passed. It reconciles the archive/reopen delivery and retains immutable version history as outstanding.
-- A follow-up audit found that PR #123 and PR #126 were closed unmerged; despite supersession wording, immutable revision history is not present on current `main`. Issue #128 tracks porting that work without losing PR #127 behavior.
+- A follow-up audit found that PR #123 and PR #126 were closed unmerged; their missing immutable revision-history functionality was restored on current main by PR #130 (`4940ab2b559e43d75727b7f3d2a91e8a6d9cca53`) without losing PR #127 behavior. Issue #128 was closed as completed after exact-head CI, CodeQL, Dependency Review and repository governance passed.
 - ACA-001 remains in progress. Version history, term cancellation/rollback, institutional date rules and timetable/enrolment integration remain outstanding. Catalog accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
 
 
