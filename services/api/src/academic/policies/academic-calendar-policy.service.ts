@@ -9,7 +9,7 @@ import { TenantMongoCollectionFactory } from "../../tenancy/tenant-mongo-collect
 import { AcademicCalendarPolicyDocument } from "./calendar-policy.types";
 import { validateCreateAcademicCalendarPolicy } from "./calendar-policy.input";
 
-interface AcademicCalendarPolicyAuditDocument extends TenantOwnedDocument {
+export interface AcademicCalendarPolicyAuditDocument extends TenantOwnedDocument {
   _id: string;
   policyId: string;
   policyCode: string;
@@ -263,6 +263,53 @@ export class AcademicCalendarPolicyService {
       }
       throw error;
     }
+  }
+
+  async listAuditHistory(
+    policyId: string,
+    limit = 25,
+    before?: string,
+    beforeId?: string
+  ): Promise<AcademicCalendarPolicyAuditDocument[]> {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new BadRequestException("Policy audit list limit must be between 1 and 100.");
+    }
+    if ((before === undefined) !== (beforeId === undefined)) {
+      throw new BadRequestException("Policy audit cursor requires both before and beforeId.");
+    }
+    let cursorDate: Date | undefined;
+    if (before !== undefined) {
+      cursorDate = new Date(before);
+      if (!Number.isFinite(cursorDate.getTime()) || cursorDate.toISOString() !== before) {
+        throw new BadRequestException("Policy audit cursor must be a canonical ISO timestamp.");
+      }
+      if (typeof beforeId !== "string" || beforeId.length < 1 || beforeId.length > 128 ||
+          beforeId !== beforeId.trim()) {
+        throw new BadRequestException("Policy audit cursor identifier is invalid.");
+      }
+    }
+
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar-policy-audit", id: policyId, tenantId: context.tenantId },
+      "academic.calendar.policy.audit.read",
+      { requiredPermissions: ["academic.calendar.policy.audit.read"] }
+    );
+    const policy = await this.policies.findOne({ _id: policyId });
+    if (!policy) throw new NotFoundException("Academic calendar policy was not found.");
+
+    const cursorFilter = cursorDate && beforeId
+      ? {
+          $or: [
+            { occurredAt: { $lt: cursorDate } },
+            { occurredAt: cursorDate, _id: { $lt: beforeId } }
+          ]
+        }
+      : {};
+    return this.policyAudit.find({ policyId, ...cursorFilter })
+      .sort({ occurredAt: -1, _id: -1 })
+      .limit(limit)
+      .toArray();
   }
 
   async getById(policyId: string): Promise<AcademicCalendarPolicyDocument> {
