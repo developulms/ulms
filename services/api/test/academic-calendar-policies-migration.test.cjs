@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { academicCalendarPoliciesMigration } = require("../dist/database/migrations/0010-academic-calendar-policies");
 const { ULMS_MIGRATIONS } = require("../dist/database/migrations/registry");
 const { academicCalendarPolicyGuardsMigration } = require("../dist/database/migrations/0011-academic-calendar-policy-guards");
+const { academicCalendarPolicyPinningMigration } = require("../dist/database/migrations/0012-academic-calendar-policy-pinning");
 
 function fakeDatabase(exists = false) {
   const calls = { created: [], commands: [], indexes: [] };
@@ -18,8 +19,9 @@ function fakeDatabase(exists = false) {
 test("institutional calendar policy migrations are registered in forward order", () => {
   assert.equal(academicCalendarPoliciesMigration.version, "0010");
   assert.equal(academicCalendarPolicyGuardsMigration.version, "0011");
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0011");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarPolicyGuardsMigration.checksum);
+  assert.equal(academicCalendarPolicyPinningMigration.version, "0012");
+  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0012");
+  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarPolicyPinningMigration.checksum);
 });
 
 test("migration creates a strict tenant-scoped effective-dated policy collection", async () => {
@@ -69,4 +71,19 @@ test("publication guard migration upgrades an existing collection validator", as
   await academicCalendarPolicyGuardsMigration.up(database);
   assert.equal(database.calls.created.length, 0);
   assert.equal(database.calls.commands[0].collMod, "academic_calendar_policy_guards");
+});
+
+
+test("calendar policy pin migration adds strict policyRef shape and tenant lookup index", async () => {
+  const database = fakeDatabase(true);
+  await academicCalendarPolicyPinningMigration.up(database);
+  assert.equal(database.calls.commands[0].collMod, "academic_calendars");
+  assert.equal(database.calls.commands[1].collMod, "academic_calendar_revisions");
+  const schema = database.calls.commands[0].validator.$jsonSchema;
+  assert.ok(schema.required.includes("tenantId"));
+  assert.deepEqual(schema.properties.policyRef.required, ["policyId", "policyCode", "version"]);
+  assert.equal(schema.properties.policyRef.additionalProperties, false);
+  const revisionSnapshot = database.calls.commands[1].validator.$jsonSchema.properties.snapshot;
+  assert.deepEqual(revisionSnapshot.properties.policyRef.required, ["policyId", "policyCode", "version"]);
+  assert.equal(database.calls.indexes[0].options.name, "ix_academic_calendar_pinned_policy");
 });

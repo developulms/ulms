@@ -8,6 +8,7 @@ export interface ValidatedAcademicCalendarInput {
   startDate: Date;
   endDate: Date;
   terms: AcademicTerm[];
+  policyId?: string;
 }
 
 function parseDate(value: string, field: string): Date {
@@ -82,7 +83,12 @@ export function validateAcademicCalendarInput(input: CreateAcademicCalendarInput
     }
   }
 
+  if (input.policyId !== undefined && (typeof input.policyId !== "string" || input.policyId.trim().length < 1 || input.policyId.length > 128)) {
+    throw new BadRequestException("policyId must be a non-empty identifier of at most 128 characters.");
+  }
+
   return {
+    ...(input.policyId ? { policyId: input.policyId } : {}),
     academicYearCode: input.academicYearCode,
     name: input.name.trim(),
     timezone: input.timezone,

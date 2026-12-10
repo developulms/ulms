@@ -25,6 +25,7 @@ export interface AcademicCalendarDocument extends TenantOwnedDocument {
   createdAt: Date;
   updatedAt: Date;
   publishedAt?: Date;
+  policyRef?: { policyId: string; policyCode: string; version: number };
 }
 
 export interface CreateAcademicTermInput {
@@ -41,6 +42,7 @@ export interface CreateAcademicCalendarInput {
   startDate: string;
   endDate: string;
   terms: readonly CreateAcademicTermInput[];
+  policyId?: string;
 }
 
 export interface UpdateAcademicCalendarTermsInput {

@@ -23,6 +23,7 @@ import {
   UpdateAcademicCalendarTermsInput
 } from "./calendar.types";
 import { validateAcademicCalendarInput, validateAcademicCalendarLifecycleInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput } from "./calendar.validation";
+import { AcademicCalendarPolicyDocument } from "./policies/calendar-policy.types";
 
 @Injectable()
 export class AcademicCalendarService {
@@ -39,6 +40,58 @@ export class AcademicCalendarService {
     return this.collections.forCollection<AcademicCalendarDocument>("academic_calendars");
   }
 
+
+  private get policies(): TenantMongoCollection<AcademicCalendarPolicyDocument> {
+    return this.collections.forCollection<AcademicCalendarPolicyDocument>("academic_calendar_policies");
+  }
+
+  private localDayOrdinal(value: Date, timezone: string): number {
+    const parts = new Intl.DateTimeFormat("en", {
+      timeZone: timezone, year: "numeric", month: "numeric", day: "numeric"
+    }).formatToParts(value);
+    const part = (type: "year" | "month" | "day") =>
+      Number(parts.find((entry) => entry.type === type)?.value);
+    return Date.UTC(part("year"), part("month") - 1, part("day")) / (24 * 60 * 60 * 1000);
+  }
+
+  private async validateAndPinPolicy(
+    policyId: string,
+    calendar: Pick<AcademicCalendarDocument, "timezone" | "startDate" | "endDate" | "terms">,
+    session: import("mongodb").ClientSession
+  ): Promise<{ policyId: string; policyCode: string; version: number }> {
+    const policy = await this.policies.findOne({ _id: policyId }, session);
+    if (!policy) throw new NotFoundException("Academic calendar policy was not found.");
+    if (policy.status !== "published") throw new ConflictException("Only a published academic calendar policy can govern a calendar.");
+    if (calendar.timezone !== policy.timezone) throw new BadRequestException("Calendar timezone must match the pinned policy timezone.");
+    if (calendar.startDate < policy.effectiveFrom || (policy.effectiveTo && calendar.endDate >= policy.effectiveTo)) {
+      throw new BadRequestException("Calendar dates must fall entirely within the policy effective period.");
+    }
+    const boundary = new Intl.DateTimeFormat("en", { timeZone: policy.timezone, month: "numeric", day: "numeric" })
+      .formatToParts(calendar.startDate);
+    const month = Number(boundary.find((part) => part.type === "month")?.value);
+    const day = Number(boundary.find((part) => part.type === "day")?.value);
+    if (month !== policy.academicYearBoundary.month || day !== policy.academicYearBoundary.day) {
+      throw new BadRequestException("Calendar start date must match the pinned policy academic-year boundary.");
+    }
+    const rules = policy.termRules;
+    if (calendar.terms.length < rules.minimumTerms || calendar.terms.length > rules.maximumTerms) {
+      throw new BadRequestException("Calendar term count is outside the pinned policy limits.");
+    }
+    for (let index = 0; index < calendar.terms.length; index += 1) {
+      const term = calendar.terms[index];
+      const durationDays = this.localDayOrdinal(term.endDate, policy.timezone) - this.localDayOrdinal(term.startDate, policy.timezone) + 1;
+      if (durationDays < rules.minimumDurationDays || durationDays > rules.maximumDurationDays) {
+        throw new BadRequestException("Term " + term.code + " duration is outside the pinned policy limits.");
+      }
+      if (index > 0) {
+        const gapDays = Math.max(0, this.localDayOrdinal(term.startDate, policy.timezone) - this.localDayOrdinal(calendar.terms[index - 1].endDate, policy.timezone) - 1);
+        if (gapDays < rules.minimumGapDays || gapDays > rules.maximumGapDays) {
+          throw new BadRequestException("Gap before term " + term.code + " is outside the pinned policy limits.");
+        }
+      }
+    }
+    return { policyId: policy._id, policyCode: policy.policyCode, version: policy.version };
+  }
 
   private get revisions(): TenantMongoCollection<AcademicCalendarRevisionDocument> {
     return this.collections.forCollection<AcademicCalendarRevisionDocument>("academic_calendar_revisions");
@@ -67,10 +120,11 @@ export class AcademicCalendarService {
     );
 
     const now = new Date();
+    const { policyId, ...calendarInput } = normalized;
     const calendar: AcademicCalendarDocument = {
       _id: randomUUID(),
       tenantId: context.tenantId,
-      ...normalized,
+      ...calendarInput,
       status: "draft",
       createdBy: context.subjectId,
       updatedBy: context.subjectId,
@@ -80,6 +134,9 @@ export class AcademicCalendarService {
 
     try {
       return await this.mongo.withTransaction(async (session) => {
+        if (policyId) {
+          calendar.policyRef = await this.validateAndPinPolicy(policyId, calendar, session);
+        }
         await this.calendars.insertOne(calendar, session);
         await this.appendRevision(calendar, "created", context.subjectId, session);
         await this.outbox.append({
@@ -172,6 +229,7 @@ export class AcademicCalendarService {
             endDate: term.endDate.toISOString()
           }))
         });
+        if (current.policyRef) await this.validateAndPinPolicy(current.policyRef.policyId, normalized, session);
         const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
         const result = await this.calendars.updateOne(
           { _id: calendarId, status: "draft", updatedAt: current.updatedAt },
@@ -246,6 +304,7 @@ export class AcademicCalendarService {
         endDate: current.endDate.toISOString(),
         terms: input.terms
       });
+      if (current.policyRef) await this.validateAndPinPolicy(current.policyRef.policyId, normalized, session);
       const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.calendars.updateOne(
         { _id: calendarId, status: "draft", updatedAt: current.updatedAt },
@@ -526,6 +585,7 @@ export class AcademicCalendarService {
         throw new ConflictException("Only a draft academic calendar with at least one term can be published.");
       }
 
+      if (current.policyRef) await this.validateAndPinPolicy(current.policyRef.policyId, current, session);
       const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.calendars.updateOne(
         { _id: calendarId, status: "draft" },

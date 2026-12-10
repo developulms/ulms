@@ -5,7 +5,7 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicCalendarService } = require("../dist/academic/academic-calendar.service");
 
-function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete"]) {
+function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete"], existingPolicy = null) {
   const context = new TenantContextService();
   const calls = { inserts: [], updates: [], events: [], revisions: [], revisionRows: [] };
   const collection = {
@@ -19,6 +19,9 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
       return { modifiedCount: 1 };
     }
   };
+  const policyCollection = {
+    findOne: async (filter, session) => { calls.policyFind = { filter, session }; return existingPolicy; }
+  };
   const revisionCollection = {
     insertOne: async (document, session) => { calls.revisions.push({ document, session }); },
     find: (filter, session) => ({ sort: (sort) => { calls.revisionFind = { filter, session }; calls.revisionSort = sort; return { limit: (limit) => { calls.revisionLimit = limit; return { toArray: async () => calls.revisionRows }; } }; } })
@@ -26,6 +29,7 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
   const collections = { forCollection: (name) => {
     if (name === "academic_calendars") return collection;
     if (name === "academic_calendar_revisions") return revisionCollection;
+    if (name === "academic_calendar_policies") return policyCollection;
     throw new Error("Unexpected collection: " + name);
   } };
   const session = { id: "session-1" };
@@ -586,4 +590,119 @@ test("only an active academic term can be completed", async () => {
   );
   assert.equal(scheduled.calls.updates.length, 0);
   assert.equal(scheduled.calls.events.length, 0);
+});
+
+
+function publishedPolicy() {
+  return {
+    _id: "policy-1", tenantId: "university-a", policyCode: "STANDARD", version: 3,
+    name: "Standard academic calendar", status: "published", timezone: "Africa/Kampala",
+    effectiveFrom: new Date("2026-01-01T00:00:00.000Z"), effectiveTo: null,
+    academicYearBoundary: { month: 8, day: 1 },
+    termRules: {
+      minimumTerms: 1, maximumTerms: 3,
+      minimumDurationDays: 1, maximumDurationDays: 200,
+      minimumGapDays: 0, maximumGapDays: 100
+    },
+    registrationWindowDays: 30, examinationWindowDays: 30, holidays: [],
+    createdBy: "registrar-1", createdAt: new Date("2025-01-01T00:00:00.000Z")
+  };
+}
+
+test("calendar creation pins an immutable published policy version in the same transaction", async () => {
+  const { context, calls, service, principal, session } = setup(null, undefined, publishedPolicy());
+  const payload = { ...input(), policyId: "policy-1" };
+  const calendar = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.create(payload)
+  );
+  assert.deepEqual(calendar.policyRef, { policyId: "policy-1", policyCode: "STANDARD", version: 3 });
+  assert.equal(Object.prototype.hasOwnProperty.call(calendar, "policyId"), false);
+  assert.deepEqual(calls.policyFind.filter, { _id: "policy-1" });
+  assert.equal(calls.policyFind.session, session);
+  assert.deepEqual(calls.inserts[0].document.policyRef, calendar.policyRef);
+  assert.deepEqual(calls.revisions[0].document.snapshot.policyRef, calendar.policyRef);
+  assert.equal(calls.inserts[0].session, session);
+});
+
+test("calendar policy pinning rejects unpublished policies and policy rule violations", async () => {
+  const unpublished = { ...publishedPolicy(), status: "draft" };
+  const first = setup(null, undefined, unpublished);
+  await assert.rejects(
+    first.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: first.principal },
+      () => first.service.create({ ...input(), policyId: "policy-1" })
+    ),
+    /Only a published academic calendar policy/
+  );
+  assert.equal(first.calls.inserts.length, 0);
+
+  const invalid = setup(null, undefined, { ...publishedPolicy(), termRules: { ...publishedPolicy().termRules, minimumTerms: 2 } });
+  await assert.rejects(
+    invalid.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: invalid.principal },
+      () => invalid.service.create({ ...input(), policyId: "policy-1" })
+    ),
+    /term count is outside the pinned policy limits/
+  );
+  assert.equal(invalid.calls.inserts.length, 0);
+});
+
+
+test("draft term updates revalidate the pinned policy version before writing", async () => {
+  const existing = {
+    _id: "calendar-pinned", tenantId: "university-a", academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27", timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "draft",
+    terms: [{ code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "scheduled" }],
+    policyRef: { policyId: "policy-1", policyCode: "STANDARD", version: 3 },
+    createdBy: "registrar-1", updatedBy: "registrar-1",
+    createdAt: new Date("2026-01-01T00:00:00.000Z"), updatedAt: new Date("2026-01-02T00:00:00.000Z")
+  };
+  const policy = { ...publishedPolicy(), termRules: { ...publishedPolicy().termRules, minimumTerms: 2 } };
+  const { context, calls, service, principal } = setup(existing, undefined, policy);
+  await assert.rejects(
+    context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal },
+      () => service.updateTerms("calendar-pinned", {
+        terms: [{ code: "T1", name: "Semester One", startDate: "2026-08-01T00:00:00.000Z", endDate: "2026-12-20T23:59:59.999Z" }],
+        expectedUpdatedAt: existing.updatedAt.toISOString()
+      })
+    ),
+    /term count is outside the pinned policy limits/
+  );
+  assert.equal(calls.updates.length, 0);
+  assert.equal(calls.events.length, 0);
+});
+
+
+test("pinned policy inter-term gaps use institutional local dates across daylight-saving transitions", async () => {
+  const policy = {
+    ...publishedPolicy(), timezone: "Europe/Amsterdam",
+    academicYearBoundary: { month: 8, day: 1 },
+    termRules: {
+      minimumTerms: 2, maximumTerms: 2,
+      minimumDurationDays: 1, maximumDurationDays: 2,
+      minimumGapDays: 1, maximumGapDays: 1
+    }
+  };
+  const payload = {
+    ...input(),
+    timezone: "Europe/Amsterdam",
+    startDate: "2026-08-01T00:00:00+02:00",
+    endDate: "2027-07-31T23:59:59+02:00",
+    policyId: "policy-1",
+    terms: [
+      { code: "T1", name: "Spring block one", startDate: "2027-03-27T00:00:00+01:00", endDate: "2027-03-27T23:59:59+01:00" },
+      { code: "T2", name: "Spring block two", startDate: "2027-03-29T00:00:00+02:00", endDate: "2027-03-30T23:59:59+02:00" }
+    ]
+  };
+  const { context, calls, service, principal } = setup(null, undefined, policy);
+  const calendar = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.create(payload)
+  );
+  assert.equal(calendar.policyRef.version, 3);
+  assert.equal(calls.inserts.length, 1);
 });
