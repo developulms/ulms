@@ -57,6 +57,38 @@ test("authenticated logout works without tenant selection and revokes subsequent
     });
     assert.equal(unauthenticatedLogout.statusCode, 401);
 
+    const unauthenticatedSession = await app.getHttpAdapter().getInstance().inject({
+      method: "GET",
+      url: "/auth/session"
+    });
+    assert.equal(unauthenticatedSession.statusCode, 401);
+
+    const memberships = await app.getHttpAdapter().getInstance().inject({
+      method: "GET",
+      url: "/auth/session",
+      headers: { authorization: "Bearer logout-integration-token" }
+    });
+    assert.equal(memberships.statusCode, 200);
+    assert.deepEqual(memberships.json(), {
+      subjectId,
+      tenantIds: ["university-a"]
+    });
+
+    const selectedMembership = await app.getHttpAdapter().getInstance().inject({
+      method: "GET",
+      url: "/auth/session",
+      headers: {
+        authorization: "Bearer logout-integration-token",
+        "x-tenant-id": "university-a"
+      }
+    });
+    assert.equal(selectedMembership.statusCode, 200);
+    assert.deepEqual(selectedMembership.json(), {
+      subjectId,
+      tenantIds: ["university-a"],
+      activeTenantId: "university-a"
+    });
+
     const logout = await app.getHttpAdapter().getInstance().inject({
       method: "POST",
       url: "/auth/logout",
