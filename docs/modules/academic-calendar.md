@@ -19,7 +19,7 @@ Terms are embedded because the term list is bounded (maximum 16) and calendar/te
 
 ## Authorization
 
-API routes declare separate create/read/update/publish permissions. Term updates require `academic.calendar.update` and an exact `expectedUpdatedAt` token; the service rechecks draft state, authorization and current version inside the transaction. Domain services repeat authorization using the trusted tenant principal. Publishing also checks the resource's current draft state through an ABAC condition. The configured credential resolver remains fail-closed until a real identity provider/session adapter is installed.
+API routes declare separate create/read/update/publish permissions. Metadata and term updates require `academic.calendar.update` and an exact `expectedUpdatedAt` token; the service rechecks draft state, authorization and current version inside the transaction. Domain services repeat authorization using the trusted tenant principal. Publishing also checks the resource's current draft state through an ABAC condition. The configured credential resolver remains fail-closed until a real identity provider/session adapter is installed.
 
 ## MongoDB
 
