@@ -45,7 +45,7 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
         limit: (limit) => { limitValue = limit; return cursor; },
         toArray: async () => {
           calls.dependencyFind.push({ filter, session, limit: limitValue });
-          return dependencyRows.slice(0, limitValue);
+          return dependencyRows.filter((row) => row.calendarId === filter.calendarId && row.termCode === filter.termCode && row.status === filter.status).slice(0, limitValue);
         }
       };
       return cursor;
