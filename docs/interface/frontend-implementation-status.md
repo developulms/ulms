@@ -19,7 +19,10 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 ## Boundaries
 - Sign-in, session issuance, MFA, tenant selection and role switching are not simulated. The backend does not yet expose a complete interactive authentication lifecycle.
 - Calendar and organization create/read/publish controls call the actual documented API routes and require a valid authenticated tenant context and corresponding permissions.
-- Other domain workspaces are navigation and implementation boundaries, not completed product modules. They do not display fabricated records or pretend actions succeeded.
+- PR #88 adds a reusable, responsive operational workspace for 14 previously generic areas: My Work, Courses & Curriculum, Enrolment, Learning Spaces, Assessment, Student Records, Staff & Faculty, Grades & Transcripts, Finance, Library, Communications, Institution Settings, Integrations and Preferences.
+- Each of those workspaces now has distinct domain language, workflow sequences, record categories, intended personas, security/data boundaries and module scope sourced from the canonical 91-module catalog. The module panel exposes dependency and acceptance criteria; no roadmap status is promoted by UI scaffolding.
+- The generic "coming soon" screen has been removed. Domain pages now expose Overview, Workflows, Module Scope and Access & Governance tabs with responsive layouts and honest API-pending states.
+- These are implemented frontend experiences and interaction scaffolds, not completed end-to-end domain products: record lists and workflow transactions remain unavailable until their real APIs, authorization policies and backend tests are implemented. No fake learner, grade, invoice, payment or operational data is shown.
 - Vite PWA plugin configuration already exists. This increment does not claim IndexedDB durable sync, encrypted offline storage, conflict resolution, device registration or offline authorization are complete.
 - MAC demo-data controls are not exposed as active actions until the privileged governance service exists. No production seeding occurs.
 
