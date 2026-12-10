@@ -10,8 +10,8 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicOrganizationDocument, CreateAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
-import { validateOrganizationInput, validateUpdateOrganizationInput } from "./organization.validation";
+import { AcademicOrganizationDocument, ArchiveAcademicOrganizationInput, CreateAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
+import { validateArchiveOrganizationInput, validateOrganizationInput, validateUpdateOrganizationInput } from "./organization.validation";
 
 @Injectable()
 export class AcademicOrganizationService {
@@ -153,6 +153,65 @@ export class AcademicOrganizationService {
       }, session);
 
       return { ...current, name: input.name.trim(), updatedAt: now, updatedBy: context.subjectId };
+    });
+  }
+
+  async archive(
+    organizationId: string,
+    input: ArchiveAcademicOrganizationInput
+  ): Promise<AcademicOrganizationDocument> {
+    validateArchiveOrganizationInput(input);
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.organizations.findOne({ _id: organizationId }, session);
+      if (!current) throw new NotFoundException("Academic organization was not found.");
+
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-organization",
+          id: current._id,
+          tenantId: context.tenantId,
+          attributes: { status: current.status, type: current.type, depth: current.depth }
+        },
+        "academic.organization.archive",
+        { requiredPermissions: ["academic.organization.archive"] }
+      );
+      if (current.status !== "active") {
+        throw new ConflictException("Only active academic organizations can be archived.");
+      }
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("Academic organization changed before archival; reload and retry.");
+      }
+
+      // Archive leaves only. An active child must never be left attached to an
+      // archived parent; callers archive the hierarchy from the leaves upward.
+      const activeChild = await this.organizations.findOne(
+        { parentId: organizationId, status: "active" },
+        session
+      );
+      if (activeChild) {
+        throw new ConflictException("An academic organization with active child units cannot be archived.");
+      }
+
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      const result = await this.organizations.updateOne(
+        { _id: organizationId, status: "active", updatedAt: current.updatedAt },
+        { $set: { status: "archived", updatedAt: now, updatedBy: context.subjectId } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic organization changed before archival; reload and retry.");
+      }
+
+      await this.outbox.append({
+        eventType: "academic.organization.archived",
+        schemaVersion: 1,
+        aggregateType: "academic-organization",
+        aggregateId: organizationId,
+        payload: { organizationId, organizationType: current.type, parentId: current.parentId }
+      }, session);
+
+      return { ...current, status: "archived", updatedAt: now, updatedBy: context.subjectId };
     });
   }
 
