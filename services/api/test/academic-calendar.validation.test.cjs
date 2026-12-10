@@ -153,3 +153,31 @@ test("calendar revision restore input requires a strict source, canonical token 
     ...valid, sourceRevisionId: "revision-123" + String.fromCharCode(0)
   }), BadRequestException);
 });
+
+
+test("academic term registration and examination windows require ordered date pairs", () => {
+  const withWindows = validInput();
+  withWindows.terms[0].registrationStartDate = "2026-07-20T00:00:00.000Z";
+  withWindows.terms[0].registrationEndDate = "2026-07-31T23:59:59.999Z";
+  withWindows.terms[0].examinationStartDate = "2026-12-21T00:00:00.000Z";
+  withWindows.terms[0].examinationEndDate = "2026-12-30T23:59:59.999Z";
+  const normalized = validateAcademicCalendarInput(withWindows);
+  assert.ok(normalized.terms[0].registrationStartDate instanceof Date);
+  assert.ok(normalized.terms[0].registrationEndDate instanceof Date);
+  assert.ok(normalized.terms[0].examinationStartDate instanceof Date);
+  assert.ok(normalized.terms[0].examinationEndDate instanceof Date);
+
+  const missingRegistrationEnd = validInput();
+  missingRegistrationEnd.terms[0].registrationStartDate = "2026-07-20T00:00:00.000Z";
+  assert.throws(() => validateAcademicCalendarInput(missingRegistrationEnd), /requires both start and end dates/);
+
+  const registrationAfterTermStart = validInput();
+  registrationAfterTermStart.terms[0].registrationStartDate = "2026-08-02T00:00:00.000Z";
+  registrationAfterTermStart.terms[0].registrationEndDate = "2026-08-03T00:00:00.000Z";
+  assert.throws(() => validateAcademicCalendarInput(registrationAfterTermStart), /registration window must be ordered/);
+
+  const examinationBeforeTermEnd = validInput();
+  examinationBeforeTermEnd.terms[0].examinationStartDate = "2026-12-20T00:00:00.000Z";
+  examinationBeforeTermEnd.terms[0].examinationEndDate = "2026-12-21T00:00:00.000Z";
+  assert.throws(() => validateAcademicCalendarInput(examinationBeforeTermEnd), /examination window must be ordered/);
+});
