@@ -1,7 +1,7 @@
 import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 
 export type AcademicCalendarStatus = "draft" | "published" | "archived";
-export type AcademicTermStatus = "scheduled" | "active" | "completed";
+export type AcademicTermStatus = "scheduled" | "active" | "completed" | "cancelled";
 
 export interface AcademicTerm {
   code: string;
@@ -74,9 +74,14 @@ export interface AcademicCalendarTermLifecycleInput {
   expectedUpdatedAt: string;
 }
 
+export interface CancelAcademicTermInput {
+  expectedUpdatedAt: string;
+  reason: string;
+}
 
-export type AcademicCalendarRevisionAction = "created" | "metadata-updated" | "terms-updated" | "published" | "term-activated" | "term-completed" | "archived" | "reopened";
+
+export type AcademicCalendarRevisionAction = "created" | "metadata-updated" | "terms-updated" | "published" | "term-activated" | "term-completed" | "archived" | "reopened" | "term-cancelled";
 export interface AcademicCalendarRevisionDocument extends TenantOwnedDocument {
   _id: string; calendarId: string; calendarUpdatedAt: Date; action: AcademicCalendarRevisionAction;
-  recordedAt: Date; recordedBy: string; snapshot: AcademicCalendarDocument;
+  recordedAt: Date; recordedBy: string; snapshot: AcademicCalendarDocument; reason?: string;
 }
