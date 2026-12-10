@@ -34,6 +34,10 @@ test("calendar revision migration creates a strict tenant-owned append-only snap
   assert.ok(created.options.validator.$jsonSchema.required.includes("tenantId"));
   assert.ok(created.options.validator.$jsonSchema.required.includes("calendarUpdatedAt"));
   assert.ok(created.options.validator.$jsonSchema.required.includes("snapshot"));
+  assert.ok(created.options.validator.$jsonSchema.properties.action.enum.includes("term-activated"));
+  assert.ok(created.options.validator.$jsonSchema.properties.action.enum.includes("term-completed"));
+  assert.ok(created.options.validator.$jsonSchema.properties.action.enum.includes("archived"));
+  assert.ok(created.options.validator.$jsonSchema.properties.action.enum.includes("reopened"));
   assert.deepEqual(database.calls.indexes.map((item) => item.options.name), [
     "uq_academic_calendar_revision_version",
     "ix_academic_calendar_revision_history"
