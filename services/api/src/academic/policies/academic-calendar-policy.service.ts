@@ -69,6 +69,11 @@ export class AcademicCalendarPolicyService {
     );
     try {
       return await this.mongo.withTransaction(async (session) => {
+        this.authorization.assertCurrentAllowed(
+          { type: "academic-calendar-policy", tenantId: context.tenantId },
+          "academic.calendar.policy.create",
+          { requiredPermissions: ["academic.calendar.policy.create"] }
+        );
         // The unique tenant/code/version index is the final concurrency guard.
         // A competing creator that chooses the same next version is rejected,
         // never silently assigned a duplicate version.
@@ -130,6 +135,11 @@ export class AcademicCalendarPolicyService {
       { requiredPermissions: ["academic.calendar.policy.update"] }
     );
     return this.mongo.withTransaction(async (session) => {
+      this.authorization.assertCurrentAllowed(
+        { type: "academic-calendar-policy", id: policyId, tenantId: context.tenantId },
+        "academic.calendar.policy.update",
+        { requiredPermissions: ["academic.calendar.policy.update"] }
+      );
       const current = await this.policies.findOne({ _id: policyId }, session);
       if (!current) throw new NotFoundException("Academic calendar policy was not found.");
       if (current.status !== "draft") {
@@ -180,6 +190,11 @@ export class AcademicCalendarPolicyService {
 
     try {
       return await this.mongo.withTransaction(async (session) => {
+        this.authorization.assertCurrentAllowed(
+          { type: "academic-calendar-policy", id: policyId, tenantId: context.tenantId },
+          "academic.calendar.policy.publish",
+          { requiredPermissions: ["academic.calendar.policy.publish"] }
+        );
         const policy = await this.policies.findOne({ _id: policyId }, session);
         if (!policy) throw new NotFoundException("Academic calendar policy was not found.");
         if (policy.status !== "draft") {
