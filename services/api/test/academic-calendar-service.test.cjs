@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { ConflictException, ForbiddenException } = require("@nestjs/common");
+const { ForbiddenException } = require("@nestjs/common");
 const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicCalendarService } = require("../dist/academic/academic-calendar.service");
