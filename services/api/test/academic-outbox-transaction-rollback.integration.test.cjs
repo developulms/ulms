@@ -38,6 +38,8 @@ test("academic mutations roll back when their transactional outbox append fails"
               "academic.calendar.update",
               "academic.calendar.archive",
               "academic.calendar.reopen",
+              "academic.calendar.term.activate",
+              "academic.calendar.term.complete",
               "academic.calendar.publish",
               "academic.organization.create",
               "academic.organization.read"
@@ -148,6 +150,21 @@ test("academic mutations roll back when their transactional outbox append fails"
     const afterArchiveFailure = await mongo.db.collection("academic_calendars").findOne({ _id: calendarId, tenantId });
     assert.equal(afterArchiveFailure.status, "published");
     assert.equal(afterArchiveFailure.updatedAt.toISOString(), now.toISOString());
+
+    await mongo.db.collection("academic_calendars").updateOne(
+      { _id: calendarId, tenantId },
+      { $set: { "terms.0.status": "scheduled" } }
+    );
+    const activateFailure = await inject(
+      "PATCH", "/academic/calendars/" + calendarId + "/terms/SEM1/activate", {
+        expectedUpdatedAt: now.toISOString()
+      }
+    );
+    assert.equal(activateFailure.statusCode, 500);
+    const afterActivationFailure = await mongo.db.collection("academic_calendars").findOne({ _id: calendarId, tenantId });
+    assert.equal(afterActivationFailure.terms[0].status, "scheduled");
+    assert.equal(afterActivationFailure.updatedAt.toISOString(), now.toISOString());
+
   } finally {
     if (mongo) {
       try { await mongo.db.dropDatabase(); } catch { /* Preserve the original integration failure. */ }
