@@ -149,6 +149,7 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     assert.equal(updateOwnCalendarTerms.statusCode, 200);
     assert.equal(updateOwnCalendarTerms.json().terms[0].name, "Semester One Revised");
     const updatedCalendarA = updateOwnCalendarTerms.json();
+    assert.notEqual(updatedCalendarA.updatedAt, calendarA.updatedAt);
 
     const staleCalendarTermsUpdate = await inject(
       "PATCH", "/academic/calendars/" + calendarA._id + "/terms", "university-a", {
