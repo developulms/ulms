@@ -139,7 +139,6 @@ test("JWKS response bodies are bounded while streaming and oversized streams are
     fetcher: async () => new Response(new ReadableStream({
       start(controller) {
         controller.enqueue(oversized);
-        controller.close();
       },
       cancel() {
         canceled = true;
