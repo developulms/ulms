@@ -74,7 +74,7 @@ Migration `0012` upgrades both the calendar and immutable revision-snapshot vali
 
 For pinned calendars, draft metadata updates, term replacements and publication revalidate the pinned policy version: policy publication state, timezone, effective period, local academic-year boundary, term count, term duration and inter-term gaps calculated in institutional local calendar days. These checks run inside the calendar transaction before the state write. Existing unpinned calendars remain readable and retain their prior lifecycle behavior; policy selection is optional during this compatibility increment.
 
-Registration/examination window lengths and holiday definitions are stored in the policy but are not yet enforced against downstream registration, assessment or timetable workflows. Policy retirement, audit-history read APIs, actual replica-set concurrent publication/rollback acceptance and frontend policy management remain outstanding. The 91-module accounting is unchanged.
+Registration/examination window lengths and holiday definitions are stored in the policy but are not yet enforced against downstream registration, assessment or timetable workflows. Policy retirement, actual replica-set concurrent publication/rollback acceptance and frontend policy management remain outstanding. The 91-module accounting is unchanged.
 
 
 ## Transactional policy audit evidence — implementation increment
@@ -87,3 +87,12 @@ The audit records are tenant-scoped through the trusted tenant repository and ar
 ## Policy audit history API — read-only increment
 
 The tenant-scoped audit history is exposed at `GET /academic/calendar-policies/:policyId/audit` behind the dedicated `academic.calendar.policy.audit.read` permission. Results are bounded to 1–100 records and sorted by occurrence time and immutable record ID in descending order. Pagination uses a paired canonical ISO `before` timestamp and `beforeId` cursor so records sharing a timestamp are not skipped. The service verifies the policy belongs to the active tenant before returning history; the tenant-scoped repository also injects the trusted tenant predicate. The endpoint exposes no audit mutation operation.
+
+
+## Guarded institutional policy retirement — implementation increment
+
+Published policy versions can be retired through `POST /academic/calendar-policies/:policyId/retire`. The request requires the dedicated `academic.calendar.policy.retire` permission, a non-empty governance reason (10–500 characters) and the canonical `expectedUpdatedAt` version. The service rechecks authorization inside the MongoDB transaction, uses a tenant-scoped compare-and-set, advances the shared tenant/policy-code guard, appends a reason-bearing audit record and writes `academic.calendar.policy.retired` to the transactional outbox in the same transaction. Migration `0014` extends the strict audit validator and requires a reason whenever the action is `retired`.
+
+Retirement prevents a policy version from being newly pinned to a calendar. New calendar pinning and retirement both advance the same tenant/policy-code guard, serializing the competing operations. Existing calendars retain their immutable policy ID/code/version reference and may continue policy validation against that retired version; this avoids silently invalidating already-governed calendars. Policy retirement does not rewrite or delete historical policies or calendar snapshots.
+
+The current increment has service/migration tests but does not yet claim live replica-set race/rollback acceptance. Production database role enforcement for insert-only audit writes, policy audit export/retention, and frontend retirement controls remain outstanding.
