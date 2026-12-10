@@ -191,3 +191,12 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - ACA-001 remains in progress. Version history, archival/reopen, registration and examination windows, holidays/institution rules, timetable/enrolment integration and full production acceptance remain outstanding.
 - The module baseline remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified. No module completion is inferred from this feature merge.
 
+
+
+## Academic calendar lifecycle increment (2026-12-10)
+
+- Adds permission-guarded `PATCH /academic/calendars/:id/archive` and `/reopen` operations with strict version-token validation and MongoDB compare-and-set.
+- Published calendars cannot be archived while any academic term is active. Reopening is restricted to calendars that were previously published; both transitions preserve calendar/term data and emit transactional outbox events.
+- The approved frontend exposes Archive for published calendars and Reopen for archived calendars, with explicit confirmation and backend-authoritative eligibility checks.
+- Focused service/validation tests, replica-set HTTP coverage for active-term blocking, cross-tenant denial, stale-version rejection and successful lifecycle transitions, plus outbox rollback coverage are included. Exact-head checks are required before merge.
+- ACA-001 remains in progress; version history, term lifecycle transitions, institutional date policies and timetable/enrolment integration remain outstanding.

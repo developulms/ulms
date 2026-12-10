@@ -12,6 +12,8 @@ const permissions = [
   "academic.calendar.read",
   "academic.calendar.publish",
   "academic.calendar.update",
+  "academic.calendar.archive",
+  "academic.calendar.reopen",
   "academic.organization.create",
   "academic.organization.read",
   "academic.organization.update",
@@ -209,6 +211,60 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(publishOwnCalendar.statusCode, 201);
     assert.equal(publishOwnCalendar.json().status, "published");
+    const publishedCalendarA = publishOwnCalendar.json();
+
+    const crossTenantCalendarArchive = await inject(
+      "PATCH", "/academic/calendars/" + calendarB._id + "/archive", "university-a", {
+        expectedUpdatedAt: calendarB.updatedAt
+      }
+    );
+    assert.equal(crossTenantCalendarArchive.statusCode, 404);
+
+    const crossTenantCalendarReopen = await inject(
+      "PATCH", "/academic/calendars/" + calendarB._id + "/reopen", "university-a", {
+        expectedUpdatedAt: calendarB.updatedAt
+      }
+    );
+    assert.equal(crossTenantCalendarReopen.statusCode, 404);
+
+    await mongo.db.collection("academic_calendars").updateOne(
+      { _id: calendarA._id, tenantId: "university-a" },
+      { $set: { "terms.0.status": "active" } }
+    );
+    const archiveWithActiveTerm = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id + "/archive", "university-a", {
+        expectedUpdatedAt: publishedCalendarA.updatedAt
+      }
+    );
+    assert.equal(archiveWithActiveTerm.statusCode, 409);
+    await mongo.db.collection("academic_calendars").updateOne(
+      { _id: calendarA._id, tenantId: "university-a" },
+      { $set: { "terms.0.status": "scheduled" } }
+    );
+
+    const archiveOwnCalendar = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id + "/archive", "university-a", {
+        expectedUpdatedAt: publishedCalendarA.updatedAt
+      }
+    );
+    assert.equal(archiveOwnCalendar.statusCode, 200);
+    assert.equal(archiveOwnCalendar.json().status, "archived");
+    const archivedCalendarA = archiveOwnCalendar.json();
+
+    const staleCalendarReopen = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id + "/reopen", "university-a", {
+        expectedUpdatedAt: publishedCalendarA.updatedAt
+      }
+    );
+    assert.equal(staleCalendarReopen.statusCode, 409);
+
+    const reopenOwnCalendar = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id + "/reopen", "university-a", {
+        expectedUpdatedAt: archivedCalendarA.updatedAt
+      }
+    );
+    assert.equal(reopenOwnCalendar.statusCode, 200);
+    assert.equal(reopenOwnCalendar.json().status, "published");
 
     const campusAResponse = await inject("POST", "/academic/organizations", "university-a", {
       code: "MAIN",
@@ -492,12 +548,14 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     const committedOutboxEvents = await mongo.db.collection("outbox_events").find({}).toArray();
     const outboxA = committedOutboxEvents.filter((event) => event.tenantId === "university-a");
     const outboxB = committedOutboxEvents.filter((event) => event.tenantId === "university-b");
-    assert.equal(committedOutboxEvents.length, 16);
+    assert.equal(committedOutboxEvents.length, 18);
     assert.deepEqual(outboxA.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
       "academic.calendar.terms.updated",
       "academic.calendar.updated",
       "academic.calendar.published",
+      "academic.calendar.archived",
+      "academic.calendar.reopened",
       "academic.organization.archived",
       "academic.organization.archived",
       "academic.organization.created",

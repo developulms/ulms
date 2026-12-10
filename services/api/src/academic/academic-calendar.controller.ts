@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { AcademicCalendarService } from "./academic-calendar.service";
-import { CreateAcademicCalendarInput, UpdateAcademicCalendarMetadataInput, UpdateAcademicCalendarTermsInput } from "./calendar.types";
+import { ArchiveAcademicCalendarInput, CreateAcademicCalendarInput, ReopenAcademicCalendarInput, UpdateAcademicCalendarMetadataInput, UpdateAcademicCalendarTermsInput } from "./calendar.types";
 
 @ApiTags("academic-calendars")
 @Controller("academic/calendars")
@@ -49,6 +49,27 @@ export class AcademicCalendarController {
     @Body() input: UpdateAcademicCalendarTermsInput
   ) {
     return this.calendars.updateTerms(calendarId, input);
+  }
+
+
+  @Patch(":calendarId/archive")
+  @RequireAccess({ permissions: ["academic.calendar.archive"] })
+  @ApiOperation({ summary: "Archive a published calendar when no term is active" })
+  archive(
+    @Param("calendarId") calendarId: string,
+    @Body() input: ArchiveAcademicCalendarInput
+  ) {
+    return this.calendars.archive(calendarId, input);
+  }
+
+  @Patch(":calendarId/reopen")
+  @RequireAccess({ permissions: ["academic.calendar.reopen"] })
+  @ApiOperation({ summary: "Reopen a previously published archived calendar" })
+  reopen(
+    @Param("calendarId") calendarId: string,
+    @Body() input: ReopenAcademicCalendarInput
+  ) {
+    return this.calendars.reopen(calendarId, input);
   }
 
   @Post(":calendarId/publish")
