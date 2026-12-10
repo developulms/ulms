@@ -124,6 +124,9 @@ test("calendar publication is conditional and emits an event in the same transac
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.published");
   assert.equal(calls.events[0].session, session);
+  assert.equal(calls.revisions[0].document.action, "published");
+  assert.equal(calls.revisions[0].document.snapshot.status, "published");
+  assert.equal(calls.revisions[0].session, session);
 });
 
 
@@ -167,6 +170,9 @@ test("draft term updates are authorized, validated and committed with their outb
   assert.equal(calls.events[0].event.eventType, "academic.calendar.terms.updated");
   assert.deepEqual(calls.events[0].event.payload, { calendarId: "calendar-1", termCount: 1 });
   assert.equal(calls.events[0].session, session);
+  assert.equal(calls.revisions[0].document.action, "terms-updated");
+  assert.equal(calls.revisions[0].document.snapshot.terms[0].code, "T2");
+  assert.equal(calls.revisions[0].session, session);
 });
 
 
