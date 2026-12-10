@@ -12,7 +12,7 @@ function setup(parent = null, permissions = ["academic.organization.create", "ac
   const collection = {
     findOne: async (filter, activeSession) => {
       calls.lookups.push({ filter, session: activeSession });
-      return parent;
+      return filter.parentId ? activeChild : parent;
     },
     insertOne: async (document, activeSession) => {
       calls.inserts.push({ document, session: activeSession });
