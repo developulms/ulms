@@ -7,7 +7,7 @@ const { AcademicCalendarService } = require("../dist/academic/academic-calendar.
 
 function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete"]) {
   const context = new TenantContextService();
-  const calls = { inserts: [], updates: [], events: [] };
+  const calls = { inserts: [], updates: [], events: [], revisions: [], revisionRows: [] };
   const collection = {
     insertOne: async (document, session) => { calls.inserts.push({ document, session }); },
     findOne: async (filter, session) => {
@@ -19,9 +19,14 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
       return { modifiedCount: 1 };
     }
   };
+  const revisionCollection = {
+    insertOne: async (document, session) => { calls.revisions.push({ document, session }); },
+    find: (filter, session) => ({ sort: (sort) => { calls.revisionFind = { filter, session }; calls.revisionSort = sort; return { limit: (limit) => { calls.revisionLimit = limit; return { toArray: async () => calls.revisionRows }; } }; } })
+  };
   const collections = { forCollection: (name) => {
-    assert.equal(name, "academic_calendars");
-    return collection;
+    if (name === "academic_calendars") return collection;
+    if (name === "academic_calendar_revisions") return revisionCollection;
+    throw new Error("Unexpected collection: " + name);
   } };
   const session = { id: "session-1" };
   const mongo = { withTransaction: async (operation) => operation(session) };
@@ -71,6 +76,10 @@ test("calendar creation writes the tenant-owned record and outbox event in one t
   assert.equal(calls.events.length, 1);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.created");
   assert.equal(calls.events[0].session, session);
+  assert.equal(calls.revisions.length, 1);
+  assert.equal(calls.revisions[0].document.action, "created");
+  assert.equal(calls.revisions[0].document.snapshot.status, "draft");
+  assert.equal(calls.revisions[0].session, session);
 });
 
 test("calendar publication is conditional and emits an event in the same transaction", async () => {
@@ -102,6 +111,8 @@ test("calendar publication is conditional and emits an event in the same transac
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.published");
   assert.equal(calls.events[0].session, session);
+  assert.equal(calls.revisions[0].document.action, "published");
+  assert.equal(calls.revisions[0].document.snapshot.status, "published");
 });
 
 

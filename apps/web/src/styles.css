@@ -53,3 +53,17 @@
 .term-list{display:grid;gap:7px;min-width:220px}
 .term-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .term-list small{display:inline-block;margin-left:4px;color:var(--muted,#667085);font-size:10px;text-transform:capitalize}
+
+
+/* Read-only academic calendar version history. */
+.calendar-history{margin-bottom:16px}
+.calendar-history-list{display:grid;gap:10px}
+.calendar-history-card{border:1px solid var(--border,#d9e0e8);border-radius:10px;padding:13px 15px;background:var(--surface,#fff);min-width:0}
+.calendar-history-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.calendar-history-meta>div{display:grid;gap:3px}
+.calendar-history-meta small,.calendar-history-card>small{font-size:10px;color:var(--muted,#667085)}
+.calendar-history-card>p{margin:8px 0 0;color:var(--muted,#667085);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.calendar-history-card details{margin-top:10px;border-top:1px solid var(--border,#d9e0e8);padding-top:9px;color:var(--text,#182230);font-size:11px}
+.calendar-history-card summary{cursor:pointer;font-weight:650}
+.calendar-history-card ul{margin:8px 0 0;padding-left:18px;color:var(--muted,#667085);line-height:1.7}
+@media(max-width:640px){.calendar-history-card{padding:11px}.calendar-history-meta{align-items:flex-start}}

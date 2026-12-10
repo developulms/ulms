@@ -71,3 +71,10 @@ export interface ReopenAcademicCalendarInput {
 export interface AcademicCalendarTermLifecycleInput {
   expectedUpdatedAt: string;
 }
+
+
+export type AcademicCalendarRevisionAction = "created" | "metadata-updated" | "terms-updated" | "published" | "term-activated" | "term-completed" | "archived" | "reopened";
+export interface AcademicCalendarRevisionDocument extends TenantOwnedDocument {
+  _id: string; calendarId: string; calendarUpdatedAt: Date; action: AcademicCalendarRevisionAction;
+  recordedAt: Date; recordedBy: string; snapshot: AcademicCalendarDocument;
+}
