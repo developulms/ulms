@@ -14,7 +14,6 @@ import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection
 import {
   AcademicCalendarDocument,
   CreateAcademicCalendarInput,
-  CreateAcademicTermInput,
   UpdateAcademicCalendarTermsInput
 } from "./calendar.types";
 import { validateAcademicCalendarInput, validateUpdateAcademicCalendarTermsInput } from "./calendar.validation";
