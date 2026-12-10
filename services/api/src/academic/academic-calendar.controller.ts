@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { AcademicCalendarService } from "./academic-calendar.service";
-import { AcademicCalendarTermLifecycleInput, ArchiveAcademicCalendarInput, CreateAcademicCalendarInput, ReopenAcademicCalendarInput, UpdateAcademicCalendarMetadataInput, UpdateAcademicCalendarTermsInput } from "./calendar.types";
+import { AcademicCalendarTermLifecycleInput, ArchiveAcademicCalendarInput, CancelAcademicTermInput, CreateAcademicCalendarInput, ReopenAcademicCalendarInput, UpdateAcademicCalendarMetadataInput, UpdateAcademicCalendarTermsInput } from "./calendar.types";
 
 @ApiTags("academic-calendars")
 @Controller("academic/calendars")
@@ -69,6 +69,17 @@ export class AcademicCalendarController {
     @Body() input: AcademicCalendarTermLifecycleInput
   ) {
     return this.calendars.activateTerm(calendarId, termCode, input);
+  }
+
+  @Patch(":calendarId/terms/:termCode/cancel")
+  @RequireAccess({ permissions: ["academic.calendar.term.cancel"] })
+  @ApiOperation({ summary: "Cancel a scheduled term with dependency checks and an immutable reasoned revision" })
+  cancelTerm(
+    @Param("calendarId") calendarId: string,
+    @Param("termCode") termCode: string,
+    @Body() input: CancelAcademicTermInput
+  ) {
+    return this.calendars.cancelTerm(calendarId, termCode, input);
   }
 
   @Patch(":calendarId/terms/:termCode/complete")
