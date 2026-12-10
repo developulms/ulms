@@ -45,6 +45,15 @@ export class AcademicCalendarService {
     return this.collections.forCollection<AcademicCalendarPolicyDocument>("academic_calendar_policies");
   }
 
+  private localDayOrdinal(value: Date, timezone: string): number {
+    const parts = new Intl.DateTimeFormat("en", {
+      timeZone: timezone, year: "numeric", month: "numeric", day: "numeric"
+    }).formatToParts(value);
+    const part = (type: "year" | "month" | "day") =>
+      Number(parts.find((entry) => entry.type === type)?.value);
+    return Date.UTC(part("year"), part("month") - 1, part("day")) / (24 * 60 * 60 * 1000);
+  }
+
   private async validateAndPinPolicy(
     policyId: string,
     calendar: Pick<AcademicCalendarDocument, "timezone" | "startDate" | "endDate" | "terms">,
@@ -68,15 +77,14 @@ export class AcademicCalendarService {
     if (calendar.terms.length < rules.minimumTerms || calendar.terms.length > rules.maximumTerms) {
       throw new BadRequestException("Calendar term count is outside the pinned policy limits.");
     }
-    const dayMs = 24 * 60 * 60 * 1000;
     for (let index = 0; index < calendar.terms.length; index += 1) {
       const term = calendar.terms[index];
-      const durationDays = Math.ceil((term.endDate.getTime() - term.startDate.getTime()) / dayMs);
+      const durationDays = this.localDayOrdinal(term.endDate, policy.timezone) - this.localDayOrdinal(term.startDate, policy.timezone) + 1;
       if (durationDays < rules.minimumDurationDays || durationDays > rules.maximumDurationDays) {
         throw new BadRequestException("Term " + term.code + " duration is outside the pinned policy limits.");
       }
       if (index > 0) {
-        const gapDays = Math.max(0, Math.floor((term.startDate.getTime() - calendar.terms[index - 1].endDate.getTime()) / dayMs));
+        const gapDays = Math.max(0, this.localDayOrdinal(term.startDate, policy.timezone) - this.localDayOrdinal(calendar.terms[index - 1].endDate, policy.timezone) - 1);
         if (gapDays < rules.minimumGapDays || gapDays > rules.maximumGapDays) {
           throw new BadRequestException("Gap before term " + term.code + " is outside the pinned policy limits.");
         }
