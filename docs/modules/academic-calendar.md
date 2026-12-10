@@ -33,6 +33,10 @@ API routes declare separate create/read/update/publish/archive/reopen/term.activ
 
 Migration 0003 creates the `academic_calendars` collection with strict JSON Schema validation and a unique `(tenantId, academicYearCode)` index plus `(tenantId, status, startDate)` query index. The term array is bounded at 16. The service enforces unique term codes and non-overlapping periods.
 
+## Next implementation backlog
+
+Issue [#133 — academic calendar governance](https://github.com/developulms/ulms/issues/133) tracks the remaining work as four coordinated work packages: effective-dated tenant/institution date policies; safe term cancellation/rollback; guarded restore from an immutable historical revision by creating a new revision (never editing history); and timetable/course-offering/enrolment integration with live replica-set, tenant-isolation, concurrency and rollback acceptance. These capabilities are not implemented yet and must not be represented as delivered.
+
 ## Not yet implemented
 
 - Restoring a historical snapshot and term cancellation/rollback workflows.
