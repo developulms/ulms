@@ -113,13 +113,13 @@ test("term cancellation and dependency lifecycle payloads are strict and reject 
   }), BadRequestException);
   assert.throws(() => validateCancelAcademicTermInput({
     expectedUpdatedAt: "2026-02-01T00:00:00.000Z",
-    reason: "Institutional delivery dates were revised.\\u0000"
+    reason: "Institutional delivery dates were revised." + String.fromCharCode(0)
   }), BadRequestException);
   assert.doesNotThrow(() => validateRegisterAcademicTermDependencyInput({
     dependencyType: "timetable", dependencyId: "timetable-001"
   }));
   assert.throws(() => validateRegisterAcademicTermDependencyInput({
-    dependencyType: "timetable", dependencyId: "timetable-001\\u0000"
+    dependencyType: "timetable", dependencyId: "timetable-001" + String.fromCharCode(0)
   }), BadRequestException);
   assert.throws(() => validateRegisterAcademicTermDependencyInput({
     dependencyType: "unknown", dependencyId: "timetable-001"
