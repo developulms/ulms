@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateAcademicCalendarInput, validateUpdateAcademicCalendarTermsInput, validateUpdateAcademicCalendarMetadataInput } = require("../dist/academic/calendar.validation");
+const { validateAcademicCalendarInput, validateUpdateAcademicCalendarTermsInput, validateUpdateAcademicCalendarMetadataInput, validateAcademicCalendarLifecycleInput } = require("../dist/academic/calendar.validation");
 const { BadRequestException } = require("@nestjs/common");
 
 const validInput = () => ({
@@ -85,4 +85,18 @@ test("academic calendar metadata update validation requires exact fields and can
   assert.throws(() => validateUpdateAcademicCalendarMetadataInput({ ...valid, tenantId: "university-b" }), BadRequestException);
   assert.throws(() => validateUpdateAcademicCalendarMetadataInput({ ...valid, timezone: "Not/A_Timezone" }), BadRequestException);
   assert.throws(() => validateUpdateAcademicCalendarMetadataInput({ ...valid, expectedUpdatedAt: "not-a-date" }), BadRequestException);
+});
+
+
+test("academic calendar lifecycle validation accepts only a canonical version token", () => {
+  assert.doesNotThrow(() => validateAcademicCalendarLifecycleInput({
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z"
+  }));
+  assert.throws(() => validateAcademicCalendarLifecycleInput({
+    expectedUpdatedAt: "not-a-date"
+  }), BadRequestException);
+  assert.throws(() => validateAcademicCalendarLifecycleInput({
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z",
+    tenantId: "university-b"
+  }), BadRequestException);
 });
