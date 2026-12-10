@@ -319,3 +319,12 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Calendar and term start/end boundaries cannot fall on institutional holidays; terms may still span holidays. Calculations use the pinned policy timezone.
 - Creation, draft metadata/term edits, publication and guarded historical restore revalidate these constraints. Restore preserves the optional window dates.
 - Exact-head ULMS CI, CodeQL, Dependency Review, repository governance and required governance documents passed before merge. Post-merge main CI is being verified. Frontend fields and actual registration/examination module integration, live replica-set race/rollback acceptance and broader downstream holiday-aware workflows remain open. ACA-001 remains in progress; module accounting remains unchanged.
+
+### Academic calendar policy-window frontend increment (2026-12-10)
+
+- The academic-calendar workspace loads published tenant-scoped policy versions and allows an optional immutable policy pin during draft calendar creation.
+- Existing calendar rows display the pinned policy code/version.
+- Draft term create/edit forms expose registration and examination date pairs; the calendar table displays configured windows.
+- The frontend submits only complete date pairs. Policy effective-period, maximum-duration, timezone and holiday validation remains backend-authoritative.
+- Policy administration/audit, cancellation/dependency/restore controls, actual registration/examination scheduling integration, downstream dependency adapters and live replica-set race/rollback acceptance remain outstanding.
+- This is a frontend workflow increment, not a module-completion claim. ACA-001 remains in progress; module accounting remains unchanged.
