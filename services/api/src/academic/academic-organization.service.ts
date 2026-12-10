@@ -11,8 +11,8 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicOrganizationDocument, AcademicOrganizationStatus, ArchiveAcademicOrganizationInput, CreateAcademicOrganizationInput, RestoreAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
-import { validateArchiveOrganizationInput, validateOrganizationInput, validateRestoreOrganizationInput, validateUpdateOrganizationInput } from "./organization.validation";
+import { AcademicOrganizationDocument, AcademicOrganizationStatus, ArchiveAcademicOrganizationInput, CreateAcademicOrganizationInput, ReparentAcademicOrganizationInput, RestoreAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
+import { validateArchiveOrganizationInput, validateOrganizationInput, validateReparentOrganizationInput, validateRestoreOrganizationInput, validateUpdateOrganizationInput } from "./organization.validation";
 
 @Injectable()
 export class AcademicOrganizationService {
@@ -303,6 +303,179 @@ export class AcademicOrganizationService {
       }, session);
 
       return { ...current, status: "active", updatedAt: now, updatedBy: context.subjectId };
+    });
+  }
+
+
+  async reparent(
+    organizationId: string,
+    input: ReparentAcademicOrganizationInput
+  ): Promise<AcademicOrganizationDocument> {
+    validateReparentOrganizationInput(input);
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.organizations.findOne({ _id: organizationId }, session);
+      if (!current) throw new NotFoundException("Academic organization was not found.");
+
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-organization",
+          id: current._id,
+          tenantId: context.tenantId,
+          attributes: { status: current.status, type: current.type, depth: current.depth }
+        },
+        "academic.organization.reparent",
+        { requiredPermissions: ["academic.organization.reparent"] }
+      );
+      if (current.status !== "active") {
+        throw new ConflictException("Only active academic organizations can be reparented.");
+      }
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("Academic organization changed before reparenting; reload and retry.");
+      }
+      if (current.parentId === input.newParentId) {
+        throw new ConflictException("Academic organization already has the requested parent.");
+      }
+
+      const allowedParentTypes = current.type === "department" ? ["faculty", "school"] :
+        current.type === "faculty" || current.type === "school" ? ["campus"] : [];
+      if (current.type === "department" && input.newParentId === null) {
+        throw new ConflictException("A department must remain beneath a faculty or school.");
+      }
+      if (current.type === "campus" && input.newParentId !== null) {
+        throw new ConflictException("A campus must remain a root organization within its university tenant.");
+      }
+
+      let oldParent: AcademicOrganizationDocument | null = null;
+      if (current.parentId) {
+        oldParent = await this.organizations.findOne(
+          { _id: current.parentId, status: "active" },
+          session
+        ) as AcademicOrganizationDocument | null;
+        if (!oldParent || !allowedParentTypes.includes(oldParent.type)) {
+          throw new ConflictException("The current organization parent is missing or invalid.");
+        }
+        if (current.ancestorIds[current.ancestorIds.length - 1] !== oldParent._id) {
+          throw new ConflictException("The current organization ancestry is inconsistent; repair the hierarchy before moving it.");
+        }
+      } else if (current.ancestorIds.length !== 0) {
+        throw new ConflictException("The current organization ancestry is inconsistent; repair the hierarchy before moving it.");
+      }
+
+      let newParent: AcademicOrganizationDocument | null = null;
+      if (input.newParentId) {
+        newParent = await this.organizations.findOne(
+          { _id: input.newParentId, status: "active" },
+          session
+        ) as AcademicOrganizationDocument | null;
+        if (!newParent) throw new NotFoundException("New parent academic organization was not found.");
+        if (!allowedParentTypes.includes(newParent.type)) {
+          throw new ConflictException(`A ${current.type} cannot be placed under a ${newParent.type}.`);
+        }
+        if (newParent._id === current._id || newParent.ancestorIds.includes(current._id)) {
+          throw new ConflictException("An academic organization cannot be moved beneath itself or one of its descendants.");
+        }
+      }
+
+      const newAncestorIds = newParent ? [...newParent.ancestorIds, newParent._id] : [];
+      if (newAncestorIds.length > 3) {
+        throw new ConflictException("Academic organization hierarchy exceeds the maximum supported depth.");
+      }
+
+      const descendants = await this.organizations.find(
+        { ancestorIds: current._id },
+        session
+      ).toArray();
+      const descendantMoves = descendants.map((descendant) => {
+        const ancestorIndex = descendant.ancestorIds.indexOf(current._id);
+        if (ancestorIndex < 0) {
+          throw new ConflictException("A descendant has inconsistent ancestry; repair the hierarchy before moving this unit.");
+        }
+        const nextAncestorIds = [
+          ...newAncestorIds,
+          current._id,
+          ...descendant.ancestorIds.slice(ancestorIndex + 1)
+        ];
+        if (nextAncestorIds.length > 3) {
+          throw new ConflictException("Moving this organization would exceed the maximum hierarchy depth.");
+        }
+        return { descendant, ancestorIds: nextAncestorIds };
+      });
+
+      // Lock both surrounding parent records so concurrent parent archival or
+      // sibling/child creation conflicts with this subtree move transaction.
+      for (const parent of [oldParent, newParent]) {
+        if (!parent) continue;
+        const parentUpdatedAt = new Date(Math.max(Date.now(), parent.updatedAt.getTime() + 1));
+        const touched = await this.organizations.updateOne(
+          { _id: parent._id, status: "active", updatedAt: parent.updatedAt },
+          { $set: { updatedAt: parentUpdatedAt, updatedBy: context.subjectId } },
+          session
+        );
+        if (touched.modifiedCount !== 1) {
+          throw new ConflictException("A parent organization changed before reparenting; reload and retry.");
+        }
+      }
+
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      const moved = await this.organizations.updateOne(
+        { _id: organizationId, status: "active", updatedAt: current.updatedAt },
+        {
+          $set: {
+            parentId: input.newParentId,
+            ancestorIds: newAncestorIds,
+            depth: newAncestorIds.length,
+            updatedAt: now,
+            updatedBy: context.subjectId
+          }
+        },
+        session
+      );
+      if (moved.modifiedCount !== 1) {
+        throw new ConflictException("Academic organization changed before reparenting; reload and retry.");
+      }
+
+      for (const item of descendantMoves) {
+        const descendantUpdatedAt = new Date(Math.max(Date.now(), item.descendant.updatedAt.getTime() + 1));
+        const updated = await this.organizations.updateOne(
+          { _id: item.descendant._id, status: item.descendant.status, updatedAt: item.descendant.updatedAt },
+          {
+            $set: {
+              ancestorIds: item.ancestorIds,
+              depth: item.ancestorIds.length,
+              updatedAt: descendantUpdatedAt,
+              updatedBy: context.subjectId
+            }
+          },
+          session
+        );
+        if (updated.modifiedCount !== 1) {
+          throw new ConflictException("An organization descendant changed before reparenting; reload and retry.");
+        }
+      }
+
+      await this.outbox.append({
+        eventType: "academic.organization.reparented",
+        schemaVersion: 1,
+        aggregateType: "academic-organization",
+        aggregateId: organizationId,
+        payload: {
+          organizationId,
+          organizationType: current.type,
+          previousParentId: current.parentId,
+          parentId: input.newParentId,
+          affectedDescendantCount: descendantMoves.length
+        }
+      }, session);
+
+      return {
+        ...current,
+        parentId: input.newParentId,
+        ancestorIds: newAncestorIds,
+        depth: newAncestorIds.length,
+        updatedAt: now,
+        updatedBy: context.subjectId
+      };
     });
   }
 

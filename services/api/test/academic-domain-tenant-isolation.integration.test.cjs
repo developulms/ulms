@@ -15,7 +15,8 @@ const permissions = [
   "academic.organization.read",
   "academic.organization.update",
   "academic.organization.archive",
-  "academic.organization.restore"
+  "academic.organization.restore",
+  "academic.organization.reparent"
 ];
 
 function headers(tenantId) {
@@ -290,19 +291,126 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     assert.equal(restoreFaculty.statusCode, 200);
     assert.equal(restoreFaculty.json().status, "active");
 
+    const departmentResponse = await inject("POST", "/academic/organizations", "university-a", {
+      code: "CS",
+      name: "Computer Science",
+      type: "department",
+      parentId: facultyA._id
+    });
+    assert.equal(departmentResponse.statusCode, 201);
+    const departmentA = departmentResponse.json();
+
+    const facultyBeforeMoveResponse = await inject(
+      "GET", "/academic/organizations/" + facultyA._id, "university-a"
+    );
+    assert.equal(facultyBeforeMoveResponse.statusCode, 200);
+    const facultyBeforeMove = facultyBeforeMoveResponse.json();
+
+    const campusCResponse = await inject("POST", "/academic/organizations", "university-a", {
+      code: "WEST",
+      name: "West Campus",
+      type: "campus"
+    });
+    assert.equal(campusCResponse.statusCode, 201);
+    const campusC = campusCResponse.json();
+
+    const crossTenantReparent = await inject(
+      "PATCH", "/academic/organizations/" + campusB._id + "/reparent", "university-a", {
+        newParentId: null,
+        expectedUpdatedAt: campusB.updatedAt
+      }
+    );
+    assert.equal(crossTenantReparent.statusCode, 404);
+
+    const crossTenantParentReparent = await inject(
+      "PATCH", "/academic/organizations/" + facultyA._id + "/reparent", "university-a", {
+        newParentId: campusB._id,
+        expectedUpdatedAt: facultyBeforeMove.updatedAt
+      }
+    );
+    assert.equal(crossTenantParentReparent.statusCode, 404);
+
+    const invalidParentReparent = await inject(
+      "PATCH", "/academic/organizations/" + facultyA._id + "/reparent", "university-a", {
+        newParentId: departmentA._id,
+        expectedUpdatedAt: facultyBeforeMove.updatedAt
+      }
+    );
+    assert.equal(invalidParentReparent.statusCode, 409);
+
+    const campusABeforeMoveResponse = await inject(
+      "GET", "/academic/organizations/" + campusA._id, "university-a"
+    );
+    const campusCBeforeMoveResponse = await inject(
+      "GET", "/academic/organizations/" + campusC._id, "university-a"
+    );
+    const campusABeforeMove = campusABeforeMoveResponse.json();
+    const campusCBeforeMove = campusCBeforeMoveResponse.json();
+
+    const reparentFaculty = await inject(
+      "PATCH", "/academic/organizations/" + facultyA._id + "/reparent", "university-a", {
+        newParentId: campusC._id,
+        expectedUpdatedAt: facultyBeforeMove.updatedAt
+      }
+    );
+    assert.equal(reparentFaculty.statusCode, 200);
+    assert.equal(reparentFaculty.json().parentId, campusC._id);
+    assert.deepEqual(reparentFaculty.json().ancestorIds, [campusC._id]);
+    assert.equal(reparentFaculty.json().depth, 1);
+
+    const archiveNewParentWithActiveChild = await inject(
+      "PATCH", "/academic/organizations/" + campusC._id + "/archive", "university-a", {
+        expectedUpdatedAt: (await inject("GET", "/academic/organizations/" + campusC._id, "university-a")).json().updatedAt
+      }
+    );
+    assert.equal(archiveNewParentWithActiveChild.statusCode, 409);
+
+    const movedDepartmentResponse = await inject(
+      "GET", "/academic/organizations/" + departmentA._id, "university-a"
+    );
+    assert.equal(movedDepartmentResponse.statusCode, 200);
+    assert.deepEqual(movedDepartmentResponse.json().ancestorIds, [campusC._id, facultyA._id]);
+    assert.equal(movedDepartmentResponse.json().depth, 2);
+
+    const oldCampusChildren = await inject(
+      "GET", "/academic/organizations?parentId=" + encodeURIComponent(campusA._id), "university-a"
+    );
+    const newCampusChildren = await inject(
+      "GET", "/academic/organizations?parentId=" + encodeURIComponent(campusC._id), "university-a"
+    );
+    assert.deepEqual(oldCampusChildren.json(), []);
+    assert.deepEqual(newCampusChildren.json().map((item) => item._id), [facultyA._id]);
+
+    const campusAAfterMove = (await inject(
+      "GET", "/academic/organizations/" + campusA._id, "university-a"
+    )).json();
+    const campusCAfterMove = (await inject(
+      "GET", "/academic/organizations/" + campusC._id, "university-a"
+    )).json();
+    assert.notEqual(campusAAfterMove.updatedAt, campusABeforeMove.updatedAt);
+    assert.notEqual(campusCAfterMove.updatedAt, campusCBeforeMove.updatedAt);
+
+    const staleReparent = await inject(
+      "PATCH", "/academic/organizations/" + facultyA._id + "/reparent", "university-a", {
+        newParentId: campusA._id,
+        expectedUpdatedAt: facultyBeforeMove.updatedAt
+      }
+    );
+    assert.equal(staleReparent.statusCode, 409);
+
     const restoredRoots = await inject("GET", "/academic/organizations", "university-a");
     assert.equal(restoredRoots.statusCode, 200);
-    assert.deepEqual(restoredRoots.json().map((item) => item._id), [campusA._id]);
+    assert.deepEqual(restoredRoots.json().map((item) => item._id).sort(), [campusA._id, campusC._id].sort());
     const restoredChildren = await inject(
       "GET", "/academic/organizations?parentId=" + encodeURIComponent(campusA._id), "university-a"
     );
     assert.equal(restoredChildren.statusCode, 200);
-    assert.deepEqual(restoredChildren.json().map((item) => item._id), [facultyA._id]);
+    assert.deepEqual(restoredChildren.json(), []);
 
     const committedOutboxEvents = await mongo.db.collection("outbox_events").find({}).toArray();
     const outboxA = committedOutboxEvents.filter((event) => event.tenantId === "university-a");
     const outboxB = committedOutboxEvents.filter((event) => event.tenantId === "university-b");
-    assert.equal(committedOutboxEvents.length, 11);
+    assert.equal(committedOutboxEvents.length, 14);
     assert.deepEqual(outboxA.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
       "academic.calendar.published",
@@ -312,7 +420,10 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
       "academic.organization.created",
       "academic.organization.updated",
       "academic.organization.restored",
-      "academic.organization.restored"
+      "academic.organization.restored",
+      "academic.organization.created",
+      "academic.organization.created",
+      "academic.organization.reparented"
     ].sort());
     assert.deepEqual(outboxB.map((event) => event.eventType).sort(), [
       "academic.calendar.created",

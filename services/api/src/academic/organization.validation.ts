@@ -98,3 +98,32 @@ export function validateRestoreOrganizationInput(input: unknown): asserts input 
     throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
   }
 }
+
+
+export function validateReparentOrganizationInput(input: unknown): asserts input is {
+  newParentId: string | null;
+  expectedUpdatedAt: string;
+} {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("An academic organization reparent payload is required.");
+  }
+  const keys = Reflect.ownKeys(input);
+  if (keys.length !== 2 || keys.some((key) => typeof key !== "string") ||
+      !keys.includes("newParentId") || !keys.includes("expectedUpdatedAt")) {
+    throw new BadRequestException("Only newParentId and expectedUpdatedAt may be supplied when reparenting an organization.");
+  }
+  const newParentId = (input as { newParentId?: unknown }).newParentId;
+  const expectedUpdatedAt = (input as { expectedUpdatedAt?: unknown }).expectedUpdatedAt;
+  if (newParentId !== null &&
+      (typeof newParentId !== "string" || newParentId.trim().length === 0 || newParentId.length > 128)) {
+    throw new BadRequestException("newParentId must be null or a valid organization identifier.");
+  }
+  if (typeof expectedUpdatedAt !== "string") {
+    throw new BadRequestException("expectedUpdatedAt must be an ISO timestamp from the latest organization record.");
+  }
+  const parsed = new Date(expectedUpdatedAt);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== expectedUpdatedAt) {
+    throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+  }
+}

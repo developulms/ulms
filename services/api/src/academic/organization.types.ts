@@ -39,3 +39,8 @@ export interface ArchiveAcademicOrganizationInput {
 export interface RestoreAcademicOrganizationInput {
   expectedUpdatedAt: string;
 }
+
+export interface ReparentAcademicOrganizationInput {
+  newParentId: string | null;
+  expectedUpdatedAt: string;
+}

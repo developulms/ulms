@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common
 import { ApiOperation, ApiQuery, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { AcademicOrganizationService } from "./academic-organization.service";
-import { ArchiveAcademicOrganizationInput, CreateAcademicOrganizationInput, RestoreAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
+import { ArchiveAcademicOrganizationInput, CreateAcademicOrganizationInput, ReparentAcademicOrganizationInput, RestoreAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
 
 @ApiTags("academic-organizations")
 @Controller("academic/organizations")
@@ -24,6 +24,17 @@ export class AcademicOrganizationController {
     @Body() input: UpdateAcademicOrganizationInput
   ) {
     return this.organizations.update(organizationId, input);
+  }
+
+
+  @Patch(":organizationId/reparent")
+  @RequireAccess({ permissions: ["academic.organization.reparent"] })
+  @ApiOperation({ summary: "Move an active organization subtree with optimistic concurrency" })
+  reparent(
+    @Param("organizationId") organizationId: string,
+    @Body() input: ReparentAcademicOrganizationInput
+  ) {
+    return this.organizations.reparent(organizationId, input);
   }
 
   @Patch(":organizationId/archive")

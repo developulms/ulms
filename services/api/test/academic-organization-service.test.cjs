@@ -65,6 +65,49 @@ function campus() {
   };
 }
 
+
+function setupReparent(current, newParent, descendants = [], permissions = ["academic.organization.reparent"]) {
+  const context = new TenantContextService();
+  const calls = { lookups: [], descendantQueries: [], updates: [], events: [] };
+  const session = { id: "academic-org-reparent-session" };
+  const records = new Map([[current._id, current], [newParent._id, newParent]]);
+  const collection = {
+    findOne: async (filter, activeSession) => {
+      calls.lookups.push({ filter, session: activeSession });
+      const record = records.get(filter._id);
+      if (!record || (filter.status && record.status !== filter.status)) return null;
+      return record;
+    },
+    find: (filter, activeSession) => ({
+      toArray: async () => {
+        calls.descendantQueries.push({ filter, session: activeSession });
+        return descendants;
+      }
+    }),
+    updateOne: async (filter, update, activeSession) => {
+      calls.updates.push({ filter, update, session: activeSession });
+      return { acknowledged: true, matchedCount: 1, modifiedCount: 1 };
+    }
+  };
+  const collections = { forCollection: (name) => {
+    assert.equal(name, "academic_organizations");
+    return collection;
+  }};
+  const mongo = { withTransaction: async (operation) => operation(session) };
+  const authorization = new AuthorizationService(context);
+  const outbox = { append: async (event, activeSession) => {
+    calls.events.push({ event, session: activeSession });
+    return "outbox-reparent-event";
+  }};
+  const service = new AcademicOrganizationService(mongo, context, authorization, outbox, collections);
+  const principal = {
+    subjectId: "registrar-1",
+    tenantIds: ["university-a"],
+    permissions
+  };
+  return { context, calls, service, principal, session };
+}
+
 test("creates a root campus and writes its event in the same tenant transaction", async () => {
   const { context, calls, service, principal, session } = setup();
   const created = await context.run({
@@ -350,6 +393,103 @@ test("rejects stale organization restoration and missing restore permission with
       principal: unauthorized.principal
     }, () => unauthorized.service.restore("campus-1", {
       expectedUpdatedAt: existing.updatedAt.toISOString()
+    })),
+    ForbiddenException
+  );
+  assert.equal(unauthorized.calls.updates.length, 0);
+  assert.equal(unauthorized.calls.events.length, 0);
+});
+
+
+test("reparents an active subtree and updates archived and active descendants atomically", async () => {
+  const current = {
+    ...campus(),
+    _id: "faculty-1",
+    code: "SCI",
+    name: "Faculty of Science",
+    type: "faculty",
+    parentId: null
+  };
+  const newParent = { ...campus(), _id: "campus-2", code: "WEST", name: "West Campus" };
+  const activeDescendant = {
+    ...campus(),
+    _id: "department-1",
+    code: "CS",
+    name: "Computer Science",
+    type: "department",
+    parentId: "faculty-1",
+    ancestorIds: ["faculty-1"],
+    depth: 1
+  };
+  const archivedDescendant = {
+    ...activeDescendant,
+    _id: "department-2",
+    code: "MATH",
+    name: "Mathematics",
+    status: "archived"
+  };
+  const { context, calls, service, principal, session } = setupReparent(
+    current, newParent, [activeDescendant, archivedDescendant]
+  );
+  const moved = await context.run({
+    tenantId: "university-a",
+    subjectId: "registrar-1",
+    principal
+  }, () => service.reparent("faculty-1", {
+    newParentId: "campus-2",
+    expectedUpdatedAt: current.updatedAt.toISOString()
+  }));
+
+  assert.equal(moved.parentId, "campus-2");
+  assert.deepEqual(moved.ancestorIds, ["campus-2"]);
+  assert.equal(moved.depth, 1);
+  assert.deepEqual(calls.descendantQueries[0].filter, { ancestorIds: "faculty-1" });
+  assert.equal(calls.descendantQueries[0].session, session);
+  assert.equal(calls.updates.length, 4);
+  assert.equal(calls.updates[0].filter._id, "campus-2");
+  assert.equal(calls.updates[1].filter._id, "faculty-1");
+  assert.deepEqual(calls.updates[2].update.$set.ancestorIds, ["campus-2", "faculty-1"]);
+  assert.deepEqual(calls.updates[3].update.$set.ancestorIds, ["campus-2", "faculty-1"]);
+  assert.equal(calls.updates[2].update.$set.status, undefined);
+  assert.equal(calls.updates[3].update.$set.status, undefined);
+  assert.equal(calls.events.length, 1);
+  assert.equal(calls.events[0].event.eventType, "academic.organization.reparented");
+  assert.equal(calls.events[0].event.payload.affectedDescendantCount, 2);
+  assert.equal(calls.events[0].session, session);
+});
+
+test("rejects stale reparenting and missing permission without writes", async () => {
+  const current = {
+    ...campus(),
+    _id: "faculty-1",
+    type: "faculty",
+    parentId: null
+  };
+  const newParent = { ...campus(), _id: "campus-2" };
+  const stale = setupReparent(current, newParent);
+  await assert.rejects(
+    stale.context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal: stale.principal
+    }, () => stale.service.reparent("faculty-1", {
+      newParentId: "campus-2",
+      expectedUpdatedAt: "2026-01-01T00:00:00.000Z"
+    })),
+    /changed before reparenting/
+  );
+  assert.equal(stale.calls.updates.length, 0);
+  assert.equal(stale.calls.events.length, 0);
+
+  const unauthorized = setupReparent(current, newParent, [], ["academic.organization.read"]);
+  await assert.rejects(
+    unauthorized.context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal: unauthorized.principal
+    }, () => unauthorized.service.reparent("faculty-1", {
+      newParentId: "campus-2",
+      expectedUpdatedAt: current.updatedAt.toISOString()
     })),
     ForbiddenException
   );
