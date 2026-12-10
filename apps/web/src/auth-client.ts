@@ -29,8 +29,9 @@ function configuredIssuer(): string {
   const issuer = (import.meta.env.VITE_OIDC_ISSUER as string | undefined)?.trim();
   if (!issuer) throw new Error("ULMS sign-in is not configured. Set VITE_OIDC_ISSUER and VITE_OIDC_CLIENT_ID.");
   const url = new URL(issuer);
-  if (url.protocol !== "https:" && url.hostname !== "localhost") {
-    throw new Error("The identity provider must use HTTPS.");
+  if ((url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "localhost")) ||
+      url.username || url.password || url.search || url.hash) {
+    throw new Error("The identity provider must use a trusted HTTPS issuer URL.");
   }
   return issuer;
 }
@@ -43,7 +44,18 @@ function clientId(): string {
 
 function redirectUri(): string {
   const configured = (import.meta.env.VITE_OIDC_REDIRECT_URI as string | undefined)?.trim();
-  return configured || window.location.origin + window.location.pathname;
+  const value = configured || window.location.origin + window.location.pathname;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("The OIDC redirect URI is invalid.");
+  }
+  if ((url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "localhost")) ||
+      url.username || url.password || url.hash) {
+    throw new Error("The OIDC redirect URI must use HTTPS (or localhost during development).");
+  }
+  return url.toString();
 }
 
 function randomBase64Url(bytes = 32): string {
@@ -67,7 +79,8 @@ async function discovery(): Promise<DiscoveryDocument> {
       method: "GET",
       headers: { Accept: "application/json" },
       credentials: "omit",
-      cache: "no-store"
+      cache: "no-store",
+      redirect: "error"
     }).then(async (response) => {
       if (!response.ok) throw new Error("Unable to load identity-provider configuration.");
       const document = await response.json() as DiscoveryDocument;
@@ -77,8 +90,10 @@ async function discovery(): Promise<DiscoveryDocument> {
         throw new Error("Identity-provider discovery returned an invalid issuer or endpoint.");
       }
       for (const endpoint of [document.authorization_endpoint, document.token_endpoint]) {
-        if (new URL(endpoint).protocol !== "https:" && new URL(endpoint).hostname !== "localhost") {
-          throw new Error("Identity-provider endpoints must use HTTPS.");
+        const url = new URL(endpoint);
+        if ((url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "localhost")) ||
+            url.username || url.password || url.hash) {
+          throw new Error("Identity-provider endpoints must use trusted HTTPS URLs.");
         }
       }
       return document;
@@ -192,7 +207,8 @@ export async function completeSignIn(search: string): Promise<boolean> {
     headers: { "content-type": "application/x-www-form-urlencoded", Accept: "application/json" },
     body,
     credentials: "omit",
-    cache: "no-store"
+    cache: "no-store",
+    redirect: "error"
   });
   const token = await response.json() as TokenResponse;
   if (!response.ok || token.error) {
