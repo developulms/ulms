@@ -166,7 +166,7 @@ export default function App(){
    await request("/academic/organizations/"+encodeURIComponent(org._id)+"/reparent",{method:"PATCH",body:JSON.stringify({newParentId,expectedUpdatedAt:org.updatedAt})});
    cancelOrgMove();
    await loadOrgs();
-   setMessage("Organization subtree moved. The active and archived hierarchies have been refreshed.");
+   setMessage("Organization subtree moved successfully. The active and archived hierarchy records have been reloaded where available.");
   }catch(e){
    setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to reparent this academic organization.":e instanceof Error&&e.message==="API"?"The hierarchy changed or the requested parent is invalid. Refresh the hierarchy and retry.":"Organization reparenting failed. Check parent type, maximum depth and current record version.");
   }finally{setSaving(false);}
