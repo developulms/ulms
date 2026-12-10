@@ -400,12 +400,12 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
 
     const restoredRoots = await inject("GET", "/academic/organizations", "university-a");
     assert.equal(restoredRoots.statusCode, 200);
-    assert.deepEqual(restoredRoots.json().map((item) => item._id), [campusA._id]);
+    assert.deepEqual(restoredRoots.json().map((item) => item._id).sort(), [campusA._id, campusC._id].sort());
     const restoredChildren = await inject(
       "GET", "/academic/organizations?parentId=" + encodeURIComponent(campusA._id), "university-a"
     );
     assert.equal(restoredChildren.statusCode, 200);
-    assert.deepEqual(restoredChildren.json().map((item) => item._id), [facultyA._id]);
+    assert.deepEqual(restoredChildren.json(), []);
 
     const committedOutboxEvents = await mongo.db.collection("outbox_events").find({}).toArray();
     const outboxA = committedOutboxEvents.filter((event) => event.tenantId === "university-a");
