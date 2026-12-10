@@ -36,6 +36,8 @@ interface AcademicTermDependencyDocument extends TenantOwnedDocument {
   status: "active" | "released";
   createdBy: string;
   createdAt: Date;
+  releasedBy?: string;
+  releasedAt?: Date;
 }
 
 @Injectable()
