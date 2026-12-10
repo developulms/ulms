@@ -45,3 +45,5 @@
 .org-edit input:focus{outline:2px solid var(--accent,#5367d5);outline-offset:1px}
 .muted-action{color:var(--muted,#667085)}
 @media(max-width:760px){.org-edit{min-width:210px}.org-edit input{min-width:120px;max-width:180px}}
+
+@media(max-width:720px){.panel-head{align-items:flex-start;flex-wrap:wrap}.row-actions{width:100%}}
