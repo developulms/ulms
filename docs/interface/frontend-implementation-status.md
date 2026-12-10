@@ -1,33 +1,68 @@
 # ULMS frontend implementation status
 
 ## Design commitment
-Preserve the approved clean, professional, modular, multi-card and multi-tabbed responsive web/PWA interface. This work extends the saved architecture and does not replace it.
 
-## Delivered in this increment
-- Replaced the overview-only shell with grouped responsive navigation across workspace, academic, learning, people, records, university services, platform and governance.
-- Added tenant-context and guest/authentication state labels; no tenant, role or institutional data is fabricated.
-- Added navigation filtering, workspace/activity tabs, mobile navigation, notification disclosure, focus-visible styling and reduced-motion support.
-- Added API integration for GET and POST /api/academic/calendars, PATCH /api/academic/calendars/:id/terms, POST /api/academic/calendars/:id/publish, and GET and POST /api/academic/organizations.
-- PR #82 adds nested academic-term editing to calendar creation (up to 16 terms, date bounds and term identifiers), plus calendar term summaries.
-- PR #84 adds a draft-only term editor for existing calendars. It uses the `academic.calendar.update` permission and the tenant-scoped PATCH endpoint; the API enforces persisted calendar boundaries, unique codes, non-overlap and draft-only state. The change passed frontend typecheck/build and all API tests before merge.
-- PR #82 adds recursive tenant-scoped organization hierarchy loading and valid parent selection: faculties/schools under campuses, departments under faculties/schools, and campuses at the tenant root.
-- API calls use same-origin /api by default, configurable through VITE_API_BASE_URL, and display explicit authorization, unavailable and empty states. Protected API requests use a Bearer access token; browser cookies are not used as the API authentication mechanism.
-- Added separate MAC control and MAD operational-visibility surfaces. Unimplemented capabilities are explicitly marked unconnected.
-- Added honest PWA/offline and developer API reference surfaces.
-- PR #80 adds a searchable, filterable browser for all 91 atomic module records across 16 product-domain groupings, with source status, dependencies and acceptance criteria. The module data is derived directly from `docs/modules/catalog.md` and does not change module counts.
+Preserve the approved clean, professional, modular, multi-card and multi-tabbed responsive web/PWA interface. This implementation extends the approved design and does not replace it.
 
-## Boundaries
-- Sign-in, session issuance, MFA, tenant selection and role switching are not simulated. The backend does not yet expose a complete interactive authentication lifecycle.
-- Calendar and organization create/read/publish controls call the actual documented API routes and require a valid authenticated tenant context and corresponding permissions.
-- PR #88 adds a reusable, responsive operational workspace for 14 previously generic areas: My Work, Courses & Curriculum, Enrolment, Learning Spaces, Assessment, Student Records, Staff & Faculty, Grades & Transcripts, Finance, Library, Communications, Institution Settings, Integrations and Preferences.
-- Each of those workspaces now has distinct domain language, workflow sequences, record categories, intended personas, security/data boundaries and module scope sourced from the canonical 91-module catalog. The module panel exposes dependency and acceptance criteria; no roadmap status is promoted by UI scaffolding.
-- The generic "coming soon" screen has been removed. Domain pages now expose Overview, Workflows, Module Scope and Access & Governance tabs with responsive layouts and honest API-pending states.
-- Dedicated Student Workspace, Faculty Workspace, Academic Administration, University Management and Platform Operations entry points are now included in the role-workspace navigation. Each has distinct learner/teaching/administrative/executive/platform workflows, record categories, intended personas and security rules, and maps its scope to the canonical catalog workstreams.
-- Developer & Partner Portal and Devices & Offline now use the same domain workspace system, with distinct API/SDK/extension and PWA/device/synchronization workflows. Together, the domain and role-oriented experiences map every one of the 16 canonical workstreams and all 91 catalog modules; this is scope coverage, not a claim that the 91 product modules are implemented.
-- These are role-oriented interface entry points, not a client-side role switch: the server remains authoritative for authenticated identity, tenant context, effective role and permissions.
-- These are implemented frontend experiences and interaction scaffolds, not completed end-to-end domain products: record lists and workflow transactions remain unavailable until their real APIs, authorization policies and backend tests are implemented. No fake learner, grade, invoice, payment or operational data is shown.
-- PWA manifest now registers the ULMS application icon and the web document exposes it as the favicon. Vite PWA service-worker generation remains configured. This does not claim IndexedDB durable sync, encrypted offline storage, conflict resolution, device registration or offline authorization are complete.
-- MAC demo-data controls are not exposed as active actions until the privileged governance service exists. No production seeding occurs.
+## Delivered frontend foundations
 
-## Verification required
-Run pnpm --filter @ulms/web typecheck and pnpm --filter @ulms/web build in CI. Review API error handling, responsive layouts and keyboard interaction before production release. Each domain still requires backend contracts, authorization rules, tests and complete user workflows.
+- Responsive application shell with grouped navigation across personal workspace, role workspaces, academic operations, teaching and learning, people and records, university services, platform capabilities and governance.
+- Dedicated Student Workspace, Faculty Workspace, Academic Administration, University Management and Platform Operations entry points.
+- Distinct domain experiences for My Work, Courses & Curriculum, Enrolment, Learning Spaces, Assessment, Student Records, Staff & Faculty, Grades & Transcripts, Finance, Library, Communications, Institution Settings, Integrations, Preferences, Developer & Partner Portal, and Devices & Offline.
+- Each domain workspace exposes Overview, Workflows, Module Scope and Access & Governance tabs with domain-specific workflows, record categories, intended personas, policy boundaries and module details.
+- Every one of the 16 canonical workstreams and all 91 module records is represented in the workspace scope. This is catalog coverage, not implementation completion of all 91 product modules.
+- Generic "coming soon" screens were removed from the mapped domain views. API-pending states remain explicit; no fake learner, grade, invoice, payment or operational records are presented.
+- Searchable module catalog exposes canonical module IDs, workstreams, roadmap statuses, dependencies and acceptance criteria.
+- Academic calendar APIs support reading and creating calendars, editing terms on draft calendars, and publishing calendars. Organization APIs support reading and creating tenant-scoped organizational units with validated parent hierarchy.
+- Responsive layout, mobile navigation, workspace/activity tabs, navigation filtering, keyboard focus styling, reduced-motion support and PWA icon registration are included.
+- MAC remains the privileged platform control-plane concept; MAD remains operational visibility. Their screens describe the required control and telemetry domains without presenting unimplemented actions or fabricated live metrics.
+
+## Authentication and tenant-session implementation — PR #89
+
+- Implemented OIDC Authorization Code flow with PKCE S256, state validation, HTTPS discovery, public-client token exchange and access-token response validation.
+- Browser access tokens are held in JavaScript memory only. PKCE state and verifier are short-lived in session storage and removed before token exchange. No access token or client secret is stored in local storage or session storage.
+- Protected API calls attach an Authorization Bearer token and omit ambient cookies.
+- Added authenticated `GET /auth/session`, returning the authenticated subject ID and tenant IDs resolved from active server-side memberships.
+- The frontend automatically selects a sole verified membership and requires explicit selection for multi-tenant identities. It sends `X-Tenant-ID` only as an untrusted selection hint.
+- The authentication guard and MongoDB identity directory independently validate membership and resolve the selected tenant's roles and permissions. Client-side tenant selection is not authorization.
+- Logout calls `POST /auth/logout` to revoke the current token and clears in-memory credentials and tenant-specific UI records.
+- Added `apps/web/.env.example` and deployment guidance in [frontend-authentication-and-tenant-selection.md](./frontend-authentication-and-tenant-selection.md).
+- PR #89 passed repository TypeScript typecheck, workspace build, complete test suite, CodeQL, dependency review and governance checks before merge. Merge commit: `124c25083d3c6158421579a907207e998c8867e5`.
+
+## Backend and deployment dependencies still outstanding
+
+- Production identity-provider registration, issuer, public client ID, exact redirect URI, CORS allowlist and API audience/JWKS configuration must be provisioned per deployment.
+- MongoDB active tenant membership and tenant registry records must be provisioned and validated for real users.
+- Refresh-token rotation, silent reauthentication, identity-provider single logout, step-up MFA challenge UX, account recovery and trusted-device management are not implemented.
+- Browser end-to-end authentication, multi-tenant switching, revoked-token, expiry, negative authorization and accessibility acceptance tests against a configured identity provider remain required.
+- The current web client must not be described as production-ready until the deployment checklist and automated browser acceptance tests pass.
+
+## Domain workflow boundaries
+
+- Calendar and organization interfaces call real documented API routes and require a valid Bearer credential, verified tenant context and corresponding backend permissions.
+- Other domain workspaces are structured frontend experiences and workflow specifications; their record lists and mutations remain unavailable until their real APIs, authorization policies and backend tests are implemented.
+- Role-oriented navigation is not a client-side role switch. Server-side identity, tenant context, effective role and permission checks remain authoritative.
+- MAC demo-data controls are not exposed as active actions until the privileged governance service exists. Demo data remains isolated synthetic non-production data; production seeding is prohibited.
+- MAD metrics must come from production telemetry with freshness and provenance. No sample values are represented as live metrics.
+
+## PWA and offline boundaries
+
+- ULMS application icon is registered in the PWA manifest and exposed as the favicon; Vite PWA service-worker generation is configured.
+- IndexedDB durable persistence, encrypted offline storage, durable synchronization, retry orchestration, conflict resolution, offline authorization, device registration and ULMS Device SDK are not yet complete.
+- Offline cache policy must enforce tenant/user isolation, data classification, expiry and revocation before any sensitive data is cached.
+
+## Current implementation accounting
+
+- Canonical catalog scope: 91 modules across 16 workstreams.
+- Workspace scope coverage: 91 of 91 modules represented.
+- Catalog status baseline: 6 modules in progress, 85 planned, and 0 recorded as fully built and verified.
+- The 6 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and INT-003. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
+- The frontend foundation is merged; the complete university product, all domain APIs and all offline/device capabilities remain in progress.
+
+## Verification and release gates
+
+- Merged PR #89 validation: TypeScript typecheck, build, test suite, CodeQL, dependency review and repository governance all passed.
+- Configure the production identity provider and API environment using the deployment guide before attempting live sign-in.
+- Run browser E2E and accessibility tests against the configured identity provider and a test tenant.
+- Verify tenant membership rejection, cross-tenant isolation, permission denial, token expiry, token revocation and logout.
+- Continue to update this status file and the canonical module roadmap only when implementation and verification evidence justify a status change.
