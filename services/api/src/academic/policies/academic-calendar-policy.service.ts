@@ -9,6 +9,18 @@ import { TenantMongoCollectionFactory } from "../../tenancy/tenant-mongo-collect
 import { AcademicCalendarPolicyDocument } from "./calendar-policy.types";
 import { validateCreateAcademicCalendarPolicy } from "./calendar-policy.input";
 
+interface AcademicCalendarPolicyAuditDocument extends import("../../tenancy/tenant-mongo-collection").TenantOwnedDocument {
+  _id: string;
+  policyId: string;
+  policyCode: string;
+  version: number;
+  action: "draft-created" | "draft-updated" | "published";
+  actorId: string;
+  occurredAt: Date;
+  previousUpdatedAt?: Date;
+  resultingUpdatedAt?: Date;
+}
+
 @Injectable()
 export class AcademicCalendarPolicyService {
   constructor(
@@ -19,8 +31,32 @@ export class AcademicCalendarPolicyService {
     private readonly collections: TenantMongoCollectionFactory
   ) {}
 
+  private get policyAudit(): TenantMongoCollection<AcademicCalendarPolicyAuditDocument> {
+    return this.collections.forCollection<AcademicCalendarPolicyAuditDocument>("academic_calendar_policy_audit");
+  }
+
   private get policies(): TenantMongoCollection<AcademicCalendarPolicyDocument> {
     return this.collections.forCollection<AcademicCalendarPolicyDocument>("academic_calendar_policies");
+  }
+
+  private async appendAudit(
+    policy: Pick<AcademicCalendarPolicyDocument, "_id" | "policyCode" | "version">,
+    action: AcademicCalendarPolicyAuditDocument["action"],
+    actorId: string,
+    session: import("mongodb").ClientSession,
+    timestamps: { previousUpdatedAt?: Date; resultingUpdatedAt?: Date } = {}
+  ): Promise<void> {
+    await this.policyAudit.insertOne({
+      _id: randomUUID(),
+      tenantId: this.tenantContext.tenantId,
+      policyId: policy._id,
+      policyCode: policy.policyCode,
+      version: policy.version,
+      action,
+      actorId,
+      occurredAt: new Date(),
+      ...timestamps
+    }, session);
   }
 
   async createDraft(input: unknown): Promise<AcademicCalendarPolicyDocument> {
@@ -62,6 +98,7 @@ export class AcademicCalendarPolicyService {
           updatedAt: now
         };
         await this.policies.insertOne(policy, session);
+        await this.appendAudit(policy, "draft-created", context.subjectId, session);
         await this.outbox.append({
           eventType: "academic.calendar.policy.draft-created",
           schemaVersion: 1,
@@ -118,6 +155,10 @@ export class AcademicCalendarPolicyService {
       if (result.modifiedCount !== 1) {
         throw new ConflictException("The policy draft changed; reload before editing.");
       }
+      await this.appendAudit(current, "draft-updated", context.subjectId, session, {
+        previousUpdatedAt: currentUpdatedAt,
+        resultingUpdatedAt: updatedAt
+      });
       await this.outbox.append({
         eventType: "academic.calendar.policy.draft-updated",
         schemaVersion: 1,
@@ -191,6 +232,9 @@ export class AcademicCalendarPolicyService {
         if (result.modifiedCount !== 1) {
           throw new ConflictException("The policy changed before publication; reload and retry.");
         }
+        await this.appendAudit(policy, "published", context.subjectId, session, {
+          resultingUpdatedAt: publishedAt
+        });
         await this.outbox.append({
           eventType: "academic.calendar.policy.published",
           schemaVersion: 1,
