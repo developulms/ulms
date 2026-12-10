@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { MODULE_CATALOG, type ModuleRecord } from "./module-catalog-data";
 
 type DomainView = "courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"settings"|"mywork";
@@ -20,7 +20,7 @@ const config:Record<DomainView,{title:string;subtitle:string;workstreams:string[
  settings:{title:"Preferences",subtitle:"Personal workspace, accessibility, notifications and security preferences.",workstreams:["Identity and access management"],roles:["Authenticated user"],workflows:["Review profile and locale preferences","Configure accessible presentation options","Manage notification subscriptions","Review sessions and security settings"],records:["Profile preferences","Accessibility settings","Notification subscriptions","Session and trusted-device history"],controls:["Preferences are account-scoped and do not grant permissions.","Session and MFA controls are enforced by the identity service."]}
 };
 const defaultWorkflows=["Review the authorized workspace","Select a tenant-scoped record","Complete the validated workflow","Review confirmation and audit history"];
-function Pill({children,tone="neutral"}:{children:React.ReactNode;tone?:"neutral"|"green"|"amber"}){return <span className={"pill "+tone}><i/>{children}</span>}
+function Pill({children,tone="neutral"}:{children:ReactNode;tone?:"neutral"|"green"|"amber"}){return <span className={"pill "+tone}><i/>{children}</span>}
 function ModuleCard({item,selected,onSelect}:{item:ModuleRecord;selected:boolean;onSelect:()=>void}){return <button className={"domain-module "+(selected?"selected":"")} onClick={onSelect}><span className="domain-module-id">{item.id}</span><span className="domain-module-main"><b>{item.name}</b><small>{item.workstream}</small></span><Pill tone={item.status==="In progress"?"green":"amber"}>{item.status}</Pill></button>}
 export default function DomainWorkspace({view}:{view:DomainView}){
  const data=config[view];
