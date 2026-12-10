@@ -53,7 +53,7 @@ async function request<T>(path:string,init?:RequestInit):Promise<T>{
  const token=getAccessToken();
  if(token)headers.set("authorization","Bearer "+token);
  const tenantId=getActiveTenantId();
- if(tenantId)headers.set("x-tenant-id",tenantId);
+ if(tenantId&&path!=="/auth/session"&&path!=="/auth/logout")headers.set("x-tenant-id",tenantId);
  const response=await fetch(base+path,{...init,credentials:"omit",cache:"no-store",headers});
  if(response.status===401||response.status===403)throw new Error("AUTH");
  if(!response.ok)throw new Error("API");
