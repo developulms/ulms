@@ -116,17 +116,16 @@ export class AcademicCalendarPolicyService {
           throw new ConflictException("Policy publication guard changed; retry publication.");
         }
 
-        const published = await this.policies.find({
+        const overlaps = await this.policies.find({
           policyCode: policy.policyCode,
-          status: "published"
-        }, session).toArray();
-        const candidateEnd = policy.effectiveTo?.getTime() ?? Number.POSITIVE_INFINITY;
-        const overlaps = published.some((existing) => {
-          const existingEnd = existing.effectiveTo?.getTime() ?? Number.POSITIVE_INFINITY;
-          return policy.effectiveFrom.getTime() < existingEnd &&
-            existing.effectiveFrom.getTime() < candidateEnd;
-        });
-        if (overlaps) {
+          status: "published",
+          ...(policy.effectiveTo ? { effectiveFrom: { $lt: policy.effectiveTo } } : {}),
+          $or: [
+            { effectiveTo: null },
+            { effectiveTo: { $gt: policy.effectiveFrom } }
+          ]
+        }, session).limit(1).toArray();
+        if (overlaps.length > 0) {
           throw new ConflictException("The policy effective date range overlaps an already published version.");
         }
 
