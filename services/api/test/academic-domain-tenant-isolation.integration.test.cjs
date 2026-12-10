@@ -120,6 +120,17 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(crossTenantCalendarRead.statusCode, 404);
 
+    const crossTenantCalendarHistory = await inject(
+      "GET", "/academic/calendars/" + calendarB._id + "/revisions", "university-a"
+    );
+    assert.equal(crossTenantCalendarHistory.statusCode, 404);
+
+    const initialCalendarHistory = await inject(
+      "GET", "/academic/calendars/" + calendarA._id + "/revisions?limit=10", "university-a"
+    );
+    assert.equal(initialCalendarHistory.statusCode, 200);
+    assert.deepEqual(initialCalendarHistory.json().map((revision) => revision.action), ["created"]);
+
     const crossTenantCalendarPublish = await inject(
       "POST", "/academic/calendars/" + calendarB._id + "/publish", "university-a"
     );
@@ -265,6 +276,34 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(reopenOwnCalendar.statusCode, 200);
     assert.equal(reopenOwnCalendar.json().status, "published");
+
+    const calendarHistory = await inject(
+      "GET", "/academic/calendars/" + calendarA._id + "/revisions?limit=10", "university-a"
+    );
+    assert.equal(calendarHistory.statusCode, 200);
+    assert.deepEqual(calendarHistory.json().map((revision) => revision.action), [
+      "reopened", "archived", "published", "metadata-updated", "terms-updated", "created"
+    ]);
+    assert.equal(calendarHistory.json()[0].snapshot.status, "published");
+    assert.equal(calendarHistory.json()[1].snapshot.status, "archived");
+    assert.equal(calendarHistory.json()[2].snapshot.status, "published");
+    assert.equal(calendarHistory.json()[3].snapshot.name, "Academic Year 2026 Revised");
+    assert.equal(calendarHistory.json()[4].snapshot.terms[0].name, "Semester One Revised");
+    assert.equal(calendarHistory.json()[5].snapshot.status, "draft");
+
+    const firstHistoryPage = await inject(
+      "GET", "/academic/calendars/" + calendarA._id + "/revisions?limit=3", "university-a"
+    );
+    assert.equal(firstHistoryPage.statusCode, 200);
+    assert.equal(firstHistoryPage.json().length, 3);
+    const secondHistoryPage = await inject(
+      "GET", "/academic/calendars/" + calendarA._id + "/revisions?limit=3&before=" +
+        encodeURIComponent(firstHistoryPage.json()[2].calendarUpdatedAt), "university-a"
+    );
+    assert.equal(secondHistoryPage.statusCode, 200);
+    assert.deepEqual(secondHistoryPage.json().map((revision) => revision.action), [
+      "metadata-updated", "terms-updated", "created"
+    ]);
 
     const campusAResponse = await inject("POST", "/academic/organizations", "university-a", {
       code: "MAIN",
