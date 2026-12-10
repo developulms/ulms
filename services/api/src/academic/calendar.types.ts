@@ -79,6 +79,11 @@ export interface CancelAcademicTermInput {
   reason: string;
 }
 
+export interface CancelAcademicTermInput {
+  expectedUpdatedAt: string;
+  reason: string;
+}
+
 
 export type AcademicCalendarRevisionAction = "created" | "metadata-updated" | "terms-updated" | "published" | "term-activated" | "term-completed" | "archived" | "reopened" | "term-cancelled";
 export interface AcademicCalendarRevisionDocument extends TenantOwnedDocument {
