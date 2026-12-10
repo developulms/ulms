@@ -12,6 +12,7 @@ Terms are embedded because the term list is bounded (maximum 16) and calendar/te
 - Validate term codes, names, date boundaries, duplicate codes and overlapping periods.
 - List calendars within the active tenant.
 - Read a calendar by ID within the active tenant.
+- Replace terms on a draft calendar using a required server-issued `expectedUpdatedAt` version token; stale edits are rejected with a conflict.
 - Publish a draft calendar only when it contains at least one term.
 - Record create/publish events in the transactional outbox in the same MongoDB transaction as the calendar write.
 
@@ -26,10 +27,10 @@ Migration 0003 creates the `academic_calendars` collection with strict JSON Sche
 ## Not yet implemented
 
 - Academic organizational hierarchy and faculty/department relationships.
-- Academic calendar editing, version history, archival and reopen workflows.
+- Calendar metadata editing, version history, archival and reopen workflows.
 - Registration windows, examination windows, holidays and institution-specific date rules.
 - Timetable, course offering and enrolment integration.
-- UI screens in the approved ULMS interface.
+- Full browser/accessibility acceptance for the calendar UI and live replica-set migration/operational verification.
 - Real identity provider role grants, end-to-end tests and live replica-set migration validation.
 
-**Status:** Initial API and data model are committed; this is an in-progress module, not a completed or production-verified academic workflow.
+**Status:** Tenant-scoped calendar create/list/read, draft term editing with optimistic concurrency, publish and transactional outbox events are implemented. The approved interface exposes list/create/edit/publish workflows. This remains an in-progress module, not a completed or production-verified academic workflow.
