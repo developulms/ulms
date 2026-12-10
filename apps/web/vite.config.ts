@@ -17,7 +17,7 @@ export default defineConfig({
         background_color: "#f4f6fa",
         display: "standalone",
         start_url: "/",
-        icons: []
+        icons: [{ src: "/ulms-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }]
       }
     })
   ],

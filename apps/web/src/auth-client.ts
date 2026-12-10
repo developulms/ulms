@@ -1,0 +1,210 @@
+type DiscoveryDocument = {
+  issuer?: string;
+  authorization_endpoint?: string;
+  token_endpoint?: string;
+};
+
+type PendingAuthorization = {
+  state: string;
+  verifier: string;
+  createdAt: number;
+};
+
+type TokenResponse = {
+  access_token?: unknown;
+  token_type?: unknown;
+  expires_in?: unknown;
+  error?: unknown;
+  error_description?: unknown;
+};
+
+const PENDING_KEY = "ulms.oidc.pending";
+const MAX_PENDING_AGE_MS = 10 * 60 * 1000;
+let accessToken: string | null = null;
+let expiresAt = 0;
+let activeTenantId: string | null = null;
+let discoveryPromise: Promise<DiscoveryDocument> | null = null;
+
+function configuredIssuer(): string {
+  const issuer = (import.meta.env.VITE_OIDC_ISSUER as string | undefined)?.trim();
+  if (!issuer) throw new Error("ULMS sign-in is not configured. Set VITE_OIDC_ISSUER and VITE_OIDC_CLIENT_ID.");
+  const url = new URL(issuer);
+  if (url.protocol !== "https:" && url.hostname !== "localhost") {
+    throw new Error("The identity provider must use HTTPS.");
+  }
+  return issuer;
+}
+
+function clientId(): string {
+  const value = (import.meta.env.VITE_OIDC_CLIENT_ID as string | undefined)?.trim();
+  if (!value) throw new Error("ULMS sign-in is not configured. Set VITE_OIDC_CLIENT_ID.");
+  return value;
+}
+
+function redirectUri(): string {
+  const configured = (import.meta.env.VITE_OIDC_REDIRECT_URI as string | undefined)?.trim();
+  return configured || window.location.origin + window.location.pathname;
+}
+
+function randomBase64Url(bytes = 32): string {
+  const data = crypto.getRandomValues(new Uint8Array(bytes));
+  let binary = "";
+  data.forEach((value) => { binary += String.fromCharCode(value); });
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function challengeFor(verifier: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  let binary = "";
+  new Uint8Array(digest).forEach((value) => { binary += String.fromCharCode(value); });
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function discovery(): Promise<DiscoveryDocument> {
+  if (!discoveryPromise) {
+    const issuer = configuredIssuer();
+    discoveryPromise = fetch(issuer.replace(/\/$/, "") + "/.well-known/openid-configuration", {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "omit",
+      cache: "no-store"
+    }).then(async (response) => {
+      if (!response.ok) throw new Error("Unable to load identity-provider configuration.");
+      const document = await response.json() as DiscoveryDocument;
+      if (document.issuer !== issuer ||
+          typeof document.authorization_endpoint !== "string" ||
+          typeof document.token_endpoint !== "string") {
+        throw new Error("Identity-provider discovery returned an invalid issuer or endpoint.");
+      }
+      for (const endpoint of [document.authorization_endpoint, document.token_endpoint]) {
+        if (new URL(endpoint).protocol !== "https:" && new URL(endpoint).hostname !== "localhost") {
+          throw new Error("Identity-provider endpoints must use HTTPS.");
+        }
+      }
+      return document;
+    }).catch((error: unknown) => {
+      discoveryPromise = null;
+      throw error;
+    });
+  }
+  return discoveryPromise;
+}
+
+export function getAccessToken(): string | null {
+  if (!accessToken || Date.now() >= expiresAt) {
+    accessToken = null;
+    expiresAt = 0;
+    return null;
+  }
+  return accessToken;
+}
+
+export function clearSession(): void {
+  accessToken = null;
+  expiresAt = 0;
+  activeTenantId = null;
+}
+
+export function getActiveTenantId(): string | null {
+  return activeTenantId;
+}
+
+export function setActiveTenantId(tenantId: string | null): void {
+  if (tenantId !== null && (tenantId.length === 0 || tenantId.length > 128 || tenantId.trim() !== tenantId)) {
+    throw new Error("Invalid tenant selection.");
+  }
+  activeTenantId = tenantId;
+}
+
+export async function beginSignIn(): Promise<void> {
+  const issuer = configuredIssuer();
+  const id = clientId();
+  const provider = await discovery();
+  const verifier = randomBase64Url(48);
+  const state = randomBase64Url(32);
+  const challenge = await challengeFor(verifier);
+  const pending: PendingAuthorization = { state, verifier, createdAt: Date.now() };
+  sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+
+  const authorization = new URL(provider.authorization_endpoint!);
+  authorization.searchParams.set("client_id", id);
+  authorization.searchParams.set("redirect_uri", redirectUri());
+  authorization.searchParams.set("response_type", "code");
+  authorization.searchParams.set("scope", (import.meta.env.VITE_OIDC_SCOPE as string | undefined)?.trim() || "openid profile email");
+  authorization.searchParams.set("state", state);
+  authorization.searchParams.set("code_challenge", challenge);
+  authorization.searchParams.set("code_challenge_method", "S256");
+  authorization.searchParams.set("prompt", "select_account");
+  // The issuer is validated against discovery and any authorization-response issuer.
+  authorization.searchParams.set("response_mode", "query");
+  if (new URL(provider.authorization_endpoint!).origin !== new URL(issuer).origin) {
+    // Cross-origin identity-provider endpoints are allowed only over HTTPS.
+    if (new URL(provider.authorization_endpoint!).protocol !== "https:") {
+      sessionStorage.removeItem(PENDING_KEY);
+      throw new Error("Identity-provider authorization endpoint must use HTTPS.");
+    }
+  }
+  window.location.assign(authorization.toString());
+}
+
+export async function completeSignIn(search: string): Promise<boolean> {
+  const params = new URLSearchParams(search);
+  const code = params.get("code");
+  const returnedState = params.get("state");
+  const providerError = params.get("error");
+  if (!code && !providerError) return false;
+
+  const rawPending = sessionStorage.getItem(PENDING_KEY);
+  sessionStorage.removeItem(PENDING_KEY);
+  window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+  if (providerError) {
+    throw new Error(params.get("error_description") || "The identity provider did not complete sign-in.");
+  }
+  if (!code || !returnedState || !rawPending) throw new Error("The sign-in response is incomplete. Please try again.");
+  let pending: PendingAuthorization;
+  try {
+    pending = JSON.parse(rawPending) as PendingAuthorization;
+  } catch {
+    throw new Error("The sign-in request could not be verified. Please try again.");
+  }
+  if (typeof pending.state !== "string" || typeof pending.verifier !== "string" ||
+      pending.verifier.length < 43 || pending.verifier.length > 128 ||
+      !Number.isSafeInteger(pending.createdAt) || pending.state !== returnedState ||
+      Date.now() - pending.createdAt < 0 || Date.now() - pending.createdAt > MAX_PENDING_AGE_MS) {
+    throw new Error("The sign-in request expired or failed state validation. Please try again.");
+  }
+
+  const issuer = configuredIssuer();
+  const provider = await discovery();
+  const responseIssuer = params.get("iss");
+  if (responseIssuer && responseIssuer !== issuer) {
+    throw new Error("The authorization response came from an unexpected identity provider.");
+  }
+  const body = new URLSearchParams({
+    grant_type: "authorization_code",
+    client_id: clientId(),
+    code,
+    redirect_uri: redirectUri(),
+    code_verifier: pending.verifier
+  });
+  const response = await fetch(provider.token_endpoint!, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    body,
+    credentials: "omit",
+    cache: "no-store"
+  });
+  const token = await response.json() as TokenResponse;
+  if (!response.ok || token.error) {
+    throw new Error(typeof token.error_description === "string" ? token.error_description : "The identity provider rejected the authorization code.");
+  }
+  if (typeof token.access_token !== "string" || token.access_token.length === 0 ||
+      token.access_token.length > 8192 || token.token_type !== "Bearer" ||
+      typeof token.expires_in !== "number" || !Number.isSafeInteger(token.expires_in) ||
+      token.expires_in < 1 || token.expires_in > 3600) {
+    throw new Error("The identity provider returned an unsupported access-token response.");
+  }
+  accessToken = token.access_token;
+  expiresAt = Date.now() + token.expires_in * 1000;
+  return true;
+}
