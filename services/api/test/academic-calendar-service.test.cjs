@@ -636,13 +636,13 @@ test("calendar policy pinning rejects unpublished policies and policy rule viola
   );
   assert.equal(first.calls.inserts.length, 0);
 
-  const invalid = setup(null, undefined, { ...publishedPolicy(), termRules: { ...publishedPolicy().termRules, maximumTerms: 0 } });
+  const invalid = setup(null, undefined, { ...publishedPolicy(), termRules: { ...publishedPolicy().termRules, minimumTerms: 2 } });
   await assert.rejects(
     invalid.context.run(
       { tenantId: "university-a", subjectId: "registrar-1", principal: invalid.principal },
-      () => invalid.service.create({ ...input(), policyId: "policy-1", timezone: "Europe/Amsterdam" })
+      () => invalid.service.create({ ...input(), policyId: "policy-1" })
     ),
-    /timezone must match/
+    /term count is outside the pinned policy limits/
   );
   assert.equal(invalid.calls.inserts.length, 0);
 });
