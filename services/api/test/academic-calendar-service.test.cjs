@@ -639,7 +639,7 @@ test("calendar policy pinning rejects unpublished policies and policy rule viola
       { tenantId: "university-a", subjectId: "registrar-1", principal: first.principal },
       () => first.service.create({ ...input(), policyId: "policy-1" })
     ),
-    /Only a published academic calendar policy/
+    /Only a published policy can be newly pinned/
   );
   assert.equal(first.calls.inserts.length, 0);
 
