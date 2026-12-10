@@ -6,6 +6,7 @@ import { hardenOutboxValidatorMigration } from "./0005-outbox-validator";
 import { tenantMembershipsMigration } from "./0006-tenant-memberships";
 import { systemWorkerSecurityMigration } from "./0007-system-worker-security";
 import { tokenRevocationsMigration } from "./0008-oidc-token-revocations";
+import { academicCalendarRevisionsMigration } from "./0009-academic-calendar-revisions";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -16,5 +17,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   hardenOutboxValidatorMigration,
   tenantMembershipsMigration,
   systemWorkerSecurityMigration,
-  tokenRevocationsMigration
+  tokenRevocationsMigration,
+  academicCalendarRevisionsMigration
 ];
