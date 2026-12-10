@@ -236,6 +236,11 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(archiveFaculty.statusCode, 200);
     assert.equal(archiveFaculty.json().status, "archived");
+    const archivedFacultyUnderActiveCampus = await inject(
+      "GET", "/academic/organizations?parentId=" + encodeURIComponent(campusA._id) + "&status=archived", "university-a"
+    );
+    assert.equal(archivedFacultyUnderActiveCampus.statusCode, 200);
+    assert.deepEqual(archivedFacultyUnderActiveCampus.json().map((item) => item._id), [facultyA._id]);
 
     const archiveCampus = await inject(
       "PATCH", "/academic/organizations/" + campusA._id + "/archive", "university-a", {
@@ -248,6 +253,19 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     const archivedRootList = await inject("GET", "/academic/organizations", "university-a");
     assert.equal(archivedRootList.statusCode, 200);
     assert.deepEqual(archivedRootList.json(), []);
+
+    const archivedRoots = await inject("GET", "/academic/organizations?status=archived", "university-a");
+    assert.equal(archivedRoots.statusCode, 200);
+    assert.deepEqual(archivedRoots.json().map((item) => item._id), [campusA._id]);
+    const archivedChildren = await inject(
+      "GET", "/academic/organizations?parentId=" + encodeURIComponent(campusA._id) + "&status=archived", "university-a"
+    );
+    assert.equal(archivedChildren.statusCode, 200);
+    assert.deepEqual(archivedChildren.json().map((item) => item._id), [facultyA._id]);
+    const invalidOrganizationStatus = await inject(
+      "GET", "/academic/organizations?status=deleted", "university-a"
+    );
+    assert.equal(invalidOrganizationStatus.statusCode, 400);
 
     const restoreChildBeforeParent = await inject(
       "PATCH", "/academic/organizations/" + facultyA._id + "/restore", "university-a", {

@@ -65,10 +65,11 @@
 - PR #95 — added frontend inline organization-name editing using the server-issued `updatedAt` concurrency token; all five exact-head checks passed before squash merge as `fc8e4441c28e9aa10d9e6471a08cd5f80a3d4a96`.
 - PR #96 — added safe leaf-only soft archival with `academic.organization.archive`, active-child prevention, parent-version write-conflict serialization, optimistic concurrency and transactional outbox publication. The first CI run exposed two test expectation/mock defects; both were corrected. All five exact-head checks then passed, including CodeQL and workspace install/typecheck/build; merged as `f8b0ad84c04c9f4dcadd0a28f13d4501fcd48a0a`.
 - PR #98 — exposes the backend archival operation in the organization hierarchy UI for active leaf units, with explicit confirmation, current-version token and backend-authoritative authorization; frontend/module documentation updated. All five exact-head checks, including CodeQL and workspace typecheck/build, passed; merged as `12d09dbe9b1cee371673025cb08cbc93447620ee`.
-- PR #100 — adds permission-guarded academic organization restoration, canonical optimistic-concurrency validation, active-parent enforcement, parent-version serialization, transactional outbox event and unit/live replica-set integration coverage. Open and awaiting exact-head CI/security/governance checks.
+- PR #100 — adds permission-guarded academic organization restoration, canonical optimistic-concurrency validation, active-parent enforcement, parent-version serialization, transactional outbox event and unit/live replica-set integration coverage. All five exact-head checks, including CodeQL and workspace typecheck/build/tests, passed; merged as `bea479ee1d29d869a6970b57e50998a92464625d`.
+- PR #101 — adds tenant-scoped active/archived hierarchy listing and a frontend archived-record view with parent-first restore controls. The UI refreshes both hierarchy states after restoration and leaves permission, parent-state and concurrency enforcement to the backend. Open and awaiting exact-head CI/security/governance checks.
 - PR #97 and PR #99 were closed as superseded during clean branch recreation; their changes are preserved in PR #98 and PR #100 respectively.
 
-The current active product implementation pull request is #100. Continue the exact-head CI/security/governance gate for all future pull requests.
+The current active product implementation pull request is #101. Continue the exact-head CI/security/governance gate for all future pull requests.
 
 ### Merged engineering work
 - PR #3 — upgrade `pnpm/action-setup` to v6; all five inspected checks passed before squash merge.

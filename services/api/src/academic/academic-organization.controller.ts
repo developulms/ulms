@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
-import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ApiOperation, ApiQuery, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { AcademicOrganizationService } from "./academic-organization.service";
 import { ArchiveAcademicOrganizationInput, CreateAcademicOrganizationInput, RestoreAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
@@ -49,9 +49,11 @@ export class AcademicOrganizationController {
 
   @Get()
   @RequireAccess({ permissions: ["academic.organization.read"] })
-  @ApiOperation({ summary: "List active root organizations or children" })
-  listChildren(@Query("parentId") parentId?: string) {
-    return this.organizations.listChildren(parentId);
+  @ApiOperation({ summary: "List active or archived root organizations or children" })
+  @ApiQuery({ name: "parentId", required: false, type: String })
+  @ApiQuery({ name: "status", required: false, enum: ["active", "archived"] })
+  listChildren(@Query("parentId") parentId?: string, @Query("status") status?: "active" | "archived") {
+    return this.organizations.listChildren(parentId, status ?? "active");
   }
 
   @Get(":organizationId")
