@@ -236,3 +236,12 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Issue [#133](https://github.com/developulms/ulms/issues/133) now tracks the remaining ACA-001 scope: effective-dated institutional date policies (including registration/examination windows and holidays), safe term cancellation/rollback, guarded restore from immutable revisions as a new audited mutation, and timetable/course-offering/enrolment integration.
 - The issue defines required tenant isolation, dedicated authorization, optimistic concurrency, atomic outbox/audit behavior, append-only revision history, migration and live replica-set acceptance. It is a backlog definition, not an implementation claim.
 - ACA-001 remains in progress; the 91-module accounting is unchanged (6 in progress, 85 planned, 0 fully implemented, 0 verified).
+
+
+## Academic calendar policy draft editing (2026-12-10)
+
+- Implementation branch `feat/academic-calendar-policy-draft-editing` adds a permission-guarded draft-policy update endpoint using a canonical `expectedUpdatedAt` token and tenant-scoped MongoDB compare-and-set.
+- Policy code is immutable within a version; published and retired policy versions cannot be edited. Successful draft updates advance the version token and emit a transactional outbox event atomically with the policy mutation.
+- Older draft records without `updatedAt` remain editable once using their immutable `createdAt` timestamp as the initial concurrency token.
+- Focused tests cover successful edits, stale tokens, immutable policy code, published-policy rejection and transactional outbox wiring. Exact-head CI, CodeQL, Dependency Review and repository governance are required before merge.
+- This is one policy-authoring increment only. Policy retirement, policy-specific audit records, calendar policy pinning/enforcement, live concurrent-publisher replica-set acceptance, term cancellation/rollback and guarded revision restore remain outstanding. ACA-001 stays in progress; module counts are unchanged.
