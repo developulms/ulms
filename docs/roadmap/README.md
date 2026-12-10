@@ -218,3 +218,13 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - PR #125 merged as `7a7ee03c0fde00d05ba99c17b93b96b75847afff`; all four exact-head governance, CI, CodeQL and Dependency Review workflows passed. It reconciles the archive/reopen delivery and retains immutable version history as outstanding.
 - A follow-up audit found that PR #123 and PR #126 were closed unmerged; despite supersession wording, immutable revision history is not present on current `main`. Issue #128 tracks porting that work without losing PR #127 behavior.
 - ACA-001 remains in progress. Version history, term cancellation/rollback, institutional date rules and timetable/enrolment integration remain outstanding. Catalog accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
+
+
+## Academic calendar immutable version history increment (2026-12-10)
+
+- PR #130 adds migration `0009` for the strictly validated `academic_calendar_revisions` collection, unique tenant/calendar/version and history lookup indexes.
+- Calendar create, metadata update, term replacement, term activation/completion, publish, archive and reopen append complete snapshots in the same MongoDB transaction as the calendar mutation and transactional outbox event.
+- `GET /academic/calendars/:calendarId/revisions` enforces tenant-scoped parent-calendar lookup, `academic.calendar.read`, bounded page size and canonical `before` cursor pagination.
+- The frontend provides a read-only History viewer for draft, published and archived calendars. History and unsaved drafts clear on sign-out, tenant switch and workspace navigation.
+- Focused service/migration tests, live replica-set tenant-isolation/history tests, lifecycle snapshot sequence checks and outbox rollback assertions are included; exact-head CI/security/governance checks are required before merge.
+- ACA-001 remains in progress; restore from history, term cancellation/rollback, institutional date policies, timetable/enrolment integration and full production acceptance remain outstanding. Catalog accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
