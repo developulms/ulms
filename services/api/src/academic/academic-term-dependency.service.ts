@@ -38,6 +38,57 @@ export class AcademicTermDependencyService {
     return this.collections.forCollection<AcademicCalendarDocument>("academic_calendars");
   }
 
+  private get dependencyGuards(): TenantMongoCollection<{
+    _id: string;
+    tenantId: string;
+    calendarId: string;
+    termCode: string;
+    revision: number;
+    updatedAt: Date;
+  } & TenantOwnedDocument> {
+    return this.collections.forCollection("academic_term_dependency_guards");
+  }
+
+  /**
+   * All dependency writers and calendar cancellation must update the same
+   * tenant/calendar/term guard in their caller transaction. This is the
+   * serialization point that prevents registration racing past cancellation.
+   */
+  private async advanceDependencyGuard(
+    calendarId: string,
+    termCode: string,
+    session: ClientSession
+  ): Promise<void> {
+    const context = this.tenantContext.require();
+    const guardId = context.tenantId + ":" + calendarId + ":" + termCode;
+    const existing = await this.dependencyGuards.findOne({ _id: guardId }, session);
+    if (!existing) {
+      try {
+        await this.dependencyGuards.insertOne({
+          _id: guardId,
+          tenantId: context.tenantId,
+          calendarId,
+          termCode,
+          revision: 0,
+          updatedAt: new Date()
+        }, session);
+      } catch (error) {
+        if ((error as { code?: number }).code === 11000) {
+          throw new ConflictException("Academic term dependency guard changed concurrently; retry the operation.");
+        }
+        throw error;
+      }
+    }
+    const result = await this.dependencyGuards.updateOne(
+      { _id: guardId },
+      { $inc: { revision: 1 }, $set: { updatedAt: new Date() } },
+      session
+    );
+    if (result.modifiedCount !== 1) {
+      throw new ConflictException("Academic term dependency guard changed; retry the operation.");
+    }
+  }
+
   private get dependencies(): TenantMongoCollection<AcademicTermDependencyDocument> {
     return this.collections.forCollection<AcademicTermDependencyDocument>("academic_term_dependencies");
   }
@@ -64,6 +115,7 @@ export class AcademicTermDependencyService {
     if (term.status === "cancelled" || term.status === "completed") {
       throw new ConflictException("Dependencies cannot be registered against cancelled or completed terms.");
     }
+    await this.advanceDependencyGuard(input.calendarId, input.termCode, session);
     const now = new Date();
     const dependency: AcademicTermDependencyDocument = {
       _id: randomUUID(),
@@ -100,6 +152,7 @@ export class AcademicTermDependencyService {
     }, session);
     if (!current) throw new NotFoundException("Academic term dependency was not found.");
     if (current.status === "released") return;
+    await this.advanceDependencyGuard(input.calendarId, input.termCode, session);
     const releasedAt = new Date();
     const result = await this.dependencies.updateOne(
       { _id: current._id, status: "active" },

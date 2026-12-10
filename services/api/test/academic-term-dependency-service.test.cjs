@@ -5,9 +5,14 @@ const { AcademicTermDependencyService } = require("../dist/academic/academic-ter
 
 function setup(calendar = null, existingDependency = null) {
   const context = new TenantContextService();
-  const calls = {};
+  const calls = { guardUpdates: [], guardInserts: [] };
   const calendars = {
     findOne: async (filter, session) => { calls.calendarFind = { filter, session }; return calendar; }
+  };
+  const guards = {
+    findOne: async (filter, session) => { calls.guardFind = { filter, session }; return { _id: "university-a:calendar-1:T1", tenantId: "university-a", calendarId: "calendar-1", termCode: "T1", revision: 1, updatedAt: new Date() }; },
+    insertOne: async (document, session) => { calls.guardInserts.push({ document, session }); },
+    updateOne: async (filter, update, session) => { calls.guardUpdates.push({ filter, update, session }); return { modifiedCount: 1 }; }
   };
   const dependencies = {
     insertOne: async (document, session) => { calls.insert = { document, session }; },
@@ -18,6 +23,7 @@ function setup(calendar = null, existingDependency = null) {
     forCollection: (name) => {
       if (name === "academic_calendars") return calendars;
       if (name === "academic_term_dependencies") return dependencies;
+      if (name === "academic_term_dependency_guards") return guards;
       throw new Error("Unexpected collection " + name);
     }
   };
@@ -48,6 +54,9 @@ test("term dependency registration is tenant-attributed and uses the caller tran
   assert.deepEqual(calls.calendarFind, { filter: { _id: "calendar-1" }, session });
   assert.equal(calls.insert.session, session);
   assert.equal(calls.insert.document.dependencyType, "timetable");
+  assert.deepEqual(calls.guardFind.filter, { _id: "university-a:calendar-1:T1" });
+  assert.equal(calls.guardUpdates[0].session, session);
+  assert.deepEqual(calls.guardUpdates[0].filter, { _id: "university-a:calendar-1:T1" });
 });
 
 test("term dependency registration rejects missing calendars, unpublished calendars and terminal terms", async () => {
@@ -92,4 +101,6 @@ test("term dependency release uses tenant scope, soft release and the caller tra
   assert.equal(calls.update.update.$set.status, "released");
   assert.equal(calls.update.update.$set.releasedBy, "timetable-worker");
   assert.equal(calls.update.session, session);
+  assert.equal(calls.guardUpdates[0].session, session);
+  assert.deepEqual(calls.guardUpdates[0].filter, { _id: "university-a:calendar-1:T1" });
 });

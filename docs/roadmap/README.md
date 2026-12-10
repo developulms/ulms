@@ -302,3 +302,11 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Restored dates, timezone, terms, academic-year identity and any immutable policy pin are revalidated. Tenant, calendar identity, creation attribution and lifecycle state are preserved.
 - Outbox event, calendar compare-and-set and new reasoned revision share one MongoDB transaction.
 - Exact-head ULMS CI, CodeQL, Dependency Review, repository governance and required governance documents passed before merge. Post-merge main workflows are being verified. Live replica-set race/rollback acceptance, automatic downstream dependency adapters, cancellation compensation, policy registration/examination-window/holiday enforcement and frontend restore controls remain open. ACA-001 remains in progress; module accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented, 0 verified.
+
+
+### Internal dependency-writer serialization hardening (2026-12-10)
+
+- Candidate branch `fix/serialize-internal-term-dependency-writes` updates the shared `AcademicTermDependencyService` so its registration and release methods advance the same tenant/calendar/term guard as the calendar HTTP endpoints and cancellation workflow.
+- This closes the internal cross-domain write path that could otherwise bypass cancellation's serialization guard.
+- A MongoDB replica-set integration test races internal dependency registration against term cancellation and asserts the invariant: cancellation and an active dependency can never both commit.
+- Exact-head CI, CodeQL, Dependency Review and governance checks are required before merge. This is a hardening increment; ACA-001 remains in progress and module accounting is unchanged.
