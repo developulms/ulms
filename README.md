@@ -48,3 +48,7 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 ## Governance
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [GitHub repository security and CI setup](docs/engineering/github-repository-setup.md) and the documents under `docs/`.
+
+## Recovered repository reconciliation
+
+The recovered original repository is being reconciled with this 91-module development baseline. See [the reconciliation record](docs/engineering/recovered-repository-reconciliation-2026-12-11.md); do not conflate the 91 atomic modules with the original repository's 32-module delivery register or 38 workspace destinations.
