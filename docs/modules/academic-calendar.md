@@ -143,3 +143,9 @@ When a calendar is pinned to an institutional policy, calendar creation, draft m
 Migration `0017` adds optional BSON date fields to strict calendar and immutable revision-snapshot validators. The restore workflow preserves these window fields and revalidates them before applying a historical draft snapshot. PR #149 is merged into `main` as `5df92f8c3de4586594823c3688d2edc06098999d`; all five exact-head checks passed.
 
 Frontend editing of these new window fields, integration with actual registration/examination scheduling modules, live replica-set policy race/rollback acceptance and broader downstream holiday-aware workflows remain outstanding. ACA-001 remains in progress; module accounting is unchanged.
+
+## Frontend policy pinning and term windows
+
+The academic-calendar workspace now loads published policy versions for the active tenant and offers an optional immutable policy pin during draft calendar creation. Calendar records display the pinned policy code/version. Draft term creation and editing expose paired registration and examination window dates, and the calendar view displays configured windows. The frontend submits only complete date pairs; the backend remains authoritative for all policy effective-period, maximum-window, timezone and holiday rules.
+
+Policy authoring/publication/retirement/audit administration, cancellation and dependency management, guarded revision-restore controls, actual registration/examination scheduling integration and downstream dependency adapters remain incomplete in the UI or domain integrations. This frontend increment does not change ACA-001 status or module accounting.
