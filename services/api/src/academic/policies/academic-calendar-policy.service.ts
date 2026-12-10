@@ -58,7 +58,8 @@ export class AcademicCalendarPolicyService {
           version,
           status: "draft",
           createdBy: context.subjectId,
-          createdAt: now
+          createdAt: now,
+          updatedAt: now
         };
         await this.policies.insertOne(policy, session);
         await this.outbox.append({
@@ -74,6 +75,58 @@ export class AcademicCalendarPolicyService {
       if ((error as { code?: number }).code === 11000) throw new ConflictException("The policy version changed concurrently; reload and create a new draft.");
       throw error;
     }
+  }
+
+  async updateDraft(policyId: string, input: unknown, expectedUpdatedAt: string): Promise<AcademicCalendarPolicyDocument> {
+    const normalized = validateCreateAcademicCalendarPolicy(input);
+    if (typeof expectedUpdatedAt !== "string") {
+      throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+    }
+    const expected = new Date(expectedUpdatedAt);
+    if (!Number.isFinite(expected.getTime()) || expected.toISOString() !== expectedUpdatedAt) {
+      throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+    }
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar-policy", id: policyId, tenantId: context.tenantId },
+      "academic.calendar.policy.update",
+      { requiredPermissions: ["academic.calendar.policy.update"] }
+    );
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.policies.findOne({ _id: policyId }, session);
+      if (!current) throw new NotFoundException("Academic calendar policy was not found.");
+      if (current.status !== "draft") {
+        throw new ConflictException("Only a draft academic calendar policy can be edited.");
+      }
+      if (normalized.policyCode !== current.policyCode) {
+        throw new BadRequestException("policyCode is immutable; create a new policy code instead.");
+      }
+      const currentUpdatedAt = current.updatedAt ?? current.createdAt;
+      if (currentUpdatedAt.toISOString() !== expectedUpdatedAt) {
+        throw new ConflictException("The policy draft changed; reload before editing.");
+      }
+      const now = new Date();
+      const updatedAt = new Date(Math.max(now.getTime(), currentUpdatedAt.getTime() + 1));
+      const versionFilter = current.updatedAt
+        ? { updatedAt: expected }
+        : { updatedAt: { $exists: false } };
+      const result = await this.policies.updateOne(
+        { _id: policyId, status: "draft", ...versionFilter },
+        { $set: { ...normalized, updatedAt } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("The policy draft changed; reload before editing.");
+      }
+      await this.outbox.append({
+        eventType: "academic.calendar.policy.draft-updated",
+        schemaVersion: 1,
+        aggregateType: "academic-calendar-policy",
+        aggregateId: policyId,
+        payload: { policyId, policyCode: current.policyCode, version: current.version, updatedAt: updatedAt.toISOString() }
+      }, session);
+      return { ...current, ...normalized, updatedAt };
+    });
   }
 
   async publish(policyId: string): Promise<AcademicCalendarPolicyDocument> {

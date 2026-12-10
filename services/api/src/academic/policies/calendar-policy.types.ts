@@ -25,6 +25,7 @@ export interface AcademicCalendarPolicyDocument extends TenantOwnedDocument {
   holidays: Array<{ code: string; name: string; startDate: Date; endDate: Date }>;
   createdBy: string;
   createdAt: Date;
+  updatedAt?: Date;
   publishedAt?: Date;
   retiredAt?: Date;
 }

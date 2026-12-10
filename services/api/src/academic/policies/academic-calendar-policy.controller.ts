@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../../authorization/require-access.decorator";
 import { AcademicCalendarPolicyService } from "./academic-calendar-policy.service";
@@ -13,6 +13,17 @@ export class AcademicCalendarPolicyController {
   @ApiOperation({ summary: "Create a versioned draft institutional academic calendar policy" })
   createDraft(@Body() input: unknown) {
     return this.policies.createDraft(input);
+  }
+
+  @Patch(":policyId")
+  @RequireAccess({ permissions: ["academic.calendar.policy.update"] })
+  @ApiOperation({ summary: "Update a draft policy using optimistic concurrency" })
+  updateDraft(
+    @Param("policyId") policyId: string,
+    @Body("policy") policy: unknown,
+    @Body("expectedUpdatedAt") expectedUpdatedAt: string
+  ) {
+    return this.policies.updateDraft(policyId, policy, expectedUpdatedAt);
   }
 
   @Post(":policyId/publish")
