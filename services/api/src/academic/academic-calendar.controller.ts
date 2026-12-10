@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { AcademicCalendarService } from "./academic-calendar.service";
-import { CreateAcademicCalendarInput, UpdateAcademicCalendarTermsInput } from "./calendar.types";
+import { CreateAcademicCalendarInput, UpdateAcademicCalendarMetadataInput, UpdateAcademicCalendarTermsInput } from "./calendar.types";
 
 @ApiTags("academic-calendars")
 @Controller("academic/calendars")
@@ -28,6 +28,17 @@ export class AcademicCalendarController {
   @ApiOperation({ summary: "Get an academic calendar and its terms" })
   getById(@Param("calendarId") calendarId: string) {
     return this.calendars.getById(calendarId);
+  }
+
+
+  @Patch(":calendarId")
+  @RequireAccess({ permissions: ["academic.calendar.update"] })
+  @ApiOperation({ summary: "Update draft academic calendar metadata using optimistic concurrency" })
+  updateMetadata(
+    @Param("calendarId") calendarId: string,
+    @Body() input: UpdateAcademicCalendarMetadataInput
+  ) {
+    return this.calendars.updateMetadata(calendarId, input);
   }
 
   @Patch(":calendarId/terms")
