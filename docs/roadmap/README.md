@@ -314,8 +314,8 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 
 ### Policy-governed registration, examination and holiday constraints (2026-12-10)
 
-- Candidate branch `feat/academic-calendar-policy-windows-holidays` adds optional paired registration/examination window dates to academic terms and migration `0017` for strict calendar/revision schema support.
+- PR #149 (`feat/academic-calendar-policy-windows-holidays`) merged as `5df92f8c3de4586594823c3688d2edc06098999d`, adding optional paired registration/examination window dates to academic terms and migration `0017` for strict calendar/revision schema support.
 - Pinned policies now enforce maximum inclusive local-day window lengths, disable windows when the configured maximum is zero, constrain windows to the policy effective period, and reject window/holiday overlap.
 - Calendar and term start/end boundaries cannot fall on institutional holidays; terms may still span holidays. Calculations use the pinned policy timezone.
 - Creation, draft metadata/term edits, publication and guarded historical restore revalidate these constraints. Restore preserves the optional window dates.
-- Frontend fields and actual registration/examination module integration, live replica-set race/rollback acceptance and broader downstream holiday-aware workflows remain open. ACA-001 remains in progress; module accounting remains unchanged.
+- Exact-head ULMS CI, CodeQL, Dependency Review, repository governance and required governance documents passed before merge. Post-merge main CI is being verified. Frontend fields and actual registration/examination module integration, live replica-set race/rollback acceptance and broader downstream holiday-aware workflows remain open. ACA-001 remains in progress; module accounting remains unchanged.
