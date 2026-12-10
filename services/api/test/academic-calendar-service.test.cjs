@@ -4,7 +4,7 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicCalendarService } = require("../dist/academic/academic-calendar.service");
 
-function setup(existingCalendar = null) {
+function setup(existingCalendar = null, modifiedCount = 1) {
   const context = new TenantContextService();
   const calls = { inserts: [], updates: [], events: [] };
   const collection = {
@@ -15,7 +15,7 @@ function setup(existingCalendar = null) {
     },
     updateOne: async (filter, update, session) => {
       calls.updates.push({ filter, update, session });
-      return { modifiedCount: 1 };
+      return { modifiedCount };
     }
   };
   const collections = { forCollection: (name) => {
@@ -161,5 +161,26 @@ test("draft term updates reject stale versions before writes or outbox publicati
     })
   ), /changed before its terms were updated/);
   assert.equal(calls.updates.length, 0);
+  assert.equal(calls.events.length, 0);
+});
+
+
+test("calendar term compare-and-set race aborts without an outbox event", async () => {
+  const existing = {
+    _id: "calendar-1", tenantId: "university-a", academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27", timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "draft", terms: [], createdBy: "registrar-1", updatedBy: "registrar-1",
+    createdAt: new Date(), updatedAt: new Date("2026-01-01T00:00:00.000Z")
+  };
+  const { context, calls, service, principal } = setup(existing, 0);
+  await assert.rejects(context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () =>
+    service.updateTerms("calendar-1", {
+      terms: [{ code: "T1", name: "Semester One", startDate: "2026-08-01T00:00:00.000Z", endDate: "2026-12-20T23:59:59.999Z" }],
+      expectedUpdatedAt: existing.updatedAt.toISOString()
+    })
+  ), /changed before its terms were updated/);
+  assert.equal(calls.updates.length, 1);
+  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft", updatedAt: existing.updatedAt });
   assert.equal(calls.events.length, 0);
 });
