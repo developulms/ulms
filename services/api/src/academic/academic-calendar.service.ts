@@ -338,7 +338,7 @@ export class AcademicCalendarService {
         endDate: current.endDate.toISOString(),
         terms: input.terms
       });
-      if (current.policyRef) await this.validateAndPinPolicy(current.policyRef.policyId, normalized, session);
+      if (current.policyRef) await this.validateAndPinPolicy(current.policyRef.policyId, normalized, session, true, current.policyRef);
       const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.calendars.updateOne(
         { _id: calendarId, status: "draft", updatedAt: current.updatedAt },
