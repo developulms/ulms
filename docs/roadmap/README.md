@@ -147,3 +147,13 @@ Do not confuse workstreams with atomic modules. A module becomes fully implement
 8. Verify deployment, security, backup, recovery and operational readiness.
 
 Preserve approved architecture and interface. Any change requires a documented decision.
+
+
+## Latest academic organization lifecycle reconciliation (2026-12-10)
+
+- PR #94 delivered tenant-scoped, permission-guarded organization name updates with optimistic concurrency and transactional outbox publication.
+- PR #95 delivered frontend inline organization-name editing with server-issued concurrency tokens.
+- PR #96 delivered leaf-only soft archival, active-child prevention, parent-version serialization and outbox publication; the initial test defects were corrected and all five exact-head checks passed before merge (`f8b0ad84c04c9f4dcadd0a28f13d4501fcd48a0`).
+- PR #98 delivered the active-leaf archive action in the hierarchy UI; all five exact-head checks passed before merge (`12d09dbe9b1cee371673025cb08cbc93447620ee`).
+- PR #99 adds parent-first organization restoration with dedicated authorization, strict concurrency validation, active-parent/type checks, parent-version serialization and transactional outbox publication. Focused service/validation tests and live replica-set tenant-isolation/lifecycle coverage are included. Await exact-head CI/security/governance checks.
+- The organization module remains in progress: archived-record browsing, frontend restoration, reparenting, historical effective dates and full lifecycle acceptance are not complete. Catalog counts remain 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
