@@ -91,3 +91,31 @@ export function validateAcademicCalendarInput(input: CreateAcademicCalendarInput
     terms
   };
 }
+
+
+export function validateUpdateAcademicCalendarTermsInput(input: unknown): asserts input is {
+  terms: readonly import("./calendar.types").CreateAcademicTermInput[];
+  expectedUpdatedAt: string;
+} {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("An academic calendar term update payload is required.");
+  }
+  const keys = Reflect.ownKeys(input);
+  if (keys.length !== 2 || keys.some((key) => typeof key !== "string") ||
+      !keys.includes("terms") || !keys.includes("expectedUpdatedAt")) {
+    throw new BadRequestException("Only terms and expectedUpdatedAt may be supplied.");
+  }
+  const expectedUpdatedAt = (input as { expectedUpdatedAt?: unknown }).expectedUpdatedAt;
+  const terms = (input as { terms?: unknown }).terms;
+  if (typeof expectedUpdatedAt !== "string") {
+    throw new BadRequestException("expectedUpdatedAt must be the current calendar version timestamp.");
+  }
+  const parsed = new Date(expectedUpdatedAt);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== expectedUpdatedAt) {
+    throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+  }
+  if (!Array.isArray(terms) || terms.length > 16) {
+    throw new BadRequestException("An academic calendar may contain no more than 16 terms.");
+  }
+}
