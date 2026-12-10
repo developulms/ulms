@@ -57,3 +57,20 @@ export interface UpdateAcademicCalendarMetadataInput {
   endDate: string;
   expectedUpdatedAt: string;
 }
+
+
+export type AcademicCalendarRevisionAction =
+  | "created"
+  | "metadata-updated"
+  | "terms-updated"
+  | "published";
+
+export interface AcademicCalendarRevisionDocument extends TenantOwnedDocument {
+  _id: string;
+  calendarId: string;
+  calendarUpdatedAt: Date;
+  action: AcademicCalendarRevisionAction;
+  recordedAt: Date;
+  recordedBy: string;
+  snapshot: AcademicCalendarDocument;
+}
