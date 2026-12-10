@@ -273,7 +273,7 @@ export function validateRestoreAcademicCalendarRevisionInput(input: unknown): as
   }
   const value = input as Record<string, unknown>;
   if (typeof value.sourceRevisionId !== "string" || value.sourceRevisionId.trim().length < 1 ||
-      value.sourceRevisionId.length > 128 || /[\\u0000-\\u001F]/.test(value.sourceRevisionId)) {
+      value.sourceRevisionId.length > 128 || /[\u0000-\u001F]/.test(value.sourceRevisionId)) {
     throw new BadRequestException("sourceRevisionId must be a non-empty revision identifier of at most 128 characters.");
   }
   if (typeof value.expectedUpdatedAt !== "string") {
@@ -284,7 +284,7 @@ export function validateRestoreAcademicCalendarRevisionInput(input: unknown): as
     throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
   }
   if (typeof value.reason !== "string" || value.reason.trim().length < 10 ||
-      value.reason.trim().length > 500 || /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/.test(value.reason)) {
+      value.reason.trim().length > 500 || /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(value.reason)) {
     throw new BadRequestException("A revision restore reason between 10 and 500 characters is required.");
   }
 }
