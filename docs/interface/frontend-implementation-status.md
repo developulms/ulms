@@ -25,7 +25,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - Dedicated Student Workspace, Faculty Workspace, Academic Administration, University Management and Platform Operations entry points are now included in the role-workspace navigation. Each has distinct learner/teaching/administrative/executive/platform workflows, record categories, intended personas and security rules, and maps its scope to the canonical catalog workstreams.
 - These are role-oriented interface entry points, not a client-side role switch: the server remains authoritative for authenticated identity, tenant context, effective role and permissions.
 - These are implemented frontend experiences and interaction scaffolds, not completed end-to-end domain products: record lists and workflow transactions remain unavailable until their real APIs, authorization policies and backend tests are implemented. No fake learner, grade, invoice, payment or operational data is shown.
-- Vite PWA plugin configuration already exists. This increment does not claim IndexedDB durable sync, encrypted offline storage, conflict resolution, device registration or offline authorization are complete.
+- PWA manifest now registers the ULMS application icon and the web document exposes it as the favicon. Vite PWA service-worker generation remains configured. This does not claim IndexedDB durable sync, encrypted offline storage, conflict resolution, device registration or offline authorization are complete.
 - MAC demo-data controls are not exposed as active actions until the privileged governance service exists. No production seeding occurs.
 
 ## Verification required
