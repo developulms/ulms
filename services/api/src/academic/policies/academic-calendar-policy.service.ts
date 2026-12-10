@@ -232,9 +232,7 @@ export class AcademicCalendarPolicyService {
         if (result.modifiedCount !== 1) {
           throw new ConflictException("The policy changed before publication; reload and retry.");
         }
-        await this.appendAudit(policy, "published", context.subjectId, session, {
-          resultingUpdatedAt: publishedAt
-        });
+        await this.appendAudit(policy, "published", context.subjectId, session);
         await this.outbox.append({
           eventType: "academic.calendar.policy.published",
           schemaVersion: 1,
