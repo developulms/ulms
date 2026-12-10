@@ -861,8 +861,20 @@ test("term cancellation rejects active/completed terms, stale versions and inval
   await assert.rejects(run(active, "A valid cancellation reason for governance.", active.updatedAt.toISOString()), /Only scheduled academic terms/);
   const scheduled = publishedCalendarForCancellation();
   await assert.rejects(run(scheduled, "short", scheduled.updatedAt.toISOString()), /between 10 and 500/);
-  await assert.rejects(run(scheduled, "A valid cancellation reason for governance.", "2026-02-02T00:00:00.000Z"), /changed before term cancellation/);
+  const staleSetup = setup(scheduled);
+  await assert.rejects(
+    staleSetup.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: staleSetup.principal },
+      () => staleSetup.service.cancelTerm(scheduled._id, "T1", {
+        expectedUpdatedAt: "2026-02-02T00:00:00.000Z",
+        reason: "A valid cancellation reason for governance."
+      })
+    ),
+    /changed before term cancellation/
+  );
   assert.equal(calls.updates.length, 0);
   assert.equal(calls.events.length, 0);
   assert.equal(calls.revisions.length, 0);
+  assert.equal(staleSetup.calls.updates.length, 0);
+  assert.equal(staleSetup.calls.events.length, 0);
 });
