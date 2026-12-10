@@ -68,12 +68,36 @@ export function validateAcademicCalendarInput(input: CreateAcademicCalendarInput
     if (termStart >= termEnd || termStart < startDate || termEnd > endDate) {
       throw new BadRequestException(`Term ${term.code} must have valid dates within its academic calendar.`);
     }
+    const registrationStartDate = term.registrationStartDate === undefined
+      ? undefined : parseDate(term.registrationStartDate, `term ${term.code} registrationStartDate`);
+    const registrationEndDate = term.registrationEndDate === undefined
+      ? undefined : parseDate(term.registrationEndDate, `term ${term.code} registrationEndDate`);
+    if ((registrationStartDate === undefined) !== (registrationEndDate === undefined)) {
+      throw new BadRequestException(`Term ${term.code} registration window requires both start and end dates.`);
+    }
+    if (registrationStartDate && registrationEndDate &&
+        (registrationStartDate > registrationEndDate || registrationEndDate > termStart)) {
+      throw new BadRequestException(`Term ${term.code} registration window must be ordered and end no later than the term start.`);
+    }
+    const examinationStartDate = term.examinationStartDate === undefined
+      ? undefined : parseDate(term.examinationStartDate, `term ${term.code} examinationStartDate`);
+    const examinationEndDate = term.examinationEndDate === undefined
+      ? undefined : parseDate(term.examinationEndDate, `term ${term.code} examinationEndDate`);
+    if ((examinationStartDate === undefined) !== (examinationEndDate === undefined)) {
+      throw new BadRequestException(`Term ${term.code} examination window requires both start and end dates.`);
+    }
+    if (examinationStartDate && examinationEndDate &&
+        (examinationStartDate > examinationEndDate || examinationStartDate < termEnd)) {
+      throw new BadRequestException(`Term ${term.code} examination window must be ordered and start no earlier than the term end.`);
+    }
     return {
       code: term.code,
       name: term.name.trim(),
       startDate: termStart,
       endDate: termEnd,
-      status: "scheduled"
+      status: "scheduled",
+      ...(registrationStartDate && registrationEndDate ? { registrationStartDate, registrationEndDate } : {}),
+      ...(examinationStartDate && examinationEndDate ? { examinationStartDate, examinationEndDate } : {})
     };
   }).sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
 
