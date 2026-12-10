@@ -322,6 +322,14 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(crossTenantReparent.statusCode, 404);
 
+    const crossTenantParentReparent = await inject(
+      "PATCH", "/academic/organizations/" + facultyA._id + "/reparent", "university-a", {
+        newParentId: campusB._id,
+        expectedUpdatedAt: facultyBeforeMove.updatedAt
+      }
+    );
+    assert.equal(crossTenantParentReparent.statusCode, 404);
+
     const invalidParentReparent = await inject(
       "PATCH", "/academic/organizations/" + facultyA._id + "/reparent", "university-a", {
         newParentId: departmentA._id,
@@ -349,6 +357,13 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     assert.equal(reparentFaculty.json().parentId, campusC._id);
     assert.deepEqual(reparentFaculty.json().ancestorIds, [campusC._id]);
     assert.equal(reparentFaculty.json().depth, 1);
+
+    const archiveNewParentWithActiveChild = await inject(
+      "PATCH", "/academic/organizations/" + campusC._id + "/archive", "university-a", {
+        expectedUpdatedAt: (await inject("GET", "/academic/organizations/" + campusC._id, "university-a")).json().updatedAt
+      }
+    );
+    assert.equal(archiveNewParentWithActiveChild.statusCode, 409);
 
     const movedDepartmentResponse = await inject(
       "GET", "/academic/organizations/" + departmentA._id, "university-a"
