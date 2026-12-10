@@ -61,7 +61,13 @@
 - PR #89 — implemented OIDC Authorization Code + PKCE S256 in the browser, memory-only access-token handling, Bearer API requests, authenticated `GET /auth/session`, verified multi-tenant selection and logout integration. Fixed a missing comma in the domain-workspace catalog configuration discovered by CI and added session endpoint integration coverage. Typecheck, build, full test suite, CodeQL, dependency review and governance all passed on exact head `19a60f683146cdcfff0ad36c08dca1f13b71a76b`; merged as `124c25083d3c6158421579a907207e998c8867e5`.
 - PR #88 — closed as superseded; its domain workspace changes and syntax correction were incorporated into PR #89.
 - PR #90 — reconciled frontend implementation status, OIDC/tenant-session boundaries and module accounting (91 total, 6 in progress, 85 planned, 0 fully built and verified). Typecheck, build, tests, CodeQL, dependency review and governance passed on exact head `313e22452171d876e03b4dd8050380b5f5dd31e0`; merged as `0a44694dc445c5a39d2c4432e9732556c873f9ab`.
-- No product implementation pull requests are open; PR #91 is the documentation-only reconciliation carrying this roadmap update. Continue the exact-head CI/security/governance gate for all future pull requests.
+- PR #94 — added the tenant-scoped, permission-guarded academic organization name-update API with optimistic concurrency and transactional outbox publication; all required exact-head checks passed before merge.
+- PR #95 — added frontend inline organization-name editing using the server-issued `updatedAt` concurrency token; all five exact-head checks passed before squash merge as `fc8e4441c28e9aa10d9e6471a08cd5f80a3d4a96`.
+- PR #96 — added safe leaf-only soft archival with `academic.organization.archive`, active-child prevention, parent-version write-conflict serialization, optimistic concurrency and transactional outbox publication. The first CI run exposed two test expectation/mock defects; both were corrected. All five exact-head checks then passed, including CodeQL and workspace install/typecheck/build; merged as `f8b0ad84c04c9f4dcadd0a28f13d4501fcd48a0a`.
+- PR #98 — exposes the backend archival operation in the organization hierarchy UI for active leaf units, with explicit confirmation, current-version token and backend-authoritative authorization; frontend/module documentation updated. Open and awaiting exact-head CI/security/governance checks.
+- PR #97 was closed as superseded because it carried already-merged PR #96 history; its frontend changes were recreated cleanly in PR #98 from current `main`.
+
+The current active product implementation pull request is #98. Continue the exact-head CI/security/governance gate for all future pull requests.
 
 ### Merged engineering work
 - PR #3 — upgrade `pnpm/action-setup` to v6; all five inspected checks passed before squash merge.
