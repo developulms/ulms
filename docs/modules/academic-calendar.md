@@ -98,7 +98,7 @@ Retirement prevents a policy version from being newly pinned to a calendar. New 
 The current increment has service/migration tests but does not yet claim live replica-set race/rollback acceptance. Production database role enforcement for insert-only audit writes, policy audit export/retention, and frontend retirement controls remain outstanding.
 
 
-## Guarded academic-term cancellation and dependency lifecycle — implementation increment
+## Guarded academic-term cancellation and dependency lifecycle — merged implementation (PR #143)
 
 A published calendar's scheduled term can be cancelled through `PATCH /academic/calendars/:calendarId/terms/:termCode/cancel`. The caller must hold `academic.calendar.term.cancel`, supply a canonical `expectedUpdatedAt` token and provide a governance reason of 10–500 characters. Cancellation is not available for active or completed terms, and only applies while the parent calendar is published.
 
@@ -108,6 +108,6 @@ The dependency lifecycle is exposed through:
 - `POST /academic/calendars/:calendarId/terms/:termCode/dependencies` — register a typed dependency using `academic.calendar.term.dependency.manage`.
 - `PATCH /academic/calendars/:calendarId/terms/:termCode/dependencies/:dependencyId/release` — release a dependency with a bounded reason using the same permission.
 
-Dependency registration, release and cancellation advance the same guard inside their MongoDB transactions. This serializes these operations against each other on a replica set and prevents a dependency registration from racing past a successful cancellation. Migration `0015` extends the calendar/revision validators for cancelled terms and reasoned cancellation history, and creates strict tenant-scoped dependency and guard collections with indexes.
+Dependency registration, release and cancellation advance the same guard inside their MongoDB transactions. This serializes these operations against each other on a replica set and prevents a dependency registration from racing past a successful cancellation. Migration `0015` extends the calendar/revision validators for cancelled terms and reasoned cancellation history, and creates strict tenant-scoped dependency and guard collections with indexes. PR #143 is merged into `main` as `551680dc485b0cc1b15d8b7f5ed760b78b5daf40`; all five exact-head checks passed.
 
 This increment supplies the governed dependency registry and API; it does not yet claim that the timetable, course-offering, enrolment, attendance, assessment and finance modules have all been integrated to register their records automatically. Live replica-set race/rollback acceptance, downstream adapter integration, cancellation compensation/rollback workflows, guarded restore from historical revisions, policy registration/examination-window and holiday enforcement, and frontend dependency/cancellation management remain outstanding. ACA-001 remains in progress; module accounting is unchanged.
