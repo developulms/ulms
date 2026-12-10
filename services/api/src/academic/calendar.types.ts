@@ -57,3 +57,12 @@ export interface UpdateAcademicCalendarMetadataInput {
   endDate: string;
   expectedUpdatedAt: string;
 }
+
+
+export interface ArchiveAcademicCalendarInput {
+  expectedUpdatedAt: string;
+}
+
+export interface ReopenAcademicCalendarInput {
+  expectedUpdatedAt: string;
+}
