@@ -521,6 +521,9 @@ test("scheduled academic term activation is exclusive, versioned and transaction
   assert.equal(calls.events[0].event.eventType, "academic.calendar.term.activated");
   assert.deepEqual(calls.events[0].event.payload, { calendarId: "calendar-1", termCode: "T1" });
   assert.equal(calls.events[0].session, session);
+  assert.equal(calls.revisions[0].document.action, "term-activated");
+  assert.equal(calls.revisions[0].document.snapshot.terms[0].status, "active");
+  assert.equal(calls.revisions[0].session, session);
 });
 
 test("term activation rejects concurrent active terms, stale versions and missing permission", async () => {
@@ -602,6 +605,9 @@ test("only an active academic term can be completed", async () => {
   assert.equal(calls.events[0].event.eventType, "academic.calendar.term.completed");
   assert.deepEqual(calls.events[0].event.payload, { calendarId: "calendar-1", termCode: "T1" });
   assert.equal(calls.updates[0].session, session);
+  assert.equal(calls.revisions[0].document.action, "term-completed");
+  assert.equal(calls.revisions[0].document.snapshot.terms[0].status, "completed");
+  assert.equal(calls.revisions[0].session, session);
 
   const scheduled = setup({ ...existing, terms: [{ ...existing.terms[0], status: "scheduled" }] });
   await assert.rejects(
