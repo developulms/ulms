@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateAcademicCalendarInput } = require("../dist/academic/calendar.validation");
+const { validateAcademicCalendarInput, validateUpdateAcademicCalendarTermsInput } = require("../dist/academic/calendar.validation");
 const { BadRequestException } = require("@nestjs/common");
 
 const validInput = () => ({
@@ -49,4 +49,24 @@ test("academic calendar validation rejects duplicate term codes and excessive te
     endDate: "2027-08-02T00:00:00.000Z"
   }));
   assert.throws(() => validateAcademicCalendarInput(excessive), BadRequestException);
+});
+
+
+test("academic calendar term update validation requires a canonical version and exact fields", () => {
+  const valid = {
+    terms: validInput().terms,
+    expectedUpdatedAt: "2026-12-10T07:00:00.000Z"
+  };
+  assert.doesNotThrow(() => validateUpdateAcademicCalendarTermsInput(valid));
+  assert.throws(() => validateUpdateAcademicCalendarTermsInput({
+    ...valid,
+    tenantId: "university-b"
+  }), BadRequestException);
+  assert.throws(() => validateUpdateAcademicCalendarTermsInput({
+    terms: valid.terms
+  }), BadRequestException);
+  assert.throws(() => validateUpdateAcademicCalendarTermsInput({
+    ...valid,
+    expectedUpdatedAt: "not-a-date"
+  }), BadRequestException);
 });
