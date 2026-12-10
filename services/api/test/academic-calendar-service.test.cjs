@@ -22,6 +22,11 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
   const policyCollection = {
     findOne: async (filter, session) => { calls.policyFind = { filter, session }; return existingPolicy; }
   };
+  const policyGuardCollection = {
+    findOne: async (filter, session) => { calls.policyGuardFind = { filter, session }; return { _id: "university-a:STANDARD", tenantId: "university-a", policyCode: "STANDARD", revision: 1, updatedAt: new Date() }; },
+    updateOne: async (filter, update, session) => { calls.policyGuardUpdate = { filter, update, session }; return { modifiedCount: 1 }; },
+    insertOne: async (document, session) => { calls.policyGuardInsert = { document, session }; }
+  };
   const revisionCollection = {
     insertOne: async (document, session) => { calls.revisions.push({ document, session }); },
     find: (filter, session) => ({ sort: (sort) => { calls.revisionFind = { filter, session }; calls.revisionSort = sort; return { limit: (limit) => { calls.revisionLimit = limit; return { toArray: async () => calls.revisionRows }; } }; } })
@@ -30,6 +35,7 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
     if (name === "academic_calendars") return collection;
     if (name === "academic_calendar_revisions") return revisionCollection;
     if (name === "academic_calendar_policies") return policyCollection;
+    if (name === "academic_calendar_policy_guards") return policyGuardCollection;
     throw new Error("Unexpected collection: " + name);
   } };
   const session = { id: "session-1" };
