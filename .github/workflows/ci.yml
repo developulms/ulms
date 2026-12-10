@@ -20,27 +20,52 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Start MongoDB replica set
+      - name: Start three-member MongoDB replica set
         run: |
-          docker run -d --name ulms-mongodb -p 27017:27017 mongo:7.0 mongod --replSet rs0 --bind_ip_all
-          for attempt in $(seq 1 30); do
-            if docker exec ulms-mongodb mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' | grep -q 1; then
+          docker run --detach --name ulms-mongodb --network host mongo:7.0 bash -lc '
+            mkdir -p /data/db1 /data/db2 /data/db3
+            mongod --replSet rs0 --port 27017 --dbpath /data/db1 --bind_ip_all --setParameter enableTestCommands=1 --fork --logpath /tmp/mongo1.log
+            mongod --replSet rs0 --port 27018 --dbpath /data/db2 --bind_ip_all --setParameter enableTestCommands=1 --fork --logpath /tmp/mongo2.log
+            mongod --replSet rs0 --port 27019 --dbpath /data/db3 --bind_ip_all --setParameter enableTestCommands=1 --fork --logpath /tmp/mongo3.log
+            tail -f /dev/null
+          '
+          ready=1
+          for port in 27017 27018 27019; do
+            member_ready=0
+            uri="mongodb://127.0.0.1:${port}/?directConnection=true&serverSelectionTimeoutMS=1000"
+            for attempt in $(seq 1 60); do
+              if docker exec ulms-mongodb mongosh "$uri" --quiet --eval 'db.adminCommand({ ping: 1 }).ok' >/dev/null 2>&1; then
+                member_ready=1
+                break
+              fi
+              sleep 1
+            done
+            if [ "$member_ready" -ne 1 ]; then
+              echo "MongoDB replica-set member on port $port did not start."
+              docker exec ulms-mongodb bash -lc 'cat /tmp/mongo1.log /tmp/mongo2.log /tmp/mongo3.log' || true
+              ready=0
+              break
+            fi
+          done
+          if [ "$ready" -ne 1 ]; then exit 1; fi
+          uri='mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=1000'
+          docker exec ulms-mongodb mongosh "$uri" --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"},{_id:1,host:"127.0.0.1:27018"},{_id:2,host:"127.0.0.1:27019"}]})'
+          ready=0
+          for attempt in $(seq 1 90); do
+            if docker exec ulms-mongodb mongosh "$uri" --quiet --eval 'const s=rs.status(); print(s.members.length===3 && s.members.every(m=>m.health===1) && s.members.filter(m=>m.stateStr==="PRIMARY").length===1 && s.members.filter(m=>m.stateStr==="SECONDARY").length===2)' 2>/dev/null | grep -q true; then
+              ready=1
               break
             fi
             sleep 1
           done
-          docker exec ulms-mongodb mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
-          for attempt in $(seq 1 30); do
-            if docker exec ulms-mongodb mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true; then
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "MongoDB replica set did not elect a primary."
-          exit 1
+          if [ "$ready" -ne 1 ]; then
+            docker exec ulms-mongodb mongosh "$uri" --quiet --eval 'printjson(rs.status())' || true
+            docker exec ulms-mongodb bash -lc 'cat /tmp/mongo1.log /tmp/mongo2.log /tmp/mongo3.log' || true
+            exit 1
+          fi
       - name: Start authenticated MongoDB for worker-role tests
         run: |
-          docker run -d --name ulms-mongodb-auth -p 27018:27017 mongo:7.0 mongod --bind_ip_all --auth
+          docker run -d --name ulms-mongodb-auth -p 27020:27017 mongo:7.0 mongod --bind_ip_all --auth
           for attempt in $(seq 1 30); do
             if docker exec ulms-mongodb-auth mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' | grep -q 1; then
               break
@@ -62,8 +87,8 @@ jobs:
         run: pnpm build
       - name: Run tests
         env:
-          MONGODB_REPLICA_SET_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true
+          MONGODB_REPLICA_SET_TEST_URI: mongodb://127.0.0.1:27017,127.0.0.1:27018,127.0.0.1:27019/?replicaSet=rs0
           MONGODB_REPLICA_SET_TEST_DATABASE: ulms_replica_set_integration_test
-          SYSTEM_WORKER_MONGODB_AUTH_TEST_ADMIN_URI: mongodb://ci_root:ci_root_password_2026@127.0.0.1:27018/?authSource=admin
+          SYSTEM_WORKER_MONGODB_AUTH_TEST_ADMIN_URI: mongodb://ci_root:ci_root_password_2026@127.0.0.1:27020/?authSource=admin
           SYSTEM_WORKER_MONGODB_AUTH_TEST_DATABASE: ulms_worker_auth_integration_test
         run: pnpm test

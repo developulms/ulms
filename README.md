@@ -52,3 +52,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [GitHub repo
 ## Recovered repository reconciliation
 
 The recovered original repository is being reconciled with this 91-module development baseline. See [the reconciliation record](docs/engineering/recovered-repository-reconciliation-2026-12-11.md); do not conflate the 91 atomic modules with the original repository's 32-module delivery register or 38 workspace destinations.
+
+
+### MongoDB integration-test topology
+
+CI starts a three-member MongoDB replica set (one primary and two secondaries) for integration tests. See [the CI topology and acceptance boundary](docs/testing/mongodb-replica-set-ci.md).
