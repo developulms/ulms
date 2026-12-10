@@ -13,7 +13,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - Every one of the 16 canonical workstreams and all 91 module records is represented in the workspace scope. This is catalog coverage, not implementation completion of all 91 product modules.
 - Generic "coming soon" screens were removed from the mapped domain views. API-pending states remain explicit; no fake learner, grade, invoice, payment or operational records are presented.
 - Searchable module catalog exposes canonical module IDs, workstreams, roadmap statuses, dependencies and acceptance criteria.
-- Academic calendar APIs support reading and creating calendars, editing terms on draft calendars, and publishing calendars. Organization APIs support reading and creating tenant-scoped organizational units with validated parent hierarchy.
+- Academic calendar APIs support tenant-scoped reading/creation, draft term replacement using a server-issued `updatedAt` concurrency token, and publication. Organization APIs support reading and creating tenant-scoped organizational units with validated parent hierarchy.
 - Responsive layout, mobile navigation, workspace/activity tabs, navigation filtering, keyboard focus styling, reduced-motion support and PWA icon registration are included.
 - Added live browser network-state detection, an explicit offline read-only shell notice, and the standards-based install prompt when the browser supports installation. These indicators do not claim the API is healthy merely because the device is online.
 - MAC remains the privileged platform control-plane concept; MAD remains operational visibility. Their screens describe the required control and telemetry domains without presenting unimplemented actions or fabricated live metrics.

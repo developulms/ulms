@@ -165,3 +165,11 @@ The institutional organization module remains **in progress**, but the earlier r
 - Remaining organization work: broader browser/accessibility acceptance, production operational evidence, historical effective dates and institutional policy rules. Do not mark PLT-005 complete until its full acceptance criteria are met.
 
 The current catalog accounting remains 91 total modules: 6 in progress, 85 planned, 0 fully implemented and 0 verified. Frontend representation of all 91 modules is navigation/scope coverage, not implementation completion.
+
+
+## Academic calendar concurrency increment (2026-12-10)
+
+- Draft academic term replacement now requires a canonical `expectedUpdatedAt` token, checks the tenant-scoped calendar version inside the transaction, and includes the version in the MongoDB compare-and-set filter.
+- Successful term updates advance `updatedAt` monotonically, emit `academic.calendar.terms.updated` in the same transaction, and return a clear stale-editor message in the approved frontend.
+- Focused validation/service tests and live MongoDB replica-set HTTP coverage include successful updates, stale-write rejection, cross-tenant denial, version advancement and tenant-scoped outbox events.
+- ACA-001 remains in progress; calendar metadata editing, version history, archival/reopen, institutional date rules and timetable/enrolment integration remain outstanding. Catalog accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
