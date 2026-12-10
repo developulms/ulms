@@ -143,3 +143,7 @@ When a calendar is pinned to an institutional policy, calendar creation, draft m
 Migration `0017` adds optional BSON date fields to strict calendar and immutable revision-snapshot validators. The restore workflow preserves these window fields and revalidates them before applying a historical draft snapshot. PR #149 is merged into `main` as `5df92f8c3de4586594823c3688d2edc06098999d`; all five exact-head checks passed.
 
 Frontend editing of these new window fields, integration with actual registration/examination scheduling modules, live replica-set policy race/rollback acceptance and broader downstream holiday-aware workflows remain outstanding. ACA-001 remains in progress; module accounting is unchanged.
+
+### Policy retirement HTTP route exposure hardening
+
+A final API-surface audit found that the guarded retirement service was implemented but its controller route was missing. The route is now exposed as `POST /academic/calendar-policies/:policyId/retire`, accepts the governance reason and canonical `expectedUpdatedAt`, and is protected by `academic.calendar.policy.retire`. A controller contract test verifies the HTTP method/path, permission metadata and delegation to the transactional service. This closes the service-versus-HTTP contract gap; it does not change policy lifecycle semantics or ACA-001 status.
