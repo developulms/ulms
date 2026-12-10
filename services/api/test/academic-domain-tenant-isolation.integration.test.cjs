@@ -249,6 +249,19 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     assert.equal(archivedRootList.statusCode, 200);
     assert.deepEqual(archivedRootList.json(), []);
 
+    const archivedRoots = await inject("GET", "/academic/organizations?status=archived", "university-a");
+    assert.equal(archivedRoots.statusCode, 200);
+    assert.deepEqual(archivedRoots.json().map((item) => item._id), [campusA._id]);
+    const archivedChildren = await inject(
+      "GET", "/academic/organizations?parentId=" + encodeURIComponent(campusA._id) + "&status=archived", "university-a"
+    );
+    assert.equal(archivedChildren.statusCode, 200);
+    assert.deepEqual(archivedChildren.json().map((item) => item._id), [facultyA._id]);
+    const invalidOrganizationStatus = await inject(
+      "GET", "/academic/organizations?status=deleted", "university-a"
+    );
+    assert.equal(invalidOrganizationStatus.statusCode, 400);
+
     const restoreChildBeforeParent = await inject(
       "PATCH", "/academic/organizations/" + facultyA._id + "/restore", "university-a", {
         expectedUpdatedAt: archiveFaculty.json().updatedAt
