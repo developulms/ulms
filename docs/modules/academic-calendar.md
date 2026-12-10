@@ -30,8 +30,6 @@ Migration 0003 creates the `academic_calendars` collection with strict JSON Sche
 - Calendar metadata editing, version history, archival and reopen workflows.
 - Registration windows, examination windows, holidays and institution-specific date rules.
 - Timetable, course offering and enrolment integration.
-- Registration windows, examination windows, holidays and institution-specific date rules.
-- Timetable, course offering and enrolment integration.
 - UI screens in the approved ULMS interface.
 - Real identity provider role grants, end-to-end tests and live replica-set migration validation.
 
