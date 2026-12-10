@@ -292,3 +292,13 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Successful cancellation updates the calendar, appends a reason-bearing immutable revision and writes the outbox event in one transaction.
 - The API enables downstream modules to register/release dependencies, but their automatic integration is not yet complete. Live replica-set race/rollback acceptance, compensation workflows, guarded history restore, policy registration/exam/holiday enforcement and frontend management remain open.
 - Exact-head ULMS CI, CodeQL, Dependency Review, repository governance and required governance documents all passed before merge. Post-merge main workflows are being verified. ACA-001 remains in progress and module accounting remains unchanged.
+
+
+### Guarded historical draft revision restore (2026-12-10)
+
+- Candidate branch `feat/academic-calendar-guarded-revision-restore` adds migration `0016` and `POST /academic/calendars/:calendarId/revisions/restore`.
+- Restore is permission-guarded, requires an explicit source revision, canonical current `expectedUpdatedAt` and bounded reason, and creates a new immutable revision rather than mutating history.
+- Only draft calendars and draft source snapshots with scheduled-only terms are eligible. Active downstream dependencies block restore; published/archived calendars and activated/completed/cancelled terms cannot be rolled back.
+- Restored dates, timezone, terms, academic-year identity and any immutable policy pin are revalidated. Tenant, calendar identity, creation attribution and lifecycle state are preserved.
+- Outbox event, calendar compare-and-set and new reasoned revision share one MongoDB transaction.
+- Live replica-set race/rollback acceptance, automatic downstream dependency adapters, cancellation compensation, policy registration/examination-window/holiday enforcement and frontend restore controls remain open. ACA-001 remains in progress; module accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented, 0 verified.
