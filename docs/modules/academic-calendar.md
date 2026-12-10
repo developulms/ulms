@@ -127,3 +127,19 @@ This implementation does not restore published/archived lifecycle states, and it
 ## Shared guard enforcement for internal dependency writers
 
 PR #147 merged this hardening into `main` as `d98e31b5d725c0a0d41e3e8887cf846ae77ec35b`. The internal `AcademicTermDependencyService` is used by downstream domains to register/release timetable, course-offering, enrolment, attendance, assessment and finance dependencies inside their existing transactions. It advances the exact same tenant/calendar/term guard as the calendar HTTP registry and cancellation workflow. This closes the alternate-writer path that could otherwise have registered a dependency without contending on the cancellation serialization document. A real MongoDB replica-set race test verifies that either registration commits and cancellation is blocked, or cancellation commits and registration is rejected; a cancelled term cannot retain an active dependency.
+
+
+## Policy-governed registration, examination and holiday constraints — implementation increment
+
+Academic terms now accept optional paired `registrationStartDate`/`registrationEndDate` and `examinationStartDate`/`examinationEndDate` fields. The generic calendar validator requires each supplied window to contain both endpoints, keeps registration no later than the term start, and requires examinations to begin no earlier than the term end.
+
+When a calendar is pinned to an institutional policy, calendar creation, draft metadata/term edits, publication and guarded revision restore revalidate these windows against the immutable policy version:
+- `registrationWindowDays` and `examinationWindowDays` are maximum inclusive local-calendar-day lengths. A value of zero disables that window type.
+- Each supplied window must remain within the policy effective period.
+- Registration and examination windows cannot overlap an institutional holiday.
+- Calendar start/end boundaries and each term's start/end boundaries cannot fall on an institutional holiday. Terms may span holidays; this does not imply that every day inside a term is an instructional day.
+- All day calculations use the pinned policy timezone, avoiding UTC/DST boundary errors.
+
+Migration `0017` adds optional BSON date fields to strict calendar and immutable revision-snapshot validators. The restore workflow preserves these window fields and revalidates them before applying a historical draft snapshot.
+
+Frontend editing of these new window fields, integration with actual registration/examination scheduling modules, live replica-set policy race/rollback acceptance and broader downstream holiday-aware workflows remain outstanding. ACA-001 remains in progress; module accounting is unchanged.
