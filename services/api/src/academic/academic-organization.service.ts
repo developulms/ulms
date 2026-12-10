@@ -134,7 +134,7 @@ export class AcademicOrganizationService {
         throw new ConflictException("Academic organization changed before this update; reload and retry.");
       }
 
-      const now = new Date();
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.organizations.updateOne(
         { _id: organizationId, status: "active", updatedAt: current.updatedAt },
         { $set: { name: input.name.trim(), updatedAt: now, updatedBy: context.subjectId } },
