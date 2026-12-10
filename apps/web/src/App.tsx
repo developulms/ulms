@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import ModuleCatalog from "./ModuleCatalog";
 import DomainWorkspace from "./DomainWorkspace";
 
-type View = "overview"|"catalog"|"calendar"|"organizations"|"courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"developer"|"devices"|"settings"|"mac"|"mad"|"mywork";
+type View = "overview"|"catalog"|"calendar"|"organizations"|"courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"developer"|"devices"|"settings"|"mac"|"mad"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations";
 type ApiState = "idle"|"loading"|"ready"|"unauthorized"|"unavailable";
 type Calendar = { _id:string; academicYearCode:string; name:string; startDate:string; endDate:string; status:string; terms?:{code:string;name:string;startDate:string;endDate:string;status:string}[] };
 type TermDraft = { code:string; name:string; startDate:string; endDate:string };
