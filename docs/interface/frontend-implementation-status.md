@@ -54,7 +54,14 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - IndexedDB durable persistence, encrypted offline storage, durable synchronization, retry orchestration, conflict resolution, offline authorization, device registration and ULMS Device SDK are not yet complete. The current service worker must not be interpreted as offline-capable business data storage.
 - Offline cache policy must enforce tenant/user isolation, data classification, expiry and revocation before any sensitive data is cached.
 
-## PWA/network-readiness increment — PR in progress\n\n- Added a network-state indicator and install prompt for browsers that emit `beforeinstallprompt`.\n- Added a clear offline warning with explicit read-only cached-shell behavior.\n- Configured Workbox static asset precaching and excluded API paths from navigation fallback. No authenticated API responses are runtime-cached.\n- CI must pass before this increment is merged.\n\n## Current implementation accounting
+## PWA/network-readiness increment — merged in PR #92
+
+- Added a network-state indicator and install prompt for browsers that emit `beforeinstallprompt`.
+- Added a clear offline warning with explicit read-only cached-shell behavior.
+- Configured Workbox static asset precaching and excluded API paths from navigation fallback. No authenticated API responses are runtime-cached.
+- All five required exact-head checks passed; merged as `d1f6d5595cc76583ee7332f426151ee3243f917e`.
+
+## Current implementation accounting
 
 - Canonical catalog scope: 91 modules across 16 workstreams.
 - Workspace scope coverage: 91 of 91 modules represented.
