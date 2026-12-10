@@ -329,7 +329,11 @@ export class AcademicCalendarService {
             code: term.code,
             name: term.name,
             startDate: term.startDate.toISOString(),
-            endDate: term.endDate.toISOString()
+            endDate: term.endDate.toISOString(),
+            ...(term.registrationStartDate ? { registrationStartDate: term.registrationStartDate.toISOString() } : {}),
+            ...(term.registrationEndDate ? { registrationEndDate: term.registrationEndDate.toISOString() } : {}),
+            ...(term.examinationStartDate ? { examinationStartDate: term.examinationStartDate.toISOString() } : {}),
+            ...(term.examinationEndDate ? { examinationEndDate: term.examinationEndDate.toISOString() } : {})
           }))
         });
         if (snapshot.policyRef) {
