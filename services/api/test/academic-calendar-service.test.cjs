@@ -993,7 +993,7 @@ test("historical draft restore uses source snapshot, optimistic CAS, outbox and 
   calls.sourceRevision = historicalDraftRevision(existing);
   const reason = "The academic office approved restoration of the earlier draft schedule.";
   const restored = await context.run(
-    { tenantId: "university-a", subjectId: "registrar-1", principal: { ...principal, permissions: [...principal.permissions, "academic.calendar.revision.restore"] } },
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
     () => service.restoreRevision(existing._id, {
       sourceRevisionId: calls.sourceRevision._id,
       expectedUpdatedAt: existing.updatedAt.toISOString(),
@@ -1022,7 +1022,7 @@ test("revision restore rejects published calendars, non-draft source snapshots, 
   const denied = setup(published);
   await assert.rejects(
     denied.context.run(
-      { tenantId: "university-a", subjectId: "registrar-1", principal: { ...denied.principal, permissions: [...denied.principal.permissions, "academic.calendar.revision.restore"] } },
+      { tenantId: "university-a", subjectId: "registrar-1", principal: denied.principal },
       () => denied.service.restoreRevision(published._id, {
         sourceRevisionId: "revision-source-1", expectedUpdatedAt: published.updatedAt.toISOString(),
         reason: "The academic office approved restoration of the earlier draft schedule."
@@ -1037,7 +1037,7 @@ test("revision restore rejects published calendars, non-draft source snapshots, 
   blocked.calls.sourceRevision = historicalDraftRevision(existing);
   await assert.rejects(
     blocked.context.run(
-      { tenantId: "university-a", subjectId: "registrar-1", principal: { ...blocked.principal, permissions: [...blocked.principal.permissions, "academic.calendar.revision.restore"] } },
+      { tenantId: "university-a", subjectId: "registrar-1", principal: blocked.principal },
       () => blocked.service.restoreRevision(existing._id, {
         sourceRevisionId: "revision-source-1", expectedUpdatedAt: existing.updatedAt.toISOString(),
         reason: "The academic office approved restoration of the earlier draft schedule."
@@ -1055,7 +1055,7 @@ test("revision restore rejects published calendars, non-draft source snapshots, 
   };
   await assert.rejects(
     invalidSource.context.run(
-      { tenantId: "university-a", subjectId: "registrar-1", principal: { ...invalidSource.principal, permissions: [...invalidSource.principal.permissions, "academic.calendar.revision.restore"] } },
+      { tenantId: "university-a", subjectId: "registrar-1", principal: invalidSource.principal },
       () => invalidSource.service.restoreRevision(existing._id, {
         sourceRevisionId: "revision-source-1", expectedUpdatedAt: existing.updatedAt.toISOString(),
         reason: "The academic office approved restoration of the earlier draft schedule."
