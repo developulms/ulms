@@ -200,3 +200,12 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - The approved frontend exposes Archive for published calendars and Reopen for archived calendars, with explicit confirmation and backend-authoritative eligibility checks.
 - Focused service/validation tests, replica-set HTTP coverage for active-term blocking, cross-tenant denial, stale-version rejection and successful lifecycle transitions, plus outbox rollback coverage are included. Exact-head checks are required before merge.
 - ACA-001 remains in progress; version history, term lifecycle transitions, institutional date policies and timetable/enrolment integration remain outstanding.
+
+
+## Academic term lifecycle transition increment (2026-12-10)
+
+- Adds permission-guarded activation of scheduled terms in published calendars; a calendar may have at most one active term.
+- Adds permission-guarded completion of the active term. Both operations require the current calendar `expectedUpdatedAt` version, advance the version monotonically and publish dedicated transactional outbox events.
+- The approved frontend exposes Activate and Complete actions for eligible terms; it explains that archival is blocked while a term is active.
+- Focused service tests and live replica-set HTTP coverage include cross-tenant denial, single-active-term enforcement, activation/completion, archive blocking while active, and outbox rollback on activation failure. Exact-head checks are required before merge.
+- ACA-001 remains in progress; version history, term cancellation/rollback, institutional date policies and timetable/enrolment integration remain outstanding.

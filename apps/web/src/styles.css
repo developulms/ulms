@@ -47,3 +47,9 @@
 @media(max-width:760px){.org-edit{min-width:210px}.org-edit input{min-width:120px;max-width:180px}}
 
 @media(max-width:720px){.panel-head{align-items:flex-start;flex-wrap:wrap}.row-actions{width:100%}}
+
+
+/* Compact term lifecycle actions inside the academic calendar table. */
+.term-list{display:grid;gap:7px;min-width:220px}
+.term-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.term-list small{display:inline-block;margin-left:4px;color:var(--muted,#667085);font-size:10px;text-transform:capitalize}

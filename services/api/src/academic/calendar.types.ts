@@ -66,3 +66,8 @@ export interface ArchiveAcademicCalendarInput {
 export interface ReopenAcademicCalendarInput {
   expectedUpdatedAt: string;
 }
+
+
+export interface AcademicCalendarTermLifecycleInput {
+  expectedUpdatedAt: string;
+}

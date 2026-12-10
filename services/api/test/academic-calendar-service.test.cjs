@@ -5,7 +5,7 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicCalendarService } = require("../dist/academic/academic-calendar.service");
 
-function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen"]) {
+function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete"]) {
   const context = new TenantContextService();
   const calls = { inserts: [], updates: [], events: [] };
   const collection = {
@@ -445,4 +445,134 @@ test("reopening restores only previously published archived calendars", async ()
   );
   assert.equal(neverPublished.calls.updates.length, 0);
   assert.equal(neverPublished.calls.events.length, 0);
+});
+
+
+test("scheduled academic term activation is exclusive, versioned and transactional", async () => {
+  const existing = {
+    _id: "calendar-1",
+    tenantId: "university-a",
+    academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27",
+    timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"),
+    endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "published",
+    terms: [
+      { code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "scheduled" },
+      { code: "T2", name: "Semester Two", startDate: new Date("2027-01-10T00:00:00.000Z"), endDate: new Date("2027-05-30T23:59:59.999Z"), status: "scheduled" }
+    ],
+    publishedAt: new Date("2026-08-01T00:00:00.000Z"),
+    createdBy: "registrar-1",
+    updatedBy: "registrar-1",
+    createdAt: new Date(),
+    updatedAt: new Date("2026-12-10T07:00:00.000Z")
+  };
+  const { context, calls, service, principal, session } = setup(existing);
+  const activated = await context.run({
+    tenantId: "university-a",
+    subjectId: "registrar-1",
+    principal
+  }, () => service.activateTerm("calendar-1", "T1", {
+    expectedUpdatedAt: existing.updatedAt.toISOString()
+  }));
+
+  assert.equal(activated.terms[0].status, "active");
+  assert.equal(activated.terms[1].status, "scheduled");
+  assert.ok(activated.updatedAt.getTime() > existing.updatedAt.getTime());
+  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "published", updatedAt: existing.updatedAt });
+  assert.equal(calls.updates[0].session, session);
+  assert.equal(calls.events[0].event.eventType, "academic.calendar.term.activated");
+  assert.deepEqual(calls.events[0].event.payload, { calendarId: "calendar-1", termCode: "T1" });
+  assert.equal(calls.events[0].session, session);
+});
+
+test("term activation rejects concurrent active terms, stale versions and missing permission", async () => {
+  const existing = {
+    _id: "calendar-1",
+    tenantId: "university-a",
+    academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27",
+    timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"),
+    endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "published",
+    terms: [
+      { code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "active" },
+      { code: "T2", name: "Semester Two", startDate: new Date("2027-01-10T00:00:00.000Z"), endDate: new Date("2027-05-30T00:00:00.000Z"), status: "scheduled" }
+    ],
+    publishedAt: new Date("2026-08-01T00:00:00.000Z"),
+    createdBy: "registrar-1",
+    updatedBy: "registrar-1",
+    createdAt: new Date(),
+    updatedAt: new Date("2026-12-10T07:00:00.000Z")
+  };
+  const active = setup(existing);
+  await assert.rejects(
+    active.context.run({ tenantId: "university-a", subjectId: "registrar-1", principal: active.principal },
+      () => active.service.activateTerm("calendar-1", "T2", { expectedUpdatedAt: existing.updatedAt.toISOString() })),
+    /already active in this calendar/
+  );
+  assert.equal(active.calls.updates.length, 0);
+  assert.equal(active.calls.events.length, 0);
+
+  const scheduled = { ...existing, terms: existing.terms.map((term) => ({ ...term, status: "scheduled" })) };
+  const stale = setup(scheduled);
+  await assert.rejects(
+    stale.context.run({ tenantId: "university-a", subjectId: "registrar-1", principal: stale.principal },
+      () => stale.service.activateTerm("calendar-1", "T2", { expectedUpdatedAt: "2026-12-09T07:00:00.000Z" })),
+    /changed before term activation/
+  );
+  assert.equal(stale.calls.updates.length, 0);
+  assert.equal(stale.calls.events.length, 0);
+
+  const unauthorized = setup(scheduled, ["academic.calendar.read"]);
+  await assert.rejects(
+    unauthorized.context.run({ tenantId: "university-a", subjectId: "registrar-1", principal: unauthorized.principal },
+      () => unauthorized.service.activateTerm("calendar-1", "T2", { expectedUpdatedAt: existing.updatedAt.toISOString() })),
+    ForbiddenException
+  );
+  assert.equal(unauthorized.calls.updates.length, 0);
+  assert.equal(unauthorized.calls.events.length, 0);
+});
+
+test("only an active academic term can be completed", async () => {
+  const existing = {
+    _id: "calendar-1",
+    tenantId: "university-a",
+    academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27",
+    timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"),
+    endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "published",
+    terms: [{ code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "active" }],
+    publishedAt: new Date("2026-08-01T00:00:00.000Z"),
+    createdBy: "registrar-1",
+    updatedBy: "registrar-1",
+    createdAt: new Date(),
+    updatedAt: new Date("2026-12-10T07:00:00.000Z")
+  };
+  const { context, calls, service, principal, session } = setup(existing);
+  const completed = await context.run({
+    tenantId: "university-a",
+    subjectId: "registrar-1",
+    principal
+  }, () => service.completeTerm("calendar-1", "T1", {
+    expectedUpdatedAt: existing.updatedAt.toISOString()
+  }));
+  assert.equal(completed.terms[0].status, "completed");
+  assert.ok(completed.updatedAt.getTime() > existing.updatedAt.getTime());
+  assert.equal(calls.events[0].event.eventType, "academic.calendar.term.completed");
+  assert.deepEqual(calls.events[0].event.payload, { calendarId: "calendar-1", termCode: "T1" });
+  assert.equal(calls.updates[0].session, session);
+
+  const scheduled = setup({ ...existing, terms: [{ ...existing.terms[0], status: "scheduled" }] });
+  await assert.rejects(
+    scheduled.context.run({ tenantId: "university-a", subjectId: "registrar-1", principal: scheduled.principal },
+      () => scheduled.service.completeTerm("calendar-1", "T1", { expectedUpdatedAt: existing.updatedAt.toISOString() })),
+    /Only active academic terms can be completed/
+  );
+  assert.equal(scheduled.calls.updates.length, 0);
+  assert.equal(scheduled.calls.events.length, 0);
 });

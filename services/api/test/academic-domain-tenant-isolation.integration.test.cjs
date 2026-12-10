@@ -14,6 +14,8 @@ const permissions = [
   "academic.calendar.update",
   "academic.calendar.archive",
   "academic.calendar.reopen",
+  "academic.calendar.term.activate",
+  "academic.calendar.term.complete",
   "academic.organization.create",
   "academic.organization.read",
   "academic.organization.update",
@@ -227,24 +229,48 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(crossTenantCalendarReopen.statusCode, 404);
 
-    await mongo.db.collection("academic_calendars").updateOne(
-      { _id: calendarA._id, tenantId: "university-a" },
-      { $set: { "terms.0.status": "active" } }
+    const crossTenantTermActivation = await inject(
+      "PATCH", "/academic/calendars/" + calendarB._id + "/terms/SEM1/activate", "university-a", {
+        expectedUpdatedAt: calendarB.updatedAt
+      }
     );
-    const archiveWithActiveTerm = await inject(
-      "PATCH", "/academic/calendars/" + calendarA._id + "/archive", "university-a", {
+    assert.equal(crossTenantTermActivation.statusCode, 404);
+
+    const crossTenantTermCompletion = await inject(
+      "PATCH", "/academic/calendars/" + calendarB._id + "/terms/SEM1/complete", "university-a", {
+        expectedUpdatedAt: calendarB.updatedAt
+      }
+    );
+    assert.equal(crossTenantTermCompletion.statusCode, 404);
+
+    const activateOwnTerm = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id + "/terms/SEM1/activate", "university-a", {
         expectedUpdatedAt: publishedCalendarA.updatedAt
       }
     );
-    assert.equal(archiveWithActiveTerm.statusCode, 409);
-    await mongo.db.collection("academic_calendars").updateOne(
-      { _id: calendarA._id, tenantId: "university-a" },
-      { $set: { "terms.0.status": "scheduled" } }
+    assert.equal(activateOwnTerm.statusCode, 200);
+    assert.equal(activateOwnTerm.json().terms[0].status, "active");
+    const activatedCalendarA = activateOwnTerm.json();
+
+    const archiveWithActiveTerm = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id + "/archive", "university-a", {
+        expectedUpdatedAt: activatedCalendarA.updatedAt
+      }
     );
+    assert.equal(archiveWithActiveTerm.statusCode, 409);
+
+    const completeOwnTerm = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id + "/terms/SEM1/complete", "university-a", {
+        expectedUpdatedAt: activatedCalendarA.updatedAt
+      }
+    );
+    assert.equal(completeOwnTerm.statusCode, 200);
+    assert.equal(completeOwnTerm.json().terms[0].status, "completed");
+    const completedCalendarA = completeOwnTerm.json();
 
     const archiveOwnCalendar = await inject(
       "PATCH", "/academic/calendars/" + calendarA._id + "/archive", "university-a", {
-        expectedUpdatedAt: publishedCalendarA.updatedAt
+        expectedUpdatedAt: completedCalendarA.updatedAt
       }
     );
     assert.equal(archiveOwnCalendar.statusCode, 200);
@@ -548,12 +574,14 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     const committedOutboxEvents = await mongo.db.collection("outbox_events").find({}).toArray();
     const outboxA = committedOutboxEvents.filter((event) => event.tenantId === "university-a");
     const outboxB = committedOutboxEvents.filter((event) => event.tenantId === "university-b");
-    assert.equal(committedOutboxEvents.length, 18);
+    assert.equal(committedOutboxEvents.length, 20);
     assert.deepEqual(outboxA.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
       "academic.calendar.terms.updated",
       "academic.calendar.updated",
       "academic.calendar.published",
+      "academic.calendar.term.activated",
+      "academic.calendar.term.completed",
       "academic.calendar.archived",
       "academic.calendar.reopened",
       "academic.organization.archived",
