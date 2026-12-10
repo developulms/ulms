@@ -617,6 +617,7 @@ test("calendar creation pins an immutable published policy version in the same t
     () => service.create(payload)
   );
   assert.deepEqual(calendar.policyRef, { policyId: "policy-1", policyCode: "STANDARD", version: 3 });
+  assert.equal(Object.prototype.hasOwnProperty.call(calendar, "policyId"), false);
   assert.deepEqual(calls.policyFind.filter, { _id: "policy-1" });
   assert.equal(calls.policyFind.session, session);
   assert.deepEqual(calls.inserts[0].document.policyRef, calendar.policyRef);
