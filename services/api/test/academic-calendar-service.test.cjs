@@ -137,6 +137,7 @@ test("draft term updates are authorized, validated and committed with their outb
   assert.equal(updated.terms.length, 1);
   assert.equal(updated.terms[0].code, "T2");
   assert.equal(updated.updatedBy, "registrar-1");
+  assert.ok(updated.updatedAt.getTime() > existing.updatedAt.getTime());
   assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft", updatedAt: existing.updatedAt });
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.terms.updated");
