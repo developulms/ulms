@@ -1,10 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { ForbiddenException } = require("@nestjs/common");
 const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicCalendarService } = require("../dist/academic/academic-calendar.service");
 
-function setup(existingCalendar = null) {
+function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish"]) {
   const context = new TenantContextService();
   const calls = { inserts: [], updates: [], events: [] };
   const collection = {
@@ -33,7 +34,7 @@ function setup(existingCalendar = null) {
   const principal = {
     subjectId: "registrar-1",
     tenantIds: ["university-a"],
-    permissions: ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish"]
+    permissions
   };
   return { context, calls, service, principal, session };
 }
@@ -124,19 +125,104 @@ test("draft term updates are authorized, validated and committed with their outb
     tenantId: "university-a",
     subjectId: "registrar-1",
     principal
-  }, () => service.updateTerms("calendar-1", [{
-    code: "T2",
-    name: "Semester Two",
-    startDate: "2027-01-10T00:00:00.000Z",
-    endDate: "2027-05-30T00:00:00.000Z"
-  }]));
+  }, () => service.updateTerms("calendar-1", {
+    terms: [{
+      code: "T2",
+      name: "Semester Two",
+      startDate: "2027-01-10T00:00:00.000Z",
+      endDate: "2027-05-30T00:00:00.000Z"
+    }],
+    expectedUpdatedAt: existing.updatedAt.toISOString()
+  }));
 
   assert.equal(updated.terms.length, 1);
   assert.equal(updated.terms[0].code, "T2");
   assert.equal(updated.updatedBy, "registrar-1");
-  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft" });
+  assert.ok(updated.updatedAt.getTime() > existing.updatedAt.getTime());
+  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft", updatedAt: existing.updatedAt });
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.terms.updated");
   assert.deepEqual(calls.events[0].event.payload, { calendarId: "calendar-1", termCount: 1 });
   assert.equal(calls.events[0].session, session);
+});
+
+
+test("draft term updates reject stale versions without writing or publishing", async () => {
+  const existing = {
+    _id: "calendar-1",
+    tenantId: "university-a",
+    academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27",
+    timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"),
+    endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "draft",
+    terms: [{ code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "scheduled" }],
+    createdBy: "registrar-1",
+    updatedBy: "registrar-1",
+    createdAt: new Date(),
+    updatedAt: new Date("2026-12-10T07:00:00.000Z")
+  };
+  const { context, calls, service, principal } = setup(existing);
+  await assert.rejects(
+    context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal
+    }, () => service.updateTerms("calendar-1", {
+      terms: [{ code: "T2", name: "Semester Two", startDate: "2027-01-10T00:00:00.000Z", endDate: "2027-05-30T00:00:00.000Z" }],
+      expectedUpdatedAt: "2026-12-09T07:00:00.000Z"
+    })),
+    /changed since term editing began/
+  );
+  assert.equal(calls.updates.length, 0);
+  assert.equal(calls.events.length, 0);
+});
+
+
+test("draft term updates require the dedicated permission and reject published calendars", async () => {
+  const existing = {
+    _id: "calendar-1",
+    tenantId: "university-a",
+    academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27",
+    timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"),
+    endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "draft",
+    terms: [{ code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "scheduled" }],
+    createdBy: "registrar-1",
+    updatedBy: "registrar-1",
+    createdAt: new Date(),
+    updatedAt: new Date("2026-12-10T07:00:00.000Z")
+  };
+  const unauthorized = setup(existing, ["academic.calendar.read"]);
+  await assert.rejects(
+    unauthorized.context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal: unauthorized.principal
+    }, () => unauthorized.service.updateTerms("calendar-1", {
+      terms: [],
+      expectedUpdatedAt: existing.updatedAt.toISOString()
+    })),
+    ForbiddenException
+  );
+  assert.equal(unauthorized.calls.updates.length, 0);
+  assert.equal(unauthorized.calls.events.length, 0);
+
+  const published = setup({ ...existing, status: "published" });
+  await assert.rejects(
+    published.context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal: published.principal
+    }, () => published.service.updateTerms("calendar-1", {
+      terms: [],
+      expectedUpdatedAt: existing.updatedAt.toISOString()
+    })),
+    ForbiddenException
+  );
+  assert.equal(published.calls.updates.length, 0);
+  assert.equal(published.calls.events.length, 0);
 });
