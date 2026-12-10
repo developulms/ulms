@@ -140,7 +140,7 @@ export class AcademicCalendarService {
         endDate: current.endDate.toISOString(),
         terms: input.terms
       });
-      const now = new Date();
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.calendars.updateOne(
         { _id: calendarId, status: "draft", updatedAt: current.updatedAt },
         { $set: { terms: normalized.terms, updatedAt: now, updatedBy: context.subjectId } },
