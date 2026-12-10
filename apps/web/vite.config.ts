@@ -9,6 +9,11 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
+      workbox: {
+        cleanupOutdatedCaches: true,
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
+        globPatterns: ["**/*.{js,css,html,svg,woff2}"]
+      },
       manifest: {
         name: "ULMS — University Learning Management System",
         short_name: "ULMS",
