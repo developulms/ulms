@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { CreateAcademicCalendarInput, AcademicTerm, CancelAcademicTermInput, RegisterAcademicTermDependencyInput } from "./calendar.types";
+import { CreateAcademicCalendarInput, AcademicTerm, CancelAcademicTermInput, RegisterAcademicTermDependencyInput, RestoreAcademicCalendarRevisionInput } from "./calendar.types";
 
 export interface ValidatedAcademicCalendarInput {
   academicYearCode: string;
@@ -257,5 +257,34 @@ export function validateReleaseAcademicTermDependencyInput(input: unknown): asse
   if (typeof reason !== "string" || reason.trim().length < 10 || reason.trim().length > 500 ||
       /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(reason)) {
     throw new BadRequestException("A dependency release reason between 10 and 500 characters is required.");
+  }
+}
+
+
+export function validateRestoreAcademicCalendarRevisionInput(input: unknown): asserts input is RestoreAcademicCalendarRevisionInput {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("A calendar revision restore payload is required.");
+  }
+  const keys = Reflect.ownKeys(input);
+  if (keys.length !== 3 || keys.some((key) => typeof key !== "string") ||
+      !keys.includes("sourceRevisionId") || !keys.includes("expectedUpdatedAt") || !keys.includes("reason")) {
+    throw new BadRequestException("Only sourceRevisionId, expectedUpdatedAt and reason may be supplied for revision restore.");
+  }
+  const value = input as Record<string, unknown>;
+  if (typeof value.sourceRevisionId !== "string" || value.sourceRevisionId.trim().length < 1 ||
+      value.sourceRevisionId.length > 128 || /[\\u0000-\\u001F]/.test(value.sourceRevisionId)) {
+    throw new BadRequestException("sourceRevisionId must be a non-empty revision identifier of at most 128 characters.");
+  }
+  if (typeof value.expectedUpdatedAt !== "string") {
+    throw new BadRequestException("expectedUpdatedAt must be the current calendar version timestamp.");
+  }
+  const expected = new Date(value.expectedUpdatedAt);
+  if (!Number.isFinite(expected.getTime()) || expected.toISOString() !== value.expectedUpdatedAt) {
+    throw new BadRequestException("expectedUpdatedAt must be a canonical ISO timestamp.");
+  }
+  if (typeof value.reason !== "string" || value.reason.trim().length < 10 ||
+      value.reason.trim().length > 500 || /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/.test(value.reason)) {
+    throw new BadRequestException("A revision restore reason between 10 and 500 characters is required.");
   }
 }
