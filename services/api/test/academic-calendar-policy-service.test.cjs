@@ -65,7 +65,6 @@ test("policy list is bounded and tenant scoped", async () => {
 
 test("policy read cannot cross tenant scope because repository adds trusted tenant predicate", async () => {
   const { context, calls, service, principal } = setup();
-  const policy = await context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () => service.getById("foreign-id"));
-  assert.equal(policy, null);
+  await assert.rejects(context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () => service.getById("foreign-id")), /Academic calendar policy was not found/);
   assert.deepEqual(calls.findOne, { _id: "foreign-id" });
 });
