@@ -364,6 +364,14 @@ test("calendar version history is tenant-scoped, bounded and newest-version firs
   assert.deepEqual(rows, expected);
   assert.deepEqual(calls.revisionFind.filter, { calendarId: "calendar-1" });
   assert.equal(calls.revisionFind.session, undefined);
+
+  await context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () =>
+    service.listRevisions("calendar-1", 10, "2026-12-10T07:00:00.000Z")
+  );
+  assert.deepEqual(calls.revisionFind.filter, {
+    calendarId: "calendar-1",
+    calendarUpdatedAt: { $lt: new Date("2026-12-10T07:00:00.000Z") }
+  });
 });
 
 test("calendar version history rejects invalid limits and hides calendars from other tenants", async () => {
@@ -372,6 +380,11 @@ test("calendar version history rejects invalid limits and hides calendars from o
     context.run({ tenantId: "university-a", subjectId: "registrar-1", principal },
       () => service.listRevisions("calendar-1", 0)),
     /between 1 and 100/
+  );
+  await assert.rejects(
+    context.run({ tenantId: "university-a", subjectId: "registrar-1", principal },
+      () => service.listRevisions("calendar-1", 10, "not-a-date")),
+    /canonical ISO timestamp/
   );
   await assert.rejects(
     context.run({ tenantId: "university-a", subjectId: "registrar-1", principal },
