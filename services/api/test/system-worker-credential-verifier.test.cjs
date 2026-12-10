@@ -130,3 +130,40 @@ test("fails closed when MongoDB is unavailable or JWKS retrieval fails", async (
   const failingOptions = { ...options, fetcher: async () => new Response("unavailable", { status: 503 }) };
   assert.equal(await new MongoSystemWorkerCredentialVerifier(failingOptions, fakeMongo().mongo).verify(credential()), null);
 });
+
+test("JWKS response bodies are bounded while streaming and oversized streams are canceled", async () => {
+  let canceled = false;
+  const oversized = new Uint8Array(65_537);
+  const boundedOptions = {
+    ...options,
+    fetcher: async () => new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(oversized);
+      },
+      cancel() {
+        canceled = true;
+      }
+    }), { status: 200 })
+  };
+  const verifier = new MongoSystemWorkerCredentialVerifier(boundedOptions, fakeMongo().mongo);
+  assert.equal(await verifier.verify(credential()), null);
+  assert.equal(canceled, true);
+});
+
+test("JWKS rejects an oversized declared content length before reading the body", async () => {
+  let canceled = false;
+  const boundedOptions = {
+    ...options,
+    fetcher: async () => new Response(new ReadableStream({
+      cancel() {
+        canceled = true;
+      }
+    }), {
+      status: 200,
+      headers: { "content-length": "65537" }
+    })
+  };
+  const verifier = new MongoSystemWorkerCredentialVerifier(boundedOptions, fakeMongo().mongo);
+  assert.equal(await verifier.verify(credential()), null);
+  assert.equal(canceled, true);
+});

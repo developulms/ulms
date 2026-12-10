@@ -61,6 +61,42 @@ function decodeRecord(segment: string): JsonRecord | null {
   }
 }
 
+async function readBoundedBody(response: Response, maximumBytes: number): Promise<string> {
+  const contentLength = response.headers.get("content-length");
+  if (contentLength !== null) {
+    if (!/^\d+$/.test(contentLength) || !Number.isSafeInteger(Number(contentLength)) ||
+        Number(contentLength) > maximumBytes) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error("System-worker JWKS response exceeds its size limit.");
+    }
+  }
+  if (!response.body) throw new Error("System-worker JWKS response has no body.");
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let totalBytes = 0;
+  let result = "";
+  try {
+    while (true) {
+      const item = await reader.read();
+      if (item.done) break;
+      totalBytes += item.value.byteLength;
+      if (totalBytes > maximumBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error("System-worker JWKS response exceeds its size limit.");
+      }
+      result += decoder.decode(item.value, { stream: true });
+    }
+    result += decoder.decode();
+    return result;
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 function validHttps(value: string): boolean {
   try {
     const url = new URL(value);
@@ -253,14 +289,7 @@ export class MongoSystemWorkerCredentialVerifier implements TrustedSystemWorkerC
       signal: AbortSignal.timeout(5000)
     });
     if (!response.ok) throw new Error("System-worker JWKS endpoint returned a non-success status.");
-    const contentLength = response.headers.get("content-length");
-    if (contentLength && Number(contentLength) > MAX_JWKS_BYTES) {
-      throw new Error("System-worker JWKS response exceeds its size limit.");
-    }
-    const body = await response.text();
-    if (Buffer.byteLength(body, "utf8") > MAX_JWKS_BYTES) {
-      throw new Error("System-worker JWKS response exceeds its size limit.");
-    }
+    const body = await readBoundedBody(response, MAX_JWKS_BYTES);
     const document: unknown = JSON.parse(body);
     if (!plainRecord(document)) throw new Error("System-worker JWKS document is malformed.");
     const keys = own(document, "keys");
