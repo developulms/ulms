@@ -688,13 +688,7 @@ export class AcademicCalendarService {
           attributes: { calendarStatus: current.status, termStatus: target.status }
         },
         "academic.calendar.term.cancel",
-        {
-          requiredPermissions: ["academic.calendar.term.cancel"],
-          conditions: [
-            { path: "resource.attributes.calendarStatus", operator: "equals", value: "published" },
-            { path: "resource.attributes.termStatus", operator: "equals", value: "scheduled" }
-          ]
-        }
+        { requiredPermissions: ["academic.calendar.term.cancel"] }
       );
       if (current.status !== "published") {
         throw new ConflictException("Only scheduled terms in a published calendar can be cancelled.");
