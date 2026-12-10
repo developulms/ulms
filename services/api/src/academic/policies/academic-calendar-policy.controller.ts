@@ -33,6 +33,16 @@ export class AcademicCalendarPolicyController {
     return this.policies.publish(policyId);
   }
 
+  @Post(":policyId/retire")
+  @RequireAccess({ permissions: ["academic.calendar.policy.retire"] })
+  @ApiOperation({ summary: "Retire a published institutional academic calendar policy with a reason and optimistic concurrency" })
+  retire(
+    @Param("policyId") policyId: string,
+    @Body() input: { reason: string; expectedUpdatedAt: string }
+  ) {
+    return this.policies.retire(policyId, input.reason, input.expectedUpdatedAt);
+  }
+
   @Get()
   @RequireAccess({ permissions: ["academic.calendar.policy.read"] })
   @ApiOperation({ summary: "List tenant academic calendar policy versions" })
