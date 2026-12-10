@@ -1098,3 +1098,109 @@ test("revision restore rejects stale concurrency tokens and missing source revis
   assert.equal(missing.calls.updates.length, 0);
   assert.equal(missing.calls.events.length, 0);
 });
+
+
+test("pinned institutional policy enforces registration and examination window lengths", async () => {
+  const valid = {
+    ...input(),
+    policyId: "policy-1",
+    terms: [{
+      ...input().terms[0],
+      registrationStartDate: "2026-07-20T00:00:00.000Z",
+      registrationEndDate: "2026-07-31T23:59:59.999Z",
+      examinationStartDate: "2026-12-21T00:00:00.000Z",
+      examinationEndDate: "2026-12-30T23:59:59.999Z"
+    }]
+  };
+  const accepted = setup(null, undefined, publishedPolicy());
+  const calendar = await accepted.context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal: accepted.principal },
+    () => accepted.service.create(valid)
+  );
+  assert.ok(calendar.terms[0].registrationStartDate instanceof Date);
+  assert.ok(calendar.terms[0].examinationEndDate instanceof Date);
+  assert.ok(accepted.calls.revisions[0].document.snapshot.terms[0].registrationStartDate instanceof Date);
+
+  const registrationTooLong = {
+    ...valid,
+    terms: [{
+      ...valid.terms[0],
+      registrationStartDate: "2026-07-01T00:00:00.000Z",
+      registrationEndDate: "2026-07-31T23:59:59.999Z"
+    }]
+  };
+  const registrationSetup = setup(null, undefined, publishedPolicy());
+  await assert.rejects(
+    registrationSetup.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: registrationSetup.principal },
+      () => registrationSetup.service.create(registrationTooLong)
+    ),
+    /registration window exceeds the pinned policy limit/
+  );
+
+  const examinationTooLong = {
+    ...valid,
+    terms: [{
+      ...valid.terms[0],
+      examinationStartDate: "2026-12-21T00:00:00.000Z",
+      examinationEndDate: "2027-01-20T23:59:59.999Z"
+    }]
+  };
+  const examinationSetup = setup(null, undefined, publishedPolicy());
+  await assert.rejects(
+    examinationSetup.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: examinationSetup.principal },
+      () => examinationSetup.service.create(examinationTooLong)
+    ),
+    /examination window exceeds the pinned policy limit/
+  );
+});
+
+test("pinned institutional policy blocks calendar and term boundaries and windows on holidays", async () => {
+  const holidayPolicy = {
+    ...publishedPolicy(),
+    holidays: [{
+      code: "FOUNDATION",
+      name: "Institutional Foundation Day",
+      startDate: new Date("2026-07-25T00:00:00.000Z"),
+      endDate: new Date("2026-07-26T23:59:59.999Z")
+    }]
+  };
+  const payload = {
+    ...input(),
+    policyId: "policy-1",
+    terms: [{
+      ...input().terms[0],
+      registrationStartDate: "2026-07-20T00:00:00.000Z",
+      registrationEndDate: "2026-07-31T23:59:59.999Z"
+    }]
+  };
+  const registration = setup(null, undefined, holidayPolicy);
+  await assert.rejects(
+    registration.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: registration.principal },
+      () => registration.service.create(payload)
+    ),
+    /registration window overlaps an institutional holiday/
+  );
+  assert.equal(registration.calls.inserts.length, 0);
+
+  const boundaryPolicy = {
+    ...publishedPolicy(),
+    holidays: [{
+      code: "YEAR-START",
+      name: "Academic Year Opening Closure",
+      startDate: new Date("2026-08-01T00:00:00.000Z"),
+      endDate: new Date("2026-08-01T23:59:59.999Z")
+    }]
+  };
+  const boundary = setup(null, undefined, boundaryPolicy);
+  await assert.rejects(
+    boundary.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: boundary.principal },
+      () => boundary.service.create({ ...input(), policyId: "policy-1" })
+    ),
+    /calendar boundaries cannot fall on an institutional holiday/
+  );
+  assert.equal(boundary.calls.inserts.length, 0);
+});
