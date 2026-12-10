@@ -61,7 +61,7 @@
 - PR #89 — implemented OIDC Authorization Code + PKCE S256 in the browser, memory-only access-token handling, Bearer API requests, authenticated `GET /auth/session`, verified multi-tenant selection and logout integration. Fixed a missing comma in the domain-workspace catalog configuration discovered by CI and added session endpoint integration coverage. Typecheck, build, full test suite, CodeQL, dependency review and governance all passed on exact head `19a60f683146cdcfff0ad36c08dca1f13b71a76b`; merged as `124c25083d3c6158421579a907207e998c8867e5`.
 - PR #88 — closed as superseded; its domain workspace changes and syntax correction were incorporated into PR #89.
 - PR #90 — reconciled frontend implementation status, OIDC/tenant-session boundaries and module accounting (91 total, 6 in progress, 85 planned, 0 fully built and verified). Typecheck, build, tests, CodeQL, dependency review and governance passed on exact head `313e22452171d876e03b4dd8050380b5f5dd31e0`; merged as `0a44694dc445c5a39d2c4432e9732556c873f9ab`.
-- Current open pull requests: none. Continue the exact-head CI/security/governance gate for all future pull requests.
+- No product implementation pull requests are open; PR #91 is the documentation-only reconciliation carrying this roadmap update. Continue the exact-head CI/security/governance gate for all future pull requests.
 
 ### Merged engineering work
 - PR #3 — upgrade `pnpm/action-setup` to v6; all five inspected checks passed before squash merge.
