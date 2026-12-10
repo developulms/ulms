@@ -85,7 +85,8 @@ test("creates a root campus and writes its event in the same tenant transaction"
 });
 
 test("creates a faculty beneath a campus and records the complete ancestry", async () => {
-  const { context, calls, service, principal, session } = setup(campus());
+  const existingParent = campus();
+  const { context, calls, service, principal, session } = setup(existingParent);
   const created = await context.run({
     tenantId: "university-a",
     subjectId: "registrar-1",
@@ -104,7 +105,7 @@ test("creates a faculty beneath a campus and records the complete ancestry", asy
   assert.deepEqual(calls.updates[0].filter, {
     _id: "campus-1",
     status: "active",
-    updatedAt: campus().updatedAt
+    updatedAt: existingParent.updatedAt
   });
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.updates[0].update.$set.updatedBy, "registrar-1");
