@@ -152,7 +152,11 @@ test("term cancellation migration expands calendar/revision validators and creat
   const dependency = database.calls.created.find((entry) => entry.name === "academic_term_dependencies");
   assert.equal(dependency.options.validationLevel, "strict");
   assert.ok(dependency.options.validator.$jsonSchema.required.includes("tenantId"));
+  const guard = database.calls.created.find((entry) => entry.name === "academic_term_dependency_guards");
+  assert.equal(guard.options.validationLevel, "strict");
+  assert.ok(guard.options.validator.$jsonSchema.required.includes("calendarId"));
   assert.deepEqual(database.calls.indexes.map((entry) => entry.options.name), [
+    "uq_academic_term_dependency_guard",
     "uq_academic_term_dependency_identity",
     "ix_academic_term_dependency_guard"
   ]);
@@ -162,4 +166,5 @@ test("term cancellation migration upgrades an existing dependency registry", asy
   const database = fakeDatabase(true);
   await academicCalendarTermCancellationMigration.up(database);
   assert.equal(database.calls.commands[2].collMod, "academic_term_dependencies");
+  assert.equal(database.calls.commands[3].collMod, "academic_term_dependency_guards");
 });
