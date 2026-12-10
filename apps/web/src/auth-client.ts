@@ -22,6 +22,7 @@ const PENDING_KEY = "ulms.oidc.pending";
 const MAX_PENDING_AGE_MS = 10 * 60 * 1000;
 let accessToken: string | null = null;
 let expiresAt = 0;
+let activeTenantId: string | null = null;
 let discoveryPromise: Promise<DiscoveryDocument> | null = null;
 
 function configuredIssuer(): string {
@@ -101,6 +102,18 @@ export function getAccessToken(): string | null {
 export function clearSession(): void {
   accessToken = null;
   expiresAt = 0;
+  activeTenantId = null;
+}
+
+export function getActiveTenantId(): string | null {
+  return activeTenantId;
+}
+
+export function setActiveTenantId(tenantId: string | null): void {
+  if (tenantId !== null && (tenantId.length === 0 || tenantId.length > 128 || tenantId.trim() !== tenantId)) {
+    throw new Error("Invalid tenant selection.");
+  }
+  activeTenantId = tenantId;
 }
 
 export async function beginSignIn(): Promise<void> {
