@@ -9,10 +9,10 @@ function fakeDatabase(exists = false) {
     command: async (command) => { calls.commands.push(command); },
     collection: () => ({ createIndex: async (keys, options) => { calls.indexes.push({ keys, options }); } }) };
 }
-test("calendar revision migration is the latest forward-only migration", () => {
+test("calendar revision migration retains its immutable version and remains registered", () => {
   assert.equal(academicCalendarRevisionsMigration.version, "0009");
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0009");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarRevisionsMigration.checksum);
+  assert.equal(ULMS_MIGRATIONS.find((migration) => migration.version === "0009").version, "0009");
+  assert.equal(ULMS_MIGRATIONS.find((migration) => migration.version === "0009").checksum, academicCalendarRevisionsMigration.checksum);
 });
 test("migration creates strict tenant-owned snapshots and version/history indexes", async () => {
   const database = fakeDatabase();
