@@ -9,7 +9,7 @@ import { MongoService } from "../database/mongo.service";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
-import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
+import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import {
   AcademicCalendarDocument,
@@ -26,7 +26,7 @@ import {
 import { validateAcademicCalendarInput, validateAcademicCalendarLifecycleInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput, validateCancelAcademicTermInput } from "./calendar.validation";
 import { AcademicCalendarPolicyDocument } from "./policies/calendar-policy.types";
 
-interface AcademicTermDependencyDocument extends import("../tenancy/tenant-mongo-collection").TenantOwnedDocument {
+interface AcademicTermDependencyDocument extends TenantOwnedDocument {
   _id: string;
   calendarId: string;
   termCode: string;
