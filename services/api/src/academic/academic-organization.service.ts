@@ -55,6 +55,20 @@ export class AcademicOrganizationService {
       }
 
       const now = new Date();
+      if (parent) {
+        // Serialize child creation with parent archival. Both operations write
+        // the parent document, so MongoDB transaction conflict/retry prevents
+        // a child from committing beneath a concurrently archived parent.
+        const parentUpdatedAt = new Date(Math.max(now.getTime(), parent.updatedAt.getTime() + 1));
+        const parentTouch = await this.organizations.updateOne(
+          { _id: parent._id, status: "active", updatedAt: parent.updatedAt },
+          { $set: { updatedAt: parentUpdatedAt, updatedBy: context.subjectId } },
+          session
+        );
+        if (parentTouch.modifiedCount !== 1) {
+          throw new ConflictException("Parent organization changed before the child was created; reload and retry.");
+        }
+      }
       const organization: AcademicOrganizationDocument = {
         _id: randomUUID(),
         tenantId: context.tenantId,
