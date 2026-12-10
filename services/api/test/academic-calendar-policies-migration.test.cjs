@@ -22,7 +22,6 @@ test("institutional calendar policy migrations are registered in forward order",
   assert.equal(academicCalendarPolicyPinningMigration.version, "0012");
   assert.equal(ULMS_MIGRATIONS.at(-1).version, "0012");
   assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarPolicyPinningMigration.checksum);
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarPolicyGuardsMigration.checksum);
 });
 
 test("migration creates a strict tenant-scoped effective-dated policy collection", async () => {
