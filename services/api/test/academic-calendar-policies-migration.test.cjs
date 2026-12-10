@@ -131,4 +131,5 @@ test("policy retirement migration upgrades the strict audit validator for reason
   assert.deepEqual(schema.properties.action.enum, ["draft-created", "draft-updated", "published", "retired"]);
   assert.deepEqual(schema.properties.reason, { bsonType: "string", minLength: 10, maxLength: 500 });
   assert.equal(schema.additionalProperties, false);
+  assert.deepEqual(schema.oneOf[1].required, ["reason"]);
 });
