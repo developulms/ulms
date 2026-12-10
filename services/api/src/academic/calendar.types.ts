@@ -45,4 +45,5 @@ export interface CreateAcademicCalendarInput {
 
 export interface UpdateAcademicCalendarTermsInput {
   terms: readonly CreateAcademicTermInput[];
+  expectedUpdatedAt: string;
 }
