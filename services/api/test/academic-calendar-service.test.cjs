@@ -7,7 +7,7 @@ const { AcademicCalendarService } = require("../dist/academic/academic-calendar.
 
 function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen"]) {
   const context = new TenantContextService();
-  const calls = { inserts: [], updates: [], events: [] };
+  const calls = { inserts: [], updates: [], events: [], revisions: [], revisionRows: [] };
   const collection = {
     insertOne: async (document, session) => { calls.inserts.push({ document, session }); },
     findOne: async (filter, session) => {
@@ -19,9 +19,27 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
       return { modifiedCount: 1 };
     }
   };
+  const revisionCollection = {
+    insertOne: async (document, session) => { calls.revisions.push({ document, session }); },
+    find: (filter, session) => {
+      calls.revisionFind = { filter, session };
+      return {
+        sort: (sort) => {
+          calls.revisionSort = sort;
+          return {
+            limit: (limit) => {
+              calls.revisionLimit = limit;
+              return { toArray: async () => calls.revisionRows };
+            }
+          };
+        }
+      };
+    }
+  };
   const collections = { forCollection: (name) => {
-    assert.equal(name, "academic_calendars");
-    return collection;
+    if (name === "academic_calendars") return collection;
+    if (name === "academic_calendar_revisions") return revisionCollection;
+    throw new Error("Unexpected collection: " + name);
   } };
   const session = { id: "session-1" };
   const mongo = { withTransaction: async (operation) => operation(session) };
