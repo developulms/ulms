@@ -14,9 +14,9 @@ function payload() {
   };
 }
 
-function setup(existing = []) {
+function setup(existing = [], auditRows = []) {
   const context = new TenantContextService();
-  const calls = { inserts: [], events: [], filters: [], guardInserts: [], guardUpdates: [], audits: [] };
+  const calls = { inserts: [], events: [], filters: [], guardInserts: [], guardUpdates: [], audits: [], auditQueries: [] };
   let guardDocument = existing.some((item) => item.status === "draft")
     ? { _id: "university-a:STANDARD", tenantId: "university-a", policyCode: "STANDARD", revision: 0, updatedAt: new Date() }
     : null;
@@ -51,7 +51,20 @@ function setup(existing = []) {
     updateOne: async (filter, update, session) => { calls.policyUpdate = { filter, update, session }; return { modifiedCount: 1 }; }
   };
   const auditCollection = {
-    insertOne: async (document, session) => { calls.audits.push({ document, session }); }
+    insertOne: async (document, session) => { calls.audits.push({ document, session }); },
+    find: (filter) => {
+      let sortSpec;
+      let limitValue;
+      const cursor = {
+        sort: (sort) => { sortSpec = sort; return cursor; },
+        limit: (limit) => { limitValue = limit; return cursor; },
+        toArray: async () => {
+          calls.auditQueries.push({ filter, sort: sortSpec, limit: limitValue });
+          return auditRows.slice(0, limitValue);
+        }
+      };
+      return cursor;
+    }
   };
   const guards = {
     findOne: async () => guardDocument,
@@ -69,7 +82,7 @@ function setup(existing = []) {
   const outbox = { append: async (event, activeSession) => { calls.events.push({ event, session: activeSession }); } };
   const authorization = new AuthorizationService(context);
   const service = new AcademicCalendarPolicyService(mongo, context, authorization, outbox, collections);
-  const principal = { subjectId: "registrar-1", tenantIds: ["university-a"], permissions: ["academic.calendar.policy.create", "academic.calendar.policy.read", "academic.calendar.policy.publish", "academic.calendar.policy.update"] };
+  const principal = { subjectId: "registrar-1", tenantIds: ["university-a"], permissions: ["academic.calendar.policy.create", "academic.calendar.policy.read", "academic.calendar.policy.publish", "academic.calendar.policy.update", "academic.calendar.policy.audit.read"] };
   return { context, calls, service, principal, session };
 }
 
@@ -228,4 +241,50 @@ test("legacy draft without updatedAt uses createdAt for its first compare-and-se
     _id: "legacy-draft", status: "draft", updatedAt: { $exists: false }
   });
   assert.equal(calls.events.at(-1).event.eventType, "academic.calendar.policy.draft-updated");
+});
+
+
+test("policy audit history is permission-guarded, tenant scoped and stably cursor paginated", async () => {
+  const policy = {
+    _id: "policy-audit-1", tenantId: "university-a", policyCode: "STANDARD",
+    version: 2, status: "published", ...payload(),
+    effectiveFrom: new Date(payload().effectiveFrom), effectiveTo: null,
+    createdBy: "registrar-1", createdAt: new Date("2026-01-01T00:00:00.000Z")
+  };
+  const rows = [
+    { _id: "audit-9", tenantId: "university-a", policyId: policy._id, policyCode: "STANDARD", version: 2, action: "published", actorId: "registrar-1", occurredAt: new Date("2026-04-03T10:00:00.000Z") }
+  ];
+  const { context, calls, service, principal } = setup([policy], rows);
+  const before = "2026-04-03T10:00:00.000Z";
+  const result = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.listAuditHistory(policy._id, 10, before, "audit-10")
+  );
+  assert.deepEqual(result, rows);
+  assert.deepEqual(calls.auditQueries[0].filter, {
+    policyId: policy._id,
+    $or: [
+      { occurredAt: { $lt: new Date(before) } },
+      { occurredAt: new Date(before), _id: { $lt: "audit-10" } }
+    ]
+  });
+  assert.deepEqual(calls.auditQueries[0].sort, { occurredAt: -1, _id: -1 });
+  assert.equal(calls.auditQueries[0].limit, 10);
+});
+
+test("policy audit history rejects incomplete, noncanonical and oversized cursors", async () => {
+  const policy = {
+    _id: "policy-audit-2", tenantId: "university-a", policyCode: "STANDARD",
+    version: 2, status: "published", ...payload(),
+    effectiveFrom: new Date(payload().effectiveFrom), effectiveTo: null,
+    createdBy: "registrar-1", createdAt: new Date("2026-01-01T00:00:00.000Z")
+  };
+  const { context, service, principal } = setup([policy]);
+  const run = (limit, before, beforeId) => context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.listAuditHistory(policy._id, limit, before, beforeId)
+  );
+  await assert.rejects(run(10, "2026-01-01T00:00:00.000Z", undefined), /requires both/);
+  await assert.rejects(run(10, "2026-01-01", "audit-1"), /canonical ISO timestamp/);
+  await assert.rejects(run(101, undefined, undefined), /between 1 and 100/);
 });
