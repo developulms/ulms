@@ -5,7 +5,7 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicCalendarService } = require("../dist/academic/academic-calendar.service");
 
-function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete", "academic.calendar.term.cancel", "academic.calendar.term.dependency.manage"], existingPolicy = null, dependencyRows = []) {
+function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete", "academic.calendar.term.cancel", "academic.calendar.term.dependency.manage", "academic.calendar.revision.restore"], existingPolicy = null, dependencyRows = []) {
   const context = new TenantContextService();
   const calls = { inserts: [], updates: [], events: [], revisions: [], revisionRows: [], dependencyFind: [], dependencyInserts: [], dependencyUpdates: [], dependencyGuardUpdates: [], dependencyGuardInserts: [], sourceRevision: null, sourceRevisionFind: null };
   const collection = {
@@ -1063,4 +1063,38 @@ test("revision restore rejects published calendars, non-draft source snapshots, 
     ),
     /not a restorable draft snapshot/
   );
+});
+
+
+test("revision restore rejects stale concurrency tokens and missing source revisions", async () => {
+  const existing = draftCalendarForRestore();
+  const stale = setup(existing);
+  stale.calls.sourceRevision = historicalDraftRevision(existing);
+  await assert.rejects(
+    stale.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: stale.principal },
+      () => stale.service.restoreRevision(existing._id, {
+        sourceRevisionId: "revision-source-1",
+        expectedUpdatedAt: "2026-02-02T00:00:00.000Z",
+        reason: "The academic office approved restoration of the earlier draft schedule."
+      })
+    ),
+    /changed before revision restore/
+  );
+  assert.equal(stale.calls.updates.length, 0);
+
+  const missing = setup(existing);
+  await assert.rejects(
+    missing.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: missing.principal },
+      () => missing.service.restoreRevision(existing._id, {
+        sourceRevisionId: "revision-missing",
+        expectedUpdatedAt: existing.updatedAt.toISOString(),
+        reason: "The academic office approved restoration of the earlier draft schedule."
+      })
+    ),
+    /requested academic calendar revision was not found/
+  );
+  assert.equal(missing.calls.updates.length, 0);
+  assert.equal(missing.calls.events.length, 0);
 });
