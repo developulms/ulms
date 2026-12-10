@@ -37,8 +37,8 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
       calls.dependencyFindOne = { filter, session };
       return dependencyRows.find((row) => row._id === filter._id && row.calendarId === filter.calendarId && row.termCode === filter.termCode && row.status === filter.status) ?? null;
     },
-    insertOne: async (document, session) => { calls.dependencyInserts.push({ document, session }); },
-    updateOne: async (filter, update, session) => { calls.dependencyUpdates.push({ filter, update, session }); return { modifiedCount: 1 }; },
+    insertOne: async (document, session) => { calls.dependencyInserts.push({ document, session }); dependencyRows.push(document); },
+    updateOne: async (filter, update, session) => { calls.dependencyUpdates.push({ filter, update, session }); const row = dependencyRows.find((entry) => entry._id === filter._id); if (row) Object.assign(row, update.$set); return { modifiedCount: 1 }; },
     find: (filter, session) => {
       let limitValue;
       const cursor = {
