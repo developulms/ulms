@@ -14,6 +14,7 @@ import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection
 import {
   AcademicCalendarDocument,
   CreateAcademicCalendarInput,
+  AcademicCalendarTermLifecycleInput,
   ArchiveAcademicCalendarInput,
   ReopenAcademicCalendarInput,
   UpdateAcademicCalendarMetadataInput,
@@ -253,6 +254,128 @@ export class AcademicCalendarService {
     });
   }
 
+
+
+  async activateTerm(
+    calendarId: string,
+    termCode: string,
+    input: AcademicCalendarTermLifecycleInput
+  ): Promise<AcademicCalendarDocument> {
+    validateAcademicCalendarLifecycleInput(input);
+    if (!/^[A-Z0-9_-]{1,24}$/.test(termCode)) {
+      throw new BadRequestException("termCode must contain 1–24 uppercase letters, numbers, underscores or hyphens.");
+    }
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.calendars.findOne({ _id: calendarId }, session);
+      if (!current) throw new NotFoundException("Academic calendar was not found.");
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-calendar",
+          id: current._id,
+          tenantId: current.tenantId,
+          attributes: { status: current.status, activeTermCount: current.terms.filter((term) => term.status === "active").length }
+        },
+        "academic.calendar.term.activate",
+        {
+          requiredPermissions: ["academic.calendar.term.activate"],
+          conditions: [{ path: "resource.attributes.status", operator: "equals", value: "published" }]
+        }
+      );
+      if (current.status !== "published") {
+        throw new ConflictException("Only terms in a published academic calendar can be activated.");
+      }
+      const target = current.terms.find((term) => term.code === termCode);
+      if (!target) throw new NotFoundException("Academic calendar term was not found.");
+      if (target.status !== "scheduled") {
+        throw new ConflictException("Only scheduled academic terms can be activated.");
+      }
+      if (current.terms.some((term) => term.status === "active")) {
+        throw new ConflictException("Another academic term is already active in this calendar.");
+      }
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("Academic calendar changed before term activation; reload and retry.");
+      }
+
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      const terms = current.terms.map((term) => term.code === termCode ? { ...term, status: "active" as const } : term);
+      const result = await this.calendars.updateOne(
+        { _id: calendarId, status: "published", updatedAt: current.updatedAt },
+        { $set: { terms, updatedAt: now, updatedBy: context.subjectId } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic calendar changed before term activation; reload and retry.");
+      }
+      await this.outbox.append({
+        eventType: "academic.calendar.term.activated",
+        schemaVersion: 1,
+        aggregateType: "academic-calendar",
+        aggregateId: calendarId,
+        payload: { calendarId, termCode }
+      }, session);
+      return { ...current, terms, updatedAt: now, updatedBy: context.subjectId };
+    });
+  }
+
+  async completeTerm(
+    calendarId: string,
+    termCode: string,
+    input: AcademicCalendarTermLifecycleInput
+  ): Promise<AcademicCalendarDocument> {
+    validateAcademicCalendarLifecycleInput(input);
+    if (!/^[A-Z0-9_-]{1,24}$/.test(termCode)) {
+      throw new BadRequestException("termCode must contain 1–24 uppercase letters, numbers, underscores or hyphens.");
+    }
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const current = await this.calendars.findOne({ _id: calendarId }, session);
+      if (!current) throw new NotFoundException("Academic calendar was not found.");
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-calendar",
+          id: current._id,
+          tenantId: current.tenantId,
+          attributes: { status: current.status }
+        },
+        "academic.calendar.term.complete",
+        {
+          requiredPermissions: ["academic.calendar.term.complete"],
+          conditions: [{ path: "resource.attributes.status", operator: "equals", value: "published" }]
+        }
+      );
+      if (current.status !== "published") {
+        throw new ConflictException("Only terms in a published academic calendar can be completed.");
+      }
+      const target = current.terms.find((term) => term.code === termCode);
+      if (!target) throw new NotFoundException("Academic calendar term was not found.");
+      if (target.status !== "active") {
+        throw new ConflictException("Only active academic terms can be completed.");
+      }
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("Academic calendar changed before term completion; reload and retry.");
+      }
+
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      const terms = current.terms.map((term) => term.code === termCode ? { ...term, status: "completed" as const } : term);
+      const result = await this.calendars.updateOne(
+        { _id: calendarId, status: "published", updatedAt: current.updatedAt },
+        { $set: { terms, updatedAt: now, updatedBy: context.subjectId } },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("Academic calendar changed before term completion; reload and retry.");
+      }
+      await this.outbox.append({
+        eventType: "academic.calendar.term.completed",
+        schemaVersion: 1,
+        aggregateType: "academic-calendar",
+        aggregateId: calendarId,
+        payload: { calendarId, termCode }
+      }, session);
+      return { ...current, terms, updatedAt: now, updatedBy: context.subjectId };
+    });
+  }
 
   async archive(
     calendarId: string,
