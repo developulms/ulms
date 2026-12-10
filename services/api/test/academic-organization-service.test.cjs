@@ -5,7 +5,7 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicOrganizationService } = require("../dist/academic/academic-organization.service");
 
-function setup(parent = null, permissions = ["academic.organization.create", "academic.organization.read", "academic.organization.update"]) {
+function setup(parent = null, permissions = ["academic.organization.create", "academic.organization.read", "academic.organization.update", "academic.organization.archive"], activeChild = null) {
   const context = new TenantContextService();
   const calls = { lookups: [], inserts: [], updates: [], events: [] };
   const session = { id: "academic-org-session" };
@@ -207,4 +207,85 @@ test("rejects organization updates without the dedicated update permission", asy
   );
   assert.equal(calls.updates.length, 0);
   assert.equal(calls.events.length, 0);
+});
+
+
+test("archives an active leaf and writes the archival event in the same transaction", async () => {
+  const existing = campus();
+  const { context, calls, service, principal, session } = setup(existing);
+  const archived = await context.run({
+    tenantId: "university-a",
+    subjectId: "registrar-1",
+    principal
+  }, () => service.archive("campus-1", {
+    expectedUpdatedAt: existing.updatedAt.toISOString()
+  }));
+
+  assert.equal(archived.status, "archived");
+  assert.equal(archived.updatedBy, "registrar-1");
+  assert.equal(calls.lookups.length, 2);
+  assert.deepEqual(calls.lookups[1].filter, {
+    parentId: "campus-1",
+    status: "active"
+  });
+  assert.equal(calls.lookups[1].session, session);
+  assert.equal(calls.updates.length, 1);
+  assert.deepEqual(calls.updates[0].filter, {
+    _id: "campus-1",
+    status: "active",
+    updatedAt: existing.updatedAt
+  });
+  assert.equal(calls.updates[0].update.$set.status, "archived");
+  assert.equal(calls.updates[0].session, session);
+  assert.equal(calls.events.length, 1);
+  assert.equal(calls.events[0].event.eventType, "academic.organization.archived");
+  assert.equal(calls.events[0].session, session);
+});
+
+test("refuses to archive an organization while it has active children", async () => {
+  const existing = campus();
+  const activeChild = { _id: "faculty-1", parentId: "campus-1", status: "active" };
+  const { context, calls, service, principal } = setup(existing, undefined, activeChild);
+  await assert.rejects(
+    context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal
+    }, () => service.archive("campus-1", {
+      expectedUpdatedAt: existing.updatedAt.toISOString()
+    })),
+    /active child units/
+  );
+  assert.equal(calls.updates.length, 0);
+  assert.equal(calls.events.length, 0);
+});
+
+test("rejects stale archival and missing archive permission without writes", async () => {
+  const existing = campus();
+  const stale = setup(existing);
+  await assert.rejects(
+    stale.context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal: stale.principal
+    }, () => stale.service.archive("campus-1", {
+      expectedUpdatedAt: "2026-01-01T00:00:00.000Z"
+    })),
+    /changed before archival/
+  );
+  assert.equal(stale.calls.updates.length, 0);
+
+  const unauthorized = setup(existing, ["academic.organization.read"]);
+  await assert.rejects(
+    unauthorized.context.run({
+      tenantId: "university-a",
+      subjectId: "registrar-1",
+      principal: unauthorized.principal
+    }, () => unauthorized.service.archive("campus-1", {
+      expectedUpdatedAt: existing.updatedAt.toISOString()
+    })),
+    ForbiddenException
+  );
+  assert.equal(unauthorized.calls.updates.length, 0);
+  assert.equal(unauthorized.calls.events.length, 0);
 });
