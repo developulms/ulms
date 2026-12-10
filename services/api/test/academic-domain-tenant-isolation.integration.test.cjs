@@ -233,6 +233,18 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     assert.equal(calendarHistory.json()[2].snapshot.terms[0].name, "Semester One Revised");
     assert.equal(calendarHistory.json()[3].snapshot.status, "draft");
 
+    const firstHistoryPage = await inject(
+      "GET", "/academic/calendars/" + calendarA._id + "/revisions?limit=2", "university-a"
+    );
+    assert.equal(firstHistoryPage.statusCode, 200);
+    assert.equal(firstHistoryPage.json().length, 2);
+    const secondHistoryPage = await inject(
+      "GET", "/academic/calendars/" + calendarA._id + "/revisions?limit=2&before=" +
+        encodeURIComponent(firstHistoryPage.json()[1].calendarUpdatedAt), "university-a"
+    );
+    assert.equal(secondHistoryPage.statusCode, 200);
+    assert.deepEqual(secondHistoryPage.json().map((revision) => revision.action), ["terms-updated", "created"]);
+
     const campusAResponse = await inject("POST", "/academic/organizations", "university-a", {
       code: "MAIN",
       name: "Main Campus",
