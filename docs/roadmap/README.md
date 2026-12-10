@@ -150,3 +150,13 @@ Do not confuse workstreams with atomic modules. A module becomes fully implement
 8. Verify deployment, security, backup, recovery and operational readiness.
 
 Preserve approved architecture and interface. Any change requires a documented decision.
+
+
+## Latest academic organization and calendar concurrency reconciliation (2026-12-10)
+
+- PR #100 added parent-first organization restoration; all five exact-head checks passed before merge.
+- PR #101 added archived organization listing and frontend restore workflows; all five exact-head checks passed before merge.
+- PR #102 added concurrency-safe subtree reparenting, including descendant ancestry updates and tenant-scoped replica-set coverage; all five exact-head checks passed before merge.
+- PR #103 added the frontend subtree Move workflow; all five exact-head checks passed before merge. The organization module remains in progress; archived-record UI, restore and reparent controls are implemented, while historical effective dates, institutional policy rules and full lifecycle acceptance remain outstanding.
+- PR #106 protects draft academic term replacement with a strict `expectedUpdatedAt` token and MongoDB compare-and-set, adds a monotonic updatedAt advance, and tests stale-write rejection and tenant isolation. Exact-head CI/security/governance checks are pending.
+- The 91-module catalog remains at 6 in progress, 85 planned, 0 fully implemented and 0 verified. Workspace coverage does not change module completion counts.
