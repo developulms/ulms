@@ -89,6 +89,43 @@ export class AcademicCalendarService {
     return this.collections.forCollection<AcademicTermDependencyDocument>("academic_term_dependencies");
   }
 
+  private get dependencyGuards(): TenantMongoCollection<{
+    _id: string; calendarId: string; termCode: string; revision: number; updatedAt: Date;
+  } & TenantOwnedDocument> {
+    return this.collections.forCollection("academic_term_dependency_guards");
+  }
+
+  private async advanceTermDependencyGuard(
+    calendarId: string,
+    termCode: string,
+    session: import("mongodb").ClientSession
+  ): Promise<void> {
+    const context = this.tenantContext.require();
+    const guardId = context.tenantId + ":" + calendarId + ":" + termCode;
+    const guard = await this.dependencyGuards.findOne({ _id: guardId }, session);
+    if (!guard) {
+      try {
+        await this.dependencyGuards.insertOne({
+          _id: guardId, tenantId: context.tenantId, calendarId, termCode,
+          revision: 0, updatedAt: new Date()
+        }, session);
+      } catch (error) {
+        if ((error as { code?: number }).code === 11000) {
+          throw new ConflictException("Academic term dependency guard changed concurrently; retry the operation.");
+        }
+        throw error;
+      }
+    }
+    const result = await this.dependencyGuards.updateOne(
+      { _id: guardId },
+      { $inc: { revision: 1 }, $set: { updatedAt: new Date() } },
+      session
+    );
+    if (result.modifiedCount !== 1) {
+      throw new ConflictException("Academic term dependency guard changed; retry the operation.");
+    }
+  }
+
   private get policies(): TenantMongoCollection<AcademicCalendarPolicyDocument> {
     return this.collections.forCollection<AcademicCalendarPolicyDocument>("academic_calendar_policies");
   }
@@ -554,6 +591,8 @@ export class AcademicCalendarService {
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
         throw new ConflictException("Academic calendar changed before term cancellation; reload and retry.");
       }
+
+      await this.advanceTermDependencyGuard(calendarId, termCode, session);
 
       const dependencies = await this.dependencies.find({
         calendarId,
