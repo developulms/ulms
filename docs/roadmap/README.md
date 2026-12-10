@@ -150,3 +150,18 @@ Do not confuse workstreams with atomic modules. A module becomes fully implement
 8. Verify deployment, security, backup, recovery and operational readiness.
 
 Preserve approved architecture and interface. Any change requires a documented decision.
+
+
+## Academic organization lifecycle delivery reconciliation (2026-12-10)
+
+The institutional organization module remains **in progress**, but the earlier roadmap entries that described archive, restore and reparenting as outstanding are superseded by merged PRs #94–#103:
+
+- PR #94/#95: tenant-scoped, permission-guarded name updates with optimistic concurrency, transactional outbox publication and frontend inline editing.
+- PR #96/#98: leaf-only soft archival, active-child prevention, parent-version serialization, transactional outbox publication and frontend archive action.
+- PR #100: parent-first restoration with dedicated authorization, strict concurrency validation, active-parent/type checks, parent-version serialization and transactional outbox publication.
+- PR #101: archived-record listing and frontend restore workflow, including archived children beneath active parents.
+- PR #102/#103: concurrency-safe subtree reparenting API and constrained frontend Move editor, with cycle/depth checks, descendant ancestry recalculation, parent locking and transactional outbox publication.
+- All five required exact-head checks (CodeQL, TypeScript/JavaScript analysis, workspace install/typecheck/build, dependency review and governance documents) passed for PRs #100–#103 before merge.
+- Remaining organization work: broader browser/accessibility acceptance, production operational evidence, historical effective dates and institutional policy rules. Do not mark PLT-005 complete until its full acceptance criteria are met.
+
+The current catalog accounting remains 91 total modules: 6 in progress, 85 planned, 0 fully implemented and 0 verified. Frontend representation of all 91 modules is navigation/scope coverage, not implementation completion.
