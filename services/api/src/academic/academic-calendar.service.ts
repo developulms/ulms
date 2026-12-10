@@ -52,9 +52,16 @@ export class AcademicCalendarService {
     const guardId = context.tenantId + ":" + policyCode;
     const guard = await this.policyGuards.findOne({ _id: guardId }, session);
     if (!guard) {
-      await this.policyGuards.insertOne({
-        _id: guardId, tenantId: context.tenantId, policyCode, revision: 0, updatedAt: new Date()
-      }, session);
+      try {
+        await this.policyGuards.insertOne({
+          _id: guardId, tenantId: context.tenantId, policyCode, revision: 0, updatedAt: new Date()
+        }, session);
+      } catch (error) {
+        if ((error as { code?: number }).code === 11000) {
+          throw new ConflictException("Academic calendar policy pinning guard changed concurrently; retry calendar creation.");
+        }
+        throw error;
+      }
     }
     const result = await this.policyGuards.updateOne(
       { _id: guardId },
