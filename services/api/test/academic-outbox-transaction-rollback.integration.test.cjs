@@ -85,6 +85,7 @@ test("academic mutations roll back when their transactional outbox append fails"
     });
     assert.equal(calendarCreate.statusCode, 500);
     assert.equal(await mongo.db.collection("academic_calendars").countDocuments({ tenantId }), 0);
+    assert.equal(await mongo.db.collection("academic_calendar_revisions").countDocuments({ tenantId }), 0);
 
     const organizationCreate = await inject("POST", "/academic/organizations", {
       code: "ROLLBACK",
@@ -138,6 +139,7 @@ test("academic mutations roll back when their transactional outbox append fails"
     assert.equal(afterMetadataFailure.name, "Publish Rollback Calendar");
     assert.equal(afterMetadataFailure.timezone, "Africa/Kampala");
     assert.equal(afterMetadataFailure.updatedAt.toISOString(), now.toISOString());
+    assert.equal(await mongo.db.collection("academic_calendar_revisions").countDocuments({ tenantId, calendarId }), 0);
 
     await mongo.db.collection("academic_calendars").updateOne(
       { _id: calendarId, tenantId },
