@@ -40,6 +40,17 @@ export class AcademicCalendarPolicyService {
           .sort({ version: -1 }).limit(1).toArray();
         const version = (latest[0]?.version ?? 0) + 1;
         const now = new Date();
+        const guardId = context.tenantId + ":" + normalized.policyCode;
+        const guards = this.collections.forCollection<{
+          _id: string; tenantId: string; policyCode: string; revision: number; updatedAt: Date;
+        } & import("../../tenancy/tenant-mongo-collection").TenantOwnedDocument>("academic_calendar_policy_guards");
+        const guard = await guards.findOne({ _id: guardId }, session);
+        if (!guard) {
+          await guards.insertOne({
+            _id: guardId, tenantId: context.tenantId, policyCode: normalized.policyCode,
+            revision: 0, updatedAt: now
+          }, session);
+        }
         const policy: AcademicCalendarPolicyDocument = {
           _id: randomUUID(),
           tenantId: context.tenantId,
@@ -61,6 +72,86 @@ export class AcademicCalendarPolicyService {
       });
     } catch (error) {
       if ((error as { code?: number }).code === 11000) throw new ConflictException("The policy version changed concurrently; reload and create a new draft.");
+      throw error;
+    }
+  }
+
+  async publish(policyId: string): Promise<AcademicCalendarPolicyDocument> {
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar-policy", id: policyId, tenantId: context.tenantId },
+      "academic.calendar.policy.publish",
+      { requiredPermissions: ["academic.calendar.policy.publish"] }
+    );
+
+    try {
+      return await this.mongo.withTransaction(async (session) => {
+        const policy = await this.policies.findOne({ _id: policyId }, session);
+        if (!policy) throw new NotFoundException("Academic calendar policy was not found.");
+        if (policy.status !== "draft") {
+          throw new ConflictException("Only a draft academic calendar policy can be published.");
+        }
+
+        // All publishers for one tenant/policy code write the same guard
+        // inside their transaction, serializing overlap checks on MongoDB.
+        const guardId = context.tenantId + ":" + policy.policyCode;
+        const guards = this.collections.forCollection<{
+          _id: string; tenantId: string; policyCode: string; revision: number; updatedAt: Date;
+        } & import("../../tenancy/tenant-mongo-collection").TenantOwnedDocument>("academic_calendar_policy_guards");
+        let guard = await guards.findOne({ _id: guardId }, session);
+        if (!guard) {
+          const now = new Date();
+          await guards.insertOne({
+            _id: guardId, tenantId: context.tenantId, policyCode: policy.policyCode,
+            revision: 0, updatedAt: now
+          }, session);
+        }
+        const guardedAt = new Date();
+        const guardUpdate = await guards.updateOne(
+          { _id: guardId },
+          { $inc: { revision: 1 }, $set: { updatedAt: guardedAt } },
+          session
+        );
+        if (guardUpdate.modifiedCount !== 1) {
+          throw new ConflictException("Policy publication guard changed; retry publication.");
+        }
+
+        const published = await this.policies.find({
+          policyCode: policy.policyCode,
+          status: "published"
+        }, session).toArray();
+        const candidateEnd = policy.effectiveTo?.getTime() ?? Number.POSITIVE_INFINITY;
+        const overlaps = published.some((existing) => {
+          const existingEnd = existing.effectiveTo?.getTime() ?? Number.POSITIVE_INFINITY;
+          return policy.effectiveFrom.getTime() < existingEnd &&
+            existing.effectiveFrom.getTime() < candidateEnd;
+        });
+        if (overlaps) {
+          throw new ConflictException("The policy effective date range overlaps an already published version.");
+        }
+
+        const publishedAt = new Date();
+        const result = await this.policies.updateOne(
+          { _id: policyId, status: "draft" },
+          { $set: { status: "published", publishedAt } },
+          session
+        );
+        if (result.modifiedCount !== 1) {
+          throw new ConflictException("The policy changed before publication; reload and retry.");
+        }
+        await this.outbox.append({
+          eventType: "academic.calendar.policy.published",
+          schemaVersion: 1,
+          aggregateType: "academic-calendar-policy",
+          aggregateId: policy._id,
+          payload: { policyId: policy._id, policyCode: policy.policyCode, version: policy.version }
+        }, session);
+        return { ...policy, status: "published", publishedAt };
+      });
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictException("A policy publication or version assignment changed concurrently; reload and retry.");
+      }
       throw error;
     }
   }
