@@ -231,10 +231,7 @@ export class AcademicCalendarService {
             attributes: { status: current.status, termCount: current.terms.length }
           },
           "academic.calendar.revision.restore",
-          {
-            requiredPermissions: ["academic.calendar.revision.restore"],
-            conditions: [{ path: "resource.attributes.status", operator: "equals", value: "draft" }]
-          }
+          { requiredPermissions: ["academic.calendar.revision.restore"] }
         );
         if (current.status !== "draft") {
           throw new ConflictException("Historical revisions can only be restored while the calendar is a draft.");
