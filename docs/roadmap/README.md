@@ -318,7 +318,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Pinned policies now enforce maximum inclusive local-day window lengths, disable windows when the configured maximum is zero, constrain windows to the policy effective period, and reject window/holiday overlap.
 - Calendar and term start/end boundaries cannot fall on institutional holidays; terms may still span holidays. Calculations use the pinned policy timezone.
 - Creation, draft metadata/term edits, publication and guarded historical restore revalidate these constraints. Restore preserves the optional window dates.
-- Exact-head ULMS CI, CodeQL, Dependency Review, repository governance and required governance documents passed before merge. Post-merge main CI is being verified. Frontend fields and actual registration/examination module integration, live replica-set race/rollback acceptance and broader downstream holiday-aware workflows remain open. ACA-001 remains in progress; module accounting remains unchanged.
+- Exact-head ULMS CI, CodeQL, Dependency Review, repository governance and required governance documents passed before merge. Post-merge main CI is being verified. Frontend term-window fields and policy pinning are delivered in PR #151. Actual registration/examination scheduling integration, live replica-set policy/audit/restore race and rollback acceptance and broader downstream holiday-aware workflows remain open. ACA-001 remains in progress; module accounting remains unchanged.
 
 ### Academic calendar policy-window frontend increment (2026-12-10)
 
@@ -326,5 +326,13 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Existing calendar rows display the pinned policy code/version.
 - Draft term create/edit forms expose registration and examination date pairs; the calendar table displays configured windows.
 - The frontend submits only complete date pairs. Policy effective-period, maximum-duration, timezone and holiday validation remains backend-authoritative.
-- Policy administration/audit, cancellation/dependency/restore controls, actual registration/examination scheduling integration, downstream dependency adapters and live replica-set race/rollback acceptance remain outstanding.
+- Policy authoring/editing/publication/retirement/audit administration, cancellation/dependency/restore controls, actual registration/examination scheduling integration, downstream dependency adapters and live replica-set policy/audit/restore race/rollback acceptance remain outstanding.
 - This is a frontend workflow increment, not a module-completion claim. ACA-001 remains in progress; module accounting remains unchanged.
+
+
+### Academic calendar frontend and API-surface reconciliation (2026-12-10)
+
+- PR #151 (feat(web): add academic policy pinning and term windows) merged as 74105c525ae9a4d66ccb1a047967bfeaa65617bd. The workspace now loads published tenant-scoped policies, supports optional immutable policy pinning on draft creation, displays policy code/version, and edits/displays paired registration and examination date windows. This does not add policy administration, audit, cancellation, dependency or restore controls.
+- PR #153 (fix(api): expose guarded policy retirement endpoint) merged as e857b2819526208e864861999a81f791cca38635. The previously service-only retirement operation is now reachable through POST /academic/calendar-policies/:policyId/retire, protected by its dedicated permission and controller contract test. The existing tenant-scoped CAS, policy guard, audit and outbox transaction are retained.
+- The module catalog and frontend/module status documents are reconciled to these deliveries. Actual registration/examination scheduling integration, automatic dependency adapters, cancellation compensation, policy/audit/cancellation/dependency/restore administration UI, live replica-set policy/audit/restore race/rollback acceptance, production audit-role enforcement and identity-provider browser E2E/accessibility remain outstanding.
+- ACA-001 remains in progress; module accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
