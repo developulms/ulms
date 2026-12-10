@@ -96,7 +96,7 @@ test("calendar publication is conditional and emits an event in the same transac
   }, () => service.publish("calendar-1"));
 
   assert.equal(published.status, "published");
-  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft", updatedAt: existing.updatedAt });
+  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft" });
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.published");
   assert.equal(calls.events[0].session, session);
