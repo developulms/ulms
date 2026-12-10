@@ -12,12 +12,13 @@ Terms are embedded because the term list is bounded (maximum 16) and calendar/te
 - Validate term codes, names, date boundaries, duplicate codes and overlapping periods.
 - List calendars within the active tenant.
 - Read a calendar by ID within the active tenant.
+- Replace terms on a draft calendar only when the caller supplies the current canonical `updatedAt` version; stale writes are rejected with a conflict and the compare-and-set is enforced in MongoDB.
 - Publish a draft calendar only when it contains at least one term.
-- Record create/publish events in the transactional outbox in the same MongoDB transaction as the calendar write.
+- Record create, term-update and publish events in the transactional outbox in the same MongoDB transaction as the calendar write.
 
 ## Authorization
 
-API routes declare separate create/read/publish permissions. Domain services repeat authorization using the trusted tenant principal. Publishing also checks the resource's current draft state through an ABAC condition. The configured credential resolver remains fail-closed until a real identity provider/session adapter is installed.
+API routes declare separate create/read/update/publish permissions. Term updates require `academic.calendar.update` and an exact `expectedUpdatedAt` token; the service rechecks draft state, authorization and current version inside the transaction. Domain services repeat authorization using the trusted tenant principal. Publishing also checks the resource's current draft state through an ABAC condition. The configured credential resolver remains fail-closed until a real identity provider/session adapter is installed.
 
 ## MongoDB
 
@@ -26,10 +27,12 @@ Migration 0003 creates the `academic_calendars` collection with strict JSON Sche
 ## Not yet implemented
 
 - Academic organizational hierarchy and faculty/department relationships.
-- Academic calendar editing, version history, archival and reopen workflows.
+- Calendar metadata editing, version history, archival and reopen workflows.
+- Registration windows, examination windows, holidays and institution-specific date rules.
+- Timetable, course offering and enrolment integration.
 - Registration windows, examination windows, holidays and institution-specific date rules.
 - Timetable, course offering and enrolment integration.
 - UI screens in the approved ULMS interface.
 - Real identity provider role grants, end-to-end tests and live replica-set migration validation.
 
-**Status:** Initial API and data model are committed; this is an in-progress module, not a completed or production-verified academic workflow.
+**Status:** Tenant-scoped create/list/read, draft term replacement with optimistic concurrency, publish and transactional outbox events are implemented. The approved ULMS interface supports calendar list/create, draft term editing and publish. Live replica-set HTTP coverage verifies cross-tenant denial, successful term updates, stale-version rejection and tenant-scoped outbox events. This remains an in-progress module; calendar metadata editing, version history, archival/reopen, institutional date policies and full production acceptance are outstanding.
