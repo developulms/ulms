@@ -53,7 +53,27 @@ export class WebhookOutboxTransport implements OutboxTransport {
       throw new Error("Outbox event is missing required delivery identifiers.");
     }
 
-    const body = JSON.stringify(event);
+    // Publish only the stable integration contract. Queue/lease lifecycle
+    // metadata (status, attempts, availability, lease owner and last error)
+    // is internal worker state and must never cross the integration boundary.
+    if (!Number.isSafeInteger(event.schemaVersion) || event.schemaVersion < 1 ||
+        typeof event.aggregateType !== "string" || !event.aggregateType ||
+        typeof event.aggregateId !== "string" || !event.aggregateId ||
+        !(event.occurredAt instanceof Date) || !Number.isFinite(event.occurredAt.getTime()) ||
+        !event.payload || typeof event.payload !== "object" || Array.isArray(event.payload)) {
+      throw new Error("Outbox event is missing valid integration contract fields.");
+    }
+    const delivery = {
+      _id: event._id,
+      tenantId: event.tenantId,
+      eventType: event.eventType,
+      schemaVersion: event.schemaVersion,
+      aggregateType: event.aggregateType,
+      aggregateId: event.aggregateId,
+      payload: event.payload,
+      occurredAt: event.occurredAt
+    };
+    const body = JSON.stringify(delivery);
     if (Buffer.byteLength(body, "utf8") > 300 * 1024) {
       throw new Error("Outbox event exceeds the transport payload limit.");
     }
