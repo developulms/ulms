@@ -74,7 +74,7 @@ Migration `0012` upgrades both the calendar and immutable revision-snapshot vali
 
 For pinned calendars, draft metadata updates, term replacements and publication revalidate the pinned policy version: policy publication state, timezone, effective period, local academic-year boundary, term count, term duration and inter-term gaps calculated in institutional local calendar days. These checks run inside the calendar transaction before the state write. Existing unpinned calendars remain readable and retain their prior lifecycle behavior; policy selection is optional during this compatibility increment.
 
-Registration/examination window lengths and holiday definitions are stored in the policy but are not yet enforced against downstream registration, assessment or timetable workflows. Policy retirement, dedicated policy audit records, actual replica-set concurrent publication/rollback acceptance and frontend policy management remain outstanding. The 91-module accounting is unchanged.
+Registration/examination window lengths and holiday definitions are stored in the policy but are not yet enforced against downstream registration, assessment or timetable workflows. Policy retirement, audit-history read APIs, actual replica-set concurrent publication/rollback acceptance and frontend policy management remain outstanding. The 91-module accounting is unchanged.
 
 
 ## Transactional policy audit evidence — implementation increment
