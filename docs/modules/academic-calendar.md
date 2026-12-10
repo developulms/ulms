@@ -65,7 +65,7 @@ The policy API now exposes tenant-authorized draft creation, bounded listing and
 
 Draft policy versions can now be edited through `PATCH /academic/calendar-policies/:policyId`. The request supplies the complete validated policy payload and the canonical `expectedUpdatedAt` token. The service repeats tenant authorization inside the MongoDB transaction, permits edits only while the version remains a draft, keeps the policy code immutable, and uses a tenant-scoped compare-and-set. Successful edits advance `updatedAt` monotonically and append `academic.calendar.policy.draft-updated` to the transactional outbox in the same transaction. Older draft records without `updatedAt` use their immutable `createdAt` value for the first compare-and-set; subsequent edits persist `updatedAt`.
 
-This increment does not implement policy retirement, full registration/examination-window and holiday enforcement, or frontend policy management. ACA-001 remains in progress.
+Policy retirement is now implemented as a separate guarded lifecycle increment. Full registration/examination-window and holiday enforcement, and frontend policy management remain outstanding. ACA-001 remains in progress.
 
 
 ## Immutable policy-version pinning and calendar rule enforcement
@@ -74,14 +74,14 @@ Migration `0012` upgrades both the calendar and immutable revision-snapshot vali
 
 For pinned calendars, draft metadata updates, term replacements and publication revalidate the pinned policy version: policy publication state, timezone, effective period, local academic-year boundary, term count, term duration and inter-term gaps calculated in institutional local calendar days. These checks run inside the calendar transaction before the state write. Existing unpinned calendars remain readable and retain their prior lifecycle behavior; policy selection is optional during this compatibility increment.
 
-Registration/examination window lengths and holiday definitions are stored in the policy but are not yet enforced against downstream registration, assessment or timetable workflows. Policy retirement, actual replica-set concurrent publication/rollback acceptance and frontend policy management remain outstanding. The 91-module accounting is unchanged.
+Registration/examination window lengths and holiday definitions are stored in the policy but are not yet enforced against downstream registration, assessment or timetable workflows. Actual replica-set concurrent publication/rollback acceptance and frontend policy management remain outstanding. The 91-module accounting is unchanged.
 
 
 ## Transactional policy audit evidence — implementation increment
 
 Migration `0013` creates the strict tenant-owned `academic_calendar_policy_audit` collection with bounded policy identity, version, action, actor and occurrence-time fields. The service appends audit records for draft creation, draft editing and publication using the same MongoDB session as the policy mutation and transactional outbox event. Draft edits include the prior and resulting update timestamps. The application service exposes no update/delete operation for these records; production database credentials and operational roles must still enforce insert-only access to the audit collection.
 
-The audit records are tenant-scoped through the trusted tenant repository and are written atomically with the corresponding state change. A transaction failure therefore rolls back policy state, outbox event and audit evidence together. The migration adds tenant/policy history and policy-version/action indexes. The follow-on audit-history read API is being implemented separately. Policy retirement, live replica-set audit rollback acceptance, and the remaining downstream policy enforcement are still outstanding.
+The audit records are tenant-scoped through the trusted tenant repository and are written atomically with the corresponding state change. A transaction failure therefore rolls back policy state, outbox event and audit evidence together. The migration adds tenant/policy history and policy-version/action indexes. The follow-on audit-history read API is now delivered separately. Policy retirement is now delivered; live replica-set audit rollback acceptance and the remaining downstream policy enforcement are still outstanding.
 
 
 ## Policy audit history API — read-only increment
@@ -96,3 +96,18 @@ Published policy versions can be retired through `POST /academic/calendar-polici
 Retirement prevents a policy version from being newly pinned to a calendar. New calendar pinning and retirement both advance the same tenant/policy-code guard, serializing the competing operations. Existing calendars retain their immutable policy ID/code/version reference and may continue policy validation against that retired version; this avoids silently invalidating already-governed calendars. Policy retirement does not rewrite or delete historical policies or calendar snapshots.
 
 The current increment has service/migration tests but does not yet claim live replica-set race/rollback acceptance. Production database role enforcement for insert-only audit writes, policy audit export/retention, and frontend retirement controls remain outstanding.
+
+
+## Guarded academic-term cancellation and dependency lifecycle — implementation increment
+
+A published calendar's scheduled term can be cancelled through `PATCH /academic/calendars/:calendarId/terms/:termCode/cancel`. The caller must hold `academic.calendar.term.cancel`, supply a canonical `expectedUpdatedAt` token and provide a governance reason of 10–500 characters. Cancellation is not available for active or completed terms, and only applies while the parent calendar is published.
+
+Before cancellation, the service advances a tenant/calendar/term dependency guard and checks for active dependency records. A term with an active timetable, course-offering, enrolment, attendance, assessment or finance dependency is rejected. Successful cancellation uses tenant-scoped optimistic compare-and-set, writes `academic.calendar.term.cancelled` to the transactional outbox and appends an immutable revision containing the reason and cancelled snapshot in the same MongoDB transaction.
+
+The dependency lifecycle is exposed through:
+- `POST /academic/calendars/:calendarId/terms/:termCode/dependencies` — register a typed dependency using `academic.calendar.term.dependency.manage`.
+- `PATCH /academic/calendars/:calendarId/terms/:termCode/dependencies/:dependencyId/release` — release a dependency with a bounded reason using the same permission.
+
+Dependency registration, release and cancellation advance the same guard inside their MongoDB transactions. This serializes these operations against each other on a replica set and prevents a dependency registration from racing past a successful cancellation. Migration `0015` extends the calendar/revision validators for cancelled terms and reasoned cancellation history, and creates strict tenant-scoped dependency and guard collections with indexes.
+
+This increment supplies the governed dependency registry and API; it does not yet claim that the timetable, course-offering, enrolment, attendance, assessment and finance modules have all been integrated to register their records automatically. Live replica-set race/rollback acceptance, downstream adapter integration, cancellation compensation/rollback workflows, guarded restore from historical revisions, policy registration/examination-window and holiday enforcement, and frontend dependency/cancellation management remain outstanding. ACA-001 remains in progress; module accounting is unchanged.
