@@ -13,7 +13,8 @@ const permissions = [
   "academic.calendar.publish",
   "academic.organization.create",
   "academic.organization.read",
-  "academic.organization.update"
+  "academic.organization.update",
+  "academic.organization.archive"
 ];
 
 function headers(tenantId) {
@@ -172,6 +173,7 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(updateOwnOrganization.statusCode, 200);
     assert.equal(updateOwnOrganization.json().name, "Main and Innovation Campus");
+    const updatedCampus = updateOwnOrganization.json();
 
     const staleOrganizationUpdate = await inject(
       "PATCH", "/academic/organizations/" + campusA._id, "university-a", {
@@ -197,22 +199,65 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     });
     assert.equal(sameTenantParent.statusCode, 201);
     assert.equal(sameTenantParent.json().tenantId, "university-a");
+    const facultyA = sameTenantParent.json();
+    const campusAfterChildCreateResponse = await inject(
+      "GET", "/academic/organizations/" + campusA._id, "university-a"
+    );
+    assert.equal(campusAfterChildCreateResponse.statusCode, 200);
+    const campusWithChild = campusAfterChildCreateResponse.json();
+    assert.notEqual(campusWithChild.updatedAt, updatedCampus.updatedAt);
+
+    const crossTenantOrganizationArchive = await inject(
+      "PATCH", "/academic/organizations/" + campusB._id + "/archive", "university-a", {
+        expectedUpdatedAt: campusB.updatedAt
+      }
+    );
+    assert.equal(crossTenantOrganizationArchive.statusCode, 404);
+
+    const parentArchiveBlocked = await inject(
+      "PATCH", "/academic/organizations/" + campusA._id + "/archive", "university-a", {
+        expectedUpdatedAt: campusWithChild.updatedAt
+      }
+    );
+    assert.equal(parentArchiveBlocked.statusCode, 409);
+
+    const archiveFaculty = await inject(
+      "PATCH", "/academic/organizations/" + facultyA._id + "/archive", "university-a", {
+        expectedUpdatedAt: facultyA.updatedAt
+      }
+    );
+    assert.equal(archiveFaculty.statusCode, 200);
+    assert.equal(archiveFaculty.json().status, "archived");
+
+    const archiveCampus = await inject(
+      "PATCH", "/academic/organizations/" + campusA._id + "/archive", "university-a", {
+        expectedUpdatedAt: campusWithChild.updatedAt
+      }
+    );
+    assert.equal(archiveCampus.statusCode, 200);
+    assert.equal(archiveCampus.json().status, "archived");
+
+    const archivedRootList = await inject("GET", "/academic/organizations", "university-a");
+    assert.equal(archivedRootList.statusCode, 200);
+    assert.deepEqual(archivedRootList.json(), []);
 
     const committedOutboxEvents = await mongo.db.collection("outbox_events").find({}).toArray();
     const outboxA = committedOutboxEvents.filter((event) => event.tenantId === "university-a");
     const outboxB = committedOutboxEvents.filter((event) => event.tenantId === "university-b");
-    assert.equal(committedOutboxEvents.length, 7);
+    assert.equal(committedOutboxEvents.length, 9);
     assert.deepEqual(outboxA.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
       "academic.calendar.published",
+      "academic.organization.archived",
+      "academic.organization.archived",
       "academic.organization.created",
       "academic.organization.created",
       "academic.organization.updated"
-    ]);
+    ].sort());
     assert.deepEqual(outboxB.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
       "academic.organization.created"
-    ]);
+    ].sort());
     assert.ok(committedOutboxEvents.every((event) =>
       event.tenantId === "university-a" || event.tenantId === "university-b"
     ));

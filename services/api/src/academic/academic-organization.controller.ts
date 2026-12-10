@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { AcademicOrganizationService } from "./academic-organization.service";
-import { CreateAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
+import { ArchiveAcademicOrganizationInput, CreateAcademicOrganizationInput, UpdateAcademicOrganizationInput } from "./organization.types";
 
 @ApiTags("academic-organizations")
 @Controller("academic/organizations")
@@ -24,6 +24,16 @@ export class AcademicOrganizationController {
     @Body() input: UpdateAcademicOrganizationInput
   ) {
     return this.organizations.update(organizationId, input);
+  }
+
+  @Patch(":organizationId/archive")
+  @RequireAccess({ permissions: ["academic.organization.archive"] })
+  @ApiOperation({ summary: "Archive an active leaf organization using optimistic concurrency" })
+  archive(
+    @Param("organizationId") organizationId: string,
+    @Body() input: ArchiveAcademicOrganizationInput
+  ) {
+    return this.organizations.archive(organizationId, input);
   }
 
   @Get()
