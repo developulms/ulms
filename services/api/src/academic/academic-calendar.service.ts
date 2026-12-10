@@ -16,7 +16,7 @@ import {
   CreateAcademicCalendarInput,
   CreateAcademicTermInput
 } from "./calendar.types";
-import { validateAcademicCalendarInput } from "./calendar.validation";
+import { validateAcademicCalendarInput, validateUpdateAcademicCalendarTermsInput } from "./calendar.validation";
 
 @Injectable()
 export class AcademicCalendarService {
@@ -104,8 +104,9 @@ export class AcademicCalendarService {
 
   async updateTerms(
     calendarId: string,
-    terms: readonly CreateAcademicTermInput[]
+    input: { terms: readonly CreateAcademicTermInput[]; expectedUpdatedAt: string }
   ): Promise<AcademicCalendarDocument> {
+    validateUpdateAcademicCalendarTermsInput(input);
     const context = this.tenantContext.require();
     return this.mongo.withTransaction(async (session) => {
       const current = await this.calendars.findOne({ _id: calendarId }, session);
@@ -127,6 +128,9 @@ export class AcademicCalendarService {
       if (current.status !== "draft") {
         throw new ConflictException("Only draft academic calendars can have their terms changed.");
       }
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("Academic calendar changed before its terms were updated; reload and retry.");
+      }
 
       const normalized = validateAcademicCalendarInput({
         academicYearCode: current.academicYearCode,
@@ -134,11 +138,11 @@ export class AcademicCalendarService {
         timezone: current.timezone,
         startDate: current.startDate.toISOString(),
         endDate: current.endDate.toISOString(),
-        terms
+        terms: input.terms
       });
-      const now = new Date();
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.calendars.updateOne(
-        { _id: calendarId, status: "draft" },
+        { _id: calendarId, status: "draft", updatedAt: current.updatedAt },
         { $set: { terms: normalized.terms, updatedAt: now, updatedBy: context.subjectId } },
         session
       );
