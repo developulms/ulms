@@ -436,9 +436,10 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     const committedOutboxEvents = await mongo.db.collection("outbox_events").find({}).toArray();
     const outboxA = committedOutboxEvents.filter((event) => event.tenantId === "university-a");
     const outboxB = committedOutboxEvents.filter((event) => event.tenantId === "university-b");
-    assert.equal(committedOutboxEvents.length, 14);
+    assert.equal(committedOutboxEvents.length, 15);
     assert.deepEqual(outboxA.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
+      "academic.calendar.terms.updated",
       "academic.calendar.published",
       "academic.organization.archived",
       "academic.organization.archived",
