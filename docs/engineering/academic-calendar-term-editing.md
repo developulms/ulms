@@ -30,4 +30,4 @@ Service tests cover strict payload validation, stale-token rejection, compare-an
 
 ## Remaining scope
 
-This capability does not complete the academic calendar product module. Draft calendar metadata editing (year code, display name, IANA timezone and outer date range) is delivered separately through the permission-guarded metadata endpoint and editor in PR #115. Version history, term lifecycle transitions, archival/reopen, broader academic workflows and production identity provisioning remain separate work.
+This capability does not complete the academic calendar product module. Draft calendar metadata editing (year code, display name, IANA timezone and outer date range) is delivered separately through the permission-guarded metadata endpoint and editor in PR #115. Immutable version history, term lifecycle transitions, broader academic workflows and production identity provisioning remain separate work. Published-calendar archival/reopen is delivered in PR #124 with permission checks, optimistic concurrency, active-term safeguards and transactional outbox events.
