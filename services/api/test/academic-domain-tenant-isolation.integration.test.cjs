@@ -122,6 +122,13 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(crossTenantCalendarRead.statusCode, 404);
 
+
+    const crossTenantCalendarHistory = await inject("GET", "/academic/calendars/" + calendarB._id + "/revisions", "university-a");
+    assert.equal(crossTenantCalendarHistory.statusCode, 404);
+    const ownCalendarHistory = await inject("GET", "/academic/calendars/" + calendarA._id + "/revisions?limit=10", "university-a");
+    assert.equal(ownCalendarHistory.statusCode, 200);
+    assert.deepEqual(ownCalendarHistory.json().map((revision) => revision.action), ["created"]);
+
     const crossTenantCalendarPublish = await inject(
       "POST", "/academic/calendars/" + calendarB._id + "/publish", "university-a"
     );
