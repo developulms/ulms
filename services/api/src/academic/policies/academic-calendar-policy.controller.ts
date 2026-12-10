@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../../authorization/require-access.decorator";
 import { AcademicCalendarPolicyService } from "./academic-calendar-policy.service";
@@ -38,9 +38,17 @@ export class AcademicCalendarPolicyController {
   @ApiOperation({ summary: "Retire a published institutional academic calendar policy with a reason and optimistic concurrency" })
   retire(
     @Param("policyId") policyId: string,
-    @Body() input: { reason: string; expectedUpdatedAt: string }
+    @Body() input: unknown
   ) {
-    return this.policies.retire(policyId, input.reason, input.expectedUpdatedAt);
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new BadRequestException("A retirement reason and expectedUpdatedAt token are required.");
+    }
+    const body = input as Record<string, unknown>;
+    return this.policies.retire(
+      policyId,
+      body.reason as string,
+      body.expectedUpdatedAt as string
+    );
   }
 
   @Get()
