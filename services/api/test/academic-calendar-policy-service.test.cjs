@@ -328,20 +328,32 @@ test("published policy retirement uses guarded optimistic concurrency and atomic
 
 test("policy retirement rejects invalid reasons, stale versions and non-published policies", async () => {
   const createdAt = new Date("2026-01-01T00:00:00.000Z");
-  const draft = {
+  const published = {
     _id: "retire-2", tenantId: "university-a", policyCode: "STANDARD", version: 1,
     ...payload(), effectiveFrom: new Date(payload().effectiveFrom), effectiveTo: null,
-    status: "draft", createdBy: "registrar-1", createdAt, updatedAt: createdAt
+    status: "published", createdBy: "registrar-1", createdAt, updatedAt: createdAt
   };
-  const { context, service, principal, calls } = setup([draft]);
+  const { context, service, principal, calls } = setup([published]);
   const run = (reason, token) => context.run(
     { tenantId: "university-a", subjectId: "registrar-1", principal },
     () => service.retire("retire-2", reason, token)
   );
   await assert.rejects(run("too short", createdAt.toISOString()), /between 10 and 500/);
   await assert.rejects(run("A valid governance retirement reason.", "2026-01-02T00:00:00.000Z"), /changed; reload/);
-  await assert.rejects(run("A valid governance retirement reason.", createdAt.toISOString()), /Only a published/);
   assert.equal(calls.policyUpdate, undefined);
   assert.equal(calls.audits.length, 0);
   assert.equal(calls.events.length, 0);
+
+  const draft = { ...published, _id: "retire-draft", status: "draft" };
+  const second = setup([draft]);
+  await assert.rejects(
+    second.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: second.principal },
+      () => second.service.retire("retire-draft", "A valid governance retirement reason.", createdAt.toISOString())
+    ),
+    /Only a published/
+  );
+  assert.equal(second.calls.policyUpdate, undefined);
+  assert.equal(second.calls.audits.length, 0);
+  assert.equal(second.calls.events.length, 0);
 });
