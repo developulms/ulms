@@ -26,7 +26,7 @@ The academic calendar workspace exposes term editing only for draft records. It 
 
 ## Verification
 
-The service tests cover tenant context, strict payload validation, stale-version rejection without writes/events, draft-only compare-and-set update, actor attribution, transaction session reuse and the matching outbox event. The live replica-set HTTP test covers same-tenant term editing, stale-version conflict and cross-tenant update denial. The existing calendar validation suite covers date boundaries, unique codes, term limits and overlap rejection. The pull request must pass the repository's exact-head CI, security and governance workflows before merge.
+The service tests cover tenant context, strict payload validation, stale-version rejection without writes/events, compare-and-set race rejection without outbox publication, draft-only compare-and-set update, actor attribution, transaction session reuse and the matching outbox event. The live replica-set HTTP test covers same-tenant term editing, stale-version conflict and cross-tenant update denial. The existing calendar validation suite covers date boundaries, unique codes, term limits and overlap rejection. The pull request must pass the repository's exact-head CI, security and governance workflows before merge.
 
 ## Remaining scope
 
