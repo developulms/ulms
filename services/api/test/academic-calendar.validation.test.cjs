@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateAcademicCalendarInput, validateUpdateAcademicCalendarTermsInput, validateUpdateAcademicCalendarMetadataInput, validateAcademicCalendarLifecycleInput, validateCancelAcademicTermInput, validateRegisterAcademicTermDependencyInput, validateReleaseAcademicTermDependencyInput } = require("../dist/academic/calendar.validation");
+const { validateAcademicCalendarInput, validateUpdateAcademicCalendarTermsInput, validateUpdateAcademicCalendarMetadataInput, validateAcademicCalendarLifecycleInput, validateCancelAcademicTermInput, validateRegisterAcademicTermDependencyInput, validateReleaseAcademicTermDependencyInput, validateRestoreAcademicCalendarRevisionInput } = require("../dist/academic/calendar.validation");
 const { BadRequestException } = require("@nestjs/common");
 
 const validInput = () => ({
@@ -129,5 +129,27 @@ test("term cancellation and dependency lifecycle payloads are strict and reject 
   }));
   assert.throws(() => validateReleaseAcademicTermDependencyInput({
     reason: "short"
+  }), BadRequestException);
+});
+
+
+test("calendar revision restore input requires a strict source, canonical token and reason", () => {
+  const valid = {
+    sourceRevisionId: "revision-123",
+    expectedUpdatedAt: "2026-02-01T00:00:00.000Z",
+    reason: "The academic office approved restoration of the earlier draft schedule."
+  };
+  assert.doesNotThrow(() => validateRestoreAcademicCalendarRevisionInput(valid));
+  assert.throws(() => validateRestoreAcademicCalendarRevisionInput({
+    ...valid, expectedUpdatedAt: "2026-02-01"
+  }), BadRequestException);
+  assert.throws(() => validateRestoreAcademicCalendarRevisionInput({
+    ...valid, reason: "short"
+  }), BadRequestException);
+  assert.throws(() => validateRestoreAcademicCalendarRevisionInput({
+    ...valid, extra: true
+  }), BadRequestException);
+  assert.throws(() => validateRestoreAcademicCalendarRevisionInput({
+    ...valid, sourceRevisionId: "revision-123" + String.fromCharCode(0)
   }), BadRequestException);
 });
