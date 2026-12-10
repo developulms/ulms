@@ -15,6 +15,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - Searchable module catalog exposes canonical module IDs, workstreams, roadmap statuses, dependencies and acceptance criteria.
 - Academic calendar APIs support reading and creating calendars, editing terms on draft calendars, and publishing calendars. Organization APIs support reading and creating tenant-scoped organizational units with validated parent hierarchy.
 - Responsive layout, mobile navigation, workspace/activity tabs, navigation filtering, keyboard focus styling, reduced-motion support and PWA icon registration are included.
+- Added live browser network-state detection, an explicit offline read-only shell notice, and the standards-based install prompt when the browser supports installation. These indicators do not claim the API is healthy merely because the device is online.
 - MAC remains the privileged platform control-plane concept; MAD remains operational visibility. Their screens describe the required control and telemetry domains without presenting unimplemented actions or fabricated live metrics.
 
 ## Authentication and tenant-session implementation — PR #89
@@ -48,10 +49,12 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 ## PWA and offline boundaries
 
 - ULMS application icon is registered in the PWA manifest and exposed as the favicon; Vite PWA service-worker generation is configured.
-- IndexedDB durable persistence, encrypted offline storage, durable synchronization, retry orchestration, conflict resolution, offline authorization, device registration and ULMS Device SDK are not yet complete.
+- Workbox precaches the static application shell assets and removes obsolete caches. Navigation fallback explicitly excludes `/api` routes so API requests are never answered with the application HTML fallback.
+- The UI detects `online`/`offline` events and warns that offline mode currently provides only the cached shell. Authentication, live records and mutations require connectivity; no mutations are queued or replayed.
+- IndexedDB durable persistence, encrypted offline storage, durable synchronization, retry orchestration, conflict resolution, offline authorization, device registration and ULMS Device SDK are not yet complete. The current service worker must not be interpreted as offline-capable business data storage.
 - Offline cache policy must enforce tenant/user isolation, data classification, expiry and revocation before any sensitive data is cached.
 
-## Current implementation accounting
+## PWA/network-readiness increment — PR in progress\n\n- Added a network-state indicator and install prompt for browsers that emit `beforeinstallprompt`.\n- Added a clear offline warning with explicit read-only cached-shell behavior.\n- Configured Workbox static asset precaching and excluded API paths from navigation fallback. No authenticated API responses are runtime-cached.\n- CI must pass before this increment is merged.\n\n## Current implementation accounting
 
 - Canonical catalog scope: 91 modules across 16 workstreams.
 - Workspace scope coverage: 91 of 91 modules represented.
