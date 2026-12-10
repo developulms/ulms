@@ -106,21 +106,21 @@ test("internal dependency registration and term cancellation serialize on a real
       !(storedCalendar.terms[0].status === "cancelled" && activeDependencies.length > 0),
       "a cancelled term must never retain a concurrently registered active dependency"
     );
-    if (registrationResult.status === "fulfilled") {
-      assert.equal(activeDependencies.length, 1);
-      assert.equal(storedCalendar.terms[0].status, "scheduled");
-    }
-    if (cancellationResult.status === "fulfilled") {
-      assert.equal(cancellationResult.value.statusCode, 200);
+    assert.equal(cancellationResult.status, "fulfilled");
+    assert.ok(
+      registrationResult.status === "fulfilled" || cancellationResult.value.statusCode === 200,
+      "either dependency registration or term cancellation must win the serialized race"
+    );
+    if (cancellationResult.value.statusCode === 200) {
+      assert.equal(registrationResult.status, "rejected");
       assert.equal(storedCalendar.terms[0].status, "cancelled");
       assert.equal(activeDependencies.length, 0);
+    } else {
+      assert.equal(cancellationResult.value.statusCode, 409);
+      assert.equal(registrationResult.status, "fulfilled");
+      assert.equal(storedCalendar.terms[0].status, "scheduled");
+      assert.equal(activeDependencies.length, 1);
     }
-    assert.ok(
-      registrationResult.status === "fulfilled" || registrationResult.status === "rejected"
-    );
-    assert.ok(
-      cancellationResult.status === "fulfilled" || cancellationResult.status === "rejected"
-    );
   } finally {
     if (mongo) {
       try { await mongo.db.dropDatabase(); } catch { /* Preserve the original integration failure. */ }
