@@ -12,7 +12,8 @@ const permissions = [
   "academic.calendar.read",
   "academic.calendar.publish",
   "academic.organization.create",
-  "academic.organization.read"
+  "academic.organization.read",
+  "academic.organization.update"
 ];
 
 function headers(tenantId) {
@@ -205,7 +206,8 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
       "academic.calendar.created",
       "academic.calendar.published",
       "academic.organization.created",
-      "academic.organization.created"
+      "academic.organization.created",
+      "academic.organization.updated"
     ]);
     assert.deepEqual(outboxB.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
