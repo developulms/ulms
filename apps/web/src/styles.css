@@ -25,3 +25,15 @@
 .tenant-switcher{display:flex;align-items:center;gap:8px;min-width:0;color:var(--muted,#667085);font-size:11px}
 .tenant-switcher select{max-width:190px;min-width:120px;padding:8px 28px 8px 10px;border:1px solid var(--border,#d9e0e8);border-radius:8px;background:var(--surface,#fff);color:var(--text,#182230);font:inherit}
 @media(max-width:760px){.tenant-switcher{max-width:46vw}.tenant-switcher span{display:none}.tenant-switcher select{max-width:46vw;min-width:100px}}
+
+
+/* Network and install readiness: cached shell is not offline data access. */
+.connection{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted,#667085)}
+.connection i{width:7px;height:7px;border-radius:50%;background:#16a36a;display:inline-block}
+.connection.offline i{background:#d97706}
+.offline-chip{border:1px solid #d97706;border-radius:6px;padding:5px 8px;color:#a15c08;font-size:10px;font-weight:700;letter-spacing:.04em}
+.install-app{border:1px solid var(--border,#d9e0e8);border-radius:8px;background:var(--surface,#fff);padding:7px 10px;color:var(--text,#182230);font-size:12px;font-weight:600;cursor:pointer}
+.install-app:disabled{opacity:.55;cursor:wait}
+.offline-notice{margin:0 0 16px;padding:13px 15px;border:1px solid #e8c98c;border-radius:10px;background:#fff8e9;color:#754d12;font-size:13px;line-height:1.55}
+.offline-notice b{margin-right:5px}
+@media(max-width:760px){.offline-chip{display:none}.install-app{padding:7px 8px;font-size:11px}}
