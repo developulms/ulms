@@ -646,3 +646,31 @@ test("calendar policy pinning rejects unpublished policies and policy rule viola
   );
   assert.equal(invalid.calls.inserts.length, 0);
 });
+
+
+test("draft term updates revalidate the pinned policy version before writing", async () => {
+  const existing = {
+    _id: "calendar-pinned", tenantId: "university-a", academicYearCode: "2026_2027",
+    name: "Academic Year 2026/27", timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "draft",
+    terms: [{ code: "T1", name: "Semester One", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "scheduled" }],
+    policyRef: { policyId: "policy-1", policyCode: "STANDARD", version: 3 },
+    createdBy: "registrar-1", updatedBy: "registrar-1",
+    createdAt: new Date("2026-01-01T00:00:00.000Z"), updatedAt: new Date("2026-01-02T00:00:00.000Z")
+  };
+  const policy = { ...publishedPolicy(), termRules: { ...publishedPolicy().termRules, minimumTerms: 2 } };
+  const { context, calls, service, principal } = setup(existing, undefined, policy);
+  await assert.rejects(
+    context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal },
+      () => service.updateTerms("calendar-pinned", {
+        terms: [{ code: "T1", name: "Semester One", startDate: "2026-08-01T00:00:00.000Z", endDate: "2026-12-20T23:59:59.999Z" }],
+        expectedUpdatedAt: existing.updatedAt.toISOString()
+      })
+    ),
+    /term count is outside the pinned policy limits/
+  );
+  assert.equal(calls.updates.length, 0);
+  assert.equal(calls.events.length, 0);
+});
