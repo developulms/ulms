@@ -85,6 +85,7 @@ test("academic mutations roll back when their transactional outbox append fails"
     });
     assert.equal(calendarCreate.statusCode, 500);
     assert.equal(await mongo.db.collection("academic_calendars").countDocuments({ tenantId }), 0);
+    assert.equal(await mongo.db.collection("academic_calendar_revisions").countDocuments({ tenantId }), 0);
 
     const organizationCreate = await inject("POST", "/academic/organizations", {
       code: "ROLLBACK",
@@ -123,6 +124,7 @@ test("academic mutations roll back when their transactional outbox append fails"
     const afterPublish = await mongo.db.collection("academic_calendars").findOne({ _id: calendarId, tenantId });
     assert.equal(afterPublish.status, "draft");
     assert.equal(afterPublish.publishedAt, undefined);
+    assert.equal(await mongo.db.collection("academic_calendar_revisions").countDocuments({ tenantId }), 0);
 
     const metadataUpdate = await inject("PATCH", "/academic/calendars/" + calendarId, {
       academicYearCode: "AY-ROLLBACK-UPDATED",
@@ -138,6 +140,7 @@ test("academic mutations roll back when their transactional outbox append fails"
     assert.equal(afterMetadataFailure.name, "Publish Rollback Calendar");
     assert.equal(afterMetadataFailure.timezone, "Africa/Kampala");
     assert.equal(afterMetadataFailure.updatedAt.toISOString(), now.toISOString());
+    assert.equal(await mongo.db.collection("academic_calendar_revisions").countDocuments({ tenantId }), 0);
 
     await mongo.db.collection("academic_calendars").updateOne(
       { _id: calendarId, tenantId },
@@ -150,6 +153,20 @@ test("academic mutations roll back when their transactional outbox append fails"
     const afterArchiveFailure = await mongo.db.collection("academic_calendars").findOne({ _id: calendarId, tenantId });
     assert.equal(afterArchiveFailure.status, "published");
     assert.equal(afterArchiveFailure.updatedAt.toISOString(), now.toISOString());
+    assert.equal(await mongo.db.collection("academic_calendar_revisions").countDocuments({ tenantId }), 0);
+
+    await mongo.db.collection("academic_calendars").updateOne(
+      { _id: calendarId, tenantId },
+      { $set: { status: "archived" } }
+    );
+    const reopenFailure = await inject("PATCH", "/academic/calendars/" + calendarId + "/reopen", {
+      expectedUpdatedAt: now.toISOString()
+    });
+    assert.equal(reopenFailure.statusCode, 500);
+    const afterReopenFailure = await mongo.db.collection("academic_calendars").findOne({ _id: calendarId, tenantId });
+    assert.equal(afterReopenFailure.status, "archived");
+    assert.equal(afterReopenFailure.updatedAt.toISOString(), now.toISOString());
+    assert.equal(await mongo.db.collection("academic_calendar_revisions").countDocuments({ tenantId }), 0);
 
     await mongo.db.collection("academic_calendars").updateOne(
       { _id: calendarId, tenantId },
