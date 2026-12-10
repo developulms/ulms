@@ -121,10 +121,17 @@ export class AcademicCalendarService {
 
   async listRevisions(
     calendarId: string,
-    limit = 25
+    limit = 25,
+    before?: string
   ): Promise<AcademicCalendarRevisionDocument[]> {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
       throw new BadRequestException("Calendar revision list limit must be between 1 and 100.");
+    }
+    if (before !== undefined) {
+      const parsed = new Date(before);
+      if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== before) {
+        throw new BadRequestException("Calendar revision cursor must be a canonical ISO timestamp.");
+      }
     }
     const context = this.tenantContext.require();
     const calendar = await this.calendars.findOne({ _id: calendarId });
@@ -134,7 +141,7 @@ export class AcademicCalendarService {
       "academic.calendar.history",
       { requiredPermissions: ["academic.calendar.read"] }
     );
-    return this.revisions.find({ calendarId })
+    return this.revisions.find({ calendarId, ...(before ? { calendarUpdatedAt: { $lt: new Date(before) } } : {}) })
       .sort({ calendarUpdatedAt: -1 })
       .limit(limit)
       .toArray();
