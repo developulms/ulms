@@ -157,10 +157,10 @@ test("calendar revision restore input requires a strict source, canonical token 
 
 test("academic term registration and examination windows require ordered date pairs", () => {
   const withWindows = validInput();
-  withWindows.terms[0].registrationStartDate = "2026-07-20T00:00:00.000Z";
-  withWindows.terms[0].registrationEndDate = "2026-07-31T23:59:59.999Z";
-  withWindows.terms[0].examinationStartDate = "2026-12-21T00:00:00.000Z";
-  withWindows.terms[0].examinationEndDate = "2026-12-30T23:59:59.999Z";
+  withWindows.terms[0].registrationStartDate = "2027-07-20T00:00:00.000Z";
+  withWindows.terms[0].registrationEndDate = "2027-07-31T23:59:59.999Z";
+  withWindows.terms[0].examinationStartDate = "2027-12-21T00:00:00.000Z";
+  withWindows.terms[0].examinationEndDate = "2027-12-30T23:59:59.999Z";
   const normalized = validateAcademicCalendarInput(withWindows);
   assert.ok(normalized.terms[0].registrationStartDate instanceof Date);
   assert.ok(normalized.terms[0].registrationEndDate instanceof Date);
@@ -168,16 +168,16 @@ test("academic term registration and examination windows require ordered date pa
   assert.ok(normalized.terms[0].examinationEndDate instanceof Date);
 
   const missingRegistrationEnd = validInput();
-  missingRegistrationEnd.terms[0].registrationStartDate = "2026-07-20T00:00:00.000Z";
+  missingRegistrationEnd.terms[0].registrationStartDate = "2027-07-20T00:00:00.000Z";
   assert.throws(() => validateAcademicCalendarInput(missingRegistrationEnd), /requires both start and end dates/);
 
   const registrationAfterTermStart = validInput();
-  registrationAfterTermStart.terms[0].registrationStartDate = "2026-08-02T00:00:00.000Z";
-  registrationAfterTermStart.terms[0].registrationEndDate = "2026-08-03T00:00:00.000Z";
+  registrationAfterTermStart.terms[0].registrationStartDate = "2027-08-02T00:00:00.000Z";
+  registrationAfterTermStart.terms[0].registrationEndDate = "2027-08-03T00:00:00.000Z";
   assert.throws(() => validateAcademicCalendarInput(registrationAfterTermStart), /registration window must be ordered/);
 
   const examinationBeforeTermEnd = validInput();
-  examinationBeforeTermEnd.terms[0].examinationStartDate = "2026-12-20T00:00:00.000Z";
-  examinationBeforeTermEnd.terms[0].examinationEndDate = "2026-12-21T00:00:00.000Z";
+  examinationBeforeTermEnd.terms[0].examinationStartDate = "2027-12-14T00:00:00.000Z";
+  examinationBeforeTermEnd.terms[0].examinationEndDate = "2027-12-21T00:00:00.000Z";
   assert.throws(() => validateAcademicCalendarInput(examinationBeforeTermEnd), /examination window must be ordered/);
 });
