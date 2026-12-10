@@ -37,3 +37,11 @@
 .offline-notice{margin:0 0 16px;padding:13px 15px;border:1px solid #e8c98c;border-radius:10px;background:#fff8e9;color:#754d12;font-size:13px;line-height:1.55}
 .offline-notice b{margin-right:5px}
 @media(max-width:760px){.offline-chip{display:none}.install-app{padding:7px 8px;font-size:11px}}
+
+
+/* Inline organization editing stays compact within the responsive hierarchy table. */
+.org-edit{display:flex;align-items:center;gap:8px;min-width:260px;flex-wrap:wrap}
+.org-edit input{min-width:140px;max-width:260px;width:100%;border:1px solid var(--border,#d9e0e8);border-radius:7px;padding:7px 9px;background:var(--surface,#fff);color:var(--text,#182230);font:inherit;font-size:12px}
+.org-edit input:focus{outline:2px solid var(--accent,#5367d5);outline-offset:1px}
+.muted-action{color:var(--muted,#667085)}
+@media(max-width:760px){.org-edit{min-width:210px}.org-edit input{min-width:120px;max-width:180px}}
