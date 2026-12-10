@@ -172,7 +172,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Draft academic term replacement now requires a canonical `expectedUpdatedAt` token, checks the tenant-scoped calendar version inside the transaction, and includes the version in the MongoDB compare-and-set filter.
 - Successful term updates advance `updatedAt` monotonically, emit `academic.calendar.terms.updated` in the same transaction, and return a clear stale-editor message in the approved frontend.
 - Focused validation/service tests and live MongoDB replica-set HTTP coverage include successful updates, stale-write rejection, cross-tenant denial, version advancement and tenant-scoped outbox events.
-- ACA-001 remains in progress; calendar metadata editing, version history, archival/reopen, institutional date rules and timetable/enrolment integration remain outstanding. Catalog accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
+- PR #115 merged the draft metadata-editing API and frontend form with snapshot-based concurrency, validation against existing term ranges, and transactional outbox rollback tests; all required exact-head checks passed. ACA-001 remains in progress; version history, archival/reopen, institutional date rules and timetable/enrolment integration remain outstanding. Catalog accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
 
 
 ## Academic calendar metadata editing increment (2026-12-10)
@@ -180,5 +180,5 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Draft calendar metadata can be updated through a permission-guarded API using a canonical `expectedUpdatedAt` token and MongoDB compare-and-set. Existing term dates are revalidated against revised calendar boundaries; duplicate year codes and stale versions are rejected.
 - Metadata changes advance the calendar version monotonically and publish `academic.calendar.updated` through the transactional outbox in the same transaction.
 - The approved frontend adds a draft-only Edit details form, preserves the inclusive end-of-day boundary, and clears unsaved calendar drafts on sign-out.
-- Focused validation/service tests, live replica-set tenant-isolation and stale-write tests, and an outbox-failure rollback test are included. PR #115 merged as `0f34142170572e2e409daafa410c29d5d628851f`; all five exact-head CI/security/governance checks passed before merge.
+- Focused validation/service tests, live replica-set tenant-isolation and stale-write tests, and an outbox-failure rollback test are included. Exact-head CI/security/governance checks are required before merge.
 - ACA-001 remains in progress; version history, archival/reopen, institutional date rules and timetable/enrolment integration remain outstanding.
