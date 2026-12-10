@@ -40,7 +40,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 
 ## Domain workflow boundaries
 
-- Calendar and organization interfaces call real documented API routes and require a valid Bearer credential, verified tenant context and corresponding backend permissions. The organization hierarchy supports inline name editing through `PATCH /academic/organizations/:organizationId`; the backend requires `academic.organization.update` and an `expectedUpdatedAt` concurrency token.
+- Calendar and organization interfaces call real documented API routes and require a valid Bearer credential, verified tenant context and corresponding backend permissions. The organization hierarchy supports inline name editing through `PATCH /academic/organizations/:organizationId`; the backend requires `academic.organization.update` and an `expectedUpdatedAt` concurrency token. Active leaf units expose a soft-archive action through `PATCH /academic/organizations/:organizationId/archive`; the UI hides the action when active children exist, asks for confirmation, and sends the current server-issued `updatedAt` token. The backend remains authoritative for `academic.organization.archive`, child checks and concurrency.
 - Other domain workspaces are structured frontend experiences and workflow specifications; their record lists and mutations remain unavailable until their real APIs, authorization policies and backend tests are implemented.
 - Role-oriented navigation is not a client-side role switch. Server-side identity, tenant context, effective role and permission checks remain authoritative.
 - MAC demo-data controls are not exposed as active actions until the privileged governance service exists. Demo data remains isolated synthetic non-production data; production seeding is prohibited.
@@ -66,7 +66,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - Workspace scope coverage: 91 of 91 modules represented.
 - Catalog status baseline: 6 modules in progress, 85 planned, and 0 recorded as fully built and verified.
 - The 6 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and INT-003. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
-- The frontend foundation, OIDC/tenant-session integration and PWA cached-shell readiness are merged. The complete university product, most domain APIs and all durable offline/device capabilities remain in progress.
+- The frontend foundation, OIDC/tenant-session integration and PWA cached-shell readiness are merged. The organization soft-archive frontend increment is under review separately; the complete university product, most domain APIs and all durable offline/device capabilities remain in progress.
 
 ## Verification and release gates
 
