@@ -24,3 +24,9 @@ export interface CreateAcademicOrganizationInput {
   type: AcademicOrganizationType;
   parentId?: string | null;
 }
+
+
+export interface UpdateAcademicOrganizationInput {
+  name: string;
+  expectedUpdatedAt: string;
+}
