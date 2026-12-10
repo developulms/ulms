@@ -16,10 +16,15 @@ The workflow waits for all three members to report the expected topology and pri
 This CI topology verifies transaction-capable replica-set behavior and multi-member discovery. It does not by itself prove production failover, backup/restore, load, or disaster-recovery readiness; those remain separate acceptance gates.
 
 
+
 ## HTTP tenant-isolation acceptance
 
-The API test suite includes `services/api/test/tenant-http-replica-set.test.cjs`. It starts a real NestJS/Fastify HTTP application with the production tenant-context guard, AsyncLocalStorage interceptor, MongoDB service and tenant-scoped collection factory. A test-only credential guard supplies two fixed, isolated test identities; it does not replace or claim to test the production OIDC/JWKS verifier.
+The API test suite already contains live HTTP-to-MongoDB tenant-isolation coverage. The CI run for PR #172 reported passing tests named:
 
-Against the three-member replica set, the test creates tenant-owned documents over HTTP, verifies each tenant can read only its own records, rejects cross-tenant selection and missing credentials, exercises interleaved concurrent requests, and checks persisted tenant IDs directly in MongoDB. The test is skipped when `MONGODB_REPLICA_SET_TEST_URI` is absent, and runs in CI where that variable is configured.
+- `guarded Fastify HTTP requests isolate tenant reads and writes against a live MongoDB replica set`
+- `academic calendar and organization HTTP APIs enforce real tenant isolation on MongoDB replica set`
+- `MongoDB replica-set transactions commit and roll back against a live server`
 
-This proves the HTTP tenant-context-to-MongoDB collection boundary under concurrent requests. It does not replace live OIDC provider acceptance, production load/failover tests, or the full institutional workflow acceptance suite.
+These tests exercise the production tenant guard/interceptor and real MongoDB replica-set persistence. The first HTTP test covers request-level isolation; the academic API test covers actual domain endpoints. The three-member topology now strengthens the shared environment used by these tests. The redundant test file introduced during this pass was removed after CI exposed that equivalent integration coverage already exists; the existing passing tests remain the source of truth.
+
+The HTTP tests use test credentials/test identity providers rather than a live institutional OIDC provider. Live OIDC/JWKS provider acceptance, production load/failover, backup/restore, and the full institutional workflow acceptance suite remain separate gates.
