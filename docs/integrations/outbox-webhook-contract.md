@@ -15,7 +15,7 @@ The sender issues an HTTPS POST with:
 - X-ULMS-Timestamp: Unix timestamp in seconds
 - X-ULMS-Signature: sha256= followed by lowercase hexadecimal HMAC-SHA256
 
-The JSON request body is the immutable outbox event snapshot, including its tenant ID, event type, schema version, aggregate identifiers, payload and occurrence timestamp.
+The JSON request body is a stable integration projection containing only `_id`, `tenantId`, `eventType`, `schemaVersion`, `aggregateType`, `aggregateId`, `payload` and `occurredAt`. It deliberately excludes internal delivery state such as `status`, `attempts`, `availableAt`, `updatedAt`, `leaseOwner`, `leaseUntil` and `lastError`; consumers must not depend on worker lease or retry metadata.
 
 The signature is calculated over the exact UTF-8 request body bytes:
 
@@ -49,6 +49,6 @@ Retain idempotency records for at least the maximum ULMS retry/dead-letter repla
 
 ## Current implementation boundary
 
-The sender implementation is in services/api/src/events/webhook-outbox.transport.ts. It signs exact request bytes, rejects redirects, applies a bounded timeout, does not log response bodies, and releases response streams after the HTTP result is received. The worker processes one bounded batch and exits.
+The sender implementation is in services/api/src/events/webhook-outbox.transport.ts. It signs exact request bytes, rejects redirects, applies a bounded timeout, does not log response bodies, and releases response streams after the HTTP result is received. It projects the persisted outbox record to the stable public event fields before signing, preventing internal lease ownership, retry counters and operational error metadata from leaking to integrations. The worker processes one bounded batch and exits.
 
 This contract does not claim that a receiver, scheduler, secret manager, production endpoint, production secret, dead-letter administration UI or exactly-once transport has been deployed. Those remain separate implementation and operational deliverables.
