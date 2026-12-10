@@ -285,10 +285,10 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 
 ### Guarded academic-term cancellation and dependency lifecycle (2026-12-10)
 
-- PR candidate branch `feat/academic-calendar-term-cancellation` adds migration `0015`, the reasoned cancellation endpoint, and a tenant-scoped dependency registry plus per-term serialization guards.
+- PR #143 (`feat/academic-calendar-term-cancellation`) merged as `551680dc485b0cc1b15d8b7f5ed760b78b5daf40`, adding migration `0015`, the reasoned cancellation endpoint, and a tenant-scoped dependency registry plus per-term serialization guards.
 - Cancellation is restricted to scheduled terms in published calendars, requires `academic.calendar.term.cancel`, a canonical optimistic-concurrency token and a 10–500 character reason.
 - Active timetable, course-offering, enrolment, attendance, assessment or finance dependency records block cancellation.
 - Dependency registration/release and cancellation advance the same tenant/calendar/term guard within their transactions, so these operations serialize rather than allowing a registration to race past cancellation.
 - Successful cancellation updates the calendar, appends a reason-bearing immutable revision and writes the outbox event in one transaction.
 - The API enables downstream modules to register/release dependencies, but their automatic integration is not yet complete. Live replica-set race/rollback acceptance, compensation workflows, guarded history restore, policy registration/exam/holiday enforcement and frontend management remain open.
-- Exact-head CI, CodeQL, Dependency Review and repository governance are required before merge. ACA-001 remains in progress and module accounting remains unchanged.
+- Exact-head ULMS CI, CodeQL, Dependency Review, repository governance and required governance documents all passed before merge. Post-merge main workflows are being verified. ACA-001 remains in progress and module accounting remains unchanged.
