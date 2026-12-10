@@ -22,7 +22,7 @@ test("outbox validator correction is a forward-only migration after the original
   assert.equal(hardenOutboxValidatorMigration.version, "0005");
   assert.equal(ULMS_MIGRATIONS.find((migration) => migration.version === "0002").checksum, outboxEventsMigration.checksum);
   assert.equal(ULMS_MIGRATIONS.find((migration) => migration.version === "0005").version, "0005");
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0010");
+  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0011");
 });
 
 test("outbox validator migration applies strict aligned limits to an existing collection", async () => {
