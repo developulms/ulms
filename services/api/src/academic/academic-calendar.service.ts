@@ -632,6 +632,15 @@ export class AcademicCalendarService {
         _id: dependencyId, calendarId, termCode, status: "active"
       }, session);
       if (!dependency) throw new NotFoundException("Active academic term dependency was not found.");
+      this.authorization.assertCurrentAllowed(
+        {
+          type: "academic-calendar-term", id: calendarId + ":" + termCode,
+          tenantId: context.tenantId,
+          attributes: { dependencyType: dependency.dependencyType, dependencyStatus: dependency.status }
+        },
+        "academic.calendar.term.dependency.manage",
+        { requiredPermissions: ["academic.calendar.term.dependency.manage"] }
+      );
       await this.advanceTermDependencyGuard(calendarId, termCode, session);
       const releasedAt = new Date();
       const result = await this.dependencies.updateOne(
