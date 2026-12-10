@@ -48,7 +48,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 
 ## PWA and offline boundaries
 
-- ULMS application icon is registered in the PWA manifest and exposed as the favicon; Vite PWA service-worker generation is configured.
+- ULMS application icon is registered in the PWA manifest and exposed as the favicon; Vite PWA service-worker generation is configured. PR #92 adds Workbox static app-shell precaching, obsolete-cache cleanup, API navigation-fallback exclusion, browser network-state awareness and supported installation prompt.
 - Workbox precaches the static application shell assets and removes obsolete caches. Navigation fallback explicitly excludes `/api` routes so API requests are never answered with the application HTML fallback.
 - The UI detects `online`/`offline` events and warns that offline mode currently provides only the cached shell. Authentication, live records and mutations require connectivity; no mutations are queued or replayed.
 - IndexedDB durable persistence, encrypted offline storage, durable synchronization, retry orchestration, conflict resolution, offline authorization, device registration and ULMS Device SDK are not yet complete. The current service worker must not be interpreted as offline-capable business data storage.
@@ -60,7 +60,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - Workspace scope coverage: 91 of 91 modules represented.
 - Catalog status baseline: 6 modules in progress, 85 planned, and 0 recorded as fully built and verified.
 - The 6 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and INT-003. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
-- The frontend foundation is merged; the complete university product, all domain APIs and all offline/device capabilities remain in progress.
+- The frontend foundation, OIDC/tenant-session integration and PWA cached-shell readiness are merged. The complete university product, most domain APIs and all durable offline/device capabilities remain in progress.
 
 ## Verification and release gates
 
