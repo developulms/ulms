@@ -40,7 +40,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 
 ## Domain workflow boundaries
 
-- Calendar and organization interfaces call real documented API routes and require a valid Bearer credential, verified tenant context and corresponding backend permissions.
+- Calendar and organization interfaces call real documented API routes and require a valid Bearer credential, verified tenant context and corresponding backend permissions. The organization hierarchy supports inline name editing through `PATCH /academic/organizations/:organizationId`; the backend requires `academic.organization.update` and an `expectedUpdatedAt` concurrency token.
 - Other domain workspaces are structured frontend experiences and workflow specifications; their record lists and mutations remain unavailable until their real APIs, authorization policies and backend tests are implemented.
 - Role-oriented navigation is not a client-side role switch. Server-side identity, tenant context, effective role and permission checks remain authoritative.
 - MAC demo-data controls are not exposed as active actions until the privileged governance service exists. Demo data remains isolated synthetic non-production data; production seeding is prohibited.
