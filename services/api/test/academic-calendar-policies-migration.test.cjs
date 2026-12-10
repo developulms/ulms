@@ -7,6 +7,7 @@ const { academicCalendarPolicyPinningMigration } = require("../dist/database/mig
 const { academicCalendarPolicyAuditMigration } = require("../dist/database/migrations/0013-academic-calendar-policy-audit");
 const { academicCalendarPolicyRetirementAuditMigration } = require("../dist/database/migrations/0014-academic-calendar-policy-retirement-audit");
 const { academicCalendarTermCancellationMigration } = require("../dist/database/migrations/0015-academic-calendar-term-cancellation");
+const { academicCalendarRevisionRestoreMigration } = require("../dist/database/migrations/0016-academic-calendar-revision-restore");
 
 function fakeDatabase(exists = false) {
   const calls = { created: [], commands: [], indexes: [] };
@@ -26,8 +27,8 @@ test("institutional calendar policy migrations are registered in forward order",
   assert.equal(academicCalendarPolicyAuditMigration.version, "0013");
   assert.equal(academicCalendarPolicyRetirementAuditMigration.version, "0014");
   assert.equal(academicCalendarTermCancellationMigration.version, "0015");
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0015");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarTermCancellationMigration.checksum);
+  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0016");
+  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCalendarRevisionRestoreMigration.checksum);
 });
 
 test("migration creates a strict tenant-scoped effective-dated policy collection", async () => {
@@ -167,4 +168,20 @@ test("term cancellation migration upgrades an existing dependency registry", asy
   await academicCalendarTermCancellationMigration.up(database);
   assert.equal(database.calls.commands[2].collMod, "academic_term_dependencies");
   assert.equal(database.calls.commands[3].collMod, "academic_term_dependency_guards");
+});
+
+
+test("revision restore migration adds a reasoned append-only restore action", async () => {
+  const database = fakeDatabase(true);
+  await academicCalendarRevisionRestoreMigration.up(database);
+  const command = database.calls.commands[0];
+  assert.equal(command.collMod, "academic_calendar_revisions");
+  assert.equal(command.validationLevel, "strict");
+  assert.equal(command.validationAction, "error");
+  const schema = command.validator.$jsonSchema;
+  assert.ok(schema.properties.action.enum.includes("revision-restored"));
+  assert.deepEqual(schema.oneOf[2].required, ["reason"]);
+  assert.deepEqual(schema.oneOf[2].properties.reason, {
+    bsonType: "string", minLength: 10, maxLength: 500
+  });
 });

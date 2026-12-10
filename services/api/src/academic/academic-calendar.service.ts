@@ -22,9 +22,10 @@ import {
   UpdateAcademicCalendarMetadataInput,
   UpdateAcademicCalendarTermsInput,
   CancelAcademicTermInput,
-  RegisterAcademicTermDependencyInput
+  RegisterAcademicTermDependencyInput,
+  RestoreAcademicCalendarRevisionInput
 } from "./calendar.types";
-import { validateAcademicCalendarInput, validateAcademicCalendarLifecycleInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput, validateCancelAcademicTermInput, validateRegisterAcademicTermDependencyInput, validateReleaseAcademicTermDependencyInput } from "./calendar.validation";
+import { validateAcademicCalendarInput, validateAcademicCalendarLifecycleInput, validateUpdateAcademicCalendarMetadataInput, validateUpdateAcademicCalendarTermsInput, validateCancelAcademicTermInput, validateRegisterAcademicTermDependencyInput, validateReleaseAcademicTermDependencyInput, validateRestoreAcademicCalendarRevisionInput } from "./calendar.validation";
 import { AcademicCalendarPolicyDocument } from "./policies/calendar-policy.types";
 
 export interface AcademicTermDependencyDocument extends TenantOwnedDocument {
@@ -205,6 +206,136 @@ export class AcademicCalendarService {
     if (!calendar) throw new NotFoundException("Academic calendar was not found.");
     this.authorization.assertCurrentAllowed({ type: "academic-calendar", id: calendarId, tenantId: context.tenantId }, "academic.calendar.history", { requiredPermissions: ["academic.calendar.read"] });
     return this.revisions.find({ calendarId, ...(before ? { calendarUpdatedAt: { $lt: new Date(before) } } : {}) }).sort({ calendarUpdatedAt: -1 }).limit(limit).toArray();
+  }
+
+  async restoreRevision(
+    calendarId: string,
+    input: RestoreAcademicCalendarRevisionInput
+  ): Promise<AcademicCalendarDocument> {
+    validateRestoreAcademicCalendarRevisionInput(input);
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar", id: calendarId, tenantId: context.tenantId },
+      "academic.calendar.revision.restore",
+      { requiredPermissions: ["academic.calendar.revision.restore"] }
+    );
+    try {
+      return await this.mongo.withTransaction(async (session) => {
+        const current = await this.calendars.findOne({ _id: calendarId }, session);
+        if (!current) throw new NotFoundException("Academic calendar was not found.");
+        this.authorization.assertCurrentAllowed(
+          {
+            type: "academic-calendar",
+            id: current._id,
+            tenantId: current.tenantId,
+            attributes: { status: current.status, termCount: current.terms.length }
+          },
+          "academic.calendar.revision.restore",
+          { requiredPermissions: ["academic.calendar.revision.restore"] }
+        );
+        if (current.status !== "draft") {
+          throw new ConflictException("Historical revisions can only be restored while the calendar is a draft.");
+        }
+        if (current.terms.some((term) => term.status !== "scheduled")) {
+          throw new ConflictException("A calendar with activated, completed or cancelled terms cannot be restored.");
+        }
+        if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+          throw new ConflictException("Academic calendar changed before revision restore; reload and retry.");
+        }
+
+        const source = await this.revisions.findOne({
+          _id: input.sourceRevisionId,
+          calendarId
+        }, session);
+        if (!source) throw new NotFoundException("The requested academic calendar revision was not found.");
+        const snapshot = source.snapshot;
+        if (snapshot._id !== calendarId || snapshot.tenantId !== context.tenantId ||
+            snapshot.status !== "draft" || !Array.isArray(snapshot.terms) ||
+            snapshot.terms.some((term) => term.status !== "scheduled")) {
+          throw new ConflictException("The selected revision is not a restorable draft snapshot.");
+        }
+
+        const activeDependencies = await this.dependencies.find({
+          calendarId,
+          status: "active"
+        }, session).limit(1).toArray();
+        if (activeDependencies.length > 0) {
+          throw new ConflictException("A calendar with active downstream dependencies cannot be restored.");
+        }
+
+        const normalized = validateAcademicCalendarInput({
+          academicYearCode: snapshot.academicYearCode,
+          name: snapshot.name,
+          timezone: snapshot.timezone,
+          startDate: snapshot.startDate.toISOString(),
+          endDate: snapshot.endDate.toISOString(),
+          terms: snapshot.terms.map((term) => ({
+            code: term.code,
+            name: term.name,
+            startDate: term.startDate.toISOString(),
+            endDate: term.endDate.toISOString()
+          }))
+        });
+        if (snapshot.policyRef) {
+          await this.validateAndPinPolicy(
+            snapshot.policyRef.policyId,
+            normalized,
+            session,
+            true,
+            snapshot.policyRef
+          );
+        }
+
+        const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+        const setFields = {
+          academicYearCode: normalized.academicYearCode,
+          name: normalized.name,
+          timezone: normalized.timezone,
+          startDate: normalized.startDate,
+          endDate: normalized.endDate,
+          terms: normalized.terms,
+          updatedAt: now,
+          updatedBy: context.subjectId,
+          ...(snapshot.policyRef ? { policyRef: snapshot.policyRef } : {})
+        };
+        const update = snapshot.policyRef
+          ? { $set: setFields }
+          : { $set: setFields, $unset: { policyRef: "" } };
+        const result = await this.calendars.updateOne(
+          { _id: calendarId, status: "draft", updatedAt: current.updatedAt },
+          update,
+          session
+        );
+        if (result.modifiedCount !== 1) {
+          throw new ConflictException("Academic calendar changed before revision restore; reload and retry.");
+        }
+        const updated: AcademicCalendarDocument = {
+          ...current,
+          ...setFields,
+          ...(snapshot.policyRef ? { policyRef: snapshot.policyRef } : {})
+        };
+        if (!snapshot.policyRef) delete updated.policyRef;
+        await this.outbox.append({
+          eventType: "academic.calendar.revision.restored",
+          schemaVersion: 1,
+          aggregateType: "academic-calendar",
+          aggregateId: calendarId,
+          payload: {
+            calendarId,
+            sourceRevisionId: source._id,
+            sourceCalendarUpdatedAt: source.calendarUpdatedAt,
+            reason: input.reason.trim()
+          }
+        }, session);
+        await this.appendRevision(updated, "revision-restored", context.subjectId, session, input.reason.trim());
+        return updated;
+      });
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictException("Restoring this revision would conflict with another calendar identity or revision.");
+      }
+      throw error;
+    }
   }
 
   async create(input: CreateAcademicCalendarInput): Promise<AcademicCalendarDocument> {

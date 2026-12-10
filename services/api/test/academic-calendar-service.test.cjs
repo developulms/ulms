@@ -5,9 +5,9 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicCalendarService } = require("../dist/academic/academic-calendar.service");
 
-function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete", "academic.calendar.term.cancel", "academic.calendar.term.dependency.manage"], existingPolicy = null, dependencyRows = []) {
+function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete", "academic.calendar.term.cancel", "academic.calendar.term.dependency.manage", "academic.calendar.revision.restore"], existingPolicy = null, dependencyRows = []) {
   const context = new TenantContextService();
-  const calls = { inserts: [], updates: [], events: [], revisions: [], revisionRows: [], dependencyFind: [], dependencyInserts: [], dependencyUpdates: [], dependencyGuardUpdates: [], dependencyGuardInserts: [] };
+  const calls = { inserts: [], updates: [], events: [], revisions: [], revisionRows: [], dependencyFind: [], dependencyInserts: [], dependencyUpdates: [], dependencyGuardUpdates: [], dependencyGuardInserts: [], sourceRevision: null, sourceRevisionFind: null };
   const collection = {
     insertOne: async (document, session) => { calls.inserts.push({ document, session }); },
     findOne: async (filter, session) => {
@@ -45,13 +45,14 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
         limit: (limit) => { limitValue = limit; return cursor; },
         toArray: async () => {
           calls.dependencyFind.push({ filter, session, limit: limitValue });
-          return dependencyRows.filter((row) => row.calendarId === filter.calendarId && row.termCode === filter.termCode && row.status === filter.status).slice(0, limitValue);
+          return dependencyRows.filter((row) => row.calendarId === filter.calendarId && row.status === filter.status && (filter.termCode === undefined || row.termCode === filter.termCode)).slice(0, limitValue);
         }
       };
       return cursor;
     }
   };
   const revisionCollection = {
+    findOne: async (filter, session) => { calls.sourceRevisionFind = { filter, session }; return calls.sourceRevision; },
     insertOne: async (document, session) => { calls.revisions.push({ document, session }); },
     find: (filter, session) => ({ sort: (sort) => { calls.revisionFind = { filter, session }; calls.revisionSort = sort; return { limit: (limit) => { calls.revisionLimit = limit; return { toArray: async () => calls.revisionRows }; } }; } })
   };
@@ -952,4 +953,148 @@ test("term dependency registration rejects closed terms and strict payload extra
   );
   assert.equal(calls.dependencyInserts.length, 0);
   assert.equal(calls.events.length, 0);
+});
+
+
+function draftCalendarForRestore() {
+  const createdAt = new Date("2026-01-01T00:00:00.000Z");
+  return {
+    _id: "calendar-restore", tenantId: "university-a", academicYearCode: "2026_2027",
+    name: "Current Draft Calendar", timezone: "Africa/Kampala",
+    startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2027-07-31T23:59:59.999Z"),
+    status: "draft",
+    terms: [{ code: "T1", name: "Current Semester", startDate: new Date("2026-09-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "scheduled" }],
+    createdBy: "registrar-1", updatedBy: "registrar-1",
+    createdAt, updatedAt: new Date("2026-02-01T00:00:00.000Z")
+  };
+}
+
+function historicalDraftRevision(calendar) {
+  return {
+    _id: "revision-source-1", tenantId: "university-a", calendarId: calendar._id,
+    calendarUpdatedAt: new Date("2026-01-15T00:00:00.000Z"),
+    action: "metadata-updated", recordedAt: new Date("2026-01-15T00:00:00.000Z"),
+    recordedBy: "registrar-1",
+    snapshot: {
+      ...calendar,
+      academicYearCode: "2026_2027",
+      name: "Historical Draft Calendar",
+      startDate: new Date("2026-08-01T00:00:00.000Z"),
+      endDate: new Date("2027-07-31T23:59:59.999Z"),
+      terms: [{ code: "T1", name: "Historical Semester", startDate: new Date("2026-08-01T00:00:00.000Z"), endDate: new Date("2026-12-20T23:59:59.999Z"), status: "scheduled" }],
+      status: "draft"
+    }
+  };
+}
+
+test("historical draft restore uses source snapshot, optimistic CAS, outbox and a new reasoned revision", async () => {
+  const existing = draftCalendarForRestore();
+  const { context, calls, service, principal, session } = setup(existing);
+  calls.sourceRevision = historicalDraftRevision(existing);
+  const reason = "The academic office approved restoration of the earlier draft schedule.";
+  const restored = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.restoreRevision(existing._id, {
+      sourceRevisionId: calls.sourceRevision._id,
+      expectedUpdatedAt: existing.updatedAt.toISOString(),
+      reason
+    })
+  );
+  assert.equal(restored.name, "Historical Draft Calendar");
+  assert.equal(restored.terms[0].name, "Historical Semester");
+  assert.ok(restored.updatedAt.getTime() > existing.updatedAt.getTime());
+  assert.deepEqual(calls.sourceRevisionFind.filter, { _id: "revision-source-1", calendarId: existing._id });
+  assert.equal(calls.sourceRevisionFind.session, session);
+  assert.deepEqual(calls.updates[0].filter, { _id: existing._id, status: "draft", updatedAt: existing.updatedAt });
+  assert.equal(calls.updates[0].session, session);
+  assert.equal(calls.events[0].event.eventType, "academic.calendar.revision.restored");
+  assert.equal(calls.events[0].event.payload.sourceRevisionId, "revision-source-1");
+  assert.equal(calls.events[0].event.payload.reason, reason);
+  assert.equal(calls.events[0].session, session);
+  assert.equal(calls.revisions[0].document.action, "revision-restored");
+  assert.equal(calls.revisions[0].document.reason, reason);
+  assert.equal(calls.revisions[0].document.snapshot.name, "Historical Draft Calendar");
+  assert.equal(calls.revisions[0].session, session);
+});
+
+test("revision restore rejects published calendars, non-draft source snapshots, active dependencies and stale tokens", async () => {
+  const published = { ...draftCalendarForRestore(), status: "published" };
+  const denied = setup(published);
+  await assert.rejects(
+    denied.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: denied.principal },
+      () => denied.service.restoreRevision(published._id, {
+        sourceRevisionId: "revision-source-1", expectedUpdatedAt: published.updatedAt.toISOString(),
+        reason: "The academic office approved restoration of the earlier draft schedule."
+      })
+    ),
+    /only be restored while the calendar is a draft/
+  );
+
+  const existing = draftCalendarForRestore();
+  const dependency = { _id: "dependency-active", tenantId: "university-a", calendarId: existing._id, termCode: "T1", dependencyType: "timetable", dependencyId: "timetable-1", status: "active" };
+  const blocked = setup(existing, undefined, null, [dependency]);
+  blocked.calls.sourceRevision = historicalDraftRevision(existing);
+  await assert.rejects(
+    blocked.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: blocked.principal },
+      () => blocked.service.restoreRevision(existing._id, {
+        sourceRevisionId: "revision-source-1", expectedUpdatedAt: existing.updatedAt.toISOString(),
+        reason: "The academic office approved restoration of the earlier draft schedule."
+      })
+    ),
+    /active downstream dependencies/
+  );
+  assert.equal(blocked.calls.updates.length, 0);
+  assert.equal(blocked.calls.events.length, 0);
+
+  const invalidSource = setup(existing);
+  invalidSource.calls.sourceRevision = {
+    ...historicalDraftRevision(existing),
+    snapshot: { ...historicalDraftRevision(existing).snapshot, status: "published" }
+  };
+  await assert.rejects(
+    invalidSource.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: invalidSource.principal },
+      () => invalidSource.service.restoreRevision(existing._id, {
+        sourceRevisionId: "revision-source-1", expectedUpdatedAt: existing.updatedAt.toISOString(),
+        reason: "The academic office approved restoration of the earlier draft schedule."
+      })
+    ),
+    /not a restorable draft snapshot/
+  );
+});
+
+
+test("revision restore rejects stale concurrency tokens and missing source revisions", async () => {
+  const existing = draftCalendarForRestore();
+  const stale = setup(existing);
+  stale.calls.sourceRevision = historicalDraftRevision(existing);
+  await assert.rejects(
+    stale.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: stale.principal },
+      () => stale.service.restoreRevision(existing._id, {
+        sourceRevisionId: "revision-source-1",
+        expectedUpdatedAt: "2026-02-02T00:00:00.000Z",
+        reason: "The academic office approved restoration of the earlier draft schedule."
+      })
+    ),
+    /changed before revision restore/
+  );
+  assert.equal(stale.calls.updates.length, 0);
+
+  const missing = setup(existing);
+  await assert.rejects(
+    missing.context.run(
+      { tenantId: "university-a", subjectId: "registrar-1", principal: missing.principal },
+      () => missing.service.restoreRevision(existing._id, {
+        sourceRevisionId: "revision-missing",
+        expectedUpdatedAt: existing.updatedAt.toISOString(),
+        reason: "The academic office approved restoration of the earlier draft schedule."
+      })
+    ),
+    /requested academic calendar revision was not found/
+  );
+  assert.equal(missing.calls.updates.length, 0);
+  assert.equal(missing.calls.events.length, 0);
 });

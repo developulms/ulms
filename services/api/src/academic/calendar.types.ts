@@ -85,13 +85,19 @@ export interface ReleaseAcademicTermDependencyInput {
   reason: string;
 }
 
+export interface RestoreAcademicCalendarRevisionInput {
+  sourceRevisionId: string;
+  expectedUpdatedAt: string;
+  reason: string;
+}
+
 export interface CancelAcademicTermInput {
   expectedUpdatedAt: string;
   reason: string;
 }
 
 
-export type AcademicCalendarRevisionAction = "created" | "metadata-updated" | "terms-updated" | "published" | "term-activated" | "term-completed" | "archived" | "reopened" | "term-cancelled";
+export type AcademicCalendarRevisionAction = "created" | "metadata-updated" | "terms-updated" | "published" | "term-activated" | "term-completed" | "archived" | "reopened" | "term-cancelled" | "revision-restored";
 export interface AcademicCalendarRevisionDocument extends TenantOwnedDocument {
   _id: string; calendarId: string; calendarUpdatedAt: Date; action: AcademicCalendarRevisionAction;
   recordedAt: Date; recordedBy: string; snapshot: AcademicCalendarDocument; reason?: string;
