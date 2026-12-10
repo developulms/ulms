@@ -9,7 +9,7 @@ import { TenantMongoCollectionFactory } from "../../tenancy/tenant-mongo-collect
 import { AcademicCalendarPolicyDocument } from "./calendar-policy.types";
 import { validateCreateAcademicCalendarPolicy } from "./calendar-policy.input";
 
-interface AcademicCalendarPolicyAuditDocument extends TenantOwnedDocument {
+export interface AcademicCalendarPolicyAuditDocument extends TenantOwnedDocument {
   _id: string;
   policyId: string;
   policyCode: string;
