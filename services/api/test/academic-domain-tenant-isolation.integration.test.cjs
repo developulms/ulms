@@ -200,6 +200,12 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     assert.equal(sameTenantParent.statusCode, 201);
     assert.equal(sameTenantParent.json().tenantId, "university-a");
     const facultyA = sameTenantParent.json();
+    const campusAfterChildCreateResponse = await inject(
+      "GET", "/academic/organizations/" + campusA._id, "university-a"
+    );
+    assert.equal(campusAfterChildCreateResponse.statusCode, 200);
+    const campusWithChild = campusAfterChildCreateResponse.json();
+    assert.notEqual(campusWithChild.updatedAt, updatedCampus.updatedAt);
 
     const crossTenantOrganizationArchive = await inject(
       "PATCH", "/academic/organizations/" + campusB._id + "/archive", "university-a", {
@@ -210,7 +216,7 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
 
     const parentArchiveBlocked = await inject(
       "PATCH", "/academic/organizations/" + campusA._id + "/archive", "university-a", {
-        expectedUpdatedAt: updatedCampus.updatedAt
+        expectedUpdatedAt: campusWithChild.updatedAt
       }
     );
     assert.equal(parentArchiveBlocked.statusCode, 409);
