@@ -675,3 +675,34 @@ test("draft term updates revalidate the pinned policy version before writing", a
   assert.equal(calls.updates.length, 0);
   assert.equal(calls.events.length, 0);
 });
+
+
+test("pinned policy inter-term gaps use institutional local dates across daylight-saving transitions", async () => {
+  const policy = {
+    ...publishedPolicy(), timezone: "Europe/Amsterdam",
+    academicYearBoundary: { month: 8, day: 1 },
+    termRules: {
+      minimumTerms: 2, maximumTerms: 2,
+      minimumDurationDays: 1, maximumDurationDays: 2,
+      minimumGapDays: 1, maximumGapDays: 1
+    }
+  };
+  const payload = {
+    ...input(),
+    timezone: "Europe/Amsterdam",
+    startDate: "2026-08-01T00:00:00+02:00",
+    endDate: "2027-07-31T23:59:59+02:00",
+    policyId: "policy-1",
+    terms: [
+      { code: "T1", name: "Spring block one", startDate: "2027-03-27T00:00:00+01:00", endDate: "2027-03-27T23:59:59+01:00" },
+      { code: "T2", name: "Spring block two", startDate: "2027-03-29T00:00:00+02:00", endDate: "2027-03-30T23:59:59+02:00" }
+    ]
+  };
+  const { context, calls, service, principal } = setup(null, undefined, policy);
+  const calendar = await context.run(
+    { tenantId: "university-a", subjectId: "registrar-1", principal },
+    () => service.create(payload)
+  );
+  assert.equal(calendar.policyRef.version, 3);
+  assert.equal(calls.inserts.length, 1);
+});
