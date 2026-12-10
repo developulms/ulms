@@ -55,7 +55,8 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 
 - Canonical catalog scope: 91 modules across 16 workstreams.
 - Workspace scope coverage: 91 of 91 modules represented.
-- Product modules fully implemented and verified: do not infer this from workspace coverage; maintain the canonical module catalog and roadmap as the source of truth.
+- Catalog status baseline: 6 modules in progress, 85 planned, and 0 recorded as fully built and verified.
+- The 6 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001 and INT-003. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
 - The frontend foundation is merged; the complete university product, all domain APIs and all offline/device capabilities remain in progress.
 
 ## Verification and release gates
