@@ -379,7 +379,7 @@ export class AcademicCalendarService {
         throw new ConflictException("Only a draft academic calendar with at least one term can be published.");
       }
 
-      const now = new Date();
+      const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.calendars.updateOne(
         { _id: calendarId, status: "draft" },
         { $set: { status: "published", publishedAt: now, updatedAt: now, updatedBy: context.subjectId } },
