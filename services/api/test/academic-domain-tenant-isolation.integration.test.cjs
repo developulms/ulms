@@ -122,6 +122,48 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(crossTenantCalendarPublish.statusCode, 404);
 
+    const crossTenantCalendarTermsUpdate = await inject(
+      "PATCH", "/academic/calendars/" + calendarB._id + "/terms", "university-a", {
+        terms: [{
+          code: "SEM1",
+          name: "Unauthorized Cross-Tenant Term",
+          startDate: "2026-01-15T00:00:00.000Z",
+          endDate: "2026-06-15T23:59:59.999Z"
+        }],
+        expectedUpdatedAt: calendarB.updatedAt
+      }
+    );
+    assert.equal(crossTenantCalendarTermsUpdate.statusCode, 404);
+
+    const updateOwnCalendarTerms = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id + "/terms", "university-a", {
+        terms: [{
+          code: "SEM1",
+          name: "Semester One Revised",
+          startDate: "2026-01-15T00:00:00.000Z",
+          endDate: "2026-06-15T23:59:59.999Z"
+        }],
+        expectedUpdatedAt: calendarA.updatedAt
+      }
+    );
+    assert.equal(updateOwnCalendarTerms.statusCode, 200);
+    assert.equal(updateOwnCalendarTerms.json().terms[0].name, "Semester One Revised");
+    const updatedCalendarA = updateOwnCalendarTerms.json();
+    assert.notEqual(updatedCalendarA.updatedAt, calendarA.updatedAt);
+
+    const staleCalendarTermsUpdate = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id + "/terms", "university-a", {
+        terms: [{
+          code: "SEM1",
+          name: "Stale Semester Name",
+          startDate: "2026-01-15T00:00:00.000Z",
+          endDate: "2026-06-15T23:59:59.999Z"
+        }],
+        expectedUpdatedAt: calendarA.updatedAt
+      }
+    );
+    assert.equal(staleCalendarTermsUpdate.statusCode, 409);
+
     const publishOwnCalendar = await inject(
       "POST", "/academic/calendars/" + calendarA._id + "/publish", "university-a"
     );
@@ -410,9 +452,10 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     const committedOutboxEvents = await mongo.db.collection("outbox_events").find({}).toArray();
     const outboxA = committedOutboxEvents.filter((event) => event.tenantId === "university-a");
     const outboxB = committedOutboxEvents.filter((event) => event.tenantId === "university-b");
-    assert.equal(committedOutboxEvents.length, 14);
+    assert.equal(committedOutboxEvents.length, 15);
     assert.deepEqual(outboxA.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
+      "academic.calendar.terms.updated",
       "academic.calendar.published",
       "academic.organization.archived",
       "academic.organization.archived",
