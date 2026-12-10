@@ -30,3 +30,8 @@ export interface UpdateAcademicOrganizationInput {
   name: string;
   expectedUpdatedAt: string;
 }
+
+
+export interface ArchiveAcademicOrganizationInput {
+  expectedUpdatedAt: string;
+}
