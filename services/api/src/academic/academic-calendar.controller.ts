@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { AcademicCalendarService } from "./academic-calendar.service";
-import { ArchiveAcademicCalendarInput, CreateAcademicCalendarInput, ReopenAcademicCalendarInput, UpdateAcademicCalendarMetadataInput, UpdateAcademicCalendarTermsInput } from "./calendar.types";
+import { AcademicCalendarTermLifecycleInput, ArchiveAcademicCalendarInput, CreateAcademicCalendarInput, ReopenAcademicCalendarInput, UpdateAcademicCalendarMetadataInput, UpdateAcademicCalendarTermsInput } from "./calendar.types";
 
 @ApiTags("academic-calendars")
 @Controller("academic/calendars")
@@ -51,6 +51,29 @@ export class AcademicCalendarController {
     return this.calendars.updateTerms(calendarId, input);
   }
 
+
+
+  @Patch(":calendarId/terms/:termCode/activate")
+  @RequireAccess({ permissions: ["academic.calendar.term.activate"] })
+  @ApiOperation({ summary: "Activate a scheduled term in a published calendar" })
+  activateTerm(
+    @Param("calendarId") calendarId: string,
+    @Param("termCode") termCode: string,
+    @Body() input: AcademicCalendarTermLifecycleInput
+  ) {
+    return this.calendars.activateTerm(calendarId, termCode, input);
+  }
+
+  @Patch(":calendarId/terms/:termCode/complete")
+  @RequireAccess({ permissions: ["academic.calendar.term.complete"] })
+  @ApiOperation({ summary: "Complete the active term in a published calendar" })
+  completeTerm(
+    @Param("calendarId") calendarId: string,
+    @Param("termCode") termCode: string,
+    @Body() input: AcademicCalendarTermLifecycleInput
+  ) {
+    return this.calendars.completeTerm(calendarId, termCode, input);
+  }
 
   @Patch(":calendarId/archive")
   @RequireAccess({ permissions: ["academic.calendar.archive"] })
