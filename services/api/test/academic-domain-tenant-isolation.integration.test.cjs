@@ -136,6 +136,18 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     );
     assert.equal(crossTenantCalendarTermsUpdate.statusCode, 404);
 
+    const crossTenantCalendarMetadataUpdate = await inject(
+      "PATCH", "/academic/calendars/" + calendarB._id, "university-a", {
+        academicYearCode: "AY_2026_27",
+        name: "Unauthorized Cross-Tenant Calendar",
+        timezone: "Africa/Kampala",
+        startDate: "2026-01-01T00:00:00.000Z",
+        endDate: "2026-12-31T23:59:59.999Z",
+        expectedUpdatedAt: calendarB.updatedAt
+      }
+    );
+    assert.equal(crossTenantCalendarMetadataUpdate.statusCode, 404);
+
     const updateOwnCalendarTerms = await inject(
       "PATCH", "/academic/calendars/" + calendarA._id + "/terms", "university-a", {
         terms: [{
@@ -164,6 +176,33 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
       }
     );
     assert.equal(staleCalendarTermsUpdate.statusCode, 409);
+
+    const updateOwnCalendarMetadata = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id, "university-a", {
+        academicYearCode: "AY_2026_27",
+        name: "Academic Year 2026 Revised",
+        timezone: "Europe/Amsterdam",
+        startDate: "2026-01-01T00:00:00.000Z",
+        endDate: "2026-12-31T23:59:59.999Z",
+        expectedUpdatedAt: updatedCalendarA.updatedAt
+      }
+    );
+    assert.equal(updateOwnCalendarMetadata.statusCode, 200);
+    assert.equal(updateOwnCalendarMetadata.json().name, "Academic Year 2026 Revised");
+    const updatedMetadataCalendar = updateOwnCalendarMetadata.json();
+    assert.notEqual(updatedMetadataCalendar.updatedAt, updatedCalendarA.updatedAt);
+
+    const staleCalendarMetadataUpdate = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id, "university-a", {
+        academicYearCode: "AY_2026_27",
+        name: "Stale Calendar Name",
+        timezone: "Europe/Amsterdam",
+        startDate: "2026-01-01T00:00:00.000Z",
+        endDate: "2026-12-31T23:59:59.999Z",
+        expectedUpdatedAt: updatedCalendarA.updatedAt
+      }
+    );
+    assert.equal(staleCalendarMetadataUpdate.statusCode, 409);
 
     const publishOwnCalendar = await inject(
       "POST", "/academic/calendars/" + calendarA._id + "/publish", "university-a"
@@ -453,10 +492,11 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     const committedOutboxEvents = await mongo.db.collection("outbox_events").find({}).toArray();
     const outboxA = committedOutboxEvents.filter((event) => event.tenantId === "university-a");
     const outboxB = committedOutboxEvents.filter((event) => event.tenantId === "university-b");
-    assert.equal(committedOutboxEvents.length, 15);
+    assert.equal(committedOutboxEvents.length, 16);
     assert.deepEqual(outboxA.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
       "academic.calendar.terms.updated",
+      "academic.calendar.updated",
       "academic.calendar.published",
       "academic.organization.archived",
       "academic.organization.archived",
