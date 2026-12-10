@@ -10,6 +10,7 @@ const tenantIds = ["university-a", "university-b"];
 const permissions = [
   "academic.calendar.create",
   "academic.calendar.read",
+  "academic.calendar.update",
   "academic.calendar.publish",
   "academic.organization.create",
   "academic.organization.read",
@@ -121,6 +122,31 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
       "POST", "/academic/calendars/" + calendarB._id + "/publish", "university-a"
     );
     assert.equal(crossTenantCalendarPublish.statusCode, 404);
+
+    const crossTenantCalendarTermUpdate = await inject(
+      "PATCH", "/academic/calendars/" + calendarB._id + "/terms", "university-a", {
+        terms: calendarPayload("AY-2026").terms,
+        expectedUpdatedAt: calendarB.updatedAt
+      }
+    );
+    assert.equal(crossTenantCalendarTermUpdate.statusCode, 404);
+
+    const updateCalendarTerms = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id + "/terms", "university-a", {
+        terms: calendarPayload("AY-2026").terms,
+        expectedUpdatedAt: calendarA.updatedAt
+      }
+    );
+    assert.equal(updateCalendarTerms.statusCode, 200);
+    assert.notEqual(updateCalendarTerms.json().updatedAt, calendarA.updatedAt);
+
+    const staleCalendarTerms = await inject(
+      "PATCH", "/academic/calendars/" + calendarA._id + "/terms", "university-a", {
+        terms: calendarPayload("AY-2026").terms,
+        expectedUpdatedAt: calendarA.updatedAt
+      }
+    );
+    assert.equal(staleCalendarTerms.statusCode, 409);
 
     const publishOwnCalendar = await inject(
       "POST", "/academic/calendars/" + calendarA._id + "/publish", "university-a"
