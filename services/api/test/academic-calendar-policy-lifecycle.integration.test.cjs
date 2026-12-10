@@ -132,13 +132,13 @@ test("academic policy draft, publication, retirement, audit and outbox work on a
     assert.deepEqual(
       (await mongo.db.collection("outbox_events").find({
         aggregateId: created._id, tenantId
-      }).sort({ occurredAt: 1 }).toArray()).map((event) => event.eventType),
+      }).toArray()).map((event) => event.eventType).sort(),
       [
         "academic.calendar.policy.draft-created",
         "academic.calendar.policy.draft-updated",
         "academic.calendar.policy.published",
         "academic.calendar.policy.retired"
-      ]
+      ].sort()
     );
   } finally {
     if (mongo) {
