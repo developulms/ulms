@@ -248,16 +248,16 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     assert.deepEqual(outboxA.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
       "academic.calendar.published",
-      "academic.organization.created",
-      "academic.organization.created",
-      "academic.organization.updated",
       "academic.organization.archived",
-      "academic.organization.archived"
-    ]);
+      "academic.organization.archived",
+      "academic.organization.created",
+      "academic.organization.created",
+      "academic.organization.updated"
+    ].sort());
     assert.deepEqual(outboxB.map((event) => event.eventType).sort(), [
       "academic.calendar.created",
       "academic.organization.created"
-    ]);
+    ].sort());
     assert.ok(committedOutboxEvents.every((event) =>
       event.tenantId === "university-a" || event.tenantId === "university-b"
     ));
