@@ -16,7 +16,7 @@ function payload() {
 
 function setup(existing = []) {
   const context = new TenantContextService();
-  const calls = { inserts: [], events: [], filters: [], guardInserts: [], guardUpdates: [] };
+  const calls = { inserts: [], events: [], filters: [], guardInserts: [], guardUpdates: [], audits: [] };
   let guardDocument = existing.some((item) => item.status === "draft")
     ? { _id: "university-a:STANDARD", tenantId: "university-a", policyCode: "STANDARD", revision: 0, updatedAt: new Date() }
     : null;
@@ -50,6 +50,9 @@ function setup(existing = []) {
     insertOne: async (document, session) => { calls.inserts.push({ document, session }); },
     updateOne: async (filter, update, session) => { calls.policyUpdate = { filter, update, session }; return { modifiedCount: 1 }; }
   };
+  const auditCollection = {
+    insertOne: async (document, session) => { calls.audits.push({ document, session }); }
+  };
   const guards = {
     findOne: async () => guardDocument,
     insertOne: async (document, session) => { calls.guardInserts.push({ document, session }); guardDocument = document; },
@@ -57,6 +60,7 @@ function setup(existing = []) {
   };
   const collections = { forCollection: (name) => {
     if (name === "academic_calendar_policies") return collection;
+    if (name === "academic_calendar_policy_audit") return auditCollection;
     if (name === "academic_calendar_policy_guards") return guards;
     throw new Error("Unexpected collection " + name);
   } };
@@ -78,6 +82,11 @@ test("policy draft creation assigns next tenant-scoped version and commits outbo
   assert.equal(policy.status, "draft");
   assert.equal(calls.inserts.length, 1);
   assert.equal(calls.inserts[0].session, session);
+  assert.equal(calls.audits.length, 1);
+  assert.equal(calls.audits[0].document.action, "draft-created");
+  assert.equal(calls.audits[0].document.actorId, "registrar-1");
+  assert.equal(calls.audits[0].document.policyId, policy._id);
+  assert.equal(calls.audits[0].session, session);
   assert.equal(calls.guardInserts.length, 1);
   assert.equal(calls.guardInserts[0].session, session);
   assert.equal(calls.events.length, 1);
@@ -117,6 +126,10 @@ test("policy publication serializes by tenant/code and emits an atomic outbox ev
   assert.equal(calls.guardUpdates[0].update.$inc.revision, 1);
   assert.equal(calls.policyUpdate.update.$set.status, "published");
   assert.equal(calls.policyUpdate.session, session);
+  assert.equal(calls.audits.length, 1);
+  assert.equal(calls.audits[0].document.action, "published");
+  assert.equal(calls.audits[0].document.policyId, "draft-1");
+  assert.equal(calls.audits[0].session, session);
   assert.equal(calls.events.at(-1).event.eventType, "academic.calendar.policy.published");
   assert.equal(calls.events.at(-1).session, session);
 });
@@ -163,6 +176,11 @@ test("draft policy editing uses tenant-scoped optimistic concurrency and atomic 
     _id: "editable-1", status: "draft", updatedAt: createdAt
   });
   assert.equal(calls.policyUpdate.session, session);
+  assert.equal(calls.audits.length, 1);
+  assert.equal(calls.audits[0].document.action, "draft-updated");
+  assert.equal(calls.audits[0].document.previousUpdatedAt, createdAt);
+  assert.equal(calls.audits[0].document.resultingUpdatedAt, updated.updatedAt);
+  assert.equal(calls.audits[0].session, session);
   assert.equal(calls.events.at(-1).event.eventType, "academic.calendar.policy.draft-updated");
   assert.equal(calls.events.at(-1).session, session);
 });
