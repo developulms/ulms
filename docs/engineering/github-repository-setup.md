@@ -29,7 +29,7 @@ Configure and verify branch protection or a repository ruleset for `main`:
 - Restrict force pushes and branch deletion.
 - Apply equivalent rules to administrators where appropriate for the owner's operating model.
 
-The connected integration cannot currently read the branch-protection endpoint. Active protection therefore remains **not verified** until confirmed in GitHub Settings.
+The connected integration cannot currently read the branch-protection endpoint. The live branch metadata currently reports `protected: false` and disabled required status checks. Active protection is therefore **disabled**, not merely unverified. The connected integration can read this branch-level status but does not expose a safe branch-protection/ruleset write operation; the repository owner must configure the rules in GitHub Settings.
 
 ## Lockfile and frozen installation
 
