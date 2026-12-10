@@ -26,7 +26,7 @@ let activeTenantId: string | null = null;
 let discoveryPromise: Promise<DiscoveryDocument> | null = null;
 
 function configuredIssuer(): string {
-  const issuer = (import.meta.env.VITE_OIDC_ISSUER as string | undefined)?.trim().replace(/\/$/, "");
+  const issuer = (import.meta.env.VITE_OIDC_ISSUER as string | undefined)?.trim();
   if (!issuer) throw new Error("ULMS sign-in is not configured. Set VITE_OIDC_ISSUER and VITE_OIDC_CLIENT_ID.");
   const url = new URL(issuer);
   if (url.protocol !== "https:" && url.hostname !== "localhost") {
@@ -63,7 +63,7 @@ async function challengeFor(verifier: string): Promise<string> {
 async function discovery(): Promise<DiscoveryDocument> {
   if (!discoveryPromise) {
     const issuer = configuredIssuer();
-    discoveryPromise = fetch(issuer + "/.well-known/openid-configuration", {
+    discoveryPromise = fetch(issuer.replace(/\/$/, "") + "/.well-known/openid-configuration", {
       method: "GET",
       headers: { Accept: "application/json" },
       credentials: "omit",
@@ -167,7 +167,7 @@ export async function completeSignIn(search: string): Promise<boolean> {
   } catch {
     throw new Error("The sign-in request could not be verified. Please try again.");
   }
-  if (pending.state !== returnedState || Date.now() - pending.createdAt > MAX_PENDING_AGE_MS) {
+  if (typeof pending.state !== "string" || typeof pending.verifier !== "string" ||\n      pending.verifier.length < 43 || pending.verifier.length > 128 ||\n      !Number.isSafeInteger(pending.createdAt) || pending.state !== returnedState ||\n      Date.now() - pending.createdAt < 0 || Date.now() - pending.createdAt > MAX_PENDING_AGE_MS) {
     throw new Error("The sign-in request expired or failed state validation. Please try again.");
   }
 
