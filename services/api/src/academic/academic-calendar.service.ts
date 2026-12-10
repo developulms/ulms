@@ -13,6 +13,8 @@ import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import {
   AcademicCalendarDocument,
+  AcademicCalendarRevisionAction,
+  AcademicCalendarRevisionDocument,
   CreateAcademicCalendarInput,
   AcademicCalendarTermLifecycleInput,
   ArchiveAcademicCalendarInput,
@@ -35,6 +37,32 @@ export class AcademicCalendarService {
   private get calendars(): TenantMongoCollection<AcademicCalendarDocument> {
     // MongoService connects during module initialization; resolve the collection lazily.
     return this.collections.forCollection<AcademicCalendarDocument>("academic_calendars");
+  }
+
+  private get revisions(): TenantMongoCollection<AcademicCalendarRevisionDocument> {
+    return this.collections.forCollection<AcademicCalendarRevisionDocument>("academic_calendar_revisions");
+  }
+
+  private appendRevision(
+    calendar: AcademicCalendarDocument,
+    action: AcademicCalendarRevisionAction,
+    actorId: string,
+    session: import("mongodb").ClientSession
+  ): Promise<unknown> {
+    const snapshot: AcademicCalendarDocument = {
+      ...calendar,
+      terms: calendar.terms.map((term) => ({ ...term }))
+    };
+    return this.revisions.insertOne({
+      _id: randomUUID(),
+      tenantId: calendar.tenantId,
+      calendarId: calendar._id,
+      calendarUpdatedAt: calendar.updatedAt,
+      action,
+      recordedAt: new Date(),
+      recordedBy: actorId,
+      snapshot
+    }, session);
   }
 
   async create(input: CreateAcademicCalendarInput): Promise<AcademicCalendarDocument> {
@@ -61,6 +89,7 @@ export class AcademicCalendarService {
     try {
       return await this.mongo.withTransaction(async (session) => {
         await this.calendars.insertOne(calendar, session);
+        await this.appendRevision(calendar, "created", context.subjectId, session);
         await this.outbox.append({
           eventType: "academic.calendar.created",
           schemaVersion: 1,
@@ -91,6 +120,34 @@ export class AcademicCalendarService {
     const calendar = await this.calendars.findOne({ _id: calendarId });
     if (!calendar) throw new NotFoundException("Academic calendar was not found.");
     return calendar;
+  }
+
+  async listRevisions(
+    calendarId: string,
+    limit = 25,
+    before?: string
+  ): Promise<AcademicCalendarRevisionDocument[]> {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new BadRequestException("Calendar revision list limit must be between 1 and 100.");
+    }
+    if (before !== undefined) {
+      const parsed = new Date(before);
+      if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== before) {
+        throw new BadRequestException("Calendar revision cursor must be a canonical ISO timestamp.");
+      }
+    }
+    const context = this.tenantContext.require();
+    const calendar = await this.calendars.findOne({ _id: calendarId });
+    if (!calendar) throw new NotFoundException("Academic calendar was not found.");
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar", id: calendarId, tenantId: context.tenantId },
+      "academic.calendar.history",
+      { requiredPermissions: ["academic.calendar.read"] }
+    );
+    return this.revisions.find({
+      calendarId,
+      ...(before ? { calendarUpdatedAt: { $lt: new Date(before) } } : {})
+    }).sort({ calendarUpdatedAt: -1 }).limit(limit).toArray();
   }
 
   async list(limit = 25): Promise<AcademicCalendarDocument[]> {
@@ -168,14 +225,7 @@ export class AcademicCalendarService {
         if (result.modifiedCount !== 1) {
           throw new ConflictException("Academic calendar changed before metadata was updated; reload and retry.");
         }
-        await this.outbox.append({
-          eventType: "academic.calendar.updated",
-          schemaVersion: 1,
-          aggregateType: "academic-calendar",
-          aggregateId: calendarId,
-          payload: { calendarId, changedFields: ["academicYearCode", "name", "timezone", "startDate", "endDate"] }
-        }, session);
-        return {
+        const updated: AcademicCalendarDocument = {
           ...current,
           academicYearCode: normalized.academicYearCode,
           name: normalized.name,
@@ -185,6 +235,15 @@ export class AcademicCalendarService {
           updatedAt: now,
           updatedBy: context.subjectId
         };
+        await this.appendRevision(updated, "metadata-updated", context.subjectId, session);
+        await this.outbox.append({
+          eventType: "academic.calendar.updated",
+          schemaVersion: 1,
+          aggregateType: "academic-calendar",
+          aggregateId: calendarId,
+          payload: { calendarId, changedFields: ["academicYearCode", "name", "timezone", "startDate", "endDate"] }
+        }, session);
+        return updated;
       });
     } catch (error) {
       if ((error as { code?: number }).code === 11000) {
@@ -242,6 +301,13 @@ export class AcademicCalendarService {
         throw new ConflictException("Academic calendar changed before its terms were updated; reload and retry.");
       }
 
+      const updated: AcademicCalendarDocument = {
+        ...current,
+        terms: normalized.terms,
+        updatedAt: now,
+        updatedBy: context.subjectId
+      };
+      await this.appendRevision(updated, "terms-updated", context.subjectId, session);
       await this.outbox.append({
         eventType: "academic.calendar.terms.updated",
         schemaVersion: 1,
@@ -249,8 +315,7 @@ export class AcademicCalendarService {
         aggregateId: calendarId,
         payload: { calendarId, termCount: normalized.terms.length }
       }, session);
-
-      return { ...current, terms: normalized.terms, updatedAt: now, updatedBy: context.subjectId };
+      return updated;
     });
   }
 
@@ -307,6 +372,8 @@ export class AcademicCalendarService {
       if (result.modifiedCount !== 1) {
         throw new ConflictException("Academic calendar changed before term activation; reload and retry.");
       }
+      const updated: AcademicCalendarDocument = { ...current, terms, updatedAt: now, updatedBy: context.subjectId };
+      await this.appendRevision(updated, "term-activated", context.subjectId, session);
       await this.outbox.append({
         eventType: "academic.calendar.term.activated",
         schemaVersion: 1,
@@ -314,7 +381,7 @@ export class AcademicCalendarService {
         aggregateId: calendarId,
         payload: { calendarId, termCode }
       }, session);
-      return { ...current, terms, updatedAt: now, updatedBy: context.subjectId };
+      return updated;
     });
   }
 
@@ -366,6 +433,8 @@ export class AcademicCalendarService {
       if (result.modifiedCount !== 1) {
         throw new ConflictException("Academic calendar changed before term completion; reload and retry.");
       }
+      const updated: AcademicCalendarDocument = { ...current, terms, updatedAt: now, updatedBy: context.subjectId };
+      await this.appendRevision(updated, "term-completed", context.subjectId, session);
       await this.outbox.append({
         eventType: "academic.calendar.term.completed",
         schemaVersion: 1,
@@ -373,7 +442,7 @@ export class AcademicCalendarService {
         aggregateId: calendarId,
         payload: { calendarId, termCode }
       }, session);
-      return { ...current, terms, updatedAt: now, updatedBy: context.subjectId };
+      return updated;
     });
   }
 
@@ -419,6 +488,8 @@ export class AcademicCalendarService {
       if (result.modifiedCount !== 1) {
         throw new ConflictException("Academic calendar changed before archival; reload and retry.");
       }
+      const archived: AcademicCalendarDocument = { ...current, status: "archived", updatedAt: now, updatedBy: context.subjectId };
+      await this.appendRevision(archived, "archived", context.subjectId, session);
       await this.outbox.append({
         eventType: "academic.calendar.archived",
         schemaVersion: 1,
@@ -426,7 +497,7 @@ export class AcademicCalendarService {
         aggregateId: calendarId,
         payload: { calendarId }
       }, session);
-      return { ...current, status: "archived", updatedAt: now, updatedBy: context.subjectId };
+      return archived;
     });
   }
 
@@ -469,6 +540,8 @@ export class AcademicCalendarService {
       if (result.modifiedCount !== 1) {
         throw new ConflictException("Academic calendar changed before reopening; reload and retry.");
       }
+      const reopened: AcademicCalendarDocument = { ...current, status: "published", updatedAt: now, updatedBy: context.subjectId };
+      await this.appendRevision(reopened, "reopened", context.subjectId, session);
       await this.outbox.append({
         eventType: "academic.calendar.reopened",
         schemaVersion: 1,
@@ -476,7 +549,7 @@ export class AcademicCalendarService {
         aggregateId: calendarId,
         payload: { calendarId }
       }, session);
-      return { ...current, status: "published", updatedAt: now, updatedBy: context.subjectId };
+      return reopened;
     });
   }
 
@@ -504,13 +577,21 @@ export class AcademicCalendarService {
 
       const now = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.calendars.updateOne(
-        { _id: calendarId, status: "draft" },
+        { _id: calendarId, status: "draft", updatedAt: current.updatedAt },
         { $set: { status: "published", publishedAt: now, updatedAt: now, updatedBy: context.subjectId } },
         session
       );
       if (result.modifiedCount !== 1) {
         throw new ConflictException("Academic calendar changed before publication; reload and retry.");
       }
+      const published: AcademicCalendarDocument = {
+        ...current,
+        status: "published",
+        publishedAt: now,
+        updatedAt: now,
+        updatedBy: context.subjectId
+      };
+      await this.appendRevision(published, "published", context.subjectId, session);
       await this.outbox.append({
         eventType: "academic.calendar.published",
         schemaVersion: 1,
@@ -518,7 +599,7 @@ export class AcademicCalendarService {
         aggregateId: calendarId,
         payload: { calendarId }
       }, session);
-      return { ...current, status: "published", publishedAt: now, updatedAt: now, updatedBy: context.subjectId };
+      return published;
     });
   }
 }
