@@ -89,6 +89,10 @@ test("calendar creation writes the tenant-owned record and outbox event in one t
   assert.equal(calls.events.length, 1);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.created");
   assert.equal(calls.events[0].session, session);
+  assert.equal(calls.revisions.length, 1);
+  assert.equal(calls.revisions[0].document.action, "created");
+  assert.equal(calls.revisions[0].document.snapshot.status, "draft");
+  assert.equal(calls.revisions[0].session, session);
 });
 
 test("calendar publication is conditional and emits an event in the same transaction", async () => {
@@ -116,7 +120,7 @@ test("calendar publication is conditional and emits an event in the same transac
 
   assert.equal(published.status, "published");
   assert.ok(published.updatedAt.getTime() > existing.updatedAt.getTime());
-  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft" });
+  assert.deepEqual(calls.updates[0].filter, { _id: "calendar-1", status: "draft", updatedAt: existing.updatedAt });
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.published");
   assert.equal(calls.events[0].session, session);
@@ -286,6 +290,9 @@ test("draft calendar metadata updates preserve terms and publish an outbox event
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.updated");
   assert.equal(calls.events[0].session, session);
+  assert.equal(calls.revisions[0].document.action, "metadata-updated");
+  assert.equal(calls.revisions[0].document.snapshot.name, "Academic Year 2026/27 Revised");
+  assert.equal(calls.revisions[0].session, session);
 });
 
 test("draft calendar metadata updates reject stale versions, invalid term boundaries and missing permission", async () => {
@@ -374,6 +381,9 @@ test("published calendar archival is leaf-safe, versioned and transactional", as
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.archived");
   assert.equal(calls.events[0].session, session);
+  assert.equal(calls.revisions[0].document.action, "archived");
+  assert.equal(calls.revisions[0].document.snapshot.status, "archived");
+  assert.equal(calls.revisions[0].session, session);
 });
 
 test("calendar archival rejects active terms, stale versions and missing permission", async () => {
@@ -454,6 +464,9 @@ test("reopening restores only previously published archived calendars", async ()
   assert.equal(calls.updates[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.reopened");
   assert.equal(calls.events[0].session, session);
+  assert.equal(calls.revisions[0].document.action, "reopened");
+  assert.equal(calls.revisions[0].document.snapshot.status, "published");
+  assert.equal(calls.revisions[0].session, session);
 
   const neverPublished = setup({ ...existing, publishedAt: undefined });
   await assert.rejects(
@@ -463,4 +476,54 @@ test("reopening restores only previously published archived calendars", async ()
   );
   assert.equal(neverPublished.calls.updates.length, 0);
   assert.equal(neverPublished.calls.events.length, 0);
+});
+
+
+test("calendar version history is tenant-scoped, bounded and newest-version first", async () => {
+  const { context, calls, service, principal } = setup({
+    _id: "calendar-1",
+    tenantId: "university-a",
+    updatedAt: new Date("2026-12-10T07:00:00.000Z")
+  });
+  const expected = [{ _id: "revision-2" }, { _id: "revision-1" }];
+  calls.revisionRows = expected;
+  const rows = await context.run({
+    tenantId: "university-a",
+    subjectId: "registrar-1",
+    principal
+  }, () => service.listRevisions("calendar-1", 10));
+
+  assert.deepEqual(rows, expected);
+  assert.deepEqual(calls.revisionFind.filter, { calendarId: "calendar-1" });
+  assert.equal(calls.revisionFind.session, undefined);
+  assert.deepEqual(calls.revisionSort, { calendarUpdatedAt: -1 });
+  assert.equal(calls.revisionLimit, 10);
+
+  await context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () =>
+    service.listRevisions("calendar-1", 10, "2026-12-10T07:00:00.000Z")
+  );
+  assert.deepEqual(calls.revisionFind.filter, {
+    calendarId: "calendar-1",
+    calendarUpdatedAt: { $lt: new Date("2026-12-10T07:00:00.000Z") }
+  });
+});
+
+test("calendar version history rejects invalid limits, cursors and missing tenant calendars", async () => {
+  const { context, calls, service, principal } = setup(null);
+  await assert.rejects(
+    context.run({ tenantId: "university-a", subjectId: "registrar-1", principal },
+      () => service.listRevisions("calendar-1", 0)),
+    /between 1 and 100/
+  );
+  await assert.rejects(
+    context.run({ tenantId: "university-a", subjectId: "registrar-1", principal },
+      () => service.listRevisions("calendar-1", 10, "not-a-date")),
+    /canonical ISO timestamp/
+  );
+  await assert.rejects(
+    context.run({ tenantId: "university-a", subjectId: "registrar-1", principal },
+      () => service.listRevisions("calendar-1", 10)),
+    /not found/
+  );
+  assert.equal(calls.revisionFind, undefined);
 });
