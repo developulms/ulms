@@ -6,6 +6,10 @@ function browserStorage(): Pick<Storage, "getItem" | "setItem"> {
   catch { return { getItem(_key: string) { throw new Error("Browser storage unavailable"); }, setItem(_key: string, _value: string) { throw new Error("Browser storage unavailable"); } }; }
 }
 
+function getDeviceStorage(): Storage | null {
+  try { return window.localStorage; } catch { return null; }
+}
+
 export default function PreferencesWorkspace() {
   const [preferences, setPreferences] = useState<WorkspacePreferences>(DEFAULT_WORKSPACE_PREFERENCES);
   const [saveMessage, setSaveMessage] = useState("Loading this browser's preferences…");
