@@ -68,3 +68,7 @@ These additions are evidence of expanded frontend foundations, not proof that al
 ## Status
 
 **Inventory comparison completed for `apps/web/src` top-level entries and recovered OIDC provider files. Behavioral parity remains incomplete.** This audit does not mark the frontend or any of the 91 modules complete.
+
+## Recovered navigation destination parity
+
+The recovered original frontend defined 38 primary workspace identifiers. The current application retains every destination through an explicit route mapping, including renamed identifiers: `tenant-management` and `tenant-lifecycle` map to `tenantLifecycle`; `identity-access` to `identityAccess`; `student-results` to `studentPortal`; `student-records` to `students`; `academic-structure` to `academicStructure`; `learning-content` to `learningContent`; `assessments` to `assessment`; `transcripts` to `records`; `timetable-attendance` to `timetableAttendance`; `student-services` to `studentServices`; `records-management` to `recordsManagement`; and `ai-gateway` to `aiGateway`. All 38 mappings are guarded by a frontend regression test against the current application view, navigation registry and page metadata. These route mappings preserve destination coverage, not completion of the underlying workflows.
