@@ -13,10 +13,10 @@ function fakeDatabase(exists = false) {
   };
 }
 
-test("active course offering reference migration follows the Gradebook schema migration", () => {
-  assert.equal(ULMS_MIGRATIONS.at(-2).version, "0018");
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0019");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicCourseOfferingReferencesMigration.checksum);
+test("active course offering reference migration follows the Gradebook and registry foundations", () => {
+  assert.equal(ULMS_MIGRATIONS.at(-3).version, "0018");
+  assert.equal(ULMS_MIGRATIONS.at(-2).version, "0019");
+  assert.equal(ULMS_MIGRATIONS.at(-2).checksum, academicCourseOfferingReferencesMigration.checksum);
 });
 
 test("course offering reference migration creates a strict tenant-scoped schema and indexes", async () => {
