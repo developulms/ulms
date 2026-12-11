@@ -38,3 +38,8 @@ The current branch includes the UI components, routing, shared primitives and st
 7. Add browser-level role/tenant acceptance tests for every operational workspace.
 
 No module is marked complete by this UI migration alone.
+
+
+## Current API availability finding
+
+A current-branch inspection of `services/api/src/platform-admin/` found only `platform-admin-step-up.ts`. The demo-data, authorization-policy, platform-audit-read and MAD overview routes used by the recovered components are therefore **not yet verified as implemented in the current API service**. These route contracts originate from the recovered original repository. The frontend migration deliberately surfaces authentication, authorization and API errors rather than displaying fabricated records, but the screens must not be described as production-operational until the corresponding services/controllers are reconciled into the current NestJS/Fastify API, tested against the current MongoDB-native security and audit foundations, and deployed to the configured API base URL.
