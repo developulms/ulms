@@ -194,3 +194,11 @@ This increment does not complete registration/examination scheduling integration
 - Opening the mobile navigation presents a dismissible backdrop; selecting a workspace, using browser navigation, or tapping the backdrop closes the drawer.
 - Escape closes the drawer, and focus returns to the navigation toggle after dismissal.
 - The overlay is restricted to the mobile breakpoint and does not change desktop navigation or workspace information architecture.
+
+
+## Recovered Gradebook workflow parity audit — Phase 126
+
+- Compared the recovered original Gradebook screen with the current development implementation and recorded the complete recovered workflow scope in `docs/frontend/recovered-gradebook-parity-phase-126.md`.
+- The original frontend contains roster and student identity projection, score entry, independent moderation, grading-scheme lifecycle, weighted results, immutable snapshots, release/supersede/revoke decisions, release audit history and student academic/released-result history.
+- The current development API exposes only assessment list/create/open. The additional recovered UI routes are not implemented by the current API and are not enabled in the current frontend.
+- This audit preserves the original product scope without treating route strings or old UI tests as proof of backend implementation. Gradebook remains in progress and module counts are unchanged.
