@@ -47,7 +47,7 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 
 ## Frontend workspace coverage
 
-See [Phase 105 frontend workspace coverage](docs/frontend/workspace-coverage-phase-105.md) for the additional 22 navigation destinations, shared workspace behavior, explicit completion boundaries and next implementation sequence.
+See [Phase 105 frontend workspace coverage](docs/frontend/workspace-coverage-phase-105.md) for the additional 22 navigation destinations, shared workspace behavior, explicit completion boundaries and next implementation sequence. See [Phase 106 governance workspace migration](docs/frontend/governance-workspaces-phase-106.md) for the recovered MAC, MAD, policy and audit interfaces integrated into the current application.
 
 ## Governance
 
