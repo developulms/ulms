@@ -1,0 +1,35 @@
+import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { RequireAccess } from "../authorization/require-access.decorator";
+import { CreateGradeAssessmentInput } from "./gradebook.types";
+import { GradebookService } from "./gradebook.service";
+
+@ApiTags("academic-gradebook")
+@Controller("academic/gradebook")
+export class GradebookController {
+  constructor(private readonly gradebook: GradebookService) {}
+
+  @Get("offerings/:courseOfferingId/assessments")
+  @RequireAccess({ permissions: ["academic.gradebook.read"] })
+  @ApiOperation({ summary: "List tenant-scoped assessments for a course offering" })
+  listAssessments(@Param("courseOfferingId") courseOfferingId: string) {
+    return this.gradebook.listAssessments(courseOfferingId);
+  }
+
+  @Post("offerings/:courseOfferingId/assessments")
+  @RequireAccess({ permissions: ["academic.gradebook.assessment.create"] })
+  @ApiOperation({ summary: "Create a draft assessment within the course offering's 100 percent weight budget" })
+  createAssessment(@Param("courseOfferingId") courseOfferingId: string, @Body() input: CreateGradeAssessmentInput) {
+    return this.gradebook.createAssessment(courseOfferingId, input);
+  }
+
+  @Post("offerings/:courseOfferingId/assessments/:assessmentId/open")
+  @RequireAccess({ permissions: ["academic.gradebook.assessment.open"] })
+  @ApiOperation({ summary: "Open a draft assessment after validating the complete course weight budget" })
+  openAssessment(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("assessmentId") assessmentId: string
+  ) {
+    return this.gradebook.openAssessment(courseOfferingId, assessmentId);
+  }
+}
