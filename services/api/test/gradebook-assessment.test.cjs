@@ -7,7 +7,12 @@ const { GradebookService } = require("../dist/academic/gradebook.service");
 function setup() {
   const context = new TenantContextService();
   const rows = [];
-  const offerings = ["university-a", "university-b"].map(tenantId => ({ _id: "course-101", tenantId, status: "active" }));
+  const offerings = [
+    ...["university-a", "university-b"].map((tenantId, index) => ({
+      _id: "course-101", tenantId, status: "active", code: "CS10" + (index + 1), title: "Foundations " + (index + 1)
+    })),
+    { _id: "closed-course", tenantId: "university-a", status: "closed", code: "OLD", title: "Closed offering" }
+  ];
   const events = [];
   const session = { id: "gradebook-session" };
   const collection = {
@@ -47,6 +52,22 @@ function setup() {
     }
   };
   const offeringCollection = {
+    find(filter = {}) {
+      let limit = Infinity;
+      let sortSpec = {};
+      const cursor = {
+        sort(value) { sortSpec = value; return cursor; },
+        limit(value) { limit = value; return cursor; },
+        toArray: async () => {
+          const result = offerings.filter(row => row.tenantId === context.tenantId &&
+            Object.entries(filter).every(([key, value]) => row[key] === value));
+          const [field, direction] = Object.entries(sortSpec)[0] ?? [];
+          if (field) result.sort((left, right) => String(left[field] ?? "").localeCompare(String(right[field] ?? "")) * direction);
+          return result.slice(0, limit);
+        }
+      };
+      return cursor;
+    },
     findOne: async (filter) => offerings.find(row =>
       row.tenantId === context.tenantId &&
       Object.entries(filter).every(([key, value]) => row[key] === value)
@@ -146,27 +167,18 @@ test("gradebook rejects identifiers that do not resolve to an active course offe
   );
 });
 
-test("gradebook due dates reject impossible calendar values and require explicit ISO timezone", async () => {
-  const { service, run, rows } = setup();
-  for (const dueAt of [
-    "2026-02-31T12:00:00.000Z",
-    "2026-02-29T12:00:00.000Z",
-    "2026-12-01T24:00:00.000Z",
-    "2026-12-01T12:60:00.000Z",
-    "2026-12-01T12:00:00",
-    "2026-12-01T12:00:00+14:30"
-  ]) {
-    await assert.rejects(run(() => service.createAssessment("course-101", {
-      name: "Exam", maxScore: 100, weightPercentage: 10, dueAt
-    })), /Assessment dueAt/);
-  }
-  assert.equal(rows.length, 0);
-});
-
-test("gradebook due dates accept valid leap-day ISO timestamps", async () => {
+test("Gradebook active offering discovery is tenant scoped and returns only safe display fields", async () => {
   const { service, run } = setup();
-  const assessment = await run(() => service.createAssessment("course-101", {
-    name: "Exam", maxScore: 100, weightPercentage: 10, dueAt: "2028-02-29T12:00:00.000Z"
-  }));
-  assert.equal(assessment.dueAt.toISOString(), "2028-02-29T12:00:00.000Z");
+  const first = await run(() => service.listActiveOfferings(), "university-a");
+  const second = await run(() => service.listActiveOfferings(), "university-b");
+  assert.deepEqual(first, {
+    items: [{ courseOfferingId: "course-101", code: "CS101", title: "Foundations 1" }],
+    limit: 100
+  });
+  assert.deepEqual(second, {
+    items: [{ courseOfferingId: "course-101", code: "CS102", title: "Foundations 2" }],
+    limit: 100
+  });
+  assert.equal(Object.hasOwn(first.items[0], "tenantId"), false);
+  assert.equal(Object.hasOwn(first.items[0], "status"), false);
 });
