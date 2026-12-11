@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { isReleasedHistory, type ReleasedSnapshot } from "./released-results-contract.mjs";
+import { containsDuplicateSnapshotIds } from "./released-results-pagination.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -16,6 +17,7 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
   const loadSequence = useRef(0);
   const requestInFlight = useRef(false);
   const consumedCursors = useRef(new Set<string>());
+  const loadedSnapshotIds = useRef(new Set<string>());
 
   async function loadResults(append = false) {
     if (requestInFlight.current && append) return;
@@ -31,6 +33,7 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
     setNotice("");
     if (!append) {
       consumedCursors.current.clear();
+      loadedSnapshotIds.current.clear();
       setItems([]);
       setNextCursor(null);
       setHasMore(false);
@@ -48,12 +51,10 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
       if (result.nextCursor && (result.nextCursor === cursor || consumedCursors.current.has(result.nextCursor))) {
         throw new Error("The results history returned a pagination cursor loop. Reload the history before continuing.");
       }
-      if (append) {
-        const existingIds = new Set(items.map(item => item.snapshotId));
-        if (result.items.some(item => existingIds.has(item.snapshotId))) {
-          throw new Error("The results history returned duplicate snapshots across pages. Reload the history before continuing.");
-        }
+      if (append && containsDuplicateSnapshotIds(loadedSnapshotIds.current, result.items)) {
+        throw new Error("The results history returned duplicate snapshots across pages. Reload the history before continuing.");
       }
+      for (const snapshot of result.items) loadedSnapshotIds.current.add(snapshot.snapshotId);
       if (cursor) consumedCursors.current.add(cursor);
       setItems(current => append ? [...current, ...result.items] : result.items);
       setNextCursor(result.nextCursor);
