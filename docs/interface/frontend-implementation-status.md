@@ -168,3 +168,5 @@ This increment does not complete registration/examination scheduling integration
 - Platform operations shortcuts cover tenant administration, integrations, developer and devices/offline. MAC/MAD remain distinct governance destinations.
 - Responsive layout, semantic button controls and visible keyboard focus are included.
 - This is a navigation improvement only; destination APIs and domain workflows remain incomplete where previously documented.
+
+- The Student Workspace also exposes destination cards for learning, assessment, academic records, finance, library and communications; the released-results view remains distinct and does not fabricate data.
