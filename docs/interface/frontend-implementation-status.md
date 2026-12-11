@@ -279,3 +279,12 @@ This increment does not complete registration/examination scheduling integration
 - Missing-session transitions clear the relevant protected view and stop the loading indicator.
 - This prevents late responses from a prior administrator session from repopulating a protected console after the session has changed.
 - No backend authorization behavior is replaced; server-side privileged grants, MFA, tenant/platform scope and audit remain authoritative.
+
+## MAC demo-data response validation — Phase 136
+
+- Added runtime validation for demo-data inventory metadata, standard synthetic fixture templates and approval references before the console accepts API responses.
+- Inventory requires unique UUID dataset IDs, bounded names, TEST/SANDBOX environment values, boolean lifecycle flags and safe non-negative record counts.
+- Fixture templates require TEST/SANDBOX, unique fixture IDs, supported entity types, explicit `demoOnly: true`, bounded display metadata and scalar-only bounded attributes.
+- Approval references must be UUIDs. Invalid payloads fail closed and are not rendered or used in subsequent actions.
+- Added dependency-free contract tests for valid data, malformed/duplicate/production records, unsafe attributes and invalid approval references.
+- These are client-side validation controls; the privileged backend must independently enforce the same or stricter policy and immutable audit.
