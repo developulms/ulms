@@ -622,7 +622,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-005"
     ],
     "status": "Planned",
-    "acceptance": "Platform configuration changes are validated, permissioned and versioned."
+    "acceptance": "Platform configuration changes are validated, permissioned, versioned and synchronized to approved Vercel deployment environments with verification and audit."
   },
   {
     "id": "MAC-003",
@@ -908,7 +908,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-003"
     ],
     "status": "Planned",
-    "acceptance": "Environment configuration is reproducible and secrets are externally managed."
+    "acceptance": "Environment configuration is reproducible, secret references are externally managed, and approved versioned changes synchronize to Vercel Development, Preview and Production with deployment verification and rollback."
   },
   {
     "id": "OPS-006",
