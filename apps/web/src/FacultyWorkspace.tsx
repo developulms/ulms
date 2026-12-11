@@ -12,14 +12,14 @@ export default function FacultyWorkspace({ onNavigate }: { onNavigate: (view: Fa
         <p className="eyebrow">ROLE WORKSPACE</p>
         <div className="panel-head">
           <div><h2>Faculty workspace</h2><p>Teaching, assessment and academic responsibilities in one navigable workspace.</p></div>
-          <span className="pill green"><i />Authenticated workspace</span>
+          <span className="pill"><i />Faculty role workspace</span>
         </div>
         <div className="inline-note">Each destination applies its own tenant scope and server-side permission checks. A navigation link does not grant access or imply that an underlying workflow is implemented.</div>
       </section>
       <section className="panel faculty-discovery" aria-label="Find faculty workspace destinations">
         <div className="faculty-discovery-controls">
-          <label>Search destinations<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search teaching, Gradebook, records…" aria-controls="faculty-workspace-results" /></label>
-          <label>Capability<select value={capability} onChange={event => setCapability(event.target.value as "all" | "connected" | "workspace")}><option value="all">All destinations</option><option value="connected">API-backed entry points</option><option value="workspace">API pending</option></select></label>
+          <label>Search destinations<input type="search" aria-label="Search faculty workspace destinations" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search teaching, Gradebook, records…" aria-controls="faculty-workspace-results" /></label>
+          <label>Capability<select aria-label="Filter faculty destinations by capability" value={capability} onChange={event => setCapability(event.target.value as "all" | "connected" | "workspace")}><option value="all">All destinations</option><option value="connected">API-backed entry points</option><option value="workspace">API pending</option></select></label>
           <span className="faculty-result-count" role="status" aria-live="polite">{visibleCount} of {FACULTY_WORKSPACE_GROUPS.reduce((total, group) => total + group.items.length, 0)} destinations</span>
         </div>
       </section>
