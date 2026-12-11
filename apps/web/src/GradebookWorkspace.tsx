@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { isAssessmentList, type Assessment } from "./gradebook-contract.mjs";
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
+import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 
@@ -106,11 +107,20 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       const refreshed = await loadAssessments(loadedOffering);
       setMessage(refreshed ? "Draft assessment created." : "Draft assessment was created, but the register could not be refreshed. Use Refresh before continuing.");
     } catch (error) {
+      const validationMessages: Record<string, string> = {
+        ASSESSMENT_NAME_INVALID: "Enter an assessment name of 1–160 characters.",
+        ASSESSMENT_DESCRIPTION_INVALID: "The assessment description must be no more than 2,000 characters.",
+        ASSESSMENT_MAX_SCORE_INVALID: "Enter a finite maximum score greater than zero.",
+        ASSESSMENT_WEIGHT_INVALID: "Enter a positive weight within the remaining course weight budget.",
+        ASSESSMENT_DUE_DATE_INVALID: "Enter a valid assessment due date and time."
+      };
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "You do not have permission to create assessments for this course offering."
         : error instanceof Error && error.message === "API"
           ? "Assessment was rejected. Check the course weight budget, values and offering status."
-          : "Assessment creation failed. Check the values and retry.");
+          : error instanceof Error && validationMessages[error.message]
+            ? validationMessages[error.message]
+            : "Assessment creation failed. Check the values and retry.");
     } finally {
       setSaving(false);
     }
