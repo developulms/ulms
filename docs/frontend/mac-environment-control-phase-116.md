@@ -16,6 +16,10 @@ Add a dedicated Master Admin Console workspace for the explicit ULMS requirement
 
 The active backend does not currently expose a MAC environment-configuration API, secret-manager adapter or Vercel synchronization integration. The new console therefore labels all inventory and sync capabilities as API pending. It does not read or write environment values, does not claim that Vercel is connected, and does not simulate synchronization success.
 
+## Canonical module acceptance alignment
+
+The existing 91-module register remains unchanged in count. The acceptance criteria for MAC-002 (Platform configuration console) and OPS-005 (Deployment and environment configuration) now explicitly require approved, versioned Vercel synchronization for Development, Preview and Production, deployment verification and rollback.
+
 ## Required backend integration before operational status
 
 1. Tenant/platform-scoped environment inventory and versioned configuration APIs.
