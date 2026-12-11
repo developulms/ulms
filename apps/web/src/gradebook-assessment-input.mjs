@@ -18,8 +18,8 @@ export function buildGradeAssessmentPayload(input, remainingWeight = 100) {
   if (!Number.isFinite(maxScore) || maxScore <= 0) {
     throw new Error("ASSESSMENT_MAX_SCORE_INVALID");
   }
-  if (!Number.isFinite(weightPercentage) || weightPercentage < 0 || weightPercentage > 100 ||
-      !Number.isFinite(remainingWeight) || remainingWeight < 0 ||
+  if (!Number.isFinite(weightPercentage) || weightPercentage <= 0 || weightPercentage > 100 ||
+      !Number.isFinite(remainingWeight) || remainingWeight <= 0 ||
       weightPercentage > remainingWeight + EPSILON) {
     throw new Error("ASSESSMENT_WEIGHT_INVALID");
   }
