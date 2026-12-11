@@ -157,6 +157,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                 setMaxScore("100");
                 setWeight("");
                 setDueAt("");
+                setAssessmentQuery("");
+                setAssessmentStatus("all");
                 setMessage("");
               }
               setOfferingId(nextOfferingId);
