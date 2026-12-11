@@ -148,6 +148,7 @@ export default function App(){
  const [calendarEditId,setCalendarEditId]=useState<string|null>(null),[calendarEditDraft,setCalendarEditDraft]=useState<{academicYearCode:string;name:string;timezone:string;startDate:string;endDate:string}|null>(null),[calendarEditExpectedUpdatedAt,setCalendarEditExpectedUpdatedAt]=useState<string|null>(null);
  const [calendarHistoryId,setCalendarHistoryId]=useState<string|null>(null),[calendarHistory,setCalendarHistory]=useState<CalendarRevision[]>([]),[calendarHistoryState,setCalendarHistoryState]=useState<ApiState>("idle"),[calendarHistoryCursor,setCalendarHistoryCursor]=useState<string|null>(null),[calendarHistoryHasMore,setCalendarHistoryHasMore]=useState(false),[calendarHistoryLoadingMore,setCalendarHistoryLoadingMore]=useState(false);
  const [termDependencyTarget,setTermDependencyTarget]=useState<{calendarId:string;termCode:string;termName:string;termStatus:string}|null>(null);
+ useEffect(()=>{setTermDependencyTarget(null);},[activeTenant]);
  const [calName,setCalName]=useState(""),[calCode,setCalCode]=useState(""),[calStart,setCalStart]=useState(""),[calEnd,setCalEnd]=useState(""),[calendarPolicyId,setCalendarPolicyId]=useState(""),[calendarTimezone,setCalendarTimezone]=useState(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");
  const [termDrafts,setTermDrafts]=useState<TermDraft[]>([{code:"TERM1",name:"Term 1",startDate:"",endDate:""}]);
  const [orgName,setOrgName]=useState(""),[orgCode,setOrgCode]=useState(""),[orgType,setOrgType]=useState("campus"),[orgParentId,setOrgParentId]=useState("");
