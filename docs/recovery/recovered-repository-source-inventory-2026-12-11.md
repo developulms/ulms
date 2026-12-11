@@ -80,7 +80,7 @@ Therefore:
 
 ## Scope counts — keep separate
 
-The current source catalogue contains **91 atomic modules**: **6 In progress**, **85 Planned**. At the time of this review, the catalogue does not declare any module fully implemented or verified. These are catalogue statuses, not a count of individual commits, phases, screens or tests.
+The current source catalogue contains **91 atomic modules**: **7 In progress**, **84 Planned** after the initial Gradebook assessment API slice was recorded under LRN-005 (PR #175). At this point, no catalogue row is marked fully complete or verified. These are catalogue statuses, not a count of individual commits, phases, screens or tests.
 
 The recovered-repository legacy register separately records **32 specified items: 7 foundation-only and 25 not started, with 0 marked complete**. The 32 legacy entries and 91 atomic modules are different counting systems. The approved stable-ID crosswalk between them remains outstanding. Do not add these counts together, substitute one for the other, or infer module completion from a legacy phase marked merged.
 
