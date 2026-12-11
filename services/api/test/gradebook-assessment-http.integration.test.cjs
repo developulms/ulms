@@ -56,6 +56,13 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
     mongo = app.get(MongoService, { strict: false });
+    await mongo.db.collection("academic_course_offerings").insertMany(tenantIds.map(tenantId => ({
+      _id: "course-offering-2026-001",
+      tenantId,
+      status: "active",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    })));
 
     const inject = (method, url, tenantId, payload) =>
       app.getHttpAdapter().getInstance().inject({
