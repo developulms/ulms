@@ -97,3 +97,31 @@ The recovered implementation is a functional reference, not a drop-in code sourc
 ## Status rule
 
 This audit records **recovered capability identified; development parity incomplete**. It does not mark Gradebook complete and does not change the canonical 91-module catalogue. The Gradebook module remains in progress until all applicable workflows and acceptance criteria are satisfied.
+
+
+## Recovered component-test parity
+
+The recovered `apps/web/src/GradebookWorkspace.test.tsx` contains 36 component-level scenarios. They cover more than happy-path screen rendering:
+
+- Verified OIDC session, bearer-token and tenant-header requirements.
+- Assessment listing and draft creation; roster loading; enrolment-bound draft score entry.
+- Independent moderation decisions and denial behavior.
+- Weighted course-result calculation and authorization-denial behavior.
+- Versioned grading-scheme listing, creation, immutable versions and active-band grade/point display.
+- Immutable result snapshot creation, integrity hashes, verified history and cursor pagination.
+- Separately permission-controlled student identity projections, safe joining to results, malformed projection rejection and tenant-change clearing.
+- Student academic history and released results, cursor continuation, peer/internal-ID privacy, tenant changes during requests and stale-response suppression.
+- Institutional release state/history, explicit release decisions, denied decisions, supersession, revocation, idempotent retry, post-commit refresh failure and stale-response suppression.
+
+The development `apps/web/src` tree currently has no `GradebookWorkspace.test.tsx`; it has pure Node tests for Gradebook contracts, filters, tabs and assessment-input validation. The current web package runs `node --test src/*.test.mjs` and does not include the recovered Vitest/Testing Library component-test setup. Therefore the 36 recovered scenarios are **test requirements to adapt**, not tests that can be copied unchanged or counted as passing in the development branch.
+
+### Required adaptation before parity acceptance
+
+1. Establish a supported component/browser test harness for the current React 19 + Vite frontend, or use an existing repository-approved browser test stack if present.
+2. Port each scenario to the current session and tenant-context client. Do not copy the recovered client pattern that lets the browser supply tenant identity unless the current authenticated tenant-selection contract explicitly requires it.
+3. Keep identity projection tests separate from roster membership tests and assert that unverified identity fields never render.
+4. Exercise tenant changes during in-flight requests and clear every tenant-scoped result, identity projection, moderation decision and release history.
+5. Test pagination loops, duplicate IDs, malformed snapshots, integrity hashes, release idempotency and refresh-after-commit failure.
+6. Run browser/component tests alongside replica-set API integration tests; a passing pure helper test is not evidence of workflow parity.
+
+**Test parity status:** 36 recovered component scenarios identified; development component-test harness and scenario parity not yet established.
