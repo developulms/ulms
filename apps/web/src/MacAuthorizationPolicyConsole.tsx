@@ -16,7 +16,7 @@ const API = '/api/platform/mac/authorization-policies';
 const initialDraft: PolicyDraft = {
   tenantId: '', id: '', effect: 'ALLOW', action: 'course.read',
   resourceType: 'course', status: 'ACTIVE',
-  validFrom: '2026-11-30T00:00:00.000Z', validUntil: '2027-01-01T00:00:00.000Z',
+  validFrom: new Date().toISOString(), validUntil: new Date(Date.now() + 30 * 86400000).toISOString(),
 };
 
 export function MacAuthorizationPolicyConsole({ accessToken }: { accessToken?: string }) {
@@ -31,6 +31,8 @@ export function MacAuthorizationPolicyConsole({ accessToken }: { accessToken?: s
     if (!accessToken) throw new Error('A verified MAC OIDC session is required.');
     const response = await fetch(`${API}${path}`, {
       ...init,
+      credentials: 'omit',
+      cache: 'no-store',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: 'application/json',
@@ -44,6 +46,7 @@ export function MacAuthorizationPolicyConsole({ accessToken }: { accessToken?: s
       }
       throw new Error(`MAC policy request failed (${response.status}).`);
     }
+    if (response.status === 204) return undefined as T;
     return response.json() as Promise<T>;
   };
 
@@ -54,13 +57,20 @@ export function MacAuthorizationPolicyConsole({ accessToken }: { accessToken?: s
     finally { setBusy(false); }
   };
 
-  const policy = () => ({
+  const policy = () => {
+    const from = Date.parse(draft.validFrom);
+    const until = Date.parse(draft.validUntil);
+    if (!Number.isFinite(from) || !Number.isFinite(until) || until <= from) {
+      throw new Error('Policy validity must contain valid timestamps and the end must be after the start.');
+    }
+    return {
     ...draft,
     tenantId: draft.tenantId.trim(),
     id: draft.id.trim(),
     action: draft.action.trim(),
     resourceType: draft.resourceType.trim(),
-  });
+    };
+  };
 
   if (!accessToken) {
     return <section className="mac-panel" aria-labelledby="policy-console-title">
