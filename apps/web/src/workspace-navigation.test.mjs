@@ -58,3 +58,10 @@ test("workspace descriptions are searchable without exposing unrelated items", (
     { title: "ACADEMIC", items: [described[0].items[0]] }
   ]);
 });
+
+test("application navigation supplies workspace descriptions to the global search index", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes("items:group.items.map(item=>({...item,description:meta[item.id].description}))"));
+  assert.ok(source.includes("filterWorkspaceGroups(searchableGroups,search)"));
+});
