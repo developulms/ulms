@@ -237,3 +237,11 @@ This increment does not complete registration/examination scheduling integration
 - Capability filtering keeps API-backed entry points, console UI with pending platform APIs, and workspace foundations with pending domain APIs as separate states.
 - Added a live destination count and dependency-free unit tests for search, capability distinctions, empty results and immutable source catalogues.
 - This is navigation/discovery only. It does not implement pending domain APIs, authorize role changes, or turn MAC/MAD console foundations into operational governance services.
+
+## Domain module catalogue filters — Phase 131
+
+- Added an implementation-status filter to each generic domain workspace module catalogue, distinguishing `In progress` from `Planned` entries.
+- Expanded search to module identifiers, names, workstreams, acceptance criteria and dependency identifiers.
+- Combined search/status filters preserve catalogue order; live result counts, responsive controls and a clear-filters recovery action are included.
+- Added a dependency-free filter contract and automated tests for blank queries, matching fields, status filtering, composed filters, empty results and source immutability.
+- This only improves catalogue navigation. It does not change module delivery status or represent planned modules as implemented.
