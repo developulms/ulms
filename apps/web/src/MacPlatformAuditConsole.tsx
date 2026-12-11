@@ -34,12 +34,13 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
       });
       if (response.status === 401 || response.status === 403) throw new Error('Access denied. A platform audit-read grant and recent MFA are required.');
       if (!response.ok) throw new Error('Platform audit events are unavailable (' + response.status + ').');
-      const result = await response.json() as { items?: AuditEvent[]; nextCursor?: string | null };
-      if (!Array.isArray(result.items) || result.items.some(item => !item || typeof item.eventId !== 'string' ||
+      const result = await response.json() as { items?: unknown; nextCursor?: string | null };
+      const items = Array.isArray(result.items) ? result.items as AuditEvent[] : null;
+      if (!items || items.some(item => !item || typeof item.eventId !== 'string' ||
         typeof item.occurredAt !== 'string' || !['SUCCESS', 'DENIED', 'FAILURE'].includes(item.outcome))) {
         throw new Error('The API returned an invalid audit event page.');
       }
-      setEvents(current => afterEventId ? [...current, ...result.items] : result.items);
+      setEvents(current => afterEventId ? [...current, ...items] : items);
       setCursor(result.nextCursor ?? undefined);
       setNotice('Integrity-verified platform audit events loaded. Page size is limited to 50.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Audit query failed.'); }
