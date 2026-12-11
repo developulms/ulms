@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_WORKSPACES, getRoleWorkspaceRoutes } from "./role-workspaces.mjs";
+import { ROLE_WORKSPACES, filterRoleWorkspaceGroups, getRoleWorkspaceRoutes } from "./role-workspaces.mjs";
 
 test("defines all three dedicated role workspaces with unique destinations", () => {
   for (const view of ["academicAdmin", "universityManagement", "platformOperations"]) {
@@ -22,4 +22,26 @@ test("platform operations distinguishes delivered console UI from pending platfo
 });
 test("unknown role workspace returns no routes", () => {
   assert.deepEqual(getRoleWorkspaceRoutes("unknown"), []);
+});
+
+test("filters role destinations by case-insensitive text in labels, descriptions and route IDs", () => {
+  const groups = ROLE_WORKSPACES.academicAdmin.groups;
+  assert.deepEqual(filterRoleWorkspaceGroups(groups, " APPLICANT INTAKE ").flatMap(g => g.items.map(x => x.id)), ["admissions"]);
+  assert.deepEqual(filterRoleWorkspaceGroups(groups, "academic years").flatMap(g => g.items.map(x => x.id)), ["calendar"]);
+});
+
+test("keeps connected, console and pending capability classes distinct", () => {
+  const academic = ROLE_WORKSPACES.academicAdmin.groups;
+  assert.deepEqual(filterRoleWorkspaceGroups(academic, "", "connected").flatMap(g => g.items.map(x => x.id)), ["calendar", "calendarPolicies", "organizations", "gradebook"]);
+  const platform = ROLE_WORKSPACES.platformOperations.groups;
+  assert.deepEqual(filterRoleWorkspaceGroups(platform, "", "console").flatMap(g => g.items.map(x => x.id)), ["mac", "macEnvironment", "policies", "audit", "mad"]);
+  assert.deepEqual(filterRoleWorkspaceGroups(platform, "", "workspace").flatMap(g => g.items.map(x => x.id)), ["identityAccess", "tenantLifecycle", "tenant", "integrations", "hosting", "aiGateway", "agents", "marketplace", "partners", "billing"]);
+});
+
+test("returns empty results and preserves immutable role catalogues", () => {
+  const groups = ROLE_WORKSPACES.universityManagement.groups;
+  const before = JSON.stringify(groups);
+  assert.deepEqual(filterRoleWorkspaceGroups(groups, "no such destination"), []);
+  filterRoleWorkspaceGroups(groups, "people", "workspace");
+  assert.equal(JSON.stringify(groups), before);
 });

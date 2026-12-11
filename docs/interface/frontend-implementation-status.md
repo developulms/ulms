@@ -229,3 +229,11 @@ This increment does not complete registration/examination scheduling integration
 - Search and capability filters compose, hide empty groups, expose a live destination count and provide an explicit clear-filters state when no destinations match.
 - Extracted filtering into the dependency-free `faculty-workspace.mjs` contract and added tests for case-insensitive search, route/description matching, capability filtering, empty results and source immutability.
 - This improves navigation and discovery only. It does not grant permissions, create role switching, or claim that pending destination APIs are operational.
+
+## Role workspace discovery increment — Phase 130
+
+- Added responsive search and capability filters to Student, Academic Administration, University Management and Platform Operations role workspaces.
+- Search covers destination labels, descriptions, route identifiers and group descriptions; empty groups are hidden and unmatched searches provide a clear-filters recovery action.
+- Capability filtering keeps API-backed entry points, console UI with pending platform APIs, and workspace foundations with pending domain APIs as separate states.
+- Added a live destination count and dependency-free unit tests for search, capability distinctions, empty results and immutable source catalogues.
+- This is navigation/discovery only. It does not implement pending domain APIs, authorize role changes, or turn MAC/MAD console foundations into operational governance services.

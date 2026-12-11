@@ -1,7 +1,12 @@
-import { ROLE_WORKSPACES, type RoleWorkspaceRoute, type RoleWorkspaceView } from "./role-workspaces.mjs";
+import { useMemo, useState } from "react";
+import { ROLE_WORKSPACES, filterRoleWorkspaceGroups, type RoleWorkspaceRoute, type RoleWorkspaceView } from "./role-workspaces.mjs";
 
 export default function RoleWorkspace({ view, onNavigate }: { view: RoleWorkspaceView; onNavigate: (route: RoleWorkspaceRoute) => void }) {
   const role = ROLE_WORKSPACES[view];
+  const [query, setQuery] = useState("");
+  const [capability, setCapability] = useState<"all" | "connected" | "console" | "workspace">("all");
+  const filteredGroups = useMemo(() => filterRoleWorkspaceGroups(role.groups, query, capability), [role.groups, query, capability]);
+  const visibleCount = filteredGroups.reduce((total, group) => total + group.items.length, 0);
   return (
     <div className="workspace-stack">
       <section className="panel">
@@ -9,7 +14,15 @@ export default function RoleWorkspace({ view, onNavigate }: { view: RoleWorkspac
         <div className="panel-head"><div><h2>{role.title}</h2><p>{role.description}</p></div></div>
         <div className="inline-note">Destinations enforce their own tenant scope and server-side authorization. Capability labels distinguish connected operational consoles from domain workspaces awaiting their APIs.</div>
       </section>
-      {role.groups.map(group => (
+      <section className="panel role-discovery" aria-label="Find role workspace destinations">
+        <div className="role-discovery-controls">
+          <label>Search destinations<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search academic, finance, tenant…" aria-controls="role-workspace-results" /></label>
+          <label>Capability<select value={capability} onChange={event => setCapability(event.target.value as "all" | "connected" | "console" | "workspace")}><option value="all">All destinations</option><option value="connected">API-backed entry points</option><option value="console">Console UI · API pending</option><option value="workspace">Workspace · API pending</option></select></label>
+          <span className="role-result-count" role="status" aria-live="polite">{visibleCount} of {role.groups.reduce((total, group) => total + group.items.length, 0)} destinations</span>
+        </div>
+      </section>
+      <div id="role-workspace-results">
+      {filteredGroups.map(group => (
         <section className="panel" key={group.id} aria-labelledby={"role-group-" + group.id}>
           <div className="panel-head"><div><h2 id={"role-group-" + group.id}>{group.title}</h2><p>{group.description}</p></div></div>
           <div className="workspace-shortcut-grid">
@@ -26,6 +39,8 @@ export default function RoleWorkspace({ view, onNavigate }: { view: RoleWorkspac
           </div>
         </section>
       ))}
+      {filteredGroups.length === 0 && <section className="panel empty role-empty"><h2>No matching destinations</h2><p>Try a different search term or capability filter.</p><button type="button" className="btn secondary" onClick={() => { setQuery(""); setCapability("all"); }}>Clear filters</button></section>}
+      </div>
     </div>
   );
 }
