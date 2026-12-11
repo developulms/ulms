@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { isMacAuditEventPage, type MacAuditEvent } from './mac-audit-event-contract.mjs';
+import { isMacAuditEventPage } from './mac-audit-event-contract.mjs';
 
 function localDateTimeValue(value: Date): string {
   return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
