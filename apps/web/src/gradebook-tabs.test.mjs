@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex } from "./gradebook-tabs.mjs";
@@ -21,4 +22,37 @@ test("supports Home and End and ignores unrelated keys or invalid indexes", () =
   assert.equal(getNextGradebookTabIndex(0, "Enter"), null);
   assert.equal(getNextGradebookTabIndex(-1, "ArrowRight"), null);
   assert.equal(getNextGradebookTabIndex(5, "ArrowLeft"), null);
+});
+
+test("every recovered Gradebook workflow remains visible with explicit API availability", async () => {
+  const component = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  const docs = await readFile(new URL("../../../docs/frontend/recovered-gradebook-parity-phase-126.md", import.meta.url), "utf8");
+  const recoveredSections = [
+    "Active course roster & score entry",
+    "Independent assessment moderation",
+    "Institutional grading schemes",
+    "Weighted results, immutable snapshots & institutional release"
+  ];
+  for (const heading of recoveredSections) {
+    assert.ok(component.includes(heading), "Gradebook workspace omits recovered workflow: " + heading);
+  }
+  assert.ok(component.includes('id="gradebook-panel-roster"'));
+  assert.ok(component.includes('id="gradebook-panel-moderation"'));
+  assert.ok(component.includes('id="gradebook-panel-grading"'));
+  assert.ok(component.includes('id="gradebook-panel-results"'));
+  assert.ok(component.includes("No student records are loaded and no score actions are simulated."));
+  assert.ok(component.includes("No submit, moderate, publish or reopen endpoints"));
+  assert.ok(component.includes("No default grade scale is assumed and no grade mapping is fabricated."));
+  assert.ok(docs.includes("immutable release-event history with integrity hashes and cursor pagination"));
+  assert.ok(docs.includes("must not be presented as operational or enabled against fabricated data"));
+});
+
+test("only the three currently implemented Gradebook API operations are marked available", async () => {
+  const controller = await readFile(new URL("../../../services/api/src/academic/gradebook.controller.ts", import.meta.url), "utf8").catch(() => "");
+  assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments");
+  assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "roster,moderation,grading,results");
+  if (controller) {
+    assert.equal((controller.match(/@Get\(/g) || []).length, 1);
+    assert.equal((controller.match(/@Post\(/g) || []).length, 2);
+  }
 });
