@@ -47,6 +47,8 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 
 ## Frontend workspace coverage
 
+See [Phase 113 frontend test foundation](docs/frontend/frontend-test-foundation-phase-113.md) for the dependency-free OIDC verification tests and the remaining component-test migration plan.
+
 See [Phase 111 recovered frontend parity](docs/frontend/recovered-frontend-parity-phase-111.md) for the original-repository artifact inventory, Gradebook workflow gaps and recovered frontend test backlog.
 
 See [Phase 112 OIDC ID-token verification parity](docs/frontend/oidc-id-token-validation-phase-112.md) for restored JWKS signature and nonce validation in the active sign-in flow.
