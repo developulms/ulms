@@ -31,7 +31,8 @@ type ApprovalTask = {
   decision?: 'APPROVED' | 'REJECTED';
 };
 
-const API = '/api/platform/mac/demo-data';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
+const API = API_BASE + '/platform/mac/demo-data';
 
 export interface MacDemoDataConsoleProps {
   /** Supplied by the authenticated OIDC session provider; never persisted by this component. */
