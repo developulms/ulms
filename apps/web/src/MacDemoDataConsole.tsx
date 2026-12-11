@@ -48,6 +48,10 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [query, setQuery] = useState('');
+  const [environmentFilter, setEnvironmentFilter] = useState<'all' | 'TEST' | 'SANDBOX'>('all');
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const visibleDatasets = datasets.filter(dataset => (environmentFilter === 'all' || dataset.environment === environmentFilter) && [dataset.datasetId, dataset.name, dataset.environment].join(' ').toLocaleLowerCase().includes(normalizedQuery));
   const inventorySequence = useRef(0);
   const sessionToken = useRef(accessToken);
   sessionToken.current = accessToken;
@@ -232,11 +236,18 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
 
       <section className="mac-panel" aria-labelledby="inventory-title">
         <div className="mac-section-heading"><div><h2 id="inventory-title">Dataset inventory</h2><p className="mac-muted">Only metadata is displayed. Dataset contents remain isolated.</p></div>
-          <span className="mac-count">{datasets.length} datasets</span></div>
+          <span className="mac-count">{visibleDatasets.length} of {datasets.length} datasets</span></div>
+        <div className="mac-policy-grid">
+          <label className="mac-field">Search datasets<input type="search" aria-label="Search demo datasets" placeholder="Search dataset name, ID or environment…" value={query} onChange={event => setQuery(event.target.value)}/></label>
+          <label className="mac-field">Environment<select aria-label="Filter demo datasets by environment" value={environmentFilter} onChange={event => setEnvironmentFilter(event.target.value as "all" | "TEST" | "SANDBOX")}><option value="all">All environments</option><option value="TEST">TEST</option><option value="SANDBOX">SANDBOX</option></select></label>
+        </div>
+        {(query || environmentFilter !== 'all') && <button type="button" disabled={busy} onClick={() => { setQuery(''); setEnvironmentFilter('all'); }}>Clear filters</button>}
+        <p className="mac-muted" role="status" aria-live="polite">Showing {visibleDatasets.length} of {datasets.length} registered datasets.</p>
         {busy && <p className="mac-muted" role="status">Working…</p>}
         {!busy && datasets.length === 0 && <p className="mac-muted">No demo datasets are currently registered.</p>}
+        {datasets.length > 0 && visibleDatasets.length === 0 && <p className="mac-muted">No datasets match the current filters.</p>}
         <div className="mac-dataset-list">
-          {datasets.map(dataset => <article className="mac-dataset" key={dataset.datasetId}>
+          {visibleDatasets.map(dataset => <article className="mac-dataset" key={dataset.datasetId}>
             <div className="mac-dataset-top"><div><h3>{dataset.name}</h3><p className="mac-muted">{dataset.environment} · {dataset.recordCount} records</p></div>
               <div className="mac-statuses"><span>{dataset.enabled ? 'Enabled' : 'Disabled'}</span><span>{dataset.hidden ? 'Hidden' : 'Visible'}</span></div></div>
             <p className="mac-id">ID: {dataset.datasetId}</p>
