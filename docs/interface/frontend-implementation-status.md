@@ -288,3 +288,11 @@ This increment does not complete registration/examination scheduling integration
 - Approval references must be UUIDs. Invalid payloads fail closed and are not rendered or used in subsequent actions.
 - Added dependency-free contract tests for valid data, malformed/duplicate/production records, unsafe attributes and invalid approval references.
 - These are client-side validation controls; the privileged backend must independently enforce the same or stricter policy and immutable audit.
+
+## MAC platform-audit console hardening — Phase 138
+
+- Added a strict runtime contract for audit event pages: maximum 50 records, unique bounded event IDs, UTC timestamps, bounded action/outcome and optional metadata, and a bounded opaque pagination cursor.
+- The console rejects malformed event pages before rendering, deduplicates events when pagination overlaps, and ignores stale responses after a newer query or OIDC session change/unmount.
+- A missing administrator session clears previously loaded events; stale requests cannot restore them.
+- Added dependency-free tests for valid/empty pages, malformed records, invalid outcomes/timestamps, duplicate IDs, oversized fields and cursor shape.
+- Server-side audit integrity verification, audit-read authorization, MFA and immutable event storage remain authoritative.
