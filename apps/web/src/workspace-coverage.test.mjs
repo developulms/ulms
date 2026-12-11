@@ -7,6 +7,8 @@ import { FACULTY_WORKSPACE_GROUPS } from "./faculty-workspace.mjs";
 const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
 const domain = await readFile(new URL("./DomainWorkspace.tsx", import.meta.url), "utf8");
 const catalogue = await readFile(new URL("./module-catalog-data.ts", import.meta.url), "utf8");
+const preferencesSource = await readFile(new URL("./PreferencesWorkspace.tsx", import.meta.url), "utf8");
+const preferencesStyles = await readFile(new URL("./styles.css", import.meta.url), "utf8");
 
 function unionMembers(source, typeName) {
   const match = source.match(new RegExp("type " + typeName + " = ([^;]+);"));
@@ -99,3 +101,12 @@ test("role and faculty workspace destinations resolve to real application routes
   }
 });
 
+test("settings navigation exposes functional local preferences with accessibility controls", () => {
+  assert.ok(app.includes('view==="settings"?<PreferencesWorkspace/>'));
+  assert.match(preferencesSource, /aria-labelledby="preferences-density-title"/);
+  assert.match(preferencesSource, /aria-labelledby="preferences-motion-title"/);
+  assert.match(preferencesSource, /role="status" aria-live="polite"/);
+  assert.match(preferencesSource, /Restore defaults/);
+  assert.match(preferencesStyles, /data-ulms-density="compact"/);
+  assert.match(preferencesStyles, /data-ulms-motion="reduced"/);
+});
