@@ -187,7 +187,22 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
 
       const now = Math.floor(Date.now() / 1000);
       const authTime = ownValue(claims, "auth_time");
-      const mfaVerified = readMfaAmr(ownValue(claims, "amr"), this.acceptedMfaAmrValues) &&
+      const rawAmr = ownValue(claims, "amr");
+      const rawAcr = ownValue(claims, "acr");
+      const authenticationMethods = Array.isArray(rawAmr) && rawAmr.length <= 20 &&
+        rawAmr.every((method) => typeof method === "string" && method.length > 0 && method.length <= 64)
+        ? Object.freeze([...rawAmr] as string[])
+        : undefined;
+      const authenticationContext = Object.freeze({
+        ...(typeof rawAcr === "string" && rawAcr.length > 0 && rawAcr.length <= 256 && rawAcr === rawAcr.trim()
+          ? { acr: rawAcr } : {}),
+        ...(authenticationMethods === undefined ? {} : { amr: authenticationMethods }),
+        ...(typeof authTime === "number" && Number.isSafeInteger(authTime) && authTime >= 0
+          ? { authTime } : {})
+      });
+      const hasAuthenticationContext = Object.keys(authenticationContext).length > 0;
+      const mfaVerified = authenticationMethods !== undefined &&
+        readMfaAmr(authenticationMethods, this.acceptedMfaAmrValues) &&
         typeof authTime === "number" &&
         Number.isSafeInteger(authTime) &&
         authTime <= now + this.clockToleranceSeconds &&
@@ -204,7 +219,8 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
       return Object.freeze({
         ...principal,
         tokenId,
-        tokenExpiresAt: tokenExpiry
+        tokenExpiresAt: tokenExpiry,
+        ...(hasAuthenticationContext ? { authenticationContext } : {})
       });
     } catch {
       // Network, parsing, key and signature failures all fail closed.

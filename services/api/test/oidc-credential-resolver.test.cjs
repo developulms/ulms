@@ -22,6 +22,7 @@ function makeToken(claimOverrides = {}, key = privateKey, keyId = "ulms-key-1", 
     auth_time: now,
     exp: now + 120,
     amr: ["pwd", "mfa"],
+    acr: "urn:ulms:aal2",
     ...claimOverrides
   })).toString("base64url");
   const signer = createSign("RSA-SHA256");
@@ -83,11 +84,19 @@ test("OIDC resolver verifies RS256 and resolves tenant-scoped entitlements from 
     }
   };
   const { resolver } = createResolver(directory);
-  const principal = await resolver.resolve(makeToken(), "university-b");
+  const verifiedAuthTime = Math.floor(Date.now() / 1000);
+  const principal = await resolver.resolve(makeToken({ auth_time: verifiedAuthTime }), "university-b");
   assert.equal(principal.subjectId, "user-1");
   assert.equal(principal.activeTenantId, "university-b");
   assert.deepEqual(principal.permissions, ["academic.course.read"]);
   assert.equal(principal.mfaVerified, true);
+  assert.deepEqual(principal.authenticationContext, {
+    acr: "urn:ulms:aal2",
+    amr: ["pwd", "mfa"],
+    authTime: verifiedAuthTime
+  });
+  assert.equal(Object.isFrozen(principal.authenticationContext), true);
+  assert.equal(Object.isFrozen(principal.authenticationContext.amr), true);
   assert.deepEqual(directoryArgs, ["user-1", "university-b", true]);
 });
 
@@ -225,4 +234,28 @@ test("OIDC resolver marks MFA verified only when the signed auth_time is fresh",
   assert.equal(fresh.mfaVerified, true);
   assert.equal(stale.mfaVerified, false);
   assert.equal(missing.mfaVerified, false);
+});
+
+test("OIDC resolver retains only bounded, verified step-up claim values", async () => {
+  const { resolver } = createResolver();
+  const now = Math.floor(Date.now() / 1000);
+  const principal = await resolver.resolve(makeToken({
+    acr: "urn:ulms:aal2",
+    amr: ["mfa", "pwd"],
+    auth_time: now
+  }), "university-a");
+  assert.deepEqual(principal.authenticationContext, {
+    acr: "urn:ulms:aal2",
+    amr: ["mfa", "pwd"],
+    authTime: now
+  });
+  const malformed = await resolver.resolve(makeToken({
+    acr: "  " + "x".repeat(300),
+    amr: ["mfa", 42],
+    auth_time: now
+  }), "university-a");
+  assert.deepEqual(malformed.authenticationContext, { authTime: now });
+  assert.equal(malformed.mfaVerified, false);
+  const scalarAmr = await resolver.resolve(makeToken({ amr: "mfa", auth_time: now }), "university-a");
+  assert.equal(scalarAmr.mfaVerified, false);
 });
