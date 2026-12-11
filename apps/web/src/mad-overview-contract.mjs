@@ -1,32 +1,10 @@
-export type MadDashboardOverview = {
-  status: "ready";
-  generatedAt: string;
-  activePlatformGrants: number;
-  pendingPlatformApprovals: number;
-  activeTenantMemberships: number;
-  demoDatasets: {
-    total: number;
-    enabled: number;
-    disabled: number;
-    hidden: number;
-    visible: number;
-    test: number;
-    sandbox: number;
-  };
-  platformAdminActions: {
-    success: number;
-    denied: number;
-    failure: number;
-  };
-};
-
-function isCount(value: unknown): value is number {
+function isCount(value) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
-export function isDashboardOverview(value: unknown): value is MadDashboardOverview {
+export function isDashboardOverview(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const candidate = value as Record<string, unknown>;
+  const candidate = value;
   const demo = candidate.demoDatasets;
   const actions = candidate.platformAdminActions;
   if (candidate.status !== "ready" || typeof candidate.generatedAt !== "string" ||
@@ -36,8 +14,8 @@ export function isDashboardOverview(value: unknown): value is MadDashboardOvervi
       !isCount(candidate.activeTenantMemberships) ||
       !demo || typeof demo !== "object" || Array.isArray(demo) ||
       !actions || typeof actions !== "object" || Array.isArray(actions)) return false;
-  const d = demo as Record<string, unknown>;
-  const a = actions as Record<string, unknown>;
+  const d = demo;
+  const a = actions;
   if (!["total", "enabled", "disabled", "hidden", "visible", "test", "sandbox"].every(key => isCount(d[key])) ||
       !["success", "denied", "failure"].every(key => isCount(a[key]))) return false;
   return d.enabled + d.disabled === d.total &&
