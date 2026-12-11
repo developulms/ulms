@@ -4,3 +4,5 @@ export const FACULTY_WORKSPACE_GROUPS: readonly {
   items: readonly { id: FacultyWorkspaceRoute; label: string; description: string; status: "connected" | "workspace" }[];
 }[];
 export function getFacultyWorkspaceRoutes(): FacultyWorkspaceRoute[];
+export type FacultyCapabilityFilter = "all" | "connected" | "workspace";
+export function filterFacultyWorkspaceGroups(groups?: typeof FACULTY_WORKSPACE_GROUPS, query?: string, status?: FacultyCapabilityFilter | string): { id: string; title: string; description: string; items: { id: FacultyWorkspaceRoute; label: string; description: string; status: "connected" | "workspace" }[] }[];
