@@ -219,7 +219,8 @@ export default function App(){
   }
  },[]);
  useEffect(()=>{if(view==="calendar"){void loadCalendars();void loadPolicies();}if(view==="organizations"){setOrgEditId(null);setOrgEditName("");void loadOrgs();}},[view,activeTenant,loadCalendars,loadPolicies,loadOrgs]);
- const nav=useMemo(()=>filterWorkspaceGroups(groups,search),[search]);
+ const searchableGroups=useMemo(()=>groups.map(group=>({...group,items:group.items.map(item=>({...item,description:meta[item.id].description}))})),[]);
+ const nav=useMemo(()=>filterWorkspaceGroups(searchableGroups,search),[search,searchableGroups]);
  useEffect(()=>{
   const restoreWorkspace=()=>{setView(viewFromLocation());setTab("workspace");setMobile(false);setMessage("");};
   window.addEventListener("popstate",restoreWorkspace);
