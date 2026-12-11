@@ -1,0 +1,10 @@
+export type MadDashboardOverview = {
+  status: "ready";
+  generatedAt: string;
+  activePlatformGrants: number;
+  pendingPlatformApprovals: number;
+  activeTenantMemberships: number;
+  demoDatasets: { total: number; enabled: number; disabled: number; hidden: number; visible: number; test: number; sandbox: number };
+  platformAdminActions: { success: number; denied: number; failure: number };
+};
+export function isDashboardOverview(value: unknown): value is MadDashboardOverview;
