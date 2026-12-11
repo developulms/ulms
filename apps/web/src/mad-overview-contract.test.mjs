@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { isDashboardOverview } from "./mad-overview-contract.mjs";
+
+const valid = {
+  status: "ready",
+  generatedAt: "2026-12-11T12:00:00.000Z",
+  activePlatformGrants: 4,
+  pendingPlatformApprovals: 2,
+  activeTenantMemberships: 9,
+  demoDatasets: { total: 6, enabled: 4, disabled: 2, hidden: 1, visible: 5, test: 4, sandbox: 2 },
+  platformAdminActions: { success: 12, denied: 3, failure: 1 }
+};
+
+test("accepts a complete consistent MAD aggregate", () => {
+  assert.equal(isDashboardOverview(valid), true);
+});
+test("rejects absent, array and invalid readiness payloads", () => {
+  assert.equal(isDashboardOverview(null), false);
+  assert.equal(isDashboardOverview([]), false);
+  assert.equal(isDashboardOverview({ ...valid, status: "loading" }), false);
+  assert.equal(isDashboardOverview({ ...valid, generatedAt: "not-a-date" }), false);
+});
+test("rejects missing, negative, fractional and unsafe metric counts", () => {
+  for (const value of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1, "4", null]) {
+    assert.equal(isDashboardOverview({ ...valid, activePlatformGrants: value }), false);
+  }
+  assert.equal(isDashboardOverview({ ...valid, demoDatasets: { ...valid.demoDatasets, hidden: undefined } }), false);
+});
+test("rejects inconsistent dataset status and environment totals", () => {
+  assert.equal(isDashboardOverview({ ...valid, demoDatasets: { ...valid.demoDatasets, enabled: 3 } }), false);
+  assert.equal(isDashboardOverview({ ...valid, demoDatasets: { ...valid.demoDatasets, visible: 4 } }), false);
+  assert.equal(isDashboardOverview({ ...valid, demoDatasets: { ...valid.demoDatasets, sandbox: 1 } }), false);
+});
+test("does not mutate the source response", () => {
+  const before = JSON.stringify(valid);
+  isDashboardOverview(valid);
+  assert.equal(JSON.stringify(valid), before);
+});

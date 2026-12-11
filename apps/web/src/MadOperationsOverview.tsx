@@ -1,61 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isDashboardOverview, type MadDashboardOverview } from "./mad-overview-contract.mjs";
 import { DashboardGrid, FeedbackPanel, MetricCard, PageHeader, SectionCard, StatusBadge, WorkspaceTabs } from './ui/Primitives';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
-
-type DashboardCounts = {
-  activePlatformGrants: number;
-  pendingPlatformApprovals: number;
-  activeTenantMemberships: number;
-  demoDatasets: {
-    total: number;
-    enabled: number;
-    disabled: number;
-    hidden: number;
-    visible: number;
-    test: number;
-    sandbox: number;
-  };
-  platformAdminActions: {
-    success: number;
-    denied: number;
-    failure: number;
-  };
-};
-
-type DashboardOverview = DashboardCounts & {
-  status: 'ready';
-  generatedAt: string;
-};
 
 export interface MadOperationsOverviewProps {
   /** Supplied by the verified OIDC session provider; never persisted by this component. */
   accessToken?: string;
 }
 
-function isCount(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-}
 
-function isDashboardOverview(value: unknown): value is DashboardOverview {
-  if (!value || typeof value !== 'object') return false;
-  const candidate = value as Record<string, unknown>;
-  const demo = candidate.demoDatasets;
-  const actions = candidate.platformAdminActions;
-  if (candidate.status !== 'ready' || typeof candidate.generatedAt !== 'string' ||
-      !Number.isFinite(Date.parse(candidate.generatedAt)) ||
-      !isCount(candidate.activePlatformGrants) ||
-      !isCount(candidate.pendingPlatformApprovals) ||
-      !isCount(candidate.activeTenantMemberships) ||
-      !demo || typeof demo !== 'object' || !actions || typeof actions !== 'object') return false;
-  const demoCounts = demo as Record<string, unknown>;
-  const actionCounts = actions as Record<string, unknown>;
-  return ['total', 'enabled', 'disabled', 'hidden', 'visible', 'test', 'sandbox'].every(key => isCount(demoCounts[key])) &&
-    ['success', 'denied', 'failure'].every(key => isCount(actionCounts[key]));
-}
 
 export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProps) {
-  const [overview, setOverview] = useState<DashboardOverview | null>(null);
+  const [overview, setOverview] = useState<MadDashboardOverview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
