@@ -84,7 +84,7 @@ test("OIDC resolver verifies RS256 and resolves tenant-scoped entitlements from 
     }
   };
   const { resolver } = createResolver(directory);
-  const verifiedAuthTime = 1765432100;
+  const verifiedAuthTime = Math.floor(Date.now() / 1000);
   const principal = await resolver.resolve(makeToken({ auth_time: verifiedAuthTime }), "university-b");
   assert.equal(principal.subjectId, "user-1");
   assert.equal(principal.activeTenantId, "university-b");
