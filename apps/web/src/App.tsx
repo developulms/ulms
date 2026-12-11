@@ -307,7 +307,7 @@ export default function App(){
  view==="gradebook"?<GradebookWorkspace key={activeTenant||"no-active-tenant"} request={request}/>:
  view==="studentPortal"?<StudentReleasedResultsWorkspace key={activeTenant||"no-active-tenant"} request={request}/>:
  view==="mac"||view==="mad"?<Governance view={view}/>:
- <DomainWorkspace view={view as "courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"settings"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations"|"developer"|"devices"}/> }</>}</section>
+ <DomainWorkspace view={view as "courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"settings"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations"|"developer"|"devices"} onNavigate={next=>setView(next as View)}/> }</>}</section>
  <footer className="footer"><span>ULMS · University Learning Management System</span><span>Architecture-aligned foundation · No synthetic production data</span></footer></div></main></div>;
 }
 function Overview({go}:{go:(v:View)=>void}){
