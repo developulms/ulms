@@ -17,7 +17,7 @@ The recovered original Gradebook included workflows beyond the active assessment
 - Workflow tabs use the tablist/tab/tabpanel roles and explicit labelled controls.
 - aria-selected, aria-controls, panel IDs and roving tab index are kept synchronized.
 - Arrow Left/Right and Home/End keyboard navigation move focus and selection; the tab order and key-to-index behavior are isolated and covered by dependency-free tests.
-- Switching the course offering returns to the connected assessment tab and clears previously loaded offering data.
+- Switching the course offering returns to the connected assessment tab, clears previously loaded offering data and resets unsaved draft form fields so values are not accidentally carried into another course.
 - Pending tabs explain the workflow and the missing API capability without loading sample records or simulating writes.
 
 ## API boundary
