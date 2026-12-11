@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isApprovalReference, isDemoDatasetInput, isDemoDatasetInventory } from './mac-demo-data-contract.mjs';
 
 type DemoOperation = 'create' | 'enable' | 'disable' | 'hide' | 'unhide' | 'remove';
 type DemoRecord = {
@@ -80,8 +81,9 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     setBusy(true);
     setError('');
     try {
-      const inventory = await request<DatasetSummary[]>('');
+      const inventory: unknown = await request<unknown>('');
       if (sequence !== inventorySequence.current) return;
+      if (!isDemoDatasetInventory(inventory)) throw new Error('The MAC demo-data inventory failed response validation.');
       setDatasets(inventory);
     } catch (cause) {
       if (sequence !== inventorySequence.current) return;
@@ -101,9 +103,10 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     setError('');
     setNotice('');
     try {
-      const result = await request<{ approvalId: string }>('/approvals', {
+      const result: unknown = await request<unknown>('/approvals', {
         method: 'POST', body: JSON.stringify({ action, datasetId, ...(dataset ? { dataset } : {}) }),
       });
+      if (!isApprovalReference(result)) throw new Error('The approval service returned an invalid approval reference.');
       setApproval({ approvalId: result.approvalId, action, datasetId, ...(dataset ? { dataset } : {}) });
       setNotice('Approval requested. A different authorized platform administrator must decide it.');
     } catch (cause) {
@@ -118,7 +121,8 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     setError('');
     setNotice('');
     try {
-      const result = await request<DemoDatasetInput>('/fixtures/standard');
+      const result: unknown = await request<unknown>('/fixtures/standard');
+      if (!isDemoDatasetInput(result)) throw new Error('The standard fixture template failed synthetic-data validation.');
       setTemplate(result);
       setNotice('Synthetic fixture template loaded. Nothing has been saved or activated.');
     } catch (cause) {
