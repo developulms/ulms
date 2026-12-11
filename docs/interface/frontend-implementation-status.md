@@ -296,3 +296,10 @@ This increment does not complete registration/examination scheduling integration
 - Approval IDs and approval responses must be valid UUIDs before the UI enables decision or apply actions or accepts a returned approval reference.
 - Added tests for normalization, empty/oversized identifiers, invalid enumerations, timestamp format/order and approval references.
 - The API remains authoritative for tenant existence, policy semantics, privileged grants, MFA, separation of duties, approval binding and audit.
+
+## MAD aggregate timestamp contract — Phase 139
+
+- Tightened the MAD overview response validator to accept only explicit UTC ISO-8601 timestamps with valid calendar/time values.
+- Rejects date-only strings, local timestamps, timezone offsets, impossible dates and out-of-range clock values before rendering the generated-at indicator.
+- Added regression tests for accepted UTC precision forms and malformed/ambiguous timestamps.
+- Existing aggregate count safety and demo-data dimension reconciliation remain enforced. The server remains authoritative for metric provenance and audit integrity.
