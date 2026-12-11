@@ -9,7 +9,7 @@
 
 The recovered repository contains a substantially broader Gradebook implementation than the current development repository. Its Gradebook workspace covers roster and identity projections, score entry, grading schemes, assessment submission/moderation/publication, result calculation/snapshots, controlled result release and release history. Its controller exposes corresponding API routes.
 
-The development repository has a newer NestJS/MongoDB-native architecture and a more restrictive current Gradebook API surface. Its controller currently exposes only assessment listing, draft creation and opening. The development UI correctly labels the remaining workflows as API pending rather than pretending they work.
+The development repository has a newer NestJS/MongoDB-native architecture and a more restrictive current Gradebook API surface. Its controller currently exposes active course-offering discovery, assessment listing, draft creation and opening. The development UI now discovers active offerings, while roster, moderation, grading and result workflows remain explicitly API pending rather than pretending they work.
 
 **No feature from the recovered repository should be considered preserved merely because the Gradebook navigation tabs exist.** The missing workflow capability must be ported deliberately into the current architecture, with new tenant-context, authorization, transaction/outbox, audit, schema and acceptance-test coverage.
 
@@ -25,8 +25,8 @@ The development repository has a newer NestJS/MongoDB-native architecture and a 
 
 ### Development repository
 
-- `apps/web/src/GradebookWorkspace.tsx` — assessment setup is connected; roster, moderation, grading and other tabs are explicitly pending.
-- `services/api/src/academic/gradebook.controller.ts` — only three controller routes are currently registered.
+- `apps/web/src/GradebookWorkspace.tsx` — active-offering discovery/selection and assessment setup/opening are connected; roster, moderation, grading and result tabs remain explicitly pending.
+- `services/api/src/academic/gradebook.controller.ts` — active-offering discovery plus assessment list/create/open routes are registered; roster and later lifecycle routes remain missing.
 - `services/api/src/academic/gradebook.service.ts` — current MongoDB-native implementation for active offering checks, tenant-scoped assessment persistence, transactional weight validation and outbox events.
 - `docs/frontend/91-module-frontend-coverage-matrix.md` — current frontend readiness and 91-module scope register.
 
@@ -34,6 +34,7 @@ The development repository has a newer NestJS/MongoDB-native architecture and a 
 
 | Capability | Recovered API route | Development API |
 |---|---|---|
+| List active course offerings | `GET /academic/gradebook/offerings` | Present; tenant-scoped, bounded safe display projection |
 | List active enrolments | `GET /academic/gradebook/offerings/:courseOfferingId/enrollments` | Missing |
 | Resolve authorized student identities | `GET /academic/gradebook/offerings/:courseOfferingId/student-identities` | Missing |
 | List assessments | `GET /academic/gradebook/offerings/:courseOfferingId/assessments` | Present |
@@ -125,3 +126,16 @@ The development `apps/web/src` tree currently has no `GradebookWorkspace.test.ts
 6. Run browser/component tests alongside replica-set API integration tests; a passing pure helper test is not evidence of workflow parity.
 
 **Test parity status:** 36 recovered component scenarios identified; development component-test harness and scenario parity not yet established.
+
+## Additional data-model dependency discovered during parity work
+
+The recovered Gradebook roster and identity projection rely on a generic institutional resource registry:
+
+- Recovered `apps/api/src/database/mongo-database.service.ts` defines `TenantInstitutionalResourceRecord`, `findTenantInstitutionalResource` and `listTenantInstitutionalResources`, querying `tenant_resource_registry`.
+- Recovered `apps/api/src/database/migrations/tenant-institutional-resources-20261129.ts` creates that collection with strict schema validation and tenant-scoped indexes.
+- The current development repository has no `tenant_resource_registry` collection migration or equivalent institutional-resource service. Its current tenancy layer provides a safe generic tenant collection factory, but that alone does not establish an enrollment/student resource model or validated parent-child relationship.
+- The recovered resource service's TypeScript union includes `student`, while the recovered migration's `resourceType` enum omits `student`. The identity projection expects student resources. This is a recovered-schema inconsistency and must be resolved explicitly rather than copied into the new architecture.
+
+**Porting prerequisite:** define and migrate the current-architecture institutional resource registry (including enrollment and student resource types, strict validation, tenant-scoped unique/look-up indexes, ownership/parent relationship rules and controlled resource creation). Then implement roster discovery and separately authorized identity projection using `TenantContextService`, `TenantMongoCollectionFactory`, current authorization policy, audit/outbox and replica-set tests. Until that prerequisite exists, the Gradebook roster tab must remain visibly pending; do not fabricate roster rows or student identities.
+
+The active-offering selector is now implemented in the development API and frontend. It returns only active offerings in the trusted tenant context, with a bounded minimal display projection; it is discovery UX only and does not replace server-side offering authorization on every Gradebook operation.
