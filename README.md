@@ -47,6 +47,8 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 
 ## Frontend workspace coverage
 
+See [Phase 116 student released-results pagination integrity](docs/frontend/student-results-pagination-integrity-phase-116.md) for cross-page duplicate detection and its automated tests.
+
 See [Phase 116 MAC environment configuration](docs/frontend/mac-environment-control-phase-116.md) for the central environment inventory and Vercel synchronization workspace, with explicit API-pending boundaries.
 
 See [Phase 115 Gradebook workflow tabs](docs/frontend/gradebook-workflow-tabs-phase-115.md) for recovered workflow coverage, accessible navigation and API-pending boundaries.
