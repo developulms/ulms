@@ -15,3 +15,7 @@ This increment improves navigation and deep-link behavior only. It does not clai
 ## Verification
 
 Require exact-head frontend TypeScript, production build/PWA verification, tests, CodeQL, dependency review and repository-governance checks before merge.
+
+## Search enhancement
+
+The primary navigation search index includes each workspace's descriptive text in addition to its group heading, visible label and route identifier. A descriptive query therefore discovers destinations even when the user does not know the exact workspace name. Filtering remains client-side over the static navigation catalogue and does not reveal records or grant access.
