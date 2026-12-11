@@ -60,7 +60,7 @@
 - PR #84 — merged as `a6e23a7fca7338518d7a3f1b8902a585ea0dbed2`; adds draft-only academic term replacement guarded by `academic.calendar.update`, canonical date/overlap validation, conditional MongoDB update and transactional outbox event, plus the frontend editor and developer API reference. All five exact-head checks passed; the API suite passed 201 tests with zero failures. This does not complete ACA-001.
 - PR #89 — implemented OIDC Authorization Code + PKCE S256 in the browser, memory-only access-token handling, Bearer API requests, authenticated `GET /auth/session`, verified multi-tenant selection and logout integration. Fixed a missing comma in the domain-workspace catalog configuration discovered by CI and added session endpoint integration coverage. Typecheck, build, full test suite, CodeQL, dependency review and governance all passed on exact head `19a60f683146cdcfff0ad36c08dca1f13b71a76b`; merged as `124c25083d3c6158421579a907207e998c8867e5`.
 - PR #88 — closed as superseded; its domain workspace changes and syntax correction were incorporated into PR #89.
-- PR #90 — reconciled frontend implementation status, OIDC/tenant-session boundaries and module accounting (91 total, 6 in progress, 85 planned, 0 fully built and verified). Typecheck, build, tests, CodeQL, dependency review and governance passed on exact head `313e22452171d876e03b4dd8050380b5f5dd31e0`; merged as `0a44694dc445c5a39d2c4432e9732556c873f9ab`.
+- PR #90 — reconciled frontend implementation status, OIDC/tenant-session boundaries and module accounting (91 total, 7 in progress, 84 planned, 0 fully built and verified). Typecheck, build, tests, CodeQL, dependency review and governance passed on exact head `313e22452171d876e03b4dd8050380b5f5dd31e0`; merged as `0a44694dc445c5a39d2c4432e9732556c873f9ab`.
 - PR #94 — added the tenant-scoped, permission-guarded academic organization name-update API with optimistic concurrency and transactional outbox publication; all required exact-head checks passed before merge.
 - PR #95 — added frontend inline organization-name editing using the server-issued `updatedAt` concurrency token; all five exact-head checks passed before squash merge as `fc8e4441c28e9aa10d9e6471a08cd5f80a3d4a96`.
 - PR #96 — added safe leaf-only soft archival with `academic.organization.archive`, active-child prevention, parent-version write-conflict serialization, optimistic concurrency and transactional outbox publication. The first CI run exposed two test expectation/mock defects; both were corrected. All five exact-head checks then passed, including CodeQL and workspace install/typecheck/build; merged as `f8b0ad84c04c9f4dcadd0a28f13d4501fcd48a0a`.
@@ -164,7 +164,7 @@ The institutional organization module remains **in progress**, but the earlier r
 - All five required exact-head checks (CodeQL, TypeScript/JavaScript analysis, workspace install/typecheck/build, dependency review and governance documents) passed for PRs #100–#103 before merge.
 - Remaining organization work: broader browser/accessibility acceptance, production operational evidence, historical effective dates and institutional policy rules. Do not mark PLT-005 complete until its full acceptance criteria are met.
 
-The current catalog accounting remains 91 total modules: 6 in progress, 85 planned, 0 fully implemented and 0 verified. Frontend representation of all 91 modules is navigation/scope coverage, not implementation completion.
+The current catalog accounting remains 91 total modules: 7 in progress, 84 planned, 0 fully implemented and 0 verified. Frontend representation of all 91 modules is navigation/scope coverage, not implementation completion.
 
 
 ## Academic calendar concurrency increment (2026-12-10)
@@ -172,7 +172,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Draft academic term replacement now requires a canonical `expectedUpdatedAt` token, checks the tenant-scoped calendar version inside the transaction, and includes the version in the MongoDB compare-and-set filter.
 - Successful term updates advance `updatedAt` monotonically, emit `academic.calendar.terms.updated` in the same transaction, and return a clear stale-editor message in the approved frontend.
 - Focused validation/service tests and live MongoDB replica-set HTTP coverage include successful updates, stale-write rejection, cross-tenant denial, version advancement and tenant-scoped outbox events.
-- ACA-001 remains in progress; version history, term lifecycle transitions, institutional date rules and timetable/enrolment integration remain outstanding. Catalog accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
+- ACA-001 remains in progress; version history, term lifecycle transitions, institutional date rules and timetable/enrolment integration remain outstanding. Catalog accounting remains 91 total, 7 in progress, 84 planned, 0 fully implemented and 0 verified.
 
 
 ## Academic calendar metadata editing increment (2026-12-10)
@@ -189,7 +189,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - PR #115 merged the draft calendar metadata API and frontend editor; PR #118 reconciled the catalog, module register, frontend status and roadmap evidence.
 - The calendar specification and root project summary are aligned with the merged implementation: metadata editing and bounded term replacement both use canonical optimistic-concurrency tokens, and domain updates publish transactional outbox events.
 - ACA-001 remains in progress. Version history, archival/reopen, registration and examination windows, holidays/institution rules, timetable/enrolment integration and full production acceptance remain outstanding.
-- The module baseline remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified. No module completion is inferred from this feature merge.
+- The module baseline remains 91 total, 7 in progress, 84 planned, 0 fully implemented and 0 verified. No module completion is inferred from this feature merge.
 
 
 
@@ -217,7 +217,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - The merged increment adds permission-guarded scheduled-term activation (one active term per calendar) and active-term completion, each protected by the current `expectedUpdatedAt` token and a transactional outbox event. Archive remains blocked while a term is active.
 - PR #125 merged as `7a7ee03c0fde00d05ba99c17b93b96b75847afff`; all four exact-head governance, CI, CodeQL and Dependency Review workflows passed. It reconciles the archive/reopen delivery and retains immutable version history as outstanding.
 - A follow-up audit found that PR #123 and PR #126 were closed unmerged; their missing immutable revision-history functionality was restored on current main by PR #130 (`4940ab2b559e43d75727b7f3d2a91e8a6d9cca53`) without losing PR #127 behavior. Issue #128 was closed as completed after exact-head CI, CodeQL, Dependency Review and repository governance passed.
-- ACA-001 remains in progress. Version history, term cancellation/rollback, institutional date rules and timetable/enrolment integration remain outstanding. Catalog accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
+- ACA-001 remains in progress. Version history, term cancellation/rollback, institutional date rules and timetable/enrolment integration remain outstanding. Catalog accounting remains 91 total, 7 in progress, 84 planned, 0 fully implemented and 0 verified.
 
 
 ## Immutable academic calendar history — merged delivery (2026-12-10)
@@ -235,7 +235,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 
 - Issue [#133](https://github.com/developulms/ulms/issues/133) now tracks the remaining ACA-001 scope: effective-dated institutional date policies (including registration/examination windows and holidays), safe term cancellation/rollback, guarded restore from immutable revisions as a new audited mutation, and timetable/course-offering/enrolment integration.
 - The issue defines required tenant isolation, dedicated authorization, optimistic concurrency, atomic outbox/audit behavior, append-only revision history, migration and live replica-set acceptance. It is a backlog definition, not an implementation claim.
-- ACA-001 remains in progress; the 91-module accounting is unchanged (6 in progress, 85 planned, 0 fully implemented, 0 verified).
+- ACA-001 remains in progress; the 91-module accounting is unchanged (7 in progress, 84 planned, 0 fully implemented, 0 verified).
 
 
 ## Academic calendar policy draft editing (2026-12-10)
@@ -254,7 +254,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Pinned calendars revalidate policy publication state, timezone, effective date boundaries, local academic-year boundary, term count, term duration and inter-term gaps calculated in institutional local calendar days during draft metadata changes, term replacement and calendar publication.
 - Existing calendars without a policy pin remain compatible. Policy selection is optional in this increment; registration/examination-window and holiday enforcement is not yet integrated with dependent workflows.
 - Focused tests cover policy pin persistence, immutable revision capture, unpublished-policy rejection, term-rule rejection and revalidation on term updates. Exact-head CI, CodeQL, Dependency Review and repository governance are required before merge.
-- ACA-001 remains in progress; live replica-set concurrency/rollback acceptance, term cancellation/rollback, guarded history restore and timetable/enrolment integration remain open. Policy audit evidence/history and retirement are delivered in PRs #140–#142. Module counts remain 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
+- ACA-001 remains in progress; live replica-set concurrency/rollback acceptance, term cancellation/rollback, guarded history restore and timetable/enrolment integration remain open. Policy audit evidence/history and retirement are delivered in PRs #140–#142. Module counts remain 91 total, 7 in progress, 84 planned, 0 fully implemented and 0 verified.
 
 
 ### Academic calendar policy audit (2026-12-10)
@@ -263,7 +263,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Policy draft creation, optimistic-concurrency draft editing and publication append an audit record in the same MongoDB transaction/session as the policy state mutation and outbox event.
 - Records identify tenant, policy ID/code/version, action, actor and occurrence time; draft edits additionally capture prior/resulting update timestamps.
 - The tenant-scoped audit repository exposes insertion only; production database roles must still enforce insert-only permissions. The read-only audit-history endpoint is delivered in PR #141. Live replica-set rollback acceptance remains outstanding.
-- ACA-001 remains in progress. Module accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
+- ACA-001 remains in progress. Module accounting remains 91 total, 7 in progress, 84 planned, 0 fully implemented and 0 verified.
 
 
 ### Policy audit history API (2026-12-10)
@@ -301,7 +301,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - Only draft calendars and draft source snapshots with scheduled-only terms are eligible. Active downstream dependencies block restore; published/archived calendars and activated/completed/cancelled terms cannot be rolled back.
 - Restored dates, timezone, terms, academic-year identity and any immutable policy pin are revalidated. Tenant, calendar identity, creation attribution and lifecycle state are preserved.
 - Outbox event, calendar compare-and-set and new reasoned revision share one MongoDB transaction.
-- Exact-head ULMS CI, CodeQL, Dependency Review, repository governance and required governance documents passed before merge. Post-merge main workflows are being verified. Live replica-set race/rollback acceptance, automatic downstream dependency adapters, cancellation compensation, policy registration/examination-window/holiday enforcement and frontend restore controls remain open. ACA-001 remains in progress; module accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented, 0 verified.
+- Exact-head ULMS CI, CodeQL, Dependency Review, repository governance and required governance documents passed before merge. Post-merge main workflows are being verified. Live replica-set race/rollback acceptance, automatic downstream dependency adapters, cancellation compensation, policy registration/examination-window/holiday enforcement and frontend restore controls remain open. ACA-001 remains in progress; module accounting remains 91 total, 7 in progress, 84 planned, 0 fully implemented, 0 verified.
 
 
 ### Internal dependency-writer serialization hardening (2026-12-10)
@@ -335,7 +335,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - PR #151 (feat(web): add academic policy pinning and term windows) merged as 74105c525ae9a4d66ccb1a047967bfeaa65617bd. The workspace now loads published tenant-scoped policies, supports optional immutable policy pinning on draft creation, displays policy code/version, and edits/displays paired registration and examination date windows. This does not add policy administration, audit, cancellation, dependency or restore controls.
 - PR #153 (fix(api): expose guarded policy retirement endpoint) merged as e857b2819526208e864861999a81f791cca38635. The previously service-only retirement operation is now reachable through POST /academic/calendar-policies/:policyId/retire, protected by its dedicated permission and controller contract test. The existing tenant-scoped CAS, policy guard, audit and outbox transaction are retained.
 - The module catalog and frontend/module status documents are reconciled to these deliveries. Actual registration/examination scheduling integration, automatic dependency adapters, cancellation compensation, policy/audit/cancellation/dependency/restore administration UI, live replica-set policy/audit/restore race/rollback acceptance, production audit-role enforcement and identity-provider browser E2E/accessibility remain outstanding.
-- ACA-001 remains in progress; module accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
+- ACA-001 remains in progress; module accounting remains 91 total, 7 in progress, 84 planned, 0 fully implemented and 0 verified.
 
 
 ### Policy lifecycle replica-set verification and retirement request hardening (2026-12-10)
@@ -344,7 +344,7 @@ The current catalog accounting remains 91 total modules: 6 in progress, 85 plann
 - PR #156 merged as 243cc9410121b4d386817d896a0e8d3168beade5. The policy-retirement controller now rejects absent, null, array and primitive request bodies with 400 Bad Request rather than an unhandled server error. The service remains authoritative for bounded reason and canonical concurrency-token validation; exact-head checks passed.
 - PR #157 merged as a77e22a8c5809260533060cae97aab47d8d8dcfb. A real MongoDB replica-set race test verifies retirement and new calendar policy pinning serialize on the same tenant/policy-code guard: no new calendar can pin a policy after retirement, while a previously committed immutable pin remains valid. All five exact-head checks passed; post-merge main CI, CodeQL and repository governance are being verified.
 - Remaining live acceptance: concurrent competing policy publication, audit/outbox rollback fault injection, and revision-restore race/rollback. PR #147 already verifies the real replica-set dependency-registration/cancellation race. Downstream dependency adapters, cancellation compensation, policy administration and cancellation/dependency/restore UI, production insert-only audit role provisioning and identity-provider browser accessibility/E2E remain open.
-- ACA-001 remains in progress; module accounting remains 91 total, 6 in progress, 85 planned, 0 fully implemented and 0 verified.
+- ACA-001 remains in progress; module accounting remains 91 total, 7 in progress, 84 planned, 0 fully implemented and 0 verified.
 
 
 ## Frontend delivery update — 2026-12-11
@@ -355,7 +355,7 @@ The following verified increments are merged into the current development mainli
 |---|---|---|
 | 105 | 22 additional domain workspace destinations linked to the canonical module catalogue; explicitly documented as workspace foundations, not completed workflows | PR #193, merge 92744aee |
 | 106 | Recovered MAC demo-data, authorization-policy and audit consoles, MAD operations overview, shared UI primitives and responsive styles reconciled into the active app | PR #196, merge 3d4fd5d3 |
-| 107 | Shared accessible domain-workspace layout and tab relationships | PR #197 (verify current repository history for exact merge evidence) |
+| 107 | Shared accessible domain-workspace layout and tab relationships | PR #197, merge a2f1de48 |
 | 108 | Validated shareable workspace query navigation with browser history support | PR #198, merge ccd53e0f |
 | 109 | Gradebook assessment API response validation and stale-request protection | PR #199, merge 50d07723 |
 | 113–114 | Frontend test foundation and academic API contract tests | PR #211, merge 8161d1cc |
