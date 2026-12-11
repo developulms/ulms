@@ -6,7 +6,7 @@ function isUtcTimestamp(value) {
   if (typeof value !== "string" ||
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return false;
   const parsed = Date.parse(value);
-  return Number.isFinite(parsed) && new Date(parsed).toISOString().replace(/\.000Z$/, "Z") ===
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().replace(/\.\d{3}Z$/, "Z") ===
     value.replace(/\.\d{1,3}Z$/, "Z");
 }
 
