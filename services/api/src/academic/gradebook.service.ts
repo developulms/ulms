@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import type { ClientSession } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
@@ -30,7 +31,7 @@ export class GradebookService {
     return this.collections.forCollection<GradeAssessmentDocument>("academic_grade_assessments");
   }
 
-  private async assertOfferingAccess(courseOfferingId: string, permission: string): Promise<AcademicCourseOfferingReference> {
+  private async assertOfferingAccess(courseOfferingId: string, permission: string, session?: ClientSession): Promise<AcademicCourseOfferingReference> {
     if (!IDENTIFIER.test(courseOfferingId)) throw new BadRequestException("A valid course offering identifier is required.");
     const context = this.tenantContext.require();
     const offering = await this.offerings.findOne({ _id: courseOfferingId, status: "active" });
