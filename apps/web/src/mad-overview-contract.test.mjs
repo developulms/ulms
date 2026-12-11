@@ -37,3 +37,18 @@ test("does not mutate the source response", () => {
   isDashboardOverview(valid);
   assert.equal(JSON.stringify(valid), before);
 });
+
+test("requires an explicit UTC ISO timestamp and rejects impossible calendar values", () => {
+  for (const generatedAt of [
+    "2026-12-11",
+    "2026-12-11T12:00:00",
+    "2026-12-11T12:00:00+01:00",
+    "not-a-date",
+    "2026-02-30T12:00:00.000Z",
+    "2026-12-11T25:00:00.000Z"
+  ]) {
+    assert.equal(isDashboardOverview({ ...valid, generatedAt }), false, generatedAt);
+  }
+  assert.equal(isDashboardOverview({ ...valid, generatedAt: "2026-12-11T12:00:00Z" }), true);
+  assert.equal(isDashboardOverview({ ...valid, generatedAt: "2026-12-11T12:00:00.123Z" }), true);
+});
