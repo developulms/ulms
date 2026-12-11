@@ -275,7 +275,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005",
       "LRN-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Assessment definitions, scheduling, attempts and integrity controls are enforced."
   },
   {
