@@ -26,3 +26,22 @@ export function isAssessmentList(value, offeringId) {
     return true;
   });
 }
+
+export function isCourseOfferingList(value) {
+  if (!value || typeof value !== "object") return false;
+  const page = value;
+  if (!Array.isArray(page.items) || page.items.length > 100 ||
+      typeof page.limit !== "number" || !Number.isInteger(page.limit) ||
+      page.limit < page.items.length || page.limit > 100) return false;
+  const ids = new Set();
+  return page.items.every(raw => {
+    if (!raw || typeof raw !== "object") return false;
+    const item = raw;
+    if (typeof item.courseOfferingId !== "string" || !item.courseOfferingId.trim() ||
+        item.courseOfferingId.length > 128 || ids.has(item.courseOfferingId) ||
+        (item.code !== undefined && (typeof item.code !== "string" || !item.code.trim() || item.code.length > 64)) ||
+        (item.title !== undefined && (typeof item.title !== "string" || !item.title.trim() || item.title.length > 200))) return false;
+    ids.add(item.courseOfferingId);
+    return true;
+  });
+}
