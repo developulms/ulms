@@ -47,6 +47,8 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 
 ## Frontend workspace coverage
 
+See [Phase 119 academic calendar policy workspace](docs/frontend/academic-calendar-policy-workspace-phase-119.md) for versioned tenant policy management, publishing, retirement and audit history.
+
 See [Phase 118 dedicated role workspaces](docs/frontend/role-workspaces-phase-118.md) for academic administration, university management and platform operations navigation.
 
 See [Phase 117 faculty workspace navigation](docs/frontend/faculty-workspace-navigation-phase-117.md) for role-based faculty navigation and honest API capability states.

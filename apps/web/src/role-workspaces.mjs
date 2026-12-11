@@ -10,6 +10,7 @@ export const ROLE_WORKSPACES = Object.freeze({
   academicAdmin: workspace("academicAdmin", "Academic administration", "Academic governance and delivery across the institution.", [
     { id: "governance", title: "Academic governance", description: "Institutional academic structures and calendars.", items: [
       { id: "calendar", label: "Academic calendars", description: "Academic years, terms and publication.", status: "connected" },
+      { id: "calendarPolicies", label: "Calendar policies", description: "Versioned academic-year, term and holiday rules.", status: "connected" },
       { id: "organizations", label: "Academic organizations", description: "Campuses, faculties, schools and departments.", status: "connected" },
       { id: "academicStructure", label: "Academic structure & curriculum", description: "Programmes, curricula and course catalogue.", status: "workspace" }
     ]},
