@@ -41,11 +41,17 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
     updateOne: async (filter, update, session) => { calls.dependencyUpdates.push({ filter, update, session }); const row = dependencyRows.find((entry) => entry._id === filter._id); if (row) Object.assign(row, update.$set); return { modifiedCount: 1 }; },
     find: (filter, session) => {
       let limitValue;
+      let sortValue;
       const cursor = {
+        sort: (sort) => { sortValue = sort; return cursor; },
         limit: (limit) => { limitValue = limit; return cursor; },
         toArray: async () => {
-          calls.dependencyFind.push({ filter, session, limit: limitValue });
-          return dependencyRows.filter((row) => row.calendarId === filter.calendarId && row.status === filter.status && (filter.termCode === undefined || row.termCode === filter.termCode)).slice(0, limitValue);
+          calls.dependencyFind.push({ filter, session, limit: limitValue, sort: sortValue });
+          const rows = dependencyRows.filter((row) => row.calendarId === filter.calendarId &&
+            (filter.status === undefined || row.status === filter.status) &&
+            (filter.termCode === undefined || row.termCode === filter.termCode));
+          if (sortValue) rows.sort((a, b) => sortValue.createdAt * (a.createdAt - b.createdAt) || sortValue._id * a._id.localeCompare(b._id));
+          return rows.slice(0, limitValue);
         }
       };
       return cursor;
@@ -1203,4 +1209,33 @@ test("pinned institutional policy blocks calendar and term boundaries and window
     /calendar boundaries cannot fall on an institutional holiday/
   );
   assert.equal(boundary.calls.inserts.length, 0);
+});
+
+
+test("academic term dependency listing is tenant-scoped, bounded and requires an existing calendar term", async () => {
+  const calendar = {
+    _id: "calendar-list", tenantId: "university-a", status: "published",
+    terms: [{ code: "T1", status: "scheduled" }]
+  };
+  const rows = [
+    { _id: "dep-1", tenantId: "university-a", calendarId: "calendar-list", termCode: "T1", dependencyType: "timetable", dependencyId: "tt-1", status: "active", createdBy: "registrar-1", createdAt: new Date("2026-01-01T00:00:00.000Z") },
+    { _id: "dep-2", tenantId: "university-a", calendarId: "calendar-list", termCode: "T1", dependencyType: "finance", dependencyId: "fee-1", status: "released", createdBy: "registrar-1", createdAt: new Date("2026-01-02T00:00:00.000Z") },
+    { _id: "other-term", tenantId: "university-a", calendarId: "calendar-list", termCode: "T2", dependencyType: "assessment", dependencyId: "a-1", status: "active", createdBy: "registrar-1", createdAt: new Date("2026-01-03T00:00:00.000Z") }
+  ];
+  const { context, calls, service, principal } = setup(calendar, [], null, rows);
+  const result = await context.run({
+    tenantId: "university-a", subjectId: "registrar-1", principal
+  }, () => service.listTermDependencies("calendar-list", "T1"));
+  assert.deepEqual(result.map((row) => row._id), ["dep-1", "dep-2"]);
+  assert.deepEqual(calls.dependencyFind[0].filter, { calendarId: "calendar-list", termCode: "T1" });
+  assert.equal(calls.dependencyFind[0].limit, 200);
+  assert.deepEqual(calls.dependencyFind[0].sort, { createdAt: -1, _id: 1 });
+  const missingTerm = await assert.rejects(context.run({
+    tenantId: "university-a", subjectId: "registrar-1", principal
+  }, () => service.listTermDependencies("calendar-list", "T2"));
+  assert.match(missingTerm.message, /Academic calendar term was not found/);
+  const invalid = await assert.rejects(context.run({
+    tenantId: "university-a", subjectId: "registrar-1", principal
+  }, () => service.listTermDependencies("calendar-list", "bad term"));
+  assert.match(invalid.message, /termCode must contain/);
 });
