@@ -3,6 +3,7 @@ import { isReleasedHistory, type ReleasedSnapshot } from "./released-results-con
 import { containsDuplicateSnapshotIds } from "./released-results-pagination.mjs";
 import { releasedResultsFilename, releasedResultsToCsv } from "./released-results-export.mjs";
 import { discoverReleasedSnapshots, type ReleasedResultsSort } from "./released-results-discovery.mjs";
+import { summarizeReleasedResults } from "./released-results-summary.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -19,6 +20,7 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
   const [historyQuery, setHistoryQuery] = useState("");
   const [historySort, setHistorySort] = useState<ReleasedResultsSort>("newest");
   const visibleSnapshots = useMemo(() => discoverReleasedSnapshots(items, historyQuery, historySort), [items, historyQuery, historySort]);
+  const historySummary = useMemo(() => summarizeReleasedResults(items), [items]);
   const loadSequence = useRef(0);
   const requestInFlight = useRef(false);
   const consumedCursors = useRef(new Set<string>());
@@ -146,7 +148,13 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
         <div className="empty"><span>✓</span><h3>No released results</h3>
           <p>There are no currently released academic result snapshots for your student account.</p></div>
       </div>}
-      {items.length > 0 && <section className="panel">
+      {items.length > 0 && <>
+        <section className="gradebook-metrics" aria-label="Released results summary">
+          <article className="panel metric-card"><span>LOADED RELEASE SNAPSHOTS</span><strong>{historySummary.snapshotCount}</strong><small>Official snapshots in the loaded history</small></article>
+          <article className="panel metric-card"><span>COURSE OFFERINGS</span><strong>{historySummary.courseOfferingCount}</strong><small>Distinct offerings represented</small></article>
+          <article className="panel metric-card"><span>MOST RECENT RELEASE</span><strong>{historySummary.latestReleasedAt ? new Date(historySummary.latestReleasedAt).toLocaleDateString() : "—"}</strong><small>{historySummary.latestReleasedAt ? new Date(historySummary.latestReleasedAt).toLocaleTimeString() : "No release date available"}</small></article>
+        </section>
+        <section className="panel">
         <div className="panel-head">
           <div><h2>Official released results</h2>
             <p>{visibleSnapshots.length} of {items.length} loaded immutable result snapshots</p></div>
