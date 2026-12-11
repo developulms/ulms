@@ -64,3 +64,17 @@ export function getRoleWorkspaceRoutes(view) {
   const role = ROLE_WORKSPACES[view];
   return role ? role.groups.flatMap(group => group.items.map(item => item.id)) : [];
 }
+
+export function filterRoleWorkspaceGroups(groups = [], query = "", status = "all") {
+  const normalized = typeof query === "string" ? query.trim().toLocaleLowerCase() : "";
+  const allowedStatus = ["connected", "console", "workspace"].includes(status) ? status : "all";
+  return groups.map(group => {
+    const groupMatches = normalized && [group.title, group.description, group.id].some(value => value.toLocaleLowerCase().includes(normalized));
+    const items = group.items.filter(item => {
+      if (allowedStatus !== "all" && item.status !== allowedStatus) return false;
+      if (!normalized || groupMatches) return true;
+      return [item.id, item.label, item.description, item.status].some(value => value.toLocaleLowerCase().includes(normalized));
+    });
+    return { ...group, items };
+  }).filter(group => group.items.length > 0);
+}
