@@ -72,8 +72,17 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
         ...(payload === undefined ? {} : { payload })
       });
 
+
     const offeringA = "course-offering-2026-a";
     const offeringB = "course-offering-2026-b";
+    const discoveredA = await inject("GET", "/academic/gradebook/offerings", tenantIds[0]);
+    const discoveredB = await inject("GET", "/academic/gradebook/offerings", tenantIds[1]);
+    assert.equal(discoveredA.statusCode, 200);
+    assert.equal(discoveredB.statusCode, 200);
+    assert.deepEqual(discoveredA.json().items.map(item => item.courseOfferingId), [offeringA]);
+    assert.deepEqual(discoveredB.json().items.map(item => item.courseOfferingId), [offeringB]);
+    assert.equal(discoveredA.json().items[0].tenantId, undefined);
+
     const createA = await inject("POST", "/academic/gradebook/offerings/" + offeringA + "/assessments",
       tenantIds[0], { name: "Coursework", maxScore: 100, weightPercentage: 100 });
     assert.equal(createA.statusCode, 201);
