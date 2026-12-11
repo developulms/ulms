@@ -91,6 +91,42 @@ function immutableAttributes(value: unknown): UlmsAuthenticatedPrincipal["attrib
   return Object.freeze(result);
 }
 
+function immutableAuthenticationContext(
+  value: unknown
+): UlmsAuthenticatedPrincipal["authenticationContext"] {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Tenant context principal contains invalid authentication context.");
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new Error("Tenant context principal contains invalid authentication context.");
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.some((key) => typeof key !== "string" || !["acr", "amr", "authTime"].includes(key))) {
+    throw new Error("Tenant context principal contains invalid authentication context.");
+  }
+  for (const key of keys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new Error("Tenant context principal contains invalid authentication context.");
+    }
+  }
+  const acr = ownDataValue(value, "acr");
+  const amr = immutableStringList(ownDataValue(value, "amr"), "authentication methods", 20, false);
+  const authTime = ownDataValue(value, "authTime");
+  if ((acr !== undefined && (!isIdentifier(acr) || acr.length > 256)) ||
+      (authTime !== undefined && (typeof authTime !== "number" || !Number.isSafeInteger(authTime) || authTime < 0))) {
+    throw new Error("Tenant context principal contains invalid authentication context.");
+  }
+  return Object.freeze({
+    ...(acr === undefined ? {} : { acr }),
+    ...(amr === undefined ? {} : { amr }),
+    ...(authTime === undefined ? {} : { authTime })
+  });
+}
+
 function immutablePrincipal(
   principal: UlmsAuthenticatedPrincipal | undefined,
   tenantId: string,
@@ -109,6 +145,7 @@ function immutablePrincipal(
   const rolesValue = ownDataValue(principal, "roles");
   const permissionsValue = ownDataValue(principal, "permissions");
   const mfaVerified = ownDataValue(principal, "mfaVerified");
+  const authenticationContextValue = ownDataValue(principal, "authenticationContext");
   const attributesValue = ownDataValue(principal, "attributes");
   if (resolvedSubjectId !== subjectId || !Array.isArray(tenantValue)) {
     throw new Error("Tenant context principal does not authorize the selected tenant and subject.");
@@ -128,6 +165,7 @@ function immutablePrincipal(
 
   const roles = immutableStringList(rolesValue, "roles", MAX_ENTITLEMENTS, false);
   const permissions = immutableStringList(permissionsValue, "permissions", MAX_ENTITLEMENTS, false);
+  const authenticationContext = immutableAuthenticationContext(authenticationContextValue);
   const attributes = immutableAttributes(attributesValue);
 
   return Object.freeze({
@@ -137,6 +175,7 @@ function immutablePrincipal(
     ...(roles === undefined ? {} : { roles }),
     ...(permissions === undefined ? {} : { permissions }),
     ...(mfaVerified === undefined ? {} : { mfaVerified }),
+    ...(authenticationContext === undefined ? {} : { authenticationContext }),
     ...(attributes === undefined ? {} : { attributes })
   });
 }
