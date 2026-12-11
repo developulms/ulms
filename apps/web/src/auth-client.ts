@@ -145,7 +145,8 @@ async function verifyIdToken(idToken: string, provider: DiscoveryDocument, expec
   } catch {
     throw new Error("The identity provider returned an unreadable ID token.");
   }
-  if (header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid) {
+  if (!header || typeof header !== "object" || !claims || typeof claims !== "object" ||
+      header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid) {
     throw new Error("The ID token uses an unsupported signing algorithm or has no key ID.");
   }
   const keyResponse = await fetch(provider.jwks_uri!, {
@@ -158,7 +159,10 @@ async function verifyIdToken(idToken: string, provider: DiscoveryDocument, expec
   const jwks = await keyResponse.json() as { keys?: Array<JsonWebKey & {
     kid?: string; alg?: string; use?: string; kty?: string; key_ops?: string[];
   }> };
-  const key = jwks.keys?.find(candidate =>
+  if (!jwks || typeof jwks !== "object" || !Array.isArray(jwks.keys)) {
+    throw new Error("The identity provider returned an invalid signing-key set.");
+  }
+  const key = jwks.keys.find(candidate =>
     candidate.kid === header.kid && candidate.kty === "RSA" &&
     (!candidate.use || candidate.use === "sig") &&
     (!candidate.alg || candidate.alg === "RS256") &&
