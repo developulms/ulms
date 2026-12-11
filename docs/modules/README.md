@@ -17,7 +17,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | WS-02 | Identity and access management | In progress |
 | WS-03 | Tenant and platform core | In progress |
 | WS-04 | Academic core | In progress |
-| WS-05 | Learning operations | Planned |
+| WS-05 | Learning operations | In progress |
 | WS-06 | Grades, results and academic records | Planned |
 | WS-07 | Transcript management | Planned |
 | WS-08 | Staff and faculty | Planned |
