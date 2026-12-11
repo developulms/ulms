@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("./module-catalog-data.ts", import.meta.url), "utf8");
+const component = await readFile(new URL("./ModuleCatalog.tsx", import.meta.url), "utf8");
 const declaration = "export const MODULE_CATALOG: readonly ModuleRecord[] = ";
 const declarationIndex = source.indexOf(declaration);
 assert.notEqual(declarationIndex, -1, "the canonical module catalogue declaration must exist");
@@ -46,4 +47,12 @@ test("every module has a workstream, name and acceptance criterion", () => {
     assert.ok(module.acceptance.trim().length > 0, module.id + " requires acceptance criteria");
   }
   assert.equal(new Set(modules.map(module => module.workstream)).size, 16);
+});
+
+test("module catalogue filters share the tested domain filter and reset stale selection", () => {
+  assert.match(component, /filterDomainModules\(/);
+  assert.match(component, /setSelectedId\(null\)/);
+  assert.match(component, /Clear filters/);
+  assert.match(component, /role="status" aria-live="polite"/);
+  assert.match(component, /aria-pressed=\{selectedId===module\.id\}/);
 });
