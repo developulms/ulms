@@ -122,6 +122,10 @@ test("gradebook only opens assessments when the course offering weight totals 10
   assert.deepEqual(opened, { assessmentId: coursework._id, status: "open" });
   assert.equal(events.at(-1).eventType, "academic.gradebook.assessment.opened");
   assert.equal(exam.status, "draft");
+  await assert.rejects(
+    run(() => service.createAssessment("course-101", { name: "Late addition", maxScore: 100, weightPercentage: 0 })),
+    /locked after an assessment has been opened/
+  );
 });
 
 test("gradebook assessment reads are isolated by tenant context", async () => {
