@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isApprovalReference, isDemoDatasetInput, isDemoDatasetInventory } from './mac-demo-data-contract.mjs';
+import { isMacSessionCurrent } from './mac-session-contract.mjs';
 
 type DemoOperation = 'create' | 'enable' | 'disable' | 'hide' | 'unhide' | 'remove';
 type DemoRecord = {
@@ -48,6 +49,22 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const inventorySequence = useRef(0);
+  const sessionToken = useRef(accessToken);
+  sessionToken.current = accessToken;
+
+  useEffect(() => {
+    inventorySequence.current += 1;
+    setDatasets([]);
+    setTemplate(null);
+    setApproval(null);
+    setError('');
+    setNotice('');
+    setBusy(false);
+    return () => {
+      if (sessionToken.current === accessToken) sessionToken.current = undefined;
+      inventorySequence.current += 1;
+    };
+  }, [accessToken]);
 
   const request = useCallback(async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
     if (!accessToken) throw new Error('A verified MAC OIDC session is required.');
@@ -99,6 +116,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   }, [refresh]);
 
   const beginApproval = async (action: DemoOperation, datasetId: string, dataset?: DemoDatasetInput) => {
+    const expectedSession = accessToken;
     setBusy(true);
     setError('');
     setNotice('');
@@ -106,53 +124,59 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
       const result: unknown = await request<unknown>('/approvals', {
         method: 'POST', body: JSON.stringify({ action, datasetId, ...(dataset ? { dataset } : {}) }),
       });
+      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
       if (!isApprovalReference(result)) throw new Error('The approval service returned an invalid approval reference.');
       setApproval({ approvalId: result.approvalId, action, datasetId, ...(dataset ? { dataset } : {}) });
       setNotice('Approval requested. A different authorized platform administrator must decide it.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Approval request failed.');
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approval request failed.');
     } finally {
-      setBusy(false);
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
     }
   };
 
   const loadStandardFixture = async () => {
+    const expectedSession = accessToken;
     setBusy(true);
     setError('');
     setNotice('');
     try {
       const result: unknown = await request<unknown>('/fixtures/standard');
+      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
       if (!isDemoDatasetInput(result)) throw new Error('The standard fixture template failed synthetic-data validation.');
       setTemplate(result);
       setNotice('Synthetic fixture template loaded. Nothing has been saved or activated.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Fixture template unavailable.');
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Fixture template unavailable.');
     } finally {
-      setBusy(false);
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
     }
   };
 
   const decideApproval = async (decision: 'APPROVED' | 'REJECTED') => {
     if (!approval) return;
+    const expectedSession = accessToken;
     setBusy(true);
     setError('');
     try {
       await request(`/approvals/${encodeURIComponent(approval.approvalId)}/decision`, {
         method: 'POST', body: JSON.stringify({ decision }),
       });
+      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
       setApproval({ ...approval, decision });
       setNotice(decision === 'APPROVED'
         ? 'Approval granted by the second administrator. The requested operation is not yet executed.'
         : 'Approval rejected. No dataset change was made.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Approval decision failed.');
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approval decision failed.');
     } finally {
-      setBusy(false);
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
     }
   };
 
   const executeApproved = async () => {
     if (!approval || approval.decision !== 'APPROVED') return;
+    const expectedSession = accessToken;
     setBusy(true);
     setError('');
     try {
@@ -172,14 +196,15 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
           method: 'DELETE', body: JSON.stringify({ approvalId }),
         });
       }
+      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
       setApproval(null);
       setTemplate(null);
       setNotice('Approved operation completed and audited.');
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Approved operation failed.');
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approved operation failed.');
     } finally {
-      setBusy(false);
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
     }
   };
 
