@@ -201,7 +201,8 @@ export class OidcCredentialResolver implements TrustedCredentialResolver {
           ? { authTime } : {})
       });
       const hasAuthenticationContext = Object.keys(authenticationContext).length > 0;
-      const mfaVerified = readMfaAmr(rawAmr, this.acceptedMfaAmrValues) &&
+      const mfaVerified = authenticationMethods !== undefined &&
+        readMfaAmr(authenticationMethods, this.acceptedMfaAmrValues) &&
         typeof authTime === "number" &&
         Number.isSafeInteger(authTime) &&
         authTime <= now + this.clockToleranceSeconds &&
