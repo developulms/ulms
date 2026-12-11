@@ -4,6 +4,8 @@ function localDateTimeValue(value: Date): string {
   return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
+
 type AuditEvent = {
   eventId: string; occurredAt: string; action: string; outcome: string;
   actorId?: string; operation?: string; targetType?: string; targetId?: string;
@@ -28,7 +30,7 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
     try {
       const params = new URLSearchParams({ from: start.toISOString(), to: end.toISOString(), limit: '50' });
       if (afterEventId) params.set('afterEventId', afterEventId);
-      const response = await fetch('/api/platform/mac/audit/events?' + params.toString(), {
+      const response = await fetch(API_BASE + '/platform/mac/audit/events?' + params.toString(), {
         headers: { Authorization: 'Bearer ' + accessToken, Accept: 'application/json' },
         credentials: 'omit', cache: 'no-store',
       });
