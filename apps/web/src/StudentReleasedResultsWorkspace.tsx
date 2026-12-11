@@ -88,7 +88,7 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
   const consumedCursors = useRef(new Set<string>());
 
   async function loadResults(append = false) {
-    if (requestInFlight.current) return;
+    if (requestInFlight.current && append) return;
     const sequence = append ? loadSequence.current : ++loadSequence.current;
     const cursor = append ? nextCursor : null;
     if (append && (!cursor || consumedCursors.current.has(cursor))) {
