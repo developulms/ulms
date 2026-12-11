@@ -56,8 +56,8 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
     mongo = app.get(MongoService, { strict: false });
-    await mongo.db.collection("academic_course_offerings").insertMany(tenantIds.map(tenantId => ({
-      _id: "course-offering-2026-001",
+    await mongo.db.collection("academic_course_offerings").insertMany(tenantIds.map((tenantId, index) => ({
+      _id: index === 0 ? "course-offering-2026-a" : "course-offering-2026-b",
       tenantId,
       status: "active",
       createdAt: new Date(),
@@ -72,38 +72,39 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
         ...(payload === undefined ? {} : { payload })
       });
 
-    const offeringId = "course-offering-2026-001";
-    const createA = await inject("POST", "/academic/gradebook/offerings/" + offeringId + "/assessments",
+    const offeringA = "course-offering-2026-a";
+    const offeringB = "course-offering-2026-b";
+    const createA = await inject("POST", "/academic/gradebook/offerings/" + offeringA + "/assessments",
       tenantIds[0], { name: "Coursework", maxScore: 100, weightPercentage: 100 });
     assert.equal(createA.statusCode, 201);
     const assessmentA = createA.json();
     assert.equal(assessmentA.tenantId, tenantIds[0]);
     assert.equal(assessmentA.status, "draft");
 
-    const createB = await inject("POST", "/academic/gradebook/offerings/" + offeringId + "/assessments",
+    const createB = await inject("POST", "/academic/gradebook/offerings/" + offeringB + "/assessments",
       tenantIds[1], { name: "Coursework", maxScore: 100, weightPercentage: 100 });
     assert.equal(createB.statusCode, 201);
     const assessmentB = createB.json();
     assert.equal(assessmentB.tenantId, tenantIds[1]);
     assert.notEqual(assessmentA._id, assessmentB._id);
 
-    const listA = await inject("GET", "/academic/gradebook/offerings/" + offeringId + "/assessments", tenantIds[0]);
-    const listB = await inject("GET", "/academic/gradebook/offerings/" + offeringId + "/assessments", tenantIds[1]);
+    const listA = await inject("GET", "/academic/gradebook/offerings/" + offeringA + "/assessments", tenantIds[0]);
+    const listB = await inject("GET", "/academic/gradebook/offerings/" + offeringB + "/assessments", tenantIds[1]);
     assert.equal(listA.statusCode, 200);
     assert.equal(listB.statusCode, 200);
     assert.deepEqual(listA.json().items.map(item => item._id), [assessmentA._id]);
     assert.deepEqual(listB.json().items.map(item => item._id), [assessmentB._id]);
 
     const crossTenantOpen = await inject("POST",
-      "/academic/gradebook/offerings/" + offeringId + "/assessments/" + assessmentB._id + "/open", tenantIds[0]);
+      "/academic/gradebook/offerings/" + offeringB + "/assessments/" + assessmentB._id + "/open", tenantIds[0]);
     assert.equal(crossTenantOpen.statusCode, 404);
 
     const ownOpen = await inject("POST",
-      "/academic/gradebook/offerings/" + offeringId + "/assessments/" + assessmentA._id + "/open", tenantIds[0]);
+      "/academic/gradebook/offerings/" + offeringA + "/assessments/" + assessmentA._id + "/open", tenantIds[0]);
     assert.equal(ownOpen.statusCode, 201);
     assert.deepEqual(ownOpen.json(), { assessmentId: assessmentA._id, status: "open" });
 
-    const finalList = await inject("GET", "/academic/gradebook/offerings/" + offeringId + "/assessments", tenantIds[0]);
+    const finalList = await inject("GET", "/academic/gradebook/offerings/" + offeringA + "/assessments", tenantIds[0]);
     assert.equal(finalList.json().items[0].status, "open");
   } finally {
     if (mongo?.isConnected) {
