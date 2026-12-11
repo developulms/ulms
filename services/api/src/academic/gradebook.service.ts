@@ -12,31 +12,6 @@ import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAsses
 const MAX_ASSESSMENTS = 100;
 const WEIGHT_TOLERANCE = 0.000001;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|[+-]\d{2}:\d{2})$/;
-
-function parseAssessmentDueAt(value: unknown): Date {
-  if (typeof value !== "string") throw new BadRequestException("Assessment dueAt must be an ISO date-time.");
-  const match = ISO_DATE_TIME.exec(value);
-  if (!match) throw new BadRequestException("Assessment dueAt must be an ISO date-time.");
-  const [, yearText, monthText, dayText, hourText, minuteText, secondText, , zone] = match;
-  const year = Number(yearText), month = Number(monthText), day = Number(dayText);
-  const hour = Number(hourText), minute = Number(minuteText), second = Number(secondText);
-  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
-  if (!daysInMonth || day < 1 || day > daysInMonth || hour > 23 || minute > 59 || second > 59) {
-    throw new BadRequestException("Assessment dueAt must be a real calendar date and time.");
-  }
-  if (zone !== "Z") {
-    const offsetHours = Number(zone.slice(1, 3)), offsetMinutes = Number(zone.slice(4, 6));
-    if (offsetHours > 14 || offsetMinutes > 59 || (offsetHours === 14 && offsetMinutes !== 0)) {
-      throw new BadRequestException("Assessment dueAt must use a valid ISO timezone offset.");
-    }
-  }
-  const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) throw new BadRequestException("Assessment dueAt must be a valid ISO date-time.");
-  return new Date(timestamp);
-}
-
 
 @Injectable()
 export class GradebookService {
@@ -81,6 +56,18 @@ export class GradebookService {
     return offering;
   }
 
+  async listActiveOfferings(): Promise<{ items: Array<{ courseOfferingId: string; code?: string; title?: string }>; limit: number }> {
+    const rows = await this.offerings.find({ status: "active" }).sort({ title: 1, _id: 1 }).limit(100).toArray();
+    return {
+      items: rows.map(row => ({
+        courseOfferingId: row._id,
+        ...(typeof row.code === "string" && row.code.trim() ? { code: row.code.trim() } : {}),
+        ...(typeof row.title === "string" && row.title.trim() ? { title: row.title.trim() } : {})
+      })),
+      limit: 100
+    };
+  }
+
   async listAssessments(courseOfferingId: string): Promise<{ items: GradeAssessmentDocument[]; limit: number }> {
     await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.read");
     const items = await this.assessments.find({ courseOfferingId }).sort({ createdAt: -1, _id: 1 }).limit(MAX_ASSESSMENTS).toArray();
@@ -100,7 +87,13 @@ export class GradebookService {
       throw new BadRequestException("Assessment name, positive maximum score and a weight from 0 to 100 are required.");
     }
 
-    const dueAt = input.dueAt === undefined ? undefined : parseAssessmentDueAt(input.dueAt);
+    let dueAt: Date | undefined;
+    if (input.dueAt !== undefined) {
+      if (typeof input.dueAt !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(input.dueAt) || !Number.isFinite(Date.parse(input.dueAt))) {
+        throw new BadRequestException("Assessment dueAt must be an ISO date-time.");
+      }
+      dueAt = new Date(input.dueAt);
+    }
 
     const context = this.tenantContext.require();
     return this.mongo.withTransaction(async (session) => {
