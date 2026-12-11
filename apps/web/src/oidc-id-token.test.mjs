@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateKeyPairSync, createSign } from "node:crypto";
+import { webcrypto } from "node:crypto";
+import { verifyIdToken } from "./oidc-id-token.mjs";
+
+const issuer = "https://identity.example.test";
+const clientId = "ulms-web";
+const nonce = "nonce-value-for-this-authorization-transaction";
+const now = Math.floor(Date.now() / 1000);
+const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+  publicExponent: 65537
+});
+const jwk = { ...publicKey.export({ format: "jwk" }), kid: "test-key", alg: "RS256", use: "sig", key_ops: ["verify"] };
+const fetcher = async () => ({ ok: true, json: async () => ({ keys: [jwk] }) });
+const provider = { jwks_uri: "https://identity.example.test/.well-known/jwks.json" };
+const expected = { issuer, clientId, nonce };
+
+function base64url(value) {
+  return Buffer.from(value).toString("base64url");
+}
+function sign(claimOverrides = {}, headerOverrides = {}) {
+  const header = { alg: "RS256", typ: "JWT", kid: "test-key", ...headerOverrides };
+  const claims = {
+    iss: issuer, aud: clientId, sub: "subject-123", exp: now + 300,
+    iat: now, nonce, ...claimOverrides
+  };
+  const encoded = base64url(JSON.stringify(header)) + "." + base64url(JSON.stringify(claims));
+  const signer = createSign("RSA-SHA256");
+  signer.update(encoded);
+  signer.end();
+  return encoded + "." + signer.sign(privateKey).toString("base64url");
+}
+
+test("accepts a correctly signed token with matching issuer, audience, time and nonce", async () => {
+  await verifyIdToken(sign(), provider, expected, fetcher, webcrypto);
+});
+
+test("rejects a tampered ID-token signature", async () => {
+  const token = sign();
+  const tampered = token.slice(0, -2) + (token.endsWith("aa") ? "bb" : "aa");
+  await assert.rejects(verifyIdToken(tampered, provider, expected, fetcher, webcrypto), /signature|validation/i);
+});
+
+test("rejects wrong issuer, audience, nonce and expired claims", async () => {
+  for (const claims of [
+    { iss: "https://attacker.example" },
+    { aud: "another-client" },
+    { nonce: "another-transaction" },
+    { exp: now - 1 }
+  ]) {
+    await assert.rejects(verifyIdToken(sign(claims), provider, expected, fetcher, webcrypto), /validation/i);
+  }
+});
+
+test("requires authorized party for multiple audiences and rejects mismatches", async () => {
+  await assert.rejects(
+    verifyIdToken(sign({ aud: [clientId, "another-client"] }), provider, expected, fetcher, webcrypto),
+    /validation/i
+  );
+  await assert.rejects(
+    verifyIdToken(sign({ aud: [clientId, "another-client"], azp: "another-client" }), provider, expected, fetcher, webcrypto),
+    /validation/i
+  );
+  await verifyIdToken(sign({ aud: [clientId, "another-client"], azp: clientId }), provider, expected, fetcher, webcrypto);
+});
+
+test("rejects unsupported algorithms and unknown signing keys", async () => {
+  await assert.rejects(
+    verifyIdToken(sign({}, { alg: "none" }), provider, expected, fetcher, webcrypto),
+    /unsupported signing algorithm/i
+  );
+  await assert.rejects(
+    verifyIdToken(sign(), provider, expected, async () => ({ ok: true, json: async () => ({ keys: [] }) }), webcrypto),
+    /invalid signing-key set/i
+  );
+});
+
+test("fails closed when the JWKS endpoint is unavailable", async () => {
+  await assert.rejects(
+    verifyIdToken(sign(), provider, expected, async () => ({ ok: false, json: async () => ({}) }), webcrypto),
+    /Unable to retrieve/i
+  );
+});
