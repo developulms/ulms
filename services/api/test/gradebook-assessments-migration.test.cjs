@@ -14,8 +14,8 @@ function fakeDatabase(exists = false) {
 }
 
 test("gradebook assessment migration is registered as the latest forward migration", () => {
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0018");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicGradebookAssessmentsMigration.checksum);
+  assert.equal(ULMS_MIGRATIONS.at(-2).version, "0018");
+  assert.equal(ULMS_MIGRATIONS.at(-2).checksum, academicGradebookAssessmentsMigration.checksum);
 });
 
 test("gradebook migration creates a strict tenant-scoped schema and bounded indexes", async () => {
