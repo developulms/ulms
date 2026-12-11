@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { isTermDependencyList, hasDuplicateTermDependencyIds } from "./term-dependency-contract.mjs";
+const item = {
+  _id: "d1", calendarId: "c1", termCode: "T1", dependencyType: "course-offering",
+  dependencyId: "offering-1", status: "active", createdBy: "actor",
+  createdAt: "2026-01-01T00:00:00.000Z"
+};
+test("validates dependency list identity, lifecycle and tenant-bound parent context", () => {
+  assert.equal(isTermDependencyList([item], "c1", "T1"), true);
+  assert.equal(isTermDependencyList([item], "c2", "T1"), false);
+  assert.equal(isTermDependencyList([{ ...item, status: "unknown" }], "c1", "T1"), false);
+  assert.equal(isTermDependencyList([{ ...item, dependencyType: "untrusted" }], "c1", "T1"), false);
+});
+test("validates released audit metadata and rejects duplicate identifiers", () => {
+  assert.equal(isTermDependencyList([{ ...item, status: "released", releasedBy: "actor", releasedAt: "2026-01-02T00:00:00.000Z" }], "c1", "T1"), true);
+  assert.equal(isTermDependencyList([{ ...item, status: "released" }], "c1", "T1"), false);
+  assert.equal(isTermDependencyList([item, item], "c1", "T1"), false);
+  assert.equal(hasDuplicateTermDependencyIds(new Set(["d1"]), [{ ...item, _id: "d2" }]), false);
+  assert.equal(hasDuplicateTermDependencyIds(new Set(["d1"]), [item]), true);
+});
