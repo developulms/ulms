@@ -115,3 +115,11 @@ test("gradebook assessment reads are isolated by tenant context", async () => {
   assert.equal(other.items.length, 0);
   assert.equal(own.items[0]._id, assessment._id);
 });
+
+test("gradebook rejects identifiers that do not resolve to an active course offering in the tenant", async () => {
+  const { service, run } = setup();
+  await assert.rejects(
+    run(() => service.createAssessment("missing-course", { name: "Exam", maxScore: 100, weightPercentage: 100 }), "university-c"),
+    /active course offering/
+  );
+});
