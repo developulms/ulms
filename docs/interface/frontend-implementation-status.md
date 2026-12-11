@@ -252,3 +252,13 @@ This increment does not complete registration/examination scheduling integration
 - Rejects malformed readiness timestamps, missing/non-integer/negative/unsafe counts and inconsistent demo-dataset totals across enabled/disabled, hidden/visible and TEST/SANDBOX dimensions.
 - The dashboard only renders aggregates that pass the contract; no records or operational values are fabricated.
 - This is frontend response validation, not a new MAD API or expanded operational telemetry.
+
+
+## Gradebook assessment register discovery — Phase 133
+
+- Added case-insensitive assessment search across stable IDs, names and descriptions.
+- Added exact lifecycle filters for draft, open, submitted, approved, rejected and published assessments.
+- Search and status filters compose; the register reports visible versus total assessments and offers a clear-filters empty state.
+- Weight allocation, completeness checks and opening eligibility continue to use the complete loaded register, never only the filtered subset.
+- Added dependency-free contract tests for search, lifecycle filtering, combined filters, unknown status fallback, no-match results and source immutability.
+- This remains limited to assessment listing and existing API-backed create/open operations; no roster, scoring, moderation, grading scheme or institutional release APIs are implied.
