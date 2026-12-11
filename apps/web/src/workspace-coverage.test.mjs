@@ -124,7 +124,7 @@ test("academic calendar register supports tenant-record search, lifecycle filter
 
 test("organization hierarchy supports accessible name/code/type discovery", () => {
   const app = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
-  const organizationPanel = app.split("function OrganizationPanel(")[1]?.split("\\nfunction MacEnvironment")[0] ?? "";
+  const organizationPanel = app.split("function OrganizationPanel(")[1] ?? "";
   assert.match(organizationPanel, /Search academic organizations/);
   assert.match(organizationPanel, /Filter organizations by type/);
   assert.match(organizationPanel, /visibleRows/);
