@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { isAssessmentList, type Assessment } from "./gradebook-contract.mjs";
+import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 
@@ -76,6 +77,18 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setMessage("Load an active course offering before creating an assessment.");
       return;
     }
+    let payload: ReturnType<typeof buildGradeAssessmentPayload>;
+    try {
+      payload = buildGradeAssessmentPayload({ name, description, maxScore, weight, dueAt }, remainingWeight);
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      setMessage(code === "ASSESSMENT_NAME_INVALID" ? "Enter an assessment name up to 160 characters."
+        : code === "ASSESSMENT_DESCRIPTION_INVALID" ? "Assessment description must be no more than 2,000 characters."
+        : code === "ASSESSMENT_MAX_SCORE_INVALID" ? "Maximum score must be a finite number greater than zero."
+        : code === "ASSESSMENT_WEIGHT_INVALID" ? "Weight must be a valid percentage within the remaining course weight budget."
+        : "Enter a valid assessment due date.");
+      return;
+    }
     setSaving(true);
     setMessage("");
     try {
@@ -83,13 +96,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) + "/assessments",
         {
           method: "POST",
-          body: JSON.stringify({
-            name,
-            description: description || undefined,
-            maxScore: Number(maxScore),
-            weightPercentage: Number(weight),
-            ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {})
-          })
+          body: JSON.stringify(payload)
         }
       );
       setName("");
