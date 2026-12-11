@@ -19,6 +19,7 @@ export default function RoleWorkspace({ view, onNavigate }: { view: RoleWorkspac
           <label>Search destinations<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search academic, finance, tenant…" aria-controls="role-workspace-results" /></label>
           <label>Capability<select value={capability} onChange={event => setCapability(event.target.value as "all" | "connected" | "console" | "workspace")}><option value="all">All destinations</option><option value="connected">API-backed entry points</option><option value="console">Console UI · API pending</option><option value="workspace">Workspace · API pending</option></select></label>
           <span className="role-result-count" role="status" aria-live="polite">{visibleCount} of {role.groups.reduce((total, group) => total + group.items.length, 0)} destinations</span>
+          {(query || capability !== "all") && <button type="button" className="btn secondary" onClick={() => { setQuery(""); setCapability("all"); }}>Clear filters</button>}
         </div>
       </section>
       <div id="role-workspace-results">
