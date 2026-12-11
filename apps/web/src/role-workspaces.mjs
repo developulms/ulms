@@ -39,11 +39,11 @@ export const ROLE_WORKSPACES = Object.freeze({
   ]),
   platformOperations: workspace("platformOperations", "Platform operations", "Privileged platform control, ecosystem governance and operational visibility.", [
     { id: "governance", title: "Master platform governance", description: "The Master Admin Console controls the platform; the Master Admin Dashboard provides operational visibility.", items: [
-      { id: "mac", label: "MAC · Demo data", description: "Governed non-production demo-data controls.", status: "connected" },
-      { id: "macEnvironment", label: "MAC · Environment", description: "Environment inventory and deployment synchronization.", status: "connected" },
-      { id: "policies", label: "Authorization policies", description: "Privileged policy review and change controls.", status: "connected" },
-      { id: "audit", label: "Platform audit", description: "Read-only platform audit and integrity review.", status: "connected" },
-      { id: "mad", label: "MAD · Operations", description: "Platform health and operational overview.", status: "connected" }
+      { id: "mac", label: "MAC · Demo data", description: "Governed non-production demo-data controls.", status: "console" },
+      { id: "macEnvironment", label: "MAC · Environment", description: "Environment inventory and deployment synchronization.", status: "console" },
+      { id: "policies", label: "Authorization policies", description: "Privileged policy review and change controls.", status: "console" },
+      { id: "audit", label: "Platform audit", description: "Read-only platform audit and integrity review.", status: "console" },
+      { id: "mad", label: "MAD · Operations", description: "Platform health and operational overview.", status: "console" }
     ]},
     { id: "ecosystem", title: "Platform ecosystem", description: "Tenant lifecycle, integrations and platform services.", items: [
       { id: "identityAccess", label: "Identity & access", description: "Identity providers, roles and privileged access.", status: "workspace" },
