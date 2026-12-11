@@ -47,6 +47,8 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 
 ## Frontend workspace coverage
 
+See [Phase 109 Gradebook response validation](docs/frontend/gradebook-response-validation-phase-109.md) for defensive response validation, offering ownership checks and stale-load protection.
+
 See [Phase 108 shareable workspace navigation](docs/frontend/shareable-workspace-navigation-phase-108.md) for deep links, browser history restoration and safe invalid-route fallback.
 
 See [Phase 107 domain workspace accessibility](docs/frontend/domain-workspace-accessibility-phase-107.md) for shared component reuse and tab-panel accessibility improvements.
