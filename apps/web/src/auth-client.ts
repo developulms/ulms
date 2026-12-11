@@ -137,11 +137,13 @@ async function verifyIdToken(idToken: string, provider: DiscoveryDocument, expec
   }
   let header: { alg?: string; kid?: string };
   let claims: JwtClaims;
-  let signature: Uint8Array;
+  let signature: ArrayBuffer;
   try {
     header = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[0]))) as { alg?: string; kid?: string };
     claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1]))) as JwtClaims;
-    signature = decodeBase64Url(parts[2]);
+    const signatureBytes = decodeBase64Url(parts[2]);
+    signature = new ArrayBuffer(signatureBytes.byteLength);
+    new Uint8Array(signature).set(signatureBytes);
   } catch {
     throw new Error("The identity provider returned an unreadable ID token.");
   }
