@@ -82,6 +82,12 @@ settings:{title:"Preferences",group:"PLATFORM",description:"Personal workspace, 
 mac:{title:"Master Admin Console",group:"PLATFORM GOVERNANCE · CONTROL",description:"Privileged platform configuration, tenant governance, security and ecosystem administration."},
 mad:{title:"Master Admin Dashboard",group:"PLATFORM GOVERNANCE · VISIBILITY",description:"Operational visibility into platform health, tenant activity, service performance and alerts."}
 };
+
+function viewFromLocation(): View {
+ const requested = new URLSearchParams(window.location.search).get("workspace");
+ return requested && Object.prototype.hasOwnProperty.call(meta, requested) ? requested as View : "overview";
+}
+
 let tenantReadController = new AbortController();
 function replaceActiveTenantContext(tenantId:string|null):void{
  tenantReadController.abort();
@@ -108,7 +114,7 @@ function Pill({children,tone="neutral"}:{children:ReactNode;tone?:"neutral"|"gre
 function Heading({view,action}:{view:View;action?:ReactNode}){return <div className="page-heading"><div><p className="eyebrow">{meta[view].group}</p><h1>{meta[view].title}</h1><p>{meta[view].description}</p></div>{action}</div>}
 function Empty({title,detail}:{title:string;detail:string}){return <div className="empty"><span>⌁</span><h3>{title}</h3><p>{detail}</p></div>}
 export default function App(){
- const [view,setView]=useState<View>("overview"),[tab,setTab]=useState<"workspace"|"activity">("workspace"),[search,setSearch]=useState(""),[mobile,setMobile]=useState(false),[notice,setNotice]=useState(false);
+ const [view,setView]=useState<View>(()=>viewFromLocation()),[tab,setTab]=useState<"workspace"|"activity">("workspace"),[search,setSearch]=useState(""),[mobile,setMobile]=useState(false),[notice,setNotice]=useState(false);
  const workspaceTabRefs=useRef<Array<HTMLButtonElement|null>>([]);
  const handleWorkspaceTabKeyDown=(event:KeyboardEvent<HTMLButtonElement>,index:number)=>{
   if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
@@ -162,7 +168,19 @@ export default function App(){
  },[]);
  useEffect(()=>{if(view==="calendar"){void loadCalendars();void loadPolicies();}if(view==="organizations"){setOrgEditId(null);setOrgEditName("");void loadOrgs();}},[view,activeTenant,loadCalendars,loadPolicies,loadOrgs]);
  const nav=useMemo(()=>groups.map(g=>({...g,items:g.items.filter(i=>i.label.toLowerCase().includes(search.toLowerCase()))})).filter(g=>g.items.length),[search]);
- const go=(id:View)=>{setView(id);setTab("workspace");setMobile(false);setMessage("");};
+ useEffect(()=>{
+  const restoreWorkspace=()=>{setView(viewFromLocation());setTab("workspace");setMobile(false);setMessage("");};
+  window.addEventListener("popstate",restoreWorkspace);
+  return()=>window.removeEventListener("popstate",restoreWorkspace);
+ },[]);
+ const go=(id:View)=>{
+  setView(id);setTab("workspace");setMobile(false);setMessage("");
+  const url=new URL(window.location.href);
+  if(id==="overview")url.searchParams.delete("workspace");else url.searchParams.set("workspace",id);
+  const next=url.pathname+url.search+url.hash;
+  const current=window.location.pathname+window.location.search+window.location.hash;
+  if(next!==current)window.history.pushState({workspace:id},"",next);
+ };
  async function loadCalendarHistory(calendarId:string,before?:string){
   if(before)setCalendarHistoryLoadingMore(true);else setCalendarHistoryState("loading");
   try{
