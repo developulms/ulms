@@ -30,3 +30,22 @@ test("rejects invalid assessment values and lifecycle states", () => {
     assert.equal(isAssessmentList({ items: [{ ...assessment, ...patch }], limit: 100 }, offering), false);
   }
 });
+
+import { isCourseOfferingList } from "./gradebook-contract.mjs";
+
+test("accepts a bounded active offering list with safe labels", () => {
+  assert.equal(isCourseOfferingList({
+    items: [{ courseOfferingId: "offering-1", code: "CS101", title: "Foundations" }],
+    limit: 100
+  }), true);
+  assert.equal(isCourseOfferingList({ items: [], limit: 100 }), true);
+});
+
+test("rejects malformed, duplicate or unsafe offering projections", () => {
+  for (const page of [
+    null, {}, { items: [], limit: 101 }, { items: [{}], limit: 100 },
+    { items: [{ courseOfferingId: "x" }, { courseOfferingId: "x" }], limit: 100 },
+    { items: [{ courseOfferingId: "x", title: " " }], limit: 100 },
+    { items: [{ courseOfferingId: "x", code: "x".repeat(65) }], limit: 100 }
+  ]) assert.equal(isCourseOfferingList(page), false);
+});

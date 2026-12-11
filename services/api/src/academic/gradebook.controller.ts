@@ -9,6 +9,13 @@ import { GradebookService } from "./gradebook.service";
 export class GradebookController {
   constructor(private readonly gradebook: GradebookService) {}
 
+  @Get("offerings")
+  @RequireAccess({ permissions: ["academic.gradebook.read"] })
+  @ApiOperation({ summary: "List active course offerings available to the current tenant Gradebook" })
+  listActiveOfferings() {
+    return this.gradebook.listActiveOfferings();
+  }
+
   @Get("offerings/:courseOfferingId/assessments")
   @RequireAccess({ permissions: ["academic.gradebook.read"] })
   @ApiOperation({ summary: "List tenant-scoped assessments for a course offering" })
