@@ -4,6 +4,8 @@ import ModuleCatalog from "./ModuleCatalog";
 import DomainWorkspace from "./DomainWorkspace";
 import GradebookWorkspace from "./GradebookWorkspace";
 import AcademicCalendarPolicyWorkspace from "./AcademicCalendarPolicyWorkspace";
+import { isCalendarList, isOrganizationList, hasDuplicateOrganizationIds } from "./academic-admin-contract.mjs";
+import { isPolicyList } from "./calendar-policy-contract.mjs";
 import StudentReleasedResultsWorkspace from "./StudentReleasedResultsWorkspace";
 import FacultyWorkspace from "./FacultyWorkspace";
 import RoleWorkspace from "./RoleWorkspace";
@@ -19,7 +21,7 @@ type Calendar = { _id:string; academicYearCode:string; name:string; timezone:str
 type CalendarPolicy = { _id:string; policyCode:string; version:number; name:string; status:"draft"|"published"|"retired"; timezone:string; effectiveFrom:string; effectiveTo?:string|null; academicYearBoundary:{month:number;day:number}; termRules:{minimumTerms:number;maximumTerms:number;minimumDurationDays:number;maximumDurationDays:number;minimumGapDays:number;maximumGapDays:number}; registrationWindowDays:number; examinationWindowDays:number; holidays:{code:string;startDate:string;endDate:string;name:string}[] };
 type CalendarRevision = { _id:string; calendarId:string; calendarUpdatedAt:string; action:string; recordedAt:string; recordedBy:string; snapshot:Calendar };
 type TermDraft = { code:string; name:string; startDate:string; endDate:string; registrationStartDate?:string; registrationEndDate?:string; examinationStartDate?:string; examinationEndDate?:string };
-type Organization = { _id:string; code:string; name:string; type:string; status:string; parentId:string|null; ancestorIds:string[]; depth:number; updatedAt:string };
+type Organization = { _id:string; code:string; name:string; type:"campus"|"faculty"|"school"|"department"; status:"active"|"archived"; parentId:string|null; ancestorIds:string[]; depth:number; updatedAt:string };
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
 const groups:{title:string;items:{id:View;label:string;icon:string;api?:boolean}[]}[]=[
 {title:"MY WORKSPACE",items:[{id:"overview",label:"Overview",icon:"⌂"},{id:"mywork",label:"My work",icon:"▤"},{id:"catalog",label:"Module catalog",icon:"▦"}]},
@@ -133,6 +135,7 @@ export default function App(){
  useEffect(()=>{const onOnline=()=>setOnline(true),onOffline=()=>setOnline(false),onInstall=(event:Event)=>{event.preventDefault();setInstallPrompt(event as InstallPromptEvent);};window.addEventListener("online",onOnline);window.addEventListener("offline",onOffline);window.addEventListener("beforeinstallprompt",onInstall);return()=>{window.removeEventListener("online",onOnline);window.removeEventListener("offline",onOffline);window.removeEventListener("beforeinstallprompt",onInstall);};},[]);
  async function installApp(){if(!installPrompt)return;setInstalling(true);try{await installPrompt.prompt();await installPrompt.userChoice;setInstallPrompt(null);}finally{setInstalling(false);}}
  const [calState,setCalState]=useState<ApiState>("idle"),[orgState,setOrgState]=useState<ApiState>("idle"),[calendars,setCalendars]=useState<Calendar[]>([]),[policies,setPolicies]=useState<CalendarPolicy[]>([]),[policyState,setPolicyState]=useState<ApiState>("idle"),[orgs,setOrgs]=useState<Organization[]>([]),[archivedOrgs,setArchivedOrgs]=useState<Organization[]>([]);
+ const calendarLoadSequence=useRef(0),policyLoadSequence=useRef(0),organizationLoadSequence=useRef(0);
  const [message,setMessage]=useState(""),[calendarForm,setCalendarForm]=useState(false),[orgForm,setOrgForm]=useState(false),[saving,setSaving]=useState(false);
  const [authenticated,setAuthenticated]=useState(Boolean(getAccessToken())),[authMessage,setAuthMessage]=useState("");
  const [tenantIds,setTenantIds]=useState<string[]>([]),[activeTenant,setActiveTenant]=useState<string|null>(getActiveTenantId());
@@ -147,29 +150,63 @@ export default function App(){
  const [termDrafts,setTermDrafts]=useState<TermDraft[]>([{code:"TERM1",name:"Term 1",startDate:"",endDate:""}]);
  const [orgName,setOrgName]=useState(""),[orgCode,setOrgCode]=useState(""),[orgType,setOrgType]=useState("campus"),[orgParentId,setOrgParentId]=useState("");
  const [orgEditId,setOrgEditId]=useState<string|null>(null),[orgEditName,setOrgEditName]=useState(""),[orgView,setOrgView]=useState<"active"|"archived">("active"),[orgMoveId,setOrgMoveId]=useState<string|null>(null),[orgMoveParentId,setOrgMoveParentId]=useState("");
- const loadCalendars=useCallback(async()=>{setCalState("loading");try{setCalendars(await request<Calendar[]>("/academic/calendars?limit=50"));setCalState("ready");setMessage("");}catch(e){if(e instanceof Error&&e.name==="AbortError")return;setCalState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");setMessage(e instanceof Error&&e.message==="AUTH"?"Institutional sign-in and academic.calendar.read permission are required.":"Academic calendar API is unavailable. Check VITE_API_BASE_URL and API health.");}},[]);
- const loadPolicies=useCallback(async()=>{setPolicyState("loading");try{setPolicies(await request<CalendarPolicy[]>("/academic/calendar-policies?status=published&limit=100"));setPolicyState("ready");}catch(e){if(e instanceof Error&&e.name==="AbortError")return;setPolicies([]);setPolicyState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");}},[]);
+ const loadCalendars=useCallback(async()=>{
+  const sequence=++calendarLoadSequence.current;
+  setCalState("loading");
+  try{
+   const result:unknown=await request<unknown>("/academic/calendars?limit=50");
+   if(sequence!==calendarLoadSequence.current)return;
+   if(!isCalendarList(result))throw new Error("The academic calendar response failed integrity validation.");
+   setCalendars(result);setCalState("ready");setMessage("");
+  }catch(e){
+   if(sequence!==calendarLoadSequence.current||(e instanceof Error&&e.name==="AbortError"))return;
+   setCalState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");
+   setMessage(e instanceof Error&&e.message==="AUTH"?"Institutional sign-in and academic.calendar.read permission are required.":e instanceof Error?e.message:"Academic calendar API is unavailable. Check VITE_API_BASE_URL and API health.");
+  }
+ },[]);
+ const loadPolicies=useCallback(async()=>{
+  const sequence=++policyLoadSequence.current;
+  setPolicyState("loading");
+  try{
+   const result:unknown=await request<unknown>("/academic/calendar-policies?status=published&limit=100");
+   if(sequence!==policyLoadSequence.current)return;
+   if(!isPolicyList(result))throw new Error("The published calendar policy response failed integrity validation.");
+   setPolicies(result);setPolicyState("ready");
+  }catch(e){
+   if(sequence!==policyLoadSequence.current||(e instanceof Error&&e.name==="AbortError"))return;
+   setPolicies([]);setPolicyState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");
+  }
+ },[]);
  const loadOrgs=useCallback(async()=>{
+  const sequence=++organizationLoadSequence.current;
   setOrgState("loading");
   try{
    const loadHierarchy=async(status:"active"|"archived",activeParents:Organization[] = [])=>{
-    const root=await request<Organization[]>("/academic/organizations?status="+status);
-    let all=[...root],frontier=status==="archived"?[...root,...activeParents]:root;
+    const rootResult:unknown=await request<unknown>("/academic/organizations?status="+status);
+    if(!isOrganizationList(rootResult))throw new Error("The "+status+" organization root response failed integrity validation.");
+    let all=[...rootResult],frontier=status==="archived"?[...rootResult,...activeParents]:rootResult;
     for(let level=0;level<3&&frontier.length&&all.length<500;level++){
-     const childLists=await Promise.all(frontier.map(parent=>request<Organization[]>("/academic/organizations?parentId="+encodeURIComponent(parent._id)+"&status="+status)));
+     const childResults=await Promise.all(frontier.map(parent=>request<unknown>("/academic/organizations?parentId="+encodeURIComponent(parent._id)+"&status="+status)));
+     if(childResults.some(result=>!isOrganizationList(result)))throw new Error("An organization hierarchy response failed integrity validation.");
+     const childLists=childResults as Organization[][];
      const known=new Set(all.map(item=>item._id));
      frontier=childLists.flat().filter(item=>!known.has(item._id));
      all=all.concat(frontier);
+     if(hasDuplicateOrganizationIds(all))throw new Error("The organization hierarchy returned duplicate identifiers.");
     }
+    if(frontier.length)throw new Error("The organization hierarchy exceeded the supported depth or 500-record safety limit; no partial hierarchy was displayed.");
     return all;
    };
    const active=await loadHierarchy("active");
    const archived=await loadHierarchy("archived",active);
+   if(sequence!==organizationLoadSequence.current)return;
+   if(hasDuplicateOrganizationIds([...active,...archived]))throw new Error("Active and archived organization records contained duplicate identifiers.");
    setOrgs(active);setArchivedOrgs(archived);setOrgState("ready");setMessage("");
   }catch(e){
-   if(e instanceof Error&&e.name==="AbortError")return;
+   if(sequence!==organizationLoadSequence.current||(e instanceof Error&&e.name==="AbortError"))return;
+   setOrgs([]);setArchivedOrgs([]);
    setOrgState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");
-   setMessage(e instanceof Error&&e.message==="AUTH"?"Institutional sign-in and academic.organization.read permission are required.":"Academic organization API is unavailable. Check VITE_API_BASE_URL and API health.");
+   setMessage(e instanceof Error&&e.message==="AUTH"?"Institutional sign-in and academic.organization.read permission are required.":e instanceof Error?e.message:"Academic organization API is unavailable. Check VITE_API_BASE_URL and API health.");
   }
  },[]);
  useEffect(()=>{if(view==="calendar"){void loadCalendars();void loadPolicies();}if(view==="organizations"){setOrgEditId(null);setOrgEditName("");void loadOrgs();}},[view,activeTenant,loadCalendars,loadPolicies,loadOrgs]);
