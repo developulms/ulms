@@ -296,3 +296,11 @@ This increment does not complete registration/examination scheduling integration
 - Approval IDs and approval responses must be valid UUIDs before the UI enables decision or apply actions or accepts a returned approval reference.
 - Added tests for normalization, empty/oversized identifiers, invalid enumerations, timestamp format/order and approval references.
 - The API remains authoritative for tenant existence, policy semantics, privileged grants, MFA, separation of duties, approval binding and audit.
+
+## MAC platform-audit console hardening — Phase 138
+
+- Added a strict runtime contract for audit event pages: maximum 50 records, unique bounded event IDs, UTC timestamps, bounded action/outcome and optional metadata, and a bounded opaque pagination cursor.
+- The console rejects malformed event pages before rendering, deduplicates events when pagination overlaps, and ignores stale responses after a newer query or OIDC session change/unmount.
+- A missing administrator session clears previously loaded events; stale requests cannot restore them.
+- Added dependency-free tests for valid/empty pages, malformed records, invalid outcomes/timestamps, duplicate IDs, oversized fields and cursor shape.
+- Server-side audit integrity verification, audit-read authorization, MFA and immutable event storage remain authoritative.
