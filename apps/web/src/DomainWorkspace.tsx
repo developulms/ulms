@@ -97,7 +97,7 @@ const workspaceShortcuts:Partial<Record<DomainView,WorkspaceShortcut[]>>={
 };
 
 function Pill({children,tone="neutral"}:{children:ReactNode;tone?:"neutral"|"green"|"amber"}){return <span className={"pill "+tone}><i/>{children}</span>}
-function ModuleCard({item,selected,onSelect}:{item:ModuleRecord;selected:boolean;onSelect:()=>void}){return <button className={"domain-module "+(selected?"selected":"")} onClick={onSelect}><span className="domain-module-id">{item.id}</span><span className="domain-module-main"><b>{item.name}</b><small>{item.workstream}</small></span><Pill tone={item.status==="In progress"?"green":"amber"}>{item.status}</Pill></button>}
+function ModuleCard({item,selected,onSelect}:{item:ModuleRecord;selected:boolean;onSelect:()=>void}){return <button type="button" className={"domain-module "+(selected?"selected":"")} aria-pressed={selected} onClick={onSelect}><span className="domain-module-id">{item.id}</span><span className="domain-module-main"><b>{item.name}</b><small>{item.workstream}</small></span><Pill tone={item.status==="In progress"?"green":"amber"}>{item.status}</Pill></button>}
 export default function DomainWorkspace({view,onNavigate}:{view:DomainView;onNavigate?:(view:WorkspaceShortcut["view"])=>void}){
  const data=config[view];
  const [tab,setTab]=useState<Tab>("overview");
