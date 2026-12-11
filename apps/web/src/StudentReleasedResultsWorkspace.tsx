@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { isReleasedHistory, type ReleasedSnapshot } from "./released-results-contract.mjs";
 import { containsDuplicateSnapshotIds } from "./released-results-pagination.mjs";
+import { releasedResultsFilename, releasedResultsToCsv } from "./released-results-export.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -18,6 +19,21 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
   const requestInFlight = useRef(false);
   const consumedCursors = useRef(new Set<string>());
   const loadedSnapshotIds = useRef(new Set<string>());
+
+  function exportResults() {
+    if (items.length === 0) return;
+    const blob = new Blob([releasedResultsToCsv(items)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = releasedResultsFilename();
+    anchor.hidden = true;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    setNotice("Exported " + items.length + " released result snapshot" + (items.length === 1 ? "." : "s."));
+  }
 
   async function loadResults(append = false) {
     if (requestInFlight.current && append) return;
@@ -130,6 +146,7 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
         <div className="panel-head">
           <div><h2>Official released results</h2>
             <p>{items.length} immutable result snapshot{items.length === 1 ? "" : "s"}</p></div>
+          <button type="button" className="btn secondary" onClick={exportResults}>Export CSV</button>
         </div>
         <div className="workspace-stack">
           {items.map(snapshot => <article className="panel result-snapshot" key={snapshot.snapshotId}>
