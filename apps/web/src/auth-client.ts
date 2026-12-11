@@ -177,12 +177,14 @@ async function verifyIdToken(idToken: string, provider: DiscoveryDocument, expec
   );
   const now = Math.floor(Date.now() / 1000);
   const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  if (!validSignature || claims.iss !== expected.issuer ||
+  const validAudienceShape = (typeof claims.aud === "string" && claims.aud.length > 0) ||
+    (Array.isArray(claims.aud) && claims.aud.length > 0 && claims.aud.every(value => typeof value === "string" && value.length > 0));
+  if (!validSignature || claims.iss !== expected.issuer || !validAudienceShape ||
       !audiences.includes(expected.clientId) ||
-      (audiences.length > 1 && claims.azp !== expected.clientId) ||
-      typeof claims.exp !== "number" || claims.exp <= now ||
-      typeof claims.iat !== "number" || claims.iat > now + 60 ||
-      (typeof claims.nbf === "number" && claims.nbf > now) ||
+      (claims.azp !== undefined && claims.azp !== expected.clientId) ||
+      typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= now ||
+      typeof claims.iat !== "number" || !Number.isFinite(claims.iat) || claims.iat <= 0 || claims.iat > now + 60 ||
+      (claims.nbf !== undefined && (typeof claims.nbf !== "number" || !Number.isFinite(claims.nbf) || claims.nbf > now)) ||
       claims.nonce !== expected.nonce) {
     throw new Error("The ID token failed signature, issuer, audience, time or nonce validation.");
   }
