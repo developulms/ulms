@@ -138,7 +138,7 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
   }
 
   async function loadAudit(policy: CalendarPolicy, append = false) {
-    if (auditLoading) return;
+    if (append && auditLoading) return;
     const sequence = append ? auditSequence.current : ++auditSequence.current;
     const cursor = append ? auditCursor : null;
     const cursorKey = cursor ? cursor.before + "|" + cursor.beforeId : "";
