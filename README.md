@@ -47,6 +47,8 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 
 ## Frontend workspace coverage
 
+See [Phase 121 academic term dependency workspace](docs/frontend/academic-term-dependency-workspace-phase-121.md) for term dependency registration, review and reasoned release.
+
 See [Phase 120 academic administration API response integrity](docs/frontend/academic-admin-api-response-integrity-phase-120.md) for runtime validation and stale-response protection across calendars, published policies and organization hierarchies.
 
 See [Phase 119 academic calendar policy workspace](docs/frontend/academic-calendar-policy-workspace-phase-119.md) for versioned tenant policy management, publishing, retirement and audit history.
