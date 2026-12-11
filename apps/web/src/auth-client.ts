@@ -1,3 +1,5 @@
+import { verifyIdToken } from "./oidc-id-token.mjs";
+
 type DiscoveryDocument = {
   issuer?: string;
   authorization_endpoint?: string;
@@ -13,15 +15,6 @@ type PendingAuthorization = {
   issuer: string;
 };
 
-type JwtClaims = {
-  iss?: string;
-  aud?: string | string[];
-  azp?: string;
-  exp?: number;
-  iat?: number;
-  nbf?: number;
-  nonce?: string;
-};
 
 type TokenResponse = {
   access_token?: unknown;
@@ -118,78 +111,6 @@ async function discovery(): Promise<DiscoveryDocument> {
     });
   }
   return discoveryPromise;
-}
-
-function decodeBase64Url(value: string): Uint8Array {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="));
-  return Uint8Array.from(binary, character => character.charCodeAt(0));
-}
-
-async function verifyIdToken(idToken: string, provider: DiscoveryDocument, expected: {
-  issuer: string;
-  clientId: string;
-  nonce: string;
-}): Promise<void> {
-  const parts = idToken.split(".");
-  if (parts.length !== 3 || idToken.length > 16384) {
-    throw new Error("The identity provider returned a malformed ID token.");
-  }
-  let header: { alg?: string; kid?: string };
-  let claims: JwtClaims;
-  let signature: ArrayBuffer;
-  try {
-    header = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[0]))) as { alg?: string; kid?: string };
-    claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1]))) as JwtClaims;
-    const signatureBytes = decodeBase64Url(parts[2]);
-    signature = new ArrayBuffer(signatureBytes.byteLength);
-    new Uint8Array(signature).set(signatureBytes);
-  } catch {
-    throw new Error("The identity provider returned an unreadable ID token.");
-  }
-  if (!header || typeof header !== "object" || !claims || typeof claims !== "object" ||
-      header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid) {
-    throw new Error("The ID token uses an unsupported signing algorithm or has no key ID.");
-  }
-  const keyResponse = await fetch(provider.jwks_uri!, {
-    headers: { Accept: "application/json" },
-    credentials: "omit",
-    cache: "no-store",
-    redirect: "error"
-  });
-  if (!keyResponse.ok) throw new Error("Unable to retrieve identity-provider signing keys.");
-  const jwks = await keyResponse.json() as { keys?: Array<JsonWebKey & {
-    kid?: string; alg?: string; use?: string; kty?: string; key_ops?: string[];
-  }> };
-  if (!jwks || typeof jwks !== "object" || !Array.isArray(jwks.keys)) {
-    throw new Error("The identity provider returned an invalid signing-key set.");
-  }
-  const key = jwks.keys.find(candidate =>
-    candidate.kid === header.kid && candidate.kty === "RSA" &&
-    (!candidate.use || candidate.use === "sig") &&
-    (!candidate.alg || candidate.alg === "RS256") &&
-    (!candidate.key_ops || candidate.key_ops.includes("verify"))
-  );
-  if (!key) throw new Error("No matching identity-provider signing key was published for the ID token.");
-  const publicKey = await crypto.subtle.importKey(
-    "jwk", key, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
-  );
-  const validSignature = await crypto.subtle.verify(
-    "RSASSA-PKCS1-v1_5", publicKey, signature, new TextEncoder().encode(parts.slice(0, 2).join("."))
-  );
-  const now = Math.floor(Date.now() / 1000);
-  const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  const validAudienceShape = (typeof claims.aud === "string" && claims.aud.length > 0) ||
-    (Array.isArray(claims.aud) && claims.aud.length > 0 && claims.aud.every(value => typeof value === "string" && value.length > 0));
-  if (!validSignature || claims.iss !== expected.issuer || !validAudienceShape ||
-      !audiences.includes(expected.clientId) ||
-      (claims.azp !== undefined && claims.azp !== expected.clientId) ||
-      typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= now ||
-      typeof claims.iat !== "number" || !Number.isFinite(claims.iat) || claims.iat <= 0 || claims.iat > now + 60 ||
-      (claims.nbf !== undefined && (typeof claims.nbf !== "number" || !Number.isFinite(claims.nbf) || claims.nbf > now)) ||
-      claims.nonce !== expected.nonce) {
-    throw new Error("The ID token failed signature, issuer, audience, time or nonce validation.");
-  }
 }
 
 export function getAccessToken(): string | null {
