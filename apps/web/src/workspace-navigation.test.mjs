@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { filterWorkspaceGroups } from "./workspace-navigation.mjs";
+
+const groups = [
+  { title: "ACADEMIC", items: [
+    { id: "calendar", label: "Academic calendars", icon: "▦", api: true },
+    { id: "gradebook", label: "Gradebook", icon: "▤", api: true },
+  ] },
+  { title: "PLATFORM GOVERNANCE", items: [
+    { id: "macEnvironment", label: "MAC · Environment", icon: "⚙" },
+    { id: "mad", label: "MAD · Operations", icon: "◉" },
+  ] },
+];
+
+test("empty and whitespace queries preserve every group and item", () => {
+  assert.deepEqual(filterWorkspaceGroups(groups), groups);
+  assert.deepEqual(filterWorkspaceGroups(groups, "  "), groups);
+});
+
+test("matching is case-insensitive and ignores surrounding whitespace", () => {
+  assert.deepEqual(filterWorkspaceGroups(groups, "  GRADEBOOK "), [
+    { title: "ACADEMIC", items: [groups[0].items[1]] },
+  ]);
+});
+
+test("group headings are searchable without exposing unrelated items", () => {
+  assert.deepEqual(filterWorkspaceGroups(groups, "platform governance"), [
+    { title: "PLATFORM GOVERNANCE", items: groups[1].items },
+  ]);
+});
+
+test("workspace identifiers are searchable", () => {
+  assert.deepEqual(filterWorkspaceGroups(groups, "macEnvironment"), [
+    { title: "PLATFORM GOVERNANCE", items: [groups[1].items[0]] },
+  ]);
+});
+
+test("empty groups are removed when no workspace matches", () => {
+  assert.deepEqual(filterWorkspaceGroups(groups, "does-not-exist"), []);
+});
+
+test("source navigation groups and items are not mutated", () => {
+  const before = structuredClone(groups);
+  filterWorkspaceGroups(groups, "academic");
+  assert.deepEqual(groups, before);
+});
