@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("Devices & Offline workspace reports live browser capabilities", async () => {
+  const component = await readFile(new URL("./DeviceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(component, /navigator\.onLine/);
+  assert.match(component, /addEventListener\("online"/);
+  assert.match(component, /addEventListener\("offline"/);
+  assert.match(component, /navigator\.serviceWorker\.getRegistration\(\)/);
+  assert.match(component, /navigator\.storage\.estimate\(\)/);
+  assert.match(component, /navigator\.storage\.persisted/);
+  assert.match(component, /role="progressbar"/);
+  assert.match(component, /origin-wide browser estimate/);
+});
+
+test("device workspace does not claim to implement trusted enrollment or synchronization", async () => {
+  const component = await readFile(new URL("./DeviceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(component, /Backend integration pending/);
+  assert.match(component, /Device enrollment, encrypted academic-data caching and durable synchronization are not enabled/);
+  assert.doesNotMatch(component, /fetch\s*\(/);
+  assert.doesNotMatch(component, /localStorage/);
+});
