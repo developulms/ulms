@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type ReleasedResult = {
@@ -83,14 +83,24 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const loadSequence = useRef(0);
+  const requestInFlight = useRef(false);
+  const consumedCursors = useRef(new Set<string>());
 
   async function loadResults(append = false) {
+    if (requestInFlight.current) return;
+    const sequence = append ? loadSequence.current : ++loadSequence.current;
     const cursor = append ? nextCursor : null;
-    if (append && !cursor) return;
+    if (append && (!cursor || consumedCursors.current.has(cursor))) {
+      setError("The results history returned a repeated pagination cursor. Reload the history before continuing.");
+      return;
+    }
+    requestInFlight.current = true;
     setBusy(true);
     setError("");
     setNotice("");
     if (!append) {
+      consumedCursors.current.clear();
       setItems([]);
       setNextCursor(null);
       setHasMore(false);
@@ -101,14 +111,21 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
         "/academic/gradebook/me/released-result-history" +
         (cursor ? "?cursor=" + encodeURIComponent(cursor) : "")
       );
+      if (sequence !== loadSequence.current) return;
       if (!isReleasedHistory(result)) {
         throw new Error("The student-results response failed validation and was not displayed.");
       }
-      setItems(current => {
-        const combined = append ? [...current, ...result.items] : result.items;
-        const seen = new Set<string>();
-        return combined.filter(item => !seen.has(item.snapshotId) && !!seen.add(item.snapshotId));
-      });
+      if (result.nextCursor && (result.nextCursor === cursor || consumedCursors.current.has(result.nextCursor))) {
+        throw new Error("The results history returned a pagination cursor loop. Reload the history before continuing.");
+      }
+      if (append) {
+        const existingIds = new Set(items.map(item => item.snapshotId));
+        if (result.items.some(item => existingIds.has(item.snapshotId))) {
+          throw new Error("The results history returned duplicate snapshots across pages. Reload the history before continuing.");
+        }
+      }
+      if (cursor) consumedCursors.current.add(cursor);
+      setItems(current => append ? [...current, ...result.items] : result.items);
       setNextCursor(result.nextCursor);
       setHasMore(result.hasMore);
       setLoaded(true);
@@ -118,6 +135,7 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
         : "Loaded " + result.items.length + " released result snapshot" +
           (result.items.length === 1 ? "." : "s."));
     } catch (cause) {
+      if (sequence !== loadSequence.current) return;
       setLoaded(false);
       setError(cause instanceof Error && cause.message === "AUTH"
         ? "Your institution membership or student-results permission could not be verified."
@@ -125,7 +143,10 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
           ? "The released-results service is not available for this institution yet. No unverified or draft results are displayed."
           : cause instanceof Error ? cause.message : "Student results could not be loaded.");
     } finally {
-      setBusy(false);
+      if (sequence === loadSequence.current) {
+        requestInFlight.current = false;
+        setBusy(false);
+      }
     }
   }
 
