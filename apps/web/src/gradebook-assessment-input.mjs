@@ -3,7 +3,7 @@ const MAX_DESCRIPTION_LENGTH = 2000;
 const EPSILON = 0.000001;
 
 function parseAssessmentDueAt(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})?$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})?$/.exec(value);
   if (!match) throw new Error("ASSESSMENT_DUE_DATE_INVALID");
 
   const [, yearText, monthText, dayText, hourText, minuteText, secondText = "0", , zone = ""] = match;
