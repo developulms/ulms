@@ -289,3 +289,11 @@
 .device-storage-track span{display:block;height:100%;border-radius:10px;background:#4d7eaf}
 @media(max-width:850px){.device-readiness-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.device-readiness-grid,.device-storage-metrics{grid-template-columns:1fr}}
+
+/* Academic calendar register search and lifecycle filters. */
+.calendar-register-filters{display:grid;grid-template-columns:minmax(220px,2fr) minmax(160px,1fr) auto;align-items:end;gap:12px;padding:14px 0 4px}
+.calendar-register-filters label{display:grid;gap:6px;color:var(--muted,#7c899a);font-size:10px;font-weight:650}
+.calendar-register-filters input,.calendar-register-filters select{width:100%;min-height:36px;padding:8px 10px;border:1px solid var(--border,#dce3eb);border-radius:7px;background:var(--surface,#fff);color:var(--text,#26364c);font:inherit;font-size:11px}
+.calendar-register-count{margin:8px 0 12px;color:var(--muted,#8490a0);font-size:10px}
+.calendar-filter-empty{padding:24px 12px;text-align:center}
+@media(max-width:640px){.calendar-register-filters{grid-template-columns:1fr}.calendar-register-filters .btn{width:100%}}
