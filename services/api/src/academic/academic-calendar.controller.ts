@@ -81,6 +81,16 @@ export class AcademicCalendarController {
     return this.calendars.activateTerm(calendarId, termCode, input);
   }
 
+  @Get(":calendarId/terms/:termCode/dependencies")
+  @RequireAccess({ permissions: ["academic.calendar.read"] })
+  @ApiOperation({ summary: "List tenant-scoped dependencies registered against an academic term" })
+  listTermDependencies(
+    @Param("calendarId") calendarId: string,
+    @Param("termCode") termCode: string
+  ) {
+    return this.calendars.listTermDependencies(calendarId, termCode);
+  }
+
   @Post(":calendarId/terms/:termCode/dependencies")
   @RequireAccess({ permissions: ["academic.calendar.term.dependency.manage"] })
   @ApiOperation({ summary: "Register a tenant-scoped timetable, course, enrolment or other dependency against an academic term" })

@@ -744,6 +744,36 @@ export class AcademicCalendarService {
     });
   }
 
+  async listTermDependencies(calendarId: string, termCode: string): Promise<AcademicTermDependencyDocument[]> {
+    if (!/^[A-Z0-9_-]{1,24}$/.test(termCode)) {
+      throw new BadRequestException("termCode must contain 1–24 uppercase letters, numbers, underscores or hyphens.");
+    }
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "academic-calendar-term", id: calendarId + ":" + termCode, tenantId: context.tenantId },
+      "academic.calendar.read",
+      { requiredPermissions: ["academic.calendar.read"] }
+    );
+    const calendar = await this.calendars.findOne({ _id: calendarId });
+    if (!calendar) throw new NotFoundException("Academic calendar was not found.");
+    if (!calendar.terms.some((term) => term.code === termCode)) {
+      throw new NotFoundException("Academic calendar term was not found.");
+    }
+    this.authorization.assertCurrentAllowed(
+      {
+        type: "academic-calendar-term", id: calendarId + ":" + termCode,
+        tenantId: calendar.tenantId,
+        attributes: { calendarStatus: calendar.status }
+      },
+      "academic.calendar.read",
+      { requiredPermissions: ["academic.calendar.read"] }
+    );
+    return this.dependencies.find({ calendarId, termCode })
+      .sort({ createdAt: -1, _id: 1 })
+      .limit(200)
+      .toArray();
+  }
+
   async registerTermDependency(
     calendarId: string,
     termCode: string,

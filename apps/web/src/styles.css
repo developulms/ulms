@@ -197,3 +197,5 @@
 .policy-filter{align-items:end;margin-top:16px}.policy-filter .form-actions{justify-content:flex-start;padding-bottom:2px}
 
 .faculty-capability.console{background:#fff5e8;color:#82511a}
+
+.dependency-register{align-items:end;margin:16px 0}.dependency-release{min-width:190px;display:grid;gap:6px}.dependency-release textarea{width:100%;min-width:170px}.calendar-dependencies code{overflow-wrap:anywhere}.calendar-dependencies td small{display:block;color:var(--text-muted,#687386);margin-top:4px}
