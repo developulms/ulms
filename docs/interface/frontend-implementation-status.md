@@ -95,3 +95,27 @@ This increment does not complete registration/examination scheduling integration
 - Cancellation, dependency registration/release and guarded revision-restore administration are not yet exposed in the frontend.
 - Actual registration/examination scheduling integrations, automatic downstream dependency adapters, live replica-set policy/audit/restore race and rollback acceptance, production audit-role enforcement and identity-provider browser E2E/accessibility acceptance remain outstanding.
 - PR #151 passed all five exact-head checks and post-merge main CI, CodeQL and repository governance. ACA-001 remains in progress; module accounting remains unchanged.
+
+
+## Master Admin Dashboard live readiness increment — merged PR #184
+
+- MAD now calls the existing public `GET /health/live` and `GET /health/ready` endpoints.
+- The frontend validates the readiness response shape before showing MongoDB connectivity and trusted authentication-provider readiness.
+- Loading, healthy, unavailable and not-ready states, explicit refresh, abort-on-unmount behavior and last-checked time are implemented.
+- This is a live API process/dependency readiness check only. It does not provide tenant onboarding, usage, latency history, infrastructure capacity, financial metrics or alert history. Those remain explicitly not connected until authoritative telemetry services and APIs exist.
+- PR #184 passed ULMS CI (including typecheck, production build, PWA verification and tests), CodeQL, dependency review and repository governance before merge.
+
+## Shared domain workspace accessibility increment — merged PR #185
+
+- The Overview, Workflows, Module Scope and Access & Governance tab strip now supports Left/Right Arrow, Home and End navigation, wraparound, roving tab focus and focus-following selection.
+- The active panel is focusable and references its tab with `aria-labelledby`; tab state remains controlled by React.
+- This applies across all domain workspace views without changing their API readiness or functional status.
+- PR #185 passed ULMS CI, CodeQL, dependency review and repository governance before merge.
+
+## Frontend status after the MAD and accessibility increments
+
+- The frontend still has an initial shared application shell, real calendar and organization workflows, Gradebook assessment foundation, domain workspace specifications and the module catalogue.
+- MAD now has two live health checks; the remaining operational dashboard data is not connected.
+- MAC still has no integrated platform-governance backend or production control actions. The privileged platform step-up policy is a backend security foundation only, not a complete MAC console.
+- Student, faculty, finance, library, communications, records, developer, integration and offline/device workspaces remain incomplete beyond their documented shells/specifications and any separately merged domain foundations.
+- These increments do not change the canonical 91-module catalogue: 7 in progress, 84 planned, 0 fully implemented and 0 verified complete. Frontend UI improvements must not be used to inflate module completion counts.
