@@ -2,6 +2,36 @@ const MAX_NAME_LENGTH = 160;
 const MAX_DESCRIPTION_LENGTH = 2000;
 const EPSILON = 0.000001;
 
+function parseAssessmentDueAt(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})?$/.exec(value);
+  if (!match) throw new Error("ASSESSMENT_DUE_DATE_INVALID");
+
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText = "0", , zone = ""] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const second = Number(secondText);
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+
+  if (!daysInMonth || day < 1 || day > daysInMonth || hour > 23 || minute > 59 || second > 59) {
+    throw new Error("ASSESSMENT_DUE_DATE_INVALID");
+  }
+  if (zone && zone !== "Z") {
+    const offsetHours = Number(zone.slice(1, 3));
+    const offsetMinutes = Number(zone.slice(4, 6));
+    if (offsetHours > 14 || offsetMinutes > 59 || (offsetHours === 14 && offsetMinutes !== 0)) {
+      throw new Error("ASSESSMENT_DUE_DATE_INVALID");
+    }
+  }
+
+  const parsed = new Date(value);
+  if (!Number.isFinite(parsed.getTime())) throw new Error("ASSESSMENT_DUE_DATE_INVALID");
+  return parsed.toISOString();
+}
+
 export function buildGradeAssessmentPayload(input, remainingWeight = 100) {
   const name = typeof input?.name === "string" ? input.name.trim() : "";
   const description = typeof input?.description === "string" ? input.description.trim() : "";
@@ -25,11 +55,7 @@ export function buildGradeAssessmentPayload(input, remainingWeight = 100) {
   }
 
   let dueAt;
-  if (dueAtInput) {
-    const parsed = new Date(dueAtInput);
-    if (!Number.isFinite(parsed.getTime())) throw new Error("ASSESSMENT_DUE_DATE_INVALID");
-    dueAt = parsed.toISOString();
-  }
+  if (dueAtInput) dueAt = parseAssessmentDueAt(dueAtInput);
 
   return {
     name,

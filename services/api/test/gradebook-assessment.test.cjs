@@ -145,3 +145,28 @@ test("gradebook rejects identifiers that do not resolve to an active course offe
     /active course offering/
   );
 });
+
+test("gradebook due dates reject impossible calendar values and require explicit ISO timezone", async () => {
+  const { service, run, rows } = setup();
+  for (const dueAt of [
+    "2026-02-31T12:00:00.000Z",
+    "2026-02-29T12:00:00.000Z",
+    "2026-12-01T24:00:00.000Z",
+    "2026-12-01T12:60:00.000Z",
+    "2026-12-01T12:00:00",
+    "2026-12-01T12:00:00+14:30"
+  ]) {
+    await assert.rejects(run(() => service.createAssessment("course-101", {
+      name: "Exam", maxScore: 100, weightPercentage: 10, dueAt
+    })), /Assessment dueAt/);
+  }
+  assert.equal(rows.length, 0);
+});
+
+test("gradebook due dates accept valid leap-day ISO timestamps", async () => {
+  const { service, run } = setup();
+  const assessment = await run(() => service.createAssessment("course-101", {
+    name: "Exam", maxScore: 100, weightPercentage: 10, dueAt: "2028-02-29T12:00:00.000Z"
+  }));
+  assert.equal(assessment.dueAt.toISOString(), "2028-02-29T12:00:00.000Z");
+});
