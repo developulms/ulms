@@ -156,3 +156,16 @@ This increment does not complete registration/examination scheduling integration
 - The component clears with tenant changes through a tenant-keyed remount.
 - **Backend integration is still pending:** the current target Gradebook controller does not yet expose `GET /academic/gradebook/me/released-result-history`. The screen reports service unavailability and does not fabricate records until that route is implemented and tested.
 - This is a frontend slice, not completion of the Student Portal, result release, transcript or Gradebook modules.
+
+
+## Role workspace navigation — rebased frontend increment
+
+- Added responsive destination cards to the Overview tab of Student, Faculty, Academic Administration, University Management and Platform Operations workspaces.
+- Cards navigate through the application's central view state to existing domain workspaces; they do not fake API operations or claim backend connectivity.
+- Faculty shortcuts cover learning, assessment, Gradebook, student support and records.
+- Academic administration shortcuts cover calendars, organizations, courses/curriculum, enrolment, student records and academic records.
+- University management shortcuts cover academic operations, people, records, finance, library and communications.
+- Platform operations shortcuts cover tenant administration, integrations, developer and devices/offline. MAC/MAD remain distinct governance destinations.
+- Student services shortcuts expose learning, assessment, academic records, finance, library and communications alongside the separately validated released-results screen.
+- Responsive layout, semantic button controls and visible keyboard focus are included.
+- This is a navigation improvement only; destination APIs and domain workflows remain incomplete where previously documented.
