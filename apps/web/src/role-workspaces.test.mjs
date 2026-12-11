@@ -26,7 +26,7 @@ test("unknown role workspace returns no routes", () => {
 
 test("filters role destinations by case-insensitive text in labels, descriptions and route IDs", () => {
   const groups = ROLE_WORKSPACES.academicAdmin.groups;
-  assert.deepEqual(filterRoleWorkspaceGroups(groups, " ADMISSIONS ").flatMap(g => g.items.map(x => x.id)), ["admissions"]);
+  assert.deepEqual(filterRoleWorkspaceGroups(groups, " APPLICANT INTAKE ").flatMap(g => g.items.map(x => x.id)), ["admissions"]);
   assert.deepEqual(filterRoleWorkspaceGroups(groups, "academic years").flatMap(g => g.items.map(x => x.id)), ["calendar"]);
 });
 
