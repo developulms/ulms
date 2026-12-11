@@ -246,6 +246,13 @@ This increment does not complete registration/examination scheduling integration
 - Added a dependency-free filter contract and automated tests for blank queries, matching fields, status filtering, composed filters, empty results and source immutability.
 - This only improves catalogue navigation. It does not change module delivery status or represent planned modules as implemented.
 
+## MAD aggregate response contract — Phase 132
+
+- Extracted the Master Admin Dashboard response validator into a dependency-free contract with dedicated automated tests.
+- Rejects malformed readiness timestamps, missing/non-integer/negative/unsafe counts and inconsistent demo-dataset totals across enabled/disabled, hidden/visible and TEST/SANDBOX dimensions.
+- The dashboard only renders aggregates that pass the contract; no records or operational values are fabricated.
+- This is frontend response validation, not a new MAD API or expanded operational telemetry.
+
 ## Gradebook assessment register discovery — Phase 133
 
 - Added case-insensitive assessment search across stable IDs, names and descriptions.
