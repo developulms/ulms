@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isTenantDemoFixture, type TenantDemoFixture } from "./tenant-demo-fixture-contract.mjs";
 
 export interface TenantDemoFixtureConsumerProps {
@@ -14,12 +14,18 @@ export function TenantDemoFixtureConsumer({ accessToken, tenantId: activeTenantI
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const activeRequest = useRef<AbortController | null>(null);
+
+  useEffect(() => () => activeRequest.current?.abort(), []);
 
   const consume = async () => {
     setBusy(true);
     setError("");
     setNotice("");
     setDataset(undefined);
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     try {
       const selectedTenant = tenantId.trim();
       const selectedDataset = datasetId.trim();
@@ -31,6 +37,7 @@ export function TenantDemoFixtureConsumer({ accessToken, tenantId: activeTenantI
         method: "GET",
         credentials: "omit",
         cache: "no-store",
+        signal: controller.signal,
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "X-Tenant-ID": selectedTenant,
@@ -51,9 +58,12 @@ export function TenantDemoFixtureConsumer({ accessToken, tenantId: activeTenantI
       setDataset(result);
       setNotice("Read-only synthetic fixture manifest loaded. No institutional records were created or changed.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Tenant fixture consumption failed.");
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Tenant fixture consumption failed.");
     } finally {
-      setBusy(false);
+      if (activeRequest.current === controller) {
+        activeRequest.current = null;
+        setBusy(false);
+      }
     }
   };
 
