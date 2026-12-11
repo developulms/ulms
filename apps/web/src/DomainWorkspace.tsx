@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 import { MODULE_CATALOG, type ModuleRecord } from "./module-catalog-data";
 
 type DomainView = "courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"settings"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations"|"developer"|"devices";
+type WorkspaceShortcut = { view: DomainView; label: string; detail: string };
 type Tab = "overview"|"workflows"|"modules"|"governance";
 const config:Record<DomainView,{title:string;subtitle:string;workstreams:string[];roles:string[];workflows:string[];records:string[];controls:string[]}> = {
  mywork:{title:"My work",subtitle:"A personal work queue assembled from assigned tasks, approvals and due dates.",workstreams:["Identity and access management","Operations and reliability","Communication and notices"],roles:["Authenticated user","Assigned approver"],workflows:["Review assigned work","Open the source record","Complete the authorized action","Review the resulting audit entry"],records:["Assigned tasks","Pending approvals","Recently completed work"],controls:["Only tasks assigned to the signed-in identity are visible.","Task actions require the source domain permission and current tenant context."]},
@@ -27,9 +28,50 @@ const config:Record<DomainView,{title:string;subtitle:string;workstreams:string[
  integrations:{title:"Integrations",subtitle:"Provider connections, webhooks, event delivery and integration health.",workstreams:["Integration and orchestration"],roles:["Integration administrator","Platform operator","Developer"],workflows:["Register a provider adapter","Configure and verify credentials","Register webhook endpoints and subscriptions","Monitor delivery, retries and integration health"],records:["Provider connections","Webhook subscriptions","Delivery attempts","Integration audit events"],controls:["Secrets are never returned to the browser after creation.","Webhook signing, replay protection and tenant-scoped delivery are mandatory."]},
  settings:{title:"Preferences",subtitle:"Personal workspace, accessibility, notifications and security preferences.",workstreams:["Identity and access management"],roles:["Authenticated user"],workflows:["Review profile and locale preferences","Configure accessible presentation options","Manage notification subscriptions","Review sessions and security settings"],records:["Profile preferences","Accessibility settings","Notification subscriptions","Session and trusted-device history"],controls:["Preferences are account-scoped and do not grant permissions.","Session and MFA controls are enforced by the identity service."]}
 };
+const workspaceShortcuts:Partial<Record<DomainView,WorkspaceShortcut[]>>={
+ studentPortal:[
+  {view:"learning",label:"My learning",detail:"Course spaces and learning activities"},
+  {view:"assessment",label:"Assessments",detail:"Deadlines, submissions and feedback"},
+  {view:"records",label:"Academic records",detail:"Released results and transcript services"},
+  {view:"finance",label:"Student finance",detail:"Fees, invoices and payment history"},
+  {view:"library",label:"Library",detail:"Catalogue, loans and digital resources"},
+  {view:"communications",label:"Notices & messages",detail:"Institution announcements and messages"}
+ ],
+ facultyPortal:[
+  {view:"learning",label:"Teaching spaces",detail:"Assigned courses and learning materials"},
+  {view:"assessment",label:"Assessment work",detail:"Assessment briefs, submissions and feedback"},
+  {view:"gradebook",label:"Gradebook",detail:"Assessment register and grading workflows"},
+  {view:"students",label:"Student support",detail:"Authorized advisee and cohort records"},
+  {view:"records",label:"Academic records",detail:"Moderation and results governance"}
+ ],
+ academicAdmin:[
+  {view:"calendar",label:"Academic calendars",detail:"Academic years, terms and key dates"},
+  {view:"organizations",label:"Organizations",detail:"Campus, faculty, school and department structure"},
+  {view:"courses",label:"Courses & curriculum",detail:"Programmes, courses and curriculum versions"},
+  {view:"enrolment",label:"Admissions & enrolment",detail:"Applications, registration and course selection"},
+  {view:"students",label:"Student records",detail:"Student lifecycle and institutional membership"},
+  {view:"records",label:"Grades & transcripts",detail:"Results, progression and official records"}
+ ],
+ universityManagement:[
+  {view:"calendar",label:"Academic operations",detail:"Academic calendar and organization overview"},
+  {view:"students",label:"People",detail:"Student and cohort lifecycle oversight"},
+  {view:"staff",label:"Staff & faculty",detail:"Appointments, responsibilities and workload"},
+  {view:"records",label:"Academic performance",detail:"Results, progression and records"},
+  {view:"finance",label:"Finance",detail:"Fees, payments and financial administration"},
+  {view:"library",label:"Library services",detail:"Resources and circulation operations"},
+  {view:"communications",label:"Communications",detail:"Institution-wide notices and messaging"}
+ ],
+ platformOperations:[
+  {view:"tenant",label:"Tenant administration",detail:"Institution configuration and membership"},
+  {view:"integrations",label:"Integrations",detail:"Provider connections and webhook operations"},
+  {view:"developer",label:"Developer portal",detail:"API contracts, applications and SDKs"},
+  {view:"devices",label:"Devices & offline",detail:"Device governance and synchronization"}
+ ]
+};
+
 function Pill({children,tone="neutral"}:{children:ReactNode;tone?:"neutral"|"green"|"amber"}){return <span className={"pill "+tone}><i/>{children}</span>}
 function ModuleCard({item,selected,onSelect}:{item:ModuleRecord;selected:boolean;onSelect:()=>void}){return <button className={"domain-module "+(selected?"selected":"")} onClick={onSelect}><span className="domain-module-id">{item.id}</span><span className="domain-module-main"><b>{item.name}</b><small>{item.workstream}</small></span><Pill tone={item.status==="In progress"?"green":"amber"}>{item.status}</Pill></button>}
-export default function DomainWorkspace({view}:{view:DomainView}){
+export default function DomainWorkspace({view,onNavigate}:{view:DomainView;onNavigate?:(view:DomainView)=>void}){
  const data=config[view];
  const [tab,setTab]=useState<Tab>("overview");
  const [query,setQuery]=useState("");
@@ -53,7 +95,7 @@ export default function DomainWorkspace({view}:{view:DomainView}){
   <div className="domain-workspace-tabs" role="tablist" aria-label={data.title+" workspace sections"}>
    {tabs.map((item,index)=><button key={item} ref={node=>{tabRefs.current[index]=node;}} id={tabListId+"-tab-"+item} type="button" role="tab" aria-selected={tab===item} tabIndex={tab===item?0:-1} className={tab===item?"active":""} onClick={()=>setTab(item)} onKeyDown={event=>handleTabKeyDown(event,index)}>{item==="overview"?"Overview":item==="workflows"?"Workflows":item==="modules"?"Module scope":"Access & governance"}</button>)}
   </div>
-  {tab==="overview"&&<section id={tabListId+"-panel-overview"} role="tabpanel" aria-labelledby={tabListId+"-tab-overview"} tabIndex={0}><div className="domain-summary-grid"><article><small>MODULES IN SCOPE</small><b>{modules.length}</b><span>From the approved 91-module register</span></article><article><small>IN PROGRESS</small><b>{modules.filter(item=>item.status==="In progress").length}</b><span>Implementation status from roadmap</span></article><article><small>PLANNED</small><b>{modules.filter(item=>item.status==="Planned").length}</b><span>Not yet delivered and verified</span></article></div><div className="domain-columns"><section className="panel"><div className="panel-head"><div><h3>Core workflows</h3><p>Designed user journeys for this workspace</p></div></div><ol className="workflow-steps">{data.workflows.map((item,index)=><li key={item}><span>{index+1}</span><div><b>{item}</b><small>Backend operation and permission contract required</small></div></li>)}</ol></section><section className="panel"><div className="panel-head"><div><h3>Workspace records</h3><p>Authoritative records loaded from tenant APIs</p></div></div><div className="record-list">{data.records.map(item=><div key={item}><span>{item}</span><Pill tone="amber">API pending</Pill></div>)}</div><div className="domain-empty-note">No sample records are shown. Connect the authenticated tenant service to load real institutional data.</div></section></div></section>}
+  {tab==="overview"&&<section id={tabListId+"-panel-overview"} role="tabpanel" aria-labelledby={tabListId+"-tab-overview"} tabIndex={0}>{workspaceShortcuts[view]&&<section className="workspace-shortcut-section" aria-label="Workspace navigation"><div className="panel-head"><div><h3>Workspace destinations</h3><p>Open a functional area within your current institution.</p></div></div><div className="workspace-shortcut-grid">{workspaceShortcuts[view]!.map(item=><button type="button" className="workspace-shortcut" key={item.view} onClick={()=>onNavigate?.(item.view)} disabled={!onNavigate}><span>{item.label}</span><small>{item.detail}</small><b aria-hidden="true">→</b></button>)}</div></section>}<div className="domain-summary-grid"><article><small>MODULES IN SCOPE</small><b>{modules.length}</b><span>From the approved 91-module register</span></article><article><small>IN PROGRESS</small><b>{modules.filter(item=>item.status==="In progress").length}</b><span>Implementation status from roadmap</span></article><article><small>PLANNED</small><b>{modules.filter(item=>item.status==="Planned").length}</b><span>Not yet delivered and verified</span></article></div><div className="domain-columns"><section className="panel"><div className="panel-head"><div><h3>Core workflows</h3><p>Designed user journeys for this workspace</p></div></div><ol className="workflow-steps">{data.workflows.map((item,index)=><li key={item}><span>{index+1}</span><div><b>{item}</b><small>Backend operation and permission contract required</small></div></li>)}</ol></section><section className="panel"><div className="panel-head"><div><h3>Workspace records</h3><p>Authoritative records loaded from tenant APIs</p></div></div><div className="record-list">{data.records.map(item=><div key={item}><span>{item}</span><Pill tone="amber">API pending</Pill></div>)}</div><div className="domain-empty-note">No sample records are shown. Connect the authenticated tenant service to load real institutional data.</div></section></div></section>}
   {tab==="workflows"&&<section id={tabListId+"-panel-workflows"} role="tabpanel" aria-labelledby={tabListId+"-tab-workflows"} tabIndex={0} className="panel"><div className="panel-head"><div><h3>End-to-end workflows</h3><p>Interaction sequence and required service boundary</p></div><Pill tone="amber">Not executable yet</Pill></div><div className="workflow-board">{data.workflows.map((item,index)=><article key={item}><span>STEP {String(index+1).padStart(2,"0")}</span><b>{item}</b><p>Requires a tenant-scoped API, server-enforced permission and auditable state transition.</p></article>)}</div><div className="domain-empty-note">Workflow screens will be activated as their API contracts and authorization tests are merged. This interface does not simulate successful transactions.</div></section>}
   {tab==="modules"&&<section id={tabListId+"-panel-modules"} role="tabpanel" aria-labelledby={tabListId+"-tab-modules"} tabIndex={0} className="domain-module-layout"><section className="domain-module-list"><div className="domain-module-toolbar"><label>Search module scope<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search ID, name or acceptance…"/></label><span>{filtered.length} / {modules.length} modules</span></div>{filtered.map(item=><ModuleCard key={item.id} item={item} selected={selectedId===item.id} onSelect={()=>setSelectedId(item.id)}/>)}{filtered.length===0&&<div className="domain-empty-note">No matching modules.</div>}</section><aside className="domain-module-detail">{selected?<><Pill tone={selected.status==="In progress"?"green":"amber"}>{selected.status}</Pill><h3>{selected.name}</h3><small>{selected.id} · {selected.workstream}</small><div><b>Acceptance criteria</b><p>{selected.acceptance}</p></div><div><b>Dependencies</b><p>{selected.dependencies.length?selected.dependencies.join(", "):"No catalog dependency listed."}</p></div></>:<div className="catalog-detail-empty"><span>◇</span><b>Select a module</b><p>Inspect scope, dependencies and acceptance criteria.</p></div>}</aside></section>}
   {tab==="governance"&&<section id={tabListId+"-panel-governance"} role="tabpanel" aria-labelledby={tabListId+"-tab-governance"} tabIndex={0} className="domain-columns"><section className="panel"><div className="panel-head"><div><h3>Authorized personas</h3><p>Role names describe intended access, not an active role switch.</p></div></div><div className="record-list">{data.roles.map(role=><div key={role}><span>{role}</span><Pill>Server assigned</Pill></div>)}</div></section><section className="panel"><div className="panel-head"><div><h3>Security and data rules</h3><p>Enforced by backend policy and tenant context</p></div></div><ul className="governance-rules">{data.controls.map(rule=><li key={rule}>{rule}</li>)}</ul></section></section>}
