@@ -465,6 +465,10 @@ function CalendarHistoryPanel({calendarId,state,rows,hasMore,loadingMore,onLoadM
 }
 
 function OrganizationPanel({state,rows,activeRows,archivedRows,view,onViewChange,retry,editingId,editName,onEditNameChange,onEdit,onCancelEdit,onSaveEdit,onArchive,onRestore,movingId,moveParentId,onMoveParentIdChange,onMove,onCancelMove,onSaveMove,saving}:{state:ApiState;rows:Organization[];activeRows:Organization[];archivedRows:Organization[];view:"active"|"archived";onViewChange:(view:"active"|"archived")=>void;retry:()=>void;editingId:string|null;editName:string;onEditNameChange:(value:string)=>void;onEdit:(org:Organization)=>void;onCancelEdit:()=>void;onSaveEdit:(org:Organization)=>void;onArchive:(org:Organization)=>void;onRestore:(org:Organization)=>void;movingId:string|null;moveParentId:string;onMoveParentIdChange:(value:string)=>void;onMove:(org:Organization)=>void;onCancelMove:()=>void;onSaveMove:(org:Organization)=>void;saving:boolean}){
+ const [query,setQuery]=useState("");
+ const [typeFilter,setTypeFilter]=useState("all");
+ const normalizedQuery=query.trim().toLocaleLowerCase();
+ const visibleRows=rows.filter(org=>(typeFilter==="all"||org.type===typeFilter)&&[org.name,org.code,org.type,org.parentId||""].join(" ").toLocaleLowerCase().includes(normalizedQuery));
  if(state==="loading"||state==="idle")return <div className="panel loading">Loading academic organization hierarchy…</div>;
  if(state!=="ready")return <div className="panel"><Empty title="Institutional access required" detail="Organization records are not fabricated. Connect an authenticated tenant session to retrieve the real hierarchy."/><div className="center"><button className="btn secondary" onClick={retry}>Retry connection</button></div></div>;
  return <div className="panel table-panel">
@@ -476,7 +480,14 @@ function OrganizationPanel({state,rows,activeRows,archivedRows,view,onViewChange
     <button type="button" className="btn secondary" onClick={retry} disabled={saving}>↻ Refresh</button>
    </div>
   </div>
-  {!rows.length?<Empty title={view==="active"?"No root organizations found":"No archived organizations"} detail={view==="active"?"Create the first campus or other root-level organization to begin the hierarchy.":"Archived organization records will appear here. Restore root units first, then restore their children."}/>:<div className="table-scroll"><table><thead><tr><th>Name</th><th>Code</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead><tbody>{rows.map(r=>{
+  {!rows.length?<Empty title={view==="active"?"No root organizations found":"No archived organizations"} detail={view==="active"?"Create the first campus or other root-level organization to begin the hierarchy.":"Archived organization records will appear here. Restore root units first, then restore their children."}/>:<>
+  <div className="calendar-register-filters organization-register-filters">
+   <label>Search organizations<input type="search" aria-label="Search academic organizations" placeholder="Search name, code, type or parent…" value={query} onChange={event=>setQuery(event.target.value)}/></label>
+   <label>Organization type<select aria-label="Filter organizations by type" value={typeFilter} onChange={event=>setTypeFilter(event.target.value)}><option value="all">All types</option><option value="campus">Campus</option><option value="faculty">Faculty</option><option value="school">School</option><option value="department">Department</option></select></label>
+   {(query||typeFilter!=="all")&&<button type="button" className="btn secondary" onClick={()=>{setQuery("");setTypeFilter("all");}}>Clear filters</button>}
+  </div>
+  <p className="calendar-register-count" role="status" aria-live="polite">Showing {visibleRows.length} of {rows.length} {view} organizations</p>
+  {visibleRows.length===0?<div className="empty calendar-filter-empty"><h3>No matching organizations</h3><p>Change the search text or organization type to see other units in this hierarchy.</p></div>:<div className="table-scroll"><table><thead><tr><th>Name</th><th>Code</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visibleRows.map(r=>{
    const allRows=[...activeRows,...archivedRows];
    const descendantIds=new Set(allRows.filter(candidate=>candidate.ancestorIds?.includes(r._id)).map(candidate=>candidate._id));
    const subtreeDepth=Math.max(0,...allRows.filter(candidate=>descendantIds.has(candidate._id)).map(candidate=>candidate.depth-r.depth));
@@ -496,5 +507,6 @@ function OrganizationPanel({state,rows,activeRows,archivedRows,view,onViewChange
      </div>:view==="active"&&r.status==="active"&&editingId!==r._id?<><button type="button" className="text-button" disabled={saving||editingId!==null||movingId!==null} onClick={()=>onEdit(r)}>Edit name</button>{canMove&&<button type="button" className="text-button" disabled={saving||editingId!==null||movingId!==null} onClick={()=>onMove(r)}>Move</button>}{!activeRows.some(child=>child.parentId===r._id&&child.status==="active")&&<button type="button" className="text-button muted-action" disabled={saving||editingId!==null||movingId!==null} onClick={()=>onArchive(r)}>Archive</button>}</>:view==="archived"&&r.status==="archived"?(!r.parentId||activeRows.some(parent=>parent._id===r.parentId&&parent.status==="active"))?<button type="button" className="text-button" disabled={saving} onClick={()=>onRestore(r)}>Restore</button>:<span className="muted-action">Restore parent first</span>:editingId===r._id?"Editing":"—"}</td>
    </tr>;
   })}</tbody></table></div>}
+  </>}
  </div>;
 }
