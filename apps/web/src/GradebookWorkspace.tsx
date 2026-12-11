@@ -1,10 +1,21 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { isAssessmentList, type Assessment } from "./gradebook-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+type GradebookTabId = "assessments" | "roster" | "moderation" | "grading" | "results";
+
+const GRADEBOOK_TABS: { id: GradebookTabId; label: string; available: boolean }[] = [
+  { id: "assessments", label: "Assessments", available: true },
+  { id: "roster", label: "Roster & scores", available: false },
+  { id: "moderation", label: "Moderation", available: false },
+  { id: "grading", label: "Grading schemes", available: false },
+  { id: "results", label: "Results & releases", available: false }
+];
 
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
   const [loadedOffering, setLoadedOffering] = useState("");
   const [items, setItems] = useState<Assessment[]>([]);
@@ -21,6 +32,19 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const remainingWeight = Math.max(0, 100 - totalWeight);
   const canOpen = Math.abs(totalWeight - 100) <= 0.000001 && items.some(item => item.status === "draft");
   const definitionsLocked = items.some(item => item.status !== "draft");
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) {
+    let nextIndex = currentIndex;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % GRADEBOOK_TABS.length;
+    else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + GRADEBOOK_TABS.length) % GRADEBOOK_TABS.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = GRADEBOOK_TABS.length - 1;
+    else return;
+    event.preventDefault();
+    const nextTab = GRADEBOOK_TABS[nextIndex];
+    setActiveTab(nextTab.id);
+    tabRefs.current[nextIndex]?.focus();
+  }
 
   async function loadAssessments(id = offeringId): Promise<boolean> {
     const normalized = id.trim();
@@ -136,6 +160,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                 loadSequence.current += 1;
                 setLoading(false);
                 setItems([]);
+                setActiveTab("assessments");
                 setLoadedOffering("");
                 setMessage("");
               }
@@ -152,6 +177,30 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       {message && <div className="alert" role="status">{message}</div>}
 
       {loadedOffering && <>
+        <div className="panel">
+          <div className="panel-head">
+            <div><h2>Gradebook workflows</h2><p>Choose an academic workflow. Only connected and permission-checked operations are enabled.</p></div>
+            <span className="pill green"><i/>Assessment setup available</span>
+          </div>
+          <div className="domain-workspace-tabs" role="tablist" aria-label="Gradebook workflows">
+            {GRADEBOOK_TABS.map((tab, index) => <button
+              key={tab.id}
+              ref={element => { tabRefs.current[index] = element; }}
+              id={"gradebook-tab-" + tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              aria-controls={"gradebook-panel-" + tab.id}
+              tabIndex={activeTab === tab.id ? 0 : -1}
+              className={activeTab === tab.id ? "active" : ""}
+              onClick={() => setActiveTab(tab.id)}
+              onKeyDown={event => handleTabKeyDown(event, index)}
+            >
+              {tab.label} {!tab.available && <span className="pill amber">API pending</span>}
+            </button>)}
+          </div>
+        </div>
+        {activeTab === "assessments" && <div id="gradebook-panel-assessments" role="tabpanel" aria-labelledby="gradebook-tab-assessments" tabIndex={0}>
         <section className="gradebook-metrics">
           <article className="panel metric-card"><span>ASSESSMENTS</span><strong>{items.length}</strong><small>Maximum 100 per offering</small></article>
           <article className="panel metric-card"><span>WEIGHT ALLOCATED</span><strong>{totalWeight.toFixed(2)}%</strong><small>{remainingWeight.toFixed(2)}% remaining</small></article>
@@ -200,7 +249,45 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             </div>
           )}
         </section>
-        <div className="inline-note"><b>Lifecycle boundary:</b> this workspace currently supports assessment definition and opening only. Roster validation, score entry, submission, moderation, grading schemes, results snapshots and student result release are not yet connected.</div>
+        <div className="inline-note"><b>Connected API boundary:</b> assessment listing, draft creation and opening are available. Other Gradebook workflows are explicitly marked as pending until their tenant-scoped API contracts and authorization rules are implemented.</div>
+        </div>}
+        {activeTab === "roster" && <section id="gradebook-panel-roster" role="tabpanel" aria-labelledby="gradebook-tab-roster" tabIndex={0} className="panel">
+          <div className="panel-head"><div><h2>Active course roster & score entry</h2><p>Enrollment membership and student identity are separate permission-checked projections.</p></div><span className="pill amber"><i/>API pending</span></div>
+          <ul className="workflow-steps">
+            <li><span>1</span><div><b>Load active enrolments</b><small>Tenant-scoped roster for the selected course offering.</small></div></li>
+            <li><span>2</span><div><b>Resolve student identity</b><small>Separate authorized identity projection; no student identity is inferred from enrolment IDs.</small></div></li>
+            <li><span>3</span><div><b>Enter and save draft scores</b><small>Assessment- and enrolment-bound score validation with an audited draft save.</small></div></li>
+          </ul>
+          <div className="inline-note">The current API does not expose roster, identity-projection or score-entry endpoints. No student records are loaded and no score actions are simulated.</div>
+        </section>}
+        {activeTab === "moderation" && <section id="gradebook-panel-moderation" role="tabpanel" aria-labelledby="gradebook-tab-moderation" tabIndex={0} className="panel">
+          <div className="panel-head"><div><h2>Independent assessment moderation</h2><p>Submission, independent review and publication must remain distinct lifecycle decisions.</p></div><span className="pill amber"><i/>API pending</span></div>
+          <ul className="workflow-steps">
+            <li><span>1</span><div><b>Submit for moderation</b><small>Freeze the submitted assessment version and its result entries.</small></div></li>
+            <li><span>2</span><div><b>Approve or reject with reason</b><small>Require an independent authorized reviewer and an auditable decision.</small></div></li>
+            <li><span>3</span><div><b>Publish or reopen</b><small>Publish approved results or return rejected work for controlled revision.</small></div></li>
+          </ul>
+          <div className="inline-note">No submit, moderate, publish or reopen endpoints are exposed by the current Gradebook API. These controls remain unavailable rather than sending unsupported requests.</div>
+        </section>}
+        {activeTab === "grading" && <section id="gradebook-panel-grading" role="tabpanel" aria-labelledby="gradebook-tab-grading" tabIndex={0} className="panel">
+          <div className="panel-head"><div><h2>Institutional grading schemes</h2><p>Versioned grading scales must be selected and activated by authorized academic governance.</p></div><span className="pill amber"><i/>API pending</span></div>
+          <ul className="workflow-steps">
+            <li><span>1</span><div><b>Create immutable scheme versions</b><small>Validate non-overlapping grade bands, percentage ranges and grade-point mappings.</small></div></li>
+            <li><span>2</span><div><b>Activate a version</b><small>Use effective dates and preserve historical scheme versions.</small></div></li>
+            <li><span>3</span><div><b>Retire an active version</b><small>Preserve the scheme used by existing published results and snapshots.</small></div></li>
+          </ul>
+          <div className="inline-note">The current API has no grading-scheme routes. No default grade scale is assumed and no grade mapping is fabricated.</div>
+        </section>}
+        {activeTab === "results" && <section id="gradebook-panel-results" role="tabpanel" aria-labelledby="gradebook-tab-results" tabIndex={0} className="panel">
+          <div className="panel-head"><div><h2>Weighted results, immutable snapshots & institutional release</h2><p>Calculation, historical preservation and student publication are separate controlled operations.</p></div><span className="pill amber"><i/>API pending</span></div>
+          <ul className="workflow-steps">
+            <li><span>1</span><div><b>Calculate weighted course results</b><small>Use published assessments and an explicitly selected active grading-scheme version.</small></div></li>
+            <li><span>2</span><div><b>Create and review immutable snapshots</b><small>Preserve source hashes, assessment versions, grading-scheme version and enrolment results.</small></div></li>
+            <li><span>3</span><div><b>Release, supersede or revoke</b><small>Require an institutional reason, idempotency protection and immutable release-event history.</small></div></li>
+            <li><span>4</span><div><b>Review student academic history</b><small>Use permission-scoped access; student self-service remains bound to the signed-in identity.</small></div></li>
+          </ul>
+          <div className="inline-note">The current API exposes the student self-service released-results history, but not staff-side calculation, snapshot creation or release-decision routes. This workspace does not simulate those operations.</div>
+        </section>}
       </>}
     </div>
   );
