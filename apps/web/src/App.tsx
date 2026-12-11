@@ -104,8 +104,8 @@ export default function App(){
  const [termDrafts,setTermDrafts]=useState<TermDraft[]>([{code:"TERM1",name:"Term 1",startDate:"",endDate:""}]);
  const [orgName,setOrgName]=useState(""),[orgCode,setOrgCode]=useState(""),[orgType,setOrgType]=useState("campus"),[orgParentId,setOrgParentId]=useState("");
  const [orgEditId,setOrgEditId]=useState<string|null>(null),[orgEditName,setOrgEditName]=useState(""),[orgView,setOrgView]=useState<"active"|"archived">("active"),[orgMoveId,setOrgMoveId]=useState<string|null>(null),[orgMoveParentId,setOrgMoveParentId]=useState("");
- const loadCalendars=useCallback(async()=>{setCalState("loading");try{setCalendars(await request<Calendar[]>("/academic/calendars?limit=50"));setCalState("ready");setMessage("");}catch(e){setCalState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");setMessage(e instanceof Error&&e.message==="AUTH"?"Institutional sign-in and academic.calendar.read permission are required.":"Academic calendar API is unavailable. Check VITE_API_BASE_URL and API health.");}},[]);
- const loadPolicies=useCallback(async()=>{setPolicyState("loading");try{setPolicies(await request<CalendarPolicy[]>("/academic/calendar-policies?status=published&limit=100"));setPolicyState("ready");}catch(e){setPolicies([]);setPolicyState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");}},[]);
+ const loadCalendars=useCallback(async()=>{setCalState("loading");try{setCalendars(await request<Calendar[]>("/academic/calendars?limit=50"));setCalState("ready");setMessage("");}catch(e){if(e instanceof Error&&e.name==="AbortError")return;setCalState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");setMessage(e instanceof Error&&e.message==="AUTH"?"Institutional sign-in and academic.calendar.read permission are required.":"Academic calendar API is unavailable. Check VITE_API_BASE_URL and API health.");}},[]);
+ const loadPolicies=useCallback(async()=>{setPolicyState("loading");try{setPolicies(await request<CalendarPolicy[]>("/academic/calendar-policies?status=published&limit=100"));setPolicyState("ready");}catch(e){if(e instanceof Error&&e.name==="AbortError")return;setPolicies([]);setPolicyState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");}},[]);
  const loadOrgs=useCallback(async()=>{
   setOrgState("loading");
   try{
@@ -124,6 +124,7 @@ export default function App(){
    const archived=await loadHierarchy("archived",active);
    setOrgs(active);setArchivedOrgs(archived);setOrgState("ready");setMessage("");
   }catch(e){
+   if(e instanceof Error&&e.name==="AbortError")return;
    setOrgState(e instanceof Error&&e.message==="AUTH"?"unauthorized":"unavailable");
    setMessage(e instanceof Error&&e.message==="AUTH"?"Institutional sign-in and academic.organization.read permission are required.":"Academic organization API is unavailable. Check VITE_API_BASE_URL and API health.");
   }
