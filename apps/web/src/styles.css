@@ -247,3 +247,9 @@
 .domain-module-toolbar input,.domain-module-toolbar select{width:100%;height:34px;border:1px solid #dfe5ed;border-radius:6px;padding:0 9px;font-size:9px;min-width:0;background:#fff;color:#26364d}
 .domain-module-toolbar>span{padding-bottom:8px}
 @media(max-width:620px){.domain-module-toolbar{grid-template-columns:1fr}.domain-module-toolbar>span{padding:0}}
+
+/* Phase 133: responsive assessment register search and lifecycle filters. */
+.gradebook-register-filters{display:grid;grid-template-columns:minmax(220px,1fr) minmax(170px,.55fr) auto;align-items:end;gap:12px;margin:12px 0 16px}
+.gradebook-register-filters label{display:grid;gap:6px;color:#526176;font-size:10px;font-weight:700}
+.gradebook-register-filters input,.gradebook-register-filters select{width:100%;min-width:0;min-height:36px;border:1px solid #dce3ec;border-radius:7px;padding:8px 10px;background:#fff;color:#26364d;font-size:11px}
+@media(max-width:640px){.gradebook-register-filters{grid-template-columns:1fr}}
