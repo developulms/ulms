@@ -72,9 +72,11 @@ export function evaluatePlatformAdminStepUp(input: {
   }
 
   const context = ownDataValue(principal, "authenticationContext");
-  if (!context || typeof context !== "object" || Array.isArray(context) ||
-      (Object.getPrototypeOf(context) !== Object.prototype && Object.getPrototypeOf(context) !== null)) {
+  if (!context || typeof context !== "object" || Array.isArray(context)) {
     return { allowed: false, reason: "MISSING_VERIFIED_CONTEXT" };
+  }
+  if (Object.getPrototypeOf(context) !== Object.prototype && Object.getPrototypeOf(context) !== null) {
+    return { allowed: false, reason: "INVALID_VERIFIED_CONTEXT" };
   }
   const keys = Reflect.ownKeys(context);
   if (keys.some((key) => typeof key !== "string" || !["acr", "amr", "authTime"].includes(key))) {
