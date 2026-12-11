@@ -15,6 +15,7 @@ import { academicCalendarPolicyRetirementAuditMigration } from "./0014-academic-
 import { academicCalendarTermCancellationMigration } from "./0015-academic-calendar-term-cancellation";
 import { academicCalendarRevisionRestoreMigration } from "./0016-academic-calendar-revision-restore";
 import { academicCalendarTermPolicyWindowsMigration } from "./0017-academic-calendar-term-policy-windows";
+import { academicGradebookAssessmentsMigration } from "./0018-academic-gradebook-assessments";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -34,5 +35,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   academicCalendarPolicyRetirementAuditMigration,
   academicCalendarTermCancellationMigration,
   academicCalendarRevisionRestoreMigration,
-  academicCalendarTermPolicyWindowsMigration
+  academicCalendarTermPolicyWindowsMigration,
+  academicGradebookAssessmentsMigration
 ];
