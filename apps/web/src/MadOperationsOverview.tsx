@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DashboardGrid, FeedbackPanel, MetricCard, PageHeader, SectionCard, StatusBadge, WorkspaceTabs } from './ui/Primitives';
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
+
 type DashboardCounts = {
   activePlatformGrants: number;
   pendingPlatformApprovals: number;
@@ -66,7 +68,7 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
     setBusy(true);
     setError('');
     try {
-      const response = await fetch('/api/platform/mad/overview', {
+      const response = await fetch(API_BASE + '/platform/mad/overview', {
         headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
         credentials: 'omit', cache: 'no-store',
       });
