@@ -60,6 +60,10 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     setError('');
     setNotice('');
     setBusy(false);
+    return () => {
+      if (sessionToken.current === accessToken) sessionToken.current = undefined;
+      inventorySequence.current += 1;
+    };
   }, [accessToken]);
 
   const request = useCallback(async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
