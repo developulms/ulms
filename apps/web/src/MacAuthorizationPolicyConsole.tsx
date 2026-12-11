@@ -12,7 +12,8 @@ type PolicyDraft = {
   validFrom: string;
   validUntil: string;
 };
-const API = '/api/platform/mac/authorization-policies';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
+const API = API_BASE + '/platform/mac/authorization-policies';
 const initialDraft: PolicyDraft = {
   tenantId: '', id: '', effect: 'ALLOW', action: 'course.read',
   resourceType: 'course', status: 'ACTIVE',
