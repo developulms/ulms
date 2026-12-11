@@ -50,6 +50,8 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     if (!accessToken) throw new Error('A verified MAC OIDC session is required.');
     const response = await fetch(`${API}${path}`, {
       ...init,
+      credentials: 'omit',
+      cache: 'no-store',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
