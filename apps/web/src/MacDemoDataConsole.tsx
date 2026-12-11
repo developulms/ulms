@@ -19,7 +19,7 @@ type DemoDatasetInput = {
 type DatasetSummary = {
   datasetId: string;
   name: string;
-  environment?: 'TEST' | 'SANDBOX';
+  environment: 'TEST' | 'SANDBOX';
   enabled: boolean;
   hidden: boolean;
   recordCount: number;
@@ -212,7 +212,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
         {!busy && datasets.length === 0 && <p className="mac-muted">No demo datasets are currently registered.</p>}
         <div className="mac-dataset-list">
           {datasets.map(dataset => <article className="mac-dataset" key={dataset.datasetId}>
-            <div className="mac-dataset-top"><div><h3>{dataset.name}</h3><p className="mac-muted">{dataset.environment ?? 'TEST'} · {dataset.recordCount} records</p></div>
+            <div className="mac-dataset-top"><div><h3>{dataset.name}</h3><p className="mac-muted">{dataset.environment} · {dataset.recordCount} records</p></div>
               <div className="mac-statuses"><span>{dataset.enabled ? 'Enabled' : 'Disabled'}</span><span>{dataset.hidden ? 'Hidden' : 'Visible'}</span></div></div>
             <p className="mac-id">ID: {dataset.datasetId}</p>
             <div className="mac-actions">
