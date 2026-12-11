@@ -146,3 +146,13 @@ This increment does not complete registration/examination scheduling integration
 - Gradebook score entry, moderation, grading schemes, results snapshots/release and student released-result history are not yet integrated into the target frontend.
 - Course/curriculum, enrolment, learning delivery, student/faculty lifecycle, transcripts, finance, library, communications, records, developer/integration and offline/device workspaces remain incomplete.
 - The canonical module catalogue remains 91 total: 7 in progress, 84 planned, 0 fully implemented, 0 verified complete. No module is marked complete by these UI/accessibility increments.
+
+
+## Student released-results workspace — frontend slice in PR
+
+- Added a dedicated Student Workspace screen for the signed-in learner's own formally released result snapshots.
+- Uses the shared API client and active tenant context; no manual tenant or student-resource identifier is accepted by the screen.
+- Validates release evidence, snapshot/source hashes, result bounds and response shape before display; supports cursor pagination and explicit loading/empty/unauthorized/unavailable states.
+- The component clears with tenant changes through a tenant-keyed remount.
+- **Backend integration is still pending:** the current target Gradebook controller does not yet expose `GET /academic/gradebook/me/released-result-history`. The screen reports service unavailability and does not fabricate records until that route is implemented and tested.
+- This is a frontend slice, not completion of the Student Portal, result release, transcript or Gradebook modules.
