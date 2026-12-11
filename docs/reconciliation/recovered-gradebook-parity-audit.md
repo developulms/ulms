@@ -1,0 +1,127 @@
+# Recovered repository parity audit: Gradebook frontend and API
+
+**Audit date:** 2026-12-11  
+**Development repository:** `developulms/ulms`  
+**Recovered repository:** `helloinnovators4/ulms`  
+**Scope:** Gradebook only. This is a verified comparison of repository files, not a claim that either implementation is production-complete.
+
+## Executive finding
+
+The recovered repository contains a substantially broader Gradebook implementation than the current development repository. Its Gradebook workspace covers roster and identity projections, score entry, grading schemes, assessment submission/moderation/publication, result calculation/snapshots, controlled result release and release history. Its controller exposes corresponding API routes.
+
+The development repository has a newer NestJS/MongoDB-native architecture and a more restrictive current Gradebook API surface. Its controller currently exposes only assessment listing, draft creation and opening. The development UI correctly labels the remaining workflows as API pending rather than pretending they work.
+
+**No feature from the recovered repository should be considered preserved merely because the Gradebook navigation tabs exist.** The missing workflow capability must be ported deliberately into the current architecture, with new tenant-context, authorization, transaction/outbox, audit, schema and acceptance-test coverage.
+
+## Evidence reviewed
+
+### Recovered repository
+
+- `apps/web/src/GradebookWorkspace.tsx` — full Gradebook workspace, including typed response validation and distinct workflow surfaces.
+- `apps/web/src/GradebookWorkspace.test.tsx` — component tests for session/tenant-aware API requests, roster loading, assessment creation and score entry (additional tests continue beyond the excerpt reviewed).
+- `apps/api/src/academic/gradebook.controller.ts` — route inventory below.
+- `apps/api/src/academic/gradebook.service.ts` — tenant-scoped service workflows, authorization and audit coupling.
+- `DOCS/ULMS-Phase-43-Academic-Gradebook-Foundation.md` — explicit original delivery boundary and API contracts.
+
+### Development repository
+
+- `apps/web/src/GradebookWorkspace.tsx` — assessment setup is connected; roster, moderation, grading and other tabs are explicitly pending.
+- `services/api/src/academic/gradebook.controller.ts` — only three controller routes are currently registered.
+- `services/api/src/academic/gradebook.service.ts` — current MongoDB-native implementation for active offering checks, tenant-scoped assessment persistence, transactional weight validation and outbox events.
+- `docs/frontend/91-module-frontend-coverage-matrix.md` — current frontend readiness and 91-module scope register.
+
+## Endpoint parity matrix
+
+| Capability | Recovered API route | Development API |
+|---|---|---|
+| List active enrolments | `GET /academic/gradebook/offerings/:courseOfferingId/enrollments` | Missing |
+| Resolve authorized student identities | `GET /academic/gradebook/offerings/:courseOfferingId/student-identities` | Missing |
+| List assessments | `GET /academic/gradebook/offerings/:courseOfferingId/assessments` | Present |
+| Create draft assessment | `POST /academic/gradebook/offerings/:courseOfferingId/assessments` | Present |
+| Open assessment | `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/open` | Present |
+| Submit assessment | `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/submit` | Missing |
+| Approve/reject moderation | `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/moderate` | Missing |
+| Reopen rejected assessment | `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/reopen` | Missing |
+| Publish assessment | `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/publish` | Missing |
+| List grading schemes | `GET /academic/gradebook/offerings/:courseOfferingId/grading-schemes` | Missing |
+| Create grading scheme | `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes` | Missing |
+| Activate/retire grading scheme | `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/activate`; `.../retire` | Missing |
+| List assessment entries | `GET /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/entries` | Missing |
+| Save draft score | `PUT /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/enrollments/:enrollmentId/score` | Missing |
+| Calculate course results | `GET /academic/gradebook/offerings/:courseOfferingId/results` | Missing |
+| Create/list result snapshots | `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots`; `GET .../results/snapshots` | Missing |
+| Release/supersede/revoke results | `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots/:snapshotId/release` | Missing |
+| Read released results and release history | `GET .../results/released`; `GET .../results/release-history` | Missing |
+| Student released-result history | `GET /academic/gradebook/me/released-result-history` and student-resource history routes | Missing from current Gradebook controller; the student results workspace uses a separate supported route surface and must be audited independently |
+
+The recovered controller also includes privileged student identity-link creation/revocation routes. Those are identity-governance operations, not ordinary Gradebook UI actions, and must not be reintroduced without the current platform's privileged-access, step-up authentication and audit controls.
+
+## Frontend parity
+
+The recovered Gradebook workspace defines and validates data contracts for:
+
+1. Assessment records and lifecycle states.
+2. Enrolment rosters and separately authorized student identity projections.
+3. Grading schemes with version, status and ordered grade bands.
+4. Course-result snapshots with assessment provenance and source hashes.
+5. Controlled release intent, release state and append-only release history.
+6. Student result history and release evidence.
+
+The development workspace has assessment listing, draft creation, opening, search/filtering and explicit pending workflow tabs. It must not be described as having the recovered roster, score-entry, grading-scheme, moderation, publication or result-release functionality until those capabilities are ported and accepted.
+
+## Porting constraints
+
+The recovered implementation is a functional reference, not a drop-in code source. The current development architecture differs materially:
+
+- Current API uses `TenantContextService`, `TenantMongoCollectionFactory`, `AuthorizationService`, MongoDB transactions and `OutboxWriter`.
+- Recovered API uses a different MongoDB database abstraction, tenant request context, authorization service and audit-event service.
+- The current service verifies the active course-offering reference and writes a guard revision in the same transaction to serialize operations against offering lifecycle changes.
+- The current API's authorization decorator and guards must remain authoritative; browser-supplied tenant identifiers or identity fields must never establish access.
+- The recovered student identity projection deliberately separates enrolment membership from identity disclosure. Preserve that separation.
+- Score entry must bind the assessment, enrolment and active course offering in one tenant; enforce finite score bounds and draft-only lifecycle.
+- Submission/moderation/publication must be distinct, permission-checked lifecycle transitions with immutable decision evidence.
+- Result snapshots must be immutable and provenance-bound. Release, supersede and revoke require idempotency, reason capture, integrity verification and auditable history.
+- Student-facing released results must disclose only results authorized for the authenticated student; do not expose staff roster identities or unpublished snapshots.
+- Every migrated workflow requires API integration tests against a replica set, negative tenant/authorization tests, transaction rollback tests and frontend component/browser acceptance tests.
+
+## Recommended implementation sequence
+
+1. **Roster and identity projection:** add current-architecture endpoints for active enrolments and separately authorized student identity projection; build roster UI and privacy/permission tests.
+2. **Draft score entry:** add assessment-entry read and enrolment-bound score-write endpoints; build accessible grade-entry grid, field validation, save feedback and concurrency handling.
+3. **Grading schemes:** add versioned scheme CRUD/activation/retirement with grade-band validation; connect grading scheme UI.
+4. **Assessment lifecycle:** implement submit, independent moderation, reject/reopen and publish transitions with audited actor/reason evidence.
+5. **Result calculation and snapshots:** implement deterministic calculation and immutable, provenance-hashed snapshots; add snapshot history UI.
+6. **Controlled result release:** implement release/supersede/revoke with idempotency and integrity checks; connect release history and student-facing official result views.
+7. **Parity acceptance:** restore/adapt recovered component tests and add current-architecture API, replica-set and browser tests. Update the 91-module coverage matrix only after evidence passes.
+
+## Status rule
+
+This audit records **recovered capability identified; development parity incomplete**. It does not mark Gradebook complete and does not change the canonical 91-module catalogue. The Gradebook module remains in progress until all applicable workflows and acceptance criteria are satisfied.
+
+
+## Recovered component-test parity
+
+The recovered `apps/web/src/GradebookWorkspace.test.tsx` contains 36 component-level scenarios. They cover more than happy-path screen rendering:
+
+- Verified OIDC session, bearer-token and tenant-header requirements.
+- Assessment listing and draft creation; roster loading; enrolment-bound draft score entry.
+- Independent moderation decisions and denial behavior.
+- Weighted course-result calculation and authorization-denial behavior.
+- Versioned grading-scheme listing, creation, immutable versions and active-band grade/point display.
+- Immutable result snapshot creation, integrity hashes, verified history and cursor pagination.
+- Separately permission-controlled student identity projections, safe joining to results, malformed projection rejection and tenant-change clearing.
+- Student academic history and released results, cursor continuation, peer/internal-ID privacy, tenant changes during requests and stale-response suppression.
+- Institutional release state/history, explicit release decisions, denied decisions, supersession, revocation, idempotent retry, post-commit refresh failure and stale-response suppression.
+
+The development `apps/web/src` tree currently has no `GradebookWorkspace.test.tsx`; it has pure Node tests for Gradebook contracts, filters, tabs and assessment-input validation. The current web package runs `node --test src/*.test.mjs` and does not include the recovered Vitest/Testing Library component-test setup. Therefore the 36 recovered scenarios are **test requirements to adapt**, not tests that can be copied unchanged or counted as passing in the development branch.
+
+### Required adaptation before parity acceptance
+
+1. Establish a supported component/browser test harness for the current React 19 + Vite frontend, or use an existing repository-approved browser test stack if present.
+2. Port each scenario to the current session and tenant-context client. Do not copy the recovered client pattern that lets the browser supply tenant identity unless the current authenticated tenant-selection contract explicitly requires it.
+3. Keep identity projection tests separate from roster membership tests and assert that unverified identity fields never render.
+4. Exercise tenant changes during in-flight requests and clear every tenant-scoped result, identity projection, moderation decision and release history.
+5. Test pagination loops, duplicate IDs, malformed snapshots, integrity hashes, release idempotency and refresh-after-commit failure.
+6. Run browser/component tests alongside replica-set API integration tests; a passing pure helper test is not evidence of workflow parity.
+
+**Test parity status:** 36 recovered component scenarios identified; development component-test harness and scenario parity not yet established.
