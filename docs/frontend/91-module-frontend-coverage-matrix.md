@@ -1,6 +1,6 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** current `main` after PR #246 (2026-12-11); route-integrity coverage is added in PR #248.  
+**Baseline:** current `main` after PR #273 (2026-12-11); route-integrity coverage is added in PR #248.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
@@ -15,6 +15,7 @@
 - The University Overview now discovers the complete institutional workspace directory from the primary navigation registry, while keeping personal navigation, the module catalogue, MAC and MAD in their dedicated locations.
 - The overview distinguishes four existing API-backed functional slices (academic calendars, calendar policies, organizations and Gradebook assessment setup) from workspace foundations; MAC and MAD remain separately featured governance destinations.
 - Automated frontend coverage checks validate all 53 application views against primary navigation and page metadata, all 43 generic domain workspace configurations, all 16 catalogue workstreams, and role/faculty/shortcut destination route integrity. These are navigation and scope safeguards, not workflow-completion evidence.
+- Primary workspace navigation search indexes group headings, labels, route identifiers and each destination's descriptive text; regression tests cover descriptive matches and the application-level search-index wiring.
 - The module catalogue reuses the tested domain-module filter for ID, name, workstream, dependency and acceptance-criteria search; changing filters clears stale selection, offers an explicit reset, and announces result counts accessibly.
 - The Preferences workspace provides device-local comfortable/compact density and reduced-motion controls. Values are schema-normalized, safely persisted with storage-failure fallback, and applied through root presentation attributes only; they do not alter identity, tenant scope, permissions or institutional data.
 - The academic calendar register supports client-side search across calendar name/year, policy code and term metadata, lifecycle filtering, explicit filter reset and accessible live result counts. It filters only the already-authorized tenant response; server-side tenant scoping remains authoritative.
