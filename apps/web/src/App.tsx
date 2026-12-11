@@ -5,7 +5,7 @@ import DomainWorkspace from "./DomainWorkspace";
 import GradebookWorkspace from "./GradebookWorkspace";
 import StudentReleasedResultsWorkspace from "./StudentReleasedResultsWorkspace";
 
-type View = "overview"|"catalog"|"calendar"|"organizations"|"gradebook"|"courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"developer"|"devices"|"settings"|"mac"|"mad"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations";
+type View = "overview"|"catalog"|"calendar"|"organizations"|"gradebook"|"courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"developer"|"devices"|"settings"|"policies"|"audit"|"identityAccess"|"tenantLifecycle"|"admissions"|"academicStructure"|"learningContent"|"timetableAttendance"|"notifications"|"research"|"quality"|"facilities"|"reporting"|"search"|"recordsManagement"|"hosting"|"aiGateway"|"agents"|"marketplace"|"partners"|"billing"|"studentServices"|"mac"|"mad"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations";
 type ApiState = "idle"|"loading"|"ready"|"unauthorized"|"unavailable";
 type Calendar = { _id:string; academicYearCode:string; name:string; timezone:string; startDate:string; endDate:string; status:string; updatedAt:string; policyRef?:{policyId:string;policyCode:string;version:number}; terms?:{code:string;name:string;startDate:string;endDate:string;status:string;registrationStartDate?:string;registrationEndDate?:string;examinationStartDate?:string;examinationEndDate?:string}[] };
 type CalendarPolicy = { _id:string; policyCode:string; version:number; name:string; status:"draft"|"published"|"retired"; timezone:string; effectiveFrom:string; effectiveTo?:string|null; academicYearBoundary:{month:number;day:number}; termRules:{minimumTerms:number;maximumTerms:number;minimumDurationDays:number;maximumDurationDays:number;minimumGapDays:number;maximumGapDays:number}; registrationWindowDays:number; examinationWindowDays:number; holidays:{code:string;startDate:string;endDate:string;name:string}[] };
@@ -21,6 +21,10 @@ const groups:{title:string;items:{id:View;label:string;icon:string;api?:boolean}
 {title:"PEOPLE & RECORDS",items:[{id:"students",label:"Students",icon:"♙"},{id:"staff",label:"Staff & faculty",icon:"♧"},{id:"records",label:"Grades & transcripts",icon:"▤"}]},
 {title:"UNIVERSITY SERVICES",items:[{id:"finance",label:"Finance",icon:"¤"},{id:"library",label:"Library",icon:"▥"},{id:"communications",label:"Communications",icon:"✉"}]},
 {title:"PLATFORM",items:[{id:"tenant",label:"Institution settings",icon:"⚙"},{id:"integrations",label:"Integrations",icon:"⤳"},{id:"developer",label:"Developer portal",icon:"</>"},{id:"devices",label:"Devices & offline",icon:"▣"},{id:"settings",label:"Preferences",icon:"☷"}]},
+{title:"ADMISSIONS & ACADEMIC STRUCTURE",items:[{id:"admissions",label:"Admissions & applicants",icon:"⇥"},{id:"academicStructure",label:"Academic structure & curriculum",icon:"▧"},{id:"timetableAttendance",label:"Timetabling & attendance",icon:"▦"}]},
+{title:"LEARNING & STUDENT SERVICES",items:[{id:"learningContent",label:"Learning content & resources",icon:"▤"},{id:"studentServices",label:"Student services & support",icon:"♡"},{id:"notifications",label:"Notifications & messaging",icon:"✉"}]},
+{title:"INSTITUTIONAL OPERATIONS",items:[{id:"research",label:"Research administration",icon:"⌕"},{id:"quality",label:"Quality & accreditation",icon:"✓"},{id:"facilities",label:"Facilities & assets",icon:"⌂"},{id:"reporting",label:"Analytics & reporting",icon:"▥"},{id:"search",label:"Search & discovery",icon:"⌕"},{id:"recordsManagement",label:"Records management",icon:"▤"}]},
+{title:"PLATFORM ECOSYSTEM",items:[{id:"identityAccess",label:"Identity & access management",icon:"♙"},{id:"policies",label:"Authorization policies",icon:"⚖"},{id:"audit",label:"Platform audit events",icon:"◷"},{id:"tenantLifecycle",label:"Global tenant lifecycle",icon:"◇"},{id:"hosting",label:"Cloud & hosting",icon:"☁"},{id:"aiGateway",label:"AI gateway",icon:"✧"},{id:"agents",label:"Governed agents & automation",icon:"⟳"},{id:"marketplace",label:"Marketplace & extensions",icon:"▦"},{id:"partners",label:"Partner onboarding",icon:"⇄"},{id:"billing",label:"Platform billing & entitlements",icon:"¤"}]},
 {title:"PLATFORM GOVERNANCE",items:[{id:"mac",label:"MAC · Platform control",icon:"⬡"},{id:"mad",label:"MAD · Operations",icon:"◉"}]}];
 const meta:Record<View,{title:string;group:string;description:string}> = {
 overview:{title:"University overview",group:"WORKSPACE",description:"A connected view of academic, learning and institutional operations."},
@@ -48,6 +52,28 @@ tenant:{title:"Institution settings",group:"PLATFORM",description:"Tenant profil
 integrations:{title:"Integrations",group:"PLATFORM",description:"Provider connections, webhooks, event delivery and integration health."},
 developer:{title:"Developer portal",group:"PLATFORM",description:"API documentation, application credentials, webhooks and SDK resources."},
 devices:{title:"Devices & offline",group:"PLATFORM",description:"Registered devices, offline access and durable synchronization."},
+admissions:{title:"Admissions & applicants",group:"ACADEMIC JOURNEY",description:"Applicant intake, application review, admission decisions and controlled enrollment hand-off."},
+academicStructure:{title:"Academic structure & curriculum",group:"ACADEMIC JOURNEY",description:"Faculties, schools, departments, programmes, terms, curricula and course catalogue governance."},
+learningContent:{title:"Learning content & resources",group:"LEARNING OPERATIONS",description:"Versioned learning materials, digital resources, content organization and access."},
+timetableAttendance:{title:"Timetabling & attendance",group:"ACADEMIC OPERATIONS",description:"Timetables, room allocation, class sessions, attendance capture and corrections."},
+studentServices:{title:"Student services & support",group:"UNIVERSITY SERVICES",description:"Student support cases, service requests, referrals and institution-approved service workflows."},
+notifications:{title:"Notifications & messaging",group:"UNIVERSITY SERVICES",description:"Notification preferences, delivery channels, templates and message orchestration."},
+research:{title:"Research administration",group:"UNIVERSITY OPERATIONS",description:"Research projects, proposals, grants, ethics review and institutional research records."},
+quality:{title:"Quality & accreditation",group:"UNIVERSITY OPERATIONS",description:"Quality assurance, programme review, accreditation evidence and improvement plans."},
+facilities:{title:"Facilities & assets",group:"UNIVERSITY OPERATIONS",description:"Facilities, rooms, assets, maintenance and resource allocation."},
+reporting:{title:"Analytics & reporting",group:"UNIVERSITY OPERATIONS",description:"Institutional, academic, operational and management reporting."},
+search:{title:"Search & discovery",group:"UNIVERSITY OPERATIONS",description:"Cross-workspace search, discovery, filtering and permission-aware relevance."},
+recordsManagement:{title:"Records management",group:"UNIVERSITY OPERATIONS",description:"Institutional document lifecycle, retention, legal hold and controlled export."},
+identityAccess:{title:"Identity & access management",group:"PLATFORM ECOSYSTEM",description:"Authentication, account/session lifecycle, RBAC, ABAC, MFA and access policy."},
+policies:{title:"Authorization policies",group:"PLATFORM GOVERNANCE",description:"Governed tenant and platform policy inspection, review and approval workflows."},
+audit:{title:"Platform audit events",group:"PLATFORM GOVERNANCE",description:"Privileged platform audit evidence, integrity verification and authorized event inspection."},
+tenantLifecycle:{title:"Global tenant lifecycle",group:"PLATFORM ECOSYSTEM",description:"Tenant provisioning, onboarding, activation, suspension, retirement and deprovisioning."},
+hosting:{title:"Cloud & hosting",group:"PLATFORM ECOSYSTEM",description:"Hosting orchestration, environments, deployments and infrastructure lifecycle."},
+aiGateway:{title:"AI Gateway",group:"PLATFORM ECOSYSTEM",description:"Governed AI provider access, routing, policy and usage controls."},
+agents:{title:"Governed agents & automation",group:"PLATFORM ECOSYSTEM",description:"Governed autonomous agents, workflows, approvals and execution controls."},
+marketplace:{title:"Marketplace & extensions",group:"PLATFORM ECOSYSTEM",description:"Extension discovery, validation, distribution and lifecycle governance."},
+partners:{title:"Partner onboarding",group:"PLATFORM ECOSYSTEM",description:"Provider adapters, partner registration, certification and onboarding."},
+billing:{title:"Platform billing & entitlements",group:"PLATFORM ECOSYSTEM",description:"Platform subscriptions, entitlements, usage metering and billing."},
 settings:{title:"Preferences",group:"PLATFORM",description:"Personal workspace, accessibility and notification preferences."},
 mac:{title:"Master Admin Console",group:"PLATFORM GOVERNANCE · CONTROL",description:"Privileged platform configuration, tenant governance, security and ecosystem administration."},
 mad:{title:"Master Admin Dashboard",group:"PLATFORM GOVERNANCE · VISIBILITY",description:"Operational visibility into platform health, tenant activity, service performance and alerts."}
@@ -307,7 +333,7 @@ export default function App(){
  view==="gradebook"?<GradebookWorkspace key={activeTenant||"no-active-tenant"} request={request}/>:
  view==="studentPortal"?<StudentReleasedResultsWorkspace key={activeTenant||"no-active-tenant"} request={request}/>:
  view==="mac"||view==="mad"?<Governance view={view}/>:
- <DomainWorkspace view={view as "courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"settings"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations"|"developer"|"devices"}/> }</>}</section>
+ <DomainWorkspace view={view as "courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"settings"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations"|"developer"|"devices"|"policies"|"audit"|"identityAccess"|"tenantLifecycle"|"admissions"|"academicStructure"|"learningContent"|"timetableAttendance"|"notifications"|"research"|"quality"|"facilities"|"reporting"|"search"|"recordsManagement"|"hosting"|"aiGateway"|"agents"|"marketplace"|"partners"|"billing"|"studentServices"}/> }</>}</section>
  <footer className="footer"><span>ULMS · University Learning Management System</span><span>Architecture-aligned foundation · No synthetic production data</span></footer></div></main></div>;
 }
 function Overview({go}:{go:(v:View)=>void}){

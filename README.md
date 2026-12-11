@@ -45,6 +45,10 @@ MAC and MAD share platform services, authorization policies, audit infrastructur
 
 See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md) and [workspace bootstrap status](docs/engineering/workspace-bootstrap.md).
 
+## Frontend workspace coverage
+
+See [Phase 105 frontend workspace coverage](docs/frontend/workspace-coverage-phase-105.md) for the additional 22 navigation destinations, shared workspace behavior, explicit completion boundaries and next implementation sequence.
+
 ## Governance
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [GitHub repository security and CI setup](docs/engineering/github-repository-setup.md) and the documents under `docs/`.
