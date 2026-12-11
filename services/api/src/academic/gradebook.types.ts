@@ -37,4 +37,5 @@ export interface CreateGradeAssessmentInput {
 export interface AcademicCourseOfferingReference extends TenantOwnedDocument {
   _id: string;
   status: "draft" | "active" | "closed" | "completed" | "cancelled";
+  gradebookGuardRevision?: number;
 }
