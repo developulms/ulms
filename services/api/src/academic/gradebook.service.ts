@@ -22,18 +22,28 @@ export class GradebookService {
     private readonly collections: TenantMongoCollectionFactory
   ) {}
 
-  private get offerings(): TenantMongoCollection<AcademicCourseOfferingReference> {\n    return this.collections.forCollection<AcademicCourseOfferingReference>("academic_course_offerings");\n  }\n\n  private get assessments(): TenantMongoCollection<GradeAssessmentDocument> {
+  private get offerings(): TenantMongoCollection<AcademicCourseOfferingReference> {
+    return this.collections.forCollection<AcademicCourseOfferingReference>("academic_course_offerings");
+  }
+
+  private get assessments(): TenantMongoCollection<GradeAssessmentDocument> {
     return this.collections.forCollection<GradeAssessmentDocument>("academic_grade_assessments");
   }
 
   private async assertOfferingAccess(courseOfferingId: string, permission: string): Promise<AcademicCourseOfferingReference> {
     if (!IDENTIFIER.test(courseOfferingId)) throw new BadRequestException("A valid course offering identifier is required.");
     const context = this.tenantContext.require();
+    const offering = await this.offerings.findOne({ _id: courseOfferingId, status: "active" });
+    if (!offering) throw new NotFoundException("An active course offering was not found in this tenant.");
     this.authorization.assertCurrentAllowed(
-      { type: "course-offering", id: courseOfferingId, tenantId: context.tenantId },
+      { type: "course-offering", id: offering._id, tenantId: offering.tenantId, attributes: { status: offering.status } },
       permission,
-      { requiredPermissions: [permission] }
+      {
+        requiredPermissions: [permission],
+        conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }]
+      }
     );
+    return offering;
   }
 
   async listAssessments(courseOfferingId: string): Promise<{ items: GradeAssessmentDocument[]; limit: number }> {
