@@ -11,3 +11,10 @@ export type Assessment = {
   updatedAt: string;
 };
 export function isAssessmentList(value: unknown, offeringId: string): value is { items: Assessment[]; limit: number };
+
+export type CourseOfferingOption = {
+  courseOfferingId: string;
+  code?: string;
+  title?: string;
+};
+export function isCourseOfferingList(value: unknown): value is { items: CourseOfferingOption[]; limit: number };
