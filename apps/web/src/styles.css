@@ -195,3 +195,5 @@
 .faculty-capability{display:inline-flex;align-items:center;width:fit-content;padding:3px 6px;border-radius:5px;background:var(--surface-subtle,#f5f7fa);font-size:10px!important;font-weight:600}.faculty-capability.connected{background:#edf7f0;color:#23613a}
 
 .policy-filter{align-items:end;margin-top:16px}.policy-filter .form-actions{justify-content:flex-start;padding-bottom:2px}
+
+.faculty-capability.console{background:#fff5e8;color:#82511a}
