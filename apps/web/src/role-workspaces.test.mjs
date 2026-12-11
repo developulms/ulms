@@ -13,10 +13,11 @@ test("academic administration exposes all currently connected academic entry poi
   const connected = ROLE_WORKSPACES.academicAdmin.groups.flatMap(g => g.items.filter(x => x.status === "connected").map(x => x.id));
   assert.deepEqual(connected, ["calendar", "calendarPolicies", "organizations", "gradebook"]);
 });
-test("platform operations keeps MAC and MAD connected while unbuilt ecosystem domains remain pending", () => {
+test("platform operations distinguishes delivered console UI from pending platform APIs", () => {
   const groups = ROLE_WORKSPACES.platformOperations.groups;
-  const connected = groups.flatMap(g => g.items.filter(x => x.status === "connected").map(x => x.id));
-  assert.deepEqual(connected, ["mac", "macEnvironment", "policies", "audit", "mad"]);
+  const consoles = groups.flatMap(g => g.items.filter(x => x.status === "console").map(x => x.id));
+  assert.deepEqual(consoles, ["mac", "macEnvironment", "policies", "audit", "mad"]);
+  assert.equal(groups[0].items.every(x => x.status === "console"), true);
   assert.equal(groups[1].items.every(x => x.status === "workspace"), true);
 });
 test("unknown role workspace returns no routes", () => {
