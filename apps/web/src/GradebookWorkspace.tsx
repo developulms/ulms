@@ -31,6 +31,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
   const canOpen = Math.abs(totalWeight - 100) <= 0.000001 && items.some(item => item.status === "draft");
+  const definitionsLocked = items.some(item => item.status !== "draft");
 
   async function loadAssessments(id = offeringId) {
     const normalized = id.trim();
@@ -154,7 +155,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           <div className="panel-head">
             <div>
               <h2>Create assessment</h2>
-              <p>New assessments begin in draft status. The combined weight cannot exceed 100%.</p>
+              <p>{definitionsLocked ? "Assessment definitions are locked because an assessment has been opened." : "New assessments begin in draft status. The combined weight cannot exceed 100%."}</p>
             </div>
           </div>
           <form onSubmit={createAssessment}>
@@ -165,7 +166,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               <label>Due date and time (optional)<input type="datetime-local" value={dueAt} onChange={event => setDueAt(event.target.value)}/></label>
               <label className="wide-field">Description (optional)<input maxLength={2000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Assessment scope and instructions"/></label>
             </div>
-            <div className="form-actions"><button className="btn primary" disabled={saving || !name.trim() || !weight || Number(weight) > remainingWeight}>{saving ? "Saving…" : "Create draft assessment"}</button></div>
+            <div className="form-actions"><button className="btn primary" disabled={saving || definitionsLocked || !name.trim() || !weight || Number(weight) > remainingWeight}>{saving ? "Saving…" : "Create draft assessment"}</button></div>
           </form>
         </section>
 
