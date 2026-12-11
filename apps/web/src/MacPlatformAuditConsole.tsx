@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isMacAuditEventPage } from './mac-audit-event-contract.mjs';
 
 function localDateTimeValue(value: Date): string {
   return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -19,8 +20,11 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const requestSequence = useRef(0);
+  useEffect(() => () => { requestSequence.current += 1; }, [accessToken]);
   const load = async (afterEventId?: string) => {
-    if (!accessToken) { setError('A verified MAC OIDC session is required.'); return; }
+    const sequence = ++requestSequence.current;
+    if (!accessToken) { setEvents([]); setCursor(undefined); setError('A verified MAC OIDC session is required.'); setBusy(false); return; }
     const start = new Date(from), end = new Date(to);
     if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start ||
       end.getTime() - start.getTime() > 31 * 86400000) {
@@ -34,19 +38,24 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
         headers: { Authorization: 'Bearer ' + accessToken, Accept: 'application/json' },
         credentials: 'omit', cache: 'no-store',
       });
+      if (sequence !== requestSequence.current) return;
       if (response.status === 401 || response.status === 403) throw new Error('Access denied. A platform audit-read grant and recent MFA are required.');
       if (!response.ok) throw new Error('Platform audit events are unavailable (' + response.status + ').');
-      const result = await response.json() as { items?: unknown; nextCursor?: string | null };
-      const items = Array.isArray(result.items) ? result.items as AuditEvent[] : null;
-      if (!items || items.some(item => !item || typeof item.eventId !== 'string' ||
-        typeof item.occurredAt !== 'string' || !['SUCCESS', 'DENIED', 'FAILURE'].includes(item.outcome))) {
-        throw new Error('The API returned an invalid audit event page.');
-      }
-      setEvents(current => afterEventId ? [...current, ...items] : items);
+      const result: unknown = await response.json();
+      if (sequence !== requestSequence.current) return;
+      if (!isMacAuditEventPage(result)) throw new Error('The API returned an invalid audit event page.');
+      setEvents(current => {
+        if (!afterEventId) return result.items;
+        const known = new Set(current.map(event => event.eventId));
+        return [...current, ...result.items.filter(event => !known.has(event.eventId))];
+      });
       setCursor(result.nextCursor ?? undefined);
       setNotice('Integrity-verified platform audit events loaded. Page size is limited to 50.');
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Audit query failed.'); }
-    finally { setBusy(false); }
+    } catch (cause) {
+      if (sequence !== requestSequence.current) return;
+      setEvents(current => afterEventId ? current : []);
+      setError(cause instanceof Error ? cause.message : 'Audit query failed.');
+    } finally { if (sequence === requestSequence.current) setBusy(false); }
   };
   return <main className="mac-shell">
     <header className="mac-header"><div><p className="eyebrow">ULMS · Master Admin Console</p>
