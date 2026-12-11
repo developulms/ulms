@@ -37,5 +37,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   academicCalendarTermCancellationMigration,
   academicCalendarRevisionRestoreMigration,
   academicCalendarTermPolicyWindowsMigration,
-  academicGradebookAssessmentsMigration
+  academicGradebookAssessmentsMigration,
+  academicCourseOfferingReferencesMigration
 ];
