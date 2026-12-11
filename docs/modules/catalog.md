@@ -74,7 +74,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | COM-004 | Communication and notices | Communication templates | COM-001 | Planned | Approved templates support localization, variables and version history. |
 | COM-005 | Communication and notices | User communication preferences | IAM-001 | Planned | Users can manage permitted channels and notification categories. |
 | MAC-001 | Master Admin Console | Tenant administration console | PLT-002, IAM-005 | Planned | Privileged operators provision and manage tenants with auditable controls. |
-| MAC-002 | Master Admin Console | Platform configuration console | PLT-003, IAM-005 | Planned | Platform configuration changes are validated, permissioned and versioned. |
+| MAC-002 | Master Admin Console | Platform configuration console | PLT-003, IAM-005 | Planned | Platform configuration changes are validated, permissioned, versioned and synchronized to approved Vercel deployment environments with verification and audit. |
 | MAC-003 | Master Admin Console | Security policy administration | IAM-003, IAM-004, IAM-005 | Planned | Privileged security policies can be managed with approval and audit controls. |
 | MAC-004 | Master Admin Console | Integration and infrastructure administration | INT-001, IAM-005 | Planned | Provider and hosting controls are safely managed and observable. |
 | MAC-005 | Master Admin Console | Demo-data lifecycle management | PLT-001, IAM-005 | Planned | Synthetic demo data can be enabled/disabled, hidden/unhidden and removed; production seeding is prohibited. |
@@ -101,7 +101,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | OPS-002 | Operations and reliability | Centralized logs, metrics and traces | PLT-003 | Planned | Services emit correlated, privacy-safe operational telemetry. |
 | OPS-003 | Operations and reliability | Health checks and alert management | OPS-002 | Planned | Readiness/liveness and actionable alerts reflect actual dependencies. |
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Planned | Backups are protected and restore procedures are regularly tested. |
-| OPS-005 | Operations and reliability | Deployment and environment configuration | PLT-003 | Planned | Environment configuration is reproducible and secrets are externally managed. |
+| OPS-005 | Operations and reliability | Deployment and environment configuration | PLT-003 | Planned | Environment configuration is reproducible, secret references are externally managed, and approved versioned changes synchronize to Vercel Development, Preview and Production with deployment verification and rollback. |
 | OPS-006 | Operations and reliability | Incident response and disaster recovery | OPS-002, OPS-004 | Planned | Incident roles, recovery objectives and tested restoration procedures exist. |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | PLT-001, IAM-004 | Planned | Reports enforce tenant and role scope and expose documented definitions. |
 | ANA-002 | Reporting, search and data insights | Operational and academic analytics | ANA-001, MAD-001 | Planned | Metrics are reproducible, time-bounded and traceable to source data. |
