@@ -16,7 +16,10 @@ export function TenantDemoFixtureConsumer({ accessToken, tenantId: activeTenantI
   const [notice, setNotice] = useState("");
   const activeRequest = useRef<AbortController | null>(null);
 
-  useEffect(() => () => activeRequest.current?.abort(), []);
+  useEffect(() => () => {
+    activeRequest.current?.abort();
+    activeRequest.current = null;
+  }, []);
 
   const consume = async () => {
     setBusy(true);
