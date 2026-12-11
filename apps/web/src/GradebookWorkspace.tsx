@@ -232,7 +232,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             <div className="form-grid">
               <label>Assessment name<input required minLength={1} maxLength={160} value={name} onChange={event => setName(event.target.value)} placeholder="Final examination"/></label>
               <label>Maximum score<input required type="number" min="0.000001" step="any" value={maxScore} onChange={event => setMaxScore(event.target.value)}/></label>
-              <label>Weight percentage<input required type="number" min="0" max={remainingWeight} step="0.01" value={weight} onChange={event => setWeight(event.target.value)} placeholder={remainingWeight.toFixed(2)}/></label>
+              <label>Weight percentage<input required type="number" min="0.000001" max={remainingWeight} step="any" value={weight} onChange={event => setWeight(event.target.value)} placeholder={remainingWeight.toFixed(2)}/></label>
               <label>Due date and time (optional)<input type="datetime-local" value={dueAt} onChange={event => setDueAt(event.target.value)}/></label>
               <label className="wide-field">Description (optional)<input maxLength={2000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Assessment scope and instructions"/></label>
             </div>
