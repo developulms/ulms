@@ -6,7 +6,7 @@ const inventory=[{datasetId:id,name:"Synthetic test data",environment:"TEST",ena
 const fixture={datasetId:id,name:"Synthetic test data",description:"Fictional test fixtures",environment:"SANDBOX",records:[{fixtureId:"institution-1",entityType:"institution",demoOnly:true,displayName:"Example University",attributes:{code:"DEMO-001",active:true,capacity:10}}]};
 test("accepts bounded metadata-only TEST and SANDBOX inventory",()=>assert.equal(isDemoDatasetInventory(inventory),true));
 test("rejects malformed, duplicate, production, unsafe or inconsistent inventory fields",()=>{
- for(const bad of [null,{},[{...inventory[0],datasetId:"bad"}],[inventory[0],inventory[0]],[{...inventory[0],environment:"PRODUCTION"}],[{...inventory[0],recordCount:-1}],[{...inventory[0],enabled:1}]]) assert.equal(isDemoDatasetInventory(bad),false);
+ for(const bad of [null,{},[{...inventory[0],datasetId:"bad"}],[inventory[0],inventory[0]],[{...inventory[0],environment:"PRODUCTION"}],[{datasetId:id,name:"Missing environment",enabled:false,hidden:true,recordCount:0}],[{...inventory[0],recordCount:-1}],[{...inventory[0],enabled:1}]]) assert.equal(isDemoDatasetInventory(bad),false);
 });
 test("accepts only synthetic fixture records with bounded scalar attributes",()=>assert.equal(isDemoDatasetInput(fixture),true));
 test("rejects non-demo, unsupported entity, duplicate fixture and production fixture data",()=>{
