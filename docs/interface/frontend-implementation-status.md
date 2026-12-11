@@ -245,3 +245,12 @@ This increment does not complete registration/examination scheduling integration
 - Combined search/status filters preserve catalogue order; live result counts, responsive controls and a clear-filters recovery action are included.
 - Added a dependency-free filter contract and automated tests for blank queries, matching fields, status filtering, composed filters, empty results and source immutability.
 - This only improves catalogue navigation. It does not change module delivery status or represent planned modules as implemented.
+
+## Gradebook assessment register discovery — Phase 133
+
+- Added case-insensitive assessment search across stable IDs, names and descriptions.
+- Added exact lifecycle filters for draft, open, submitted, approved, rejected and published assessments.
+- Search and status filters compose; the register reports visible versus total assessments and offers a clear-filters empty state.
+- Weight allocation, completeness checks and opening eligibility continue to use the complete loaded register, never only the filtered subset.
+- Added dependency-free contract tests for search, lifecycle filtering, combined filters, unknown status fallback, no-match results and source immutability.
+- This remains limited to assessment listing and existing API-backed create/open operations; no roster, scoring, moderation, grading scheme or institutional release APIs are implied.
