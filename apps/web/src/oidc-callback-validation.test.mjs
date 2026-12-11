@@ -36,3 +36,13 @@ test("rejects expired, future-dated, wrong-issuer and malformed PKCE transaction
     assert.throws(() => validatePendingAuthorization(JSON.stringify(candidate), "expected-state", pending.issuer, now), /state validation/i);
   }
 });
+
+test("the production callback validates transaction state before handling provider errors", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./auth-client.ts", import.meta.url), "utf8");
+  const validation = source.indexOf("validatePendingAuthorization(rawPending, returnedState, configuredIssuer())");
+  const providerError = source.indexOf("if (providerError)");
+  assert.ok(validation >= 0, "the production callback must invoke the pure state validator");
+  assert.ok(providerError > validation, "provider errors must not bypass state validation");
+  assert.ok(source.includes("sessionStorage.removeItem(PENDING_KEY)"), "the pending verifier must be single-use");
+});
