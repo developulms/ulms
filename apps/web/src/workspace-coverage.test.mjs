@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { ROLE_WORKSPACES } from "./role-workspaces.mjs";
+import { FACULTY_WORKSPACE_GROUPS } from "./faculty-workspace.mjs";
 
 const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
 const domain = await readFile(new URL("./DomainWorkspace.tsx", import.meta.url), "utf8");
