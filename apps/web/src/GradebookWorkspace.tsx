@@ -171,7 +171,17 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         <div className="offering-lookup">
           <label htmlFor="gradebook-offering">Active course offering ID</label>
           <div className="offering-lookup-row">
-            <input id="gradebook-offering" value={offeringId} onChange={event => setOfferingId(event.target.value)} placeholder="Enter an existing course offering ID" maxLength={128}/>
+            <input id="gradebook-offering" value={offeringId} onChange={event => {
+              const nextOfferingId = event.target.value;
+              if (nextOfferingId !== offeringId) {
+                loadSequence.current += 1;
+                setLoading(false);
+                setItems([]);
+                setLoadedOffering("");
+                setMessage("");
+              }
+              setOfferingId(nextOfferingId);
+            }} disabled={saving} placeholder="Enter an existing course offering ID" maxLength={128}/>
             <button type="button" className="btn primary" disabled={loading || !offeringId.trim()} onClick={() => void loadAssessments()}>
               {loading ? "Loading…" : "Load offering"}
             </button>
