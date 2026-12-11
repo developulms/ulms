@@ -21,6 +21,7 @@ export default function FacultyWorkspace({ onNavigate }: { onNavigate: (view: Fa
           <label>Search destinations<input type="search" aria-label="Search faculty workspace destinations" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search teaching, Gradebook, records…" aria-controls="faculty-workspace-results" /></label>
           <label>Capability<select aria-label="Filter faculty destinations by capability" value={capability} onChange={event => setCapability(event.target.value as "all" | "connected" | "workspace")}><option value="all">All destinations</option><option value="connected">API-backed entry points</option><option value="workspace">API pending</option></select></label>
           <span className="faculty-result-count" role="status" aria-live="polite">{visibleCount} of {FACULTY_WORKSPACE_GROUPS.reduce((total, group) => total + group.items.length, 0)} destinations</span>
+          {(query || capability !== "all") && <button type="button" className="btn secondary" onClick={() => { setQuery(""); setCapability("all"); }}>Clear filters</button>}
         </div>
       </section>
       <div id="faculty-workspace-results">
