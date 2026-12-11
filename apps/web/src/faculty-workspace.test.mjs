@@ -38,3 +38,11 @@ test("faculty navigation never claims authentication merely because the role wor
   assert.match(source, /aria-label="Search faculty workspace destinations"/);
   assert.match(source, /aria-label="Filter faculty destinations by capability"/);
 });
+
+test("faculty workspace exposes a reset action while filters are active", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./FacultyWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /query \|\| capability !== "all"/);
+  assert.match(source, /setQuery\("\"); setCapability\("all"\)/);
+  assert.match(source, /Clear filters/);
+});
