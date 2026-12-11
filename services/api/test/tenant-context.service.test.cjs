@@ -222,3 +222,66 @@ test("tenant context rejects custom-prototype and non-enumerable entitlement arr
   }
   assert.equal(getterInvoked, false);
 });
+
+test("tenant context deep-freezes verified authentication context without retaining mutable claim arrays", () => {
+  const service = new TenantContextService();
+  const source = {
+    acr: "urn:ulms:aal2",
+    amr: ["pwd", "mfa"],
+    authTime: 1765432100
+  };
+  service.run({
+    tenantId: "tenant-a",
+    subjectId: "user-1",
+    principal: {
+      subjectId: "user-1",
+      tenantIds: ["tenant-a"],
+      authenticationContext: source
+    }
+  }, () => {
+    const context = service.require().principal.authenticationContext;
+    assert.equal(Object.isFrozen(context), true);
+    assert.equal(Object.isFrozen(context.amr), true);
+    assert.deepEqual(context, source);
+  });
+  source.amr.push("untrusted-mutation");
+  service.run({
+    tenantId: "tenant-a",
+    subjectId: "user-1",
+    principal: {
+      subjectId: "user-1",
+      tenantIds: ["tenant-a"],
+      authenticationContext: source
+    }
+  }, () => assert.deepEqual(
+    service.require().principal.authenticationContext.amr,
+    ["pwd", "mfa", "untrusted-mutation"]
+  ));
+});
+
+test("tenant context rejects malformed or accessor-backed verified authentication context", () => {
+  const service = new TenantContextService();
+  let invoked = false;
+  const unsafe = {};
+  Object.defineProperty(unsafe, "acr", {
+    enumerable: true,
+    get() { invoked = true; return "urn:ulms:aal2"; }
+  });
+  for (const authenticationContext of [
+    unsafe,
+    { amr: ["mfa", "mfa"] },
+    { authTime: -1 },
+    { unknownClaim: "not-allowed" }
+  ]) {
+    assert.throws(() => service.run({
+      tenantId: "tenant-a",
+      subjectId: "user-1",
+      principal: {
+        subjectId: "user-1",
+        tenantIds: ["tenant-a"],
+        authenticationContext
+      }
+    }, () => undefined));
+  }
+  assert.equal(invoked, false);
+});
