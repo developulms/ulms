@@ -45,3 +45,11 @@ test("returns empty results and preserves immutable role catalogues", () => {
   filterRoleWorkspaceGroups(groups, "people", "workspace");
   assert.equal(JSON.stringify(groups), before);
 });
+
+test("role workspace exposes a reset action while filters are active", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./RoleWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes('query || capability !== "all"'));
+  assert.ok(source.includes('setQuery(""); setCapability("all");'));
+  assert.ok(source.includes("Clear filters"));
+});
