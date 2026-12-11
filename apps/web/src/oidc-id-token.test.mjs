@@ -39,7 +39,10 @@ test("accepts a correctly signed token with matching issuer, audience, time and 
 
 test("rejects a tampered ID-token signature", async () => {
   const token = sign();
-  const tampered = token.slice(0, -2) + (token.endsWith("aa") ? "bb" : "aa");
+  const parts = token.split('.');
+  const signature = parts[2];
+  const tamperedSignature = (signature[0] === 'A' ? 'B' : 'A') + signature.slice(1);
+  const tampered = [...parts.slice(0, 2), tamperedSignature].join('.');
   await assert.rejects(verifyIdToken(tampered, provider, expected, fetcher, webcrypto), /signature|validation/i);
 });
 

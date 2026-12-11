@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { isAssessmentList, type Assessment } from "./gradebook-contract.mjs";
+import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 
@@ -76,6 +77,18 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setMessage("Load an active course offering before creating an assessment.");
       return;
     }
+    let payload: ReturnType<typeof buildGradeAssessmentPayload>;
+    try {
+      payload = buildGradeAssessmentPayload({ name, description, maxScore, weight, dueAt }, remainingWeight);
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      setMessage(code === "ASSESSMENT_NAME_INVALID" ? "Enter an assessment name up to 160 characters."
+        : code === "ASSESSMENT_DESCRIPTION_INVALID" ? "Assessment description must be no more than 2,000 characters."
+        : code === "ASSESSMENT_MAX_SCORE_INVALID" ? "Maximum score must be a finite number greater than zero."
+        : code === "ASSESSMENT_WEIGHT_INVALID" ? "Weight must be a valid percentage within the remaining course weight budget."
+        : "Enter a valid assessment due date.");
+      return;
+    }
     setSaving(true);
     setMessage("");
     try {
@@ -83,13 +96,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) + "/assessments",
         {
           method: "POST",
-          body: JSON.stringify({
-            name,
-            description: description || undefined,
-            maxScore: Number(maxScore),
-            weightPercentage: Number(weight),
-            ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {})
-          })
+          body: JSON.stringify(payload)
         }
       );
       setName("");
@@ -99,11 +106,20 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       const refreshed = await loadAssessments(loadedOffering);
       setMessage(refreshed ? "Draft assessment created." : "Draft assessment was created, but the register could not be refreshed. Use Refresh before continuing.");
     } catch (error) {
+      const validationMessages: Record<string, string> = {
+        ASSESSMENT_NAME_INVALID: "Enter an assessment name of 1–160 characters.",
+        ASSESSMENT_DESCRIPTION_INVALID: "The assessment description must be no more than 2,000 characters.",
+        ASSESSMENT_MAX_SCORE_INVALID: "Enter a finite maximum score greater than zero.",
+        ASSESSMENT_WEIGHT_INVALID: "Enter a positive weight within the remaining course weight budget.",
+        ASSESSMENT_DUE_DATE_INVALID: "Enter a valid assessment due date and time."
+      };
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "You do not have permission to create assessments for this course offering."
         : error instanceof Error && error.message === "API"
           ? "Assessment was rejected. Check the course weight budget, values and offering status."
-          : "Assessment creation failed. Check the values and retry.");
+          : error instanceof Error && validationMessages[error.message]
+            ? validationMessages[error.message]
+            : "Assessment creation failed. Check the values and retry.");
     } finally {
       setSaving(false);
     }
@@ -215,7 +231,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             <div className="form-grid">
               <label>Assessment name<input required minLength={1} maxLength={160} value={name} onChange={event => setName(event.target.value)} placeholder="Final examination"/></label>
               <label>Maximum score<input required type="number" min="0.000001" step="any" value={maxScore} onChange={event => setMaxScore(event.target.value)}/></label>
-              <label>Weight percentage<input required type="number" min="0" max={remainingWeight} step="0.01" value={weight} onChange={event => setWeight(event.target.value)} placeholder={remainingWeight.toFixed(2)}/></label>
+              <label>Weight percentage<input required type="number" min="0.000001" max={remainingWeight} step="any" value={weight} onChange={event => setWeight(event.target.value)} placeholder={remainingWeight.toFixed(2)}/></label>
               <label>Due date and time (optional)<input type="datetime-local" value={dueAt} onChange={event => setDueAt(event.target.value)}/></label>
               <label className="wide-field">Description (optional)<input maxLength={2000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Assessment scope and instructions"/></label>
             </div>
