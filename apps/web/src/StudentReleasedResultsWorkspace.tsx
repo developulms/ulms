@@ -75,7 +75,7 @@ function isReleasedHistory(value: unknown): value is ReleasedHistory {
   }) && new Set(snapshots.map(item => (item as { snapshotId: string }).snapshotId)).size === snapshots.length;
 }
 
-export default function StudentReleasedResultsWorkspace({ request }: { request: ApiRequest }) {
+export default function StudentReleasedResultsWorkspace({ request, onNavigate }: { request: ApiRequest; onNavigate: (view: "learning" | "assessment" | "records" | "finance" | "library" | "communications") => void }) {
   const [items, setItems] = useState<ReleasedSnapshot[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -131,6 +131,17 @@ export default function StudentReleasedResultsWorkspace({ request }: { request: 
 
   return (
     <div className="workspace-stack">
+      <section className="student-service-shortcuts" aria-label="Student services">
+        <div className="panel-head"><div><p className="eyebrow">STUDENT SERVICES</p><h2>Your university services</h2><p>Open a functional service workspace. Each domain enforces its own access policy.</p></div></div>
+        <div className="workspace-shortcut-grid">
+          <button type="button" className="workspace-shortcut" onClick={() => onNavigate("learning")}><span>My learning</span><small>Course spaces and learning activities</small><b aria-hidden="true">→</b></button>
+          <button type="button" className="workspace-shortcut" onClick={() => onNavigate("assessment")}><span>Assessments</span><small>Tasks, submissions and feedback</small><b aria-hidden="true">→</b></button>
+          <button type="button" className="workspace-shortcut" onClick={() => onNavigate("records")}><span>Academic records</span><small>Results and transcript services</small><b aria-hidden="true">→</b></button>
+          <button type="button" className="workspace-shortcut" onClick={() => onNavigate("finance")}><span>Student finance</span><small>Fees, invoices and payment services</small><b aria-hidden="true">→</b></button>
+          <button type="button" className="workspace-shortcut" onClick={() => onNavigate("library")}><span>Library</span><small>Catalogue, loans and digital resources</small><b aria-hidden="true">→</b></button>
+          <button type="button" className="workspace-shortcut" onClick={() => onNavigate("communications")}><span>Notices & messages</span><small>Announcements and messaging</small><b aria-hidden="true">→</b></button>
+        </div>
+      </section>
       <section className="panel">
         <div className="panel-head">
           <div>
