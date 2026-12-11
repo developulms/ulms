@@ -32,3 +32,9 @@ export interface CreateGradeAssessmentInput {
   weightPercentage: unknown;
   dueAt?: unknown;
 }
+
+/** Tenant-owned active offering reference supplied by the academic course-offering domain. */
+export interface AcademicCourseOfferingReference extends TenantOwnedDocument {
+  _id: string;
+  status: "draft" | "active" | "closed" | "completed" | "cancelled";
+}
