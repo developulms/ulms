@@ -2,7 +2,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 import { MODULE_CATALOG, type ModuleRecord } from "./module-catalog-data";
 
 type DomainView = "courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"settings"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations"|"developer"|"devices";
-type WorkspaceShortcut = { view: DomainView; label: string; detail: string };
+type WorkspaceShortcut = { view: DomainView | "calendar" | "organizations" | "gradebook"; label: string; detail: string };
 type Tab = "overview"|"workflows"|"modules"|"governance";
 const config:Record<DomainView,{title:string;subtitle:string;workstreams:string[];roles:string[];workflows:string[];records:string[];controls:string[]}> = {
  mywork:{title:"My work",subtitle:"A personal work queue assembled from assigned tasks, approvals and due dates.",workstreams:["Identity and access management","Operations and reliability","Communication and notices"],roles:["Authenticated user","Assigned approver"],workflows:["Review assigned work","Open the source record","Complete the authorized action","Review the resulting audit entry"],records:["Assigned tasks","Pending approvals","Recently completed work"],controls:["Only tasks assigned to the signed-in identity are visible.","Task actions require the source domain permission and current tenant context."]},
@@ -71,7 +71,7 @@ const workspaceShortcuts:Partial<Record<DomainView,WorkspaceShortcut[]>>={
 
 function Pill({children,tone="neutral"}:{children:ReactNode;tone?:"neutral"|"green"|"amber"}){return <span className={"pill "+tone}><i/>{children}</span>}
 function ModuleCard({item,selected,onSelect}:{item:ModuleRecord;selected:boolean;onSelect:()=>void}){return <button className={"domain-module "+(selected?"selected":"")} onClick={onSelect}><span className="domain-module-id">{item.id}</span><span className="domain-module-main"><b>{item.name}</b><small>{item.workstream}</small></span><Pill tone={item.status==="In progress"?"green":"amber"}>{item.status}</Pill></button>}
-export default function DomainWorkspace({view,onNavigate}:{view:DomainView;onNavigate?:(view:DomainView)=>void}){
+export default function DomainWorkspace({view,onNavigate}:{view:DomainView;onNavigate?:(view:WorkspaceShortcut["view"])=>void}){
  const data=config[view];
  const [tab,setTab]=useState<Tab>("overview");
  const [query,setQuery]=useState("");
