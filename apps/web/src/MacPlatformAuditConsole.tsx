@@ -20,6 +20,9 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [query, setQuery] = useState('');
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const visibleEvents = events.filter(event => [event.eventId, event.action, event.outcome, event.actorId ?? "", event.operation ?? "", event.targetType ?? "", event.targetId ?? "", event.reasonCode ?? "", event.requestId ?? ""].join(" ").toLocaleLowerCase().includes(normalizedQuery));
   const requestSequence = useRef(0);
   useEffect(() => () => { requestSequence.current += 1; }, [accessToken]);
   const load = async (afterEventId?: string) => {
@@ -72,9 +75,13 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
       </div>
       <button type="button" disabled={busy || !accessToken} onClick={() => { setEvents([]); setCursor(undefined); void load(); }}>{busy ? 'Loading…' : 'Search audit events'}</button>
     </section>
-    <section className="mac-panel"><div className="mac-section-heading"><div><h2>Event results</h2><p className="mac-muted">{events.length} events in this result set</p></div></div>
+    <section className="mac-panel"><div className="mac-section-heading"><div><h2>Event results</h2><p className="mac-muted">{visibleEvents.length} of {events.length} events currently loaded</p></div></div>
+      <label className="mac-field">Search loaded events<input type="search" aria-label="Search loaded platform audit events" placeholder="Search action, actor, target, request or event ID…" value={query} onChange={event => setQuery(event.target.value)}/></label>
+      <p className="mac-muted" role="status" aria-live="polite">Showing {visibleEvents.length} of {events.length} loaded events. Search covers only pages already loaded from the server.</p>
+      {(query) && <button type="button" disabled={busy} onClick={() => setQuery("")}>Clear search</button>}
       {events.length === 0 && <p className="mac-muted">No events loaded for the selected range.</p>}
-      <div className="mac-dataset-list">{events.map(event => <article className="mac-dataset" key={event.eventId}>
+      {events.length > 0 && visibleEvents.length === 0 && <p className="mac-muted">No loaded events match this search.</p>}
+      <div className="mac-dataset-list">{visibleEvents.map(event => <article className="mac-dataset" key={event.eventId}>
         <div className="mac-dataset-top"><strong>{event.action}</strong><span className="mac-count">{event.outcome}</span></div>
         <p className="mac-muted">{new Date(event.occurredAt).toLocaleString()} · {event.operation ?? event.reasonCode ?? '—'}</p>
         <p className="mac-id">Actor: {event.actorId ?? 'Unattributed'} · Target: {event.targetType ?? '—'} / {event.targetId ?? '—'}</p>
