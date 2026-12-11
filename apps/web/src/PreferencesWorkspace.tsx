@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { applyWorkspacePreferences, DEFAULT_WORKSPACE_PREFERENCES, readWorkspacePreferences, writeWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences.mjs";
 
+function browserStorage(): Storage | { getItem(): never; setItem(): never } {
+  try { return window.localStorage; }
+  catch { return { getItem() { throw new Error("Browser storage unavailable"); }, setItem() { throw new Error("Browser storage unavailable"); } }; }
+}
+
 export default function PreferencesWorkspace() {
   const [preferences, setPreferences] = useState<WorkspacePreferences>(DEFAULT_WORKSPACE_PREFERENCES);
   const [saveMessage, setSaveMessage] = useState("Loading this browser's preferences…");
   useEffect(() => {
-    const current = readWorkspacePreferences(window.localStorage);
+    const current = readWorkspacePreferences(browserStorage());
     setPreferences(current);
     applyWorkspacePreferences(document.documentElement, current);
     setSaveMessage("Preferences loaded from this device.");
@@ -13,7 +18,7 @@ export default function PreferencesWorkspace() {
   function update(next: WorkspacePreferences) {
     setPreferences(next);
     applyWorkspacePreferences(document.documentElement, next);
-    setSaveMessage(writeWorkspacePreferences(window.localStorage, next)
+    setSaveMessage(writeWorkspacePreferences(browserStorage(), next)
       ? "Preferences saved on this device."
       : "This browser blocked local storage. The preference applies for this session only.");
   }
