@@ -116,7 +116,7 @@ function immutableAuthenticationContext(
   const acr = ownDataValue(value, "acr");
   const amr = immutableStringList(ownDataValue(value, "amr"), "authentication methods", 20, false);
   const authTime = ownDataValue(value, "authTime");
-  if ((acr !== undefined && (!isIdentifier(acr) || acr.length > 256)) ||
+  if ((acr !== undefined && (typeof acr !== "string" || acr.length === 0 || acr.length > 256 || acr !== acr.trim())) ||
       (authTime !== undefined && (typeof authTime !== "number" || !Number.isSafeInteger(authTime) || authTime < 0))) {
     throw new Error("Tenant context principal contains invalid authentication context.");
   }
