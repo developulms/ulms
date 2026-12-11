@@ -8,7 +8,7 @@ Restore the recovered original's tenant-scoped, read-only demo-fixture consumer 
 
 - Added `TenantDemoFixtureConsumer` as a dedicated tenant workspace and registered it in the application's shareable workspace navigation.
 - The active tenant selected by the authenticated application session is prefilled; the tenant identifier remains an untrusted selection hint and is independently verified by the API.
-- Requests use the in-memory OIDC bearer token, omit ambient credentials, disable caching, and do not persist tokens or fixture data.
+- Requests use the in-memory OIDC bearer token, omit ambient credentials, disable caching, and do not persist tokens or fixture data. In-flight reads are aborted on unmount and the workspace remounts on tenant changes to prevent stale cross-tenant display.
 - The screen is read-only and accepts only TEST/SANDBOX fixture manifests with a matching dataset identifier, non-empty records, `demoOnly: true`, known entity types and primitive attributes.
 - Unauthorized, unavailable, malformed and empty-session states are explicit. A failed or invalid response is never rendered as trusted fixture data.
 - Added dependency-free Node contract tests for valid manifests, dataset mismatch, production/non-demo records, empty manifests, unsupported environments and nested attributes.
