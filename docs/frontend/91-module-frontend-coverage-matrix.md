@@ -1,6 +1,6 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** current `main` after PR #221 (2026-12-11).  
+**Baseline:** current `main` after PR #246 (2026-12-11); route-integrity coverage is added in PR #248.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
@@ -12,6 +12,9 @@
 - These labels are roadmap states, not proof of completed UI, API or acceptance criteria.
 - All 91 module records are available through the searchable module catalogue and are grouped into their corresponding workspace scope.
 - Role-based destinations and workspace navigation are present, including Student, Faculty, Academic Administration, University Management and Platform Operations.
+- The University Overview now discovers the complete institutional workspace directory from the primary navigation registry, while keeping personal navigation, the module catalogue, MAC and MAD in their dedicated locations.
+- The overview distinguishes four existing API-backed functional slices (academic calendars, calendar policies, organizations and Gradebook assessment setup) from workspace foundations; MAC and MAD remain separately featured governance destinations.
+- Automated frontend coverage checks validate all 53 application views against primary navigation and page metadata, all 43 generic domain workspace configurations, all 16 catalogue workstreams, and role/faculty/shortcut destination route integrity. These are navigation and scope safeguards, not workflow-completion evidence.
 - The current frontend's API-backed functional slices are limited to authentication/session and tenant selection, academic calendar lifecycle, versioned policy and term-dependency workflows, academic organization hierarchy, Gradebook assessment setup/opening, and the student released-results history screen. Dedicated MAC/MAD console interfaces and role workspaces are present, but their existence does not imply all privileged platform operations or telemetry APIs are operational. Each slice must continue to be judged against its own endpoint and acceptance tests.
 - The student released-results screen also summarizes the currently loaded official history pages (snapshot count, distinct course offerings and newest release timestamp). It deliberately does not infer GPA/CGPA or claim to produce a certified transcript.
 
