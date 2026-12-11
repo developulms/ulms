@@ -1,48 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
+import { isAssessmentList, type Assessment } from "./gradebook-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
-type Assessment = {
-  _id: string;
-  courseOfferingId: string;
-  name: string;
-  description?: string;
-  maxScore: number;
-  weightPercentage: number;
-  dueAt?: string;
-  status: "draft" | "open" | "submitted" | "approved" | "rejected" | "published";
-  createdAt: string;
-  updatedAt: string;
-};
-type ListResponse = { items: Assessment[]; limit: number };
-
-const ASSESSMENT_STATUSES = new Set(["draft", "open", "submitted", "approved", "rejected", "published"]);
-
-function isAssessmentList(value: unknown, offeringId: string): value is ListResponse {
-  if (!value || typeof value !== "object") return false;
-  const page = value as Record<string, unknown>;
-  if (!Array.isArray(page.items) || page.items.length > 100 ||
-      typeof page.limit !== "number" || !Number.isInteger(page.limit) ||
-      page.limit < page.items.length || page.limit > 100) return false;
-  const ids = new Set<string>();
-  return page.items.every(raw => {
-    if (!raw || typeof raw !== "object") return false;
-    const item = raw as Record<string, unknown>;
-    if (typeof item._id !== "string" || !item._id.trim() || item._id.length > 128 ||
-        ids.has(item._id) || typeof item.courseOfferingId !== "string" ||
-        item.courseOfferingId !== offeringId ||
-        typeof item.name !== "string" || !item.name.trim() || item.name.length > 160 ||
-        (item.description !== undefined && (typeof item.description !== "string" || item.description.length > 2000)) ||
-        typeof item.maxScore !== "number" || !Number.isFinite(item.maxScore) || item.maxScore <= 0 ||
-        typeof item.weightPercentage !== "number" || !Number.isFinite(item.weightPercentage) ||
-        item.weightPercentage < 0 || item.weightPercentage > 100 ||
-        (item.dueAt !== undefined && (typeof item.dueAt !== "string" || !Number.isFinite(Date.parse(item.dueAt)))) ||
-        typeof item.status !== "string" || !ASSESSMENT_STATUSES.has(item.status) ||
-        typeof item.createdAt !== "string" || !Number.isFinite(Date.parse(item.createdAt)) ||
-        typeof item.updatedAt !== "string" || !Number.isFinite(Date.parse(item.updatedAt))) return false;
-    ids.add(item._id);
-    return true;
-  });
-}
 
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
