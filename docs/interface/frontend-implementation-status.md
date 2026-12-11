@@ -221,3 +221,11 @@ This increment does not complete registration/examination scheduling integration
 - The printed heading explicitly identifies the output as a personal copy and states that it is not an official transcript or certified academic statement.
 - Added print-specific layout rules for readable tables, page margins and snapshot page-break protection. The CSV export remains available and unchanged.
 - This is a browser print view only; it does not create, sign, certify or issue institutional transcripts.
+
+## Faculty workspace discovery increment — Phase 129
+
+- Added responsive search across faculty destination labels, descriptions, stable route identifiers and group descriptions.
+- Added a capability filter that distinguishes currently API-backed entry points from workspace destinations whose domain APIs remain pending.
+- Search and capability filters compose, hide empty groups, expose a live destination count and provide an explicit clear-filters state when no destinations match.
+- Extracted filtering into the dependency-free `faculty-workspace.mjs` contract and added tests for case-insensitive search, route/description matching, capability filtering, empty results and source immutability.
+- This improves navigation and discovery only. It does not grant permissions, create role switching, or claim that pending destination APIs are operational.
