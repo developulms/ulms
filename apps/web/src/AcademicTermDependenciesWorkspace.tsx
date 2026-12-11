@@ -12,8 +12,8 @@ function errorMessage(error: unknown, fallback: string) {
   if (error instanceof Error && error.message === "API") return "The academic dependency service is unavailable. No local or sample records are displayed.";
   return error instanceof Error ? error.message : fallback;
 }
-export default function AcademicTermDependenciesWorkspace({ request, calendarId, termCode, termName, onClose }: {
-  request: ApiRequest; calendarId: string; termCode: string; termName: string; onClose: () => void;
+export default function AcademicTermDependenciesWorkspace({ request, calendarId, termCode, termName, termStatus, onClose }: {
+  request: ApiRequest; calendarId: string; termCode: string; termName: string; termStatus: string; onClose: () => void;
 }) {
   const [rows, setRows] = useState<AcademicTermDependency[]>([]);
   const [loading, setLoading] = useState(true);
@@ -67,11 +67,11 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
     <div className="inline-note">Dependencies protect published academic terms from unsafe cancellation or lifecycle changes. Register only real domain record identifiers. Releasing a dependency requires a reason and is audited.</div>
     {error && <div className="alert" role="alert">{error}</div>}
     {notice && <div className="alert" role="status">{notice}</div>}
-    <form className="form-grid dependency-register" onSubmit={register}>
+    {["scheduled", "active"].includes(termStatus) ? <form className="form-grid dependency-register" onSubmit={register}>
       <label>Dependency domain<select value={type} onChange={event => setType(event.target.value as AcademicTermDependencyType)}>{dependencyTypes.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
       <label>Existing domain record ID<input required maxLength={160} value={dependencyId} onChange={event => setDependencyId(event.target.value)} placeholder="Paste an existing record identifier"/></label>
       <div className="form-actions"><button type="submit" className="btn primary" disabled={busy || !dependencyId.trim()}>{busy ? "Working…" : "Register dependency"}</button><button type="button" className="btn secondary" onClick={() => void load()} disabled={busy}>Refresh</button></div>
-    </form>
+    </form> : <div className="inline-note">This term is {termStatus}. New dependencies cannot be registered after a term is completed or cancelled; existing links remain visible for controlled release.</div>}
     {loading ? <p className="loading">Loading tenant-scoped dependencies…</p> : rows.length === 0 ? <div className="empty"><h3>No dependencies registered</h3><p>This term currently has no linked domain records.</p></div> :
       <div className="table-scroll"><table><thead><tr><th>Domain</th><th>Record ID</th><th>Lifecycle</th><th>Registered</th><th>Release action</th></tr></thead><tbody>
         {rows.map(item => <tr key={item._id}><td>{dependencyTypes.find(option => option.value === item.dependencyType)?.label || item.dependencyType}</td><td><code>{item.dependencyId}</code><small>{item._id}</small></td>
