@@ -1,13 +1,17 @@
 import { useState } from 'react';
 
+function localDateTimeValue(value: Date): string {
+  return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 type AuditEvent = {
   eventId: string; occurredAt: string; action: string; outcome: string;
   actorId?: string; operation?: string; targetType?: string; targetId?: string;
   reasonCode?: string; requestId?: string;
 };
 export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string }) {
-  const [from, setFrom] = useState('2026-11-29T00:00');
-  const [to, setTo] = useState('2026-11-30T23:59');
+  const [from, setFrom] = useState(() => localDateTimeValue(new Date(Date.now() - 24 * 60 * 60 * 1000)));
+  const [to, setTo] = useState(() => localDateTimeValue(new Date()));
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [cursor, setCursor] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -26,6 +30,7 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
       if (afterEventId) params.set('afterEventId', afterEventId);
       const response = await fetch('/api/platform/mac/audit/events?' + params.toString(), {
         headers: { Authorization: 'Bearer ' + accessToken, Accept: 'application/json' },
+        credentials: 'omit', cache: 'no-store',
       });
       if (response.status === 401 || response.status === 403) throw new Error('Access denied. A platform audit-read grant and recent MFA are required.');
       if (!response.ok) throw new Error('Platform audit events are unavailable (' + response.status + ').');
@@ -34,7 +39,7 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
         typeof item.occurredAt !== 'string' || !['SUCCESS', 'DENIED', 'FAILURE'].includes(item.outcome))) {
         throw new Error('The API returned an invalid audit event page.');
       }
-      setEvents(afterEventId ? [...events, ...result.items] : result.items);
+      setEvents(current => afterEventId ? [...current, ...result.items] : result.items);
       setCursor(result.nextCursor ?? undefined);
       setNotice('Integrity-verified platform audit events loaded. Page size is limited to 50.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Audit query failed.'); }
