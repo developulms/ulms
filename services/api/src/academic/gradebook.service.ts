@@ -34,7 +34,7 @@ export class GradebookService {
   private async assertOfferingAccess(courseOfferingId: string, permission: string, session?: ClientSession): Promise<AcademicCourseOfferingReference> {
     if (!IDENTIFIER.test(courseOfferingId)) throw new BadRequestException("A valid course offering identifier is required.");
     const context = this.tenantContext.require();
-    const offering = await this.offerings.findOne({ _id: courseOfferingId, status: "active" });
+    const offering = await this.offerings.findOne({ _id: courseOfferingId, status: "active" }, session);
     if (!offering) throw new NotFoundException("An active course offering was not found in this tenant.");
     this.authorization.assertCurrentAllowed(
       { type: "course-offering", id: offering._id, tenantId: offering.tenantId, attributes: { status: offering.status } },
@@ -44,6 +44,15 @@ export class GradebookService {
         conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }]
       }
     );
+    if (session) {
+      // Write the same offering document so concurrent closure/cancellation conflicts with this Gradebook transaction.
+      const guard = await this.offerings.updateOne(
+        { _id: offering._id, status: "active" },
+        { $inc: { gradebookGuardRevision: 1 } },
+        session
+      );
+      if (guard.modifiedCount !== 1) throw new ConflictException("The course offering changed state; reload and retry.");
+    }
     return offering;
   }
 
@@ -76,6 +85,7 @@ export class GradebookService {
 
     const context = this.tenantContext.require();
     return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.assessment.create", session);
       const existing = await this.assessments.find({ courseOfferingId }, session).limit(MAX_ASSESSMENTS + 1).toArray();
       if (existing.length >= MAX_ASSESSMENTS) throw new ConflictException("The course offering has reached its assessment limit.");
       const totalWeight = existing.reduce((sum, item) => sum + item.weightPercentage, weight);
@@ -116,6 +126,7 @@ export class GradebookService {
     if (!IDENTIFIER.test(assessmentId)) throw new BadRequestException("A valid assessment identifier is required.");
     const context = this.tenantContext.require();
     return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.assessment.open", session);
       const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
       if (!assessment) throw new NotFoundException("Assessment was not found.");
       if (assessment.status !== "draft") throw new ConflictException("Only draft assessments can be opened.");
