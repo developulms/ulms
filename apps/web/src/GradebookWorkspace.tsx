@@ -148,6 +148,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                 setItems([]);
                 setActiveTab("assessments");
                 setLoadedOffering("");
+                setName("");
+                setDescription("");
+                setMaxScore("100");
+                setWeight("");
+                setDueAt("");
                 setMessage("");
               }
               setOfferingId(nextOfferingId);
