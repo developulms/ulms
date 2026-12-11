@@ -9,7 +9,7 @@ export function isDemoDatasetInventory(value) {
   return value.every(item => {
     if (!isObject(item) || typeof item.datasetId !== "string" || !UUID.test(item.datasetId) ||
         ids.has(item.datasetId) || !boundedText(item.name, 120) ||
-        (item.environment !== undefined && !["TEST", "SANDBOX"].includes(item.environment)) ||
+        !["TEST", "SANDBOX"].includes(item.environment) ||
         typeof item.enabled !== "boolean" || typeof item.hidden !== "boolean" ||
         !Number.isSafeInteger(item.recordCount) || item.recordCount < 0 || item.recordCount > 10000000) return false;
     ids.add(item.datasetId);
