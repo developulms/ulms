@@ -119,3 +119,30 @@ This increment does not complete registration/examination scheduling integration
 - MAC still has no integrated platform-governance backend or production control actions. The privileged platform step-up policy is a backend security foundation only, not a complete MAC console.
 - Student, faculty, finance, library, communications, records, developer, integration and offline/device workspaces remain incomplete beyond their documented shells/specifications and any separately merged domain foundations.
 - These increments do not change the canonical 91-module catalogue: 7 in progress, 84 planned, 0 fully implemented and 0 verified complete. Frontend UI improvements must not be used to inflate module completion counts.
+
+
+## Tenant-switch state isolation — merged PR #188
+
+- Changing the active institution now cancels in-flight tenant-scoped GET requests, clears tenant-scoped calendar/policy/organization data and open edit/history state, and reloads the active workspace.
+- Aborted reads are ignored instead of overwriting the next tenant's loading state.
+- The Gradebook component remounts on tenant changes so its offering ID, assessment register and draft form state do not persist across institutions.
+- Sign-out cancels outstanding tenant reads before local session state is cleared.
+- Non-GET requests are not treated as cancelled by browser abort; server-side authorization and tenant transaction boundaries remain authoritative.
+- This is client-side stale-state defense in depth, not a substitute for API tenant isolation.
+
+## PWA update experience — merged PR #189
+
+- Added accessible offline-shell-ready and update-available prompts using the Vite PWA React registration hook.
+- Service-worker updates now use an explicit user-confirmed reload instead of automatic activation while the user may be working.
+- The prompt can be dismissed and is responsive and keyboard accessible.
+- Added the Workbox window runtime dependency required by the PWA React registration hook.
+- Existing API cache exclusions remain in force. Offline shell readiness is not offline academic-record access or durable offline mutation synchronization.
+
+## Frontend status after PR #189
+
+- Current live functional frontend integrations remain academic calendars, academic organizations, Gradebook assessment definition/opening, and MAD API process/dependency health.
+- Shared application navigation, module catalogue, domain workspace shells, role-oriented workspaces and MAC/MAD entry points exist, but many remain specifications or foundations rather than complete workflows.
+- MAC privileged governance operations are not yet integrated; the backend step-up foundation does not make the MAC console complete.
+- Gradebook score entry, moderation, grading schemes, results snapshots/release and student released-result history are not yet integrated into the target frontend.
+- Course/curriculum, enrolment, learning delivery, student/faculty lifecycle, transcripts, finance, library, communications, records, developer/integration and offline/device workspaces remain incomplete.
+- The canonical module catalogue remains 91 total: 7 in progress, 84 planned, 0 fully implemented, 0 verified complete. No module is marked complete by these UI/accessibility increments.
