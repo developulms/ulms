@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FACULTY_WORKSPACE_GROUPS, getFacultyWorkspaceRoutes } from "./faculty-workspace.mjs";
+import { FACULTY_WORKSPACE_GROUPS, filterFacultyWorkspaceGroups, getFacultyWorkspaceRoutes } from "./faculty-workspace.mjs";
 
 test("provides unique faculty navigation across teaching and academic responsibilities", () => {
   const routes = getFacultyWorkspaceRoutes();
@@ -10,4 +10,22 @@ test("provides unique faculty navigation across teaching and academic responsibi
 test("marks only API-backed academic calendar, organization and Gradebook entry points as connected", () => {
   const connected = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items.filter(item => item.status === "connected").map(item => item.id));
   assert.deepEqual(connected, ["gradebook", "calendar", "organizations"]);
+});
+
+test("filters faculty destinations by case-insensitive text across labels, descriptions and routes", () => {
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "  GRADEBOOK ").flatMap(group => group.items.map(item => item.id)), ["gradebook"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "published academic years").flatMap(group => group.items.map(item => item.id)), ["calendar"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "STUDENTS").flatMap(group => group.items.map(item => item.id)), ["students"]);
+});
+
+test("filters connected and pending destinations without relabeling their capabilities", () => {
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "connected").flatMap(group => group.items.map(item => item.id)), ["gradebook", "calendar", "organizations"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "workspace").flatMap(group => group.items.map(item => item.id)), ["learning", "assessment", "courses", "students", "records", "communications"]);
+});
+
+test("returns no empty groups and does not mutate the source catalogue", () => {
+  const before = JSON.stringify(FACULTY_WORKSPACE_GROUPS);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "no such faculty destination"), []);
+  filterFacultyWorkspaceGroups(undefined, "academic", "connected");
+  assert.equal(JSON.stringify(FACULTY_WORKSPACE_GROUPS), before);
 });
