@@ -84,7 +84,8 @@ test("OIDC resolver verifies RS256 and resolves tenant-scoped entitlements from 
     }
   };
   const { resolver } = createResolver(directory);
-  const principal = await resolver.resolve(makeToken(), "university-b");
+  const verifiedAuthTime = 1765432100;
+  const principal = await resolver.resolve(makeToken({ auth_time: verifiedAuthTime }), "university-b");
   assert.equal(principal.subjectId, "user-1");
   assert.equal(principal.activeTenantId, "university-b");
   assert.deepEqual(principal.permissions, ["academic.course.read"]);
@@ -92,7 +93,7 @@ test("OIDC resolver verifies RS256 and resolves tenant-scoped entitlements from 
   assert.deepEqual(principal.authenticationContext, {
     acr: "urn:ulms:aal2",
     amr: ["pwd", "mfa"],
-    authTime: Math.floor(Date.now() / 1000)
+    authTime: verifiedAuthTime
   });
   assert.equal(Object.isFrozen(principal.authenticationContext), true);
   assert.equal(Object.isFrozen(principal.authenticationContext.amr), true);
