@@ -17,8 +17,8 @@ export default function RoleWorkspace({ view, onNavigate }: { view: RoleWorkspac
               <button type="button" className="workspace-shortcut" key={item.id} onClick={() => onNavigate(item.id)}>
                 <span>{item.label}</span>
                 <small>{item.description}</small>
-                <small className={item.status === "connected" ? "faculty-capability connected" : "faculty-capability"}>
-                  {item.status === "connected" ? "Connected workspace" : "Workspace foundation · domain API pending"}
+                <small className={"faculty-capability " + (item.status === "connected" ? "connected" : item.status === "console" ? "console" : "")}>
+                  {item.status === "connected" ? "API-backed entry point" : item.status === "console" ? "Console UI present · platform API pending" : "Workspace foundation · domain API pending"}
                 </small>
                 <b aria-hidden="true">→</b>
               </button>
