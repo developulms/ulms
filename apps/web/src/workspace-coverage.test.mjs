@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+const domain = await readFile(new URL("./DomainWorkspace.tsx", import.meta.url), "utf8");
+const catalogue = await readFile(new URL("./module-catalog-data.ts", import.meta.url), "utf8");
+
+function unionMembers(source, typeName) {
+  const match = source.match(new RegExp("type " + typeName + " = ([^;]+);"));
+  assert.ok(match, typeName + " must remain declared");
+  return match[1].split("|").map(value => value.trim().replace(/^["']|["']$/g, ""));
+}
+
+function objectKeys(source, expression) {
+  return [...source.matchAll(expression)].map(match => match[1]);
+}
+
+const appViews = unionMembers(app, "View");
+const navigationSource = app.split("const groups:")[1]?.split("const meta:")[0] ?? "";
+const metadataSource = app.split("const meta:")[1]?.split("function viewFromLocation")[0] ?? "";
+const navigationViews = objectKeys(navigationSource, /id:"([^"]+)"/g);
+const metadataViews = objectKeys(metadataSource, /^\s*([A-Za-z][A-Za-z0-9]*):\{title:/gm);
+
+const domainViews = unionMembers(domain, "DomainView");
+const domainConfigSource = domain.split("const config:")[1]?.split("const workspaceShortcuts")[0] ?? "";
+const domainConfigViews = objectKeys(domainConfigSource, /^\s*([A-Za-z][A-Za-z0-9]*):(?:\{|plannedWorkspace\()/gm);
+
+const catalogueDeclaration = "export const MODULE_CATALOG: readonly ModuleRecord[] = ";
+const declarationIndex = catalogue.indexOf(catalogueDeclaration);
+assert.notEqual(declarationIndex, -1, "the canonical module catalogue declaration must exist");
+const arrayStart = catalogue.indexOf("[", declarationIndex + catalogueDeclaration.length);
+const arrayEnd = catalogue.lastIndexOf("];");
+assert.ok(arrayStart >= 0 && arrayEnd > arrayStart, "the module catalogue must contain a JSON-compatible record array");
+const modules = JSON.parse(catalogue.slice(arrayStart, arrayEnd + 1));
+
+test("every application view is reachable from navigation and has page metadata", () => {
+  assert.equal(new Set(appViews).size, appViews.length, "application view IDs must be unique");
+  for (const view of appViews) {
+    assert.ok(navigationViews.includes(view), view + " is missing from primary navigation");
+    assert.ok(metadataViews.includes(view), view + " is missing page metadata");
+  }
+  for (const view of navigationViews) {
+    assert.ok(appViews.includes(view), "navigation contains unknown view " + view);
+  }
+});
+
+test("every generic domain workspace has a complete configuration", () => {
+  assert.equal(new Set(domainViews).size, domainViews.length, "domain view IDs must be unique");
+  for (const view of domainViews) {
+    assert.ok(domainConfigViews.includes(view), view + " is missing its workspace configuration");
+  }
+  for (const view of domainConfigViews) {
+    assert.ok(domainViews.includes(view), "workspace config contains unknown view " + view);
+  }
+});
+
+test("all canonical catalogue workstreams are represented by domain workspace configurations", () => {
+  assert.equal(modules.length, 91, "the canonical scope must remain 91 modules");
+  const workstreams = [...new Set(modules.map(module => module.workstream))];
+  for (const workstream of workstreams) {
+    assert.ok(domainConfigSource.includes(JSON.stringify(workstream)), "missing workspace coverage for workstream: " + workstream);
+  }
+});
+
+test("planned domain workspaces explicitly avoid fabricated records and simulated transactions", () => {
+  assert.match(domain, /No sample records are shown/);
+  assert.match(domain, /no business transaction is simulated/);
+  assert.match(domain, /Backend operation and permission contract required/);
+});
