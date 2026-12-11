@@ -25,3 +25,7 @@ The recovered original frontend's OIDC provider verified the ID-token RS256 sign
 ## Verification
 
 Require exact-head frontend typecheck, production build/PWA verification, tests, CodeQL, dependency review and repository-governance checks before merge. Dedicated frontend unit-test infrastructure remains a separately tracked recovered-repository parity gap.
+
+## Authorization callback state regression
+
+The callback validation tests cover the pending authorization transaction's state, issuer, age, PKCE verifier and nonce bounds. A production-wiring regression test additionally verifies that `completeSignIn` invokes the validator before handling an identity-provider error response and removes the pending transaction from session storage as a single-use value. Provider-error query parameters therefore cannot bypass browser-initiated state validation.

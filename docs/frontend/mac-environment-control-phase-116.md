@@ -28,3 +28,7 @@ The existing 91-module register remains unchanged in count. The acceptance crite
 4. Vercel provider adapter for Development, Preview and Production scopes.
 5. Idempotent synchronization, deployment health verification, rollback and immutable audit events.
 6. MAC-controlled access policies and acceptance tests proving that secrets never reach browser clients or logs.
+
+## Frontend security regression coverage
+
+The frontend test suite checks that the environment console fails closed without a platform-administrator session, clearly labels the control-plane and Vercel APIs as pending, does not collect or render secret values in the browser, and retains independent approval, recent-MFA and post-sync verification requirements. These tests protect the documented boundary; they do not imply that the environment or Vercel API has been implemented.
