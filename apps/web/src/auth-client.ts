@@ -1,4 +1,5 @@
 import { verifyIdToken } from "./oidc-id-token.mjs";
+import { validatePendingAuthorization } from "./oidc-callback-validation.mjs";
 
 type DiscoveryDocument = {
   issuer?: string;
@@ -182,24 +183,16 @@ export async function completeSignIn(search: string): Promise<boolean> {
   const rawPending = sessionStorage.getItem(PENDING_KEY);
   sessionStorage.removeItem(PENDING_KEY);
   window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+  let pending: PendingAuthorization;
+  try {
+    pending = validatePendingAuthorization(rawPending, returnedState, configuredIssuer()) as PendingAuthorization;
+  } catch {
+    throw new Error("The sign-in request expired or failed state validation. Please try again.");
+  }
   if (providerError) {
     throw new Error(params.get("error_description") || "The identity provider did not complete sign-in.");
   }
-  if (!code || !returnedState || !rawPending) throw new Error("The sign-in response is incomplete. Please try again.");
-  let pending: PendingAuthorization;
-  try {
-    pending = JSON.parse(rawPending) as PendingAuthorization;
-  } catch {
-    throw new Error("The sign-in request could not be verified. Please try again.");
-  }
-  if (!pending || typeof pending !== "object" || typeof pending.state !== "string" || typeof pending.verifier !== "string" ||
-      pending.verifier.length < 43 || pending.verifier.length > 128 ||
-      typeof pending.nonce !== "string" || pending.nonce.length < 32 || pending.nonce.length > 128 ||
-      pending.issuer !== configuredIssuer() ||
-      !Number.isSafeInteger(pending.createdAt) || pending.state !== returnedState ||
-      Date.now() - pending.createdAt < 0 || Date.now() - pending.createdAt > MAX_PENDING_AGE_MS) {
-    throw new Error("The sign-in request expired or failed state validation. Please try again.");
-  }
+  if (!code) throw new Error("The sign-in response is incomplete. Please try again.");
 
   const issuer = configuredIssuer();
   const provider = await discovery();
