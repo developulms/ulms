@@ -11,7 +11,7 @@ test("Devices & Offline workspace reports live browser capabilities", async () =
   assert.match(component, /navigator\.storage\.estimate\(\)/);
   assert.match(component, /navigator\.storage\.persisted/);
   assert.match(component, /role="progressbar"/);
-  assert.match(component, /origin-wide browser estimate/);
+  assert.match(component, /Origin-wide browser estimate/);
 });
 
 test("device workspace does not claim to implement trusted enrollment or synchronization", async () => {
