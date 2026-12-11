@@ -70,7 +70,7 @@ test("planned domain workspaces explicitly avoid fabricated records and simulate
 });
 
 test("the overview discovers every workspace outside the personal launcher and features MAC/MAD separately", () => {
-  const overview = app.split("function Overview(")[1]?.split("\\nfunction CalendarPanel(")[0] ?? "";
+  const overview = app.split("function Overview(")[1]?.split("\nfunction CalendarPanel(")[0] ?? "";
   assert.match(overview, /const cards=groups/);
   assert.match(overview, /\.flatMap\(group=>group\.items/);
   assert.match(overview, /group\.title!=="MY WORKSPACE"/);
