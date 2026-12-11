@@ -6,14 +6,14 @@
 
 - Tenant-scoped assessment listing and draft creation for course offerings.
 - Server-derived tenant and actor identity; request-supplied tenant identifiers are not accepted as ownership.
-- Permission checks for read, create and open actions.
+- Permission checks for read, create and open actions.\n- Every operation first resolves an active, tenant-owned course offering; fabricated, missing, inactive and cross-tenant offering references are rejected.
 - Assessment name, description, score, due-date and weight validation.
 - Per-course assessment count limit and aggregate 100% weight budget.
 - Transactional draft creation and opening with transactional outbox events.
 - Optimistic state transition from draft to open.
 - Strict MongoDB collection validation and tenant/course indexes in migration 0018.
 
-## API
+## Course-offering prerequisite\n\nGradebook requires a persisted active record in `academic_course_offerings`. Forward migration 0019 creates the strict tenant-scoped reference contract and indexes. The course-offering lifecycle and its user-facing administration are still a separate pending domain; Gradebook does not create placeholder offerings.\n\n## API
 
 - `GET /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments`
