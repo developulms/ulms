@@ -47,7 +47,7 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 
 ## Frontend workspace coverage
 
-See [Phase 111 recovered frontend parity](docs/frontend/recovered-frontend-parity-phase-111.md) for the original-repository artifact inventory, Gradebook workflow gaps and recovered frontend test backlog.
+See [Phase 112 OIDC ID-token verification parity](docs/frontend/oidc-id-token-validation-phase-112.md) for restored JWKS signature and nonce validation in the active sign-in flow.
 
 See [Phase 110 student released-results pagination safety](docs/frontend/student-released-results-pagination-phase-110.md) for stale-request protection, cursor-loop detection and cross-page snapshot integrity.
 
