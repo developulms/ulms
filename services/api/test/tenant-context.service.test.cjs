@@ -230,6 +230,7 @@ test("tenant context deep-freezes verified authentication context without retain
     amr: ["pwd", "mfa"],
     authTime: 1765432100
   };
+  let snapshot;
   service.run({
     tenantId: "tenant-a",
     subjectId: "user-1",
@@ -239,24 +240,13 @@ test("tenant context deep-freezes verified authentication context without retain
       authenticationContext: source
     }
   }, () => {
-    const context = service.require().principal.authenticationContext;
-    assert.equal(Object.isFrozen(context), true);
-    assert.equal(Object.isFrozen(context.amr), true);
-    assert.deepEqual(context, source);
+    snapshot = service.require().principal.authenticationContext;
+    assert.equal(Object.isFrozen(snapshot), true);
+    assert.equal(Object.isFrozen(snapshot.amr), true);
+    assert.deepEqual(snapshot, source);
   });
   source.amr.push("untrusted-mutation");
-  service.run({
-    tenantId: "tenant-a",
-    subjectId: "user-1",
-    principal: {
-      subjectId: "user-1",
-      tenantIds: ["tenant-a"],
-      authenticationContext: source
-    }
-  }, () => assert.deepEqual(
-    service.require().principal.authenticationContext.amr,
-    ["pwd", "mfa", "untrusted-mutation"]
-  ));
+  assert.deepEqual(snapshot.amr, ["pwd", "mfa"]);
 });
 
 test("tenant context rejects malformed or accessor-backed verified authentication context", () => {
