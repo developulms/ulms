@@ -1,5 +1,5 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { isAssessmentList, type Assessment } from "./gradebook-contract.mjs";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { isAssessmentList, isCourseOfferingList, type Assessment, type CourseOfferingOption } from "./gradebook-contract.mjs";
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
@@ -7,9 +7,13 @@ import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from ".
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
+  const offeringLoadSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
+  const [offerings, setOfferings] = useState<CourseOfferingOption[]>([]);
+  const [offeringsLoading, setOfferingsLoading] = useState(true);
+  const [offeringsMessage, setOfferingsMessage] = useState("");
   const [loadedOffering, setLoadedOffering] = useState("");
   const [items, setItems] = useState<Assessment[]>([]);
   const [loading, setLoading] = useState(false);
@@ -27,7 +31,57 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const remainingWeight = Math.max(0, 100 - totalWeight);
   const canOpen = Math.abs(totalWeight - 100) <= 0.000001 && items.some(item => item.status === "draft");
   const definitionsLocked = items.some(item => item.status !== "draft");
+
   const visibleAssessments = filterGradebookAssessments(items, assessmentQuery, assessmentStatus);
+
+  async function loadOfferings() {
+    const sequence = ++offeringLoadSequence.current;
+    setOfferingsLoading(true);
+    setOfferingsMessage("");
+    try {
+      const result: unknown = await request<unknown>("/academic/gradebook/offerings");
+      if (sequence !== offeringLoadSequence.current) return;
+      if (!isCourseOfferingList(result)) throw new Error("INVALID_RESPONSE");
+      setOfferings(result.items);
+      if (offeringId && !result.items.some(item => item.courseOfferingId === offeringId)) {
+        selectOffering("");
+      }
+    } catch (error) {
+      if (sequence !== offeringLoadSequence.current) return;
+      setOfferings([]);
+      setOfferingsMessage(error instanceof Error && error.message === "AUTH"
+        ? "You do not have permission to view active course offerings."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The course-offering service returned an invalid response. No offering choices were displayed."
+          : "Active course offerings could not be loaded. Check your session and try again.");
+    } finally {
+      if (sequence === offeringLoadSequence.current) setOfferingsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadOfferings();
+    return () => { offeringLoadSequence.current += 1; };
+  }, []);
+
+  function selectOffering(nextOfferingId: string) {
+    if (nextOfferingId !== offeringId) {
+      loadSequence.current += 1;
+      setLoading(false);
+      setItems([]);
+      setActiveTab("assessments");
+      setLoadedOffering("");
+      setName("");
+      setDescription("");
+      setMaxScore("100");
+      setWeight("");
+      setDueAt("");
+      setAssessmentQuery("");
+      setAssessmentStatus("all");
+      setMessage("");
+    }
+    setOfferingId(nextOfferingId);
+  }
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) {
     const nextIndex = getNextGradebookTabIndex(currentIndex, event.key);
@@ -158,32 +212,27 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           {loadedOffering && <span className="pill green"><i />Offering loaded</span>}
         </div>
         <div className="offering-lookup">
-          <label htmlFor="gradebook-offering">Active course offering ID</label>
+          <label htmlFor="gradebook-offering">Active course offering</label>
           <div className="offering-lookup-row">
-            <input id="gradebook-offering" value={offeringId} onChange={event => {
-              const nextOfferingId = event.target.value;
-              if (nextOfferingId !== offeringId) {
-                loadSequence.current += 1;
-                setLoading(false);
-                setItems([]);
-                setActiveTab("assessments");
-                setLoadedOffering("");
-                setName("");
-                setDescription("");
-                setMaxScore("100");
-                setWeight("");
-                setDueAt("");
-                setAssessmentQuery("");
-                setAssessmentStatus("all");
-                setMessage("");
-              }
-              setOfferingId(nextOfferingId);
-            }} disabled={saving} placeholder="Enter an existing course offering ID" maxLength={128}/>
+            <select id="gradebook-offering" value={offeringId} onChange={event => selectOffering(event.target.value)} disabled={saving || offeringsLoading}>
+              <option value="">{offeringsLoading ? "Loading active offerings…" : "Select an active course offering"}</option>
+              {offerings.map(item => {
+                const label = [item.code, item.title].filter(Boolean).join(" · ");
+                return <option key={item.courseOfferingId} value={item.courseOfferingId}>
+                  {label ? label + " — " : ""}{item.courseOfferingId}
+                </option>;
+              })}
+            </select>
             <button type="button" className="btn primary" disabled={loading || !offeringId.trim()} onClick={() => void loadAssessments()}>
               {loading ? "Loading…" : "Load offering"}
             </button>
+            <button type="button" className="btn secondary" disabled={offeringsLoading || saving} onClick={() => void loadOfferings()}>
+              {offeringsLoading ? "Refreshing…" : "Refresh offerings"}
+            </button>
           </div>
-          <p className="form-hint">The course-offering lifecycle and selector are not yet connected. The API verifies that the offering exists, is active and belongs to your current tenant.</p>
+          {offeringsMessage && <p className="form-hint" role="status">{offeringsMessage}</p>}
+          {!offeringsLoading && !offeringsMessage && offerings.length === 0 && <p className="form-hint">No active course offerings are available in the selected tenant.</p>}
+          <p className="form-hint">Only active offerings visible to your authenticated tenant and Gradebook read permission are listed. The API rechecks tenant ownership and offering status for every operation.</p>
         </div>
       </section>
 
