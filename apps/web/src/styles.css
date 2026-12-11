@@ -79,3 +79,11 @@
 .pwa-prompt-actions .pwa-primary{border-color:var(--accent,#5367d5);background:var(--accent,#5367d5);color:#fff}
 .pwa-prompt-actions button:focus-visible{outline:2px solid var(--accent,#5367d5);outline-offset:2px}
 @media(max-width:640px){.pwa-prompt{right:12px;bottom:12px;width:calc(100vw - 24px)}}
+
+.result-snapshot{margin:0;padding:15px;border:1px solid var(--border,#d9e0e8);box-shadow:none}
+.result-snapshot .panel-head{align-items:flex-start}
+.result-snapshot h3{margin:0;color:var(--text,#182230);font-size:14px}
+.result-snapshot caption{text-align:left;padding:8px 0;color:var(--muted,#667085);font-size:10px}
+.result-snapshot details{margin-top:12px;border-top:1px solid var(--border,#d9e0e8);padding-top:10px;font-size:11px}
+.result-snapshot summary{cursor:pointer;font-weight:650}
+@media(max-width:700px){.result-snapshot .panel-head{flex-direction:column;align-items:flex-start}.result-snapshot{padding:11px}}
