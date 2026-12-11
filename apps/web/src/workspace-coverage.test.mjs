@@ -113,7 +113,7 @@ test("settings navigation exposes functional local preferences with accessibilit
 
 test("academic calendar register supports tenant-record search, lifecycle filtering and accessible empty results", () => {
   const app = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
-  const calendarPanel = app.split("function CalendarPanel(")[1]?.split("\\nfunction CalendarHistoryPanel(")[0] ?? "";
+  const calendarPanel = app.split("function CalendarPanel(")[1]?.split("\nfunction CalendarHistoryPanel(")[0] ?? "";
   assert.match(calendarPanel, /Search academic calendars/);
   assert.match(calendarPanel, /Filter academic calendars by status/);
   assert.match(calendarPanel, /visibleRows/);
