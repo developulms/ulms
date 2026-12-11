@@ -110,3 +110,23 @@ test("settings navigation exposes functional local preferences with accessibilit
   assert.match(preferencesStyles, /data-ulms-density="compact"/);
   assert.match(preferencesStyles, /data-ulms-motion="reduced"/);
 });
+
+test("academic calendar register supports tenant-record search, lifecycle filtering and accessible empty results", () => {
+  const calendarPanel = app.split("function CalendarPanel(")[1]?.split("\nfunction CalendarHistoryPanel(")[0] ?? "";
+  assert.match(calendarPanel, /Search academic calendars/);
+  assert.match(calendarPanel, /Filter academic calendars by status/);
+  assert.match(calendarPanel, /visibleRows/);
+  assert.match(calendarPanel, /Showing \{visibleRows\.length\} of \{rows\.length\} academic calendars/);
+  assert.match(calendarPanel, /No matching calendars/);
+  assert.match(calendarPanel, /Clear filters/);
+});
+
+test("organization hierarchy supports accessible name/code/type discovery", () => {
+  const organizationPanel = app.split("function OrganizationPanel(")[1] ?? "";
+  assert.match(organizationPanel, /Search academic organizations/);
+  assert.match(organizationPanel, /Filter organizations by type/);
+  assert.match(organizationPanel, /visibleRows/);
+  assert.match(organizationPanel, /Showing \{visibleRows\.length\} of \{rows\.length\} \{view\} organizations/);
+  assert.match(organizationPanel, /No matching organizations/);
+  assert.match(organizationPanel, /Clear filters/);
+});
