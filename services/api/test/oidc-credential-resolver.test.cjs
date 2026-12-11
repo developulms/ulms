@@ -255,4 +255,7 @@ test("OIDC resolver retains only bounded, verified step-up claim values", async 
     auth_time: now
   }), "university-a");
   assert.deepEqual(malformed.authenticationContext, { authTime: now });
+  assert.equal(malformed.mfaVerified, false);
+  const scalarAmr = await resolver.resolve(makeToken({ amr: "mfa", auth_time: now }), "university-a");
+  assert.equal(scalarAmr.mfaVerified, false);
 });
