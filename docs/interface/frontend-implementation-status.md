@@ -202,3 +202,13 @@ This increment does not complete registration/examination scheduling integration
 - The original frontend contains roster and student identity projection, score entry, independent moderation, grading-scheme lifecycle, weighted results, immutable snapshots, release/supersede/revoke decisions, release audit history and student academic/released-result history.
 - The current development API exposes only assessment list/create/open. The additional recovered UI routes are not implemented by the current API and are not enabled in the current frontend.
 - This audit preserves the original product scope without treating route strings or old UI tests as proof of backend implementation. Gradebook remains in progress and module counts are unchanged.
+
+
+## Phase 127 — student released-results export
+
+- Added a client-side CSV export to the authenticated student released-results workspace. The export includes only snapshots already returned by the existing signed-in student self-service endpoint; it does not request additional records or expose staff-only data.
+- Export columns retain course-offering reference, release timestamp/version, grading scheme, assessment count, weighted result, grade, grade point, snapshot ID, release-event ID and source SHA-256.
+- CSV cells are quoted and escaped; spreadsheet formula prefixes are neutralized to reduce CSV formula-injection risk. The export is UTF-8 with BOM for spreadsheet compatibility.
+- The export action is unavailable until at least one validated released snapshot is loaded. It exports the currently loaded pages only; users can load additional history pages before exporting.
+- Added dependency-free Node tests for CSV structure, quoting, evidence preservation, formula-prefix neutralization, invalid inputs and deterministic filenames.
+- This is a frontend-only enhancement. It does not imply transcript issuance, downloadable official transcript documents, or staff-side result-release workflows.
