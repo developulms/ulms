@@ -21,7 +21,7 @@ type Calendar = { _id:string; academicYearCode:string; name:string; timezone:str
 type CalendarPolicy = { _id:string; policyCode:string; version:number; name:string; status:"draft"|"published"|"retired"; timezone:string; effectiveFrom:string; effectiveTo?:string|null; academicYearBoundary:{month:number;day:number}; termRules:{minimumTerms:number;maximumTerms:number;minimumDurationDays:number;maximumDurationDays:number;minimumGapDays:number;maximumGapDays:number}; registrationWindowDays:number; examinationWindowDays:number; holidays:{code:string;startDate:string;endDate:string;name:string}[] };
 type CalendarRevision = { _id:string; calendarId:string; calendarUpdatedAt:string; action:string; recordedAt:string; recordedBy:string; snapshot:Calendar };
 type TermDraft = { code:string; name:string; startDate:string; endDate:string; registrationStartDate?:string; registrationEndDate?:string; examinationStartDate?:string; examinationEndDate?:string };
-type Organization = { _id:string; code:string; name:string; type:string; status:string; parentId:string|null; ancestorIds:string[]; depth:number; updatedAt:string };
+type Organization = { _id:string; code:string; name:string; type:"campus"|"faculty"|"school"|"department"; status:"active"|"archived"; parentId:string|null; ancestorIds:string[]; depth:number; updatedAt:string };
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
 const groups:{title:string;items:{id:View;label:string;icon:string;api?:boolean}[]}[]=[
 {title:"MY WORKSPACE",items:[{id:"overview",label:"Overview",icon:"⌂"},{id:"mywork",label:"My work",icon:"▤"},{id:"catalog",label:"Module catalog",icon:"▦"}]},
