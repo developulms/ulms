@@ -146,8 +146,9 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
         <div className="panel-head">
           <div><h2>Official released results</h2>
             <p>{items.length} immutable result snapshot{items.length === 1 ? "" : "s"}</p></div>
-          <button type="button" className="btn secondary" onClick={exportResults}>Export CSV</button>
+          <div className="result-export-actions no-print"><button type="button" className="btn secondary" onClick={() => window.print()}>Print results</button><button type="button" className="btn secondary" onClick={exportResults}>Export CSV</button></div>
         </div>
+        <div className="print-only result-print-heading"><h1>ULMS · Student released results</h1><p>Personal copy of released result records. This is not an official transcript or certified academic statement.</p><p>Printed {new Date().toLocaleString()}</p></div>
         <div className="workspace-stack">
           {items.map(snapshot => <article className="panel result-snapshot" key={snapshot.snapshotId}>
             <div className="panel-head">

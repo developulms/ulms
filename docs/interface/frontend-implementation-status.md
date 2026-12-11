@@ -212,3 +212,12 @@ This increment does not complete registration/examination scheduling integration
 - The export action is unavailable until at least one validated released snapshot is loaded. It exports the currently loaded pages only; users can load additional history pages before exporting.
 - Added dependency-free Node tests for CSV structure, quoting, evidence preservation, formula-prefix neutralization, invalid inputs and deterministic filenames.
 - This is a frontend-only enhancement. It does not imply transcript issuance, downloadable official transcript documents, or staff-side result-release workflows.
+
+
+## Phase 128 — printable student released-results view
+
+- Added a print action beside the CSV export for authenticated student released-result snapshots already loaded and validated by the existing self-service workflow.
+- Print output includes the loaded result snapshots and release verification references, while excluding application navigation and interactive controls.
+- The printed heading explicitly identifies the output as a personal copy and states that it is not an official transcript or certified academic statement.
+- Added print-specific layout rules for readable tables, page margins and snapshot page-break protection. The CSV export remains available and unchanged.
+- This is a browser print view only; it does not create, sign, certify or issue institutional transcripts.

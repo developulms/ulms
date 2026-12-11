@@ -199,3 +199,25 @@
 .faculty-capability.console{background:#fff5e8;color:#82511a}
 
 .dependency-register{align-items:end;margin:16px 0}.dependency-release{min-width:190px;display:grid;gap:6px}.dependency-release textarea{width:100%;min-width:170px}.calendar-dependencies code{overflow-wrap:anywhere}.calendar-dependencies td small{display:block;color:var(--text-muted,#687386);margin-top:4px}
+
+
+/* Phase 128: printable student results are explicitly a personal copy, not a transcript. */
+.print-only { display: none; }
+@media print {
+  @page { margin: 16mm; }
+  html, body, #root { width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; background: #fff !important; color: #111827 !important; }
+  .sidebar, .sidebar-backdrop, .topbar, .student-service-shortcuts, .no-print, .form-actions, button { display: none !important; }
+  .app-shell, .main-area, .workspace-stack, .panel { display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: #fff !important; }
+  .print-only { display: block !important; }
+  .result-print-heading { margin: 0 0 12mm !important; border-bottom: 1px solid #9ca3af; padding-bottom: 5mm !important; }
+  .result-print-heading h1 { margin: 0 0 3mm; font-size: 18pt; }
+  .result-print-heading p { margin: 2mm 0; font-size: 9pt; }
+  .result-snapshot { break-inside: avoid; page-break-inside: avoid; margin: 0 0 8mm !important; padding: 5mm !important; border: 1px solid #9ca3af !important; }
+  .result-snapshot h3, .result-snapshot h2 { color: #111827 !important; }
+  .result-snapshot .pill { border: 1px solid #6b7280 !important; background: #fff !important; color: #111827 !important; }
+  .result-snapshot table { width: 100%; border-collapse: collapse; }
+  .result-snapshot th, .result-snapshot td { border: 1px solid #9ca3af; padding: 2mm; color: #111827 !important; }
+  .result-snapshot details { display: block; }
+  .result-snapshot details > summary { display: none; }
+  .result-snapshot details > p { display: block !important; overflow-wrap: anywhere; }
+}
