@@ -68,3 +68,14 @@ test("planned domain workspaces explicitly avoid fabricated records and simulate
   assert.match(domain, /no business transaction is simulated/);
   assert.match(domain, /Backend operation and permission contract required/);
 });
+
+test("the overview discovers every workspace outside the personal launcher and features MAC/MAD separately", () => {
+  const overview = app.split("function Overview(")[1]?.split("\nfunction CalendarPanel(")[0] ?? "";
+  assert.match(overview, /const cards=groups/);
+  assert.match(overview, /\.flatMap\(group=>group\.items/);
+  assert.match(overview, /group\.title!=="MY WORKSPACE"/);
+  assert.match(overview, /item\.id!=="mac"&&item\.id!=="mad"/);
+  assert.match(overview, /aria-label="All university workspaces"/);
+  assert.match(overview, /Connected API slice/);
+  assert.match(overview, /Workspace foundation/);
+});
