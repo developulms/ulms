@@ -5,6 +5,7 @@ import DomainWorkspace from "./DomainWorkspace";
 import GradebookWorkspace from "./GradebookWorkspace";
 import StudentReleasedResultsWorkspace from "./StudentReleasedResultsWorkspace";
 import FacultyWorkspace from "./FacultyWorkspace";
+import RoleWorkspace from "./RoleWorkspace";
 import { MacDemoDataConsole } from "./MacDemoDataConsole";
 import { MacAuthorizationPolicyConsole } from "./MacAuthorizationPolicyConsole";
 import { MacPlatformAuditConsole } from "./MacPlatformAuditConsole";
@@ -358,6 +359,7 @@ export default function App(){
  view==="gradebook"?<GradebookWorkspace key={activeTenant||"no-active-tenant"} request={request}/>:
  view==="studentPortal"?<StudentReleasedResultsWorkspace key={activeTenant||"no-active-tenant"} request={request} onNavigate={next=>go(next)}/>:
  view==="facultyPortal"?<FacultyWorkspace onNavigate={next=>go(next)}/>:
+ (view==="academicAdmin"||view==="universityManagement"||view==="platformOperations")?<RoleWorkspace view={view} onNavigate={next=>go(next)}/>:
  view==="macEnvironment"?<MacEnvironmentConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="mac"?<MacDemoDataConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="mad"?<MadOperationsOverview accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="policies"?<MacAuthorizationPolicyConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="audit"?<MacPlatformAuditConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:
  <DomainWorkspace view={view as "courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"settings"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations"|"developer"|"devices"|"policies"|"audit"|"identityAccess"|"tenantLifecycle"|"admissions"|"academicStructure"|"learningContent"|"timetableAttendance"|"notifications"|"research"|"quality"|"facilities"|"reporting"|"search"|"recordsManagement"|"hosting"|"aiGateway"|"agents"|"marketplace"|"partners"|"billing"|"studentServices"} onNavigate={next=>go(next as View)}/> }</>}</section>
  <footer className="footer"><span>ULMS · University Learning Management System</span><span>Architecture-aligned foundation · No synthetic production data</span></footer></div></main></div>;

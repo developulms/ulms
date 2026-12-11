@@ -47,6 +47,8 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 
 ## Frontend workspace coverage
 
+See [Phase 118 dedicated role workspaces](docs/frontend/role-workspaces-phase-118.md) for academic administration, university management and platform operations navigation.
+
 See [Phase 117 faculty workspace navigation](docs/frontend/faculty-workspace-navigation-phase-117.md) for role-based faculty navigation and honest API capability states.
 
 See [Phase 116 student released-results pagination integrity](docs/frontend/student-results-pagination-integrity-phase-116.md) for cross-page duplicate detection and its automated tests.
