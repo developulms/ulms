@@ -1,0 +1,254 @@
+# ULMS 91-module frontend coverage and readiness matrix
+
+**Baseline:** current `main` after PR #221 (2026-12-11).  
+**Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
+**Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
+
+## Executive status
+
+- Canonical modules: **91**.
+- Roadmap labels: **7 In progress**, **84 Planned**.
+- Workstreams: **16**.
+- These labels are roadmap states, not proof of completed UI, API or acceptance criteria.
+- All 91 module records are available through the searchable module catalogue and are grouped into their corresponding workspace scope.
+- Role-based destinations and workspace navigation are present, including Student, Faculty, Academic Administration, University Management and Platform Operations.
+- The current frontend's API-backed functional slices are limited to authentication/session and tenant selection, academic calendar lifecycle, versioned policy and term-dependency workflows, academic organization hierarchy, Gradebook assessment setup/opening, and the student released-results history screen. Dedicated MAC/MAD console interfaces and role workspaces are present, but their existence does not imply all privileged platform operations or telemetry APIs are operational. Each slice must continue to be judged against its own endpoint and acceptance tests.
+
+## Verified backend surface boundary
+
+The current API tree exposes controllers for health, authentication, academic calendars (including term dependency registration/list/release), academic calendar policies, academic organizations and Gradebook. The active academic frontend now includes dedicated academic calendar policy and term-dependency workspaces, with authenticated tenant-scoped requests, server-side authorization and response validation. The API still does not expose domain controllers for most of the other 91-module catalogue.
+
+Accordingly, workspace destinations for admissions, curriculum, learning content, timetable/attendance, student/staff lifecycle, finance, library, communications, research, quality, facilities, records, reporting, integrations, developer ecosystem, hosting, AI/agents, marketplace, partner onboarding, billing, and most MAC/MAD operations remain navigation/information-architecture coverage until their backend contracts exist and are integrated.
+
+No screen may show fabricated institutional records, pretend to complete a transaction, or bypass server-side tenant, RBAC/ABAC, MFA, privileged-access or audit enforcement.
+
+## Module-by-module coverage
+
+### Platform and tenant foundations (6)
+
+**Frontend destinations:** Institution settings; Global tenant lifecycle; Authorization policies; Platform Operations
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| PLT-001 | Tenant context and isolation | In progress |
+| PLT-002 | Tenant provisioning and lifecycle | Planned |
+| PLT-003 | Platform configuration registry | Planned |
+| PLT-004 | Feature flags and policy controls | Planned |
+| PLT-005 | Institutional organization hierarchy | In progress |
+| PLT-006 | Localization and regional settings | Planned |
+
+### Identity and access management (8)
+
+**Frontend destinations:** Identity & access management; Authorization policies; Preferences; Platform audit events
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| IAM-001 | Authentication and session lifecycle | Planned |
+| IAM-002 | Multi-factor authentication | Planned |
+| IAM-003 | Role-based access control (RBAC) | In progress |
+| IAM-004 | Attribute-based access control (ABAC) | In progress |
+| IAM-005 | Privileged access management | Planned |
+| IAM-006 | User lifecycle and identity provisioning | Planned |
+| IAM-007 | Security and administrative audit trail | Planned |
+| IAM-008 | Secret and credential management | Planned |
+
+### Academic administration (8)
+
+**Frontend destinations:** Academic calendars; Organizations; Courses & curriculum; Admissions & applicants; Enrolment; Academic structure & curriculum; Timetabling & attendance
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| ACA-001 | Academic calendar and term management | In progress |
+| ACA-002 | Faculty, school and department management | Planned |
+| ACA-003 | Program and curriculum management | Planned |
+| ACA-004 | Course catalog management | Planned |
+| ACA-005 | Class, cohort and section management | Planned |
+| ACA-006 | Student admission and enrollment | Planned |
+| ACA-007 | Academic progression and standing | Planned |
+| ACA-008 | Timetable and room scheduling | Planned |
+
+### Learning operations (8)
+
+**Frontend destinations:** Learning spaces; Learning content & resources; Assessment; Faculty Workspace
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| LRN-001 | Course learning workspace | Planned |
+| LRN-002 | Learning content management | Planned |
+| LRN-003 | Learning activities and resources | Planned |
+| LRN-004 | Assignment creation and submission | Planned |
+| LRN-005 | Assessment and examination management | In progress |
+| LRN-006 | Learning gradebook | Planned |
+| LRN-007 | Class attendance management | Planned |
+| LRN-008 | Course discussions and collaboration | Planned |
+
+### Grades and academic records (5)
+
+**Frontend destinations:** Gradebook; Grades & transcripts; Records management; Student Workspace
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| REC-001 | Grade entry | Planned |
+| REC-002 | Grade review and approval | Planned |
+| REC-003 | Results publication | Planned |
+| REC-004 | Academic record management | Planned |
+| REC-005 | Academic transcript management | Planned |
+
+### Student, staff and faculty (5)
+
+**Frontend destinations:** Student Workspace; Faculty Workspace; Student records; Staff & faculty; Student services & support
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| PPL-001 | Student profile management | Planned |
+| PPL-002 | Staff and faculty profiles | Planned |
+| PPL-003 | Academic responsibilities | Planned |
+| PPL-004 | Staff assignments and availability | Planned |
+| PPL-005 | People documents and credentials | Planned |
+
+### Finance and payments (7)
+
+**Frontend destinations:** Finance; Platform billing & entitlements
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| FIN-001 | Fee structure and pricing rules | Planned |
+| FIN-002 | Student billing and account ledger | Planned |
+| FIN-003 | Payment processing | Planned |
+| FIN-004 | Receipts and payment confirmations | Planned |
+| FIN-005 | Scholarships, sponsorships and waivers | Planned |
+| FIN-006 | Refunds and financial adjustments | Planned |
+| FIN-007 | Finance reconciliation and reporting | Planned |
+
+### Library services (5)
+
+**Frontend destinations:** Library
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| LIB-001 | Library catalog and holdings | Planned |
+| LIB-002 | Digital library resources | Planned |
+| LIB-003 | Circulation and loan management | Planned |
+| LIB-004 | Reservations and holds | Planned |
+| LIB-005 | Library fines and charges | Planned |
+
+### Communication and notices (5)
+
+**Frontend destinations:** Communications; Notifications & messaging
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| COM-001 | Notice and announcement publishing | Planned |
+| COM-002 | Audience targeting and segmentation | Planned |
+| COM-003 | Notification delivery orchestration | Planned |
+| COM-004 | Communication templates | Planned |
+| COM-005 | User communication preferences | Planned |
+
+### Master Admin Console (5)
+
+**Frontend destinations:** Master Admin Console (MAC)
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| MAC-001 | Tenant administration console | Planned |
+| MAC-002 | Platform configuration console | Planned |
+| MAC-003 | Security policy administration | Planned |
+| MAC-004 | Integration and infrastructure administration | Planned |
+| MAC-005 | Demo-data lifecycle management | Planned |
+
+### Master Admin Dashboard (5)
+
+**Frontend destinations:** Master Admin Dashboard (MAD)
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| MAD-001 | Platform and service health overview | Planned |
+| MAD-002 | Tenant activity and onboarding visibility | Planned |
+| MAD-003 | Service performance and reliability metrics | Planned |
+| MAD-004 | Resource utilization and capacity view | Planned |
+| MAD-005 | Financial metrics and operational alerts | Planned |
+
+### Integration and orchestration (5)
+
+**Frontend destinations:** Integrations; Partner onboarding; Cloud & hosting; AI Gateway
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| INT-001 | Provider adapter framework | Planned |
+| INT-002 | Webhook intake and verification | Planned |
+| INT-003 | Durable event and transactional outbox | In progress |
+| INT-004 | Payment orchestration | Planned |
+| INT-005 | Hosting and infrastructure orchestration | Planned |
+
+### Developer ecosystem (4)
+
+**Frontend destinations:** Developer & Partner Portal; Marketplace & extensions; Governed agents & automation
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| DEV-001 | Developer API gateway and contracts | Planned |
+| DEV-002 | API credentials, scopes and quotas | Planned |
+| DEV-003 | ULMS SDK distribution and compatibility | Planned |
+| DEV-004 | Extension registry and lifecycle | Planned |
+
+### Offline and device capabilities (5)
+
+**Frontend destinations:** Devices & Offline
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| OFF-001 | Progressive Web App shell and installability | Planned |
+| OFF-002 | IndexedDB local persistence | Planned |
+| OFF-003 | Durable offline synchronization engine | Planned |
+| OFF-004 | Synchronization conflict resolution | Planned |
+| OFF-005 | ULMS Device SDK and device registration | Planned |
+
+### Operations and reliability (6)
+
+**Frontend destinations:** Platform Operations; Platform audit events; Cloud & hosting; Analytics & reporting
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| OPS-001 | Background worker and job orchestration | Planned |
+| OPS-002 | Centralized logs, metrics and traces | Planned |
+| OPS-003 | Health checks and alert management | Planned |
+| OPS-004 | Backup and restore operations | Planned |
+| OPS-005 | Deployment and environment configuration | Planned |
+| OPS-006 | Incident response and disaster recovery | Planned |
+
+### Reporting, search and data insights (4)
+
+**Frontend destinations:** Analytics & reporting; Search & discovery
+
+| Module ID | Module | Roadmap status |
+|---|---|---|
+| ANA-001 | Institutional reporting framework | Planned |
+| ANA-002 | Operational and academic analytics | Planned |
+| ANA-003 | Secure export and scheduled report delivery | Planned |
+| ANA-004 | Cross-domain search and discovery | Planned |
+
+## Functional acceptance standard
+
+A module is only frontend-functional when all applicable conditions are met:
+
+1. A distinct, responsive workspace exists with its required user journeys and accessible navigation.
+2. List, detail, create/edit, review, approval and lifecycle interactions are implemented where the domain requires them.
+3. Data is loaded and mutated through a versioned API contract; loading, empty, unavailable, validation, conflict and authorization states are handled.
+4. Tenant context is derived from the authenticated server session; the browser cannot select arbitrary tenant scope.
+5. RBAC/ABAC and privileged actions are enforced server-side, with appropriate step-up/MFA and immutable audit evidence.
+6. Forms validate input and display server validation without inventing success.
+7. Unit, component, API integration and browser-level acceptance tests cover the supported journeys, including negative authorization and tenant-isolation cases.
+8. The implementation status and docs are updated with the same change.
+
+## Next implementation order
+
+1. Complete academic delivery foundations: course catalogue and offerings, curriculum, full Gradebook scoring/moderation/publication, admissions/enrolment, timetable/attendance and learning content.
+2. Complete official records: transcript lifecycle, progression, student/staff profiles and records management.
+3. Complete student services: finance/payment orchestration, library and communication/notification workflows.
+4. Complete platform governance: MAC configuration control plane, tenant lifecycle, demo-data controls, environment registry and Vercel synchronization; MAD live operational telemetry.
+5. Complete integrations/developer ecosystem, hosting, offline/device synchronization, reporting/search, AI gateway, agent governance, marketplace and partners.
+6. Reconcile all screens against the 91 module acceptance criteria and close gaps only with verified test evidence.
+
+## No-omission rule
+
+The 91 canonical module IDs and their acceptance criteria remain the controlling inventory. New routes or visual navigation cards do not change the module count and must never be reported as completed modules by themselves.
