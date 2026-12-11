@@ -178,3 +178,11 @@ This increment does not complete registration/examination scheduling integration
 - Fixture manifests are schema-validated before display and must be TEST/SANDBOX data with every record explicitly marked `demoOnly: true`.
 - The current development repository does not yet contain the tenant demo-fixture API route. The UI explicitly reports that dependency as unavailable; no backend integration or module completion is claimed.
 - Added Node contract tests for dataset identity, fixture-only records, environment, record presence and attribute types. Phase 123 does not change the 91-module status baseline.
+
+
+## Accessible workspace navigation increment — Phase 124
+
+- Extracted workspace filtering into a dependency-free, unit-tested navigation helper. Search is case-insensitive, trims surrounding whitespace, and matches workspace group titles, labels and stable route identifiers.
+- Empty search results are announced accessibly rather than leaving a blank navigation region; Escape clears a non-empty query.
+- Navigation exposes the current workspace with `aria-current="page"`, uses explicit button types and provides a stable navigation region target for the search control.
+- The change improves discovery and keyboard/screen-reader context without changing the approved information architecture or implying that a listed workspace is API-backed.
