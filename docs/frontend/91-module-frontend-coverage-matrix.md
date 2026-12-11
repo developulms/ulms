@@ -13,6 +13,7 @@
 - All 91 module records are available through the searchable module catalogue and are grouped into their corresponding workspace scope.
 - Role-based destinations and workspace navigation are present, including Student, Faculty, Academic Administration, University Management and Platform Operations.
 - The current frontend's API-backed functional slices are limited to authentication/session and tenant selection, academic calendar lifecycle, versioned policy and term-dependency workflows, academic organization hierarchy, Gradebook assessment setup/opening, and the student released-results history screen. Dedicated MAC/MAD console interfaces and role workspaces are present, but their existence does not imply all privileged platform operations or telemetry APIs are operational. Each slice must continue to be judged against its own endpoint and acceptance tests.
+- The student released-results screen also summarizes the currently loaded official history pages (snapshot count, distinct course offerings and newest release timestamp). It deliberately does not infer GPA/CGPA or claim to produce a certified transcript.
 
 ## Verified backend surface boundary
 
