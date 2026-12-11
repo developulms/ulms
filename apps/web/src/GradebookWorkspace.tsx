@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { isAssessmentList, type Assessment } from "./gradebook-contract.mjs";
+import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -18,11 +19,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [maxScore, setMaxScore] = useState("100");
   const [weight, setWeight] = useState("");
   const [dueAt, setDueAt] = useState("");
+  const [assessmentQuery, setAssessmentQuery] = useState("");
+  const [assessmentStatus, setAssessmentStatus] = useState<AssessmentStatusFilter>("all");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
   const canOpen = Math.abs(totalWeight - 100) <= 0.000001 && items.some(item => item.status === "draft");
   const definitionsLocked = items.some(item => item.status !== "draft");
+  const visibleAssessments = filterGradebookAssessments(items, assessmentQuery, assessmentStatus);
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) {
     const nextIndex = getNextGradebookTabIndex(currentIndex, event.key);
@@ -153,6 +157,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                 setMaxScore("100");
                 setWeight("");
                 setDueAt("");
+                setAssessmentQuery("");
+                setAssessmentStatus("all");
                 setMessage("");
               }
               setOfferingId(nextOfferingId);
@@ -219,16 +225,24 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
         <section className="panel table-panel">
           <div className="panel-head">
-            <div><h2>Assessment register</h2><p>{items.length} assessment{items.length === 1 ? "" : "s"} · course offering {loadedOffering}</p></div>
+            <div><h2>Assessment register</h2><p>{visibleAssessments.length} of {items.length} assessment{items.length === 1 ? "" : "s"} · course offering {loadedOffering}</p></div>
             <button type="button" className="btn secondary" onClick={() => void loadAssessments(loadedOffering)} disabled={loading || saving}>Refresh</button>
           </div>
+          <div className="gradebook-register-filters">
+            <label>Search assessments<input type="search" value={assessmentQuery} onChange={event => setAssessmentQuery(event.target.value)} placeholder="Search name, description or ID…" aria-controls="gradebook-assessment-results" /></label>
+            <label>Assessment status<select value={assessmentStatus} onChange={event => setAssessmentStatus(event.target.value as AssessmentStatusFilter)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="open">Open</option><option value="submitted">Submitted</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="published">Published</option></select></label>
+            {(assessmentQuery || assessmentStatus !== "all") && <button type="button" className="btn secondary" onClick={() => { setAssessmentQuery(""); setAssessmentStatus("all"); }}>Clear filters</button>}
+          </div>
+          <div id="gradebook-assessment-results" aria-live="polite">
           {loading ? <div className="loading">Loading assessments…</div> : items.length === 0 ? (
             <div className="empty"><span>✓</span><h3>No assessments yet</h3><p>Create the first assessment for this active course offering.</p></div>
+          ) : visibleAssessments.length === 0 ? (
+            <div className="empty"><h3>No matching assessments</h3><p>Change the search term or status filter.</p><button type="button" className="btn secondary" onClick={() => { setAssessmentQuery(""); setAssessmentStatus("all"); }}>Clear filters</button></div>
           ) : (
             <div className="table-scroll">
               <table>
                 <thead><tr><th>Assessment</th><th>Maximum score</th><th>Weight</th><th>Due</th><th>Status</th><th>Action</th></tr></thead>
-                <tbody>{items.map(item => <tr key={item._id}>
+                <tbody>{visibleAssessments.map(item => <tr key={item._id}>
                   <td><b>{item.name}</b><small>{item.description || item._id}</small></td>
                   <td>{item.maxScore}</td>
                   <td>{item.weightPercentage.toFixed(2)}%</td>
@@ -239,6 +253,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               </table>
             </div>
           )}
+          </div>
         </section>
         <div className="inline-note"><b>Connected API boundary:</b> assessment listing, draft creation and opening are available. Other Gradebook workflows are explicitly marked as pending until their tenant-scoped API contracts and authorization rules are implemented.</div>
         </div>
