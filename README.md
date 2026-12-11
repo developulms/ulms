@@ -51,6 +51,8 @@ See [Phase 111 recovered frontend parity](docs/frontend/recovered-frontend-parit
 
 See [Phase 112 OIDC ID-token verification parity](docs/frontend/oidc-id-token-validation-phase-112.md) for restored JWKS signature and nonce validation in the active sign-in flow.
 
+See [Phase 113 Gradebook offering-scope safety](docs/frontend/gradebook-offering-scope-phase-113.md) for stale-load invalidation and clearing of previously loaded offering data when the offering identifier changes.
+
 See [Phase 110 student released-results pagination safety](docs/frontend/student-released-results-pagination-phase-110.md) for stale-request protection, cursor-loop detection and cross-page snapshot integrity.
 
 See [Phase 109 Gradebook response validation](docs/frontend/gradebook-response-validation-phase-109.md) for defensive response validation, offering ownership checks and stale-load protection.
