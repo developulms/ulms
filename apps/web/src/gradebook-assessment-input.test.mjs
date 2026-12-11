@@ -48,3 +48,27 @@ test("rejects invalid due dates instead of sending malformed timestamps", () => 
     name: "Quiz", maxScore: "10", weight: "1", dueAt: "not-a-date"
   }), /ASSESSMENT_DUE_DATE_INVALID/);
 });
+
+test("rejects calendar dates and clock times that JavaScript would otherwise normalize", () => {
+  for (const dueAt of [
+    "2026-02-29T12:00",
+    "2026-02-31T12:00",
+    "2026-13-01T12:00",
+    "2026-12-01T24:00",
+    "2026-12-01T12:60",
+    "2026-12-01T12:00+14:30",
+    "2026-12-01"
+  ]) {
+    assert.throws(() => buildGradeAssessmentPayload({
+      name: "Quiz", maxScore: "10", weight: "1", dueAt
+    }), /ASSESSMENT_DUE_DATE_INVALID/, dueAt);
+  }
+});
+
+test("accepts a valid leap day and valid local date-time from datetime-local", () => {
+  const payload = buildGradeAssessmentPayload({
+    name: "Quiz", maxScore: "10", weight: "1", dueAt: "2028-02-29T12:30"
+  });
+  assert.equal(typeof payload.dueAt, "string");
+  assert.equal(Number.isFinite(Date.parse(payload.dueAt)), true);
+});
