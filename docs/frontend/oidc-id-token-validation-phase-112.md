@@ -11,7 +11,7 @@ The recovered original frontend's OIDC provider verified the ID-token RS256 sign
 - Send the nonce in the authorization request.
 - Require an ID token in the token response.
 - Verify the ID-token RS256 signature using a matching RSA signing key from the discovered JWKS.
-- Validate issuer, audience, authorized party for multi-audience tokens, expiry, issued-at, not-before and nonce claims.
+- Validate issuer, audience, any supplied authorized-party claim, expiry, issued-at, not-before and nonce claims.
 - Reject malformed ID-token and JWKS payloads before accepting the access token.
 - Preserve the active in-memory access-token lifecycle and do not persist bearer credentials.
 
