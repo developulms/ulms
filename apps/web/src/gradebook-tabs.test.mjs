@@ -47,7 +47,7 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(docs.includes("must not be presented as operational or enabled against fabricated data"));
 });
 
-test("only the three currently implemented Gradebook API operations are marked available", async () => {
+test("offering discovery is available without prematurely enabling pending Gradebook workflows", async () => {
   const controller = await readFile(new URL("../../../services/api/src/academic/gradebook.controller.ts", import.meta.url), "utf8").catch(() => "");
   assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments");
   assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "roster,moderation,grading,results");
