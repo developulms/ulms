@@ -7,6 +7,7 @@ import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from ".
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
+  const offeringLoadSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -34,16 +35,19 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const visibleAssessments = filterGradebookAssessments(items, assessmentQuery, assessmentStatus);
 
   async function loadOfferings() {
+    const sequence = ++offeringLoadSequence.current;
     setOfferingsLoading(true);
     setOfferingsMessage("");
     try {
       const result: unknown = await request<unknown>("/academic/gradebook/offerings");
+      if (sequence !== offeringLoadSequence.current) return;
       if (!isCourseOfferingList(result)) throw new Error("INVALID_RESPONSE");
       setOfferings(result.items);
       if (offeringId && !result.items.some(item => item.courseOfferingId === offeringId)) {
         selectOffering("");
       }
     } catch (error) {
+      if (sequence !== offeringLoadSequence.current) return;
       setOfferings([]);
       setOfferingsMessage(error instanceof Error && error.message === "AUTH"
         ? "You do not have permission to view active course offerings."
@@ -51,13 +55,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           ? "The course-offering service returned an invalid response. No offering choices were displayed."
           : "Active course offerings could not be loaded. Check your session and try again.");
     } finally {
-      setOfferingsLoading(false);
+      if (sequence === offeringLoadSequence.current) setOfferingsLoading(false);
     }
   }
 
   useEffect(() => {
     void loadOfferings();
-  }, [request]);
+    return () => { offeringLoadSequence.current += 1; };
+  }, []);
 
   function selectOffering(nextOfferingId: string) {
     if (nextOfferingId !== offeringId) {
