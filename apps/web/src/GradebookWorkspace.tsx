@@ -1,7 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { isAssessmentList, type Assessment } from "./gradebook-contract.mjs";
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
-import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 
