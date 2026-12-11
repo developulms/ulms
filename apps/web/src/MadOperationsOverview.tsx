@@ -4,31 +4,6 @@ import { DashboardGrid, FeedbackPanel, MetricCard, PageHeader, SectionCard, Stat
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
 
-type DashboardCounts = {
-  activePlatformGrants: number;
-  pendingPlatformApprovals: number;
-  activeTenantMemberships: number;
-  demoDatasets: {
-    total: number;
-    enabled: number;
-    disabled: number;
-    hidden: number;
-    visible: number;
-    test: number;
-    sandbox: number;
-  };
-  platformAdminActions: {
-    success: number;
-    denied: number;
-    failure: number;
-  };
-};
-
-type DashboardOverview = DashboardCounts & {
-  status: 'ready';
-  generatedAt: string;
-};
-
 export interface MadOperationsOverviewProps {
   /** Supplied by the verified OIDC session provider; never persisted by this component. */
   accessToken?: string;
