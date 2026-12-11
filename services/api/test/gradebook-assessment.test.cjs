@@ -7,9 +7,12 @@ const { GradebookService } = require("../dist/academic/gradebook.service");
 function setup() {
   const context = new TenantContextService();
   const rows = [];
-  const offerings = ["university-a", "university-b"].map((tenantId, index) => ({
-    _id: "course-101", tenantId, status: "active", code: "CS10" + (index + 1), title: "Foundations " + (index + 1)
-  }));
+  const offerings = [
+    ...["university-a", "university-b"].map((tenantId, index) => ({
+      _id: "course-101", tenantId, status: "active", code: "CS10" + (index + 1), title: "Foundations " + (index + 1)
+    })),
+    { _id: "closed-course", tenantId: "university-a", status: "closed", code: "OLD", title: "Closed offering" }
+  ];
   const events = [];
   const session = { id: "gradebook-session" };
   const collection = {
