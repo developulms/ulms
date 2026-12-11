@@ -17,7 +17,7 @@ const MAX_ENTITLEMENTS = 500;
 const MAX_ATTRIBUTES = 100;
 const BLOCKED_ATTRIBUTE_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const PRINCIPAL_KEYS = new Set([
-  "subjectId", "tenantIds", "activeTenantId", "roles", "permissions", "mfaVerified", "attributes", "tokenId", "tokenExpiresAt"
+  "subjectId", "tenantIds", "activeTenantId", "roles", "permissions", "mfaVerified", "authenticationContext", "attributes", "tokenId", "tokenExpiresAt"
 ]);
 
 function ownDataValue(value: unknown, key: string): unknown {
@@ -90,6 +90,31 @@ function snapshotAttributes(value: unknown): UlmsAuthenticatedPrincipal["attribu
   return Object.freeze(result);
 }
 
+function snapshotAuthenticationContext(value: unknown): UlmsAuthenticatedPrincipal["authenticationContext"] | null {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return null;
+  const keys = Reflect.ownKeys(value);
+  if (keys.some((key) => typeof key !== "string" || !["acr", "amr", "authTime"].includes(key))) return null;
+  for (const key of keys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) return null;
+  }
+  const acr = ownDataValue(value, "acr");
+  const amr = snapshotIdentifierList(ownDataValue(value, "amr"), 20, false);
+  const authTime = ownDataValue(value, "authTime");
+  if ((acr !== undefined && (typeof acr !== "string" || acr.length === 0 || acr.length > 256 || acr !== acr.trim())) ||
+      amr === null ||
+      (authTime !== undefined && (typeof authTime !== "number" || !Number.isSafeInteger(authTime) || authTime < 0))) return null;
+  return Object.freeze({
+    ...(acr === undefined ? {} : { acr }),
+    ...(amr === undefined ? {} : { amr }),
+    ...(authTime === undefined ? {} : { authTime })
+  });
+}
+
 function snapshotTrustedPrincipal(value: unknown): UlmsAuthenticatedPrincipal | null {
   if (!value || typeof value !== "object") return null;
   const prototype = Object.getPrototypeOf(value);
@@ -109,6 +134,7 @@ function snapshotTrustedPrincipal(value: unknown): UlmsAuthenticatedPrincipal | 
   const roles = snapshotIdentifierList(ownDataValue(value, "roles"), MAX_ENTITLEMENTS, false);
   const permissions = snapshotIdentifierList(ownDataValue(value, "permissions"), MAX_ENTITLEMENTS, false);
   const mfaVerified = ownDataValue(value, "mfaVerified");
+  const authenticationContext = snapshotAuthenticationContext(ownDataValue(value, "authenticationContext"));
   const attributes = snapshotAttributes(ownDataValue(value, "attributes"));
   const tokenId = ownDataValue(value, "tokenId");
   const tokenExpiresAt = ownDataValue(value, "tokenExpiresAt");
@@ -121,6 +147,7 @@ function snapshotTrustedPrincipal(value: unknown): UlmsAuthenticatedPrincipal | 
     roles === null ||
     permissions === null ||
     (mfaVerified !== undefined && typeof mfaVerified !== "boolean") ||
+    authenticationContext === null ||
     attributes === null ||
     (tokenId !== undefined && !isIdentifier(tokenId)) ||
     (tokenExpiresAt !== undefined && (typeof tokenExpiresAt !== "number" || !Number.isSafeInteger(tokenExpiresAt) || tokenExpiresAt <= 0)) ||
@@ -134,6 +161,7 @@ function snapshotTrustedPrincipal(value: unknown): UlmsAuthenticatedPrincipal | 
     ...(roles === undefined ? {} : { roles }),
     ...(permissions === undefined ? {} : { permissions }),
     ...(mfaVerified === undefined ? {} : { mfaVerified }),
+    ...(authenticationContext === undefined ? {} : { authenticationContext }),
     ...(attributes === undefined ? {} : { attributes }),
     ...(tokenId === undefined ? {} : { tokenId }),
     ...(tokenExpiresAt === undefined ? {} : { tokenExpiresAt })
