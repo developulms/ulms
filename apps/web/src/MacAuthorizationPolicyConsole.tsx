@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isMacApprovalId, isMacApprovalReference, normalizeMacPolicyDraft } from './mac-authorization-policy-contract.mjs';
 
 type Effect = 'ALLOW' | 'DENY';
 type Decision = 'APPROVED' | 'REJECTED';
@@ -58,20 +59,7 @@ export function MacAuthorizationPolicyConsole({ accessToken }: { accessToken?: s
     finally { setBusy(false); }
   };
 
-  const policy = () => {
-    const from = Date.parse(draft.validFrom);
-    const until = Date.parse(draft.validUntil);
-    if (!Number.isFinite(from) || !Number.isFinite(until) || until <= from) {
-      throw new Error('Policy validity must contain valid timestamps and the end must be after the start.');
-    }
-    return {
-    ...draft,
-    tenantId: draft.tenantId.trim(),
-    id: draft.id.trim(),
-    action: draft.action.trim(),
-    resourceType: draft.resourceType.trim(),
-    };
-  };
+  const policy = () => normalizeMacPolicyDraft(draft);
 
   if (!accessToken) {
     return <section className="mac-panel" aria-labelledby="policy-console-title">
@@ -104,7 +92,8 @@ export function MacAuthorizationPolicyConsole({ accessToken }: { accessToken?: s
         <label className="mac-field">Valid until (UTC ISO)<input value={draft.validUntil} onChange={e => setDraft({ ...draft, validUntil: e.target.value })} /></label>
       </div>
       <button type="button" disabled={busy || !draft.tenantId.trim() || !draft.id.trim()} onClick={() => void run(async () => {
-        const result = await request<{ approvalId: string }>('/approvals', { method: 'POST', body: JSON.stringify({ policy: policy() }) });
+        const result: unknown = await request<unknown>('/approvals', { method: 'POST', body: JSON.stringify({ policy: policy() }) });
+        if (!isMacApprovalReference(result)) throw new Error('The MAC policy service returned an invalid approval reference.');
         setApprovalId(result.approvalId);
         setNotice(`Approval requested. Share reference ${result.approvalId} with a different authorized administrator. The policy has not been changed.`);
       })}>Request independent approval</button>
@@ -115,7 +104,7 @@ export function MacAuthorizationPolicyConsole({ accessToken }: { accessToken?: s
       <p className="mac-muted">A different administrator must sign in with their own OIDC identity, recent MFA and the platform approval grant. Copy the reference from the requester's screen.</p>
       <label className="mac-field">Approval reference<input value={approvalId} onChange={e => setApprovalId(e.target.value)} maxLength={36} placeholder="UUID approval reference" /></label>
       <label className="mac-field">Decision<select value={decision} onChange={e => setDecision(e.target.value as Decision)}><option value="APPROVED">Approve</option><option value="REJECTED">Reject</option></select></label>
-      <button type="button" disabled={busy || !/^[0-9a-f-]{36}$/i.test(approvalId)} onClick={() => void run(async () => {
+      <button type="button" disabled={busy || !isMacApprovalId(approvalId)} onClick={() => void run(async () => {
         await request(`/approvals/${encodeURIComponent(approvalId)}/decision`, { method: 'POST', body: JSON.stringify({ decision }) });
         setNotice(decision === 'APPROVED' ? 'Independent approval recorded. The policy is not yet applied.' : 'Approval rejected. No policy change was applied.');
       })}>Record independent decision</button>
