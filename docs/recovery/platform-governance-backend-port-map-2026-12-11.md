@@ -1,0 +1,102 @@
+# Recovered platform-governance backend port map
+
+**Date:** 2026-12-11  
+**Target:** `developulms/ulms`  
+**Source:** recovered `helloinnovators4/ulms` default-branch source tree  
+**Status:** evidence-led migration plan; no recovered backend code is declared integrated by this document.
+
+## Executive finding
+
+The recovered repository contains a substantial MAC/MAD backend implementation, but it lives under `apps/api/src` and is wired through a monolithic NestJS `AppModule`. The current target API lives under `services/api/src` and is organized into separate authentication, tenancy, authorization, database, events, academic and system-worker domains. The target's current `AppModule` does not register MAC/MAD controllers or platform-governance providers.
+
+This is an architectural port, not a safe file-copy operation. The recovered API imports its own OIDC guard, tenant request context, Mongo database service and audit/authorization services. The target has different authentication, tenant-context and Mongo abstractions. Porting recovered controllers before adapting those trust boundaries would create a second identity/session owner and risk bypassing the target's immutable tenant context.
+
+## Verified source-to-target differences
+
+| Concern | Recovered source | Current target | Port requirement |
+|---|---|---|---|
+| API root | `apps/api/src` | `services/api/src` | Translate modules and providers to target domain boundaries |
+| API composition | Single `AppModule` registers security, platform, dashboard and Gradebook providers | Modular `AppModule` imports Mongo, authentication, tenant context, migrations, outbox, academic and academic-organization modules | Add a dedicated platform-governance module and import it only after dependencies are adapted |
+| Authentication | `OidcAuthenticationGuard`, OIDC JWT verification, OIDC claim step-up | `AuthenticationGuard` resolves a trusted principal through `TRUSTED_CREDENTIAL_RESOLVER` | Extend the existing trusted principal/session model; do not install a parallel OIDC guard |
+| Tenant context | `TenantRequestContext`, `TenantContextGuard`, recovered membership services | `TenantContextModule`, immutable principal snapshot, tenant-context guard/interceptor and tenant collection boundary | Use target tenant-context services and enforce platform-vs-tenant scope explicitly |
+| Persistence | `MongoDatabaseService` methods and recovered migrations | `MongoModule`, native Mongo service, migration runner and target migration history | Reimplement persistence using target Mongo service, collection conventions, transactions and migrations |
+| Authorization | Recovered platform-admin grants, approvals, operation policies and audit | Target authorization and system-worker foundations; no registered MAC/MAD module | Map actions to target authorization policy and trusted actor contracts |
+| Web integration | Recovered MAC/MAD components call `/api/platform/mac/*` and `/api/platform/mad/overview` | Target web currently renders a governance capability placeholder marked “Not connected” | Mount UI only after corresponding target endpoints and authorization are live |
+
+## Recovered backend capability inventory
+
+The recovered source tree contains the following concrete implementation families under `apps/api/src/security/`:
+
+- Platform administrator authorization: `platform-admin-authorization.guard.ts`, `platform-admin-authorization.service.ts`, `platform-admin-authorization.types.ts`.
+- Independent approvals and grants: `platform-admin-approval.service.ts`, `platform-admin-grant.service.ts`, `platform-admin-grant-inventory.service.ts`.
+- Demo-data governance: `mac-demo-data.controller.ts`, `platform-demo-data.service.ts`, `platform-demo-data.types.ts`, `platform-demo-data-fixtures.ts`.
+- Authorization policy management: `mac-authorization-policy.controller.ts`, `platform-authorization-policy.service.ts`, `authorization-policy-provider.spec.ts`.
+- Platform audit: `platform-audit-event.service.ts`, `platform-audit-event.types.ts`, `platform-audit-read.controller.ts`, `platform-audit-read.service.ts`, `platform-audit-event-integrity.ts`.
+- MAD read-only operations: `master-admin-dashboard.controller.ts`, `master-admin-dashboard.service.ts`.
+- Tenant fixture consumption: `tenant-demo-fixture.controller.ts`, `tenant-demo-fixture.service.ts`, `tenant-authorization-target-loader.ts`.
+
+The recovered tree also contains dedicated migration and test pairs for platform audit, platform-admin authorization, grant lifecycle/inventory, approval audit coupling, demo-data governance, tenant authorization policies and related integrity controls. These migrations must be reviewed and translated into the target's ordered migration history; the source migration files must not simply be copied or run against the target database.
+
+## Recovered security invariants to preserve
+
+The recovered Phase 17 specification and service/controller implementation establish these requirements for MAC demo-data governance:
+
+1. Demo records remain isolated in a dedicated platform demo-data collection, never tenant academic collections.
+2. Environments are TEST or SANDBOX only; production runtime refuses demo-data management.
+3. New datasets start disabled and hidden; availability and visibility are independent.
+4. Inventory returns metadata/counts, not fixture contents.
+5. High-impact operations require recent MFA and independent approval bound to the exact action and dataset.
+6. Requester and approver must be different administrators.
+7. Successful mutations and audit evidence are transactionally coupled; audit failure aborts mutation.
+8. Removal is allowed only after the dataset is both disabled and hidden.
+9. Fixture manifests use synthetic identifiers and restricted attributes; approval binds the complete manifest digest.
+10. No automatic startup seeding or production demo-data seeding is permitted.
+
+These invariants are port acceptance criteria, not evidence that the target currently implements them.
+
+## Ordered implementation gates
+
+### Gate 1 — shared platform security contracts
+- Define a platform-administrator principal derived only from the target's trusted authentication resolver.
+- Define explicit platform scope separately from tenant scope; never accept a client-supplied tenant ID as proof of platform authority.
+- Add immutable actor/authorization context, permission evaluation, recent-MFA/step-up semantics and denial audit contracts.
+- Add system-worker identities only for bounded internal jobs, with explicit issuer, audience, permissions, expiry and audit attribution.
+
+### Gate 2 — transactional platform audit and approvals
+- Port append-only platform audit event types and integrity verification into target Mongo abstractions.
+- Implement approval request, independent decision, exact-operation binding, one-time consumption and transactional coupling.
+- Add replica-set integration tests for approval state transitions, audit failure rollback, duplicate/replay rejection and concurrent decisions.
+
+### Gate 3 — MAC APIs in small slices
+1. Read-only grant/approval inventory with pagination and redaction.
+2. MAC authorization policy read/update with versioning and immutable audit.
+3. Demo-data inventory and standard synthetic fixture manifest.
+4. Demo-data approval request/decision.
+5. Approved create, enable/disable, hide/unhide and guarded removal.
+6. Bounded audit read/export with correlation and redaction.
+
+Each slice must include controller/service/persistence tests, tenant/platform scope tests, authorization-denial tests, transaction rollback tests and API documentation.
+
+### Gate 4 — MAD read-only aggregates
+- Build aggregates only from verified platform grant, approval, demo-data and audit collections.
+- Include generated-at timestamp, source coverage, freshness and stale/unavailable states.
+- Keep MAD read-only and prevent personal identifiers or fixture records from appearing in dashboard responses.
+- Never substitute hard-coded/demo counts for operational telemetry.
+
+### Gate 5 — frontend integration
+- Adapt recovered components to the target's single authenticated session and API client.
+- Do not let components own or persist bearer credentials.
+- Mount MAC and MAD routes only after their corresponding API capabilities pass authorization and integration tests.
+- Add loading, empty, stale, unavailable, unauthorized, forbidden, validation, retry and success coverage; verify keyboard accessibility and responsive layouts.
+
+## Current acceptance status
+
+- MAC/MAD navigation destinations exist in the target web app, but both still render the shared governance placeholder and show all domains as not connected.
+- Target API `AppModule` currently imports no platform-governance module and registers no MAC/MAD controllers.
+- Recovered MAC/MAD frontend components are not yet integrated into the target.
+- Recovered backend services/controllers/migrations are not yet ported to the target's `services/api` architecture.
+- The target's 91-module catalogue remains 7 In progress, 84 Planned, 0 fully implemented, 0 verified. This port map does not change module accounting.
+
+## Verification boundary
+
+This document records repository-tree and source-file inspection. It does not claim successful compilation, test execution, runtime integration, production readiness, or completion of MAC/MAD. Each implementation gate must be verified independently before its status is advanced.
