@@ -1,5 +1,5 @@
 export type DemoDatasetSummary = {
-  datasetId: string; name: string; environment?: "TEST" | "SANDBOX";
+  datasetId: string; name: string; environment: "TEST" | "SANDBOX";
   enabled: boolean; hidden: boolean; recordCount: number;
 };
 export type DemoFixtureRecord = {
