@@ -70,3 +70,12 @@
 
 .workspace-stack{display:grid;gap:15px}.offering-lookup>label{display:block;font-size:9px;font-weight:750;color:#5a687c;margin-bottom:7px}.offering-lookup-row{display:flex;gap:9px;align-items:center}.offering-lookup-row input{height:36px;flex:1;min-width:0;border:1px solid #dfe5ed;border-radius:6px;padding:0 10px;color:#314158;background:#fff;font-size:10px}.form-hint{font-size:9px;color:#8794a5;line-height:1.6;margin:8px 0 0}.gradebook-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.gradebook-metrics .metric-card{margin:0}.metric-card>span,.metric-card>strong,.metric-card>small{display:block}.metric-card>span{font-size:8px;font-weight:800;letter-spacing:.1em;color:#8793a4}.metric-card>strong{font-size:23px;letter-spacing:-.04em;color:#263a54;margin:8px 0 4px}.metric-card>small{font-size:8px;color:#8c99aa}.wide-field{grid-column:1/-1}.inline-note{padding:13px 15px;margin-top:0;border:1px solid #e5eaf0;border-radius:8px;background:#f8fafc;color:#718096;font-size:9px;line-height:1.7}.inline-note b{color:#42546c}.alert{margin-bottom:14px}
 @media(max-width:700px){.gradebook-metrics{grid-template-columns:1fr}.offering-lookup-row{align-items:stretch;flex-direction:column}.offering-lookup-row .btn{width:100%}.wide-field{grid-column:auto}}
+
+/* Accessible PWA install/update feedback. */
+.pwa-prompt{position:fixed;z-index:1000;right:20px;bottom:20px;width:min(420px,calc(100vw - 32px));padding:15px 16px;border:1px solid var(--border,#d9e0e8);border-radius:12px;background:var(--surface,#fff);box-shadow:0 12px 36px rgba(20,35,55,.18);color:var(--text,#182230)}
+.pwa-prompt p{margin:0;color:var(--text,#182230);font-size:13px;line-height:1.55}
+.pwa-prompt-actions{display:flex;justify-content:flex-end;align-items:center;gap:9px;margin-top:12px}
+.pwa-prompt-actions button{border:1px solid var(--border,#d9e0e8);border-radius:7px;background:var(--surface,#fff);padding:8px 11px;color:var(--text,#182230);font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.pwa-prompt-actions .pwa-primary{border-color:var(--accent,#5367d5);background:var(--accent,#5367d5);color:#fff}
+.pwa-prompt-actions button:focus-visible{outline:2px solid var(--accent,#5367d5);outline-offset:2px}
+@media(max-width:640px){.pwa-prompt{right:12px;bottom:12px;width:calc(100vw - 24px)}}
