@@ -1,12 +1,12 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { isAssessmentList, type Assessment } from "./gradebook-contract.mjs";
-import { GRADEBOOK_TABS, getNextGradebookTabIndex } from "./gradebook-tabs.mjs";
+import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [activeTab, setActiveTab] = useState<"assessments" | "roster" | "moderation" | "grading" | "results">("assessments");
+  const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
   const [loadedOffering, setLoadedOffering] = useState("");
   const [items, setItems] = useState<Assessment[]>([]);
