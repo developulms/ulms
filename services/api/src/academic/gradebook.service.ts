@@ -6,7 +6,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { CreateGradeAssessmentInput, GradeAssessmentDocument } from "./gradebook.types";
+import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument } from "./gradebook.types";
 
 const MAX_ASSESSMENTS = 100;
 const WEIGHT_TOLERANCE = 0.000001;
@@ -22,11 +22,11 @@ export class GradebookService {
     private readonly collections: TenantMongoCollectionFactory
   ) {}
 
-  private get assessments(): TenantMongoCollection<GradeAssessmentDocument> {
+  private get offerings(): TenantMongoCollection<AcademicCourseOfferingReference> {\n    return this.collections.forCollection<AcademicCourseOfferingReference>("academic_course_offerings");\n  }\n\n  private get assessments(): TenantMongoCollection<GradeAssessmentDocument> {
     return this.collections.forCollection<GradeAssessmentDocument>("academic_grade_assessments");
   }
 
-  private assertOfferingAccess(courseOfferingId: string, permission: string): void {
+  private async assertOfferingAccess(courseOfferingId: string, permission: string): Promise<AcademicCourseOfferingReference> {
     if (!IDENTIFIER.test(courseOfferingId)) throw new BadRequestException("A valid course offering identifier is required.");
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
@@ -37,13 +37,13 @@ export class GradebookService {
   }
 
   async listAssessments(courseOfferingId: string): Promise<{ items: GradeAssessmentDocument[]; limit: number }> {
-    this.assertOfferingAccess(courseOfferingId, "academic.gradebook.read");
+    await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.read");
     const items = await this.assessments.find({ courseOfferingId }).sort({ createdAt: -1, _id: 1 }).limit(MAX_ASSESSMENTS).toArray();
     return { items, limit: MAX_ASSESSMENTS };
   }
 
   async createAssessment(courseOfferingId: string, input: CreateGradeAssessmentInput): Promise<GradeAssessmentDocument> {
-    this.assertOfferingAccess(courseOfferingId, "academic.gradebook.assessment.create");
+    await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.assessment.create");
     const name = typeof input?.name === "string" ? input.name.trim() : "";
     const description = input?.description === undefined ? undefined :
       typeof input.description === "string" ? input.description.trim() : null;
@@ -101,7 +101,7 @@ export class GradebookService {
   }
 
   async openAssessment(courseOfferingId: string, assessmentId: string): Promise<{ assessmentId: string; status: "open" }> {
-    this.assertOfferingAccess(courseOfferingId, "academic.gradebook.assessment.open");
+    await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.assessment.open");
     if (!IDENTIFIER.test(assessmentId)) throw new BadRequestException("A valid assessment identifier is required.");
     const context = this.tenantContext.require();
     return this.mongo.withTransaction(async (session) => {
