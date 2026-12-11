@@ -43,7 +43,7 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(component.includes("No student records are loaded and no score actions are simulated."));
   assert.ok(component.includes("No submit, moderate, publish or reopen endpoints"));
   assert.ok(component.includes("No default grade scale is assumed and no grade mapping is fabricated."));
-  assert.ok(docs.includes("immutable release-event history with integrity hashes and cursor pagination"));
+  assert.ok(docs.includes("Immutable release-event history with integrity hashes and cursor pagination."));
   assert.ok(docs.includes("must not be presented as operational or enabled against fabricated data"));
 });
 
