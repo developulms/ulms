@@ -304,3 +304,10 @@ This increment does not complete registration/examination scheduling integration
 - A missing administrator session clears previously loaded events; stale requests cannot restore them.
 - Added dependency-free tests for valid/empty pages, malformed records, invalid outcomes/timestamps, duplicate IDs, oversized fields and cursor shape.
 - Server-side audit integrity verification, audit-read authorization, MFA and immutable event storage remain authoritative.
+
+## MAD aggregate timestamp contract — Phase 139
+
+- Tightened the MAD overview response validator to accept only explicit UTC ISO-8601 timestamps with valid calendar/time values.
+- Rejects date-only strings, local timestamps, timezone offsets, impossible dates and out-of-range clock values before rendering the generated-at indicator.
+- Added regression tests for accepted UTC precision forms and malformed/ambiguous timestamps.
+- Existing aggregate count safety and demo-data dimension reconciliation remain enforced. The server remains authoritative for metric provenance and audit integrity.
