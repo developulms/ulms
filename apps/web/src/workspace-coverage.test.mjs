@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { ROLE_WORKSPACES } from "./role-workspaces.mjs";
+import { FACULTY_WORKSPACE_GROUPS } from "./faculty-workspace.mjs";
 
 const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
 const domain = await readFile(new URL("./DomainWorkspace.tsx", import.meta.url), "utf8");
@@ -67,4 +69,22 @@ test("planned domain workspaces explicitly avoid fabricated records and simulate
   assert.match(domain, /No sample records are shown/);
   assert.match(domain, /no business transaction is simulated/);
   assert.match(domain, /Backend operation and permission contract required/);
+});
+
+test("role and faculty workspace destinations resolve to real application routes", () => {
+  const roleRoutes = Object.values(ROLE_WORKSPACES).flatMap(role =>
+    role.groups.flatMap(group => group.items.map(item => item.id))
+  );
+  const facultyRoutes = FACULTY_WORKSPACE_GROUPS.flatMap(group =>
+    group.items.map(item => item.id)
+  );
+  const shortcutSource = domain.split("const workspaceShortcuts:")[1]?.split("function Pill(")[0] ?? "";
+  const shortcutRoutes = objectKeys(shortcutSource, /view:"([^"]+)"/g);
+  for (const [label, routes] of [["role", roleRoutes], ["faculty", facultyRoutes], ["domain shortcut", shortcutRoutes]]) {
+    for (const route of routes) {
+      assert.ok(appViews.includes(route), label + " destination has no application view: " + route);
+      assert.ok(navigationViews.includes(route), label + " destination is missing from navigation: " + route);
+      assert.ok(metadataViews.includes(route), label + " destination has no page metadata: " + route);
+    }
+  }
 });
