@@ -1,21 +1,12 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { isAssessmentList, type Assessment } from "./gradebook-contract.mjs";
+import { GRADEBOOK_TABS, getNextGradebookTabIndex } from "./gradebook-tabs.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
-type GradebookTabId = "assessments" | "roster" | "moderation" | "grading" | "results";
-
-const GRADEBOOK_TABS: { id: GradebookTabId; label: string; available: boolean }[] = [
-  { id: "assessments", label: "Assessments", available: true },
-  { id: "roster", label: "Roster & scores", available: false },
-  { id: "moderation", label: "Moderation", available: false },
-  { id: "grading", label: "Grading schemes", available: false },
-  { id: "results", label: "Results & releases", available: false }
-];
-
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
+  const [activeTab, setActiveTab] = useState<"assessments" | "roster" | "moderation" | "grading" | "results">("assessments");
   const [offeringId, setOfferingId] = useState("");
   const [loadedOffering, setLoadedOffering] = useState("");
   const [items, setItems] = useState<Assessment[]>([]);
@@ -34,15 +25,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const definitionsLocked = items.some(item => item.status !== "draft");
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) {
-    let nextIndex = currentIndex;
-    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % GRADEBOOK_TABS.length;
-    else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + GRADEBOOK_TABS.length) % GRADEBOOK_TABS.length;
-    else if (event.key === "Home") nextIndex = 0;
-    else if (event.key === "End") nextIndex = GRADEBOOK_TABS.length - 1;
-    else return;
+    const nextIndex = getNextGradebookTabIndex(currentIndex, event.key);
+    if (nextIndex === null) return;
     event.preventDefault();
-    const nextTab = GRADEBOOK_TABS[nextIndex];
-    setActiveTab(nextTab.id);
+    setActiveTab(GRADEBOOK_TABS[nextIndex].id);
     tabRefs.current[nextIndex]?.focus();
   }
 
