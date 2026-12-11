@@ -304,3 +304,11 @@ This increment does not complete registration/examination scheduling integration
 - A missing administrator session clears previously loaded events; stale requests cannot restore them.
 - Added dependency-free tests for valid/empty pages, malformed records, invalid outcomes/timestamps, duplicate IDs, oversized fields and cursor shape.
 - Server-side audit integrity verification, audit-read authorization, MFA and immutable event storage remain authoritative.
+
+## MAC demo-data session-transition protection — Phase 140
+
+- Clear the demo-data inventory, pending fixture template, approval task, notices and errors when the administrator OIDC access token changes.
+- Guard all approval-request, fixture-template, approval-decision and approved-execution response handlers against the session that initiated them.
+- Stale responses from a prior administrator session cannot repopulate the new session's UI or overwrite its busy/error state.
+- Added a dependency-free session identity contract and tests.
+- This is UI response isolation only; API authorization, approval separation-of-duties, revocation and operation atomicity remain server-enforced. An already accepted server request may complete independently of a client session switch.
