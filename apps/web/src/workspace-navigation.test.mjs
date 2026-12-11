@@ -45,3 +45,16 @@ test("source navigation groups and items are not mutated", () => {
   filterWorkspaceGroups(groups, "academic");
   assert.deepEqual(groups, before);
 });
+
+
+test("workspace descriptions are searchable without exposing unrelated items", () => {
+  const described = [
+    { title: "ACADEMIC", items: [
+      { id: "calendar", label: "Calendars", description: "Published term dates and academic years" },
+      { id: "gradebook", label: "Gradebook", description: "Assessment setup and results" }
+    ]}
+  ];
+  assert.deepEqual(filterWorkspaceGroups(described, "published term dates"), [
+    { title: "ACADEMIC", items: [described[0].items[0]] }
+  ]);
+});
