@@ -29,3 +29,12 @@ test("returns no empty groups and does not mutate the source catalogue", () => {
   filterFacultyWorkspaceGroups(undefined, "academic", "connected");
   assert.equal(JSON.stringify(FACULTY_WORKSPACE_GROUPS), before);
 });
+
+test("faculty navigation never claims authentication merely because the role workspace is open", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./FacultyWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /Faculty role workspace/);
+  assert.doesNotMatch(source, /Authenticated workspace/);
+  assert.match(source, /aria-label="Search faculty workspace destinations"/);
+  assert.match(source, /aria-label="Filter faculty destinations by capability"/);
+});
