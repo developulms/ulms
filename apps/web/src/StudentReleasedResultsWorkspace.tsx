@@ -197,7 +197,8 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
             {busy ? "Loading…" : "Load more released results"}
           </button>
         </div>}
-      </section>}
+      </section>
+      </>}
     </div>
   );
 }
