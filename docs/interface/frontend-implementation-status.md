@@ -186,3 +186,11 @@ This increment does not complete registration/examination scheduling integration
 - Empty search results are announced accessibly rather than leaving a blank navigation region; Escape clears a non-empty query.
 - Navigation exposes the current workspace with `aria-current="page"`, uses explicit button types and provides a stable navigation region target for the search control.
 - The change improves discovery and keyboard/screen-reader context without changing the approved information architecture or implying that a listed workspace is API-backed.
+
+
+## Mobile navigation accessibility increment — Phase 125
+
+- The compact-screen navigation toggle now exposes its expanded state and controls the named sidebar region.
+- Opening the mobile navigation presents a dismissible backdrop; selecting a workspace, using browser navigation, or tapping the backdrop closes the drawer.
+- Escape closes the drawer, and focus returns to the navigation toggle after dismissal.
+- The overlay is restricted to the mobile breakpoint and does not change desktop navigation or workspace information architecture.
