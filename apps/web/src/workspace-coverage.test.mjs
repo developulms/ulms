@@ -79,3 +79,21 @@ test("the overview discovers every workspace outside the personal launcher and f
   assert.match(overview, /Connected API slice/);
   assert.match(overview, /Workspace foundation/);
 });
+test("role and faculty workspace destinations resolve to real application routes", () => {
+  const roleRoutes = Object.values(ROLE_WORKSPACES).flatMap(role =>
+    role.groups.flatMap(group => group.items.map(item => item.id))
+  );
+  const facultyRoutes = FACULTY_WORKSPACE_GROUPS.flatMap(group =>
+    group.items.map(item => item.id)
+  );
+  const shortcutSource = domain.split("const workspaceShortcuts:")[1]?.split("function Pill(")[0] ?? "";
+  const shortcutRoutes = objectKeys(shortcutSource, /view:"([^"]+)"/g);
+  for (const [label, routes] of [["role", roleRoutes], ["faculty", facultyRoutes], ["domain shortcut", shortcutRoutes]]) {
+    for (const route of routes) {
+      assert.ok(appViews.includes(route), label + " destination has no application view: " + route);
+      assert.ok(navigationViews.includes(route), label + " destination is missing from navigation: " + route);
+      assert.ok(metadataViews.includes(route), label + " destination has no page metadata: " + route);
+    }
+  }
+});
+
