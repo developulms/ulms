@@ -358,6 +358,60 @@ function OrganizationPanel({state,rows,activeRows,archivedRows,view,onViewChange
 }
 function Governance({view}:{view:"mac"|"mad"}){
  const mac=view==="mac";
- const rows=mac?[["Tenant lifecycle","Provisioning, suspension, configuration and tenant isolation.","Tenant lifecycle APIs required"],["Security governance","Identity policy, privileged access, MFA policy and audit.","Policy administration APIs required"],["Integration governance","Provider adapters, webhooks, payments and hosting.","Integration control plane required"],["Demo data governance","Enable, disable, hide, unhide and remove isolated non-production synthetic data.","MAC-controlled demo-data service required"],["Platform configuration","Feature controls, environment configuration and ecosystem governance.","Privileged configuration service required"]]:[["Platform health","Service health, readiness, dependencies and incidents.","Operational telemetry required"],["Tenant activity","Onboarding progress, activity and service consumption.","Tenant metrics pipeline required"],["Resource utilization","Capacity, database, worker and infrastructure utilization.","Infrastructure telemetry required"],["Financial operations","Platform financial metrics and payment orchestration health.","Finance telemetry required"],["Operational alerts","Actionable alerts, incidents and service-level indicators.","Alerting and observability required"]];
- return <><Heading view={view}/><div className="gov-banner"><div><Pill tone="amber">Console foundation</Pill><h2>{mac?"Configure the platform with controlled authority.":"Observe the platform as one operational system."}</h2><p>{mac?"MAC is the privileged control surface. Actions must use shared platform services, policy enforcement and immutable audit.":"MAD observes platform state; it does not replace MAC or directly mutate configuration."}</p></div><strong>{mac?"MAC":"MAD"}</strong></div><div className="section-title"><div><p className="eyebrow">{mac?"CONTROL DOMAINS":"OBSERVABILITY DOMAINS"}</p><h2>{mac?"Platform administration":"Operational intelligence"}</h2></div></div><div className="capabilities">{rows.map(([a,b,c],i)=><article key={a}><span>0{i+1}</span><div><b>{a}</b><p>{b}</p><small>{c}</small></div><Pill tone="amber">Not connected</Pill></article>)}</div><div className="inline-note"><b>Governance boundary:</b> {mac?"Privileged actions require explicit permissions, step-up authentication where applicable, scope validation and audit evidence.":"Metrics must be sourced from production telemetry and show freshness and provenance. No sample values are presented as live metrics."}</div></>;
+ const [refreshKey,setRefreshKey]=useState(0);
+ const [liveState,setLiveState]=useState<"loading"|"healthy"|"unavailable">("loading");
+ const [readyState,setReadyState]=useState<"loading"|"ready"|"not-ready">("loading");
+ const [readyDetails,setReadyDetails]=useState<{database:string;authentication:string}|null>(null);
+ const [checkedAt,setCheckedAt]=useState<string|null>(null);
+ const [healthError,setHealthError]=useState("");
+ useEffect(()=>{
+  if(mac)return;
+  const controller=new AbortController();
+  const base=(import.meta.env.VITE_API_BASE_URL as string|undefined)?.replace(/\/$/,"")||"/api";
+  setLiveState("loading");setReadyState("loading");setHealthError("");
+  void Promise.all([
+   fetch(base+"/health/live",{headers:{accept:"application/json"},cache:"no-store",signal:controller.signal}),
+   fetch(base+"/health/ready",{headers:{accept:"application/json"},cache:"no-store",signal:controller.signal})
+  ]).then(async([liveResponse,readyResponse])=>{
+   if(controller.signal.aborted)return;
+   setLiveState(liveResponse.ok?"healthy":"unavailable");
+   if(readyResponse.ok){
+    const value:unknown=await readyResponse.json();
+    if(value&&typeof value==="object"&&(value as Record<string,unknown>).status==="ready"&&
+      (value as Record<string,unknown>).database==="connected"&&
+      (value as Record<string,unknown>).authentication==="configured"){
+     setReadyState("ready");
+     setReadyDetails({database:"connected",authentication:"configured"});
+    }else{
+     setReadyState("not-ready");setReadyDetails(null);
+     setHealthError("The readiness endpoint returned an unexpected response shape.");
+    }
+   }else{
+    setReadyState("not-ready");setReadyDetails(null);
+    setHealthError("Readiness endpoint returned HTTP "+readyResponse.status+".");
+   }
+   setCheckedAt(new Date().toISOString());
+  }).catch(error=>{
+   if(controller.signal.aborted)return;
+   setLiveState("unavailable");setReadyState("not-ready");setReadyDetails(null);
+   setHealthError(error instanceof Error?error.message:"Health checks could not be completed.");
+   setCheckedAt(new Date().toISOString());
+  });
+  return()=>controller.abort();
+ },[mac,refreshKey]);
+ const rows=mac?[["Tenant lifecycle","Provisioning, suspension, configuration and tenant isolation.","Tenant lifecycle APIs required"],["Security governance","Identity policy, privileged access, MFA policy and audit.","Policy administration APIs required"],["Integration governance","Provider adapters, webhooks, payments and hosting.","Integration control plane required"],["Demo data governance","Enable, disable, hide, unhide and remove isolated non-production synthetic data.","MAC-controlled demo-data service required"],["Platform configuration","Feature controls, environment configuration and ecosystem governance.","Privileged configuration service required"]]:[["Tenant activity","Onboarding progress, activity and service consumption.","Tenant metrics pipeline required"],["Resource utilization","Capacity, database, worker and infrastructure utilization.","Infrastructure telemetry required"],["Financial operations","Platform financial metrics and payment orchestration health.","Finance telemetry required"],["Operational alerts","Actionable alerts, incidents and service-level indicators.","Alerting and observability required"]];
+ const tone=(state:string)=>state==="healthy"||state==="ready"?"green":"amber";
+ const label=(state:string)=>state==="healthy"?"Live":state==="ready"?"Ready":state==="loading"?"Checking…":state==="unavailable"?"Unavailable":"Not ready";
+ return <><Heading view={view}/><div className="gov-banner"><div><Pill tone="amber">Console foundation</Pill><h2>{mac?"Configure the platform with controlled authority.":"Observe the platform as one operational system."}</h2><p>{mac?"MAC is the privileged control surface. Actions must use shared platform services, policy enforcement and immutable audit.":"MAD observes platform state; it does not replace MAC or directly mutate configuration."}</p></div><strong>{mac?"MAC":"MAD"}</strong></div>
+ {!mac&&<section className="panel" aria-labelledby="mad-live-health-title">
+  <div className="panel-head"><div><h2 id="mad-live-health-title">Live API health checks</h2><p>Read-only checks from the ULMS health endpoints; no synthetic metrics.</p></div><div className="row-actions"><Pill tone={tone(liveState)}>{label(liveState)}</Pill><button type="button" className="btn secondary" onClick={()=>setRefreshKey(value=>value+1)}>↻ Refresh</button></div></div>
+  <div className="domain-summary-grid">
+   <article><small>PROCESS LIVENESS</small><b>{label(liveState)}</b><span>{liveState==="healthy"?"API process responded successfully.":"The API process did not confirm liveness."}</span></article>
+   <article><small>DEPENDENCY READINESS</small><b>{label(readyState)}</b><span>{readyDetails? "MongoDB "+readyDetails.database+" · Authentication "+readyDetails.authentication:"MongoDB and authentication readiness not confirmed."}</span></article>
+   <article><small>LAST CHECK</small><b>{checkedAt?new Date(checkedAt).toLocaleTimeString():"—"}</b><span>{checkedAt?new Date(checkedAt).toLocaleString():"No health check completed yet."}</span></article>
+  </div>
+  {healthError&&<div className="alert" role="status">{healthError}</div>}
+  <p className="domain-empty-note">These checks report only process liveness and API readiness. They do not represent tenant activity, uptime history, latency percentiles, infrastructure capacity or financial metrics; those require dedicated telemetry services.</p>
+ </section>}
+ <div className="section-title"><div><p className="eyebrow">{mac?"CONTROL DOMAINS":"OBSERVABILITY DOMAINS"}</p><h2>{mac?"Platform administration":"Operational intelligence"}</h2></div></div><div className="capabilities">{rows.map(([a,b,c],i)=><article key={a}><span>0{i+1}</span><div><b>{a}</b><p>{b}</p><small>{c}</small></div><Pill tone="amber">Not connected</Pill></article>)}</div><div className="inline-note"><b>Governance boundary:</b> {mac?"Privileged actions require explicit permissions, step-up authentication where applicable, scope validation and audit evidence.":"Only the two health checks above are live. All other metrics must be sourced from production telemetry with freshness and provenance; no sample values are presented as live metrics."}</div></>;
 }
