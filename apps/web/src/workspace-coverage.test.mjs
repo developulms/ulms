@@ -130,3 +130,27 @@ test("organization hierarchy supports accessible name/code/type discovery", () =
   assert.match(organizationPanel, /No matching organizations/);
   assert.match(organizationPanel, /Clear filters/);
 });
+
+test("every recovered original navigation destination has an explicit current route mapping", () => {
+  const recoveredRouteMap = {
+    mac: "mac", policies: "policies", audit: "audit", tenant: "tenant", mad: "mad",
+    "tenant-management": "tenantLifecycle", "identity-access": "identityAccess",
+    gradebook: "gradebook", "student-results": "studentPortal", admissions: "admissions",
+    "student-records": "students", "academic-structure": "academicStructure",
+    courses: "courses", "learning-content": "learningContent", assessments: "assessment",
+    transcripts: "records", "timetable-attendance": "timetableAttendance",
+    communications: "communications", notifications: "notifications", finance: "finance",
+    staff: "staff", library: "library", "student-services": "studentServices",
+    research: "research", quality: "quality", facilities: "facilities", reporting: "reporting",
+    search: "search", "records-management": "recordsManagement", hosting: "hosting",
+    "ai-gateway": "aiGateway", agents: "agents", marketplace: "marketplace",
+    developer: "developer", partners: "partners", devices: "devices",
+    "tenant-lifecycle": "tenantLifecycle", billing: "billing"
+  };
+  assert.equal(Object.keys(recoveredRouteMap).length, 38);
+  for (const [originalId, currentRoute] of Object.entries(recoveredRouteMap)) {
+    assert.ok(appViews.includes(currentRoute), originalId + " has no current application route");
+    assert.ok(navigationViews.includes(currentRoute), originalId + " has no current navigation entry");
+    assert.ok(metadataViews.includes(currentRoute), originalId + " has no page metadata");
+  }
+});
