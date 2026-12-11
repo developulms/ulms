@@ -288,3 +288,11 @@ This increment does not complete registration/examination scheduling integration
 - Approval references must be UUIDs. Invalid payloads fail closed and are not rendered or used in subsequent actions.
 - Added dependency-free contract tests for valid data, malformed/duplicate/production records, unsafe attributes and invalid approval references.
 - These are client-side validation controls; the privileged backend must independently enforce the same or stricter policy and immutable audit.
+
+## MAC authorization-policy input validation — Phase 137
+
+- Extracted policy draft normalization and validation into a dependency-free contract.
+- Requires non-empty bounded tenant, policy, action and resource identifiers; explicit ALLOW/DENY effect; ACTIVE/DISABLED status; UTC ISO timestamps and a strictly later expiry.
+- Approval IDs and approval responses must be valid UUIDs before the UI enables decision or apply actions or accepts a returned approval reference.
+- Added tests for normalization, empty/oversized identifiers, invalid enumerations, timestamp format/order and approval references.
+- The API remains authoritative for tenant existence, policy semantics, privileged grants, MFA, separation of duties, approval binding and audit.
