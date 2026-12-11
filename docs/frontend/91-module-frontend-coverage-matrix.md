@@ -12,6 +12,9 @@
 - These labels are roadmap states, not proof of completed UI, API or acceptance criteria.
 - All 91 module records are available through the searchable module catalogue and are grouped into their corresponding workspace scope.
 - Role-based destinations and workspace navigation are present, including Student, Faculty, Academic Administration, University Management and Platform Operations.
+- The University Overview now discovers the complete institutional workspace directory from the primary navigation registry, while keeping personal navigation, the module catalogue, MAC and MAD in their dedicated locations.
+- The overview distinguishes four existing API-backed functional slices (academic calendars, calendar policies, organizations and Gradebook assessment setup) from workspace foundations; MAC and MAD remain separately featured governance destinations.
+- Automated frontend coverage checks validate all 53 application views against primary navigation and page metadata, all 43 generic domain workspace configurations, all 16 catalogue workstreams, and role/faculty/shortcut destination route integrity. These are navigation and scope safeguards, not workflow-completion evidence.
 - The current frontend's API-backed functional slices are limited to authentication/session and tenant selection, academic calendar lifecycle, versioned policy and term-dependency workflows, academic organization hierarchy, Gradebook assessment setup/opening, and the student released-results history screen. Dedicated MAC/MAD console interfaces and role workspaces are present, but their existence does not imply all privileged platform operations or telemetry APIs are operational. Each slice must continue to be judged against its own endpoint and acceptance tests.
 
 ## Verified backend surface boundary
