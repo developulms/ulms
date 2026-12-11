@@ -262,3 +262,12 @@ This increment does not complete registration/examination scheduling integration
 - Weight allocation, completeness checks and opening eligibility continue to use the complete loaded register, never only the filtered subset.
 - Added dependency-free contract tests for search, lifecycle filtering, combined filters, unknown status fallback, no-match results and source immutability.
 - This remains limited to assessment listing and existing API-backed create/open operations; no roster, scoring, moderation, grading scheme or institutional release APIs are implied.
+
+## Student released-results history discovery — Phase 134
+
+- Added local search across loaded course-offering IDs, snapshot IDs, grading-scheme names and published grades.
+- Added newest-first and oldest-first release ordering with stable ordering for equal timestamps.
+- CSV export and print now operate on currently visible filtered snapshots, and controls are disabled when no records match.
+- The interface states that discovery/export applies only to pages already loaded; pagination remains the mechanism for retrieving additional server-authorized history.
+- Added dependency-free tests for searchable fields, case-insensitive matching, combined filtering/sorting, fallback behavior, empty results and source immutability.
+- No additional API, student identity field, transcript issuance or new academic record capability is implied.
