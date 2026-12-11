@@ -159,7 +159,7 @@ export default function StudentReleasedResultsWorkspace({ request }: { request: 
       </div>}
       {notice && <div className="alert" role="status">{notice}</div>}
       {busy && <div className="panel loading" role="status">Retrieving institutionally released academic records…</div>}
-      {loaded && items.length === 0 && !busy && <div className="panel">
+      {loaded && items.length === 0 && !hasMore && !busy && <div className="panel">
         <div className="empty"><span>✓</span><h3>No released results</h3>
           <p>There are no currently released academic result snapshots for your student account.</p></div>
       </div>}
