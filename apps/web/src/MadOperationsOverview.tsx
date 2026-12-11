@@ -68,6 +68,7 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
     try {
       const response = await fetch('/api/platform/mad/overview', {
         headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+        credentials: 'omit', cache: 'no-store',
       });
       if (response.status === 401 || response.status === 403) {
         throw new Error('Access denied. An active platform-admin grant and recent MFA step-up are required.');
