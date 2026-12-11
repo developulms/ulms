@@ -35,11 +35,12 @@ test("rejects non-finite, zero or negative maximum scores", () => {
   }
 });
 
-test("rejects invalid weights and values above the remaining course budget", () => {
-  for (const weight of ["", "abc", "Infinity", "-1", "101"]) {
+test("rejects blank, zero, negative, non-finite and over-budget assessment weights", () => {
+  for (const weight of ["", "0", "-1", "abc", "Infinity", "101"]) {
     assert.throws(() => buildGradeAssessmentPayload({ name: "Quiz", maxScore: "10", weight }), /ASSESSMENT_WEIGHT_INVALID/);
   }
   assert.throws(() => buildGradeAssessmentPayload({ name: "Quiz", maxScore: "10", weight: "20" }, 10), /ASSESSMENT_WEIGHT_INVALID/);
+  assert.throws(() => buildGradeAssessmentPayload({ name: "Quiz", maxScore: "10", weight: "1" }, 0), /ASSESSMENT_WEIGHT_INVALID/);
 });
 
 test("rejects invalid due dates instead of sending malformed timestamps", () => {
