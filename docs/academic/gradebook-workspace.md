@@ -1,11 +1,13 @@
 # Gradebook assessment workspace
 
-**Status:** Initial frontend/API slice; not full Gradebook delivery.
+**Status:** Active-offering discovery and assessment setup/opening are connected; not full Gradebook delivery.
 
 ## Workspace capabilities
 
 - Uses the authenticated ULMS API request path and current active tenant context.
-- Loads assessments for a persisted active course offering.
+- Discovers up to 100 active course offerings through the authenticated tenant-scoped API and displays a minimal offering ID/code/title projection.
+- Allows users to refresh offering discovery; changing the selected offering clears stale assessment and form state.
+- Loads assessments for a selected active course offering.
 - Shows assessment count, total allocated weight and remaining weight.
 - Creates draft assessment definitions with name, description, maximum score, weight and optional due date.
 - Lists the offering's assessments and their lifecycle status.
@@ -14,11 +16,12 @@
 
 ## API dependencies
 
+- `GET /academic/gradebook/offerings`
 - `GET /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/open`
 
-The workspace deliberately requires an existing active course-offering identifier. The course-offering administration lifecycle and selector are not yet implemented; no fake or synthetic offering records are created by the frontend.
+The workspace does not administer course-offering lifecycle. The selector only discovers offerings already created by the academic domain; tenant scoping, active status, and permissions are enforced server-side. The API returns no tenant identifiers or internal guard metadata. No fake or synthetic offering records are created by the frontend.
 
 ## Explicitly outstanding
 
