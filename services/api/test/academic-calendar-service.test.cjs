@@ -1222,7 +1222,7 @@ test("academic term dependency listing is tenant-scoped, bounded and requires an
     { _id: "dep-2", tenantId: "university-a", calendarId: "calendar-list", termCode: "T1", dependencyType: "finance", dependencyId: "fee-1", status: "released", createdBy: "registrar-1", createdAt: new Date("2026-01-02T00:00:00.000Z") },
     { _id: "other-term", tenantId: "university-a", calendarId: "calendar-list", termCode: "T2", dependencyType: "assessment", dependencyId: "a-1", status: "active", createdBy: "registrar-1", createdAt: new Date("2026-01-03T00:00:00.000Z") }
   ];
-  const { context, calls, service, principal } = setup(calendar, [], null, rows);
+  const { context, calls, service, principal } = setup(calendar, ["academic.calendar.read"], null, rows);
   const result = await context.run({
     tenantId: "university-a", subjectId: "registrar-1", principal
   }, () => service.listTermDependencies("calendar-list", "T1"));
@@ -1230,12 +1230,10 @@ test("academic term dependency listing is tenant-scoped, bounded and requires an
   assert.deepEqual(calls.dependencyFind[0].filter, { calendarId: "calendar-list", termCode: "T1" });
   assert.equal(calls.dependencyFind[0].limit, 200);
   assert.deepEqual(calls.dependencyFind[0].sort, { createdAt: -1, _id: 1 });
-  const missingTerm = await assert.rejects(context.run({
+  await assert.rejects(context.run({
     tenantId: "university-a", subjectId: "registrar-1", principal
-  }, () => service.listTermDependencies("calendar-list", "T2"));
-  assert.match(missingTerm.message, /Academic calendar term was not found/);
-  const invalid = await assert.rejects(context.run({
+  }, () => service.listTermDependencies("calendar-list", "T2")), /Academic calendar term was not found/);
+  await assert.rejects(context.run({
     tenantId: "university-a", subjectId: "registrar-1", principal
-  }, () => service.listTermDependencies("calendar-list", "bad term"));
-  assert.match(invalid.message, /termCode must contain/);
+  }, () => service.listTermDependencies("calendar-list", "bad term")), /termCode must contain/);
 });
