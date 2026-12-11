@@ -1,0 +1,84 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { isTermDependencyList, type AcademicTermDependency, type AcademicTermDependencyType } from "./term-dependency-contract.mjs";
+
+type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+const dependencyTypes: { value: AcademicTermDependencyType; label: string }[] = [
+  { value: "timetable", label: "Timetable" }, { value: "course-offering", label: "Course offering" },
+  { value: "enrolment", label: "Enrolment" }, { value: "attendance", label: "Attendance" },
+  { value: "assessment", label: "Assessment" }, { value: "finance", label: "Finance" }
+];
+function errorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error && error.message === "AUTH") return "Your account is not authorized to manage academic term dependencies.";
+  if (error instanceof Error && error.message === "API") return "The academic dependency service is unavailable. No local or sample records are displayed.";
+  return error instanceof Error ? error.message : fallback;
+}
+export default function AcademicTermDependenciesWorkspace({ request, calendarId, termCode, termName, onClose }: {
+  request: ApiRequest; calendarId: string; termCode: string; termName: string; onClose: () => void;
+}) {
+  const [rows, setRows] = useState<AcademicTermDependency[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [type, setType] = useState<AcademicTermDependencyType>("course-offering");
+  const [dependencyId, setDependencyId] = useState("");
+  const [reasonById, setReasonById] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const sequence = useRef(0);
+  const path = "/academic/calendars/" + encodeURIComponent(calendarId) + "/terms/" + encodeURIComponent(termCode) + "/dependencies";
+  const load = useCallback(async () => {
+    const current = ++sequence.current;
+    setLoading(true); setError("");
+    try {
+      const result: unknown = await request<unknown>(path);
+      if (current !== sequence.current) return;
+      if (!isTermDependencyList(result, calendarId, termCode)) throw new Error("The dependency response failed validation.");
+      setRows(result);
+    } catch (cause) {
+      if (current !== sequence.current) return;
+      setRows([]); setError(errorMessage(cause, "Academic term dependencies could not be loaded."));
+    } finally { if (current === sequence.current) setLoading(false); }
+  }, [request, path, calendarId, termCode]);
+  useEffect(() => { void load(); return () => { sequence.current++; }; }, [load]);
+
+  async function register(event: FormEvent) {
+    event.preventDefault();
+    const id = dependencyId.trim();
+    if (!id || id.length > 160) { setError("Enter a dependency identifier of 1–160 characters."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await request(path, { method: "POST", body: JSON.stringify({ dependencyType: type, dependencyId: id }) });
+      setDependencyId(""); await load(); setNotice("Dependency registered against this published term.");
+    } catch (cause) { setError(errorMessage(cause, "The dependency could not be registered.")); }
+    finally { setBusy(false); }
+  }
+  async function release(item: AcademicTermDependency) {
+    const reason = (reasonById[item._id] || "").trim();
+    if (reason.length < 10 || reason.length > 500) { setError("A release reason of 10–500 characters is required."); return; }
+    if (!window.confirm("Release " + item.dependencyType + " dependency " + item.dependencyId + "? This records an immutable event.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await request(path + "/" + encodeURIComponent(item._id) + "/release", { method: "PATCH", body: JSON.stringify({ reason }) });
+      setReasonById(current => ({ ...current, [item._id]: "" })); await load(); setNotice("Dependency released and recorded.");
+    } catch (cause) { setError(errorMessage(cause, "The dependency could not be released.")); }
+    finally { setBusy(false); }
+  }
+  return <section className="panel calendar-dependencies" aria-labelledby="term-dependencies-title">
+    <div className="panel-head"><div><p className="eyebrow">ACADEMIC TERM GOVERNANCE</p><h2 id="term-dependencies-title">Registered dependencies</h2><p>{termName} · {termCode} · calendar {calendarId}</p></div><button type="button" className="btn secondary" onClick={onClose}>Close</button></div>
+    <div className="inline-note">Dependencies protect published academic terms from unsafe cancellation or lifecycle changes. Register only real domain record identifiers. Releasing a dependency requires a reason and is audited.</div>
+    {error && <div className="alert" role="alert">{error}</div>}
+    {notice && <div className="alert" role="status">{notice}</div>}
+    <form className="form-grid dependency-register" onSubmit={register}>
+      <label>Dependency domain<select value={type} onChange={event => setType(event.target.value as AcademicTermDependencyType)}>{dependencyTypes.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+      <label>Existing domain record ID<input required maxLength={160} value={dependencyId} onChange={event => setDependencyId(event.target.value)} placeholder="Paste an existing record identifier"/></label>
+      <div className="form-actions"><button type="submit" className="btn primary" disabled={busy || !dependencyId.trim()}>{busy ? "Working…" : "Register dependency"}</button><button type="button" className="btn secondary" onClick={() => void load()} disabled={busy}>Refresh</button></div>
+    </form>
+    {loading ? <p className="loading">Loading tenant-scoped dependencies…</p> : rows.length === 0 ? <div className="empty"><h3>No dependencies registered</h3><p>This term currently has no linked domain records.</p></div> :
+      <div className="table-scroll"><table><thead><tr><th>Domain</th><th>Record ID</th><th>Lifecycle</th><th>Registered</th><th>Release action</th></tr></thead><tbody>
+        {rows.map(item => <tr key={item._id}><td>{dependencyTypes.find(option => option.value === item.dependencyType)?.label || item.dependencyType}</td><td><code>{item.dependencyId}</code><small>{item._id}</small></td>
+          <td><span className={"pill " + (item.status === "active" ? "green" : "neutral")}><i/>{item.status}</span>{item.releasedAt && <small>Released {new Date(item.releasedAt).toLocaleString()}</small>}</td>
+          <td>{new Date(item.createdAt).toLocaleString()}<small>By {item.createdBy}</small></td>
+          <td>{item.status === "active" ? <div className="dependency-release"><label className="sr-only" htmlFor={"release-reason-" + item._id}>Release reason</label><textarea id={"release-reason-" + item._id} rows={2} maxLength={500} minLength={10} value={reasonById[item._id] || ""} onChange={event => setReasonById(current => ({ ...current, [item._id]: event.target.value }))} placeholder="Reason (10–500 characters)"/><button type="button" className="text-button" disabled={busy || (reasonById[item._id] || "").trim().length < 10} onClick={() => void release(item)}>Release</button></div> : <small>Released by {item.releasedBy || "recorded actor"}</small>}</td>
+        </tr>)}
+      </tbody></table></div>}
+  </section>;
+}
