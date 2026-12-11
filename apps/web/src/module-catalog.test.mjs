@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("./module-catalog-data.ts", import.meta.url), "utf8");
+const declaration = "export const MODULE_CATALOG: readonly ModuleRecord[] = ";
+const declarationIndex = source.indexOf(declaration);
+assert.notEqual(declarationIndex, -1, "the canonical module catalogue declaration must exist");
+const arrayStart = source.indexOf("[", declarationIndex + declaration.length);
+const arrayEnd = source.lastIndexOf("];");
+assert.ok(arrayStart >= 0 && arrayEnd > arrayStart, "the module catalogue must contain a JSON-compatible record array");
+const modules = JSON.parse(source.slice(arrayStart, arrayEnd + 1));
+
+test("the canonical catalogue contains 91 unique atomic modules", () => {
+  assert.equal(modules.length, 91);
+  const ids = modules.map(module => module.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.every(id => /^[A-Z]{3}-\d{3}$/.test(id)));
+});
+
+test("module statuses match the current 7-in-progress and 84-planned baseline", () => {
+  assert.equal(modules.filter(module => module.status === "In progress").length, 7);
+  assert.equal(modules.filter(module => module.status === "Planned").length, 84);
+  assert.ok(modules.every(module => ["In progress", "Planned"].includes(module.status)));
+});
+
+test("all dependencies resolve to catalogue IDs and contain no self-reference", () => {
+  const ids = new Set(modules.map(module => module.id));
+  for (const module of modules) {
+    assert.ok(Array.isArray(module.dependencies), module.id + " dependencies must be an array");
+    assert.equal(new Set(module.dependencies).size, module.dependencies.length, module.id + " has duplicate dependencies");
+    for (const dependency of module.dependencies) {
+      assert.ok(ids.has(dependency), module.id + " references missing dependency " + dependency);
+      assert.notEqual(dependency, module.id, module.id + " cannot depend on itself");
+    }
+  }
+});
+
+test("every module has a workstream, name and acceptance criterion", () => {
+  for (const module of modules) {
+    assert.equal(typeof module.workstream, "string");
+    assert.ok(module.workstream.trim().length > 0, module.id + " requires a workstream");
+    assert.equal(typeof module.name, "string");
+    assert.ok(module.name.trim().length > 0, module.id + " requires a name");
+    assert.equal(typeof module.acceptance, "string");
+    assert.ok(module.acceptance.trim().length > 0, module.id + " requires acceptance criteria");
+  }
+  assert.equal(new Set(modules.map(module => module.workstream)).size, 16);
+});
