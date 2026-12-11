@@ -3,7 +3,7 @@ export type RoleWorkspaceRoute = "calendar" | "calendarPolicies" | "organization
 export const ROLE_WORKSPACES: Readonly<Record<RoleWorkspaceView, {
   id: string; title: string; description: string;
   groups: readonly { id: string; title: string; description: string;
-    items: readonly { id: RoleWorkspaceRoute; label: string; description: string; status: "connected" | "workspace" }[];
+    items: readonly { id: RoleWorkspaceRoute; label: string; description: string; status: "connected" | "console" | "workspace" }[];
   }[];
 }>>;
 export function getRoleWorkspaceRoutes(view: RoleWorkspaceView): RoleWorkspaceRoute[];
