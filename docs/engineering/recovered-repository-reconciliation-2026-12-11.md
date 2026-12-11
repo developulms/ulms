@@ -7,13 +7,14 @@ This record compares the two ULMS repositories after recovery of the original re
 - Recovered original: [helloinnovators4/ulms](https://github.com/helloinnovators4/ulms)
 - Current development repository: [developulms/ulms](https://github.com/developulms/ulms)
 - Both repositories are accessible and writable through their respective connected GitHub accounts; both use `main` as the default branch.
-- The recovered original mainline now includes Frontend Phase 104 (PR #260, merge `9ba63ba7facec12786532905efba1c49b91f7ea0`) and Phase 98 raw MongoDB collection boundary (PR #261, merge `79599687a22359075a53557d2a457537a5d748e6`). The latter passed exact-head ULMS CI, three-member MongoDB replica-set integration, CodeQL, dependency audit, and repository governance before merge. Post-merge checks were queued/in progress at the time of this snapshot.
+- The recovered original mainline includes Frontend Phase 104 (PR #260, merge `9ba63ba7facec12786532905efba1c49b91f7ea0`) and Phase 98 raw MongoDB collection boundary (PR #261, merge `79599687a22359075a53557d2a457537a5d748e6`). The latter passed exact-head ULMS CI, three-member MongoDB replica-set integration, CodeQL, dependency audit, and repository governance before merge.
+- The current development mainline has since merged frontend Phases 117–121: Faculty Workspace (PR #216), dedicated academic/university/platform role workspaces (PR #217), versioned academic calendar policy workspace (PR #218), and tenant-scoped academic term dependency management (PR #221). These are additional frontend/API slices, not completion of the 91-module programme.
 
 ## Verified baseline differences
 
 | Dimension | Current development repository | Recovered original repository | Reconciliation rule |
 |---|---|---|---|
-| Atomic module inventory | `docs/modules/catalog.md`: 91 atomic modules across 16 product-domain groupings; 6 in progress, 85 planned, 0 fully implemented, 0 verified | Existing delivery/closure registers report 32 specified, 0 complete, 7 foundation-only, 25 not started | These are different counting baselines. Do not replace 91 with 32 or add them together. Build a stable-ID crosswalk first. |
+| Atomic module inventory | `docs/modules/catalog.md`: 91 atomic modules across 16 product-domain groupings; 7 in progress, 84 planned, 0 fully implemented, 0 verified | Existing delivery/closure registers report 32 specified, 0 complete, 7 foundation-only, 25 not started | These are different counting baselines. Do not replace 91 with 32 or add them together. Build a stable-ID crosswalk first. |
 | Workspace navigation | Module catalogue and workspace foundation documented in `docs/` | `apps/web/src/WorkspaceNavigation.tsx` contains 38 canonical workspace destinations, including MAC and MAD | Workspace destinations are UI entry points, not atomic product modules. Map each destination to one or more module IDs. |
 | Documentation root | `docs/` | `DOCS/` | Preserve both histories while consolidating to the approved canonical documentation layout through reviewed migrations and link checks. |
 | Runtime toolchain | Root manifest pins pnpm 10.17.1 and Node.js >=22 | Root manifest pins pnpm 9.15.0 and Node.js >=20.19.0 | Do not copy manifests or lockfiles blindly. Compare workspace dependencies and CI, choose a supported common baseline, regenerate lockfiles, and verify all workflows. |
