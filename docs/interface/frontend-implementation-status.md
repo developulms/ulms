@@ -169,3 +169,12 @@ This increment does not complete registration/examination scheduling integration
 - Student services shortcuts expose learning, assessment, academic records, finance, library and communications alongside the separately validated released-results screen.
 - Responsive layout, semantic button controls and visible keyboard focus are included.
 - This is a navigation improvement only; destination APIs and domain workflows remain incomplete where previously documented.
+
+
+## Tenant demo-fixture consumer parity — Phase 123
+
+- Restored the recovered original's tenant-facing, read-only synthetic fixture consumer as a dedicated shareable workspace, separate from MAC's privileged dataset-governance console.
+- Uses the active tenant selection as a hint only; the API must independently verify bearer identity, membership, dataset availability and tenant policy. Requests omit ambient credentials and disable caching.
+- Fixture manifests are schema-validated before display and must be TEST/SANDBOX data with every record explicitly marked `demoOnly: true`.
+- The current development repository does not yet contain the tenant demo-fixture API route. The UI explicitly reports that dependency as unavailable; no backend integration or module completion is claimed.
+- Added Node contract tests for dataset identity, fixture-only records, environment, record presence and attribute types. Phase 123 does not change the 91-module status baseline.
