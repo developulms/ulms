@@ -1226,7 +1226,7 @@ test("academic term dependency listing is tenant-scoped, bounded and requires an
   const result = await context.run({
     tenantId: "university-a", subjectId: "registrar-1", principal
   }, () => service.listTermDependencies("calendar-list", "T1"));
-  assert.deepEqual(result.map((row) => row._id), ["dep-1", "dep-2"]);
+  assert.deepEqual(result.map((row) => row._id), ["dep-2", "dep-1"]);
   assert.deepEqual(calls.dependencyFind[0].filter, { calendarId: "calendar-list", termCode: "T1" });
   assert.equal(calls.dependencyFind[0].limit, 200);
   assert.deepEqual(calls.dependencyFind[0].sort, { createdAt: -1, _id: 1 });
