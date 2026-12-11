@@ -11,7 +11,7 @@ export function isMacAuditEventPage(value) {
   return value.items.every(event => {
     if (!isObject(event) || typeof event.eventId !== "string" || event.eventId.length < 1 ||
         event.eventId.length > 128 || ids.has(event.eventId) ||
-        typeof event.occurredAt !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(event.occurredAt) ||
+        typeof event.occurredAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(event.occurredAt) ||
         !Number.isFinite(Date.parse(event.occurredAt)) ||
         typeof event.action !== "string" || event.action.trim().length < 1 || event.action.length > 128 ||
         !OUTCOMES.has(event.outcome) ||
