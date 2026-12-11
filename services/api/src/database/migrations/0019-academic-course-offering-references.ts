@@ -20,6 +20,7 @@ export const academicCourseOfferingReferencesMigration = defineMigration({
               academicTermId: { bsonType: "string", minLength: 1, maxLength: 128 },
               organizationId: { bsonType: "string", minLength: 1, maxLength: 128 },
               status: { enum: ["draft", "active", "closed", "completed", "cancelled"] },
+              gradebookGuardRevision: { bsonType: ["int", "long"], minimum: 0 },
               createdAt: { bsonType: "date" },
               updatedAt: { bsonType: "date" }
             }
