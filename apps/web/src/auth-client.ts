@@ -269,9 +269,9 @@ export async function completeSignIn(search: string): Promise<boolean> {
   } catch {
     throw new Error("The sign-in request could not be verified. Please try again.");
   }
-  if (typeof pending.state !== "string" || typeof pending.verifier !== "string" ||
+  if (!pending || typeof pending !== "object" || typeof pending.state !== "string" || typeof pending.verifier !== "string" ||
       pending.verifier.length < 43 || pending.verifier.length > 128 ||
-      typeof pending.nonce !== "string" || pending.nonce.length < 32 ||
+      typeof pending.nonce !== "string" || pending.nonce.length < 32 || pending.nonce.length > 128 ||
       pending.issuer !== configuredIssuer() ||
       !Number.isSafeInteger(pending.createdAt) || pending.state !== returnedState ||
       Date.now() - pending.createdAt < 0 || Date.now() - pending.createdAt > MAX_PENDING_AGE_MS) {
