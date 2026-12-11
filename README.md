@@ -45,6 +45,10 @@ MAC and MAD share platform services, authorization policies, audit infrastructur
 
 See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md) and [workspace bootstrap status](docs/engineering/workspace-bootstrap.md).
 
+## Frontend 91-module coverage
+
+See [91-module frontend coverage and readiness matrix](docs/frontend/91-module-frontend-coverage-matrix.md) for the complete canonical module-to-workspace inventory, verified API boundary, and functional acceptance standard.
+
 ## Frontend workspace coverage
 
 See [Phase 105 frontend workspace coverage](docs/frontend/workspace-coverage-phase-105.md) for the additional 22 navigation destinations, shared workspace behavior, explicit completion boundaries and next implementation sequence.
