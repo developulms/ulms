@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type Assessment = {
@@ -15,7 +15,37 @@ type Assessment = {
 };
 type ListResponse = { items: Assessment[]; limit: number };
 
+const ASSESSMENT_STATUSES = new Set(["draft", "open", "submitted", "approved", "rejected", "published"]);
+
+function isAssessmentList(value: unknown, offeringId: string): value is ListResponse {
+  if (!value || typeof value !== "object") return false;
+  const page = value as Record<string, unknown>;
+  if (!Array.isArray(page.items) || page.items.length > 100 ||
+      typeof page.limit !== "number" || !Number.isInteger(page.limit) ||
+      page.limit < page.items.length || page.limit > 100) return false;
+  const ids = new Set<string>();
+  return page.items.every(raw => {
+    if (!raw || typeof raw !== "object") return false;
+    const item = raw as Record<string, unknown>;
+    if (typeof item._id !== "string" || !item._id.trim() || item._id.length > 128 ||
+        ids.has(item._id) || typeof item.courseOfferingId !== "string" ||
+        item.courseOfferingId !== offeringId ||
+        typeof item.name !== "string" || !item.name.trim() || item.name.length > 160 ||
+        (item.description !== undefined && (typeof item.description !== "string" || item.description.length > 2000)) ||
+        typeof item.maxScore !== "number" || !Number.isFinite(item.maxScore) || item.maxScore <= 0 ||
+        typeof item.weightPercentage !== "number" || !Number.isFinite(item.weightPercentage) ||
+        item.weightPercentage < 0 || item.weightPercentage > 100 ||
+        (item.dueAt !== undefined && (typeof item.dueAt !== "string" || !Number.isFinite(Date.parse(item.dueAt)))) ||
+        typeof item.status !== "string" || !ASSESSMENT_STATUSES.has(item.status) ||
+        typeof item.createdAt !== "string" || !Number.isFinite(Date.parse(item.createdAt)) ||
+        typeof item.updatedAt !== "string" || !Number.isFinite(Date.parse(item.updatedAt))) return false;
+    ids.add(item._id);
+    return true;
+  });
+}
+
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
+  const loadSequence = useRef(0);
   const [offeringId, setOfferingId] = useState("");
   const [loadedOffering, setLoadedOffering] = useState("");
   const [items, setItems] = useState<Assessment[]>([]);
@@ -33,29 +63,37 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const canOpen = Math.abs(totalWeight - 100) <= 0.000001 && items.some(item => item.status === "draft");
   const definitionsLocked = items.some(item => item.status !== "draft");
 
-  async function loadAssessments(id = offeringId) {
+  async function loadAssessments(id = offeringId): Promise<boolean> {
     const normalized = id.trim();
     if (!normalized) {
       setMessage("Enter an active course offering identifier first.");
-      return;
+      return false;
     }
+    const sequence = ++loadSequence.current;
     setLoading(true);
     setMessage("");
     try {
-      const result = await request<ListResponse>(
+      const result: unknown = await request<unknown>(
         "/academic/gradebook/offerings/" + encodeURIComponent(normalized) + "/assessments"
       );
+      if (sequence !== loadSequence.current) return false;
+      if (!isAssessmentList(result, normalized)) throw new Error("INVALID_RESPONSE");
       setItems(result.items);
       setLoadedOffering(normalized);
       setOfferingId(normalized);
+      return true;
     } catch (error) {
+      if (sequence !== loadSequence.current) return false;
       setItems([]);
       setLoadedOffering("");
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "Your session or Gradebook read permission is missing. Sign in again or contact your institution administrator."
-        : "The active course offering could not be loaded. Confirm the identifier, tenant and API availability.");
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The Gradebook returned an invalid or mismatched response. The records were rejected and not displayed."
+          : "The active course offering could not be loaded. Confirm the identifier, tenant and API availability.");
+      return false;
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   }
 
@@ -85,8 +123,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setDescription("");
       setWeight("");
       setDueAt("");
-      await loadAssessments(loadedOffering);
-      setMessage("Draft assessment created.");
+      const refreshed = await loadAssessments(loadedOffering);
+      setMessage(refreshed ? "Draft assessment created." : "Draft assessment was created, but the register could not be refreshed. Use Refresh before continuing.");
     } catch (error) {
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "You do not have permission to create assessments for this course offering."
@@ -109,8 +147,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           "/assessments/" + encodeURIComponent(assessment._id) + "/open",
         { method: "POST" }
       );
-      await loadAssessments(loadedOffering);
-      setMessage("Assessment opened.");
+      const refreshed = await loadAssessments(loadedOffering);
+      setMessage(refreshed ? "Assessment opened." : "Assessment was opened, but the register could not be refreshed. Use Refresh before continuing.");
     } catch (error) {
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "You do not have permission to open this assessment."
