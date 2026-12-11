@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type DemoOperation = 'create' | 'enable' | 'disable' | 'hide' | 'unhide' | 'remove';
 type DemoRecord = {
@@ -46,6 +46,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const inventorySequence = useRef(0);
 
   const request = useCallback(async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
     if (!accessToken) throw new Error('A verified MAC OIDC session is required.');
@@ -70,23 +71,30 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   }, [accessToken]);
 
   const refresh = useCallback(async () => {
+    const sequence = ++inventorySequence.current;
     if (!accessToken) {
       setDatasets([]);
+      setBusy(false);
       return;
     }
     setBusy(true);
     setError('');
     try {
       const inventory = await request<DatasetSummary[]>('');
+      if (sequence !== inventorySequence.current) return;
       setDatasets(inventory);
     } catch (cause) {
+      if (sequence !== inventorySequence.current) return;
       setError(cause instanceof Error ? cause.message : 'Unable to load demo-data inventory.');
     } finally {
-      setBusy(false);
+      if (sequence === inventorySequence.current) setBusy(false);
     }
   }, [accessToken, request]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    return () => { inventorySequence.current += 1; };
+  }, [refresh]);
 
   const beginApproval = async (action: DemoOperation, datasetId: string, dataset?: DemoDatasetInput) => {
     setBusy(true);

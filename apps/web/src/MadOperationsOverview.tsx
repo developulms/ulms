@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isDashboardOverview, type MadDashboardOverview } from "./mad-overview-contract.mjs";
 import { DashboardGrid, FeedbackPanel, MetricCard, PageHeader, SectionCard, StatusBadge, WorkspaceTabs } from './ui/Primitives';
 
@@ -15,11 +15,14 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
   const [overview, setOverview] = useState<MadDashboardOverview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const requestSequence = useRef(0);
 
   const refresh = useCallback(async () => {
+    const sequence = ++requestSequence.current;
     if (!accessToken) {
       setOverview(null);
       setError('Connect a verified platform administrator OIDC session to view operational metrics.');
+      setBusy(false);
       return;
     }
     setBusy(true);
@@ -29,6 +32,7 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
         headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
         credentials: 'omit', cache: 'no-store',
       });
+      if (sequence !== requestSequence.current) return;
       if (response.status === 401 || response.status === 403) {
         throw new Error('Access denied. An active platform-admin grant and recent MFA step-up are required.');
       }
@@ -37,17 +41,22 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
       }
       if (!response.ok) throw new Error(`MAD overview request failed (${response.status}).`);
       const result: unknown = await response.json();
+      if (sequence !== requestSequence.current) return;
       if (!isDashboardOverview(result)) throw new Error('MAD overview returned an invalid aggregate response.');
       setOverview(result);
     } catch (cause) {
+      if (sequence !== requestSequence.current) return;
       setOverview(null);
       setError(cause instanceof Error ? cause.message : 'Unable to load the MAD overview.');
     } finally {
-      setBusy(false);
+      if (sequence === requestSequence.current) setBusy(false);
     }
   }, [accessToken]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    return () => { requestSequence.current += 1; };
+  }, [refresh]);
 
   if (!accessToken) {
     return (

@@ -271,3 +271,11 @@ This increment does not complete registration/examination scheduling integration
 - The interface states that discovery/export applies only to pages already loaded; pagination remains the mechanism for retrieving additional server-authorized history.
 - Added dependency-free tests for searchable fields, case-insensitive matching, combined filtering/sorting, fallback behavior, empty results and source immutability.
 - No additional API, student identity field, transcript issuance or new academic record capability is implied.
+
+## Platform-console session-race protection — Phase 135
+
+- Added monotonically increasing request generations to MAD overview refresh and MAC demo-data inventory refresh.
+- Responses, errors and loading-state completion from an older request are ignored after a newer refresh, access-token change or component unmount.
+- Missing-session transitions clear the relevant protected view and stop the loading indicator.
+- This prevents late responses from a prior administrator session from repopulating a protected console after the session has changed.
+- No backend authorization behavior is replaced; server-side privileged grants, MFA, tenant/platform scope and audit remain authoritative.
