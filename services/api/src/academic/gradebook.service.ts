@@ -87,6 +87,9 @@ export class GradebookService {
     return this.mongo.withTransaction(async (session) => {
       await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.assessment.create", session);
       const existing = await this.assessments.find({ courseOfferingId }, session).limit(MAX_ASSESSMENTS + 1).toArray();
+      if (existing.some(item => item.status !== "draft")) {
+        throw new ConflictException("Assessment definitions are locked after an assessment has been opened.");
+      }
       if (existing.length >= MAX_ASSESSMENTS) throw new ConflictException("The course offering has reached its assessment limit.");
       const totalWeight = existing.reduce((sum, item) => sum + item.weightPercentage, weight);
       if (totalWeight > 100 + WEIGHT_TOLERANCE) {
