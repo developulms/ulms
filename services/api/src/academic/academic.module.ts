@@ -7,10 +7,12 @@ import { AcademicCalendarService } from "./academic-calendar.service";
 import { AcademicCalendarPolicyController } from "./policies/academic-calendar-policy.controller";
 import { AcademicCalendarPolicyService } from "./policies/academic-calendar-policy.service";
 import { AcademicTermDependencyService } from "./academic-term-dependency.service";
+import { GradebookController } from "./gradebook.controller";
+import { GradebookService } from "./gradebook.service";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
-  controllers: [AcademicCalendarController, AcademicCalendarPolicyController],
-  providers: [AcademicCalendarService, AcademicCalendarPolicyService, AcademicTermDependencyService]
+  controllers: [AcademicCalendarController, AcademicCalendarPolicyController, GradebookController],
+  providers: [AcademicCalendarService, AcademicCalendarPolicyService, AcademicTermDependencyService, GradebookService]
 })
 export class AcademicModule {}

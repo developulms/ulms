@@ -1,0 +1,119 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { Test } = require("@nestjs/testing");
+const { FastifyAdapter } = require("@nestjs/platform-fastify");
+const { AppModule } = require("../dist/app.module");
+const { MongoService } = require("../dist/database/mongo.service");
+const { TRUSTED_CREDENTIAL_RESOLVER } = require("../dist/authentication/credential-resolver");
+
+const tenantIds = ["gradebook-university-a", "gradebook-university-b"];
+const permissions = [
+  "academic.gradebook.read",
+  "academic.gradebook.assessment.create",
+  "academic.gradebook.assessment.open"
+];
+
+function headers(tenantId) {
+  return {
+    authorization: "Bearer gradebook-tenant-integration-user",
+    "x-tenant-id": tenantId
+  };
+}
+
+test("gradebook assessment HTTP APIs enforce tenant isolation and transactionally open assessments on a replica set", {
+  skip: !process.env.MONGODB_REPLICA_SET_TEST_URI && "MongoDB replica-set test URI is not configured.",
+  timeout: 90_000
+}, async () => {
+  const previousUri = process.env.MONGODB_URI;
+  const previousDatabase = process.env.MONGODB_DATABASE;
+  const databaseName = "ulms_gradebook_tenant_" + process.pid + "_" + Date.now();
+  process.env.MONGODB_URI = process.env.MONGODB_REPLICA_SET_TEST_URI;
+  process.env.MONGODB_DATABASE = databaseName;
+
+  let app;
+  let mongo;
+  try {
+    const testingModule = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(TRUSTED_CREDENTIAL_RESOLVER)
+      .useValue({
+        isConfigured: () => true,
+        resolve: async (credential, tenantHint) => {
+          if (credential !== "gradebook-tenant-integration-user") return null;
+          if (!tenantIds.includes(tenantHint)) return null;
+          return {
+            subjectId: "gradebook-tenant-integration-subject",
+            tenantIds,
+            activeTenantId: tenantHint,
+            roles: ["lecturer"],
+            permissions,
+            mfaVerified: true
+          };
+        }
+      })
+      .compile();
+
+    app = testingModule.createNestApplication(new FastifyAdapter());
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+    mongo = app.get(MongoService, { strict: false });
+    await mongo.db.collection("academic_course_offerings").insertMany(tenantIds.map((tenantId, index) => ({
+      _id: index === 0 ? "course-offering-2026-a" : "course-offering-2026-b",
+      tenantId,
+      status: "active",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    })));
+
+    const inject = (method, url, tenantId, payload) =>
+      app.getHttpAdapter().getInstance().inject({
+        method,
+        url,
+        headers: headers(tenantId),
+        ...(payload === undefined ? {} : { payload })
+      });
+
+    const offeringA = "course-offering-2026-a";
+    const offeringB = "course-offering-2026-b";
+    const createA = await inject("POST", "/academic/gradebook/offerings/" + offeringA + "/assessments",
+      tenantIds[0], { name: "Coursework", maxScore: 100, weightPercentage: 100 });
+    assert.equal(createA.statusCode, 201);
+    const assessmentA = createA.json();
+    assert.equal(assessmentA.tenantId, tenantIds[0]);
+    assert.equal(assessmentA.status, "draft");
+
+    const createB = await inject("POST", "/academic/gradebook/offerings/" + offeringB + "/assessments",
+      tenantIds[1], { name: "Coursework", maxScore: 100, weightPercentage: 100 });
+    assert.equal(createB.statusCode, 201);
+    const assessmentB = createB.json();
+    assert.equal(assessmentB.tenantId, tenantIds[1]);
+    assert.notEqual(assessmentA._id, assessmentB._id);
+
+    const listA = await inject("GET", "/academic/gradebook/offerings/" + offeringA + "/assessments", tenantIds[0]);
+    const listB = await inject("GET", "/academic/gradebook/offerings/" + offeringB + "/assessments", tenantIds[1]);
+    assert.equal(listA.statusCode, 200);
+    assert.equal(listB.statusCode, 200);
+    assert.deepEqual(listA.json().items.map(item => item._id), [assessmentA._id]);
+    assert.deepEqual(listB.json().items.map(item => item._id), [assessmentB._id]);
+
+    const crossTenantOpen = await inject("POST",
+      "/academic/gradebook/offerings/" + offeringB + "/assessments/" + assessmentB._id + "/open", tenantIds[0]);
+    assert.equal(crossTenantOpen.statusCode, 404);
+
+    const ownOpen = await inject("POST",
+      "/academic/gradebook/offerings/" + offeringA + "/assessments/" + assessmentA._id + "/open", tenantIds[0]);
+    assert.equal(ownOpen.statusCode, 201);
+    assert.deepEqual(ownOpen.json(), { assessmentId: assessmentA._id, status: "open" });
+
+    const finalList = await inject("GET", "/academic/gradebook/offerings/" + offeringA + "/assessments", tenantIds[0]);
+    assert.equal(finalList.json().items[0].status, "open");
+  } finally {
+    if (mongo?.isConnected) {
+      try { await mongo.db.dropDatabase(); } catch {}
+    }
+    if (app) await app.close();
+    if (previousUri === undefined) delete process.env.MONGODB_URI;
+    else process.env.MONGODB_URI = previousUri;
+    if (previousDatabase === undefined) delete process.env.MONGODB_DATABASE;
+    else process.env.MONGODB_DATABASE = previousDatabase;
+  }
+});

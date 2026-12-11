@@ -1,0 +1,41 @@
+import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
+
+export const GRADE_ASSESSMENT_STATUSES = ["draft", "open", "submitted", "approved", "rejected", "published"] as const;
+export type GradeAssessmentStatus = (typeof GRADE_ASSESSMENT_STATUSES)[number];
+
+export interface GradeAssessmentDocument extends TenantOwnedDocument {
+  _id: string;
+  courseOfferingId: string;
+  name: string;
+  description?: string;
+  maxScore: number;
+  weightPercentage: number;
+  dueAt?: Date;
+  status: GradeAssessmentStatus;
+  createdBy: string;
+  updatedBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+  submittedBy?: string;
+  submittedAt?: Date;
+  moderatedBy?: string;
+  moderatedAt?: Date;
+  moderationNote?: string;
+  publishedBy?: string;
+  publishedAt?: Date;
+}
+
+export interface CreateGradeAssessmentInput {
+  name: unknown;
+  description?: unknown;
+  maxScore: unknown;
+  weightPercentage: unknown;
+  dueAt?: unknown;
+}
+
+/** Tenant-owned active offering reference supplied by the academic course-offering domain. */
+export interface AcademicCourseOfferingReference extends TenantOwnedDocument {
+  _id: string;
+  status: "draft" | "active" | "closed" | "completed" | "cancelled";
+  gradebookGuardRevision?: number;
+}

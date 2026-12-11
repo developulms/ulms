@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Status:** Initial scope baseline v0.1.0; six modules are in progress and all row-level statuses are evidence-tracked.
+**Status:** Initial scope baseline v0.1.0; seven modules are in progress and all row-level statuses are evidence-tracked.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -42,7 +42,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | LRN-002 | Learning operations | Learning content management | LRN-001 | Planned | Versioned learning materials support access rules and lifecycle management. |
 | LRN-003 | Learning operations | Learning activities and resources | LRN-001 | Planned | Activities expose defined instructions, availability and completion states. |
 | LRN-004 | Learning operations | Assignment creation and submission | LRN-001, LRN-002 | Planned | Assignments support deadlines, submissions, resubmissions and feedback. |
-| LRN-005 | Learning operations | Assessment and examination management | ACA-005, LRN-001 | Planned | Assessment definitions, scheduling, attempts and integrity controls are enforced. |
+| LRN-005 | Learning operations | Assessment and examination management | ACA-005, LRN-001 | In progress | Initial tenant-scoped Gradebook assessment definition API: draft creation/listing, 100% weight-budget enforcement, draft-to-open transition, transactional outbox events, strict MongoDB validator and indexes (PR #175). Remaining: course-offering/term integration, scheduling, roster eligibility, attempts, score entry, submission completeness, moderation, grading schemes, immutable result snapshots, release workflows, student results, full frontend and live replica-set lifecycle/concurrency acceptance. LRN-005 remains in progress. |
 | LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | Planned | Assessment outcomes are aggregated using documented grading rules. |
 | LRN-007 | Learning operations | Class attendance management | ACA-005, PPL-004 | Planned | Attendance is recorded, corrected and reported with role-based access. |
 | LRN-008 | Learning operations | Course discussions and collaboration | LRN-001, COM-003 | Planned | Course conversations are permission-scoped, moderated and auditable. |
