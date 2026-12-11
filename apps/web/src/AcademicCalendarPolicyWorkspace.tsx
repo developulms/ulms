@@ -26,6 +26,7 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
   const [rows, setRows] = useState<CalendarPolicy[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "ready" | "unauthorized" | "unavailable">("idle");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [query, setQuery] = useState("");
   const [message, setMessage] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CalendarPolicy | null>(null);
@@ -39,6 +40,8 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
   const [auditHasMore, setAuditHasMore] = useState(false);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState("");
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const visibleRows = rows.filter(policy => [policy.policyCode, policy.name, policy.timezone, ...policy.holidays.flatMap(holiday => [holiday.code, holiday.name])].join(" ").toLocaleLowerCase().includes(normalizedQuery));
   const listSequence = useRef(0);
   const auditSequence = useRef(0);
   const auditIds = useRef(new Set<string>());
@@ -178,8 +181,11 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
           <button type="button" className="btn primary" onClick={beginCreate}>＋ New policy</button>
         </div>
         <div className="inline-note">Drafts can be edited. Published versions are immutable and can be retired with a reason. Effective-date overlap and concurrency checks remain authoritative on the server.</div>
-        <div className="form-grid policy-filter"><label>Filter by lifecycle<select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">All versions</option><option value="draft">Draft</option><option value="published">Published</option><option value="retired">Retired</option></select></label>
-          <div className="form-actions"><button type="button" className="btn secondary" onClick={() => void loadPolicies()}>↻ Refresh</button></div></div>
+        <div className="form-grid policy-filter">
+          <label>Search policies<input type="search" aria-label="Search academic calendar policies" placeholder="Search code, name, timezone or holiday…" value={query} onChange={event => setQuery(event.target.value)}/></label>
+          <label>Filter by lifecycle<select aria-label="Filter academic calendar policies by lifecycle" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">All versions</option><option value="draft">Draft</option><option value="published">Published</option><option value="retired">Retired</option></select></label>
+          <div className="form-actions"><button type="button" className="btn secondary" onClick={() => void loadPolicies()}>↻ Refresh</button>{(query || statusFilter !== "all") && <button type="button" className="btn secondary" onClick={() => { setQuery(""); setStatusFilter("all"); }}>Clear filters</button>}</div>
+        </div>
       </section>
       {message && <div className="alert" role="status">{message}</div>}
       {formOpen && <form className="form-panel" onSubmit={saveDraft}>
@@ -217,8 +223,8 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
       {state === "loading" || state === "idle" ? <div className="panel loading">Loading tenant academic policies…</div>
         : state !== "ready" ? <div className="panel"><div className="empty"><h3>{state === "unauthorized" ? "Policy permission required" : "Policy service unavailable"}</h3><p>{message || "Connect an authenticated tenant session to retrieve real policy versions."}</p></div><button className="btn secondary" onClick={() => void loadPolicies()}>Retry</button></div>
         : rows.length === 0 ? <div className="panel"><div className="empty"><h3>No policy versions found</h3><p>Create a draft institutional policy to define academic-year and term rules.</p></div></div>
-        : <div className="panel table-panel"><div className="panel-head"><div><h2>Policy versions</h2><p>{rows.length} tenant-scoped version(s)</p></div></div><div className="table-scroll"><table><thead><tr><th>Policy</th><th>Effective period</th><th>Term rules</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-          {rows.map(policy => <tr key={policy._id}><td><b>{policy.name}</b><small>{policy.policyCode} · v{policy.version}</small><small>{policy.timezone}</small></td>
+        : <div className="panel table-panel"><div className="panel-head"><div><h2>Policy versions</h2><p>{rows.length} tenant-scoped version(s)</p></div></div><p className="calendar-register-count" role="status" aria-live="polite">Showing {visibleRows.length} of {rows.length} policy versions</p>{visibleRows.length === 0 ? <div className="empty calendar-filter-empty"><h3>No matching policies</h3><p>Change the search text or lifecycle filter to see other policy versions.</p></div> : <div className="table-scroll"><table><thead><tr><th>Policy</th><th>Effective period</th><th>Term rules</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+          {visibleRows.map(policy => <tr key={policy._id}><td><b>{policy.name}</b><small>{policy.policyCode} · v{policy.version}</small><small>{policy.timezone}</small></td>
             <td>{new Date(policy.effectiveFrom).toLocaleDateString()} – {policy.effectiveTo ? new Date(policy.effectiveTo).toLocaleDateString() : "Open-ended"}</td>
             <td>{policy.termRules.minimumTerms}–{policy.termRules.maximumTerms} terms<br/><small>{policy.termRules.minimumDurationDays}–{policy.termRules.maximumDurationDays} days · {policy.termRules.minimumGapDays}–{policy.termRules.maximumGapDays} gap</small><small>{policy.holidays.length} holiday range(s)</small></td>
             <td><span className={"pill " + (policy.status === "published" ? "green" : policy.status === "draft" ? "amber" : "neutral")}><i/>{policy.status}</span></td>
@@ -226,7 +232,7 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
               {policy.status === "draft" && <><button type="button" className="text-button" onClick={() => beginEdit(policy)}>Edit draft</button><button type="button" className="text-button" onClick={() => void publish(policy)}>Publish</button></>}
               {policy.status === "published" && <button type="button" className="text-button" onClick={() => { setRetiring(policy); setRetirementReason(""); }}>Retire</button>}</td>
           </tr>)}
-        </tbody></table></div></div>}
+        </tbody></table></div>}</div>}
       {auditPolicy && <section className="panel calendar-history" aria-labelledby="policy-audit-title">
         <div className="panel-head"><div><h2 id="policy-audit-title">Policy audit history</h2><p>{auditPolicy.policyCode} · version {auditPolicy.version} · immutable tenant-scoped events</p></div><button type="button" className="btn secondary" onClick={() => { auditSequence.current++; setAuditPolicy(null); setAuditRows([]); }}>Close history</button></div>
         {auditError && <div className="alert" role="alert">{auditError}</div>}
