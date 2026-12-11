@@ -4,7 +4,7 @@
 
 ## Counting and mapping rules
 
-- The source catalogue contains **91 atomic modules across 16 product-domain groupings**: 6 in progress, 85 planned, 0 fully implemented, 0 verified.
+- The source catalogue contains **91 atomic modules across 16 product-domain groupings**: 7 in progress, 84 planned, 0 fully implemented, 0 verified.
 - The recovered original React navigation contains **38 workspace destinations**. A workspace is a user-interface entry point, not an atomic product module.
 - One module may appear in multiple workspaces; multiple modules may contribute to one workspace.
 - The mapping below is a proposed UI-surface association based on the module and workspace definitions. It does not imply that the workspace's complete domain workflows exist.

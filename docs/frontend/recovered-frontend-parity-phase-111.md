@@ -14,7 +14,7 @@ Record the frontend artifacts found in the recovered `helloinnovators4/ulms` rep
 | `MadOperationsOverview.tsx` | Migrated and integrated in Phase 106 | Continue authenticated aggregate API and operational-data acceptance. |
 | `ui/Primitives.tsx` | Reconciled into active shared UI | Continue accessibility and responsive acceptance. |
 | `GradebookWorkspace.tsx` | Active version retains assessment list/create/open workflows; recovered version contains materially broader workflows | Restore the additional workflows only alongside verified API contracts and tenant-scoped backend support. |
-| `StudentReleasedResultsWorkspace.tsx` | Active version integrated with the current authenticated request client and active-tenant context | Preserve current identity-bound design; continue pagination, API and acceptance work. |
+| `StudentReleasedResultsWorkspace.tsx` | Active version uses the authenticated request client, active-tenant context, subject-bound released-results API and integrity-checked cursor pagination | Continue browser-level acceptance and broader student records/transcript workflows; do not conflate released-result history with a complete transcript module. |
 | `WorkspaceNavigation.tsx` | Navigation responsibilities are represented by active `App.tsx` navigation and `DomainWorkspace.tsx` | Verify every recovered destination is represented in the canonical 91-module navigation. |
 | `PlannedWorkspace.tsx` | Its honest API-pending and non-completion messaging is represented by active `DomainWorkspace.tsx` | Keep all unconnected workflows explicitly marked as pending. |
 | `auth/OidcSessionProvider.tsx` | Active OIDC flow is implemented through `auth-client.ts` and the application session state | Compare security properties and preserve the active in-memory-token and tenant-context boundaries. |
@@ -50,7 +50,7 @@ The recovered repository contains these frontend test files that are not present
 - `auth/OidcSessionProvider.test.tsx`
 - `ui/Primitives.spec.tsx`
 
-The active web package currently provides typecheck and production/PWA build scripts but no dedicated frontend unit-test script. Restore a maintained frontend test harness and port/adapt the recovered tests to the active component props, authenticated request client and tenant-context model. Do not copy obsolete tests unchanged where their old prop or endpoint contracts differ.
+The active web package now includes a dependency-free Node `node:test` harness and contract tests for module catalogue, academic administration, calendar policies, Gradebook, released-results pagination, role workspaces, OIDC token validation and faculty navigation. Continue adapting the nine recovered component tests to current component props, authenticated request client and tenant-context model; add browser-level, accessibility and full journey acceptance. Do not copy obsolete tests unchanged where their old prop or endpoint contracts differ.
 
 ## Completion rules
 
@@ -60,3 +60,12 @@ The active web package currently provides typecheck and production/PWA build scr
 4. Do not fabricate API responses, student data, demo data or successful mutations.
 5. Every restored workflow must have API contract, authorization, tenant-isolation, audit and failure-state coverage before it is marked operational.
 6. Keep this inventory synchronized as each recovered item is migrated, replaced or retired with an explicit reason.
+
+
+## Subsequent active-frontend delivery
+
+- **Phase 117 / PR #216:** a dedicated Faculty Workspace now groups teaching, assessment, Gradebook, calendar and academic responsibilities. Destinations without domain APIs remain explicitly marked as workspace foundations.
+- **Phase 118 / PR #217:** dedicated Academic Administration, University Management and Platform Operations role workspaces were added. MAC/MAD destinations remain visible without inventing operational metrics or writes.
+- **Phase 119 / PR #218:** academic calendar policy authoring, draft editing, publishing, retirement and immutable audit-history browsing are connected to the existing tenant-scoped API.
+- **Phase 121 / PR #221:** academic calendar term dependencies can be listed, registered and released with reasoned audit events; reads are tenant-scoped and bounded.
+- **Remaining:** the recovered Gradebook's roster, score-entry, moderation, grading-scheme, result-publication, transcript and revocation workflows still require backend API contracts and full acceptance. Admissions, enrolment, course catalogue, curriculum, timetable, attendance, learning content, finance, library, communications, student/staff records and the full MAC/MAD operational APIs are not complete.

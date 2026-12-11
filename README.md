@@ -47,6 +47,8 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 
 ## Frontend workspace coverage
 
+See [Phase 122 91-module frontend coverage and catalogue guard](docs/frontend/91-module-coverage-phase-122.md) and the [complete frontend coverage matrix](docs/frontend/91-module-frontend-coverage-matrix.md) for the module-by-module UI traceability and catalogue contract tests.
+
 See [Phase 121 academic term dependency workspace](docs/frontend/academic-term-dependency-workspace-phase-121.md) for term dependency registration, review and reasoned release.
 
 See [Phase 120 academic administration API response integrity](docs/frontend/academic-admin-api-response-integrity-phase-120.md) for runtime validation and stale-response protection across calendars, published policies and organization hierarchies.
