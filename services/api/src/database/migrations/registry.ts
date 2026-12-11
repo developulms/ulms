@@ -15,7 +15,7 @@ import { academicCalendarPolicyRetirementAuditMigration } from "./0014-academic-
 import { academicCalendarTermCancellationMigration } from "./0015-academic-calendar-term-cancellation";
 import { academicCalendarRevisionRestoreMigration } from "./0016-academic-calendar-revision-restore";
 import { academicCalendarTermPolicyWindowsMigration } from "./0017-academic-calendar-term-policy-windows";
-import { academicGradebookAssessmentsMigration } from "./0018-academic-gradebook-assessments";
+import { academicGradebookAssessmentsMigration } from "./0018-academic-gradebook-assessments";\nimport { academicCourseOfferingReferencesMigration } from "./0019-academic-course-offering-references";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
