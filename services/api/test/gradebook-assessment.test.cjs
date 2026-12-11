@@ -7,6 +7,7 @@ const { GradebookService } = require("../dist/academic/gradebook.service");
 function setup() {
   const context = new TenantContextService();
   const rows = [];
+  const offerings = ["university-a", "university-b"].map(tenantId => ({ _id: "course-101", tenantId, status: "active" }));
   const events = [];
   const session = { id: "gradebook-session" };
   const collection = {
@@ -45,9 +46,26 @@ function setup() {
       return { matchedCount: 1, modifiedCount: 1 };
     }
   };
+  const offeringCollection = {
+    findOne: async (filter) => offerings.find(row =>
+      row.tenantId === context.tenantId &&
+      Object.entries(filter).every(([key, value]) => row[key] === value)
+    ) ?? null,
+    updateOne: async (filter, update, activeSession) => {
+      assert.equal(activeSession, session);
+      const offering = offerings.find(row =>
+        row.tenantId === context.tenantId &&
+        Object.entries(filter).every(([key, value]) => row[key] === value)
+      );
+      if (!offering) return { matchedCount: 0, modifiedCount: 0 };
+      offering.gradebookGuardRevision = (offering.gradebookGuardRevision ?? 0) + update.$inc.gradebookGuardRevision;
+      return { matchedCount: 1, modifiedCount: 1 };
+    }
+  };
   const collections = { forCollection: (name) => {
-    assert.equal(name, "academic_grade_assessments");
-    return collection;
+    if (name === "academic_grade_assessments") return collection;
+    if (name === "academic_course_offerings") return offeringCollection;
+    throw new Error("Unexpected collection: " + name);
   } };
   const mongo = { withTransaction: async (operation) => operation(session) };
   const outbox = { append: async (event, activeSession) => {
