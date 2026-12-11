@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { isReleasedHistory, type ReleasedSnapshot } from "./released-results-contract.mjs";
 import { containsDuplicateSnapshotIds } from "./released-results-pagination.mjs";
 import { releasedResultsFilename, releasedResultsToCsv } from "./released-results-export.mjs";
+import { discoverReleasedSnapshots, type ReleasedResultsSort } from "./released-results-discovery.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -15,14 +16,17 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [historySort, setHistorySort] = useState<ReleasedResultsSort>("newest");
+  const visibleSnapshots = useMemo(() => discoverReleasedSnapshots(items, historyQuery, historySort), [items, historyQuery, historySort]);
   const loadSequence = useRef(0);
   const requestInFlight = useRef(false);
   const consumedCursors = useRef(new Set<string>());
   const loadedSnapshotIds = useRef(new Set<string>());
 
   function exportResults() {
-    if (items.length === 0) return;
-    const blob = new Blob([releasedResultsToCsv(items)], { type: "text/csv;charset=utf-8" });
+    if (visibleSnapshots.length === 0) return;
+    const blob = new Blob([releasedResultsToCsv(visibleSnapshots)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -32,7 +36,7 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(url);
-    setNotice("Exported " + items.length + " released result snapshot" + (items.length === 1 ? "." : "s."));
+    setNotice("Exported " + visibleSnapshots.length + " released result snapshot" + (visibleSnapshots.length === 1 ? "." : "s.") + " from the loaded history.");
   }
 
   async function loadResults(append = false) {
@@ -145,12 +149,18 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
       {items.length > 0 && <section className="panel">
         <div className="panel-head">
           <div><h2>Official released results</h2>
-            <p>{items.length} immutable result snapshot{items.length === 1 ? "" : "s"}</p></div>
-          <div className="result-export-actions no-print"><button type="button" className="btn secondary" onClick={() => window.print()}>Print results</button><button type="button" className="btn secondary" onClick={exportResults}>Export CSV</button></div>
+            <p>{visibleSnapshots.length} of {items.length} loaded immutable result snapshots</p></div>
+          <div className="result-export-actions no-print"><button type="button" className="btn secondary" onClick={() => window.print()} disabled={visibleSnapshots.length === 0}>Print results</button><button type="button" className="btn secondary" onClick={exportResults} disabled={visibleSnapshots.length === 0}>Export CSV</button></div>
         </div>
+        <div className="result-history-filters no-print">
+          <label>Search loaded results<input type="search" value={historyQuery} onChange={event => setHistoryQuery(event.target.value)} placeholder="Course offering, grade, scheme or snapshot ID…" aria-controls="released-result-snapshots" /></label>
+          <label>Release order<select value={historySort} onChange={event => setHistorySort(event.target.value as ReleasedResultsSort)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
+          {(historyQuery || historySort !== "newest") && <button type="button" className="btn secondary" onClick={() => { setHistoryQuery(""); setHistorySort("newest"); }}>Clear filters</button>}
+        </div>
+        <p className="result-history-scope no-print" role="status" aria-live="polite">Search and export apply to the {items.length} snapshots currently loaded. Use “Load more” to retrieve additional history.</p>
         <div className="print-only result-print-heading"><h1>ULMS · Student released results</h1><p>Personal copy of released result records. This is not an official transcript or certified academic statement.</p><p>Printed {new Date().toLocaleString()}</p></div>
-        <div className="workspace-stack">
-          {items.map(snapshot => <article className="panel result-snapshot" key={snapshot.snapshotId}>
+        {visibleSnapshots.length === 0 ? <div className="empty" id="released-result-snapshots"><h3>No matching released results</h3><p>Try a different search term or clear the filters.</p><button type="button" className="btn secondary no-print" onClick={() => { setHistoryQuery(""); setHistorySort("newest"); }}>Clear filters</button></div> : <div className="workspace-stack" id="released-result-snapshots">
+          {visibleSnapshots.map(snapshot => <article className="panel result-snapshot" key={snapshot.snapshotId}>
             <div className="panel-head">
               <div><h3>Course offering {snapshot.courseOfferingId.slice(0, 8).toUpperCase()}</h3>
                 <p>Released {new Date(snapshot.release.releasedAt).toLocaleString()} · {snapshot.assessmentCount} assessment{snapshot.assessmentCount === 1 ? "" : "s"}</p>
@@ -173,7 +183,7 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
               <p className="form-hint">Source SHA-256: {snapshot.sourceHash}</p>
             </details>
           </article>)}
-        </div>
+        </div>}
         {hasMore && <div className="form-actions">
           <button type="button" className="btn secondary" disabled={busy} onClick={() => void loadResults(true)}>
             {busy ? "Loading…" : "Load more released results"}
