@@ -2,13 +2,20 @@ function isCount(value) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
+function isUtcTimestamp(value) {
+  if (typeof value !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return false;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().replace(/\.000Z$/, "Z") ===
+    value.replace(/\.\d{1,3}Z$/, "Z");
+}
+
 export function isDashboardOverview(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const candidate = value;
   const demo = candidate.demoDatasets;
   const actions = candidate.platformAdminActions;
-  if (candidate.status !== "ready" || typeof candidate.generatedAt !== "string" ||
-      !Number.isFinite(Date.parse(candidate.generatedAt)) ||
+  if (candidate.status !== "ready" || !isUtcTimestamp(candidate.generatedAt) ||
       !isCount(candidate.activePlatformGrants) ||
       !isCount(candidate.pendingPlatformApprovals) ||
       !isCount(candidate.activeTenantMemberships) ||
