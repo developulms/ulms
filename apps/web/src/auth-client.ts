@@ -27,7 +27,6 @@ type TokenResponse = {
 };
 
 const PENDING_KEY = "ulms.oidc.pending";
-const MAX_PENDING_AGE_MS = 10 * 60 * 1000;
 let accessToken: string | null = null;
 let expiresAt = 0;
 let activeTenantId: string | null = null;
