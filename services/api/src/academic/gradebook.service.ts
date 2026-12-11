@@ -56,6 +56,18 @@ export class GradebookService {
     return offering;
   }
 
+  async listActiveOfferings(): Promise<{ items: Array<{ courseOfferingId: string; code?: string; title?: string }>; limit: number }> {
+    const rows = await this.offerings.find({ status: "active" }).sort({ title: 1, _id: 1 }).limit(100).toArray();
+    return {
+      items: rows.map(row => ({
+        courseOfferingId: row._id,
+        ...(typeof row.code === "string" && row.code.trim() ? { code: row.code.trim() } : {}),
+        ...(typeof row.title === "string" && row.title.trim() ? { title: row.title.trim() } : {})
+      })),
+      limit: 100
+    };
+  }
+
   async listAssessments(courseOfferingId: string): Promise<{ items: GradeAssessmentDocument[]; limit: number }> {
     await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.read");
     const items = await this.assessments.find({ courseOfferingId }).sort({ createdAt: -1, _id: 1 }).limit(MAX_ASSESSMENTS).toArray();
