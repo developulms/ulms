@@ -17,7 +17,11 @@ const permissions = [
   "academic.gradebook.assessment.moderate",
   "academic.gradebook.assessment.reopen",
   "academic.gradebook.results.publish",
-  "academic.gradebook.course-results.read"
+  "academic.gradebook.course-results.read",
+  "academic.gradebook.grading-scheme.read",
+  "academic.gradebook.grading-scheme.create",
+  "academic.gradebook.grading-scheme.activate",
+  "academic.gradebook.grading-scheme.retire"
 ];
 
 function headers(tenantId, credential = "gradebook-tenant-integration-user") {
@@ -253,6 +257,40 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     assert.equal(courseResults.json().items[0].studentResourceId, undefined);
     const crossTenantResults = await inject("GET", courseResultsPath, tenantIds[1]);
     assert.equal(crossTenantResults.statusCode, 404);
+
+    const schemePath = "/academic/gradebook/offerings/" + offeringA + "/grading-schemes";
+    const createdScheme = await inject("POST", schemePath, tenantIds[0], {
+      name: "Institutional integration scale",
+      bands: [
+        { grade: "F", minimumPercentage: 0, gradePoint: 0 },
+        { grade: "A", minimumPercentage: 80, gradePoint: 4 }
+      ]
+    });
+    assert.equal(createdScheme.statusCode, 201);
+    assert.equal(createdScheme.json().version, 1);
+    assert.equal(createdScheme.json().status, "draft");
+    const listedSchemes = await inject("GET", schemePath, tenantIds[0]);
+    assert.equal(listedSchemes.statusCode, 200);
+    assert.equal(listedSchemes.json().items.length, 1);
+    const activateSchemePath = schemePath + "/" + createdScheme.json()._id + "/activate";
+    const activatedScheme = await inject("POST", activateSchemePath, tenantIds[0]);
+    assert.equal(activatedScheme.statusCode, 201);
+    assert.equal(activatedScheme.json().status, "active");
+    const mappedResults = await inject("GET", courseResultsPath, tenantIds[0]);
+    assert.equal(mappedResults.statusCode, 200);
+    assert.equal(mappedResults.json().gradingScheme.version, 1);
+    assert.deepEqual(mappedResults.json().items, [{
+      enrollmentId: "enrollment-2026-a",
+      weightedPercentage: 94,
+      grade: "A",
+      gradePoint: 4
+    }]);
+    const crossTenantSchemes = await inject("GET", schemePath, tenantIds[1]);
+    assert.equal(crossTenantSchemes.statusCode, 404);
+    const retiredScheme = await inject("POST", schemePath + "/" + createdScheme.json()._id + "/retire", tenantIds[0]);
+    assert.equal(retiredScheme.statusCode, 201);
+    assert.equal(retiredScheme.json().status, "retired");
+
 
     const historyPath = "/academic/gradebook/offerings/" + offeringA +
       "/assessments/" + assessmentA._id + "/moderation-history";
