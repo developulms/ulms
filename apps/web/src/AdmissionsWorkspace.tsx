@@ -29,6 +29,8 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
   const [selected, setSelected] = useState<AdmissionApplication | null>(null);
   const [decision, setDecision] = useState<"accepted" | "rejected">("accepted");
   const [decisionReason, setDecisionReason] = useState("");
+  const [withdrawalTarget, setWithdrawalTarget] = useState<AdmissionApplication | null>(null);
+  const [withdrawalReason, setWithdrawalReason] = useState("");
   const [filterIntake, setFilterIntake] = useState("");
 
   const load = useCallback(async (): Promise<{ intakes: boolean; applications: boolean; myApplications: boolean }> => {
@@ -147,15 +149,19 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     finally { setSaving(false); }
   }
 
-  async function withdraw(item: AdmissionApplication) {
+  async function withdraw(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!withdrawalTarget || withdrawalReason.trim().length < 5 || withdrawalReason.trim().length > 500) return;
+    const item = withdrawalTarget;
     setSaving(true); setMessage("");
     try {
       await request("/admissions/applications/" + encodeURIComponent(item._id) + "/withdraw", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ expectedUpdatedAt: item.updatedAt, reason: "Applicant requested withdrawal." })
+        body: JSON.stringify({ expectedUpdatedAt: item.updatedAt, reason: withdrawalReason.trim() })
       });
+      setWithdrawalTarget(null); setWithdrawalReason("");
       const refreshed = await load();
-      setMessage(refreshed.myApplications ? "Application withdrawn." : "The withdrawal was accepted, but the refreshed application list could not be verified. Refresh before retrying.");
+      setMessage(refreshed.myApplications ? "Application withdrawn with your reason recorded." : "The withdrawal was accepted, but the refreshed application list could not be verified. Refresh before retrying.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "The application could not be withdrawn."); }
     finally { setSaving(false); }
   }
@@ -212,10 +218,16 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Applicant</th><th>Programme / intake</th><th>Eligibility</th><th>Status</th><th>Submitted</th><th>Action</th></tr></thead>
         <tbody>{myApplications.map(item => <tr key={item._id}><td>{item.applicantName}<br/><small>{item.contactEmail}</small></td><td>{item.programId}<br/><small>{item.intakeId}</small></td>
           <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
-          <td>{item.status.toUpperCase()}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
-          <td>{["submitted", "under_review"].includes(item.status) ? <button type="button" className="text-button" disabled={saving} onClick={() => void withdraw(item)}>Withdraw</button> : <span className="muted">No action</span>}</td></tr>)}
+          <td><strong>{item.status.toUpperCase()}</strong>{item.decisionReason && <small className="decision-reason">Decision: {item.decisionReason}</small>}{item.withdrawalReason && <small className="decision-reason">Withdrawal: {item.withdrawalReason}</small>}{item.decidedAt && <small>Decision recorded {new Date(item.decidedAt).toLocaleString()}</small>}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
+          <td>{["submitted", "under_review"].includes(item.status) ? <button type="button" className="text-button" disabled={saving} onClick={() => { setWithdrawalTarget(item); setWithdrawalReason(""); }}>Withdraw</button> : <span className="muted">No action</span>}</td></tr>)}
           {myApplications.length === 0 && <tr><td colSpan={6}>No applications are linked to the authenticated account.</td></tr>}</tbody></table></div>
     </section>
+    {withdrawalTarget && <form className="form-panel" onSubmit={withdraw}>
+      <div className="panel-head"><div><h3>Withdraw application</h3><p>{withdrawalTarget.programId} · {withdrawalTarget.intakeId}</p></div>
+        <button type="button" className="close" disabled={saving} onClick={() => setWithdrawalTarget(null)}>×</button></div>
+      <label>Reason for withdrawal (5–500 characters)<textarea required minLength={5} maxLength={500} rows={3} value={withdrawalReason} onChange={event => setWithdrawalReason(event.target.value)}/></label>
+      <div className="form-actions"><button type="button" className="btn secondary" disabled={saving} onClick={() => setWithdrawalTarget(null)}>Cancel</button><button type="submit" className="btn primary" disabled={saving || withdrawalReason.trim().length < 5 || withdrawalReason.trim().length > 500}>Confirm withdrawal</button></div>
+    </form>}
     <section className="panel">
       <div className="panel-head"><div><h3>Admissions review queue</h3><p>Reviewer access is separately permissioned from applicant self-service.</p></div>
         <label>Intake filter<select value={filterIntake} onChange={event => setFilterIntake(event.target.value)}><option value="">All intakes</option>{intakes.map(item => <option key={item._id} value={item._id}>{item.code}</option>)}</select></label></div>

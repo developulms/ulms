@@ -65,3 +65,32 @@ test("admissions mutations verify the relevant refreshed API view before reporti
   assert.match(workspace, /could not be verified\. Refresh before retrying/);
   assert.match(workspace, /if \(current !== sequence\.current\) return \{ intakes: false, applications: false, myApplications: false \}/);
 });
+
+test("applicant self-service displays the recorded admission decision and lifecycle reason", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /item\.decisionReason/);
+  assert.match(workspace, /item\.decidedAt/);
+  assert.match(workspace, /item\.withdrawalReason/);
+  assert.match(workspace, /Decision recorded/);
+});
+
+test("final applicant lifecycle states require their server-recorded reason and timestamp", () => {
+  const accepted = { ...application, status: "accepted", decidedAt: "2026-12-12T12:00:00.000Z", decisionReason: "Admission approved." };
+  const rejected = { ...application, status: "rejected", decidedAt: "2026-12-12T12:00:00.000Z", decisionReason: "Qualification evidence did not meet requirements." };
+  const withdrawn = { ...application, status: "withdrawn", withdrawalReason: "Applicant requested withdrawal." };
+  assert.equal(isAdmissionApplication(accepted), true);
+  assert.equal(isAdmissionApplication(rejected), true);
+  assert.equal(isAdmissionApplication(withdrawn), true);
+  assert.equal(isAdmissionApplication({ ...accepted, decidedAt: undefined }), false);
+  assert.equal(isAdmissionApplication({ ...accepted, decisionReason: "no" }), false);
+  assert.equal(isAdmissionApplication({ ...withdrawn, withdrawalReason: undefined }), false);
+});
+
+test("applicant withdrawal requires and submits an explicit reason", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /Reason for withdrawal \(5–500 characters\)/);
+  assert.match(workspace, /reason: withdrawalReason\.trim\(\)/);
+  assert.match(workspace, /withdrawalReason\.trim\(\)\.length < 5/);
+  assert.match(workspace, /withdrawalReason\.trim\(\)\.length > 500/);
+  assert.doesNotMatch(workspace, /reason: "Applicant requested withdrawal\."/);
+});
