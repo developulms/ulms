@@ -64,7 +64,7 @@ The API has since expanded beyond the original assessment foundation. Current ro
 
 Weighted results use only published assessments, exact 100% weight coverage, complete trusted active-roster score coverage and bounded reads. An active course-offering scheme maps percentages to grade/grade-point; without an active scheme the result remains percentage-only. Snapshot creation freezes the exact source result, scheme provenance and actor/time; history is cursor-paginated and SHA-256 integrity-verified. Snapshot writes and outbox evidence are transactional; no edit/delete route exists.
 
-**Still outstanding:** institutional release/supersession/revocation governance and its hash-chained ledger; student released-result history/self-service and verified identity binding; immutable transcript issuance and academic-record integration; appeals/resits and academic-period GPA/CGPA/classification rules; end-to-end reconciliation of all recovered Gradebook phases. These are separate workflows and must not be implied by the course-level snapshot.
+**Still outstanding:** immutable transcript issuance and academic-record integration; appeals/resits; academic-period GPA/CGPA/classification rules; complete student account provisioning and verified membership-to-student identity administration; and end-to-end reconciliation of all recovered Gradebook phases. Phase 154 adds candidate release/supersession/revocation and student-history endpoints, but they must pass exact-head CI and replica-set acceptance before being treated as merged operational capabilities.
 
 The Gradebook module remains incomplete. Do not mark the module complete until all governance, student-facing and transcript workflows have real replica-set acceptance and UI evidence.
 
