@@ -1249,6 +1249,63 @@ export class GradebookService {
     });
   }
 
+
+  async listCourseResultsReleases(courseOfferingId: string): Promise<{
+    items: Array<{
+      releaseEventId: string; snapshotId: string; courseOfferingId: string; status: "released" | "superseded" | "revoked";
+      releasedBy: string; releasedAt: Date; reason: string; studentCount: number;
+      revokedAt?: Date; revokedBy?: string; revocationReason?: string;
+    }>;
+    limit: 100;
+  }> {
+    const permission = "academic.gradebook.course-results.release.read";
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const rows = await this.resultReleases.find({ courseOfferingId }, session)
+        .sort({ releasedAt: -1, releaseEventId: -1, studentResourceId: 1 })
+        .limit(20_001).toArray();
+      if (rows.length > 20_000) {
+        throw new ConflictException("The result release history exceeds the supported review window; contact platform operations.");
+      }
+      const groups = new Map<string, typeof rows>();
+      for (const row of rows) {
+        const group = groups.get(row.releaseEventId) ?? [];
+        group.push(row);
+        groups.set(row.releaseEventId, group);
+      }
+      const items = [...groups.values()].slice(0, 100).map(group => {
+        const first = group[0];
+        if (group.some(row => row.status !== first.status || row.snapshotId !== first.snapshotId ||
+            row.releasedAt.getTime() !== first.releasedAt.getTime() || row.releasedBy !== first.releasedBy)) {
+          throw new ServiceUnavailableException("A result release batch has inconsistent student records.");
+        }
+        const revoked = group.find(row => row.revokedAt);
+        return {
+          releaseEventId: first.releaseEventId,
+          snapshotId: first.snapshotId,
+          courseOfferingId: first.courseOfferingId,
+          status: first.status,
+          releasedBy: first.releasedBy,
+          releasedAt: first.releasedAt,
+          reason: first.reason,
+          studentCount: group.length,
+          ...(revoked?.revokedAt ? { revokedAt: revoked.revokedAt } : {}),
+          ...(revoked?.revokedBy ? { revokedBy: revoked.revokedBy } : {}),
+          ...(revoked?.revocationReason ? { revocationReason: revoked.revocationReason } : {})
+        };
+      });
+      await this.outbox.append({
+        eventType: "academic.gradebook.course-results.releases.read",
+        schemaVersion: 1,
+        aggregateType: "course-offering",
+        aggregateId: courseOfferingId,
+        payload: { courseOfferingId, releaseBatchCount: items.length, actorSubjectId: context.subjectId }
+      }, session);
+      return { items, limit: 100 as const };
+    });
+  }
+
   async listMyReleasedResultHistory(cursor?: string): Promise<{
     items: Array<Record<string, unknown>>;
     limit: 100;
