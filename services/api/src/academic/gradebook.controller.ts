@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, Query } from "@nestjs/common";
+import { Body, Controller, Get, Param, Patch, Post, Put, Query } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { CreateGradeAssessmentInput, CreateGradeSchemeInput, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
@@ -120,6 +120,35 @@ export class GradebookController {
   @ApiOperation({ summary: "List bounded cursor-paginated course result snapshots after verifying each source hash" })
   listCourseResultsSnapshots(@Param("courseOfferingId") courseOfferingId: string, @Query("cursor") cursor?: string) {
     return this.gradebook.listCourseResultsSnapshots(courseOfferingId, cursor);
+  }
+
+  @Post("offerings/:courseOfferingId/results/snapshots/:snapshotId/release")
+  @RequireAccess({ permissions: ["academic.gradebook.course-results.release"] })
+  @ApiOperation({ summary: "Release an integrity-verified result snapshot to every explicitly linked active student in the offering" })
+  releaseCourseResultsSnapshot(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("snapshotId") snapshotId: string,
+    @Body() input: { reason: string }
+  ) {
+    return this.gradebook.releaseCourseResultsSnapshot(courseOfferingId, snapshotId, input);
+  }
+
+  @Patch("offerings/:courseOfferingId/results/releases/:releaseEventId/revoke")
+  @RequireAccess({ permissions: ["academic.gradebook.course-results.revoke"] })
+  @ApiOperation({ summary: "Revoke a previously released result batch with a reason" })
+  revokeCourseResultsRelease(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("releaseEventId") releaseEventId: string,
+    @Body() input: { reason: string }
+  ) {
+    return this.gradebook.revokeCourseResultsRelease(courseOfferingId, releaseEventId, input);
+  }
+
+  @Get("me/released-result-history")
+  @RequireAccess({ permissions: ["academic.gradebook.student-results.read"] })
+  @ApiOperation({ summary: "List only currently released result snapshots for the student linked to the authenticated tenant membership" })
+  listMyReleasedResultHistory(@Query("cursor") cursor?: string) {
+    return this.gradebook.listMyReleasedResultHistory(cursor);
   }
 
   @Get("offerings/:courseOfferingId/results")
