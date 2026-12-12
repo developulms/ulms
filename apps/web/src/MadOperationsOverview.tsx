@@ -25,6 +25,8 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
       setBusy(false);
       return;
     }
+    // Never leave aggregate metrics from a prior administrator session visible while a new session is being verified.
+    setOverview(null);
     setBusy(true);
     setError('');
     try {
