@@ -820,10 +820,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setIdentityLinkAction(null);
       setIdentityLinkSubjectId("");
       setIdentityLinkReason("");
-      setAccountLinksMessage(action.kind === "link"
+      const refreshed = await loadOfferingStudentAccountLinks(targetOffering);
+      if (refreshed) setAccountLinksMessage(action.kind === "link"
         ? "The active student account was linked to the institutional student record."
         : "The student account link was revoked; its audit history remains preserved.");
-      await loadOfferingStudentAccountLinks(targetOffering);
     } catch (error) {
       if (sequence !== accountLinkMutationSequence.current || targetOffering !== loadedOffering) return;
       setAccountLinksMessage(error instanceof Error && error.message === "AUTH"
