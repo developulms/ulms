@@ -112,6 +112,13 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const definitionsLocked = items.some(item => item.status !== "draft");
 
   const visibleAssessments = filterGradebookAssessments(items, assessmentQuery, assessmentStatus);
+  const rosterDisplayItems = identityLoadedOffering === loadedOffering
+    ? identityItems
+    : rosterLoadedOffering === loadedOffering
+      ? rosterItems.map(item => ({ enrollmentId: item.enrollmentId, student: null }))
+      : accountLinksLoadedOffering === loadedOffering
+        ? accountLinkItems.map(item => ({ enrollmentId: item.enrollmentId, student: null }))
+        : [];
 
   async function loadOfferings() {
     const sequence = ++offeringLoadSequence.current;
@@ -651,6 +658,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
     const sequence = ++rosterLoadSequence.current;
     identityLoadSequence.current += 1;
+    accountLinkLoadSequence.current += 1;
+    setAccountLinkItems([]);
+    setAccountLinksLoadedOffering("");
+    setAccountLinksMessage("");
+    setIdentityLinkAction(null);
     scoreLoadSequence.current += 1;
     setScoreItems([]); setScoreLoadedOffering(""); setScoreLoadedAssessment(""); setScoreDrafts({}); setScoreSavingEnrollmentId(""); setScoreMessage("");
     setIdentityItems([]);
@@ -688,6 +700,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       return;
     }
     const sequence = ++identityLoadSequence.current;
+    accountLinkLoadSequence.current += 1;
+    setAccountLinkItems([]);
+    setAccountLinksLoadedOffering("");
+    setAccountLinksMessage("");
+    setIdentityLinkAction(null);
     setIdentityItems([]);
     setIdentityLoadedOffering("");
     setIdentityLoading(true);
@@ -1311,9 +1328,9 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             : rosterLoading || identityLoading || accountLinksLoading ? <div className="loading" role="status">Loading authorized roster and identity information…</div>
             : rosterMessage ? <div className="alert" role="alert">{rosterMessage}</div>
             : rosterLoadedOffering !== loadedOffering && identityLoadedOffering !== loadedOffering && accountLinksLoadedOffering !== loadedOffering ? <div className="empty"><h3>Roster not loaded</h3><p>Roster access is separately permission-checked. Load the active roster to retrieve verified enrollment references.</p></div>
-            : (identityLoadedOffering === loadedOffering ? identityItems.length : rosterItems.length) === 0 && (identityLoadedOffering === loadedOffering || rosterLoadedOffering === loadedOffering) ? <div className="empty"><h3>No active enrollments found</h3><p>No active enrollment references are registered for this course offering in the current tenant.</p></div>
+            : rosterDisplayItems.length === 0 && (identityLoadedOffering === loadedOffering || rosterLoadedOffering === loadedOffering || accountLinksLoadedOffering === loadedOffering) ? <div className="empty"><h3>No active enrollments found</h3><p>No active enrollment references are registered for this course offering in the current tenant.</p></div>
             : <div className="table-scroll"><table><thead><tr><th>Enrollment identifier</th><th>Student identity</th><th>Student account</th><th>Score entry</th></tr></thead><tbody>
-              {(identityLoadedOffering === loadedOffering ? identityItems : rosterItems.map(item => ({ enrollmentId: item.enrollmentId, student: null }))).map(item => {
+              {rosterDisplayItems.map(item => {
                 const accountLink = accountLinksLoadedOffering === loadedOffering
                   ? accountLinkItems.find(link => link.enrollmentId === item.enrollmentId)
                   : undefined;
