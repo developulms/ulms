@@ -11,7 +11,7 @@ test("defines all three dedicated role workspaces with unique destinations", () 
 });
 test("academic administration exposes all currently connected academic entry points", () => {
   const connected = ROLE_WORKSPACES.academicAdmin.groups.flatMap(g => g.items.filter(x => x.status === "connected").map(x => x.id));
-  assert.deepEqual(connected, ["calendar", "calendarPolicies", "organizations", "gradebook"]);
+  assert.deepEqual(connected, ["calendar", "calendarPolicies", "organizations", "institutionalResources", "gradebook"]);
 });
 test("platform operations distinguishes delivered console UI from pending platform APIs", () => {
   const groups = ROLE_WORKSPACES.platformOperations.groups;
@@ -32,7 +32,7 @@ test("filters role destinations by case-insensitive text in labels, descriptions
 
 test("keeps connected, console and pending capability classes distinct", () => {
   const academic = ROLE_WORKSPACES.academicAdmin.groups;
-  assert.deepEqual(filterRoleWorkspaceGroups(academic, "", "connected").flatMap(g => g.items.map(x => x.id)), ["calendar", "calendarPolicies", "organizations", "gradebook"]);
+  assert.deepEqual(filterRoleWorkspaceGroups(academic, "", "connected").flatMap(g => g.items.map(x => x.id)), ["calendar", "calendarPolicies", "organizations", "institutionalResources", "gradebook"]);
   const platform = ROLE_WORKSPACES.platformOperations.groups;
   assert.deepEqual(filterRoleWorkspaceGroups(platform, "", "console").flatMap(g => g.items.map(x => x.id)), ["mac", "macEnvironment", "policies", "audit", "mad"]);
   assert.deepEqual(filterRoleWorkspaceGroups(platform, "", "workspace").flatMap(g => g.items.map(x => x.id)), ["identityAccess", "tenantLifecycle", "tenant", "integrations", "hosting", "aiGateway", "agents", "marketplace", "partners", "billing"]);

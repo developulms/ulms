@@ -12,6 +12,7 @@ export const ROLE_WORKSPACES = Object.freeze({
       { id: "calendar", label: "Academic calendars", description: "Academic years, terms and publication.", status: "connected" },
       { id: "calendarPolicies", label: "Calendar policies", description: "Versioned academic-year, term and holiday rules.", status: "connected" },
       { id: "organizations", label: "Academic organizations", description: "Campuses, faculties, schools and departments.", status: "connected" },
+      { id: "institutionalResources", label: "Institutional resource registry", description: "Tenant-scoped references to existing student, enrollment, staff and academic resources.", status: "connected" },
       { id: "academicStructure", label: "Academic structure & curriculum", description: "Programmes, curricula and course catalogue.", status: "workspace" }
     ]},
     { id: "delivery", title: "Academic delivery", description: "Admissions, enrolment, teaching and records.", items: [

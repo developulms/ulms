@@ -1,0 +1,150 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  buildInstitutionalResourcePayload,
+  INSTITUTIONAL_RESOURCE_TYPES,
+  isInstitutionalResourceList
+} from "./institutional-resource-contract.mjs";
+
+type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+type Resource = {
+  _id: string;
+  tenantId: string;
+  resourceType: typeof INSTITUTIONAL_RESOURCE_TYPES[number];
+  resourceId: string;
+  displayName: string;
+  parentResourceType?: typeof INSTITUTIONAL_RESOURCE_TYPES[number];
+  parentResourceId?: string;
+  status: "active" | "archived";
+  createdAt: string;
+  updatedAt: string;
+};
+type LoadState = "idle" | "loading" | "ready" | "unauthorized" | "unavailable";
+const labels: Record<string, string> = {
+  student: "Student", enrollment: "Enrollment", staff: "Staff",
+  course_offering: "Course offering", academic_program: "Academic programme",
+  organization: "Organization", department: "Department", faculty: "Faculty"
+};
+
+export default function InstitutionalResourceWorkspace({ request }: { request: ApiRequest }) {
+  const sequence = useRef(0);
+  const [rows, setRows] = useState<Resource[]>([]);
+  const [state, setState] = useState<LoadState>("idle");
+  const [status, setStatus] = useState("active");
+  const [type, setType] = useState("all");
+  const [query, setQuery] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [resourceType, setResourceType] = useState("student");
+  const [resourceId, setResourceId] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [parentResourceType, setParentResourceType] = useState("");
+  const [parentResourceId, setParentResourceId] = useState("");
+
+  const load = useCallback(async () => {
+    const current = ++sequence.current;
+    setState("loading");
+    setMessage("");
+    const params = new URLSearchParams({ status, limit: "100" });
+    if (type !== "all") params.set("resourceType", type);
+    try {
+      const result: unknown = await request<unknown>("/academic/resources?" + params.toString());
+      if (current !== sequence.current) return;
+      if (!isInstitutionalResourceList(result)) throw new Error("INVALID_RESPONSE");
+      setRows(result.items as Resource[]);
+      setState("ready");
+    } catch (error) {
+      if (current !== sequence.current) return;
+      setRows([]);
+      setState(error instanceof Error && error.message === "AUTH" ? "unauthorized" : "unavailable");
+      setMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your session or academic.resource.read permission is missing."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The registry returned an invalid response. No records were displayed."
+          : "The institutional resource registry could not be loaded. Check tenant context and API availability.");
+    }
+  }, [request, status, type]);
+
+  useEffect(() => { void load(); return () => { sequence.current += 1; }; }, [load]);
+
+  const visibleRows = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase();
+    return rows.filter(row => [row.resourceType, row.resourceId, row.displayName, row.parentResourceType || "", row.parentResourceId || ""]
+      .join(" ").toLocaleLowerCase().includes(needle));
+  }, [rows, query]);
+
+  async function create(event: FormEvent) {
+    event.preventDefault();
+    let payload: ReturnType<typeof buildInstitutionalResourcePayload>;
+    try {
+      payload = buildInstitutionalResourcePayload({ resourceType, resourceId, displayName, parentResourceType, parentResourceId });
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      setMessage(code === "RESOURCE_TYPE_INVALID" ? "Choose a supported resource type."
+        : code === "RESOURCE_ID_INVALID" ? "Enter a valid resource identifier (1–128 characters)."
+        : code === "RESOURCE_NAME_INVALID" ? "Enter a display name of 1–200 characters."
+        : code === "RESOURCE_PARENT_INCOMPLETE" ? "Enter both parent type and parent identifier, or leave both blank."
+        : code === "RESOURCE_SELF_PARENT" ? "A resource cannot be its own parent."
+        : "Check the parent resource values.");
+      return;
+    }
+    setSaving(true);
+    setMessage("");
+    try {
+      await request<Resource>("/academic/resources", { method: "POST", body: JSON.stringify(payload) });
+      setFormOpen(false);
+      setResourceId(""); setDisplayName(""); setParentResourceType(""); setParentResourceId("");
+      await load();
+      setMessage("Resource registration saved. The owning domain record was not created or changed.");
+    } catch (error) {
+      setMessage(error instanceof Error && error.message === "AUTH"
+        ? "You are not authorized to register institutional resources."
+        : "Resource registration failed. Verify the parent exists in this tenant and retry.");
+    } finally { setSaving(false); }
+  }
+
+  async function archive(row: Resource) {
+    if (row.status !== "active" || !window.confirm("Archive the registry reference for " + row.displayName + "? This does not archive the owning domain record.")) return;
+    setSaving(true); setMessage("");
+    try {
+      await request("/academic/resources/" + encodeURIComponent(row.resourceType) + "/" + encodeURIComponent(row.resourceId) + "/archive", { method: "POST" });
+      await load();
+      setMessage("Registry reference archived. The owning domain record remains unchanged.");
+    } catch (error) {
+      setMessage(error instanceof Error && error.message === "AUTH"
+        ? "You are not authorized to archive institutional resources."
+        : "Archive was blocked. The resource may have active children or may have changed; refresh and review the hierarchy.");
+    } finally { setSaving(false); }
+  }
+
+  if (state === "loading" || state === "idle") return <div className="panel loading">Loading tenant resource registry…</div>;
+  if (state !== "ready") return <div className="panel"><div className="empty"><h3>{state === "unauthorized" ? "Institutional registry access required" : "Registry service unavailable"}</h3><p>{message || "No sample records are displayed. Connect an authenticated tenant session to retrieve real registry entries."}</p></div><div className="center"><button type="button" className="btn secondary" onClick={() => void load()}>Retry connection</button></div></div>;
+
+  return <div className="panel table-panel">
+    <div className="panel-head"><div><h2>Institutional resource register</h2><p>{rows.length} tenant-scoped registry reference(s) · maximum 100 per request</p></div><div className="row-actions"><button type="button" className="btn secondary" onClick={() => void load()} disabled={saving}>↻ Refresh</button><button type="button" className="btn primary" onClick={() => setFormOpen(open => !open)}>＋ Register resource</button></div></div>
+    {message && <div className="alert" role="status">{message}</div>}
+    {formOpen && <form className="form-panel" onSubmit={create}>
+      <div className="panel-head"><div><h2>Register an existing resource</h2><p>This adds a registry reference only; create the student, staff, course or other domain record in its owning workflow.</p></div><button type="button" className="close" onClick={() => setFormOpen(false)}>×</button></div>
+      <div className="form-grid">
+        <label>Resource type<select required value={resourceType} onChange={event => setResourceType(event.target.value)}>{INSTITUTIONAL_RESOURCE_TYPES.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
+        <label>Resource identifier<input required maxLength={128} value={resourceId} onChange={event => setResourceId(event.target.value)} placeholder="Existing domain record ID"/></label>
+        <label>Display name<input required maxLength={200} value={displayName} onChange={event => setDisplayName(event.target.value)} placeholder="Registry display label"/></label>
+        <label>Parent resource type (optional)<select value={parentResourceType} onChange={event => setParentResourceType(event.target.value)}><option value="">No parent</option>{INSTITUTIONAL_RESOURCE_TYPES.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
+        <label>Parent resource identifier<input maxLength={128} value={parentResourceId} onChange={event => setParentResourceId(event.target.value)} placeholder="Existing parent ID"/></label>
+      </div>
+      <div className="form-actions"><button type="button" className="btn secondary" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</button><button className="btn primary" disabled={saving}>{saving ? "Registering…" : "Register reference"}</button></div>
+    </form>}
+    <div className="calendar-register-filters">
+      <label>Search registry<input type="search" aria-label="Search institutional resources" placeholder="Search type, identifier, name or parent…" value={query} onChange={event => setQuery(event.target.value)}/></label>
+      <label>Resource type<select aria-label="Filter by resource type" value={type} onChange={event => setType(event.target.value)}><option value="all">All types</option>{INSTITUTIONAL_RESOURCE_TYPES.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
+      <label>Lifecycle status<select aria-label="Filter by lifecycle status" value={status} onChange={event => setStatus(event.target.value)}><option value="active">Active</option><option value="archived">Archived</option><option value="all">All statuses</option></select></label>
+      {(query || type !== "all" || status !== "active") && <button type="button" className="btn secondary" onClick={() => { setQuery(""); setType("all"); setStatus("active"); }}>Clear filters</button>}
+    </div>
+    <p className="calendar-register-count" role="status" aria-live="polite">Showing {visibleRows.length} of {rows.length} registry references</p>
+    {!visibleRows.length ? <div className="empty"><h3>{rows.length ? "No matching resources" : "No registered resources"}</h3><p>{rows.length ? "Change the search or filters to review other registry references." : "Register a reference only after its owning domain record has been created."}</p></div> :
+      <div className="table-scroll"><table><thead><tr><th>Resource</th><th>Identifier</th><th>Parent</th><th>Status</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
+        {visibleRows.map(row => <tr key={row._id}><td><b>{row.displayName}</b><small>{labels[row.resourceType]}</small></td><td><code>{row.resourceId}</code></td><td>{row.parentResourceType ? <>{labels[row.parentResourceType]} · <code>{row.parentResourceId}</code></> : "—"}</td><td><span className={"pill " + (row.status === "active" ? "green" : "amber")}><i/>{row.status}</span></td><td>{new Date(row.updatedAt).toLocaleString()}</td><td>{row.status === "active" ? <button type="button" className="text-button" disabled={saving} onClick={() => void archive(row)}>Archive reference</button> : "—"}</td></tr>)}
+      </tbody></table></div>}
+    <p className="form-hint">Registry entries are tenant-scoped metadata. Student identity, grades, contact details and other protected domain data are not displayed here.</p>
+  </div>;
+}
