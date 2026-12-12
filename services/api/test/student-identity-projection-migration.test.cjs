@@ -7,11 +7,11 @@ const {
 } = require("../dist/database/migrations/0021-student-identity-projection");
 const { ULMS_MIGRATIONS } = require("../dist/database/migrations/registry");
 
-function fakeDatabase({ validator = PREVIOUS_INSTITUTIONAL_RESOURCE_VALIDATOR, exists = true } = {}) {
+function fakeDatabase({ validator = PREVIOUS_INSTITUTIONAL_RESOURCE_VALIDATOR, exists = true, validationLevel = "strict", validationAction = "error" } = {}) {
   const calls = { commands: [], indexes: [] };
   return {
     calls,
-    listCollections: () => ({ next: async () => exists ? { options: { validator, validationLevel: "strict", validationAction: "error" } } : null }),
+    listCollections: () => ({ next: async () => exists ? { options: { validator, validationLevel, validationAction } } : null }),
     command: async command => { calls.commands.push(command); },
     collection: () => ({ createIndex: async (keys, options) => { calls.indexes.push({ keys, options }); } })
   };
