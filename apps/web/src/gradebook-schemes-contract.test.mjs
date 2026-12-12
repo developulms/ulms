@@ -35,6 +35,13 @@ test("Gradebook renders the connected version registry and protects offering-swi
   assert.ok(component.includes("loadGradingSchemes"));
   assert.ok(component.includes("createGradingScheme"));
   assert.ok(component.includes("changeGradingSchemeStatus"));
+  const createStart = component.indexOf("async function createGradingScheme");
+  const createEnd = component.indexOf("async function changeGradingSchemeStatus", createStart);
+  const createFlow = component.slice(createStart, createEnd);
+  assert.match(createFlow, /const refreshed = await loadGradingSchemes\(targetOffering\)/);
+  assert.match(createFlow, /created, but the scheme register could not be refreshed/);
+  assert.ok(createFlow.indexOf("await loadGradingSchemes(targetOffering)") < createFlow.indexOf("setSchemesMessage(refreshed"));
+  assert.match(createFlow, /setSchemesMessage\(refreshed\s*\?/);
   assert.ok(component.includes("/grading-schemes"));
   assert.ok(component.includes("Only one version can be active per course offering."));
   assert.ok(component.includes("schemesLoadSequence.current += 1"));
