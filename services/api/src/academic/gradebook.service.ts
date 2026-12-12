@@ -446,6 +446,107 @@ export class GradebookService {
     });
   }
 
+  async listOfferingStudentAccountLinks(courseOfferingId: string): Promise<{
+    courseOfferingId: string;
+    items: Array<{
+      enrollmentId: string;
+      studentResourceId: string | null;
+      subjectId: string | null;
+      status: "ACTIVE" | "INVALID" | "UNLINKED" | "STUDENT_RECORD_MISSING";
+      linkedAt?: Date;
+    }>;
+    limit: number;
+  }> {
+    const permission = "academic.records.student-identity.read";
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async session => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const enrollments = await this.institutionalResources.find({
+        resourceType: "enrollment",
+        status: "active",
+        parentResourceType: "course_offering",
+        parentResourceId: courseOfferingId
+      }, session).sort({ resourceId: 1, _id: 1 }).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+      if (enrollments.length > MAX_ROSTER_ENROLLMENTS) {
+        throw new ConflictException("The course roster exceeds the supported 200-enrollment page; no account-link projection was returned.");
+      }
+      const enrollmentStudentIds = enrollments
+        .map(row => row.studentResourceId)
+        .filter((value): value is string => typeof value === "string");
+      if (new Set(enrollmentStudentIds).size !== enrollmentStudentIds.length) {
+        throw new ConflictException("Multiple active enrollments point to the same student record; no account-link projection was returned.");
+      }
+      const studentIds = [...new Set(enrollmentStudentIds)];
+      const students = studentIds.length ? await this.institutionalResources.find({
+        resourceType: "student",
+        status: "active",
+        resourceId: { $in: studentIds }
+      }, session).toArray() : [];
+      const activeStudentIds = new Set(students.map(student => student.resourceId));
+      if (studentIds.some(id => !activeStudentIds.has(id))) {
+        throw new ConflictException("An enrollment points to an inactive or missing student record; no account-link projection was returned.");
+      }
+      const links = studentIds.length ? await this.studentIdentityLinks.find({
+        studentResourceId: { $in: studentIds },
+        status: "ACTIVE"
+      }, session).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray() : [];
+      if (links.length > MAX_ROSTER_ENROLLMENTS ||
+          new Set(links.map(link => link.studentResourceId)).size !== links.length ||
+          new Set(links.map(link => link.subjectId)).size !== links.length ||
+          links.some(link => link.tenantId !== context.tenantId ||
+            !IDENTIFIER.test(link.subjectId) || !UUID.test(link.studentResourceId) ||
+            !(link.linkedAt instanceof Date) || !Number.isFinite(link.linkedAt.getTime()) ||
+            !IDENTIFIER.test(link.linkedBy))) {
+        throw new ServiceUnavailableException("The active student account-link projection is ambiguous or invalid.");
+      }
+      const subjectIds = links.map(link => link.subjectId);
+      const memberships = subjectIds.length ? await this.tenantMemberships.find({
+        subjectId: { $in: subjectIds },
+        status: "active"
+      }, session).toArray() : [];
+      const activeStudentSubjects = new Set(memberships
+        .filter(membership => membership.tenantId === context.tenantId &&
+          Array.isArray(membership.roles) && membership.roles.includes("student"))
+        .map(membership => membership.subjectId));
+      const linkByStudent = new Map(links.map(link => [link.studentResourceId, link]));
+      await this.outbox.append({
+        eventType: "academic.records.student-identity-links.read",
+        schemaVersion: 1,
+        aggregateType: "course-offering",
+        aggregateId: courseOfferingId,
+        payload: {
+          courseOfferingId,
+          enrollmentCount: enrollments.length,
+          activeAccountLinkCount: links.length,
+          actorSubjectId: context.subjectId
+        }
+      }, session);
+      return {
+        courseOfferingId,
+        items: enrollments.map(enrollment => {
+          const studentResourceId = typeof enrollment.studentResourceId === "string"
+            ? enrollment.studentResourceId : null;
+          if (!studentResourceId) {
+            return { enrollmentId: enrollment.resourceId, studentResourceId: null, subjectId: null, status: "STUDENT_RECORD_MISSING" as const };
+          }
+          const link = linkByStudent.get(studentResourceId);
+          if (!link) {
+            return { enrollmentId: enrollment.resourceId, studentResourceId, subjectId: null, status: "UNLINKED" as const };
+          }
+          return {
+            enrollmentId: enrollment.resourceId,
+            studentResourceId,
+            subjectId: link.subjectId,
+            status: activeStudentSubjects.has(link.subjectId) ? "ACTIVE" as const : "INVALID" as const,
+            linkedAt: link.linkedAt
+          };
+        }),
+        limit: MAX_ROSTER_ENROLLMENTS
+      };
+    });
+  }
+
   private assertGradebookIdentifier(value: string, label: string): void {
     if (!IDENTIFIER.test(value)) throw new BadRequestException(`A valid ${label} is required.`);
   }
