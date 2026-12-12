@@ -32,6 +32,6 @@ The Enrolment navigation item now opens a dedicated registrar workspace. It load
 
 The phase includes frontend contract tests, institutional resource service tests, migration tests and an extension to the real MongoDB replica-set HTTP integration test covering offering activation/resource registration, active-student registration, duplicate rejection, tenant-scoped listing, reasoned withdrawal, re-enrolment and outbox provenance.
 
-Exact-head CI, TypeScript, production build, tests, CodeQL, dependency review and repository governance must pass before merge.
+**Verification outcome:** PR #317 merged as `15d038fa219eda5a3ea713356819a4b2dca72c3b` on 12 December 2026 after exact-head TypeScript, production build, all tests including replica-set HTTP integration, CodeQL, dependency review and repository governance passed.
 
 Registration capacity, waitlists, prerequisites, student self-service course selection, cohort/programme rules, tuition/finance holds, timetable collision checks, admissions decisions, applicant document intake and full student lifecycle remain incomplete.
