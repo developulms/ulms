@@ -1,3 +1,4 @@
+import { isCourseResultSnapshot } from "./gradebook-snapshots-contract.mjs";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
@@ -54,10 +55,6 @@ export function isReleasedCourseResults(value, expectedOffering) {
       !Number.isInteger(value.releaseVersion) || value.releaseVersion < 1 ||
       typeof value.releasedAt !== "string" || !Number.isFinite(Date.parse(value.releasedAt)) ||
       typeof value.releasedBy !== "string" || !IDENTIFIER.test(value.releasedBy) ||
-      !value.snapshot || typeof value.snapshot !== "object" || Array.isArray(value.snapshot)) return false;
-  const snapshot = value.snapshot;
-  return snapshot.courseOfferingId === expectedOffering &&
-    typeof snapshot.snapshotId === "string" && UUID.test(snapshot.snapshotId) &&
-    typeof snapshot.sourceHash === "string" && /^[a-f0-9]{64}$/.test(snapshot.sourceHash) &&
-    Array.isArray(snapshot.items) && snapshot.items.length <= 200;
+      !isCourseResultSnapshot(value.snapshot, expectedOffering)) return false;
+  return true;
 }
