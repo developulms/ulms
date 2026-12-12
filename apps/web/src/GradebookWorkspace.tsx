@@ -408,77 +408,141 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   }
 
 
-  async function loadCourseResultReleases(id = loadedOffering): Promise<boolean> {
+  function createReleaseIdempotencyKey(): string {
+    if (!globalThis.crypto?.randomUUID) throw new Error("SECURE_RANDOM_UNAVAILABLE");
+    return globalThis.crypto.randomUUID();
+  }
+
+  async function loadCourseResultReleases(id = loadedOffering, cursor?: string, append = false): Promise<boolean> {
     const normalized = id.trim();
     if (!normalized) {
-      setReleaseMessage("Load an active course offering before viewing release history.");
+      setReleaseMessage("Load an active course offering before viewing institutional result releases.");
       return false;
     }
     const sequence = ++releaseLoadSequence.current;
-    setReleasesLoading(true);
+    setReleaseLoading(true);
     setReleaseMessage("");
     try {
-      const result: unknown = await request<unknown>(
-        "/academic/gradebook/offerings/" + encodeURIComponent(normalized) + "/results/releases"
-      );
+      const [stateResult, historyResult] = await Promise.all([
+        request<unknown>("/academic/gradebook/offerings/" + encodeURIComponent(normalized) + "/results/released"),
+        request<unknown>("/academic/gradebook/offerings/" + encodeURIComponent(normalized) +
+          "/results/release-history" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""))
+      ]);
       if (sequence !== releaseLoadSequence.current) return false;
-      if (!isCourseResultReleaseList(result, normalized)) throw new Error("INVALID_RESPONSE");
-      setResultReleases(result.items);
-      setReleasesLoadedOffering(normalized);
-      setReleaseMessage("Loaded " + result.items.length + " result release batch(es).");
+      if (!isReleasedCourseResults(stateResult, normalized) ||
+          !isCourseResultReleaseHistory(historyResult, normalized)) throw new Error("INVALID_RESPONSE");
+      setReleasedCourseResults(stateResult);
+      setReleaseStateLoadedOffering(normalized);
+      const merged = append && releaseHistoryLoadedOffering === normalized
+        ? [...releaseHistory, ...historyResult.items.filter(item => !releaseHistory.some(existing => existing.releaseEventId === item.releaseEventId))]
+        : historyResult.items;
+      setReleaseHistory(merged);
+      setReleaseHistoryLoadedOffering(normalized);
+      setReleaseHistoryHasMore(historyResult.hasMore);
+      setReleaseHistoryNextCursor(historyResult.nextCursor);
+      setReleaseMessage("Verified current release state and " + merged.length + " append-only release decision event(s).");
       return true;
     } catch (error) {
       if (sequence !== releaseLoadSequence.current) return false;
-      setResultReleases([]);
-      setReleasesLoadedOffering("");
+      if (!append) {
+        setReleasedCourseResults(null);
+        setReleaseStateLoadedOffering("");
+        setReleaseHistory([]);
+        setReleaseHistoryLoadedOffering("");
+        setReleaseHistoryHasMore(false);
+        setReleaseHistoryNextCursor(null);
+      }
       setReleaseMessage(error instanceof Error && error.message === "AUTH"
-        ? "Your account does not have permission to review result release history."
+        ? "Your account does not have permission to review institutional result releases."
         : error instanceof Error && error.message === "INVALID_RESPONSE"
-          ? "The release history service returned an invalid response."
-          : "Result release history could not be loaded.");
+          ? "The release state or event history failed response-integrity validation."
+          : error instanceof Error ? error.message : "Institutional result release history could not be loaded.");
       return false;
     } finally {
-      if (sequence === releaseLoadSequence.current) setReleasesLoading(false);
+      if (sequence === releaseLoadSequence.current) setReleaseLoading(false);
     }
   }
 
   async function submitReleaseAction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!releaseAction || !loadedOffering || releaseReason.trim().length < 10 || releaseReason.trim().length > 500) return;
+    if (!releaseAction || !loadedOffering || releaseReason.trim().length < 5 || releaseReason.trim().length > 2000) return;
     const mutation = ++releaseMutationSequence.current;
     const targetOffering = loadedOffering;
+    const intent = pendingReleaseIntentRef.current;
+    if (!intent || intent.courseOfferingId !== targetOffering ||
+        intent.snapshotId !== releaseAction.snapshot.snapshotId || intent.decision !== releaseAction.decision) {
+      setReleaseMessage("The release confirmation expired. Reopen the action and confirm again.");
+      return;
+    }
     setReleaseSaving(true);
     setReleaseMessage("");
     try {
-      const path = releaseAction.kind === "release"
-        ? "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
-          "/results/snapshots/" + encodeURIComponent(releaseAction.snapshotId) + "/release"
-        : "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
-          "/results/releases/" + encodeURIComponent(releaseAction.releaseEventId) + "/revoke";
-      const result: unknown = await request<unknown>(path, {
-        method: releaseAction.kind === "release" ? "POST" : "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ reason: releaseReason.trim() })
-      });
+      const suffix = releaseAction.decision === "RELEASE" ? "release"
+        : releaseAction.decision === "SUPERSEDE" ? "supersede" : "revoke";
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
+        "/results/snapshots/" + encodeURIComponent(releaseAction.snapshot.snapshotId) + "/" + suffix,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ reason: releaseReason.trim(), idempotencyKey: intent.idempotencyKey })
+        }
+      );
       if (mutation !== releaseMutationSequence.current) return;
+      if (!isCourseResultReleaseEvent(result, targetOffering, releaseAction.snapshot.snapshotId) ||
+          result.eventType !== releaseAction.decision) throw new Error("INVALID_RESPONSE");
       setReleaseAction(null);
       setReleaseReason("");
+      pendingReleaseIntentRef.current = null;
       const loaded = await loadCourseResultReleases(targetOffering);
       if (mutation !== releaseMutationSequence.current) return;
       setReleaseMessage(loaded
-        ? releaseAction.kind === "release"
-          ? "Official result snapshot released to " + String((result as { studentCount?: number }).studentCount ?? "the") + " linked student(s). Previous releases for this offering were superseded."
-          : "The official result release was revoked. Students can no longer see that release."
-        : "The release operation completed, but release history could not be refreshed.");
+        ? "Institutional result " + releaseAction.decision.toLowerCase() + " decision committed and verified in the append-only history."
+        : "The release decision was accepted, but current state/history could not be refreshed. Reload before taking another action.");
     } catch (error) {
       if (mutation !== releaseMutationSequence.current) return;
       setReleaseMessage(error instanceof Error && error.message === "AUTH"
-        ? "Your account does not have permission to release or revoke official results."
+        ? "Your account does not have permission to make this institutional result-release decision."
         : error instanceof Error && error.message === "INVALID_RESPONSE"
-          ? "The result release operation returned an invalid response."
-          : error instanceof Error ? error.message : "The result release operation failed.");
+          ? "The release decision response failed integrity validation. Reload state before retrying."
+          : error instanceof Error ? error.message : "The result-release decision failed. Retry with the same idempotency key.");
     } finally {
       if (mutation === releaseMutationSequence.current) setReleaseSaving(false);
+    }
+  }
+
+  function beginReleaseAction(snapshot: CourseResultSnapshot, decision: CourseResultReleaseDecision) {
+    if (!loadedOffering || releaseStateLoadedOffering !== loadedOffering) {
+      setReleaseMessage("Load and verify the current release state before changing institutional results.");
+      return;
+    }
+    if (releasedCourseResults?.status === "RELEASED" && decision === "RELEASE") {
+      setReleaseMessage("An official release already exists. Use Supersede to publish a corrected snapshot.");
+      return;
+    }
+    if (decision === "SUPERSEDE" && releasedCourseResults?.status !== "RELEASED") {
+      setReleaseMessage("Supersede is available only while an official release is active.");
+      return;
+    }
+    if (decision === "REVOKE" &&
+        (releasedCourseResults?.status !== "RELEASED" ||
+         releasedCourseResults.snapshot?.snapshotId !== snapshot.snapshotId)) {
+      setReleaseMessage("Revocation must target the exact currently released snapshot.");
+      return;
+    }
+    try {
+      pendingReleaseIntentRef.current = {
+        courseOfferingId: loadedOffering,
+        snapshotId: snapshot.snapshotId,
+        decision,
+        reason: "",
+        idempotencyKey: createReleaseIdempotencyKey()
+      };
+      setReleaseAction({ snapshot, decision });
+      setReleaseReason("");
+      setReleaseMessage("");
+    } catch {
+      setReleaseMessage("This browser cannot generate a secure idempotency key. Update the browser before making release decisions.");
     }
   }
 
