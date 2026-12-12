@@ -12,6 +12,7 @@ ULMS may reuse third-party code only after checking the exact repository, versio
 | Source | Useful capability | License evidence | ULMS decision |
 |---|---|---|---|
 | [shadcn/ui](https://github.com/shadcn-ui/ui) | Copy-owned React components, accessible patterns, forms, dialogs, tabs and menus | Repository README states MIT | Preferred component-pattern source. Audit each copied file and its underlying Radix/Base UI dependencies. Adopt selectively; do not wholesale replace existing ULMS primitives. |
+| [react-admin](https://github.com/marmelab/react-admin) | API-backed React admin patterns, data providers, authentication hooks, permission-aware CRUD, filters, forms, notifications and datagrids | Repository identifies MIT | Strong reference for API-provider and administrative CRUD acceleration. Evaluate isolated components/patterns against ULMS styling and tenant/ABAC contracts; do not replace the approved multi-workspace shell or add the framework wholesale without a dependency/architecture review. |
 | [Open edX frontend-platform](https://github.com/openedx/frontend-platform) | Micro-frontend platform patterns for authentication clients, analytics, logging, internationalization and app initialization | Open edX repository ecosystem generally uses AGPLv3; verify each repository's LICENSE before any reuse | Architecture reference only unless legal review explicitly approves AGPL obligations. Do not copy code into ULMS by default. |
 | [Open edX frontend-app-learning](https://github.com/openedx/frontend-app-learning) | Mature course learning UX and learning workflow patterns | Repository metadata identifies AGPLv3 | Workflow and UX reference only by default; no source copying without legal approval. |
 | [Open edX frontend-app-discussions](https://github.com/openedx/frontend-app-discussions) | Discussion/forum UX and feature organization | Repository README identifies AGPLv3 | Workflow and UX reference only by default; no source copying without legal approval. |
@@ -40,6 +41,7 @@ ULMS may reuse third-party code only after checking the exact repository, versio
 ## Sources reviewed
 
 - shadcn/ui repository and MIT license: https://github.com/shadcn-ui/ui
+- react-admin repository, capabilities and MIT license: https://github.com/marmelab/react-admin
 - Open edX platform architecture: https://docs.openedx.org/en/latest/developers/concepts/platform_overview.html
 - Open edX frontend platform services: https://github.com/openedx/frontend-platform
 - Open edX learning frontend license: https://github.com/edx/frontend-app-learning
