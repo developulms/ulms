@@ -384,3 +384,14 @@ This increment does not complete registration/examination scheduling integration
 - No default scheme is seeded. The current weighted-results preview is not yet mapped to grade bands; effective academic-period policy, immutable result snapshots, institutional release/supersession/revocation and student result history remain pending.
 - Replica-set HTTP coverage exercises invalid bands, create/list, tenant isolation, activation, atomic replacement of the active version and retirement. Contract and migration tests cover malformed API payloads and strict index/validator expectations.
 - This is a functional Gradebook workflow increment only. It does not mark the 91-module catalogue complete or change any module status.
+
+
+## Gradebook active grading-scheme result mapping — Phase 153
+
+- Weighted course-result calculation now reads the active versioned grading scheme for the selected course offering within the same MongoDB transaction as published assessment and active roster calculation.
+- The API validates the active scheme's grade labels, unique ascending thresholds, zero-percent starting band, and grade-point bounds before mapping each weighted percentage to the matching band.
+- When no scheme is active, the API preserves percentage-only results; it never invents an institutional default.
+- The API returns the active scheme identity/version and grade bands, with grade and grade-point values per enrollment. The transactional outbox event records scheme ID and version for audit provenance.
+- The frontend response contract rejects malformed bands and any grade/grade-point combination that does not match the returned percentage threshold. The Gradebook results tab displays grade and grade point only when an active scheme is present.
+- Tests cover mapped and unmapped calculation, invalid frontend mappings, and tenant-scoped HTTP integration.
+- Still outstanding: immutable result snapshots, institutional result release/supersession/revocation, certified transcript lifecycle and student historical-grade presentation.
