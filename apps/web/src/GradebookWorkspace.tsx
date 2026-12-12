@@ -152,6 +152,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       return;
     }
     const sequence = ++rosterLoadSequence.current;
+    identityLoadSequence.current += 1;
+    setIdentityItems([]);
+    setIdentityLoadedOffering("");
+    setIdentityMessage("");
+    setIdentityLoading(false);
     setRosterLoading(true);
     setRosterMessage("");
     try {
@@ -183,6 +188,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       return;
     }
     const sequence = ++identityLoadSequence.current;
+    setIdentityItems([]);
+    setIdentityLoadedOffering("");
     setIdentityLoading(true);
     setIdentityMessage("");
     try {
