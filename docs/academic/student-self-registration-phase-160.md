@@ -15,8 +15,8 @@ This phase adds authenticated student self-service course registration to the ex
 
 ## Registration lifecycle
 
-- Students can list active course offerings and only their own enrolment history.
-- Registration requires an active course-offering document and its active institutional-resource registry record.
+- Students can list only active course offerings whose course appears in their effective published programme curriculum, plus their own enrolment history.
+- Registration requires an active course-offering document, its active institutional-resource registry record and curriculum membership.
 - A unique tenant/offering/student partial index prevents duplicate active registrations. Existing withdrawn/archived enrolments do not prevent a later registration.
 - Parent offering and student registry records are version-touched in the same transaction to serialize registration against parent/student archival.
 - Enrolment creation and self-history reads write transactional outbox events.
