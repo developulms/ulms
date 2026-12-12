@@ -404,3 +404,14 @@ This increment does not complete registration/examination scheduling integration
 - Gradebook Results UI now creates snapshots, loads and pages verified history, displays provenance/source hash and captured enrollment result rows, and clears stale state on offering changes. No edit/delete controls or inferred student identity.
 - Replica-set HTTP acceptance covers snapshot creation, two-item history, cross-tenant isolation, no tenant ID disclosure and tamper detection. Migration and frontend contract tests cover strict schema, hashes, cursor shape and UI state.
 - Institutional release/supersession/revocation, student-facing result history and transcript issuance remain outstanding. The 91-module catalogue and module completion counts are unchanged.
+
+
+## Official student result release lifecycle — Phase 154 candidate
+
+- Added a tenant-scoped result release ledger migration (0026) with unique release-event/student and per-student offering-version indexes.
+- Added backend release, release-audit, revocation and authenticated student-history routes. Releases verify the SHA-256 snapshot, exact active roster and every explicit active student-resource link before any write.
+- Releasing a replacement snapshot supersedes the previous current release for each student in the offering. Revocation is reasoned and removes the release from student history without deleting its audit record.
+- Student self-service resolves `studentResourceId` only from trusted tenant-membership attributes, verifies the active student record and returns only that student's enrollment result row. The browser cannot supply a student identifier.
+- Gradebook UI candidate adds release/revoke reason forms and release audit history. Student results contract now accepts opaque course-offering and enrollment identifiers where the backend permits them.
+- Added migration and frontend release-contract tests and extended the replica-set HTTP test for release, supersession, student history and revocation.
+- Pending exact-head CI, CodeQL, Dependency Review, repository governance and replica-set integration verification. Transcript issuance, appeals/resits, GPA/CGPA and student account provisioning remain outstanding; the 91-module catalogue and module completion counts are unchanged.
