@@ -20,7 +20,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const rosterLoadSequence = useRef(0);
   const identityLoadSequence = useRef(0);
   const scoreLoadSequence = useRef(0);
-  const resultsLoadSequence = useRef(0);\n  const schemesLoadSequence = useRef(0);
+  const resultsLoadSequence = useRef(0);
+  const schemesLoadSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -65,7 +66,16 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [courseResults, setCourseResults] = useState<CourseResults | null>(null);
   const [resultsLoadedOffering, setResultsLoadedOffering] = useState("");
   const [resultsLoading, setResultsLoading] = useState(false);
-  const [resultsMessage, setResultsMessage] = useState("");\n  const [gradingSchemes, setGradingSchemes] = useState<GradeScheme[]>([]);\n  const [schemesLoading, setSchemesLoading] = useState(false);\n  const [schemesSaving, setSchemesSaving] = useState(false);\n  const [schemesMessage, setSchemesMessage] = useState("");\n  const [gradingSchemeName, setGradingSchemeName] = useState("");\n  const [gradeBandsJson, setGradeBandsJson] = useState(`[\\n  { "grade": "F", "minimumPercentage": 0, "gradePoint": 0 },\\n  { "grade": "A", "minimumPercentage": 80, "gradePoint": 4 }\\n]`);
+  const [resultsMessage, setResultsMessage] = useState("");
+  const [gradingSchemes, setGradingSchemes] = useState<GradeScheme[]>([]);
+  const [schemesLoading, setSchemesLoading] = useState(false);
+  const [schemesSaving, setSchemesSaving] = useState(false);
+  const [schemesMessage, setSchemesMessage] = useState("");
+  const [gradingSchemeName, setGradingSchemeName] = useState("");
+  const [gradeBandsJson, setGradeBandsJson] = useState(`[
+  { "grade": "F", "minimumPercentage": 0, "gradePoint": 0 },
+  { "grade": "A", "minimumPercentage": 80, "gradePoint": 4 }
+]`);
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
