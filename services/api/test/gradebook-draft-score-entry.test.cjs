@@ -17,7 +17,7 @@ function matches(document, filter) {
   });
 }
 
-function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen", "academic.gradebook.results.publish", "academic.gradebook.course-results.read"] } = {}) {
+function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments, existingEntries = [], initialGradingSchemes = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen", "academic.gradebook.results.publish", "academic.gradebook.course-results.read", "academic.gradebook.grading-scheme.read", "academic.gradebook.grading-scheme.create", "academic.gradebook.grading-scheme.activate", "academic.gradebook.grading-scheme.retire"] } = {}) {
   const tenant = new TenantContextService();
   const session = { id: "score-session" };
   const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
@@ -37,6 +37,7 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
   const entries = existingEntries.map(entry => ({ tenantId: "tenant-a", ...entry }));
   const events = [];
   const moderationHistory = [];
+  const gradingSchemes = initialGradingSchemes.map(item => ({ tenantId: "tenant-a", ...item }));
   const collections = {
     academic_course_offerings: {
       findOne: async filter => offerings.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
@@ -76,6 +77,48 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
         limit(value) { this.max = value; return this; },
         toArray: async function() { return roster.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, this.max ?? Infinity); }
       })
+    },
+    academic_gradebook_grading_schemes: {
+      findOne: async (filter, activeSession) => {
+        if (activeSession) assert.equal(activeSession, session);
+        return gradingSchemes.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null;
+      },
+      find: (filter = {}) => {
+        let limit = Infinity;
+        let sortSpec = {};
+        const cursor = {
+          sort(spec) { sortSpec = spec; return cursor; },
+          limit(value) { limit = value; return cursor; },
+          toArray: async () => {
+            const rows = gradingSchemes.filter(row => row.tenantId === tenant.tenantId && matches(row, filter));
+            const keys = Object.keys(sortSpec);
+            rows.sort((a, b) => {
+              for (const key of keys) {
+                if (a[key] < b[key]) return -sortSpec[key];
+                if (a[key] > b[key]) return sortSpec[key];
+              }
+              return 0;
+            });
+            return rows.slice(0, limit);
+          }
+        };
+        return cursor;
+      },
+      insertOne: async (document, activeSession) => {
+        assert.equal(activeSession, session);
+        if (gradingSchemes.some(row => row.tenantId === tenant.tenantId && row.courseOfferingId === document.courseOfferingId && row.version === document.version)) {
+          const error = new Error("duplicate scheme version"); error.code = 11000; throw error;
+        }
+        gradingSchemes.push({ ...document, tenantId: "tenant-a" });
+        return { acknowledged: true };
+      },
+      updateOne: async (filter, update, activeSession) => {
+        assert.equal(activeSession, session);
+        const row = gradingSchemes.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
+        if (!row) return { matchedCount: 0, modifiedCount: 0 };
+        Object.assign(row, update.$set ?? {});
+        return { matchedCount: 1, modifiedCount: 1 };
+      }
     },
     academic_grade_assessment_moderation_history: {
       find: (filter = {}) => {
@@ -128,10 +171,10 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
   } };
   const mongo = {
     withTransaction: async callback => {
-      const backups = [offerings, assessments, entries, events, moderationHistory].map(rows => structuredClone(rows));
+      const backups = [offerings, assessments, entries, events, moderationHistory, gradingSchemes].map(rows => structuredClone(rows));
       try { return await callback(session); }
       catch (error) {
-        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]], [moderationHistory, backups[4]]]) {
+        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]], [moderationHistory, backups[4]], [gradingSchemes, backups[5]]]) {
           target.splice(0, target.length, ...backup);
         }
         throw error;
@@ -153,7 +196,7 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
     principal: { subjectId, tenantIds: ["tenant-a"], permissions }
   }, callback);
   const run = callback => runAs("lecturer-1", callback);
-  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory };
+  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory, gradingSchemes };
 }
 
 
