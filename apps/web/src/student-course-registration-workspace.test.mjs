@@ -29,3 +29,13 @@ test("student enrollment contract rejects over-disclosing, cross-offering and ma
   assert.equal(isMyEnrollmentList({ items: [{ ...enrollment, status: "pending" }], limit: 100 }), false);
   assert.equal(isMyEnrollmentList({ items: [enrollment, enrollment], limit: 100 }), false);
 });
+
+
+test("student registration does not report success until refreshed API state is validated", async () => {
+  const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(workspace.includes("const load = useCallback(async (): Promise<boolean> =>"));
+  assert.ok(workspace.includes("return validOfferings && validEnrollments;"));
+  assert.ok(workspace.includes("const refreshed = await load();"));
+  assert.ok(workspace.includes("Your registration request was accepted, but the refreshed course/enrolment data could not be verified."));
+  assert.ok(workspace.includes("disabled={loading || Boolean(savingOffering)} onClick={() => void register(item._id)}"));
+});

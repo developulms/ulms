@@ -13,14 +13,14 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
   const [query, setQuery] = useState("");
   const [showHistory, setShowHistory] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     const current = ++sequence.current;
     setLoading(true); setMessage("");
     const [offeringResult, enrollmentResult] = await Promise.allSettled([
       request<unknown>("/academic/enrollments/me/available-offerings"),
       request<unknown>("/academic/enrollments/me")
     ]);
-    if (current !== sequence.current) return;
+    if (current !== sequence.current) return false;
     let validOfferings = false;
     if (offeringResult.status === "fulfilled" && isStudentOfferingList(offeringResult.value)) {
       validOfferings = true;
@@ -39,6 +39,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       setMessage("Course registration is unavailable or the API response failed validation. Confirm active student membership, programme assignment, curriculum, identity linking and the required self-service permissions.");
     }
     setLoading(false);
+    return validOfferings && validEnrollments;
   }, [request]);
 
   useEffect(() => { void load(); return () => { sequence.current += 1; }; }, [load]);
@@ -57,8 +58,10 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ courseOfferingId: offeringId })
       });
-      await load();
-      setMessage("You are now enrolled in the selected active course offering.");
+      const refreshed = await load();
+      setMessage(refreshed
+        ? "You are now enrolled in the selected active course offering."
+        : "Your registration request was accepted, but the refreshed course/enrolment data could not be verified. Refresh before attempting another registration.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The registration could not be completed.");
     } finally { setSavingOffering(""); }
@@ -84,7 +87,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       <tbody>{visibleOfferings.map(item => <tr key={item._id}><td><strong>{item.code ?? item._id}</strong><br/>{item.title ?? "Course offering"}</td>
         <td>{item.academicTermId ?? "—"}</td><td><code>{item._id}</code></td>
         <td>{activeEnrollmentIds.has(item._id) ? <span className="pill green">Enrolled</span> :
-          <button type="button" className="text-button" disabled={Boolean(savingOffering)} onClick={() => void register(item._id)}>{savingOffering === item._id ? "Registering…" : "Register"}</button>}</td></tr>)}
+          <button type="button" className="text-button" disabled={loading || Boolean(savingOffering)} onClick={() => void register(item._id)}>{savingOffering === item._id ? "Registering…" : "Register"}</button>}</td></tr>)}
         {visibleOfferings.length === 0 && <tr><td colSpan={4}>No active course offerings match this search.</td></tr>}</tbody>
     </table></div>
     <div className="panel-head"><div><h3>My enrolment history</h3><p>Only records linked to your verified active student identity are returned.</p></div></div>
