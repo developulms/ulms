@@ -7,7 +7,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradebookGradingSchemeDocument, CreateGradebookGradingSchemeInput, ActivateGradebookGradingSchemeInput, RetireGradebookGradingSchemeInput, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import type { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
@@ -43,6 +43,19 @@ export class GradebookService {
 
   private get moderationHistory(): TenantMongoCollection<GradeAssessmentModerationRecord> {
     return this.collections.forCollection<GradeAssessmentModerationRecord>("academic_grade_assessment_moderation_history");
+  }
+
+  private get gradingSchemes(): TenantMongoCollection<GradebookGradingSchemeDocument> {
+    return this.collections.forCollection<GradebookGradingSchemeDocument>("academic_gradebook_grading_schemes");
+  }
+
+  private assertGradingSchemeAccess(code: string, permission: string): void {
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "gradebook-grading-scheme-catalog", id: code, tenantId: context.tenantId, attributes: { code } },
+      permission,
+      { requiredPermissions: [permission] }
+    );
   }
 
   private async assertOfferingAccess(courseOfferingId: string, permission: string, session?: ClientSession): Promise<AcademicCourseOfferingReference> {
@@ -620,6 +633,125 @@ export class GradebookService {
         items: items.map(({ tenantId: _tenantId, ...item }) => item),
         limit: 100
       };
+    });
+  }
+
+  async listGradingSchemes(): Promise<{ items: Array<Omit<GradebookGradingSchemeDocument, "tenantId">>; limit: number }> {
+    this.assertGradingSchemeAccess("catalog", "academic.gradebook.scheme.read");
+    const items = await this.gradingSchemes.find().sort({ code: 1, version: -1 }).limit(100).toArray();
+    return { items: items.map(({ tenantId: _tenantId, ...item }) => item), limit: 100 };
+  }
+
+  async createGradingScheme(input: CreateGradebookGradingSchemeInput): Promise<Omit<GradebookGradingSchemeDocument, "tenantId">> {
+    const code = typeof input?.code === "string" ? input.code.trim().toUpperCase() : "";
+    const name = typeof input?.name === "string" ? input.name.trim() : "";
+    const rawBands = input?.bands;
+    if (!/^[A-Z][A-Z0-9_-]{1,31}$/.test(code) || name.length < 2 || name.length > 160 ||
+        !Array.isArray(rawBands) || rawBands.length < 2 || rawBands.length > 20) {
+      throw new BadRequestException("A valid scheme code, name and 2–20 grade bands are required.");
+    }
+    const bands = rawBands.map((raw: any) => ({
+      minimumBasisPoints: raw?.minimumBasisPoints,
+      maximumBasisPoints: raw?.maximumBasisPoints,
+      grade: typeof raw?.grade === "string" ? raw.grade.trim() : "",
+      gradePoint: raw?.gradePoint
+    }));
+    let expectedMinimum = 0;
+    const seenGrades = new Set<string>();
+    for (const band of bands) {
+      if (!Number.isSafeInteger(band.minimumBasisPoints) || !Number.isSafeInteger(band.maximumBasisPoints) ||
+          band.minimumBasisPoints !== expectedMinimum || band.maximumBasisPoints <= band.minimumBasisPoints ||
+          band.maximumBasisPoints > 10000 || !band.grade || band.grade.length > 8 || seenGrades.has(band.grade) ||
+          typeof band.gradePoint !== "number" || !Number.isFinite(band.gradePoint) || band.gradePoint < 0 || band.gradePoint > 10) {
+        throw new BadRequestException("Grade bands must be unique, contiguous, non-overlapping and cover 0–100 percent using basis points; grade points must be from 0 to 10.");
+      }
+      seenGrades.add(band.grade);
+      expectedMinimum = band.maximumBasisPoints;
+    }
+    if (expectedMinimum !== 10000) {
+      throw new BadRequestException("Grade bands must cover the complete 0–100 percent range.");
+    }
+
+    this.assertGradingSchemeAccess(code, "academic.gradebook.scheme.create");
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      const latest = await this.gradingSchemes.find({ code }, session).sort({ version: -1 }).limit(1).toArray();
+      const version = (latest[0]?.version ?? 0) + 1;
+      const now = new Date();
+      const scheme: GradebookGradingSchemeDocument = {
+        _id: randomUUID(), tenantId: context.tenantId, code, name, version, status: "draft",
+        bands, createdBy: context.subjectId, createdAt: now, updatedAt: now
+      };
+      await this.gradingSchemes.insertOne(scheme, session);
+      await this.outbox.append({
+        eventType: "academic.gradebook.scheme.created",
+        schemaVersion: 1, aggregateType: "gradebook-grading-scheme", aggregateId: scheme._id,
+        payload: { schemeId: scheme._id, code, version, bandCount: bands.length }
+      }, session);
+      const { tenantId: _tenantId, ...safe } = scheme;
+      return safe;
+    });
+  }
+
+  async activateGradingScheme(schemeId: string, input: ActivateGradebookGradingSchemeInput): Promise<{ schemeId: string; status: "active"; effectiveFrom: string }> {
+    if (!IDENTIFIER.test(schemeId)) throw new BadRequestException("A valid grading scheme identifier is required.");
+    if (typeof input?.effectiveFrom !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T/.test(input.effectiveFrom) ||
+        !Number.isFinite(Date.parse(input.effectiveFrom))) {
+      throw new BadRequestException("An ISO date-time effectiveFrom value is required.");
+    }
+    const context = this.tenantContext.require();
+    this.assertGradingSchemeAccess(schemeId, "academic.gradebook.scheme.activate");
+    return this.mongo.withTransaction(async (session) => {
+      const scheme = await this.gradingSchemes.findOne({ _id: schemeId }, session);
+      if (!scheme) throw new NotFoundException("Grading scheme was not found.");
+      if (scheme.status !== "draft") throw new ConflictException("Only a draft grading scheme version can be activated.");
+      const active = await this.gradingSchemes.find({ code: scheme.code, status: "active" }, session).limit(1).toArray();
+      if (active.length) throw new ConflictException("Retire the current active scheme version before activating a replacement.");
+      const effectiveFrom = new Date(input.effectiveFrom);
+      const now = new Date(Math.max(Date.now(), scheme.updatedAt.getTime() + 1));
+      const result = await this.gradingSchemes.updateOne(
+        { _id: schemeId, status: "draft", updatedAt: scheme.updatedAt },
+        { $set: { status: "active", activatedBy: context.subjectId, activatedAt: now, effectiveFrom, updatedAt: now } },
+        session
+      );
+      if (result.modifiedCount !== 1) throw new ConflictException("The grading scheme changed concurrently; reload and retry.");
+      await this.outbox.append({
+        eventType: "academic.gradebook.scheme.activated",
+        schemaVersion: 1, aggregateType: "gradebook-grading-scheme", aggregateId: schemeId,
+        payload: { schemeId, code: scheme.code, version: scheme.version, effectiveFrom: effectiveFrom.toISOString() }
+      }, session);
+      return { schemeId, status: "active", effectiveFrom: effectiveFrom.toISOString() };
+    });
+  }
+
+  async retireGradingScheme(schemeId: string, input: RetireGradebookGradingSchemeInput): Promise<{ schemeId: string; status: "retired"; retiredAt: string }> {
+    if (!IDENTIFIER.test(schemeId)) throw new BadRequestException("A valid grading scheme identifier is required.");
+    const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
+    if (reason.length < 10 || reason.length > 2000 ||
+        typeof input?.expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
+      throw new BadRequestException("A retirement reason of 10–2000 characters and the current updatedAt revision are required.");
+    }
+    const context = this.tenantContext.require();
+    this.assertGradingSchemeAccess(schemeId, "academic.gradebook.scheme.retire");
+    return this.mongo.withTransaction(async (session) => {
+      const scheme = await this.gradingSchemes.findOne({ _id: schemeId }, session);
+      if (!scheme) throw new NotFoundException("Grading scheme was not found.");
+      if (scheme.status !== "active") throw new ConflictException("Only an active grading scheme can be retired.");
+      const expected = new Date(input.expectedUpdatedAt);
+      if (expected.getTime() !== scheme.updatedAt.getTime()) throw new ConflictException("The grading scheme version is stale; reload before retiring.");
+      const now = new Date(Math.max(Date.now(), scheme.updatedAt.getTime() + 1));
+      const result = await this.gradingSchemes.updateOne(
+        { _id: schemeId, status: "active", updatedAt: expected },
+        { $set: { status: "retired", retiredBy: context.subjectId, retiredAt: now, retirementReason: reason, updatedAt: now } },
+        session
+      );
+      if (result.modifiedCount !== 1) throw new ConflictException("The grading scheme changed concurrently; reload and retry.");
+      await this.outbox.append({
+        eventType: "academic.gradebook.scheme.retired",
+        schemaVersion: 1, aggregateType: "gradebook-grading-scheme", aggregateId: schemeId,
+        payload: { schemeId, code: scheme.code, version: scheme.version, reason }
+      }, session);
+      return { schemeId, status: "retired", retiredAt: now.toISOString() };
     });
   }
 
