@@ -349,6 +349,12 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const releaseOne = await inject("POST", releaseOnePath, tenantIds[0], { reason: "Registrar approved the final course result snapshot." });
     assert.equal(releaseOne.statusCode, 201);
     assert.equal(releaseOne.json().studentCount, 1);
+    const releasesPath = "/academic/gradebook/offerings/" + offeringA + "/results/releases";
+    const releaseAuditOne = await inject("GET", releasesPath, tenantIds[0]);
+    assert.equal(releaseAuditOne.statusCode, 200);
+    assert.equal(releaseAuditOne.json().items.length, 1);
+    assert.equal(releaseAuditOne.json().items[0].status, "released");
+    assert.equal(releaseAuditOne.json().items[0].studentCount, 1);
     const crossTenantRelease = await inject("POST", "/academic/gradebook/offerings/course-offering-2026-b/results/snapshots/" + snapshotOne.json().snapshotId + "/release", tenantIds[1], { reason: "Attempted cross-tenant release must fail." });
     assert.equal(crossTenantRelease.statusCode, 404);
     const studentHistoryPath = "/academic/gradebook/me/released-result-history";
@@ -368,6 +374,11 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const releaseTwoPath = snapshotsPath + "/" + snapshotTwo.json().snapshotId + "/release";
     const releaseTwo = await inject("POST", releaseTwoPath, tenantIds[0], { reason: "Registrar approved a corrected result snapshot." });
     assert.equal(releaseTwo.statusCode, 201);
+    const releaseAuditTwo = await inject("GET", releasesPath, tenantIds[0]);
+    assert.equal(releaseAuditTwo.statusCode, 200);
+    assert.equal(releaseAuditTwo.json().items.length, 2);
+    assert.equal(releaseAuditTwo.json().items.find(item => item.releaseEventId === releaseOne.json().releaseEventId).status, "superseded");
+    assert.equal(releaseAuditTwo.json().items.find(item => item.releaseEventId === releaseTwo.json().releaseEventId).status, "released");
     const studentHistoryTwo = await inject("GET", studentHistoryPath, tenantIds[0], undefined, "gradebook-student-user");
     assert.equal(studentHistoryTwo.statusCode, 200);
     assert.equal(studentHistoryTwo.json().items.length, 1);
@@ -377,6 +388,9 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const revoked = await inject("PATCH", revokePath, tenantIds[0], { reason: "Registrar revoked this result after a formal correction review." });
     assert.equal(revoked.statusCode, 200);
     assert.equal(revoked.json().revokedCount, 1);
+    const releaseAuditAfterRevoke = await inject("GET", releasesPath, tenantIds[0]);
+    assert.equal(releaseAuditAfterRevoke.statusCode, 200);
+    assert.equal(releaseAuditAfterRevoke.json().items.find(item => item.releaseEventId === releaseTwo.json().releaseEventId).status, "revoked");
     const studentHistoryAfterRevoke = await inject("GET", studentHistoryPath, tenantIds[0], undefined, "gradebook-student-user");
     assert.equal(studentHistoryAfterRevoke.statusCode, 200);
     assert.equal(studentHistoryAfterRevoke.json().items.length, 0);
