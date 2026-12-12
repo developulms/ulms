@@ -23,6 +23,7 @@ export interface GradeAssessmentDocument extends TenantOwnedDocument {
   moderationNote?: string;
   publishedBy?: string;
   publishedAt?: Date;
+  scoreWriteGuardRevision?: number;
 }
 
 export interface CreateGradeAssessmentInput {
@@ -40,4 +41,23 @@ export interface AcademicCourseOfferingReference extends TenantOwnedDocument {
   code?: string;
   title?: string;
   gradebookGuardRevision?: number;
+}
+
+export interface GradeAssessmentEntryDocument extends TenantOwnedDocument {
+  _id: string;
+  courseOfferingId: string;
+  assessmentId: string;
+  enrollmentId: string;
+  score: number;
+  status: "draft";
+  revision: number;
+  createdBy: string;
+  updatedBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SaveDraftGradeScoreInput {
+  score: unknown;
+  expectedRevision: unknown;
 }
