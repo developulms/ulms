@@ -142,3 +142,14 @@ The recovered Gradebook roster and identity projection rely on a generic institu
 **Porting status:** the current-architecture registry foundation is in PR #282; Phase 127 adds trusted roster discovery; Phase 128 adds the optional strict `studentResourceId` link, active same-tenant link validation, student-archive protection and the separately authorized identity projection; Phase 129 adds score-entry persistence and transactional write guards. Enrollment lifecycle provisioning/coordination and production failover acceptance remain open.
 
 The active-offering selector is now implemented in the development API and frontend. It returns only active offerings in the trusted tenant context, with a bounded minimal display projection; it is discovery UX only and does not replace server-side offering authorization on every Gradebook operation.
+
+
+## Recovered Phase 43–89 source parity verification — 2026-12-12
+
+The public recovered repository tree was re-inspected recursively. Its Gradebook delivery history contains Phase 43–88 (assessment/roster/moderation, weighted results, grading schemes, immutable snapshots, student history, institutional release, self-service and replica-set acceptance), plus Phase 89 MongoDB driver security remediation. The recovered Phase 48, 50, 53, 54 and 63 specifications and the recovered Gradebook API/UI source were inspected directly.
+
+At current `developulms/ulms` main SHA `45612c268d146d49307ee7ee144e9e961e1d8a50`, the Gradebook controller still has no weighted-result, scheme, snapshot, release or student-history endpoints; the current Gradebook workspace ends at assessment submission/moderation and reopening. The existing student released-results UI has a frontend foundation but no matching Gradebook released-results controller route at that SHA.
+
+The recovered grading-scheme model is course-offering-bound. A tenant-global scheme-code/version proposal is not equivalent and must not be merged as a substitute. See [Phase 147 recovered source parity findings](../recovery/recovered-gradebook-source-parity-phase-147.md) for the full phase table, source paths, architecture constraints and safe-port order.
+
+**Status:** recovered requirements/source verified; current-repository parity remains incomplete. The 91-module catalogue is unchanged.
