@@ -91,8 +91,8 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
         })
       });
       setStudentId("");
-      setMessage("Student enrolled. The server confirmed the student, active offering and duplicate-enrollment checks.");
       await loadEnrollments(selectedOffering._id);
+      setMessage("Student enrolled. The server confirmed the student, active offering and duplicate-enrollment checks.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The student could not be enrolled.");
     } finally { setSaving(false); }
@@ -108,8 +108,8 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
         body: JSON.stringify({ reason: withdrawalReason.trim(), expectedUpdatedAt: withdrawal.updatedAt })
       });
       setWithdrawal(null); setWithdrawalReason("");
-      setMessage("Enrolment withdrawn. The reason and actor were written to the transactional event log.");
       if (selectedOffering) await loadEnrollments(selectedOffering._id);
+      setMessage("Enrolment withdrawn. The reason and actor were written to the transactional event log.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The enrolment could not be withdrawn.");
     } finally { setSaving(false); }
