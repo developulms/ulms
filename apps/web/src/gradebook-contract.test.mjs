@@ -66,3 +66,28 @@ test("rejects roster responses that expose identity metadata or malformed/duplic
     { items: Array.from({ length: 201 }, (_, index) => ({ enrollmentId: "e-" + index })), limit: 200 }
   ]) assert.equal(isEnrollmentRoster(page), false);
 });
+
+import { isStudentIdentityProjection } from "./gradebook-contract.mjs";
+
+test("accepts minimal identities only for the exact authorized enrollment roster", () => {
+  const ids = ["enrollment-1", "enrollment-2"];
+  assert.equal(isStudentIdentityProjection({
+    items: [
+      { enrollmentId: "enrollment-1", student: { displayName: "Ada Learner", studentNumber: "ST-001" } },
+      { enrollmentId: "enrollment-2", student: null }
+    ],
+    limit: 200
+  }, ids), true);
+});
+
+test("rejects identity projections with extra personal fields, cross-roster IDs or incomplete rows", () => {
+  const ids = ["enrollment-1"];
+  for (const page of [
+    { items: [{ enrollmentId: "other-enrollment", student: { displayName: "Name" } }], limit: 200 },
+    { items: [{ enrollmentId: "enrollment-1", student: { displayName: "Name", email: "private@example.test" } }], limit: 200 },
+    { items: [{ enrollmentId: "enrollment-1", student: { displayName: " " } }], limit: 200 },
+    { items: [{ enrollmentId: "enrollment-1", student: { displayName: "Name", governmentId: "x" } }], limit: 200 },
+    { items: [{ enrollmentId: "enrollment-1", student: null }, { enrollmentId: "enrollment-1", student: null }], limit: 200 },
+    { items: [], limit: 200 }
+  ]) assert.equal(isStudentIdentityProjection(page, ids), false);
+});
