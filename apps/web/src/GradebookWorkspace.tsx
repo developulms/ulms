@@ -576,6 +576,38 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
   }
 
+
+  async function publishApprovedAssessment(assessment: Assessment) {
+    if (!loadedOffering || assessment.status !== "approved") return;
+    if (!window.confirm("Publish " + assessment.name + "? Only independently approved assessment scores will contribute to weighted course results.")) return;
+    setModerationSavingId(assessment._id);
+    setModerationMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+          "/assessments/" + encodeURIComponent(assessment._id) + "/publish",
+        { method: "POST" }
+      );
+      if (!result || typeof result !== "object" ||
+          (result as { assessmentId?: unknown }).assessmentId !== assessment._id ||
+          (result as { status?: unknown }).status !== "published" ||
+          typeof (result as { publishedAt?: unknown }).publishedAt !== "string" ||
+          !Number.isFinite(Date.parse((result as { publishedAt: string }).publishedAt))) {
+        throw new Error("INVALID_RESPONSE");
+      }
+      const refreshed = await loadAssessments(loadedOffering);
+      setModerationMessage(refreshed
+        ? "Assessment published. It is now eligible for weighted course-result calculation."
+        : "Assessment was published, but the register could not be refreshed. Refresh before continuing.");
+    } catch (error) {
+      setModerationMessage(error instanceof Error && error.message === "AUTH"
+        ? "You do not have permission to publish independently approved assessment scores."
+        : "Assessment publication failed. Confirm the assessment is approved with distinct submitter and moderator attribution, then refresh.");
+    } finally {
+      setModerationSavingId("");
+    }
+  }
+
   async function decideModeration(assessment: Assessment, decision: "approve" | "return") {
     if (!loadedOffering || assessment.status !== "submitted") return;
     const note = (moderationNotes[assessment._id] ?? "").trim();
@@ -858,7 +890,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           ))}
           {items.filter(item => item.status === "approved").map(item => (
             <article className="panel" key={item._id}>
-              <div className="panel-head"><div><h3>{item.name}</h3><p>Approved · awaiting separate results calculation and publication.</p></div><button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button></div>
+              <div className="panel-head"><div><h3>{item.name}</h3><p>Approved · eligible for separate authorized publication.</p></div><button type="button" className="btn primary" disabled={Boolean(moderationSavingId)} onClick={() => void publishApprovedAssessment(item)}>{moderationSavingId === item._id ? "Publishing…" : "Publish assessment"}</button><button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button></div>
             </article>
           ))}
           {moderationHistoryExpandedId && <section className="panel" aria-label="Immutable moderation decision history">
