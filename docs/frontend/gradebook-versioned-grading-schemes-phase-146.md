@@ -5,7 +5,7 @@
 ## Delivered
 
 - Tenant-scoped immutable grading scheme versions with a stable uppercase code, display name, version number and 2–20 grade bands.
-- Band ranges use integer basis points to avoid floating-point boundary ambiguity. The bands must be sorted, contiguous, non-overlapping, unique by grade label and cover the full 0–100% range; the final upper boundary is exclusive.
+- Band ranges use integer basis points to avoid floating-point boundary ambiguity. The bands must be sorted, contiguous, non-overlapping, unique by grade label and cover the full 0–100% range; the final band includes an exact 100.00% result.
 - Grade points are bounded from 0 to 10. The platform does not assume a universal grading scale: an authorized institution must define its own.
 - New scheme versions are created as drafts. Version numbers are allocated transactionally per tenant and scheme code.
 - Only one version per scheme code may be active. A replacement requires retirement of the current active version first.
