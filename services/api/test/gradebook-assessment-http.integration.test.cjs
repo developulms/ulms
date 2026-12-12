@@ -137,6 +137,23 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const activatedScheme = await inject("POST", activateSchemePath, tenantIds[0]);
     assert.equal(activatedScheme.statusCode, 201);
     assert.equal(activatedScheme.json().status, "active");
+    const mappedResults = await inject("GET", courseResultsPath, tenantIds[0]);
+    assert.equal(mappedResults.statusCode, 200);
+    assert.deepEqual(mappedResults.json().gradingScheme, {
+      gradingSchemeId: createdScheme.json().gradingSchemeId,
+      version: 1,
+      name: "Institutional integration scale",
+      bands: [
+        { grade: "F", minimumPercentage: 0, gradePoint: 0 },
+        { grade: "A", minimumPercentage: 80, gradePoint: 4 }
+      ]
+    });
+    assert.deepEqual(mappedResults.json().items, [{
+      enrollmentId: "enrollment-2026-a",
+      weightedPercentage: 94,
+      grade: "A",
+      gradePoint: 4
+    }]);
     const secondScheme = await inject("POST", schemesPathA, tenantIds[0], {
       name: "Revised scale", bands: schemeBands
     });
