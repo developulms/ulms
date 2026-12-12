@@ -1,6 +1,6 @@
 # Open-source research and frontend acceleration plan
 
-**Research date:** 2026-12-12  
+**Research date:** 2026-12-12 (refreshed after PR #293 merge)  
 **Target:** Complete the ULMS frontend and the API-backed workflows it depends on without replacing the approved React/TypeScript/Vite/Tailwind, NestJS/Fastify and MongoDB-native architecture.
 
 ## Executive decision
@@ -65,13 +65,13 @@ Do not expose a moderation, results or publication action until its authoritativ
 
 | Priority | Deliverable | Definition of done |
 |---|---|---|
-| P0 | Merge and verify current calendar lifecycle UI work | Exact-head CI, TypeScript, build, tests, CodeQL, dependency review and governance pass; merge commit verified. |
-| P1 | Gradebook submission and moderation lifecycle | Real API + transactional persistence/outbox + UI + replica-set HTTP tests + docs; no placeholder controls. |
-| P2 | Gradebook grading schemes, calculation and immutable results | Versioned schemes, deterministic calculation, moderation boundary, immutable snapshots and tests. |
-| P3 | Controlled results publication and student results history | Explicit approval/release/supersede/revoke permissions, release history, student self-service projections and tests. |
-| P4 | Reuse/adopt accessible data-table and form primitives where measured gaps exist | Small, pinned dependencies; accessibility, bundle, security and regression evidence. |
-| P5 | Repeat vertical-slice delivery across transcripts, staff/faculty, finance, library, communications, reporting and learning operations | Each module has a complete workflow, server APIs, permissions, audit/outbox where required, integration tests and updated evidence. |
-| P6 | Complete MAC/MAD operations, integrations, offline/device and platform-wide acceptance | Platform controls and telemetry are live, privileged actions audited, sync is durable, and production-like acceptance passes. |
+| P0 | Calendar lifecycle UI | Complete: PR #291 merged after exact-head CI, CodeQL, dependency review and governance passed; merge commit 066fc1889f9ef5dd9bb30bd24ceb65b3a2468de1. |
+| P1 | Gradebook guarded assessment submission | Complete increment: PR #293 merged after exact-head CI, CodeQL, dependency review and governance passed; merge commit ab75d70fbdaf68dac2097fdda22c6de74e5199e0. Submission requires every active enrollment to have a valid saved score, is bounded to 200 enrollments, uses a transaction/outbox event, and locks subsequent score writes. |
+| P2 | Independent Gradebook moderation | Next: reviewer separation, explicit approve/return decisions, revision checks, immutable moderation history, audited/outbox-backed transitions and replica-set tests. |
+| P3 | Grading schemes, result calculation and immutable results | Versioned schemes, deterministic weighted calculation, rounding rules, moderation boundary, immutable snapshots and tests. |
+| P4 | Controlled results publication and student results history | Explicit approval/release/supersede/revoke permissions, release history, student self-service projections and tests. |
+| P5 | Repeat complete vertical slices across the 91-module catalogue | Prioritize transcripts/records, student lifecycle/admissions, staff/faculty, finance, library, communications, learning/timetable/attendance and reporting; each needs real APIs, permissions, audit/outbox, tests and docs. |
+| P6 | Complete MAC/MAD, integrations, offline/device and platform-wide acceptance | Platform controls and telemetry are live, privileged actions audited, sync is durable, and production-like acceptance passes. |
 
 ## Sources
 
@@ -84,3 +84,27 @@ Do not expose a moderation, results or publication action until its authoritativ
 - React Hook Form: https://github.com/react-hook-form/react-hook-form
 - Zod: https://github.com/colinhacks/zod
 - ULMS current implementation and module evidence: `docs/frontend/91-module-frontend-coverage-matrix.md`, `docs/interface/frontend-implementation-status.md`, `docs/modules/README.md`, `docs/academic/gradebook-workspace.md`, `services/api/src/academic/gradebook.controller.ts`, `services/api/src/academic/gradebook.service.ts`.
+
+
+## Research refresh and current delivery checkpoint — 2026-12-12
+
+### Completed exact-head delivery increments
+
+- PR #291 — academic calendar scheduled-term cancellation and historical draft restoration. Merged as 066fc1889f9ef5dd9bb30bd24ceb65b3a2468de1 after CI, CodeQL, dependency review and governance passed.
+- PR #292 — initial open-source acceleration research. Merged; this strategy and the source register are retained under docs/research/.
+- PR #293 — guarded Gradebook assessment submission. Merged as ab75d70fbdaf68dac2097fdda22c6de74e5199e0 after CI, CodeQL, dependency review and governance passed.
+- Gradebook is still partial. Independent moderation, rejected-work reopening, grading schemes, deterministic result calculation, immutable result snapshots, controlled publication/revocation and student result history remain open. No module completion count is changed by these partial slices.
+
+### Open-source source and licence register
+
+The detailed source-by-source assessment, licence notes, reuse suitability, adoption risks and ULMS-specific guardrails are maintained in open-source-source-register.md.
+
+Decision summary:
+- Prefer MIT-licensed React/TypeScript libraries for narrowly scoped gaps: TanStack Table for dense data grids; Radix for accessible interaction primitives; shadcn/ui as inspectable component source to adapt; React Hook Form for complex forms; Zod for client-boundary validation; react-admin as a CRUD workflow/reference library only after checking its Material UI fit.
+- Use Open edX and Frappe Education as domain and architecture references, not as drop-in application sources. Their frameworks and AGPL/GPL licensing create backend and distribution implications.
+- Use Moodle as a learning-management workflow reference; its PHP architecture and GPL-3.0 licensing make wholesale frontend/backend transplant a poor fit for the approved ULMS stack.
+- No library is approved for blanket installation by this research. Inspect current ULMS needs, peer dependencies, bundle impact, accessibility, security advisories, maintenance and full transitive licences before adding each package.
+
+### Delivery discipline
+
+For speed without rework, prioritize one complete vertical slice at a time: user journey, frontend, authenticated API, trusted tenant context, permission boundary, persistence/migration, transaction/outbox/audit where required, error states, replica-set HTTP tests, browser/accessibility tests, docs and module evidence. Parallelize independent research and non-conflicting domain slices, but do not build multiple disconnected mock screens. The catalogue's 91 modules and 16 workstreams remain the scope baseline; navigation coverage is not functional completion.
