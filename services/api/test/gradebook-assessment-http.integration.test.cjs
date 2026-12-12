@@ -388,6 +388,32 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     assert.equal(activeAccounts.statusCode, 200);
     assert.equal(activeAccounts.json().items[0].status, "ACTIVE");
     assert.equal(activeAccounts.json().items[0].subjectId, "gradebook-student-subject");
+    assert.equal(activeAccounts.json().items[0].tenantId, undefined);
+    await mongo.db.collection("tenant_memberships").updateOne(
+      { tenantId: tenantIds[0], subjectId: "gradebook-student-subject" },
+      { $set: { status: "suspended" } }
+    );
+    const inactiveMembership = await inject("GET", accountLinksPath, tenantIds[0]);
+    assert.equal(inactiveMembership.statusCode, 200);
+    assert.equal(inactiveMembership.json().items[0].status, "INVALID");
+    await mongo.db.collection("tenant_memberships").updateOne(
+      { tenantId: tenantIds[0], subjectId: "gradebook-student-subject" },
+      { $set: { status: "active" } }
+    );
+    const revokedIdentity = await inject("POST",
+      identityLinkPath + "/revoke", tenantIds[0], {
+        subjectId: "gradebook-student-subject",
+        reason: "Registrar corrected the account-to-student association."
+      }, "gradebook-independent-moderator");
+    assert.equal(revokedIdentity.statusCode, 201);
+    assert.equal(revokedIdentity.json().status, "REVOKED");
+    const afterIdentityRevocation = await inject("GET", accountLinksPath, tenantIds[0]);
+    assert.equal(afterIdentityRevocation.statusCode, 200);
+    assert.equal(afterIdentityRevocation.json().items[0].status, "UNLINKED");
+    const relinkedIdentity = await inject("POST", identityLinkPath, tenantIds[0], {
+      subjectId: "gradebook-student-subject"
+    }, "gradebook-independent-moderator");
+    assert.equal(relinkedIdentity.statusCode, 201);
 
     const releaseOnePath = snapshotsPath + "/" + snapshotOne.json().snapshotId + "/release";
     const releaseOneBody = {
