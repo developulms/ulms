@@ -178,7 +178,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-002",
       "ACA-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Courses have stable codes, descriptions, credits, prerequisites and lifecycle."
   },
   {
@@ -188,7 +188,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "ACA-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Course offerings and sections are linked to term, capacity and responsible staff."
   },
   {
