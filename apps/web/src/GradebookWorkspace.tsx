@@ -147,6 +147,15 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       schemeMutationSequence.current += 1;
       snapshotLoadSequence.current += 1;
       snapshotMutationSequence.current += 1;
+      releaseLoadSequence.current += 1;
+      releaseMutationSequence.current += 1;
+      setResultReleases([]);
+      setReleasesLoadedOffering("");
+      setReleasesLoading(false);
+      setReleaseSaving(false);
+      setReleaseMessage("");
+      setReleaseAction(null);
+      setReleaseReason("");
       setResultSnapshots([]);
       setSnapshotsLoadedOffering("");
       setSnapshotsLoading(false);
