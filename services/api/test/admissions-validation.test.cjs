@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
-  validateAdmissionDecision, validateApplicationLifecycle, validateCreateAdmissionsIntake,
+  validateAdmissionDecision, validateApplicationLifecycle, validateApplicationWithdrawal, validateCreateAdmissionsIntake,
   validateIntakeLifecycle, validateSubmitAdmissionApplication
 } = require("../dist/admissions/admissions.validation");
 
@@ -36,4 +36,7 @@ test("review and decision transitions require optimistic version and reasoned de
   assert.doesNotThrow(() => validateAdmissionDecision({ expectedUpdatedAt, decision: "accepted", reason: "Eligibility verified." }));
   assert.throws(() => validateAdmissionDecision({ expectedUpdatedAt, decision: "accepted", reason: "ok" }), /5–500/);
   assert.throws(() => validateApplicationLifecycle({ expectedUpdatedAt: "not-a-date" }), /timestamp/);
+  assert.doesNotThrow(() => validateApplicationWithdrawal({ expectedUpdatedAt, reason: "I accepted another university offer." }));
+  assert.throws(() => validateApplicationWithdrawal({ expectedUpdatedAt, reason: "No." }), /5–500/);
+  assert.throws(() => validateApplicationWithdrawal({ expectedUpdatedAt }), /5–500/);
 });
