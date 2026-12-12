@@ -1,4 +1,5 @@
 import type { CourseResultSnapshot } from "./gradebook-snapshots-contract.mjs";
+export type CourseResultReleaseDecision = "RELEASE" | "SUPERSEDE" | "REVOKE";
 export interface CourseResultReleaseEvent {
   releaseEventId: string;
   courseOfferingId: string;
