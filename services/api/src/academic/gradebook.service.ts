@@ -94,7 +94,18 @@ export class GradebookService {
         payload: { courseOfferingId, versionCount: rows.length, actorSubjectId: context.subjectId }
       }, session);
       return {
-        items: rows.map(({ tenantId: _tenantId, createdBy: _createdBy, updatedBy: _updatedBy, ...row }) => row),
+        items: rows.map(row => ({
+          gradingSchemeId: row._id,
+          courseOfferingId: row.courseOfferingId,
+          version: row.version,
+          name: row.name,
+          bands: row.bands,
+          status: row.status,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+          ...(row.activatedAt ? { activatedAt: row.activatedAt } : {}),
+          ...(row.retiredAt ? { retiredAt: row.retiredAt } : {})
+        })),
         limit: 100
       };
     });
