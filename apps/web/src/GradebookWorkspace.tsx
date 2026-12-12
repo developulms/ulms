@@ -297,7 +297,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       if (!isCourseResults(result, normalized)) throw new Error("INVALID_RESPONSE");
       setCourseResults(result);
       setResultsLoadedOffering(normalized);
-      setResultsMessage("Weighted results calculated from published assessments and the current active enrollment roster." + (result.gradingScheme ? " Mapped with " + result.gradingScheme.name + " version " + result.gradingScheme.version + "." : " No active grading scheme; percentages only."));
+      setResultsMessage("Weighted results calculated from published assessments and the current active enrollment roster.");
       return true;
     } catch (error) {
       if (sequence !== resultsLoadSequence.current) return false;
@@ -1048,7 +1048,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           <div className="inline-note">Versions are immutable. Activation retires the previous active version atomically; retired versions cannot be edited or reactivated. Effective academic-period rules and mapping percentages to letter grades/GPA remain separate governed work.</div>
         </section>
         <section id="gradebook-panel-results" role="tabpanel" aria-labelledby="gradebook-tab-results" tabIndex={0} className="panel" hidden={activeTab !== "results"}>
-          <div className="panel-head"><div><h2>Weighted course results</h2><p>Calculated only from published assessments, their approved saved scores and the trusted active enrollment roster.</p></div><span className="pill green"><i/>{courseResults?.gradingScheme ? "Active scheme mapping" : "Calculation API connected"}</span></div>
+          <div className="panel-head"><div><h2>Weighted course results</h2><p>Calculated only from published assessments, their approved saved scores and the trusted active enrollment roster.</p></div><span className="pill green"><i/>Calculation API connected</span></div>
           <div className="row-actions">
             <button type="button" className="btn primary" disabled={!loadedOffering || resultsLoading} onClick={() => void loadCourseResults()}>{resultsLoading ? "Calculating…" : "Calculate / refresh results"}</button>
             {courseResults && resultsLoadedOffering === loadedOffering && <span className="muted">{courseResults.assessmentCount} published assessments · {courseResults.items.length} active enrollments</span>}
@@ -1057,14 +1057,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           {courseResults && resultsLoadedOffering === loadedOffering && <div className="table-scroll">
             <table className="data-table">
               <caption>Weighted results for course offering {courseResults.courseOfferingId}</caption>
-              <thead><tr><th scope="col">Enrollment identifier</th><th scope="col">Weighted percentage</th>{courseResults.gradingScheme && <><th scope="col">Grade</th><th scope="col">Grade points</th></>}</tr></thead>
-              <tbody>{courseResults.items.map(item => <tr key={item.enrollmentId}>
-                <td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td>
-                {courseResults.gradingScheme && <><td>{item.grade}</td><td>{item.gradePoint?.toFixed(2)}</td></>}
-              </tr>)}</tbody>
+              <thead><tr><th scope="col">Enrollment identifier</th><th scope="col">Weighted percentage</th>{courseResults.gradingScheme && <><th scope="col">Grade</th><th scope="col">Grade point</th></>}</tr></thead>
+              <tbody>{courseResults.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td>{courseResults.gradingScheme && <><td>{item.grade}</td><td>{item.gradePoint?.toFixed(2)}</td></>}</tr>)}</tbody>
             </table>
           </div>}
-          <div className="inline-note">This calculation is a live preview, not an immutable official result. When a course-offering scheme is ACTIVE, each percentage is mapped to the highest threshold not exceeding that percentage and the exact scheme version is identified. Without an active scheme, only percentages are returned. No student name, student number or inferred identity is returned. Immutable snapshots, institutional release/supersession/revocation and student result history remain separate pending workflows; no default grading scale is assumed.</div>
+          <div className="inline-note">This calculation is a live preview, not an immutable official result. No student name, student number or inferred identity is returned. {courseResults?.gradingScheme ? "Mapped using " + courseResults.gradingScheme.name + " v" + courseResults.gradingScheme.version + ". " : "No active institutional grading scale is configured; percentages remain unmapped. "}Immutable snapshots, institutional release/supersession/revocation and student result history remain separate workflows.</div>
         </section>
       </>}
     </div>
