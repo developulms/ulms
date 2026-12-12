@@ -116,7 +116,7 @@ test("enrollment identity link stores only an explicit active same-tenant studen
   assert.equal(calls.inserts[0].studentResourceId, "student-1");
   assert.equal(Object.hasOwn(result, "studentResourceId"), false);
   assert.equal(calls.events[0].payload.studentResourceId, "student-1");
-  assert.equal(calls.updates.length, 1);
+  assert.equal(calls.updates.length, 2);
 });
 
 test("student archival is blocked while an active enrollment explicitly links that student", async () => {
