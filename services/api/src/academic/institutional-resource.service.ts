@@ -83,7 +83,7 @@ export class InstitutionalResourceService {
     parentResourceType?: string;
     parentResourceId?: string;
     limit?: string | number;
-  } = {}): Promise<{ items: Array<Omit<InstitutionalResourceDocument, "createdBy">>; limit: number }> {
+  } = {}): Promise<{ items: Array<Omit<InstitutionalResourceDocument, "createdBy" | "studentResourceId">>; limit: number }> {
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
       { type: "institutional-resource-registry", tenantId: context.tenantId },
@@ -114,11 +114,11 @@ export class InstitutionalResourceService {
       throw new BadRequestException("Resource list limit must be an integer from 1 to 100.");
     }
     const items = await this.resources.find(filter).sort({ displayName: 1, _id: 1 }).limit(limit)
-      .project({ createdBy: 0 }).toArray();
+      .project({ createdBy: 0, studentResourceId: 0 }).toArray();
     return { items, limit };
   }
 
-  async create(input: CreateInstitutionalResourceInput): Promise<Omit<InstitutionalResourceDocument, "createdBy">> {
+  async create(input: CreateInstitutionalResourceInput): Promise<Omit<InstitutionalResourceDocument, "createdBy" | "studentResourceId">> {
     if (!input || typeof input !== "object" || Array.isArray(input)) {
       throw new BadRequestException("A resource registration object is required.");
     }
@@ -228,7 +228,7 @@ export class InstitutionalResourceService {
           studentResourceId: resource.studentResourceId ?? null
         }
       }, session);
-      const { createdBy: _createdBy, ...safeResource } = resource;
+      const { createdBy: _createdBy, studentResourceId: _studentResourceId, ...safeResource } = resource;
       return safeResource;
     });
     return created;
