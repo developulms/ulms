@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isMacApprovalId, isMacApprovalReference, normalizeMacPolicyDraft } from './mac-authorization-policy-contract.mjs';
+import { isMacSessionCurrent } from './mac-session-contract.mjs';
 
 type Effect = 'ALLOW' | 'DENY';
 type Decision = 'APPROVED' | 'REJECTED';
@@ -28,9 +29,24 @@ export function MacAuthorizationPolicyConsole({ accessToken }: { accessToken?: s
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const sessionToken = useRef(accessToken);
+  sessionToken.current = accessToken;
+
+  useEffect(() => {
+    setDraft(initialDraft);
+    setApprovalId('');
+    setDecision('APPROVED');
+    setBusy(false);
+    setError('');
+    setNotice('');
+    return () => {
+      if (sessionToken.current === accessToken) sessionToken.current = undefined;
+    };
+  }, [accessToken]);
 
   const request = async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
     if (!accessToken) throw new Error('A verified MAC OIDC session is required.');
+    const expectedSession = accessToken;
     const response = await fetch(`${API}${path}`, {
       ...init,
       credentials: 'omit',
@@ -42,6 +58,9 @@ export function MacAuthorizationPolicyConsole({ accessToken }: { accessToken?: s
         ...init.headers,
       },
     });
+    if (!isMacSessionCurrent(expectedSession, sessionToken.current)) {
+      throw new Error('The MAC administrator session changed. Sign in again before continuing.');
+    }
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
         throw new Error('Access denied. Verify the MAC grant, recent MFA step-up and independent approver identity.');
@@ -53,10 +72,17 @@ export function MacAuthorizationPolicyConsole({ accessToken }: { accessToken?: s
   };
 
   const run = async (operation: () => Promise<void>) => {
+    const expectedSession = accessToken;
     setBusy(true); setError(''); setNotice('');
-    try { await operation(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'MAC policy operation failed.'); }
-    finally { setBusy(false); }
+    try {
+      await operation();
+    } catch (cause) {
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) {
+        setError(cause instanceof Error ? cause.message : 'MAC policy operation failed.');
+      }
+    } finally {
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
+    }
   };
 
   const policy = () => normalizeMacPolicyDraft(draft);
