@@ -180,10 +180,14 @@ test("generic registry listing excludes creator and student identity-link metada
   assert.deepEqual(calls.projection, { createdBy: 0, studentResourceId: 0 });
 });
 
-test("enrollment registry records must belong to a course offering", async () => {
+test("enrollment registry records require both a student link and a course offering", async () => {
   const { service, calls } = harness();
   await assert.rejects(service.create({
     resourceType: "enrollment", resourceId: "enroll-1", displayName: "Enrollment One"
+  }), /must link to an explicit student resource/);
+  await assert.rejects(service.create({
+    resourceType: "enrollment", resourceId: "enroll-1", displayName: "Enrollment One",
+    studentResourceId: "student-1"
   }), /must be registered under its course offering/);
   assert.equal(calls.inserts.length, 0);
 });
