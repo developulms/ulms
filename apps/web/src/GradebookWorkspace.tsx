@@ -934,7 +934,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             </article>
           ))}
           {gradingSchemeMessage && <div className="alert" role="status">{gradingSchemeMessage}</div>}
-          <div className="inline-note">Version definitions are immutable. Only one version per scheme code may be active. Replacements require retirement first; every lifecycle change is transactionally audited through the outbox.</div>
+          <div className="inline-note">No default grade scale is assumed and no grade mapping is fabricated. Version definitions are immutable. Only one version per scheme code may be active. Replacements require retirement first; every lifecycle change is transactionally audited through the outbox.</div>
         </section>
         <section id="gradebook-panel-results" role="tabpanel" aria-labelledby="gradebook-tab-results" tabIndex={0} className="panel" hidden={activeTab !== "results"}>
           <div className="panel-head"><div><h2>Weighted results, immutable snapshots & institutional release</h2><p>Calculation, historical preservation and student publication are separate controlled operations.</p></div><span className="pill amber"><i/>API pending</span></div>
