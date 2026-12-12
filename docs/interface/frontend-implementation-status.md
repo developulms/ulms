@@ -415,3 +415,11 @@ This increment does not complete registration/examination scheduling integration
 - Gradebook UI now loads the effective release state and append-only history, exposes idempotent reasoned release/supersede/revoke actions and paginates history. The existing Student Workspace self-service remains separate.
 - Migration 0026 defines strict event, state and identity-link validators with unique tenant/idempotency/active-link indexes.
 - PR #312 merged after exact-head typecheck, production build, tests including replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed. Student identity-link administration UI, transcript issuance, appeals/resits, GPA/CGPA and broader student lifecycle remain outstanding; the 91-module catalogue and module completion counts are unchanged.
+## Course catalogue and offering lifecycle — Phase 155 candidate
+
+- Replaces the Courses & Curriculum generic route with a dedicated live workspace for academic courses and course offerings.
+- Adds course draft creation/editing, activation and reasoned archival; offering creation, draft editing, activation, closure, completion and reasoned cancellation.
+- Adds strict tenant-scoped academic course migration 0027 and transactional term-dependency registration/release.
+- Closing an offering advances the shared Gradebook guard revision and releases the active term dependency in the same transaction, allowing governed term completion before offering completion.
+- Registers academic organization controller/service in AcademicModule, repairing the existing Organizations workspace API route wiring.
+- Exact-head typecheck, production build, frontend tests, migration tests and replica-set HTTP acceptance are pending. Curriculum, prerequisites, staff assignment, capacity, timetable, enrolment, finance and broader 91-module coverage remain incomplete.
