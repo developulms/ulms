@@ -212,6 +212,7 @@ export class ProgramCurriculumService {
           durationTerms: input.durationTerms,
           status: "draft",
           version: 1,
+          curriculumGuardRevision: 0,
           createdBy: context.subjectId,
           updatedBy: context.subjectId,
           createdAt: now,
@@ -317,7 +318,7 @@ export class ProgramCurriculumService {
       const updatedAt = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.programs.updateOne(
         { _id: programId, status: "active", updatedAt: current.updatedAt },
-        { $set: { status: "archived", updatedBy: context.subjectId, updatedAt }, $inc: { version: 1 } },
+        { $set: { status: "archived", updatedBy: context.subjectId, updatedAt }, $inc: { version: 1, curriculumGuardRevision: 1 } },
         session
       );
       if (result.modifiedCount !== 1) throw new ConflictException("The academic program changed concurrently; reload and retry.");
@@ -328,7 +329,7 @@ export class ProgramCurriculumService {
         aggregateId: programId,
         payload: { programId, reason: input.reason.trim(), actorSubjectId: context.subjectId }
       }, session);
-      return { ...current, status: "archived", version: current.version + 1, updatedBy: context.subjectId, updatedAt };
+      return { ...current, status: "archived", version: current.version + 1, curriculumGuardRevision: current.curriculumGuardRevision + 1, updatedBy: context.subjectId, updatedAt };
     });
   }
 
@@ -357,6 +358,14 @@ export class ProgramCurriculumService {
       const resolved = await this.resolveRequirements(program, input, session);
       const latest = await this.curricula.find({ programId }, session).sort({ version: -1 }).limit(1).toArray();
       const version = (latest[0]?.version ?? 0) + 1;
+      const guardUpdate = await this.programs.updateOne(
+        { _id: programId, status: "active", curriculumGuardRevision: program.curriculumGuardRevision },
+        { $inc: { curriculumGuardRevision: 1 } },
+        session
+      );
+      if (guardUpdate.modifiedCount !== 1) {
+        throw new ConflictException("The academic program changed while a curriculum version was being created; reload and retry.");
+      }
       const now = new Date();
       const curriculum: AcademicCurriculumDocument = {
         _id: randomUUID(),
