@@ -1,6 +1,7 @@
 import {
   AdmissionDecisionInput,
   AdmissionApplicationLifecycleInput,
+  AdmissionApplicationWithdrawalInput,
   CreateAdmissionsIntakeInput,
   IntakeLifecycleInput,
   SubmitAdmissionApplicationInput
@@ -51,6 +52,12 @@ export function validateApplicationLifecycle(input: AdmissionApplicationLifecycl
   if (input.reason !== undefined && (typeof input.reason !== "string" || input.reason.trim().length < 5 || input.reason.trim().length > 500)) {
     throw new Error("The reason must contain 5–500 characters.");
   }
+}
+
+export function validateApplicationWithdrawal(input: AdmissionApplicationWithdrawalInput): void {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("An application withdrawal object is required.");
+  validateApplicationLifecycle({ expectedUpdatedAt: input.expectedUpdatedAt });
+  if (typeof input.reason !== "string" || input.reason.trim().length < 5 || input.reason.trim().length > 500) throw new Error("A withdrawal reason of 5–500 characters is required.");
 }
 
 export function validateAdmissionDecision(input: AdmissionDecisionInput): void {
