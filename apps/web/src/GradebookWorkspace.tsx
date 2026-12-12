@@ -81,7 +81,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
@@ -148,7 +148,13 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       if (!isAssessmentList(result, normalized)) throw new Error("INVALID_RESPONSE");
       setItems(result.items);
       const firstOpen = result.items.find(item => item.status === "open");
-      setSelectedScoreAssessmentId(current => result.items.some(item => item._id === current && item.status === "open") ? current : firstOpen?._id ?? "");
+      const nextScoreAssessment = result.items.some(item => item._id === selectedScoreAssessmentId && item.status === "open")
+        ? selectedScoreAssessmentId : firstOpen?._id ?? "";
+      if (nextScoreAssessment !== selectedScoreAssessmentId) {
+        scoreLoadSequence.current += 1;
+        setScoreItems([]); setScoreLoadedOffering(""); setScoreLoadedAssessment(""); setScoreDrafts({}); setScoreMessage("");
+      }
+      setSelectedScoreAssessmentId(nextScoreAssessment);
       setLoadedOffering(normalized);
       setOfferingId(normalized);
       return true;
@@ -175,6 +181,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
     const sequence = ++rosterLoadSequence.current;
     identityLoadSequence.current += 1;
+    scoreLoadSequence.current += 1;
+    setScoreItems([]); setScoreLoadedOffering(""); setScoreLoadedAssessment(""); setScoreDrafts({}); setScoreMessage("");
     setIdentityItems([]);
     setIdentityLoadedOffering("");
     setIdentityMessage("");
