@@ -659,6 +659,201 @@ export class GradebookService {
     });
   }
 
+
+  private safeGradingScheme(scheme: GradebookGradingSchemeDocument) {
+    return {
+      _id: scheme._id,
+      courseOfferingId: scheme.courseOfferingId,
+      version: scheme.version,
+      name: scheme.name,
+      bands: scheme.bands,
+      status: scheme.status,
+      createdAt: scheme.createdAt,
+      updatedAt: scheme.updatedAt,
+      ...(scheme.activatedAt ? { activatedAt: scheme.activatedAt } : {}),
+      ...(scheme.retiredAt ? { retiredAt: scheme.retiredAt } : {}),
+      ...(scheme.retirementReason ? { retirementReason: scheme.retirementReason } : {})
+    };
+  }
+
+  async listGradingSchemes(courseOfferingId: string): Promise<{ items: ReturnType<GradebookService["safeGradingScheme"]>[]; limit: number }> {
+    const permission = "academic.gradebook.grading-scheme.read";
+    this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const rows = await this.gradingSchemes.find({ courseOfferingId }, session)
+        .sort({ version: -1, _id: 1 }).limit(100).toArray();
+      await this.outbox.append({
+        eventType: "academic.gradebook.grading-schemes.read",
+        schemaVersion: 1,
+        aggregateType: "course-offering",
+        aggregateId: courseOfferingId,
+        payload: { courseOfferingId, schemeCount: rows.length, actorSubjectId: context.subjectId }
+      }, session);
+      return { items: rows.map(row => this.safeGradingScheme(row)), limit: 100 };
+    });
+  }
+
+  async createGradingScheme(courseOfferingId: string, input: CreateGradebookGradingSchemeInput) {
+    const permission = "academic.gradebook.grading-scheme.create";
+    this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+        Object.keys(input).some(key => !["name", "bands"].includes(key))) {
+      throw new BadRequestException("Grading scheme requests contain unsupported properties.");
+    }
+    const name = typeof input.name === "string" ? input.name.trim() : "";
+    if (name.length < 2 || name.length > 120 || !Array.isArray(input.bands) ||
+        input.bands.length < 2 || input.bands.length > 20) {
+      throw new BadRequestException("A grading scheme name and between 2 and 20 grade bands are required.");
+    }
+    const bands: GradebookGradingBand[] = [];
+    const grades = new Set<string>();
+    const thresholds = new Set<number>();
+    for (const raw of input.bands) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        throw new BadRequestException("Every grading band must be an object.");
+      }
+      const item = raw as Record<string, unknown>;
+      if (Object.keys(item).some(key => !["grade", "minimumPercentage", "gradePoint"].includes(key))) {
+        throw new BadRequestException("Grading bands contain unsupported properties.");
+      }
+      const grade = typeof item.grade === "string" ? item.grade.trim() : "";
+      const minimumPercentage = item.minimumPercentage;
+      const gradePoint = item.gradePoint;
+      if (!grade || grade.length > 16 || grades.has(grade) ||
+          typeof minimumPercentage !== "number" || !Number.isFinite(minimumPercentage) ||
+          minimumPercentage < 0 || minimumPercentage > 100 || thresholds.has(minimumPercentage) ||
+          typeof gradePoint !== "number" || !Number.isFinite(gradePoint) || gradePoint < 0 || gradePoint > 10) {
+        throw new BadRequestException("Grading bands require unique labels, unique thresholds from 0 to 100 and grade points from 0 to 10.");
+      }
+      grades.add(grade);
+      thresholds.add(minimumPercentage);
+      bands.push({ grade, minimumPercentage, gradePoint });
+    }
+    bands.sort((left, right) => left.minimumPercentage - right.minimumPercentage);
+    if (bands[0].minimumPercentage !== 0) {
+      throw new BadRequestException("The first grading band must start at 0 percent.");
+    }
+    const context = this.tenantContext.require();
+    try {
+      return await this.mongo.withTransaction(async (session) => {
+        await this.assertOfferingAccess(courseOfferingId, permission, session);
+        const latest = await this.gradingSchemes.find({ courseOfferingId }, session)
+          .sort({ version: -1 }).limit(1).toArray();
+        const version = (latest[0]?.version ?? 0) + 1;
+        if (!Number.isSafeInteger(version) || version > 2_147_483_647) {
+          throw new ConflictException("The grading scheme version limit has been reached.");
+        }
+        const now = new Date();
+        const scheme: GradebookGradingSchemeDocument = {
+          _id: randomUUID(),
+          tenantId: context.tenantId,
+          courseOfferingId,
+          version,
+          name,
+          bands,
+          status: "draft",
+          createdBy: context.subjectId,
+          createdAt: now,
+          updatedAt: now
+        };
+        await this.gradingSchemes.insertOne(scheme, session);
+        await this.outbox.append({
+          eventType: "academic.gradebook.grading-scheme.created",
+          schemaVersion: 1,
+          aggregateType: "gradebook-grading-scheme",
+          aggregateId: scheme._id,
+          payload: { schemeId: scheme._id, courseOfferingId, version, bandCount: bands.length, actorSubjectId: context.subjectId }
+        }, session);
+        return this.safeGradingScheme(scheme);
+      });
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && (error as { code?: unknown }).code === 11000) {
+        throw new ConflictException("A grading scheme version was created concurrently; reload and retry.");
+      }
+      throw error;
+    }
+  }
+
+  async activateGradingScheme(courseOfferingId: string, schemeId: string): Promise<{ schemeId: string; courseOfferingId: string; status: "active"; activatedAt: Date }> {
+    const permission = "academic.gradebook.grading-scheme.activate";
+    this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
+    this.assertGradebookIdentifier(schemeId, "grading scheme identifier");
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const target = await this.gradingSchemes.findOne({ _id: schemeId, courseOfferingId }, session);
+      if (!target) throw new NotFoundException("The grading scheme was not found in this course offering.");
+      if (target.status !== "draft") throw new ConflictException("Only a draft grading scheme can be activated.");
+      const active = await this.gradingSchemes.find({ courseOfferingId, status: "active" }, session).limit(1).toArray();
+      const now = new Date(Math.max(Date.now(), target.updatedAt.getTime() + 1));
+      let retiredSchemeId: string | undefined;
+      if (active.length) {
+        const previous = active[0];
+        retiredSchemeId = previous._id;
+        const retired = await this.gradingSchemes.updateOne(
+          { _id: previous._id, courseOfferingId, status: "active", updatedAt: previous.updatedAt },
+          { $set: { status: "retired", retiredBy: context.subjectId, retiredAt: now, updatedAt: now } },
+          session
+        );
+        if (retired.modifiedCount !== 1) throw new ConflictException("The active grading scheme changed concurrently; reload and retry.");
+      }
+      const activated = await this.gradingSchemes.updateOne(
+        { _id: schemeId, courseOfferingId, status: "draft", updatedAt: target.updatedAt },
+        { $set: { status: "active", activatedBy: context.subjectId, activatedAt: now, updatedAt: now } },
+        session
+      );
+      if (activated.modifiedCount !== 1) throw new ConflictException("The draft grading scheme changed concurrently; reload and retry.");
+      await this.outbox.append({
+        eventType: "academic.gradebook.grading-scheme.activated",
+        schemaVersion: 1,
+        aggregateType: "gradebook-grading-scheme",
+        aggregateId: schemeId,
+        payload: { schemeId, courseOfferingId, ...(retiredSchemeId ? { retiredSchemeId } : {}), actorSubjectId: context.subjectId }
+      }, session);
+      return { schemeId, courseOfferingId, status: "active", activatedAt: now };
+    });
+  }
+
+  async retireGradingScheme(courseOfferingId: string, schemeId: string, input: RetireGradebookGradingSchemeInput): Promise<{ schemeId: string; courseOfferingId: string; status: "retired"; retiredAt: Date }> {
+    const permission = "academic.gradebook.grading-scheme.retire";
+    this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
+    this.assertGradebookIdentifier(schemeId, "grading scheme identifier");
+    const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
+    const expectedUpdatedAtInput = input?.expectedUpdatedAt;
+    if (reason.length < 10 || reason.length > 2000 ||
+        typeof expectedUpdatedAtInput !== "string" || !Number.isFinite(Date.parse(expectedUpdatedAtInput))) {
+      throw new BadRequestException("A retirement reason of 10–2000 characters and the current updatedAt revision are required.");
+    }
+    const expectedUpdatedAt = new Date(expectedUpdatedAtInput);
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const target = await this.gradingSchemes.findOne({ _id: schemeId, courseOfferingId }, session);
+      if (!target) throw new NotFoundException("The grading scheme was not found in this course offering.");
+      if (target.status !== "active") throw new ConflictException("Only an active grading scheme can be retired.");
+      if (target.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+        throw new ConflictException("The grading scheme changed after it was loaded; refresh before retiring.");
+      }
+      const now = new Date(Math.max(Date.now(), target.updatedAt.getTime() + 1));
+      const updated = await this.gradingSchemes.updateOne(
+        { _id: schemeId, courseOfferingId, status: "active", updatedAt: target.updatedAt },
+        { $set: { status: "retired", retiredBy: context.subjectId, retiredAt: now, retirementReason: reason, updatedAt: now } },
+        session
+      );
+      if (updated.modifiedCount !== 1) throw new ConflictException("The grading scheme changed concurrently; reload and retry.");
+      await this.outbox.append({
+        eventType: "academic.gradebook.grading-scheme.retired",
+        schemaVersion: 1,
+        aggregateType: "gradebook-grading-scheme",
+        aggregateId: schemeId,
+        payload: { schemeId, courseOfferingId, reason, actorSubjectId: context.subjectId }
+      }, session);
+      return { schemeId, courseOfferingId, status: "retired", retiredAt: now };
+    });
+  }
+
   async calculateCourseResults(courseOfferingId: string): Promise<{
     courseOfferingId: string;
     assessmentCount: number;
