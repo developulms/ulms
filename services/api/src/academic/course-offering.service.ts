@@ -433,6 +433,7 @@ export class CourseOfferingService {
             courseId: offering.courseId,
             academicTermId: offering.academicTermId,
             organizationId: offering.organizationId,
+            ...(offering.maxEnrollment !== undefined ? { maxEnrollment: offering.maxEnrollment } : {}),
             actorSubjectId: context.subjectId
           }
         }, session);
