@@ -104,3 +104,28 @@ test("term dependency release uses tenant scope, soft release and the caller tra
   assert.equal(calls.guardUpdates[0].session, session);
   assert.deepEqual(calls.guardUpdates[0].filter, { _id: "university-a:calendar-1:T1" });
 });
+
+
+test("releaseIfRegistered is idempotent for legacy or already released dependencies", async () => {
+  const missing = setup(calendar(), null);
+  const input = { calendarId: "calendar-1", termCode: "T1", dependencyType: "enrolment", dependencyId: "legacy-enrollment" };
+  const missingResult = await missing.context.run(
+    { tenantId: "university-a", subjectId: "registrar-1" },
+    () => missing.service.releaseIfRegistered(input, missing.session)
+  );
+  assert.equal(missingResult, false);
+  assert.equal(missing.calls.update, undefined);
+
+  const released = {
+    _id: "dependency-2", tenantId: "university-a", calendarId: "calendar-1",
+    termCode: "T1", dependencyType: "enrolment", dependencyId: "enrollment-2",
+    status: "released", createdBy: "registrar-1", createdAt: new Date()
+  };
+  const alreadyReleased = setup(calendar(), released);
+  const releasedResult = await alreadyReleased.context.run(
+    { tenantId: "university-a", subjectId: "registrar-1" },
+    () => alreadyReleased.service.releaseIfRegistered({ ...input, dependencyId: "enrollment-2" }, alreadyReleased.session)
+  );
+  assert.equal(releasedResult, false);
+  assert.equal(alreadyReleased.calls.update, undefined);
+});
