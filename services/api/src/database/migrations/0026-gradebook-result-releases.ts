@@ -20,7 +20,7 @@ export const academicGradebookResultReleasesMigration = defineMigration({
               _id: { bsonType: "string", minLength: 1, maxLength: 128 },
               tenantId: { bsonType: "string", minLength: 1, maxLength: 128 },
               releaseEventId: { bsonType: "string", minLength: 1, maxLength: 128 },
-              releaseVersion: { bsonType: ["int", "long"], minimum: 1 },
+              releaseVersion: { bsonType: ["double", "int", "long"], minimum: 1, multipleOf: 1 },
               snapshotId: { bsonType: "string", minLength: 1, maxLength: 128 },
               courseOfferingId: { bsonType: "string", minLength: 1, maxLength: 128 },
               enrollmentId: { bsonType: "string", minLength: 1, maxLength: 128 },
