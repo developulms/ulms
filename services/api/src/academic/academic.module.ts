@@ -11,6 +11,7 @@ import { GradebookController } from "./gradebook.controller";
 import { GradebookService } from "./gradebook.service";
 import { InstitutionalResourceController } from "./institutional-resource.controller";
 import { InstitutionalResourceService } from "./institutional-resource.service";
+import { StudentEnrollmentController } from "./student-enrollment.controller";
 import { AcademicCourseController, AcademicCourseOfferingController } from "./course-offering.controller";
 import { CourseOfferingService } from "./course-offering.service";
 import { AcademicCurriculumController } from "./curriculum.controller";
@@ -25,7 +26,8 @@ import { AcademicCurriculumService } from "./curriculum.service";
     AcademicCurriculumController,
     AcademicCalendarPolicyController,
     GradebookController,
-    InstitutionalResourceController
+    InstitutionalResourceController,
+    StudentEnrollmentController
   ],
   providers: [
     AcademicCalendarService,
