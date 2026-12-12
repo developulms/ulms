@@ -17,9 +17,15 @@
 - Reads append-only moderation history for approvals, returns and reopenings.
 - Allows only the original submitter, with a separate permission and reason, to reopen returned work for correction; the next submission begins a new review cycle.
 - Reflects the server-side definition lock after an assessment has been opened.
+- Creates immutable tenant-scoped grading scheme versions with contiguous basis-point grade bands, institution-defined grade points and effective dates.
+- Activates one version per scheme code and retires an active version with a mandatory reason and optimistic revision; lifecycle changes append transactional outbox events.
 
 ## API dependencies
 
+- `GET /academic/gradebook/grading-schemes`
+- `POST /academic/gradebook/grading-schemes`
+- `POST /academic/gradebook/grading-schemes/:schemeId/activate`
+- `POST /academic/gradebook/grading-schemes/:schemeId/retire`
 - `GET /academic/gradebook/offerings`
 - `GET /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments`
@@ -33,4 +39,4 @@ The workspace does not administer course-offering lifecycle. The selector only d
 
 ## Explicitly outstanding
 
-Grading schemes, result calculations, immutable result snapshots, controlled publication/release history, student self-service results and full recovered Gradebook workspace parity remain outstanding. Approval and return are now available; they do not publish student results.
+Weighted result calculation, immutable result snapshots, controlled publication/release history, student self-service results and full recovered Gradebook workspace parity remain outstanding. Approval and return are now available; they do not publish student results.
