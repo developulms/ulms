@@ -40,7 +40,7 @@ Service tests cover tenant isolation, weight-budget enforcement, opening only at
 
 ## Remaining Gradebook port
 
-Independent moderation approval/return, immutable moderation history and controlled returned-work reopening are now implemented. Grading schemes, deterministic result calculation, immutable result snapshots, result publication/release history, student self-service results and full recovered frontend parity remain outstanding. Do not mark the Gradebook module complete until the full lifecycle and real replica-set HTTP acceptance tests pass.
+Independent moderation approval/return, immutable moderation history, controlled returned-work reopening, bounded weighted result calculation, versioned course-offering grading-scheme management and active-scheme grade/grade-point mapping are implemented. Immutable result snapshots, institutional result publication/release/supersession/revocation history, certified transcript lifecycle, full student historical-grade presentation and full recovered frontend parity remain outstanding. Do not mark the Gradebook module complete until the full lifecycle and real replica-set HTTP acceptance tests pass.
 
 
 ## Active grading scheme mapping in weighted results
