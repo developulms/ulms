@@ -4,6 +4,7 @@
 
 - Added migration `0021` to extend the strict tenant resource registry with an optional `studentResourceId` field and a partial tenant-scoped enrollment identity lookup index.
 - Enrollment registration may now include an explicit student resource reference. The API accepts that field only for enrollment records and verifies that the referenced student is active in the same trusted tenant context inside the registration transaction.
+- The Institutional Resource Registry workspace exposes this optional link only when registering an enrollment and validates the student resource identifier before submission. The link does not itself grant identity disclosure.
 - Student resource archival is blocked while an active enrollment explicitly links that student.
 - Added `GET /academic/gradebook/offerings/:courseOfferingId/enrollment-identities`, guarded by the separate `academic.gradebook.identity.read` permission.
 - The endpoint rechecks active course-offering access inside a MongoDB transaction, reads bounded active enrollments, resolves only explicit student links, and returns a minimal projection (`enrollmentId`, student resource ID and display name). Unlinked enrollments return a null identity. A stale/archived/missing linked student causes the entire projection to fail closed.
@@ -16,7 +17,7 @@
 - Migration ordering, strict validator extension, optional link field and tenant-scoped partial index.
 - Resource service tests for invalid resource types, missing/inactive student references, successful explicit linking, audit payload and student archival protection.
 - Gradebook service tests for separate identity permission, same-tenant student lookup, linked/unlinked enrollment projections, transactional audit, stale-link fail-closed behavior and over-limit rejection.
-- Frontend contract tests reject duplicate IDs, malformed fields, over-disclosing identity properties and oversized pages.
+- Frontend contract tests reject duplicate IDs, malformed fields, over-disclosing identity properties and oversized pages; registry payload/response tests cover explicit enrollment link constraints.
 - Gradebook route coverage test asserts the separate identity route is present.
 
 ## Security and lifecycle boundaries
