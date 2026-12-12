@@ -419,6 +419,6 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 
 ## Applicant-facing admissions lifecycle visibility — Phase 163 candidate
 
-- The authenticated applicant's own application list displays the recorded acceptance/rejection reason and decision timestamp, plus the recorded withdrawal reason where present.
+- The authenticated applicant's own application list displays the recorded acceptance/rejection reason and decision timestamp, plus the recorded withdrawal reason where present. Withdrawal is a reasoned form requiring 5–500 characters, passed to the existing optimistic-concurrency-protected API.
 - This is a read-only projection of the existing subject-scoped `GET /admissions/me/applications` response; it does not expose reviewer queue data or alter decision authority.
 - Offer acceptance, admission-to-student provisioning, programme assignment, enrolment hand-off, document verification and broader admissions capabilities remain incomplete. No catalogue module completion status changes.
