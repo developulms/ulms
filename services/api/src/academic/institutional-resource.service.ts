@@ -1,11 +1,10 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import type { ClientSession } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
-import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
+import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 
 export const INSTITUTIONAL_RESOURCE_TYPES = [
@@ -15,7 +14,7 @@ export const INSTITUTIONAL_RESOURCE_TYPES = [
 export type InstitutionalResourceType = typeof INSTITUTIONAL_RESOURCE_TYPES[number];
 export type InstitutionalResourceStatus = "active" | "archived";
 
-export interface InstitutionalResourceDocument {
+export interface InstitutionalResourceDocument extends TenantOwnedDocument {
   _id: string;
   tenantId: string;
   resourceType: InstitutionalResourceType;
