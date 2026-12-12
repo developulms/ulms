@@ -362,7 +362,7 @@ export class GradebookService {
 
   async listAssessments(courseOfferingId: string): Promise<{ items: GradeAssessmentDocument[]; limit: number }> {
     await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.read");
-    const items = await this.assessments.find({ courseOfferingId }).sort({ createdAt: -1, _id: 1 }).limit(MAX_ASSESSMENTS).toArray();
+    const items = await this.assessments.find({ courseOfferingId }).sort({ createdAt: -1, _id: 1 }).limit(MAX_ASSESSMENTS).project({ scoreWriteGuardRevision: 0 }).toArray();
     return { items, limit: MAX_ASSESSMENTS };
   }
 
