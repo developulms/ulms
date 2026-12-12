@@ -17,17 +17,18 @@ function matches(document, filter) {
   });
 }
 
-function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen"] } = {}) {
+function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen", "academic.gradebook.results.publish", "academic.gradebook.course-results.read"] } = {}) {
   const tenant = new TenantContextService();
   const session = { id: "score-session" };
   const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
   const assessments = [{
     _id: "assessment-1", tenantId: "tenant-a", courseOfferingId: "offering-1",
-    name: "Final", maxScore: 100, weightPercentage: 100, status: assessmentStatus,
+    name: "Final", maxScore: 100, weightPercentage: assessmentWeight, status: assessmentStatus,
     createdBy: "lecturer-1", updatedBy: "lecturer-1",
     createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-01T00:00:00.000Z"),
     scoreWriteGuardRevision: 0,
-    ...((assessmentStatus === "submitted" || assessmentStatus === "rejected") ? { submittedBy: "lecturer-2", submittedAt: new Date("2026-12-02T00:00:00.000Z") } : {})
+    ...(["submitted", "approved", "rejected", "published"].includes(assessmentStatus) ? { submittedBy: "lecturer-2", submittedAt: new Date("2026-12-02T00:00:00.000Z") } : {}),
+    ...(["approved", "published"].includes(assessmentStatus) ? { moderatedBy: "moderator-1", moderatedAt: new Date("2026-12-03T00:00:00.000Z") } : {})
   }];
   const roster = enrollments ?? [
     { _id: "registry-1", tenantId: "tenant-a", resourceType: "enrollment", resourceId: "enroll-1", status: "active", parentResourceType: "course_offering", parentResourceId: "offering-1" },
@@ -97,9 +98,12 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
         const row = entries.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
         return row ? structuredClone(row) : null;
       },
-      find: (filter = {}) => ({
-        toArray: async () => entries.filter(row => row.tenantId === tenant.tenantId && matches(row, filter))
-      }),
+      find: (filter = {}) => {
+        let limit = Infinity;
+        const cursor = { sort() { return cursor; }, limit(value) { limit = value; return cursor; },
+          toArray: async () => entries.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, limit) };
+        return cursor;
+      },
       insertOne: async (document, activeSession) => {
         assert.equal(activeSession, session);
         if (entries.some(row => row.assessmentId === document.assessmentId && row.enrollmentId === document.enrollmentId)) {
@@ -151,6 +155,81 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
   const run = callback => runAs("lecturer-1", callback);
   return { service, run, runAs, offerings, assessments, entries, events, moderationHistory };
 }
+
+
+test("publishes only independently approved assessments and appends the publication event transactionally", async () => {
+  const { service, run, assessments, events } = setup({ assessmentStatus: "approved" });
+  const result = await run(() => service.publishAssessment("offering-1", "assessment-1"));
+  assert.equal(result.status, "published");
+  assert.equal(result.assessmentId, "assessment-1");
+  assert.equal(assessments[0].status, "published");
+  assert.equal(assessments[0].publishedBy, "lecturer-1");
+  assert.equal(events.at(-1).eventType, "academic.gradebook.assessment.published");
+});
+
+test("publication rejects unapproved work, missing or non-independent attribution and rolls back on outbox failure", async () => {
+  const open = setup({ assessmentStatus: "open" });
+  await assert.rejects(open.run(() => open.service.publishAssessment("offering-1", "assessment-1")), ConflictException);
+  const sameActor = setup({ assessmentStatus: "approved" });
+  sameActor.assessments[0].moderatedBy = sameActor.assessments[0].submittedBy;
+  await assert.rejects(sameActor.run(() => sameActor.service.publishAssessment("offering-1", "assessment-1")), ConflictException);
+  const failed = setup({ assessmentStatus: "approved", outboxFailure: true });
+  await assert.rejects(failed.run(() => failed.service.publishAssessment("offering-1", "assessment-1")), /outbox failure/);
+  assert.equal(failed.assessments[0].status, "approved");
+});
+
+test("weighted course results use only published assessments and exact active-roster score coverage", async () => {
+  const { service, run, events } = setup({
+    assessmentStatus: "published",
+    existingEntries: [
+      { _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-1", score: 50, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() },
+      { _id: "entry-2", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-2", score: 100, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() }
+    ]
+  });
+  const result = await run(() => service.calculateCourseResults("offering-1"));
+  assert.equal(result.assessmentCount, 1);
+  assert.deepEqual(result.assessmentIds, ["assessment-1"]);
+  assert.equal(result.gradingScheme, null);
+  assert.deepEqual(result.items, [
+    { enrollmentId: "enroll-1", weightedPercentage: 50 },
+    { enrollmentId: "enroll-2", weightedPercentage: 100 }
+  ]);
+  assert.equal(result.limit, 200);
+  assert.equal(events.at(-1).eventType, "academic.gradebook.course-results.calculated");
+});
+
+test("weighted results reject missing published assessments, incomplete weights, roster drift and invalid scores", async () => {
+  const noPublished = setup({ assessmentStatus: "open" });
+  await assert.rejects(noPublished.run(() => noPublished.service.calculateCourseResults("offering-1")), BadRequestException);
+  const badWeight = setup({ assessmentStatus: "published", assessmentWeight: 90 });
+  await assert.rejects(badWeight.run(() => badWeight.service.calculateCourseResults("offering-1")), ConflictException);
+  const missing = setup({ assessmentStatus: "published", existingEntries: [
+    { _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-1", score: 50, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() }
+  ] });
+  await assert.rejects(missing.run(() => missing.service.calculateCourseResults("offering-1")), ConflictException);
+  const extra = setup({ assessmentStatus: "published", existingEntries: [
+    { _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-1", score: 50, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() },
+    { _id: "entry-2", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-2", score: 100, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() },
+    { _id: "entry-3", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-outsider", score: 100, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() }
+  ] });
+  await assert.rejects(extra.run(() => extra.service.calculateCourseResults("offering-1")), ConflictException);
+  const invalid = setup({ assessmentStatus: "published", existingEntries: [
+    { _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-1", score: 150, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() },
+    { _id: "entry-2", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-2", score: 100, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() }
+  ] });
+  await assert.rejects(invalid.run(() => invalid.service.calculateCourseResults("offering-1")), ConflictException);
+});
+
+test("weighted result calculation requires its dedicated permission and rolls back its outbox event", async () => {
+  const denied = setup({ assessmentStatus: "published", permissions: ["academic.gradebook.read"] });
+  await assert.rejects(denied.run(() => denied.service.calculateCourseResults("offering-1")), ForbiddenException);
+  const failed = setup({ assessmentStatus: "published", outboxFailure: true, existingEntries: [
+    { _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-1", score: 50, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() },
+    { _id: "entry-2", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-2", score: 100, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() }
+  ] });
+  await assert.rejects(failed.run(() => failed.service.calculateCourseResults("offering-1")), /outbox failure/);
+  assert.equal(failed.events.length, 0);
+});
 
 test("score register returns bounded active enrollment rows and transactionally audits its read", async () => {
   const { service, run, events } = setup({
