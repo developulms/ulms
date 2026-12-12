@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import type { Db } from "mongodb";
 import { defineMigration } from "./define-migration";
 
 const uuidPattern = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$";
@@ -81,7 +82,7 @@ const studentIdentityLinkValidator = {
   ]
 };
 
-async function ensureStrictCollection(database: Parameters<Parameters<typeof defineMigration>[0]["up"]>[0], name: string, validator: object) {
+async function ensureStrictCollection(database: Db, name: string, validator: object) {
   const existing = await database.listCollections({ name }, { nameOnly: false }).next();
   if (!existing) {
     await database.createCollection(name, { validator, validationLevel: "strict", validationAction: "error" });
