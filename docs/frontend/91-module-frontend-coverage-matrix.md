@@ -1,6 +1,6 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** Gradebook draft score entry phase 129 branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
+**Baseline:** Gradebook active-scheme results workspace phase 153 candidate (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
@@ -14,7 +14,7 @@
 - Module detail now resolves its canonical workstream to an existing operational workspace route. The catalogue exposes an explicit “Open workspace” action for each registered workstream; all 16 workstream-to-route mappings are covered by a Node regression test, and unknown workstreams fail closed rather than guessing a destination. This improves navigation traceability only; it does not mark a module workflow as implemented or API-connected.
 - Role-based destinations and workspace navigation are present, including Student, Faculty, Academic Administration, University Management and Platform Operations.
 - The University Overview now discovers the complete institutional workspace directory from the primary navigation registry, while keeping personal navigation, the module catalogue, MAC and MAD in their dedicated locations.
-- The overview distinguishes five API-backed functional slices (academic calendars, calendar policies, organizations, institutional resource registry and Gradebook assessment setup) from workspace foundations; MAC and MAD remain separately featured governance destinations.
+- The overview distinguishes API-backed functional slices from workspace foundations: authentication/session and tenant selection; academic calendar, policy and term-dependency lifecycle; academic organization hierarchy; institutional resource registry; Gradebook assessment, roster, identity, score entry, submission, moderation/history, reopening, publication, weighted results and active grading-scheme mapping; and student released-results history. MAC and MAD remain separately featured governance destinations.
 - Automated frontend coverage checks validate all 54 application views against primary navigation and page metadata, all 43 generic domain workspace configurations, all 16 catalogue workstreams, and role/faculty/shortcut destination route integrity. These are navigation and scope safeguards, not workflow-completion evidence.
 - Primary workspace navigation search indexes group headings, labels, route identifiers and each destination's descriptive text; regression tests cover descriptive matches and the application-level search-index wiring.
 - The module catalogue reuses the tested domain-module filter for ID, name, workstream, dependency and acceptance-criteria search; changing filters clears stale selection, offers an explicit reset, and announces result counts accessibly.
