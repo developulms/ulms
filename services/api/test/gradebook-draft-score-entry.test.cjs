@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { GradebookService } = require("../dist/academic/gradebook.service");
-const { BadRequestException, ConflictException, NotFoundException } = require("@nestjs/common");
+const { BadRequestException, ConflictException, NotFoundException, ForbiddenException } = require("@nestjs/common");
 
 function matches(document, filter) {
   return Object.entries(filter).every(([key, expected]) => {
@@ -17,7 +17,7 @@ function matches(document, filter) {
   });
 }
 
-function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false } = {}) {
+function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write"] } = {}) {
   const tenant = new TenantContextService();
   const session = { id: "score-session" };
   const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
@@ -121,9 +121,6 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
   const service = new GradebookService(
     mongo, tenant, new AuthorizationService(tenant), outbox, collectionsFactory
   );
-  const permissions = [
-    "academic.gradebook.score.read", "academic.gradebook.score.write"
-  ];
   const run = callback => tenant.run({
     tenantId: "tenant-a",
     subjectId: "lecturer-1",
@@ -227,4 +224,24 @@ test("draft score and parent serialization guard roll back when outbox append fa
   assert.equal(entries.length, 0);
   assert.equal(assessments[0].scoreWriteGuardRevision, 0);
   assert.equal(events.length, 0);
+});
+
+test("score register rejects rosters above the supported page bound without truncating", async () => {
+  const enrollments = Array.from({ length: 201 }, (_, index) => ({
+    _id: "registry-" + index, tenantId: "tenant-a", resourceType: "enrollment",
+    resourceId: "enroll-" + index, status: "active",
+    parentResourceType: "course_offering", parentResourceId: "offering-1"
+  }));
+  const { service, run, events } = setup({ enrollments });
+  await assert.rejects(run(() => service.listAssessmentEntries("offering-1", "assessment-1")), ConflictException);
+  assert.equal(events.length, 0);
+});
+
+test("score register and score writes require their distinct permissions", async () => {
+  const readDenied = setup({ permissions: ["academic.gradebook.score.write"] });
+  await assert.rejects(readDenied.run(() => readDenied.service.listAssessmentEntries("offering-1", "assessment-1")), ForbiddenException);
+  const writeDenied = setup({ permissions: ["academic.gradebook.score.read"] });
+  await assert.rejects(writeDenied.run(() => writeDenied.service.saveDraftScore("offering-1", "assessment-1", "enroll-1", {
+    score: 50, expectedRevision: 0
+  })), ForbiddenException);
 });
