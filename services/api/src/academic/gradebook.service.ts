@@ -471,9 +471,13 @@ export class GradebookService {
       if (enrollments.length > MAX_ROSTER_ENROLLMENTS) {
         throw new ConflictException("The course roster exceeds the supported 200-enrollment page; no account-link projection was returned.");
       }
-      const studentIds = [...new Set(enrollments
+      const enrollmentStudentIds = enrollments
         .map(row => row.studentResourceId)
-        .filter((value): value is string => typeof value === "string"))];
+        .filter((value): value is string => typeof value === "string");
+      if (new Set(enrollmentStudentIds).size !== enrollmentStudentIds.length) {
+        throw new ConflictException("Multiple active enrollments point to the same student record; no account-link projection was returned.");
+      }
+      const studentIds = [...new Set(enrollmentStudentIds)];
       const students = studentIds.length ? await this.institutionalResources.find({
         resourceType: "student",
         status: "active",
