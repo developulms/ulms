@@ -122,4 +122,5 @@ export interface ActivateGradebookGradingSchemeInput {
 }
 export interface RetireGradebookGradingSchemeInput {
   reason: unknown;
+  expectedUpdatedAt: unknown;
 }
