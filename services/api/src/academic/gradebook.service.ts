@@ -469,7 +469,9 @@ export class GradebookService {
       const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
       if (!assessment) throw new NotFoundException("Assessment was not found.");
       if (assessment.status !== "submitted") throw new ConflictException("Only submitted assessments can be moderated.");
-      if (assessment.submittedBy === context.subjectId) {
+      const submitterId = assessment.submittedBy;
+      if (!submitterId) throw new ConflictException("The submitted assessment has no recorded submitter.");
+      if (submitterId === context.subjectId) {
         throw new ConflictException("The assessment submitter cannot moderate their own submission.");
       }
       if (assessment.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
@@ -502,8 +504,9 @@ export class GradebookService {
         decision: input.decision === "approve" ? "approved" : "returned",
         fromStatus: "submitted",
         toStatus: nextStatus,
+        tenantId: context.tenantId,
         actorSubjectId: context.subjectId,
-        submittedBy: assessment.submittedBy,
+        submittedBy: submitterId,
         ...(note ? { note } : {}),
         createdAt: now
       }, session);
@@ -521,7 +524,7 @@ export class GradebookService {
           fromStatus: "submitted",
           toStatus: nextStatus,
           actorSubjectId: context.subjectId,
-          submittedBy: assessment.submittedBy
+          submittedBy: submitterId
         }
       }, session);
       return { assessmentId, status: nextStatus, moderatedAt: now };
@@ -550,7 +553,8 @@ export class GradebookService {
       const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
       if (!assessment) throw new NotFoundException("Assessment was not found.");
       if (assessment.status !== "rejected") throw new ConflictException("Only returned assessments can be reopened.");
-      if (assessment.submittedBy !== context.subjectId) {
+      const submitterId = assessment.submittedBy;
+      if (!submitterId || submitterId !== context.subjectId) {
         throw new ConflictException("Only the original assessment submitter may reopen returned work.");
       }
       if (assessment.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
@@ -574,8 +578,9 @@ export class GradebookService {
         decision: "reopened",
         fromStatus: "rejected",
         toStatus: "open",
+        tenantId: context.tenantId,
         actorSubjectId: context.subjectId,
-        submittedBy: assessment.submittedBy,
+        submittedBy: submitterId,
         note: reason,
         createdAt: now
       }, session);
