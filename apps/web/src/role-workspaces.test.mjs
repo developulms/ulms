@@ -32,7 +32,7 @@ test("filters role destinations by case-insensitive text in labels, descriptions
 
 test("keeps connected, console and pending capability classes distinct", () => {
   const academic = ROLE_WORKSPACES.academicAdmin.groups;
-  assert.deepEqual(filterRoleWorkspaceGroups(academic, "", "connected").flatMap(g => g.items.map(x => x.id)), ["calendar", "calendarPolicies", "organizations", "gradebook"]);
+  assert.deepEqual(filterRoleWorkspaceGroups(academic, "", "connected").flatMap(g => g.items.map(x => x.id)), ["calendar", "calendarPolicies", "organizations", "institutionalResources", "gradebook"]);
   const platform = ROLE_WORKSPACES.platformOperations.groups;
   assert.deepEqual(filterRoleWorkspaceGroups(platform, "", "console").flatMap(g => g.items.map(x => x.id)), ["mac", "macEnvironment", "policies", "audit", "mad"]);
   assert.deepEqual(filterRoleWorkspaceGroups(platform, "", "workspace").flatMap(g => g.items.map(x => x.id)), ["identityAccess", "tenantLifecycle", "tenant", "integrations", "hosting", "aiGateway", "agents", "marketplace", "partners", "billing"]);
