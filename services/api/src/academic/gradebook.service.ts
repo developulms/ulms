@@ -1246,6 +1246,30 @@ export class GradebookService {
             new Set(students.map(student => student.resourceId)).size !== studentIds.length) {
           throw new ConflictException("Every active enrollment must resolve to an active student record in this tenant.");
         }
+        const identityLinks = await this.studentIdentityLinks.find({
+          studentResourceId: { $in: studentIds },
+          status: "ACTIVE"
+        }, session).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+        if (identityLinks.length !== studentIds.length ||
+            new Set(identityLinks.map(link => link.studentResourceId)).size !== studentIds.length ||
+            new Set(identityLinks.map(link => link.subjectId)).size !== studentIds.length ||
+            identityLinks.some(link => link.tenantId !== context.tenantId ||
+              !IDENTIFIER.test(link.subjectId) || !IDENTIFIER.test(link.studentResourceId) ||
+              !(link.linkedAt instanceof Date) || !Number.isFinite(link.linkedAt.getTime()) ||
+              !IDENTIFIER.test(link.linkedBy))) {
+          throw new ConflictException("Every active enrollment must have exactly one valid authenticated student-account identity link before institutional results can be released.");
+        }
+        const linkedSubjects = identityLinks.map(link => link.subjectId);
+        const memberships = await this.tenantMemberships.find({
+          subjectId: { $in: linkedSubjects },
+          status: "active"
+        }, session).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+        if (memberships.length !== studentIds.length ||
+            new Set(memberships.map(membership => membership.subjectId)).size !== studentIds.length ||
+            memberships.some(membership => membership.tenantId !== context.tenantId ||
+              !Array.isArray(membership.roles) || !membership.roles.includes("student"))) {
+          throw new ConflictException("Every linked student account must retain an active student membership in this tenant before results can be released.");
+        }
       }
 
       const existing = await this.resultReleaseEvents.findOne({ courseOfferingId, idempotencyKey }, session);
