@@ -74,7 +74,10 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
       })
     },
     academic_grade_assessment_entries: {
-      findOne: async filter => entries.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
+      findOne: async filter => {
+        const row = entries.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
+        return row ? structuredClone(row) : null;
+      },
       find: (filter = {}) => ({
         toArray: async () => entries.filter(row => row.tenantId === tenant.tenantId && matches(row, filter))
       }),
