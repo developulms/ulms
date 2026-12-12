@@ -36,7 +36,11 @@ export class InstitutionalResourceController {
   @Post(":resourceType/:resourceId/archive")
   @RequireAccess({ permissions: ["academic.resource.archive"] })
   @ApiOperation({ summary: "Archive a leaf resource after checking active child resources" })
-  archive(@Param("resourceType") resourceType: string, @Param("resourceId") resourceId: string) {
-    return this.resources.archive(resourceType, resourceId);
+  archive(
+    @Param("resourceType") resourceType: string,
+    @Param("resourceId") resourceId: string,
+    @Body() input?: { reason?: string; expectedUpdatedAt?: string }
+  ) {
+    return this.resources.archive(resourceType, resourceId, input);
   }
 }

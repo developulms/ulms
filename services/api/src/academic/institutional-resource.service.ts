@@ -7,6 +7,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
+import { AcademicCourseOfferingDocument } from "./course-offering.types";
 
 export const INSTITUTIONAL_RESOURCE_TYPES = [
   "student", "enrollment", "staff", "course_offering",
@@ -63,6 +64,10 @@ export class InstitutionalResourceService {
 
   private get resources(): TenantMongoCollection<InstitutionalResourceDocument> {
     return this.collections.forCollection<InstitutionalResourceDocument>("tenant_resource_registry");
+  }
+
+  private get offerings(): TenantMongoCollection<AcademicCourseOfferingDocument> {
+    return this.collections.forCollection<AcademicCourseOfferingDocument>("academic_course_offerings");
   }
 
   private assertIdentifier(value: unknown, label: string): asserts value is string {
@@ -129,6 +134,9 @@ export class InstitutionalResourceService {
       throw new BadRequestException("Resource display name must contain 1 to 200 characters.");
     }
     const hasStudentLink = input.studentResourceId !== undefined;
+    if (input.resourceType === "enrollment" && !hasStudentLink) {
+      throw new BadRequestException("Every enrollment must link to an explicit student resource in the active tenant.");
+    }
     if (hasStudentLink) {
       this.assertIdentifier(input.studentResourceId, "student resource identifier");
       if (input.resourceType !== "enrollment") {
@@ -159,6 +167,20 @@ export class InstitutionalResourceService {
     );
 
     const created = await this.mongo.withTransaction(async (session) => {
+      if (input.resourceType === "enrollment") {
+        const offering = await this.offerings.findOne({
+          _id: input.parentResourceId!, status: "active"
+        }, session);
+        if (!offering) throw new ConflictException("New enrolments can be registered only against an active course offering.");
+        const duplicate = await this.resources.findOne({
+          resourceType: "enrollment",
+          parentResourceType: "course_offering",
+          parentResourceId: input.parentResourceId!,
+          studentResourceId: input.studentResourceId!,
+          status: "active"
+        }, session);
+        if (duplicate) throw new ConflictException("This student is already actively enrolled in the selected course offering.");
+      }
       if (hasParentType) {
         const parent = await this.resources.findOne({
           resourceType: input.parentResourceType!,
@@ -237,9 +259,17 @@ export class InstitutionalResourceService {
     return created;
   }
 
-  async archive(resourceType: string, resourceId: string): Promise<{ resourceType: InstitutionalResourceType; resourceId: string; status: "archived" }> {
+  async archive(resourceType: string, resourceId: string, input?: { reason?: string; expectedUpdatedAt?: string }): Promise<{ resourceType: InstitutionalResourceType; resourceId: string; status: "archived"; updatedAt: string }> {
     this.assertType(resourceType);
     this.assertIdentifier(resourceId, "resource identifier");
+    if (resourceType === "enrollment") {
+      if (!input || Object.keys(input).some(key => key !== "reason" && key !== "expectedUpdatedAt") ||
+          typeof input.reason !== "string" || input.reason.trim().length < 5 || input.reason.trim().length > 500 ||
+          typeof input.expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(input.expectedUpdatedAt)) ||
+          new Date(input.expectedUpdatedAt).toISOString() !== input.expectedUpdatedAt) {
+        throw new BadRequestException("Withdrawing an enrolment requires a 5–500 character reason and the current canonical updatedAt value.");
+      }
+    }
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
       { type: "institutional-resource-registry", tenantId: context.tenantId },
@@ -250,6 +280,9 @@ export class InstitutionalResourceService {
       const current = await this.resources.findOne({ resourceType, resourceId }, session);
       if (!current) throw new NotFoundException("Institutional resource was not found.");
       if (current.status !== "active") throw new ConflictException("Only active resources can be archived.");
+      if (input?.expectedUpdatedAt !== undefined && current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("The resource changed. Reload the latest record before archiving.");
+      }
       if (resourceType === "student") {
         const linkedEnrollment = await this.resources.findOne({
           resourceType: "enrollment",
@@ -266,9 +299,10 @@ export class InstitutionalResourceService {
         status: "active"
       }, session);
       if (child) throw new ConflictException("A resource with active child resources cannot be archived.");
+      const updatedAt = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const updated = await this.resources.updateOne(
         { _id: current._id, status: "active", updatedAt: current.updatedAt },
-        { $set: { status: "archived", updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)) } },
+        { $set: { status: "archived", updatedAt } },
         session
       );
       if (updated.modifiedCount !== 1) throw new ConflictException("Resource changed concurrently; reload and retry.");
@@ -277,9 +311,9 @@ export class InstitutionalResourceService {
         schemaVersion: 1,
         aggregateType: "institutional-resource",
         aggregateId: current._id,
-        payload: { resourceType, resourceId, actorSubjectId: context.subjectId }
+        payload: { resourceType, resourceId, ...(input?.reason ? { reason: input.reason.trim() } : {}), actorSubjectId: context.subjectId }
       }, session);
-      return { resourceType, resourceId, status: "archived" as const };
+      return { resourceType, resourceId, status: "archived" as const, updatedAt: updatedAt.toISOString() };
     });
   }
 }

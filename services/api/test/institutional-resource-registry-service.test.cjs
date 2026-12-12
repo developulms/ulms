@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { BadRequestException, ConflictException } = require("@nestjs/common");
 const { InstitutionalResourceService } = require("../dist/academic/institutional-resource.service");
 
-function harness({ parent = null, student = null, child = null } = {}) {
+function harness({ parent = null, student = null, child = null, offering = null } = {}) {
   const calls = { queries: [], inserts: [], updates: [], events: [] };
   const collection = {
     findOne: async (filter) => {
@@ -21,7 +21,7 @@ function harness({ parent = null, student = null, child = null } = {}) {
     { require: () => ({ tenantId: "tenant-1", subjectId: "operator-1" }) },
     { assertCurrentAllowed: () => undefined },
     { append: async event => { calls.events.push(event); return "event-1"; } },
-    { forCollection: () => collection }
+    { forCollection: name => name === "academic_course_offerings" ? { findOne: async () => offering } : collection }
   );
   return { service, calls };
 }
@@ -83,16 +83,18 @@ test("institutional resource archive blocks active children and records successf
       updateOne: async () => ({ modifiedCount: 1 })
     }) }
   );
-  assert.deepEqual(await serviceLeaf.archive("student", "student-1"), {
-    resourceType: "student", resourceId: "student-1", status: "archived"
-  });
+  const archivedStudent = await serviceLeaf.archive("student", "student-1");
+  assert.equal(archivedStudent.resourceType, "student");
+  assert.equal(archivedStudent.resourceId, "student-1");
+  assert.equal(archivedStudent.status, "archived");
+  assert.equal(typeof archivedStudent.updatedAt, "string");
   assert.equal(calls.events[0].eventType, "academic.resource.archived");
   assert.equal(calls.events[0].payload.actorSubjectId, "operator-1");
 });
 
 test("enrollment identity link is accepted only for an enrollment and must resolve to an active student in the tenant", async () => {
   const parent = { _id: "offering-record", tenantId: "tenant-1", resourceType: "course_offering", resourceId: "offering-1", displayName: "Offering", status: "active", updatedAt: new Date("2026-12-01T00:00:00.000Z") };
-  const { service, calls } = harness({ parent });
+  const { service, calls } = harness({ parent, offering: { _id: "offering-1", status: "active" } });
   await assert.rejects(service.create({
     resourceType: "staff", resourceId: "staff-1", displayName: "Staff One", studentResourceId: "student-1"
   }), ConflictException);
@@ -102,13 +104,30 @@ test("enrollment identity link is accepted only for an enrollment and must resol
   assert.equal(calls.inserts.length, 0);
 });
 
+test("enrollment creation requires an active course offering and prevents a duplicate active student offering pair", async () => {
+  const parent = { _id: "offering-record", tenantId: "tenant-1", resourceType: "course_offering", resourceId: "offering-1", displayName: "Offering", status: "active", updatedAt: new Date("2026-12-01T00:00:00.000Z") };
+  const student = { _id: "student-record", tenantId: "tenant-1", resourceType: "student", resourceId: "student-1", displayName: "Ada Learner", status: "active", updatedAt: new Date("2026-12-01T00:00:00.000Z") };
+  const payload = {
+    resourceType: "enrollment", resourceId: "enroll-2", displayName: "Ada Learner",
+    parentResourceType: "course_offering", parentResourceId: "offering-1", studentResourceId: "student-1"
+  };
+  const inactive = harness({ parent, student });
+  await assert.rejects(inactive.service.create(payload), /active course offering/);
+  const duplicate = harness({
+    parent, student, offering: { _id: "offering-1", status: "active" },
+    child: { _id: "existing-enrollment", resourceType: "enrollment", status: "active" }
+  });
+  await assert.rejects(duplicate.service.create(payload), /already actively enrolled/);
+  assert.equal(duplicate.calls.inserts.length, 0);
+});
+
 test("enrollment identity link stores only an explicit active same-tenant student reference and audits the link", async () => {
   const student = {
     _id: "student-record", tenantId: "tenant-1", resourceType: "student", resourceId: "student-1",
     displayName: "Ada Learner", status: "active", updatedAt: new Date("2026-12-01T00:00:00.000Z")
   };
   const parent = { _id: "offering-record", tenantId: "tenant-1", resourceType: "course_offering", resourceId: "offering-1", displayName: "Offering", status: "active", updatedAt: new Date("2026-12-01T00:00:00.000Z") };
-  const { service, calls } = harness({ student, parent });
+  const { service, calls } = harness({ student, parent, offering: { _id: "offering-1", status: "active" } });
   const result = await service.create({
     resourceType: "enrollment", resourceId: "enroll-1", displayName: "Enrollment One",
     parentResourceType: "course_offering", parentResourceId: "offering-1", studentResourceId: "student-1"
@@ -161,10 +180,14 @@ test("generic registry listing excludes creator and student identity-link metada
   assert.deepEqual(calls.projection, { createdBy: 0, studentResourceId: 0 });
 });
 
-test("enrollment registry records must belong to a course offering", async () => {
+test("enrollment registry records require both a student link and a course offering", async () => {
   const { service, calls } = harness();
   await assert.rejects(service.create({
     resourceType: "enrollment", resourceId: "enroll-1", displayName: "Enrollment One"
+  }), /must link to an explicit student resource/);
+  await assert.rejects(service.create({
+    resourceType: "enrollment", resourceId: "enroll-1", displayName: "Enrollment One",
+    studentResourceId: "student-1"
   }), /must be registered under its course offering/);
   assert.equal(calls.inserts.length, 0);
 });

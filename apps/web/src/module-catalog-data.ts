@@ -167,7 +167,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "ACA-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Programs, curriculum versions, requirements and credit rules are maintained."
   },
   {
@@ -200,7 +200,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-001",
       "ACA-005"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Authorized students can be admitted and enrolled with eligibility checks."
   },
   {

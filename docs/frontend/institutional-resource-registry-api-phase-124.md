@@ -25,3 +25,12 @@ This is a registry API, not a substitute for domain lifecycle APIs. Resource reg
 ## Verification status
 
 The API service/controller and the React registry workspace are committed in this phase branch. Node contract tests and route-coverage tests were added. Required CI verification and merge remain pending until repository checks complete.
+
+
+## Active course enrolment integration — Phase 158
+
+- Activating a course offering now creates or reactivates its matching `course_offering` institutional resource in the same MongoDB transaction. Migration 0029 backfills already-active offerings into the registry so existing active offerings are available to enrolment workflows.
+- Creating an `enrollment` resource now verifies the authoritative course offering is currently active, requires an explicit active same-tenant student resource link and rejects an existing active enrollment for the same student/offering pair.
+- Migration 0029 adds a unique partial index scoped by tenant, offering and student resource ID. Archived enrolments are excluded, allowing a later re-enrolment.
+- Enrolment withdrawal uses the existing archive route with a mandatory 5–500 character reason and current `updatedAt` concurrency token. Actor and reason provenance are written to the transactional outbox.
+- Resource listing continues to omit `studentResourceId` and creator internals. The dedicated Enrolment workspace displays the enrollment resource's display name and opaque enrollment reference only.
