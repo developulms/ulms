@@ -160,6 +160,139 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   }
 
 
+
+  async function loadGradingSchemes(id = loadedOffering): Promise<boolean> {
+    const normalized = id.trim();
+    if (!normalized) {
+      setGradingSchemeMessage("Load an active course offering before viewing grading schemes.");
+      return false;
+    }
+    const sequence = ++gradingSchemeLoadSequence.current;
+    setGradingSchemesLoading(true);
+    setGradingSchemeMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(normalized) + "/grading-schemes"
+      );
+      if (sequence !== gradingSchemeLoadSequence.current) return false;
+      if (!isCourseGradingSchemeList(result, normalized)) throw new Error("INVALID_RESPONSE");
+      setGradingSchemes(result.items);
+      setGradingSchemesLoadedOffering(normalized);
+      return true;
+    } catch (error) {
+      if (sequence !== gradingSchemeLoadSequence.current) return false;
+      setGradingSchemes([]);
+      setGradingSchemesLoadedOffering("");
+      setGradingSchemeMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account cannot read grading schemes for this course offering."
+        : "Grading schemes could not be loaded. Verify access and refresh the course offering.");
+      return false;
+    } finally {
+      if (sequence === gradingSchemeLoadSequence.current) setGradingSchemesLoading(false);
+    }
+  }
+
+  async function createGradingScheme(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!loadedOffering) return;
+    let payload: ReturnType<typeof buildCourseGradingSchemePayload>;
+    try {
+      payload = buildCourseGradingSchemePayload(gradingSchemeName, gradingSchemeBands);
+    } catch (error) {
+      setGradingSchemeMessage(error instanceof Error ? error.message : "The grading scheme definition is invalid.");
+      return;
+    }
+    setGradingSchemeSaving(true);
+    setGradingSchemeMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) + "/grading-schemes",
+        { method: "POST", body: JSON.stringify(payload) }
+      );
+      if (!isCourseGradingScheme(result, loadedOffering)) throw new Error("INVALID_RESPONSE");
+      const refreshed = await loadGradingSchemes(loadedOffering);
+      setGradingSchemeName("");
+      setGradingSchemeBands("");
+      setGradingSchemeMessage(refreshed
+        ? "Immutable draft grading scheme version " + result.version + " created."
+        : "The grading scheme was created, but the register could not be refreshed.");
+    } catch (error) {
+      setGradingSchemeMessage(error instanceof Error && error.message === "AUTH"
+        ? "You do not have permission to create a grading scheme."
+        : "The grading scheme could not be created. Refresh and retry; concurrent version creation may require a reload.");
+    } finally {
+      setGradingSchemeSaving(false);
+    }
+  }
+
+  async function activateGradingScheme(scheme: CourseGradingScheme) {
+    if (!loadedOffering || scheme.status !== "draft") return;
+    if (!window.confirm("Activate version " + scheme.version + " for this course offering? The current active version, if any, will be retired atomically.")) return;
+    setGradingSchemeSaving(true);
+    setGradingSchemeMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+          "/grading-schemes/" + encodeURIComponent(scheme._id) + "/activate",
+        { method: "POST" }
+      );
+      if (!result || typeof result !== "object" ||
+          (result as { schemeId?: unknown }).schemeId !== scheme._id ||
+          (result as { courseOfferingId?: unknown }).courseOfferingId !== loadedOffering ||
+          (result as { status?: unknown }).status !== "active" ||
+          typeof (result as { activatedAt?: unknown }).activatedAt !== "string" ||
+          !Number.isFinite(Date.parse((result as { activatedAt: string }).activatedAt))) throw new Error("INVALID_RESPONSE");
+      const refreshed = await loadGradingSchemes(loadedOffering);
+      setCourseResults(null);
+      setResultsLoadedOffering("");
+      setResultsMessage("");
+      setGradingSchemeMessage(refreshed
+        ? "Grading scheme version " + scheme.version + " activated. The previous active version was retired."
+        : "The scheme was activated, but the register could not be refreshed.");
+    } catch {
+      setGradingSchemeMessage("The draft grading scheme could not be activated. Refresh the register and retry.");
+    } finally {
+      setGradingSchemeSaving(false);
+    }
+  }
+
+  async function retireGradingScheme(scheme: CourseGradingScheme) {
+    if (!loadedOffering || scheme.status !== "active") return;
+    const reason = gradingSchemeRetirementReason.trim();
+    if (reason.length < 10 || reason.length > 2000) {
+      setGradingSchemeMessage("A retirement reason between 10 and 2000 characters is required.");
+      return;
+    }
+    if (!window.confirm("Retire the active grading scheme for this course offering? Existing snapshots will retain their original scheme provenance.")) return;
+    setGradingSchemeSaving(true);
+    setGradingSchemeMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+          "/grading-schemes/" + encodeURIComponent(scheme._id) + "/retire",
+        { method: "POST", body: JSON.stringify({ reason, expectedUpdatedAt: scheme.updatedAt }) }
+      );
+      if (!result || typeof result !== "object" ||
+          (result as { schemeId?: unknown }).schemeId !== scheme._id ||
+          (result as { courseOfferingId?: unknown }).courseOfferingId !== loadedOffering ||
+          (result as { status?: unknown }).status !== "retired" ||
+          typeof (result as { retiredAt?: unknown }).retiredAt !== "string" ||
+          !Number.isFinite(Date.parse((result as { retiredAt: string }).retiredAt))) throw new Error("INVALID_RESPONSE");
+      const refreshed = await loadGradingSchemes(loadedOffering);
+      setGradingSchemeRetirementReason("");
+      setCourseResults(null);
+      setResultsLoadedOffering("");
+      setResultsMessage("");
+      setGradingSchemeMessage(refreshed
+        ? "The active grading scheme was retired. Results will return to percentage-only until a new version is activated."
+        : "The scheme was retired, but the register could not be refreshed.");
+    } catch {
+      setGradingSchemeMessage("The active grading scheme could not be retired. Verify the reason and current revision, then refresh.");
+    } finally {
+      setGradingSchemeSaving(false);
+    }
+  }
+
   async function loadCourseResults(id = loadedOffering): Promise<boolean> {
     const normalized = id.trim();
     if (!normalized) {
