@@ -1,6 +1,6 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** Course catalogue and offering lifecycle phase 155 candidate branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
+**Baseline:** Programme curriculum versioning phase 157 candidate branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
@@ -359,3 +359,13 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Status distinguishes active links, links with inactive memberships, unlinked student records and missing enrollment-to-student record references.
 - Frontend contracts reject duplicate/malformed records and over-disclosing response fields. Replica-set HTTP coverage verifies status transitions, revocation/relinking, permission denial and tenant isolation.
 - Student admission/enrollment provisioning, upstream enrollment-to-student linking, transcripts, appeals/resits, GPA/CGPA and wider module workflows remain incomplete. No catalogue module is marked complete by this phase.
+
+
+## Programme and curriculum version management — Phase 157 candidate
+
+- The Academic Structure destination now routes to a dedicated Programme & Curriculum workspace rather than the generic domain-information shell.
+- The workspace registers academic programmes under verified active faculty resources, composes draft curriculum versions from active catalogue courses, and supports draft editing, publication and reasoned retirement.
+- API uses tenant-scoped programme/course references, optimistic concurrency, immutable published/retired versions, transactional outbox events and migration 0028. One published curriculum version per programme is enforced by a unique partial index.
+- Course archival is blocked while draft or published curriculum versions still reference the course.
+- Added frontend response-contract tests, backend validation tests and strict migration/index tests. Exact-head CI, CodeQL, dependency review, governance and replica-set HTTP acceptance remain pending.
+- Prerequisite graphs, degree audits, progression rules, accreditation mapping, curriculum approval committees, admissions/cohort assignment, registration, timetable/attendance and transcript integration remain incomplete. The 91-module roadmap labels are unchanged.
