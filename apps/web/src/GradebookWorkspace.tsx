@@ -287,7 +287,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   async function saveDraftScore(entry: GradebookScoreEntry) {
     const targetOffering = scoreLoadedOffering;
     const targetAssessment = scoreLoadedAssessment;
-    if (!targetOffering || !targetAssessment || targetOffering !== loadedOffering) {
+    if (!targetOffering || !targetAssessment || targetOffering !== loadedOffering || targetAssessment !== selectedScoreAssessmentId) {
       setScoreMessage("Refresh the score register before saving.");
       return;
     }
@@ -297,6 +297,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setScoreMessage("Enter a finite score from 0 to " + scoreMaxScore + " for " + entry.enrollmentId + ".");
       return;
     }
+    const sequence = scoreLoadSequence.current;
     setScoreSavingEnrollmentId(entry.enrollmentId);
     setScoreMessage("");
     try {
@@ -306,6 +307,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         "/entries/" + encodeURIComponent(entry.enrollmentId),
         { method: "PUT", body: JSON.stringify({ score, expectedRevision: entry.revision }) }
       );
+      if (sequence !== scoreLoadSequence.current) return;
       if (!isSavedScoreEntry(result, targetOffering, targetAssessment, entry.enrollmentId, scoreMaxScore)) {
         throw new Error("INVALID_RESPONSE");
       }
@@ -315,13 +317,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setScoreDrafts(current => ({ ...current, [entry.enrollmentId]: String(result.score) }));
       setScoreMessage("Draft score saved for " + entry.enrollmentId + ". Revision " + result.revision + ".");
     } catch (error) {
+      if (sequence !== scoreLoadSequence.current) return;
       setScoreMessage(error instanceof Error && error.message === "AUTH"
         ? "Your session or academic.gradebook.score.write permission is missing. The score was not saved."
         : error instanceof Error && error.message === "INVALID_RESPONSE"
           ? "The score service returned an invalid response. Refresh before continuing."
           : "The score was not saved. The assessment may have closed or another staff member may have changed this entry; refresh the register and retry.");
     } finally {
-      setScoreSavingEnrollmentId("");
+      if (sequence === scoreLoadSequence.current) setScoreSavingEnrollmentId("");
     }
   }
 
