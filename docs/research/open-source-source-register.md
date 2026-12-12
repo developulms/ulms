@@ -118,3 +118,19 @@ The additional research does not authorize wholesale framework adoption or sourc
 | Open edX frontend-platform | https://github.com/openedx/frontend-platform | Public upstream project; its architecture documents React micro-frontends and shared auth, analytics, logging and i18n services. | Architecture reference only. Do not import its platform layer wholesale: it is designed for the Open edX ecosystem and its backend/platform assumptions differ from ULMS. |
 
 No new runtime dependency was added as a result of this research. A candidate is not approved for adoption until exact version, peer dependencies, transitive license/security, maintenance, bundle impact, accessibility and tenant/session isolation are reviewed.
+
+
+## Source links and package metadata verified — 2026-12-12
+
+| Source | Verified finding | ULMS use decision |
+|---|---|---|
+| [TanStack Query releases](https://github.com/TanStack/query/releases) and [npm package](https://www.npmjs.com/package/@tanstack/react-query) | React Query 5.108.7 published 2026-12-08; upstream release notes include a query-core notification scheduling fix. npm identifies MIT licensing and support for caching, mutations, request cancellation, cursor pagination and infinite queries. | Strong candidate for a shared REST server-state layer. Pin reviewed versions; scope cache keys to authenticated session/tenant and clear on logout, tenant switch and authorization changes. |
+| [TanStack Query license](https://github.com/TanStack/query/blob/main/LICENSE) | MIT license requires preserving copyright and license notices. | Retain upstream notices in dependency/license inventory. |
+| [TanStack Table](https://github.com/TanStack/table) and [React package metadata](https://github.com/TanStack/table/blob/main/packages/react-table/package.json) | Headless React datagrid primitives; package metadata identifies MIT and React peer dependency >=18. | Candidate for roster, gradebook, finance, staff, library and audit tables; ULMS retains semantic markup, visual system, keyboard support and responsive layout. Check exact version against current React/Node versions. |
+| [TanStack Form](https://github.com/TanStack/form) | Headless type-safe forms with async validation and React adapter; upstream identifies MIT. | Candidate for complex admissions, finance, HR and MAC forms; preserve server validation and ULMS visual language. |
+| [TanStack Virtual](https://github.com/TanStack/virtual) | Headless virtualization for long lists, grids and tables; upstream identifies MIT and retains markup/style control. | Candidate only for measured large lists. Validate screen readers, focus restoration, keyboard navigation and variable row heights. |
+| [Open edX frontend-platform](https://github.com/openedx/frontend-platform) | Shared analytics, logging, authenticated API client, i18n and application initialization for Open edX micro-frontends. | Architecture reference only. Do not import its platform package wholesale; ULMS has its own identity, tenant and NestJS API contracts. |
+| [Open edX platform overview](https://docs.openedx.org/en/latest/developers/concepts/platform_overview.html) | Open edX uses multiple React micro-frontends; most backend services use Django. | Reuse domain/micro-frontend separation concepts, not its backend stack. |
+| [Frappe Education](https://github.com/frappe/education) | Reference workflows include student/teacher, admissions, fees, scheduling, exams and student portal; built on Frappe/ERPNext with Vue-based UI. | Workflow reference only; do not introduce a second framework/UI stack. |
+
+**Dependency decision:** no runtime dependency was added in this research step. Adoption requires exact-version/peer-dependency review, transitive license and security checks, bundle impact, accessibility validation, and explicit tenant/session cache isolation. MIT still requires preserving notices.
