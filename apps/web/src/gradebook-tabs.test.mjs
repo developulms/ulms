@@ -53,10 +53,20 @@ test("offering discovery is available without prematurely enabling pending Grade
   assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster");
   assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "moderation,grading,results");
   if (controller) {
-    assert.equal((controller.match(/@Get\(/g) || []).length, 3);
+    assert.equal((controller.match(/@Get\(/g) || []).length, 4);
     assert.equal((controller.match(/@Post\(/g) || []).length, 2);
     assert.ok(controller.includes('@Get("offerings")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/enrollments")'));
+    assert.ok(controller.includes('@Get("offerings/:courseOfferingId/student-identities")'));
   }
+});
+
+test("student identity projection is an explicit separate action and does not auto-load with roster membership", async () => {
+  const component = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(component.includes("Load authorized identities"));
+  assert.ok(component.includes('"/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/student-identities"'));
+  assert.ok(component.includes("academic.gradebook.student-identity.read"));
+  assert.ok(component.includes("No verified identity link"));
+  assert.ok(component.includes("draft-score APIs remain pending"));
 });
