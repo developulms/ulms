@@ -31,7 +31,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
   const [decisionReason, setDecisionReason] = useState("");
   const [filterIntake, setFilterIntake] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<{ intakes: boolean; applications: boolean; myApplications: boolean }> => {
     const current = ++sequence.current;
     setLoading(true); setMessage("");
     const [programResult, intakeResult, applicationResult, selfResult] = await Promise.allSettled([
@@ -40,18 +40,19 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
       request<unknown>("/admissions/applications?limit=100"),
       request<unknown>("/admissions/me/applications?limit=100")
     ]);
-    if (current !== sequence.current) return;
-    if (programResult.status === "fulfilled" && isAcademicProgramList(programResult.value)) setPrograms(programResult.value.items);
-    else setPrograms([]);
-    if (intakeResult.status === "fulfilled" && isAdmissionsIntakeList(intakeResult.value)) setIntakes(intakeResult.value.items);
-    else setIntakes([]);
-    if (applicationResult.status === "fulfilled" && isAdmissionApplicationList(applicationResult.value)) setApplications(applicationResult.value.items);
-    else setApplications([]);
-    if (selfResult.status === "fulfilled" && isAdmissionApplicationList(selfResult.value)) setMyApplications(selfResult.value.items);
-    else setMyApplications([]);
-    const denied = [programResult, intakeResult, applicationResult, selfResult].filter(result => result.status === "rejected").length;
-    if (denied) setMessage("Some admissions views are unavailable for this account. Each panel requires its own tenant-scoped permission; available views remain usable.");
+    const programsValid = programResult.status === "fulfilled" && isAcademicProgramList(programResult.value);
+    const intakesValid = intakeResult.status === "fulfilled" && isAdmissionsIntakeList(intakeResult.value);
+    const applicationsValid = applicationResult.status === "fulfilled" && isAdmissionApplicationList(applicationResult.value);
+    const myApplicationsValid = selfResult.status === "fulfilled" && isAdmissionApplicationList(selfResult.value);
+    if (current !== sequence.current) return { intakes: false, applications: false, myApplications: false };
+    setPrograms(programsValid ? programResult.value.items : []);
+    setIntakes(intakesValid ? intakeResult.value.items : []);
+    setApplications(applicationsValid ? applicationResult.value.items : []);
+    setMyApplications(myApplicationsValid ? selfResult.value.items : []);
+    const unavailable = [programsValid, intakesValid, applicationsValid, myApplicationsValid].some(valid => !valid);
+    if (unavailable) setMessage("Some admissions views are unavailable or failed response validation. Each panel requires its own tenant-scoped permission; available views remain usable.");
     setLoading(false);
+    return { intakes: intakesValid, applications: applicationsValid, myApplications: myApplicationsValid };
   }, [request]);
 
   useEffect(() => { void load(); return () => { sequence.current += 1; }; }, [load]);
@@ -75,8 +76,8 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
         })
       });
       setIntakeCode(""); setIntakeName("");
-      await load();
-      setMessage("Draft admissions intake created. Open it only after confirming the published application window.");
+      const refreshed = await load();
+      setMessage(refreshed.intakes ? "Draft admissions intake created. Open it only after confirming the published application window." : "The intake was created, but the refreshed intake list could not be verified. Refresh before retrying.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "The intake could not be created."); }
     finally { setSaving(false); }
   }
@@ -88,8 +89,8 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: item.updatedAt })
       });
-      await load();
-      setMessage(action === "open" ? "Admissions intake opened." : "Admissions intake closed.");
+      const refreshed = await load();
+      setMessage(refreshed.intakes ? (action === "open" ? "Admissions intake opened." : "Admissions intake closed.") : "The intake action was accepted, but the refreshed intake state could not be verified. Refresh before retrying.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "The intake could not be updated."); }
     finally { setSaving(false); }
   }
@@ -107,8 +108,8 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
         })
       });
       setApplicantName(""); setContactEmail(""); setQualificationCode(""); setQualificationScore("0");
-      await load();
-      setMessage("Application submitted. The server evaluated the configured qualification criteria.");
+      const refreshed = await load();
+      setMessage(refreshed.myApplications ? "Application submitted. The server evaluated the configured qualification criteria." : "The application was submitted, but your refreshed application list could not be verified. Refresh before retrying.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "The application could not be submitted."); }
     finally { setSaving(false); }
   }
@@ -120,8 +121,8 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: item.updatedAt })
       });
-      await load();
-      setMessage("Application moved into review.");
+      const refreshed = await load();
+      setMessage(refreshed.applications ? "Application moved into review." : "The review request was accepted, but the refreshed reviewer queue could not be verified. Refresh before retrying.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Review could not be started."); }
     finally { setSaving(false); }
   }
@@ -136,8 +137,8 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
         body: JSON.stringify({ expectedUpdatedAt: selected.updatedAt, decision, reason: decisionReason.trim() })
       });
       setSelected(null); setDecisionReason("");
-      await load();
-      setMessage("Admission decision recorded with a reason and audit event.");
+      const refreshed = await load();
+      setMessage(refreshed.applications ? "Admission decision recorded with a reason and audit event." : "The decision was accepted, but the refreshed reviewer queue could not be verified. Refresh before retrying.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "The admission decision could not be recorded."); }
     finally { setSaving(false); }
   }
@@ -149,8 +150,8 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: item.updatedAt, reason: "Applicant requested withdrawal." })
       });
-      await load();
-      setMessage("Application withdrawn.");
+      const refreshed = await load();
+      setMessage(refreshed.myApplications ? "Application withdrawn." : "The withdrawal was accepted, but the refreshed application list could not be verified. Refresh before retrying.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "The application could not be withdrawn."); }
     finally { setSaving(false); }
   }
