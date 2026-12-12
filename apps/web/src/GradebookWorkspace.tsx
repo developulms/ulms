@@ -7,6 +7,7 @@ import { isCourseResults, type CourseResults } from "./gradebook-results-contrac
 import { isGradingScheme, isGradingSchemeList, type GradeScheme } from "./gradebook-schemes-contract.mjs";
 import { isCourseResultSnapshot, isCourseResultSnapshotList, type CourseResultSnapshot } from "./gradebook-snapshots-contract.mjs";
 import { isCourseResultReleaseEvent, isCourseResultReleaseHistory, isReleasedCourseResults, type CourseResultReleaseEvent, type CourseResultReleaseDecision, type ReleasedCourseResults } from "./gradebook-releases-contract.mjs";
+import { isOfferingStudentAccountLinkList, isStudentIdentityLinkMutation, type OfferingStudentAccountLink } from "./student-identity-link-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -24,6 +25,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const releaseLoadSequence = useRef(0);
   const releaseHistoryLoadSequence = useRef(0);
   const releaseMutationSequence = useRef(0);
+  const accountLinkLoadSequence = useRef(0);
+  const accountLinkMutationSequence = useRef(0);
   const pendingReleaseIntentRef = useRef<{ courseOfferingId: string; snapshotId: string; decision: CourseResultReleaseDecision; reason: string; idempotencyKey: string } | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
@@ -51,6 +54,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [identityLoadedOffering, setIdentityLoadedOffering] = useState("");
   const [identityLoading, setIdentityLoading] = useState(false);
   const [identityMessage, setIdentityMessage] = useState("");
+  const [accountLinkItems, setAccountLinkItems] = useState<OfferingStudentAccountLink[]>([]);
+  const [accountLinksLoadedOffering, setAccountLinksLoadedOffering] = useState("");
+  const [accountLinksLoading, setAccountLinksLoading] = useState(false);
+  const [accountLinksMessage, setAccountLinksMessage] = useState("");
+  const [identityLinkAction, setIdentityLinkAction] = useState<{ kind: "link" | "revoke"; studentResourceId: string; displayName: string; subjectId: string } | null>(null);
+  const [identityLinkSubjectId, setIdentityLinkSubjectId] = useState("");
+  const [identityLinkReason, setIdentityLinkReason] = useState("");
+  const [identityLinkSaving, setIdentityLinkSaving] = useState(false);
   const [selectedScoreAssessmentId, setSelectedScoreAssessmentId] = useState("");
   const [scoreItems, setScoreItems] = useState<GradebookScoreEntry[]>([]);
   const [scoreMaxScore, setScoreMaxScore] = useState(0);
@@ -101,6 +112,13 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const definitionsLocked = items.some(item => item.status !== "draft");
 
   const visibleAssessments = filterGradebookAssessments(items, assessmentQuery, assessmentStatus);
+  const rosterDisplayItems = identityLoadedOffering === loadedOffering
+    ? identityItems
+    : rosterLoadedOffering === loadedOffering
+      ? rosterItems.map(item => ({ enrollmentId: item.enrollmentId, student: null }))
+      : accountLinksLoadedOffering === loadedOffering
+        ? accountLinkItems.map(item => ({ enrollmentId: item.enrollmentId, student: null }))
+        : [];
 
   async function loadOfferings() {
     const sequence = ++offeringLoadSequence.current;
@@ -147,6 +165,16 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setIdentityLoadedOffering("");
       setIdentityLoading(false);
       setIdentityMessage("");
+      accountLinkLoadSequence.current += 1;
+      accountLinkMutationSequence.current += 1;
+      setAccountLinkItems([]);
+      setAccountLinksLoadedOffering("");
+      setAccountLinksLoading(false);
+      setAccountLinksMessage("");
+      setIdentityLinkAction(null);
+      setIdentityLinkSubjectId("");
+      setIdentityLinkReason("");
+      setIdentityLinkSaving(false);
       scoreLoadSequence.current += 1;
       resultsLoadSequence.current += 1;
       schemesLoadSequence.current += 1;
@@ -630,6 +658,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
     const sequence = ++rosterLoadSequence.current;
     identityLoadSequence.current += 1;
+    accountLinkLoadSequence.current += 1;
+    setAccountLinkItems([]);
+    setAccountLinksLoadedOffering("");
+    setAccountLinksMessage("");
+    setIdentityLinkAction(null);
     scoreLoadSequence.current += 1;
     setScoreItems([]); setScoreLoadedOffering(""); setScoreLoadedAssessment(""); setScoreDrafts({}); setScoreSavingEnrollmentId(""); setScoreMessage("");
     setIdentityItems([]);
@@ -667,6 +700,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       return;
     }
     const sequence = ++identityLoadSequence.current;
+    accountLinkLoadSequence.current += 1;
+    setAccountLinkItems([]);
+    setAccountLinksLoadedOffering("");
+    setAccountLinksMessage("");
+    setIdentityLinkAction(null);
     setIdentityItems([]);
     setIdentityLoadedOffering("");
     setIdentityLoading(true);
@@ -690,6 +728,113 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           : "The separately authorized student identity projection could not be loaded. Confirm the selected offering, tenant and API availability.");
     } finally {
       if (sequence === identityLoadSequence.current) setIdentityLoading(false);
+    }
+  }
+
+  async function loadOfferingStudentAccountLinks(id = loadedOffering): Promise<boolean> {
+    const targetOffering = id.trim();
+    if (!targetOffering) {
+      setAccountLinksMessage("Load an active course offering before managing student account links.");
+      return false;
+    }
+    const sequence = ++accountLinkLoadSequence.current;
+    setAccountLinksLoading(true);
+    setAccountLinksMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/student-account-links"
+      );
+      if (sequence !== accountLinkLoadSequence.current) return false;
+      if (!isOfferingStudentAccountLinkList(result, targetOffering)) throw new Error("INVALID_RESPONSE");
+      setAccountLinkItems(result.items);
+      setAccountLinksLoadedOffering(targetOffering);
+      return true;
+    } catch (error) {
+      if (sequence !== accountLinkLoadSequence.current) return false;
+      setAccountLinkItems([]);
+      setAccountLinksLoadedOffering("");
+      setAccountLinksMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your session or academic.records.student-identity.read permission is missing. Account-link status was not displayed."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The account-link service returned malformed, duplicate or over-disclosing data. The response was rejected."
+          : "Student account-link status could not be loaded. Confirm the selected offering, tenant and API availability.");
+      return false;
+    } finally {
+      if (sequence === accountLinkLoadSequence.current) setAccountLinksLoading(false);
+    }
+  }
+
+  function beginStudentIdentityLinkAction(item: OfferingStudentAccountLink, displayName: string) {
+    if (accountLinksLoadedOffering !== loadedOffering || !loadedOffering) {
+      setAccountLinksMessage("Load and verify account-link status before changing a student identity link.");
+      return;
+    }
+    if (item.status === "UNLINKED" && item.studentResourceId) {
+      setIdentityLinkAction({ kind: "link", studentResourceId: item.studentResourceId, displayName, subjectId: "" });
+      setIdentityLinkSubjectId("");
+      setIdentityLinkReason("");
+      setAccountLinksMessage("");
+      return;
+    }
+    if ((item.status === "ACTIVE" || item.status === "INVALID") && item.studentResourceId && item.subjectId) {
+      setIdentityLinkAction({ kind: "revoke", studentResourceId: item.studentResourceId, displayName, subjectId: item.subjectId });
+      setIdentityLinkSubjectId("");
+      setIdentityLinkReason("");
+      setAccountLinksMessage("");
+    }
+  }
+
+  async function submitStudentIdentityLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const action = identityLinkAction;
+    const targetOffering = loadedOffering;
+    if (!action || !targetOffering || accountLinksLoadedOffering !== targetOffering) return;
+    const subjectId = action.kind === "link" ? identityLinkSubjectId.trim() : action.subjectId;
+    if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(subjectId)) {
+      setAccountLinksMessage("Enter a valid exact identity-provider subject identifier.");
+      return;
+    }
+    if (action.kind === "revoke" && identityLinkReason.trim().length < 5) {
+      setAccountLinksMessage("A revocation reason of at least five characters is required.");
+      return;
+    }
+    const sequence = ++accountLinkMutationSequence.current;
+    setIdentityLinkSaving(true);
+    setAccountLinksMessage("");
+    try {
+      const path = "/academic/gradebook/students/" + encodeURIComponent(action.studentResourceId) + "/identity-links" +
+        (action.kind === "revoke" ? "/revoke" : "");
+      const payload = action.kind === "link"
+        ? { subjectId }
+        : { subjectId, reason: identityLinkReason.trim() };
+      const result: unknown = await request<unknown>(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (sequence !== accountLinkMutationSequence.current || targetOffering !== loadedOffering) return;
+      const expectedStatus = action.kind === "link" ? "ACTIVE" : "REVOKED";
+      if (!isStudentIdentityLinkMutation(result, action.studentResourceId, subjectId, expectedStatus)) {
+        throw new Error("INVALID_RESPONSE");
+      }
+      setIdentityLinkAction(null);
+      setIdentityLinkSubjectId("");
+      setIdentityLinkReason("");
+      const refreshed = await loadOfferingStudentAccountLinks(targetOffering);
+      if (refreshed) setAccountLinksMessage(action.kind === "link"
+        ? "The active student account was linked to the institutional student record."
+        : "The student account link was revoked; its audit history remains preserved.");
+    } catch (error) {
+      if (sequence !== accountLinkMutationSequence.current || targetOffering !== loadedOffering) return;
+      setAccountLinksMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your session or academic.records.student-identity.link/revoke permission is missing."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The identity-link service returned a response that did not match the requested student and account."
+          : action.kind === "link"
+            ? "The account could not be linked. Verify that the exact account has an active student membership in this tenant and is not already linked."
+            : "The account link could not be revoked. Reload its current state and confirm the revocation reason.");
+    } finally {
+      if (sequence === accountLinkMutationSequence.current) setIdentityLinkSaving(false);
     }
   }
 
@@ -1174,23 +1319,47 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             <button type="button" className="btn secondary" onClick={() => void loadEnrollmentIdentities()} disabled={!loadedOffering || identityLoading || saving}>
               {identityLoading ? "Loading identities…" : identityLoadedOffering === loadedOffering ? "Refresh student identities" : "Load student identities"}
             </button>
+            <button type="button" className="btn secondary" onClick={() => void loadOfferingStudentAccountLinks()} disabled={!loadedOffering || accountLinksLoading || identityLinkSaving}>
+              {accountLinksLoading ? "Loading account links…" : accountLinksLoadedOffering === loadedOffering ? "Refresh student account links" : "Manage student account links"}
+            </button>
             {rosterLoadedOffering === loadedOffering && <span className="form-hint">{rosterItems.length} active enrollment reference(s) · maximum 200</span>}
           </div>
           {!loadedOffering ? <div className="empty"><h3>Load a course offering first</h3><p>Select an active offering and load its assessment register before requesting the roster.</p></div>
-            : rosterLoading || identityLoading ? <div className="loading" role="status">Loading authorized roster information…</div>
+            : rosterLoading || identityLoading || accountLinksLoading ? <div className="loading" role="status">Loading authorized roster and identity information…</div>
             : rosterMessage ? <div className="alert" role="alert">{rosterMessage}</div>
-            : rosterLoadedOffering !== loadedOffering && identityLoadedOffering !== loadedOffering ? <div className="empty"><h3>Roster not loaded</h3><p>Roster access is separately permission-checked. Select Load active roster to retrieve verified enrollment references.</p></div>
-            : (identityLoadedOffering === loadedOffering ? identityItems.length : rosterItems.length) === 0 ? <div className="empty"><h3>No active enrollments found</h3><p>No active enrollment references are registered for this course offering in the current tenant.</p></div>
-            : <div className="table-scroll"><table><thead><tr><th>Enrollment identifier</th><th>Student identity</th><th>Score entry</th></tr></thead><tbody>
-              {(identityLoadedOffering === loadedOffering ? identityItems : rosterItems.map(item => ({ enrollmentId: item.enrollmentId, student: null }))).map(item => <tr key={item.enrollmentId}>
-                <td><code>{item.enrollmentId}</code></td>
-                <td>{identityLoadedOffering === loadedOffering
-                  ? item.student ? <span>{item.student.displayName} <small>({item.student.studentResourceId})</small></span> : <span className="pill amber">Identity link not registered</span>
-                  : <span className="pill amber">Separate permission required</span>}</td>
-                <td><span className="pill neutral">Use draft score register below</span></td>
-              </tr>)}
+            : rosterLoadedOffering !== loadedOffering && identityLoadedOffering !== loadedOffering && accountLinksLoadedOffering !== loadedOffering ? <div className="empty"><h3>Roster not loaded</h3><p>Roster access is separately permission-checked. Load the active roster to retrieve verified enrollment references.</p></div>
+            : rosterDisplayItems.length === 0 && (identityLoadedOffering === loadedOffering || rosterLoadedOffering === loadedOffering || accountLinksLoadedOffering === loadedOffering) ? <div className="empty"><h3>No active enrollments found</h3><p>No active enrollment references are registered for this course offering in the current tenant.</p></div>
+            : <div className="table-scroll"><table><thead><tr><th>Enrollment identifier</th><th>Student identity</th><th>Student account</th><th>Score entry</th></tr></thead><tbody>
+              {rosterDisplayItems.map(item => {
+                const accountLink = accountLinksLoadedOffering === loadedOffering
+                  ? accountLinkItems.find(link => link.enrollmentId === item.enrollmentId)
+                  : undefined;
+                const studentResourceId = accountLink?.studentResourceId || item.student?.studentResourceId || "";
+                const displayName = item.student?.displayName || studentResourceId || "Student record";
+                return <tr key={item.enrollmentId}>
+                  <td><code>{item.enrollmentId}</code></td>
+                  <td>{identityLoadedOffering === loadedOffering
+                    ? item.student ? <span>{item.student.displayName} <small>({item.student.studentResourceId})</small></span> : <span className="pill amber">Student record not linked</span>
+                    : <span className="pill amber">Separate identity permission required</span>}</td>
+                  <td>{accountLinksLoadedOffering !== loadedOffering
+                    ? <span className="pill neutral">Load account-link status</span>
+                    : !accountLink ? <span className="pill amber">No account-link record</span>
+                    : accountLink.status === "STUDENT_RECORD_MISSING" ? <span className="pill amber">Student record link required first</span>
+                    : accountLink.status === "UNLINKED" ? <button type="button" className="text-button" disabled={!studentResourceId || identityLinkSaving} onClick={() => beginStudentIdentityLinkAction(accountLink, displayName)}>Link student account</button>
+                    : <><span className={"pill " + (accountLink.status === "ACTIVE" ? "green" : "amber")}>{accountLink.status === "ACTIVE" ? "Account linked" : "Membership inactive"}</span><small>{accountLink.subjectId}</small><button type="button" className="text-button" disabled={identityLinkSaving} onClick={() => beginStudentIdentityLinkAction(accountLink, displayName)}>Revoke link</button></>}</td>
+                  <td><span className="pill neutral">Use draft score register below</span></td>
+                </tr>;
+              })}
             </tbody></table></div>}
           {identityMessage && <div className="alert" role="alert">{identityMessage}</div>}
+          {accountLinksMessage && <div className="alert" role="alert">{accountLinksMessage}</div>}
+          {identityLinkAction && <form className="form-panel" onSubmit={submitStudentIdentityLink}>
+            <div className="panel-head"><div><h3>{identityLinkAction.kind === "link" ? "Link a student account" : "Revoke a student account link"}</h3><p>{identityLinkAction.displayName} · student record <code>{identityLinkAction.studentResourceId}</code></p></div><button type="button" className="close" disabled={identityLinkSaving} onClick={() => setIdentityLinkAction(null)}>×</button></div>
+            {identityLinkAction.kind === "link"
+              ? <label>Exact identity-provider subject ID<input required maxLength={128} pattern="[A-Za-z0-9][A-Za-z0-9._:-]{0,127}" value={identityLinkSubjectId} onChange={event => setIdentityLinkSubjectId(event.target.value)} placeholder="Enter the verified student account subject ID"/><small>The server verifies that this exact account has an active student membership in this tenant and is not already linked to another student record.</small></label>
+              : <><label>Linked account subject ID<input readOnly value={identityLinkAction.subjectId}/></label><label>Revocation reason (5–500 characters)<textarea required minLength={5} maxLength={500} rows={3} value={identityLinkReason} onChange={event => setIdentityLinkReason(event.target.value)} placeholder="Record the reason for revoking this account-to-student link."/></label></>}
+            <div className="form-actions"><button type="button" className="btn secondary" disabled={identityLinkSaving} onClick={() => setIdentityLinkAction(null)}>Cancel</button><button type="submit" className="btn primary" disabled={identityLinkSaving || (identityLinkAction.kind === "link" ? !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(identityLinkSubjectId.trim()) : identityLinkReason.trim().length < 5)}>{identityLinkSaving ? "Saving…" : identityLinkAction.kind === "link" ? "Link account" : "Confirm revocation"}</button></div>
+          </form>}
           <div className="form-panel">
             <div className="panel-head"><div><h3>Draft score entry</h3><p>Scores can be saved only against an open assessment and an active enrollment in this course offering.</p></div><span className="pill green"><i/>Draft save available</span></div>
             <div className="row-actions">
