@@ -484,7 +484,7 @@ export class GradebookService {
             status: nextStatus,
             moderatedBy: context.subjectId,
             moderatedAt: now,
-            moderationNote: note || undefined,
+            ...(note ? { moderationNote: note } : {}),
             updatedBy: context.subjectId,
             updatedAt: now
           },
