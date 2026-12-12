@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Post, Put } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
-import { CreateGradeAssessmentInput, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { CreateGradeAssessmentInput, CreateGradebookGradingSchemeInput, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, RetireGradebookGradingSchemeInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import { GradebookService } from "./gradebook.service";
 
 @ApiTags("academic-gradebook")
@@ -113,6 +113,34 @@ export class GradebookController {
   @ApiOperation({ summary: "Calculate weighted course results from published assessments and the trusted active enrollment roster" })
   calculateCourseResults(@Param("courseOfferingId") courseOfferingId: string) {
     return this.gradebook.calculateCourseResults(courseOfferingId);
+  }
+
+  @Get("offerings/:courseOfferingId/grading-schemes")
+  @RequireAccess({ permissions: ["academic.gradebook.grading-scheme.read"] })
+  @ApiOperation({ summary: "List immutable grading scheme versions for a course offering" })
+  listGradingSchemes(@Param("courseOfferingId") courseOfferingId: string) {
+    return this.gradebook.listGradingSchemes(courseOfferingId);
+  }
+
+  @Post("offerings/:courseOfferingId/grading-schemes")
+  @RequireAccess({ permissions: ["academic.gradebook.grading-scheme.create"] })
+  @ApiOperation({ summary: "Create a new immutable draft grading scheme version for a course offering" })
+  createGradingScheme(@Param("courseOfferingId") courseOfferingId: string, @Body() input: CreateGradebookGradingSchemeInput) {
+    return this.gradebook.createGradingScheme(courseOfferingId, input);
+  }
+
+  @Post("offerings/:courseOfferingId/grading-schemes/:schemeId/activate")
+  @RequireAccess({ permissions: ["academic.gradebook.grading-scheme.activate"] })
+  @ApiOperation({ summary: "Atomically retire the previous active scheme and activate the selected draft version" })
+  activateGradingScheme(@Param("courseOfferingId") courseOfferingId: string, @Param("schemeId") schemeId: string) {
+    return this.gradebook.activateGradingScheme(courseOfferingId, schemeId);
+  }
+
+  @Post("offerings/:courseOfferingId/grading-schemes/:schemeId/retire")
+  @RequireAccess({ permissions: ["academic.gradebook.grading-scheme.retire"] })
+  @ApiOperation({ summary: "Retire the active grading scheme using a reason and optimistic revision" })
+  retireGradingScheme(@Param("courseOfferingId") courseOfferingId: string, @Param("schemeId") schemeId: string, @Body() input: RetireGradebookGradingSchemeInput) {
+    return this.gradebook.retireGradingScheme(courseOfferingId, schemeId, input);
   }
 
   @Post("offerings/:courseOfferingId/assessments")
