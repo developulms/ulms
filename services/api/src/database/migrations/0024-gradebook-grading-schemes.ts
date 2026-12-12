@@ -16,7 +16,7 @@ export const academicGradebookGradingSchemesMigration = defineMigration({
               _id: { bsonType: "string", minLength: 1, maxLength: 128 },
               tenantId: { bsonType: "string", minLength: 1, maxLength: 128 },
               courseOfferingId: { bsonType: "string", minLength: 1, maxLength: 128 },
-              version: { bsonType: "int", minimum: 1, maximum: 2147483647 },
+              version: { bsonType: ["double", "int", "long", "decimal"], minimum: 1, maximum: 2147483647 },
               name: { bsonType: "string", minLength: 1, maxLength: 120 },
               bands: {
                 bsonType: "array", minItems: 2, maxItems: 20,
