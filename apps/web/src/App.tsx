@@ -21,6 +21,7 @@ import PreferencesWorkspace from "./PreferencesWorkspace";
 import DeviceWorkspace from "./DeviceWorkspace";
 import InstitutionalResourceWorkspace from "./InstitutionalResourceWorkspace";
 import CourseOfferingWorkspace from "./CourseOfferingWorkspace";
+import ProgramCurriculumWorkspace from "./ProgramCurriculumWorkspace";
 
 type View = "overview"|"catalog"|"calendar"|"calendarPolicies"|"organizations"|"institutionalResources"|"gradebook"|"courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"developer"|"devices"|"settings"|"policies"|"audit"|"identityAccess"|"tenantLifecycle"|"admissions"|"academicStructure"|"learningContent"|"timetableAttendance"|"notifications"|"research"|"quality"|"facilities"|"reporting"|"search"|"recordsManagement"|"hosting"|"aiGateway"|"agents"|"marketplace"|"partners"|"billing"|"studentServices"|"mac"|"macEnvironment"|"mad"|"tenantFixtures"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations";
 type ApiState = "idle"|"loading"|"ready"|"unauthorized"|"unavailable";
@@ -444,6 +445,7 @@ export default function App(){
  view==="institutionalResources"?<><Heading view={view}/><InstitutionalResourceWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="gradebook"?<GradebookWorkspace key={activeTenant||"no-active-tenant"} request={request}/>:
  view==="courses"?<CourseOfferingWorkspace key={activeTenant||"no-active-tenant"} request={request}/>:
+ view==="academicStructure"?<ProgramCurriculumWorkspace key={activeTenant||"no-active-tenant"} request={request}/>:
  view==="studentPortal"?<StudentReleasedResultsWorkspace key={activeTenant||"no-active-tenant"} request={request} onNavigate={next=>go(next)}/>:
  view==="facultyPortal"?<FacultyWorkspace onNavigate={next=>go(next)}/>:
  (view==="academicAdmin"||view==="universityManagement"||view==="platformOperations")?<RoleWorkspace view={view} onNavigate={next=>go(next)}/>:
