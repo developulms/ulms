@@ -45,6 +45,16 @@ const permissions = [
   "academic.course-offering.close",
   "academic.course-offering.complete",
   "academic.course-offering.cancel",
+  "academic.program.read",
+  "academic.program.create",
+  "academic.program.update",
+  "academic.program.activate",
+  "academic.program.archive",
+  "academic.curriculum.read",
+  "academic.curriculum.create",
+  "academic.curriculum.update",
+  "academic.curriculum.publish",
+  "academic.curriculum.retire",,
   "academic.calendar.read",
   "academic.calendar.term.complete",
   "academic.organization.read",
@@ -617,6 +627,97 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const crossTenantCourseList = await inject("GET", "/academic/courses?status=all&limit=100", tenantIds[1]);
     assert.equal(crossTenantCourseList.statusCode, 200);
     assert.equal(crossTenantCourseList.json().items.length, 0);
+
+    const programCreated = await inject("POST", "/academic/programs", tenantIds[0], {
+      code: "BSC-COMP",
+      name: "Bachelor of Computing",
+      departmentId: "department-course-offering-a",
+      awardLevel: "bachelor",
+      durationTerms: 6
+    });
+    assert.equal(programCreated.statusCode, 201);
+    assert.equal(programCreated.json().status, "draft");
+    assert.equal(programCreated.json().tenantId, tenantIds[0]);
+    const programUpdated = await inject("PATCH", "/academic/programs/" + programCreated.json()._id, tenantIds[0], {
+      code: "BSC-COMP",
+      name: "Bachelor of Computing and Information Systems",
+      departmentId: "department-course-offering-a",
+      awardLevel: "bachelor",
+      durationTerms: 6,
+      expectedUpdatedAt: programCreated.json().updatedAt
+    });
+    assert.equal(programUpdated.statusCode, 200);
+    const programActivated = await inject("POST", "/academic/programs/" + programCreated.json()._id + "/activate", tenantIds[0], {
+      expectedUpdatedAt: programUpdated.json().updatedAt
+    });
+    assert.equal(programActivated.statusCode, 201);
+    assert.equal(programActivated.json().status, "active");
+    const deniedPrograms = await inject("GET", "/academic/programs", tenantIds[0], undefined, "gradebook-student-user");
+    assert.equal(deniedPrograms.statusCode, 403);
+    const crossTenantPrograms = await inject("GET", "/academic/programs?status=all&limit=100", tenantIds[1]);
+    assert.equal(crossTenantPrograms.statusCode, 200);
+    assert.equal(crossTenantPrograms.json().items.length, 0);
+
+    const curriculumPath = "/academic/programs/" + programCreated.json()._id + "/curricula";
+    const curriculumCreated = await inject("POST", curriculumPath, tenantIds[0], {
+      name: "Computing curriculum 2027",
+      calendarId: academicCalendarId,
+      termCode: "T1",
+      requirements: [{ courseId: courseCreated.json()._id, requirementType: "required", termSequence: 1 }]
+    });
+    assert.equal(curriculumCreated.statusCode, 201);
+    assert.equal(curriculumCreated.json().version, 1);
+    assert.equal(curriculumCreated.json().status, "draft");
+    assert.equal(curriculumCreated.json().totalCredits, 3);
+    assert.equal(curriculumCreated.json().requirements[0].courseCode, "CS101");
+    const curriculumUpdated = await inject("PATCH", curriculumPath + "/" + curriculumCreated.json()._id, tenantIds[0], {
+      name: "Computing curriculum 2027 revised",
+      calendarId: academicCalendarId,
+      termCode: "T1",
+      requirements: [{ courseId: courseCreated.json()._id, requirementType: "required", termSequence: 1 }],
+      expectedUpdatedAt: curriculumCreated.json().updatedAt
+    });
+    assert.equal(curriculumUpdated.statusCode, 200);
+    const curriculumPublished = await inject("POST", curriculumPath + "/" + curriculumCreated.json()._id + "/publish", tenantIds[0], {
+      expectedUpdatedAt: curriculumUpdated.json().updatedAt
+    });
+    assert.equal(curriculumPublished.statusCode, 201);
+    assert.equal(curriculumPublished.json().status, "published");
+    const curriculumList = await inject("GET", curriculumPath + "?status=all&limit=100", tenantIds[0]);
+    assert.equal(curriculumList.statusCode, 200);
+    assert.equal(curriculumList.json().items.length, 1);
+    const replacementCurriculum = await inject("POST", curriculumPath, tenantIds[0], {
+      name: "Computing curriculum 2028",
+      calendarId: academicCalendarId,
+      termCode: "T1",
+      requirements: [{ courseId: courseCreated.json()._id, requirementType: "elective", termSequence: 2 }]
+    });
+    assert.equal(replacementCurriculum.statusCode, 201);
+    assert.equal(replacementCurriculum.json().version, 2);
+    const prematurePublish = await inject("POST", curriculumPath + "/" + replacementCurriculum.json()._id + "/publish", tenantIds[0], {
+      expectedUpdatedAt: replacementCurriculum.json().updatedAt
+    });
+    assert.equal(prematurePublish.statusCode, 409);
+    const retiredFirstCurriculum = await inject("POST", curriculumPath + "/" + curriculumCreated.json()._id + "/retire", tenantIds[0], {
+      expectedUpdatedAt: curriculumPublished.json().updatedAt,
+      reason: "Approved replacement curriculum for the next academic intake."
+    });
+    assert.equal(retiredFirstCurriculum.statusCode, 201);
+    const publishedReplacement = await inject("POST", curriculumPath + "/" + replacementCurriculum.json()._id + "/publish", tenantIds[0], {
+      expectedUpdatedAt: replacementCurriculum.json().updatedAt
+    });
+    assert.equal(publishedReplacement.statusCode, 201);
+    const retiredReplacement = await inject("POST", curriculumPath + "/" + replacementCurriculum.json()._id + "/retire", tenantIds[0], {
+      expectedUpdatedAt: publishedReplacement.json().updatedAt,
+      reason: "Program lifecycle acceptance test completed."
+    });
+    assert.equal(retiredReplacement.statusCode, 201);
+    const archivedProgram = await inject("POST", "/academic/programs/" + programCreated.json()._id + "/archive", tenantIds[0], {
+      expectedUpdatedAt: programActivated.json().updatedAt,
+      reason: "Program lifecycle acceptance test completed."
+    });
+    assert.equal(archivedProgram.statusCode, 201);
+    assert.equal(archivedProgram.json().status, "archived");
 
     const offeringCreated = await inject("POST", "/academic/course-offerings", tenantIds[0], {
       code: "CS101-2027-T1",
