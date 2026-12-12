@@ -601,10 +601,15 @@ test("grading scheme creation and lifecycle enforce dedicated permissions and tr
   assert.equal(failed.gradingSchemes.length, 0);
   const denied = setup({ permissions: ["academic.gradebook.grading-scheme.read"] });
   await assert.rejects(denied.run(() => denied.service.createGradingScheme("offering-1", validCourseScheme)), ForbiddenException);
-  const activateDenied = setup({ permissions: ["academic.gradebook.grading-scheme.read"] });
-  const draft = await setup().run(() => setup().service.createGradingScheme("offering-1", validCourseScheme)).catch(() => null);
-  assert.equal(draft, null);
-  assert.equal(activateDenied.gradingSchemes.length, 0);
+  const activateDenied = setup({
+    permissions: ["academic.gradebook.grading-scheme.read"],
+    initialGradingSchemes: [{
+      _id: "scheme-draft", courseOfferingId: "offering-1", version: 1, name: "Draft",
+      bands: validCourseScheme.bands, status: "draft", createdBy: "lecturer-1",
+      createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-01T00:00:00.000Z")
+    }]
+  });
+  await assert.rejects(activateDenied.run(() => activateDenied.service.activateGradingScheme("offering-1", "scheme-draft")), ForbiddenException);
 });
 
 test("weighted course results map to the explicitly active course-offering grading scheme", async () => {
