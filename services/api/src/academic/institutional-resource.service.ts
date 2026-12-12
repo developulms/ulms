@@ -134,6 +134,9 @@ export class InstitutionalResourceService {
       throw new BadRequestException("Resource display name must contain 1 to 200 characters.");
     }
     const hasStudentLink = input.studentResourceId !== undefined;
+    if (input.resourceType === "enrollment" && !hasStudentLink) {
+      throw new BadRequestException("Every enrollment must link to an explicit student resource in the active tenant.");
+    }
     if (hasStudentLink) {
       this.assertIdentifier(input.studentResourceId, "student resource identifier");
       if (input.resourceType !== "enrollment") {
@@ -260,7 +263,8 @@ export class InstitutionalResourceService {
     this.assertType(resourceType);
     this.assertIdentifier(resourceId, "resource identifier");
     if (resourceType === "enrollment") {
-      if (!input || typeof input.reason !== "string" || input.reason.trim().length < 5 || input.reason.trim().length > 500 ||
+      if (!input || Object.keys(input).some(key => key !== "reason" && key !== "expectedUpdatedAt") ||
+          typeof input.reason !== "string" || input.reason.trim().length < 5 || input.reason.trim().length > 500 ||
           typeof input.expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(input.expectedUpdatedAt)) ||
           new Date(input.expectedUpdatedAt).toISOString() !== input.expectedUpdatedAt) {
         throw new BadRequestException("Withdrawing an enrolment requires a 5–500 character reason and the current canonical updatedAt value.");
