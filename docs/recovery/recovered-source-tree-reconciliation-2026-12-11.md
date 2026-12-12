@@ -111,3 +111,12 @@ Recovered code must be ported through these current abstractions. Do not copy th
 ## 7. Audit limitations
 
 This is a recursive tree/path audit, not a semantic line-by-line code equivalence review. It does not assert that every recovered-only file is missing functionality from the current product. Each priority item still requires reading the relevant source files, adapting them and proving the behavior with current tests. Neither repository's file count is a product-completion metric.
+
+
+## Updated recursive source-tree evidence — 2026-12-12
+
+A new complete, non-truncated recursive Git-tree comparison measured 392 entries in the recovered `helloinnovators4/ulms` tree and 445 in current `developulms/ulms` main. Recovered tree groups: 37 `apps/web/`, 157 `apps/api/`, 178 `DOCS/`; current main: 126 `apps/web/`, 182 `services/api/`, 102 `docs/`. These are path counts only and must not be used as product completion metrics.
+
+The recovered tree's Phase 43–88 Gradebook series and Phase 89 MongoDB driver remediation were inspected. The current Gradebook controller at main SHA `45612c268d146d49307ee7ee144e9e961e1d8a50` has no weighted-result, grading-scheme, result-snapshot, institutional-release or student-history routes. The recovered course-offering-bound grading scheme and result workflows are therefore high-priority safe-port candidates, not current-repository completed work.
+
+See [Phase 147 source parity findings](recovered-gradebook-source-parity-phase-147.md) for source paths, capability-by-capability disposition, architecture differences, and the prioritized port sequence.
