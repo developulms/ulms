@@ -236,8 +236,8 @@ test("activates a draft grading scheme atomically and retires the prior active v
   const second = await run(() => service.createGradingScheme("offering-1", {
     name: "Second", bands: [{ grade: "F", minimumPercentage: 0, gradePoint: 0 }, { grade: "A", minimumPercentage: 85, gradePoint: 4 }]
   }));
-  await run(() => service.activateGradingScheme("offering-1", first._id));
-  const result = await run(() => service.activateGradingScheme("offering-1", second._id));
+  await run(() => service.activateGradingScheme("offering-1", first.gradingSchemeId));
+  const result = await run(() => service.activateGradingScheme("offering-1", second.gradingSchemeId));
   assert.equal(result.status, "active");
   assert.equal(gradingSchemes.find(row => row._id === first._id).status, "retired");
   assert.equal(gradingSchemes.find(row => row._id === second._id).status, "active");
@@ -252,7 +252,7 @@ test("grading scheme activation rejects unknown drafts and rolls back if outbox 
   const draft = await failed.run(() => failed.service.createGradingScheme("offering-1", {
     name: "Scale", bands: [{ grade: "F", minimumPercentage: 0, gradePoint: 0 }, { grade: "A", minimumPercentage: 80, gradePoint: 4 }]
   }));
-  await assert.rejects(failed.run(() => failed.service.activateGradingScheme("offering-1", draft._id)), /outbox failure/);
+  await assert.rejects(failed.run(() => failed.service.activateGradingScheme("offering-1", draft.gradingSchemeId)), /outbox failure/);
   assert.equal(failed.gradingSchemes[0].status, "draft");
 });
 
@@ -286,7 +286,7 @@ test("weighted course results map to the explicitly active scheme and preserve p
       { grade: "A", minimumPercentage: 80, gradePoint: 4 }
     ]
   }));
-  await mapped.run(() => mapped.service.activateGradingScheme("offering-1", scheme._id));
+  await mapped.run(() => mapped.service.activateGradingScheme("offering-1", scheme.gradingSchemeId));
   const result = await mapped.run(() => mapped.service.calculateCourseResults("offering-1"));
   assert.equal(result.gradingScheme.gradingSchemeId, scheme._id);
   assert.deepEqual(result.items, [
