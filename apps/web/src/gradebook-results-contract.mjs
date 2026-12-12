@@ -1,28 +1,19 @@
-function isSchemeBand(value) {
-  return !!value && typeof value === "object" && !Array.isArray(value) &&
-    Object.keys(value).length === 3 &&
-    typeof value.grade === "string" && value.grade.trim().length > 0 && value.grade.length <= 16 &&
-    typeof value.minimumPercentage === "number" && Number.isFinite(value.minimumPercentage) &&
-    value.minimumPercentage >= 0 && value.minimumPercentage <= 100 &&
-    typeof value.gradePoint === "number" && Number.isFinite(value.gradePoint) &&
-    value.gradePoint >= 0 && value.gradePoint <= 10;
-}
-
-function isScheme(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value) ||
-      Object.keys(value).some(key => !["gradingSchemeId", "version", "name", "bands"].includes(key)) ||
-      typeof value.gradingSchemeId !== "string" || !value.gradingSchemeId.trim() ||
-      !Number.isSafeInteger(value.version) || value.version < 1 ||
-      typeof value.name !== "string" || !value.name.trim() || value.name.length > 120 ||
-      !Array.isArray(value.bands) || value.bands.length < 2 || value.bands.length > 20 ||
-      !value.bands.every(isSchemeBand) || value.bands[0].minimumPercentage !== 0 ||
-      new Set(value.bands.map(band => band.grade)).size !== value.bands.length) return false;
-  return value.bands.every((band, index) => index === 0 || band.minimumPercentage > value.bands[index - 1].minimumPercentage);
-}
-
-function mappedBand(scheme, percentage) {
-  return scheme.bands.reduce((selected, candidate) =>
-    candidate.minimumPercentage <= percentage ? candidate : selected, undefined);
+function validScheme(scheme) {
+  return Boolean(scheme && typeof scheme === "object" && !Array.isArray(scheme) &&
+    Object.keys(scheme).every(key => ["gradingSchemeId", "version", "name", "bands"].includes(key)) &&
+    typeof scheme.gradingSchemeId === "string" && scheme.gradingSchemeId.trim() &&
+    Number.isSafeInteger(scheme.version) && scheme.version > 0 &&
+    typeof scheme.name === "string" && scheme.name.trim() &&
+    Array.isArray(scheme.bands) && scheme.bands.length >= 2 && scheme.bands.length <= 20 &&
+    scheme.bands.every((band, index) => band && typeof band === "object" && !Array.isArray(band) &&
+      Object.keys(band).every(key => ["grade", "minimumPercentage", "gradePoint"].includes(key)) &&
+      typeof band.grade === "string" && band.grade.trim() &&
+      !scheme.bands.slice(0, index).some(previous => previous.grade === band.grade) &&
+      typeof band.minimumPercentage === "number" && Number.isFinite(band.minimumPercentage) &&
+      band.minimumPercentage >= 0 && band.minimumPercentage <= 100 &&
+      typeof band.gradePoint === "number" && Number.isFinite(band.gradePoint) &&
+      band.gradePoint >= 0 && band.gradePoint <= 10 &&
+      (index === 0 ? band.minimumPercentage === 0 : band.minimumPercentage > scheme.bands[index - 1].minimumPercentage)));
 }
 
 export function isCourseResults(value, expectedOffering) {
@@ -32,7 +23,7 @@ export function isCourseResults(value, expectedOffering) {
       result.courseOfferingId !== expectedOffering || !Number.isSafeInteger(result.assessmentCount) ||
       !Array.isArray(result.assessmentIds) || result.assessmentIds.length !== result.assessmentCount ||
       result.assessmentCount < 1 || result.assessmentCount > 100 ||
-      (result.gradingScheme !== null && !isScheme(result.gradingScheme)) ||
+      (result.gradingScheme !== null && !validScheme(result.gradingScheme)) ||
       result.limit !== 200 || !Array.isArray(result.items) || result.items.length > 200) return false;
   if (result.assessmentIds.some(id => typeof id !== "string" || !id.trim()) ||
       new Set(result.assessmentIds).size !== result.assessmentIds.length) return false;
@@ -43,12 +34,18 @@ export function isCourseResults(value, expectedOffering) {
         typeof item.enrollmentId !== "string" || !item.enrollmentId.trim() || enrollmentIds.has(item.enrollmentId) ||
         typeof item.weightedPercentage !== "number" || !Number.isFinite(item.weightedPercentage) ||
         item.weightedPercentage < 0 || item.weightedPercentage > 100) return false;
-    enrollmentIds.add(item.enrollmentId);
+    const hasGrade = typeof item.grade === "string" && item.grade.trim() &&
+      typeof item.gradePoint === "number" && Number.isFinite(item.gradePoint) && item.gradePoint >= 0 && item.gradePoint <= 10;
     if (result.gradingScheme === null) {
-      return !Object.prototype.hasOwnProperty.call(item, "grade") &&
-        !Object.prototype.hasOwnProperty.call(item, "gradePoint");
+      if (item.grade !== undefined || item.gradePoint !== undefined) return false;
+    } else {
+      if (!hasGrade) return false;
+      const expectedBand = result.gradingScheme.bands
+        .filter(band => band.minimumPercentage <= item.weightedPercentage)
+        .at(-1);
+      if (!expectedBand || item.grade !== expectedBand.grade || item.gradePoint !== expectedBand.gradePoint) return false;
     }
-    const expectedBand = mappedBand(result.gradingScheme, item.weightedPercentage);
-    return !!expectedBand && item.grade === expectedBand.grade && item.gradePoint === expectedBand.gradePoint;
+    enrollmentIds.add(item.enrollmentId);
+    return true;
   });
 }
