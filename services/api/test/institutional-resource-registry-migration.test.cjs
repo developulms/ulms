@@ -14,8 +14,8 @@ function fakeDatabase(exists = false) {
 }
 
 test("institutional resource registry is registered after Gradebook foundations", () => {
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0020");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, institutionalResourceRegistryMigration.checksum);
+  assert.equal(ULMS_MIGRATIONS.at(-2).version, "0020");
+  assert.equal(ULMS_MIGRATIONS.at(-2).checksum, institutionalResourceRegistryMigration.checksum);
 });
 
 test("registry migration creates strict tenant-scoped schema including student and enrollment resources", async () => {
