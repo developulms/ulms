@@ -70,7 +70,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       <button type="button" className="btn secondary" disabled={loading || Boolean(savingOffering)} onClick={() => void load()}>Refresh</button></div>
     {message && <div className="alert" role="status">{message}</div>}
     <div className="gradebook-metrics">
-      <article className="panel metric-card"><span>ACTIVE OFFERINGS</span><strong>{offerings.length}</strong><small>Available in this tenant</small></article>
+      <article className="panel metric-card"><span>ELIGIBLE OFFERINGS</span><strong>{offerings.length}</strong><small>In your published programme curriculum</small></article>
       <article className="panel metric-card"><span>MY ACTIVE ENROLMENTS</span><strong>{enrollments.filter(item => item.status === "active").length}</strong><small>Current registrations</small></article>
       <article className="panel metric-card"><span>REGISTRATION HISTORY</span><strong>{enrollments.length}</strong><small>Active and withdrawn records</small></article>
     </div>
@@ -90,7 +90,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     <div className="panel-head"><div><h3>My enrolment history</h3><p>Only records linked to your verified active student identity are returned.</p></div></div>
     <div className="table-scroll"><table className="data-table">
       <thead><tr><th>Enrolment reference</th><th>Course offering</th><th>Registered</th><th>Status</th></tr></thead>
-      <tbody>{visibleHistory.map(item => <tr key={item.resourceId}><td><code>{item.resourceId}</code></td><td><code>{item.parentResourceId}</code></td>
+      <tbody>{visibleHistory.map(item => <tr key={item.resourceId}><td><code>{item.resourceId}</code></td><td>{offerings.find(offering => offering._id === item.parentResourceId)?.code ?? item.parentResourceId}<br/><small>{offerings.find(offering => offering._id === item.parentResourceId)?.title ?? "Course offering"}</small></td>
         <td>{new Date(item.createdAt).toLocaleString()}</td><td><span className={"pill " + (item.status === "active" ? "green" : "amber")}>{item.status.toUpperCase()}</span></td></tr>)}
         {visibleHistory.length === 0 && <tr><td colSpan={4}>No enrolment records are linked to your student account.</td></tr>}</tbody>
     </table></div>
