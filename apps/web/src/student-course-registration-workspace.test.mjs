@@ -16,7 +16,7 @@ test("student self-registration uses authenticated endpoints and is embedded in 
   assert.ok(app.includes('view==="studentPortal"?<StudentReleasedResultsWorkspace'));
   assert.ok(student.includes("<StudentCourseRegistrationWorkspace request={request}/>"));
   assert.ok(workspace.includes('"/academic/enrollments/me"'));
-  assert.ok(workspace.includes('"/academic/course-offerings?status=active&limit=100"'));
+  assert.ok(workspace.includes('"/academic/enrollments/me/available-offerings"'));
   assert.ok(workspace.includes("courseOfferingId: offeringId"));
   assert.ok(!workspace.includes("studentResourceId:"));
 });
