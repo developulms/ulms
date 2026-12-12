@@ -443,10 +443,22 @@ This increment does not complete registration/examination scheduling integration
 - This is a bounded academic-structure slice, not completion of programme admissions, prerequisites, degree audits, progression, accreditation, enrolment, timetable, attendance or the 91-module frontend.
 
 
-## Student enrolment registration and withdrawal — Phase 158 candidate
+## Student enrolment registration and withdrawal — Phase 158 merged (PR #317)
 
 - The Enrolment navigation destination now opens a dedicated registrar workspace for active students and active course offerings, active enrolment register, registration and reasoned withdrawal.
 - Course-offering activation now ensures an active institutional resource record exists for its offering identifier. Enrolment creation verifies the actual active offering and active student resource, requires an explicit student link, rejects duplicate active enrolments and is protected by a tenant/offering/student unique partial index (migration 0029).
 - Withdrawal uses optimistic concurrency and a mandatory reason. The archived state and actor/reason provenance are written in the transactional outbox.
-- Added frontend response-contract tests, service tests and replica-set HTTP coverage for offering activation/resource registration, duplicate enrolment rejection, tenant-scoped listing and withdrawal.
-- Exact-head CI, TypeScript, build, tests, CodeQL, Dependency Review and governance remain pending. Registration capacity, waitlists, prerequisites, cohort/programme rules, tuition holds, timetable collision checks, admissions and student self-service course selection remain incomplete.
+- Added frontend response-contract tests, service tests and replica-set HTTP coverage for offering activation/resource registration, duplicate enrolment rejection, tenant-scoped listing and withdrawal/re-enrolment.
+- PR #317 merged as `15d038fa219eda5a3ea713356819a4b2dca72c3b` on 12 December after exact-head typecheck, production build, all frontend/backend tests including the three-member MongoDB replica-set integration, CodeQL, Dependency Review and repository governance passed.
+- Registration capacity, waitlists, prerequisites, cohort/programme rules, tuition holds, timetable collision checks, admissions intake/decisions and student self-service course selection remain incomplete. ACA-006 remains In progress, not complete.
+
+## Admissions intake and applicant decision lifecycle — Phase 159 candidate
+
+- Replaced the Admissions & Applicants generic workspace destination with a dedicated React workspace for intake creation, application windows, eligibility criteria, applicant submissions, authenticated self-history, reviewer queue and reasoned acceptance/rejection.
+- Added NestJS/Fastify API routes for tenant-scoped intake create/list/open/close, authenticated application submission, reviewer list/review/decision and applicant self-history/withdrawal.
+- Added migration 0030 with strict validators, tenant-scoped unique intake codes and applicant/intake uniqueness, plus reviewer-queue and self-history indexes.
+- Eligibility is evaluated server-side against the intake's configured minimum qualification score and accepted qualification codes. Ineligible applications cannot be accepted.
+- Applicant identity is derived from trusted tenant context; applicant self-history is subject-bound; reviewer permissions are separate; self-review/self-decision are blocked. State changes and actor/reason provenance are written through the transactional outbox.
+- Added frontend response contracts, workspace tests, service tests, migration tests and a MongoDB replica-set HTTP test covering tenant isolation and lifecycle.
+- Open-source research reviewed Open edX MFE architecture (AGPL-3.0; reference only), Refine, TanStack Query and Radix Primitives (MIT candidates for selective reuse). No third-party admissions source code was copied.
+- Exact-head typecheck, build, frontend/backend tests, replica-set HTTP integration, CodeQL, dependency review and repository governance are pending. Applicant document verification, configurable complex eligibility, interviews/committee scoring, appeals, offer acceptance, admission-to-student provisioning, capacity/waitlists and fee/timetable checks remain incomplete; ACA-006 remains In Progress.

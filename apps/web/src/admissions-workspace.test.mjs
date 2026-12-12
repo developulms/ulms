@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { isAdmissionApplication, isAdmissionApplicationList, isAdmissionsIntake, isAdmissionsIntakeList } from "./admissions-contract.mjs";
+
+const intake = {
+  _id: "intake-1", programId: "program-1", code: "2027-INTAKE-A", name: "September 2027 admissions",
+  opensAt: "2026-12-01T00:00:00.000Z", closesAt: "2027-01-01T00:00:00.000Z",
+  minimumQualificationScore: 60, acceptedQualificationCodes: ["DIPLOMA", "DEGREE"],
+  status: "open", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z"
+};
+const application = {
+  _id: "application-1", intakeId: "intake-1", programId: "program-1", applicantName: "Ada Applicant",
+  contactEmail: "ada@example.edu", qualificationCode: "DIPLOMA", qualificationScore: 80,
+  eligibilityStatus: "eligible", eligibilityReasons: [], status: "submitted",
+  submittedAt: "2026-12-12T10:00:00.000Z", updatedAt: "2026-12-12T10:00:00.000Z"
+};
+
+test("admissions workspace is routed and uses the tenant admissions API rather than fabricated records", async () => {
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(app.includes('import AdmissionsWorkspace from "./AdmissionsWorkspace"'));
+  assert.ok(app.includes('view==="admissions"?'));
+  assert.ok(workspace.includes('"/admissions/intakes?limit=100"'));
+  assert.ok(workspace.includes('"/admissions/applications?limit=100"'));
+  assert.ok(workspace.includes('"/admissions/me/applications?limit=100"'));
+  assert.ok(workspace.includes("eligibilityStatus"));
+  assert.ok(workspace.includes("expectedUpdatedAt"));
+});
+
+test("admissions intake contracts reject invalid windows, status and over-disclosing fields", () => {
+  assert.equal(isAdmissionsIntake(intake), true);
+  assert.equal(isAdmissionsIntake({ ...intake, closesAt: intake.opensAt }), false);
+  assert.equal(isAdmissionsIntake({ ...intake, minimumQualificationScore: 101 }), false);
+  assert.equal(isAdmissionsIntake({ ...intake, status: "archived" }), false);
+  assert.equal(isAdmissionsIntake({ ...intake, tenantId: "tenant-1" }), false);
+  assert.equal(isAdmissionsIntakeList({ items: [intake], limit: 50 }), true);
+});
+
+test("admission application contracts validate eligibility, status and privacy boundaries", () => {
+  assert.equal(isAdmissionApplication(application), true);
+  assert.equal(isAdmissionApplication({ ...application, eligibilityStatus: "pending" }), false);
+  assert.equal(isAdmissionApplication({ ...application, qualificationScore: 101 }), false);
+  assert.equal(isAdmissionApplication({ ...application, applicantSubjectId: "subject-secret" }), false);
+  assert.equal(isAdmissionApplication({ ...application, tenantId: "tenant-1" }), false);
+  assert.equal(isAdmissionApplicationList({ items: [application], limit: 50 }), true);
+});
+
+test("admissions workspace exposes separate applicant and reviewer actions with reasoned decisions", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(workspace.includes('"/admissions/applications/" + encodeURIComponent(item._id) + "/review"'));
+  assert.ok(workspace.includes('"/admissions/applications/" + encodeURIComponent(selected._id) + "/decision"'));
+  assert.ok(workspace.includes('"/admissions/applications/" + encodeURIComponent(item._id) + "/withdraw"'));
+  assert.ok(workspace.includes('minimumScore'));
+  assert.ok(workspace.includes("selected.eligibilityStatus !== \"eligible\""));
+});
