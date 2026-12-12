@@ -756,7 +756,7 @@ export class GradebookService {
         aggregateId: scheme._id,
         payload: { courseOfferingId, gradingSchemeId: scheme._id, version: scheme.version, actorSubjectId: context.subjectId }
       }, session);
-      return { gradingSchemeId: scheme._id, courseOfferingId: scheme.courseOfferingId, version: scheme.version, name: scheme.name, bands: scheme.bands, status: scheme.status, createdAt: scheme.createdAt, updatedAt: scheme.updatedAt };
+      return { gradingSchemeId: scheme._id, courseOfferingId: scheme.courseOfferingId, version: scheme.version, name: scheme.name, bands: scheme.bands, status: "draft", createdAt: scheme.createdAt, updatedAt: scheme.updatedAt };
     });
   }
 
