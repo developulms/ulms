@@ -380,6 +380,8 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const releaseOne = await inject("POST", releaseOnePath, tenantIds[0], releaseOneBody, "gradebook-independent-moderator");
     assert.equal(releaseOne.statusCode, 201);
     assert.equal(releaseOne.json().eventType, "RELEASE");
+    assert.equal(releaseOne.json().tenantId, undefined);
+    assert.equal(releaseOne.json()._id, undefined);
     const idempotentRelease = await inject("POST", releaseOnePath, tenantIds[0], releaseOneBody, "gradebook-independent-moderator");
     assert.equal(idempotentRelease.statusCode, 201);
     assert.equal(idempotentRelease.json().releaseEventId, releaseOne.json().releaseEventId);
