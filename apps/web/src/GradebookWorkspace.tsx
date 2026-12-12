@@ -916,14 +916,20 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           <div className="inline-note">The current API has no grading-scheme routes. No default grade scale is assumed and no grade mapping is fabricated.</div>
         </section>
         <section id="gradebook-panel-results" role="tabpanel" aria-labelledby="gradebook-tab-results" tabIndex={0} className="panel" hidden={activeTab !== "results"}>
-          <div className="panel-head"><div><h2>Weighted results, immutable snapshots & institutional release</h2><p>Calculation, historical preservation and student publication are separate controlled operations.</p></div><span className="pill amber"><i/>API pending</span></div>
-          <ul className="workflow-steps">
-            <li><span>1</span><div><b>Calculate weighted course results</b><small>Use published assessments and an explicitly selected active grading-scheme version.</small></div></li>
-            <li><span>2</span><div><b>Create and review immutable snapshots</b><small>Preserve source hashes, assessment versions, grading-scheme version and enrolment results.</small></div></li>
-            <li><span>3</span><div><b>Release, supersede or revoke</b><small>Require an institutional reason, idempotency protection and immutable release-event history.</small></div></li>
-            <li><span>4</span><div><b>Review student academic history</b><small>Use permission-scoped access; student self-service remains bound to the signed-in identity.</small></div></li>
-          </ul>
-          <div className="inline-note">The current API exposes the student self-service released-results history, but not staff-side calculation, snapshot creation or release-decision routes. This workspace does not simulate those operations.</div>
+          <div className="panel-head"><div><h2>Weighted course results</h2><p>Calculated only from published assessments, their approved saved scores and the trusted active enrollment roster.</p></div><span className="pill green"><i/>Calculation API connected</span></div>
+          <div className="row-actions">
+            <button type="button" className="btn primary" disabled={!loadedOffering || resultsLoading} onClick={() => void loadCourseResults()}>{resultsLoading ? "Calculating…" : "Calculate / refresh results"}</button>
+            {courseResults && resultsLoadedOffering === loadedOffering && <span className="muted">{courseResults.assessmentCount} published assessments · {courseResults.items.length} active enrollments</span>}
+          </div>
+          {resultsMessage && <div className="alert" role="status">{resultsMessage}</div>}
+          {courseResults && resultsLoadedOffering === loadedOffering && <div className="table-scroll">
+            <table className="data-table">
+              <caption>Weighted results for course offering {courseResults.courseOfferingId}</caption>
+              <thead><tr><th scope="col">Enrollment identifier</th><th scope="col">Weighted percentage</th></tr></thead>
+              <tbody>{courseResults.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td></tr>)}</tbody>
+            </table>
+          </div>}
+          <div className="inline-note">This calculation is a live preview, not an immutable official result. No student name, student number or inferred identity is returned. Grading-scheme mapping, immutable snapshots, institutional release/supersession/revocation and student result history remain separate pending workflows; no default grading scale is assumed.</div>
         </section>
       </>}
     </div>
