@@ -1200,12 +1200,14 @@ export class GradebookService {
     if (!preflightSnapshot) throw new NotFoundException("The immutable result snapshot was not found.");
     this.verifySnapshotIntegrity(preflightSnapshot);
     if (preflightSnapshot.createdBy === context.subjectId) {
-      await this.outbox.append({
-        eventType: "academic.gradebook.course-results.release.self-approval.denied",
-        schemaVersion: 1,
-        aggregateType: "course-result-snapshot",
-        aggregateId: snapshotId,
-        payload: { courseOfferingId, snapshotId, decision, actorSubjectId: context.subjectId }
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "academic.gradebook.course-results.release.self-approval.denied",
+          schemaVersion: 1,
+          aggregateType: "course-result-snapshot",
+          aggregateId: snapshotId,
+          payload: { courseOfferingId, snapshotId, decision, actorSubjectId: context.subjectId }
+        }, session);
       });
       throw new ForbiddenException("The snapshot creator cannot approve their own institutional result release.");
     }
