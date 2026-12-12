@@ -40,15 +40,19 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
       request<unknown>("/admissions/applications?limit=100"),
       request<unknown>("/admissions/me/applications?limit=100")
     ]);
+    const programs = programResult.status === "fulfilled" && isAcademicProgramList(programResult.value) ? programResult.value.items : [];
+    const intakes = intakeResult.status === "fulfilled" && isAdmissionsIntakeList(intakeResult.value) ? intakeResult.value.items : [];
+    const applications = applicationResult.status === "fulfilled" && isAdmissionApplicationList(applicationResult.value) ? applicationResult.value.items : [];
+    const myApplications = selfResult.status === "fulfilled" && isAdmissionApplicationList(selfResult.value) ? selfResult.value.items : [];
     const programsValid = programResult.status === "fulfilled" && isAcademicProgramList(programResult.value);
     const intakesValid = intakeResult.status === "fulfilled" && isAdmissionsIntakeList(intakeResult.value);
     const applicationsValid = applicationResult.status === "fulfilled" && isAdmissionApplicationList(applicationResult.value);
     const myApplicationsValid = selfResult.status === "fulfilled" && isAdmissionApplicationList(selfResult.value);
     if (current !== sequence.current) return { intakes: false, applications: false, myApplications: false };
-    setPrograms(programsValid ? programResult.value.items : []);
-    setIntakes(intakesValid ? intakeResult.value.items : []);
-    setApplications(applicationsValid ? applicationResult.value.items : []);
-    setMyApplications(myApplicationsValid ? selfResult.value.items : []);
+    setPrograms(programs);
+    setIntakes(intakes);
+    setApplications(applications);
+    setMyApplications(myApplications);
     const unavailable = [programsValid, intakesValid, applicationsValid, myApplicationsValid].some(valid => !valid);
     if (unavailable) setMessage("Some admissions views are unavailable or failed response validation. Each panel requires its own tenant-scoped permission; available views remain usable.");
     setLoading(false);
