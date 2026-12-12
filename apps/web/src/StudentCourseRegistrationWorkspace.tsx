@@ -21,18 +21,14 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       request<unknown>("/academic/enrollments/me")
     ]);
     if (current !== sequence.current) return;
-    if (offeringResult.status === "fulfilled" && isStudentOfferingList(offeringResult.value)) {
-      setOfferings(offeringResult.value.items);
-    } else {
-      setOfferings([]);
-    }
-    if (enrollmentResult.status === "fulfilled" && isMyEnrollmentList(enrollmentResult.value)) {
-      setEnrollments(enrollmentResult.value.items);
-    } else {
-      setEnrollments([]);
-    }
-    if (offeringResult.status === "rejected" || enrollmentResult.status === "rejected") {
-      setMessage("Course registration is unavailable for this account or tenant. Confirm active student membership, identity linking and the required self-service permissions.");
+    const validOfferings = offeringResult.status === "fulfilled" && isStudentOfferingList(offeringResult.value);
+    const validEnrollments = enrollmentResult.status === "fulfilled" && isMyEnrollmentList(enrollmentResult.value);
+    if (validOfferings) setOfferings(offeringResult.value.items);
+    else setOfferings([]);
+    if (validEnrollments) setEnrollments(enrollmentResult.value.items);
+    else setEnrollments([]);
+    if (!validOfferings || !validEnrollments) {
+      setMessage("Course registration is unavailable or the API response failed validation. Confirm active student membership, programme assignment, curriculum, identity linking and the required self-service permissions.");
     }
     setLoading(false);
   }, [request]);
