@@ -472,3 +472,12 @@ This increment does not complete registration/examination scheduling integration
 - The student history response omits studentResourceId, tenantId and creator internals. Read events and registration changes are audited through the transactional outbox.
 - Added frontend contract/workspace tests, service tests and a MongoDB replica-set HTTP test for tenant isolation, trusted identity, permissions, forged identifier rejection and duplicate protection.
 - PR #319 merged as `5ebf8a7efc705e2e8fb9a96fefc6449a0dda57eb` on 12 December 2026 after exact-head TypeScript, production build, 218 frontend tests, 406 API tests, MongoDB replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed. Registration windows, prerequisite validation, capacity/waitlists, fee holds, timetable checks, progression and student-initiated withdrawal remain incomplete; ACA-006 remains In Progress.
+
+## Student self-service enrolment withdrawal — Phase 161 candidate
+
+- Student Portal adds a reasoned withdrawal form for the authenticated student's active enrolment.
+- The API resolves the student via active tenant membership and one active identity link, then scopes the active enrollment query by the resolved student resource ID.
+- Withdrawal requires a canonical expectedUpdatedAt and 5–500 character reason; state transition and outbox event commit transactionally.
+- Archived history is retained and visible to the same student; a later re-registration is permitted by the active-enrollment partial unique index.
+- Added service tests, workspace tests and a MongoDB replica-set HTTP test covering self-ownership, optimistic concurrency, reason validation, archived history and re-registration.
+- Exact-head typecheck, production build, tests, replica-set HTTP integration, CodeQL, Dependency Review and repository governance are pending. Institutional withdrawal approval/deadlines, refund calculation, fee holds, waitlist promotion, prerequisite reevaluation and timetable remediation remain incomplete; ACA-006 remains In Progress.
