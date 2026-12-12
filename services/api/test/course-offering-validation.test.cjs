@@ -47,8 +47,16 @@ test("course lifecycle requires canonical timestamps and reasoned archival", () 
 test("offering creation validates course, calendar, term and organization references", () => {
   assert.doesNotThrow(() => validateCreateCourseOffering({
     code: "CS101-2027-T1", courseId: "course-1", calendarId: "calendar-1",
-    termCode: "T1", organizationId: "department-1"
+    termCode: "T1", organizationId: "department-1", maxEnrollment: 40
   }));
+  assert.doesNotThrow(() => validateCreateCourseOffering({
+    code: "CS101-2027-T1", courseId: "course-1", calendarId: "calendar-1",
+    termCode: "T1", organizationId: "department-1", maxEnrollment: null
+  }));
+  assert.throws(() => validateCreateCourseOffering({
+    code: "CS101-2027-T1", courseId: "course-1", calendarId: "calendar-1",
+    termCode: "T1", organizationId: "department-1", maxEnrollment: 0
+  }), BadRequestException);
   assert.throws(() => validateCreateCourseOffering({
     code: "bad code", courseId: "course-1", calendarId: "calendar-1",
     termCode: "T1", organizationId: "department-1"
@@ -57,8 +65,11 @@ test("offering creation validates course, calendar, term and organization refere
 
 test("offering update and lifecycle reject stale or unapproved fields", () => {
   assert.doesNotThrow(() => validateUpdateCourseOffering({
-    code: "CS101-2027-T1", organizationId: "department-1", expectedUpdatedAt: timestamp
+    code: "CS101-2027-T1", organizationId: "department-1", expectedUpdatedAt: timestamp, maxEnrollment: 25
   }));
+  assert.throws(() => validateUpdateCourseOffering({
+    code: "CS101-2027-T1", organizationId: "department-1", expectedUpdatedAt: timestamp, maxEnrollment: 100001
+  }), BadRequestException);
   assert.throws(() => validateCourseOfferingLifecycle({
     expectedUpdatedAt: timestamp, reason: "not allowed"
   }), BadRequestException);
