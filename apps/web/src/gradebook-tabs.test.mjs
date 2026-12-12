@@ -61,13 +61,13 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(docs.includes("must not be presented as operational or enabled against fabricated data"));
 });
 
-test("assessment publication, weighted results and versioned grading scheme mapping are connected while snapshots and release remain pending", async () => {
+test("assessment publication, weighted results, grading schemes and immutable snapshots are connected while release remains pending", async () => {
   const controller = await readFile(new URL("../../../services/api/src/academic/gradebook.controller.ts", import.meta.url), "utf8").catch(() => "");
   assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation,grading,results");
   assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).length, 0);
   if (controller) {
-    assert.equal((controller.match(/@Get\(/g) || []).length, 8);
-    assert.equal((controller.match(/@Post\(/g) || []).length, 9);
+    assert.equal((controller.match(/@Get\(/g) || []).length, 9);
+    assert.equal((controller.match(/@Post\(/g) || []).length, 10);
     assert.equal((controller.match(/@Put\(/g) || []).length, 1);
     assert.ok(controller.includes('@Get("offerings")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments")'));
@@ -77,6 +77,8 @@ test("assessment publication, weighted results and versioned grading scheme mapp
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/submit")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/publish")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/results")'));
+    assert.ok(controller.includes('@Get("offerings/:courseOfferingId/results/snapshots")'));
+    assert.ok(controller.includes('@Post("offerings/:courseOfferingId/results/snapshots")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/grading-schemes")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/grading-schemes")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/activate")'));

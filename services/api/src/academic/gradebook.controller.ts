@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put } from "@nestjs/common";
+import { Body, Controller, Get, Param, Post, Put, Query } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { CreateGradeAssessmentInput, CreateGradeSchemeInput, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
@@ -106,6 +106,20 @@ export class GradebookController {
   @ApiOperation({ summary: "Publish only independently approved assessments with distinct submitter and moderator attribution" })
   publishAssessment(@Param("courseOfferingId") courseOfferingId: string, @Param("assessmentId") assessmentId: string) {
     return this.gradebook.publishAssessment(courseOfferingId, assessmentId);
+  }
+
+  @Post("offerings/:courseOfferingId/results/snapshots")
+  @RequireAccess({ permissions: ["academic.gradebook.course-results.snapshot.create"] })
+  @ApiOperation({ summary: "Create an append-only SHA-256 integrity-protected snapshot of the current weighted course results" })
+  createCourseResultsSnapshot(@Param("courseOfferingId") courseOfferingId: string) {
+    return this.gradebook.createCourseResultsSnapshot(courseOfferingId);
+  }
+
+  @Get("offerings/:courseOfferingId/results/snapshots")
+  @RequireAccess({ permissions: ["academic.gradebook.course-results.snapshot.read"] })
+  @ApiOperation({ summary: "List bounded cursor-paginated course result snapshots after verifying each source hash" })
+  listCourseResultsSnapshots(@Param("courseOfferingId") courseOfferingId: string, @Query("cursor") cursor?: string) {
+    return this.gradebook.listCourseResultsSnapshots(courseOfferingId, cursor);
   }
 
   @Get("offerings/:courseOfferingId/results")

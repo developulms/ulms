@@ -21,7 +21,9 @@ const permissions = [
   "academic.gradebook.grading-scheme.read",
   "academic.gradebook.grading-scheme.create",
   "academic.gradebook.grading-scheme.activate",
-  "academic.gradebook.grading-scheme.retire"
+  "academic.gradebook.grading-scheme.retire",
+  "academic.gradebook.course-results.snapshot.create",
+  "academic.gradebook.course-results.snapshot.read"
 ];
 
 function headers(tenantId, credential = "gradebook-tenant-integration-user") {
@@ -315,6 +317,32 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     assert.equal(courseResults.json().items[0].studentResourceId, undefined);
     const crossTenantResults = await inject("GET", courseResultsPath, tenantIds[1]);
     assert.equal(crossTenantResults.statusCode, 404);
+    const snapshotsPath = "/academic/gradebook/offerings/" + offeringA + "/results/snapshots";
+    const snapshotOne = await inject("POST", snapshotsPath, tenantIds[0]);
+    assert.equal(snapshotOne.statusCode, 201);
+    assert.match(snapshotOne.json().sourceHash, /^[a-f0-9]{64}$/);
+    assert.equal(snapshotOne.json().tenantId, undefined);
+    assert.equal(snapshotOne.json().items[0].grade, "A");
+    assert.equal(snapshotOne.json().gradingScheme.version, 3);
+    const snapshotTwo = await inject("POST", snapshotsPath, tenantIds[0]);
+    assert.equal(snapshotTwo.statusCode, 201);
+    assert.notEqual(snapshotTwo.json().snapshotId, snapshotOne.json().snapshotId);
+    const snapshotHistory = await inject("GET", snapshotsPath, tenantIds[0]);
+    assert.equal(snapshotHistory.statusCode, 200);
+    assert.equal(snapshotHistory.json().items.length, 2);
+    assert.equal(snapshotHistory.json().limit, 50);
+    assert.equal(snapshotHistory.json().hasMore, false);
+    assert.equal(snapshotHistory.json().nextCursor, null);
+    assert.equal(snapshotHistory.json().items.every(item => /^[a-f0-9]{64}$/.test(item.sourceHash)), true);
+    assert.equal(snapshotHistory.json().items.some(item => item.tenantId !== undefined), false);
+    const crossTenantSnapshots = await inject("GET", snapshotsPath, tenantIds[1]);
+    assert.equal(crossTenantSnapshots.statusCode, 404);
+    await mongo.db.collection("academic_gradebook_result_snapshots").updateOne(
+      { snapshotId: snapshotOne.json().snapshotId, tenantId: tenantIds[0] },
+      { $set: { "items.0.weightedPercentage": 95 } }
+    );
+    const tamperedSnapshotHistory = await inject("GET", snapshotsPath, tenantIds[0]);
+    assert.equal(tamperedSnapshotHistory.statusCode, 503);
     await mongo.db.collection("academic_gradebook_grading_schemes").updateOne(
       { _id: mappingScheme.json().gradingSchemeId, tenantId: tenantIds[0] },
       { $set: { bands: [{ grade: "F", minimumPercentage: 5, gradePoint: 0 }, { grade: "A", minimumPercentage: 80, gradePoint: 4 }] } }

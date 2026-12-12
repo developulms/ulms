@@ -38,6 +38,33 @@ Required permissions include `academic.gradebook.read`, `academic.gradebook.asse
 
 Service tests cover tenant isolation, weight-budget enforcement, opening only at exactly 100% total weight, and outbox event emission. Migration tests cover strict schema validation, forward registration and indexes. CI must pass before this slice is merged.
 
-## Remaining Gradebook port
+## Current Gradebook API and implementation boundary — 2026-12-12
 
-Independent moderation approval/return, immutable moderation history and controlled returned-work reopening are now implemented. Grading schemes, deterministic result calculation, immutable result snapshots, result publication/release history, student self-service results and full recovered frontend parity remain outstanding. Do not mark the Gradebook module complete until the full lifecycle and real replica-set HTTP acceptance tests pass.
+The API has since expanded beyond the original assessment foundation. Current routes include:
+
+- `GET /academic/gradebook/offerings`
+- `GET /academic/gradebook/offerings/:courseOfferingId/enrollments`
+- `GET /academic/gradebook/offerings/:courseOfferingId/enrollment-identities`
+- `GET /academic/gradebook/offerings/:courseOfferingId/assessments`
+- `POST /academic/gradebook/offerings/:courseOfferingId/assessments`
+- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/open`
+- `PUT /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/entries/:enrollmentId`
+- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/submit`
+- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/moderate`
+- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/reopen`
+- `GET /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/moderation-history`
+- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/publish`
+- `GET /academic/gradebook/offerings/:courseOfferingId/results`
+- `GET /academic/gradebook/offerings/:courseOfferingId/grading-schemes`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/activate`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/retire`
+- `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots`
+- `GET /academic/gradebook/offerings/:courseOfferingId/results/snapshots?cursor=:snapshotId`
+
+Weighted results use only published assessments, exact 100% weight coverage, complete trusted active-roster score coverage and bounded reads. An active course-offering scheme maps percentages to grade/grade-point; without an active scheme the result remains percentage-only. Snapshot creation freezes the exact source result, scheme provenance and actor/time; history is cursor-paginated and SHA-256 integrity-verified. Snapshot writes and outbox evidence are transactional; no edit/delete route exists.
+
+**Still outstanding:** institutional release/supersession/revocation governance and its hash-chained ledger; student released-result history/self-service and verified identity binding; immutable transcript issuance and academic-record integration; appeals/resits and academic-period GPA/CGPA/classification rules; end-to-end reconciliation of all recovered Gradebook phases. These are separate workflows and must not be implied by the course-level snapshot.
+
+The Gradebook module remains incomplete. Do not mark the module complete until all governance, student-facing and transcript workflows have real replica-set acceptance and UI evidence.
+

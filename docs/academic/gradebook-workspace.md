@@ -1,6 +1,6 @@
 # Gradebook assessment workspace
 
-**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history, controlled returned-work reopening, assessment publication, weighted course-result calculation, course-offering-bound versioned grading-scheme management and active-scheme grade mapping are connected. Immutable result snapshots, institutional release and student history remain incomplete.
+**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history, controlled returned-work reopening, assessment publication, weighted course-result calculation, course-offering-bound versioned grading-scheme management, active-scheme grade mapping and append-only integrity-verified result snapshots are connected. Institutional release and student history remain incomplete.
 
 ## Workspace capabilities
 
@@ -33,7 +33,7 @@ The workspace does not administer course-offering lifecycle. The selector only d
 
 ## Explicitly outstanding
 
-Course-result calculation now uses only published assessments with exact 100% published weight coverage and complete score coverage for the trusted active roster. It returns enrollment IDs and weighted percentages only. No grade band is inferred. Result mapping to the active course-offering-bound grading scheme, immutable snapshots, institutional release/supersession/revocation, student history and full recovered Gradebook parity remain outstanding. Assessment publication is distinct from institutional result release.
+Course-result calculation now uses only published assessments with exact 100% published weight coverage and complete score coverage for the trusted active roster. It returns enrollment IDs and weighted percentages, and maps grades/grade points only when an active course-offering scheme exists. Without an active scheme, no grade band is inferred. Immutable course-result snapshots with SHA-256 integrity verification and bounded history are connected. Institutional release/supersession/revocation, student history and full recovered Gradebook parity remain outstanding. Assessment publication is distinct from institutional result release.
 
 
 ## Course-offering-bound grading scheme registry
@@ -53,3 +53,13 @@ The API does not silently apply an active scheme to the live percentage preview 
 Weighted result calculation now resolves the single ACTIVE grading-scheme version scoped to the current tenant and course offering. It validates stored bands before mapping, chooses the highest `minimumPercentage` threshold not exceeding each rounded weighted percentage, and returns the exact scheme ID/version/name and mapped grade/grade-point for each enrollment. If no active scheme exists, the API continues to return percentages only with `gradingScheme: null`; no institutional scale is inferred.
 
 The Gradebook Results table validates and displays optional grade and grade-point columns only when the active scheme is present. Response validation checks that every displayed mapping agrees with the exact returned band thresholds and provenance. This remains a live preview, not an immutable official result.
+
+
+## Immutable course-result snapshots
+
+- `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots`
+- `GET /academic/gradebook/offerings/:courseOfferingId/results/snapshots?cursor=:snapshotId`
+
+Snapshot creation freezes the exact published assessment IDs/count, calculated enrollment result rows, active grading-scheme ID/version/name/bands (or null for percentage-only results), actor and creation time. The server computes SHA-256 over the canonical source fields and stores the snapshot in strict tenant-scoped MongoDB collection `academic_gradebook_result_snapshots` (migration 0025). Unique snapshot ID and chronological history indexes are tenant-scoped. The write and outbox event share a transaction.
+
+History is bounded to 50 records per page and verifies each source hash before returning any record. Invalid cursor values are rejected. There are no update/delete routes. The Gradebook Results panel can create snapshots, load history, inspect captured enrollment rows and continue older pages. Snapshot state is invalidated on offering changes. Student identity is not inferred or included.

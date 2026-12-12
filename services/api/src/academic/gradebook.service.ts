@@ -1,13 +1,13 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import { randomUUID } from "node:crypto";
-import type { ClientSession } from "mongodb";
+import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { createHash, randomUUID } from "node:crypto";
+import type { ClientSession, Filter } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradeSchemeDocument, GradeBand, GradeSchemeStatus, CreateGradeSchemeInput, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradeSchemeDocument, GradeBand, GradeSchemeStatus, CreateGradeSchemeInput, AcademicResultSnapshotDocument, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import type { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
@@ -48,6 +48,11 @@ export class GradebookService {
 
   private get gradingSchemes(): TenantMongoCollection<GradeSchemeDocument> {
     return this.collections.forCollection<GradeSchemeDocument>("academic_gradebook_grading_schemes");
+  }
+
+
+  private get resultSnapshots(): TenantMongoCollection<AcademicResultSnapshotDocument> {
+    return this.collections.forCollection<AcademicResultSnapshotDocument>("academic_gradebook_result_snapshots");
   }
 
   private async assertOfferingAccess(courseOfferingId: string, permission: string, session?: ClientSession): Promise<AcademicCourseOfferingReference> {
@@ -953,6 +958,139 @@ export class GradebookService {
         gradingScheme,
         items,
         limit: MAX_ROSTER_ENROLLMENTS
+      };
+    });
+  }
+
+
+  private snapshotSource(snapshot: AcademicResultSnapshotDocument) {
+    return {
+      tenantId: snapshot.tenantId,
+      snapshotId: snapshot.snapshotId,
+      courseOfferingId: snapshot.courseOfferingId,
+      assessmentIds: snapshot.assessmentIds,
+      assessmentCount: snapshot.assessmentCount,
+      gradingScheme: snapshot.gradingScheme,
+      items: snapshot.items,
+      createdBy: snapshot.createdBy,
+      createdAt: snapshot.createdAt
+    };
+  }
+
+  private verifySnapshotIntegrity(snapshot: AcademicResultSnapshotDocument): void {
+    const expected = createHash("sha256").update(JSON.stringify(this.snapshotSource(snapshot))).digest("hex");
+    if (expected !== snapshot.sourceHash) {
+      throw new ServiceUnavailableException("An academic result snapshot failed its integrity check.");
+    }
+  }
+
+  private publicSnapshot(snapshot: AcademicResultSnapshotDocument) {
+    return {
+      snapshotId: snapshot.snapshotId,
+      courseOfferingId: snapshot.courseOfferingId,
+      assessmentIds: snapshot.assessmentIds,
+      assessmentCount: snapshot.assessmentCount,
+      gradingScheme: snapshot.gradingScheme,
+      items: snapshot.items,
+      createdBy: snapshot.createdBy,
+      createdAt: snapshot.createdAt,
+      sourceHash: snapshot.sourceHash
+    };
+  }
+
+  async createCourseResultsSnapshot(courseOfferingId: string): Promise<ReturnType<GradebookService["publicSnapshot"]>> {
+    const permission = "academic.gradebook.course-results.snapshot.create";
+    this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    // Calculation captures the exact published assessment, active roster and scheme version
+    // in its own transaction. The snapshot then freezes that calculated source as append-only data.
+    const calculated = await this.calculateCourseResults(courseOfferingId);
+    const context = this.tenantContext.require();
+    const snapshotId = randomUUID();
+    const createdAt = new Date();
+    const source = {
+      tenantId: context.tenantId,
+      snapshotId,
+      courseOfferingId,
+      assessmentIds: calculated.assessmentIds,
+      assessmentCount: calculated.assessmentCount,
+      gradingScheme: calculated.gradingScheme,
+      items: calculated.items,
+      createdBy: context.subjectId,
+      createdAt
+    };
+    const sourceHash = createHash("sha256").update(JSON.stringify(source)).digest("hex");
+    const document: AcademicResultSnapshotDocument = {
+      _id: snapshotId,
+      ...source,
+      sourceHash
+    };
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      await this.resultSnapshots.insertOne(document, session);
+      await this.outbox.append({
+        eventType: "academic.gradebook.course-results.snapshot.created",
+        schemaVersion: 1,
+        aggregateType: "course-result-snapshot",
+        aggregateId: snapshotId,
+        payload: {
+          snapshotId,
+          courseOfferingId,
+          assessmentCount: calculated.assessmentCount,
+          enrollmentCount: calculated.items.length,
+          gradingSchemeId: calculated.gradingScheme?.gradingSchemeId ?? null,
+          gradingSchemeVersion: calculated.gradingScheme?.version ?? null,
+          sourceHash,
+          actorSubjectId: context.subjectId
+        }
+      }, session);
+      return this.publicSnapshot(document);
+    });
+  }
+
+  async listCourseResultsSnapshots(courseOfferingId: string, cursor?: string): Promise<{
+    items: Array<ReturnType<GradebookService["publicSnapshot"]>>;
+    limit: 50;
+    hasMore: boolean;
+    nextCursor: string | null;
+  }> {
+    const permission = "academic.gradebook.course-results.snapshot.read";
+    this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
+    if (cursor !== undefined && (typeof cursor !== "string" || !IDENTIFIER.test(cursor))) {
+      throw new BadRequestException("A valid course-result snapshot continuation cursor is required.");
+    }
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      let cursorFilter: Filter<AcademicResultSnapshotDocument> = {};
+      if (cursor !== undefined) {
+        const anchor = await this.resultSnapshots.findOne({ snapshotId: cursor, courseOfferingId }, session);
+        if (!anchor) throw new BadRequestException("The course-result snapshot continuation cursor is invalid or expired.");
+        this.verifySnapshotIntegrity(anchor);
+        cursorFilter = {
+          $or: [
+            { createdAt: { $lt: anchor.createdAt } },
+            { createdAt: anchor.createdAt, snapshotId: { $lt: cursor } }
+          ]
+        };
+      }
+      const rows = await this.resultSnapshots.find({ courseOfferingId, ...cursorFilter }, session)
+        .sort({ createdAt: -1, snapshotId: -1 }).limit(51).toArray();
+      const page = rows.slice(0, 50);
+      for (const snapshot of page) this.verifySnapshotIntegrity(snapshot);
+      const hasMore = rows.length > 50;
+      await this.outbox.append({
+        eventType: "academic.gradebook.course-results.snapshots.read",
+        schemaVersion: 1,
+        aggregateType: "course-offering",
+        aggregateId: courseOfferingId,
+        payload: { courseOfferingId, snapshotCount: page.length, hasMore, actorSubjectId: context.subjectId }
+      }, session);
+      return {
+        items: page.map(snapshot => this.publicSnapshot(snapshot)),
+        limit: 50 as const,
+        hasMore,
+        nextCursor: hasMore ? page[page.length - 1].snapshotId : null
       };
     });
   }

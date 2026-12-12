@@ -394,3 +394,13 @@ This increment does not complete registration/examination scheduling integration
 - Gradebook Results UI validates mapping provenance and conditionally renders grade/grade-point columns. No student identity is added to the result projection.
 - Replica-set HTTP coverage verifies a third immutable scheme version, activation and the expected 94% → A / 4.00 mapping. Contract tests reject incorrect grades, points, malformed bands and fabricated mappings without an active scheme.
 - Immutable snapshots, effective academic-period applicability, official release/supersession/revocation, student history and transcripts remain pending. The 91-module catalogue and module status counts remain unchanged.
+
+
+## Gradebook immutable result snapshots — Phase 152
+
+- Added strict MongoDB migration 0025 and tenant-scoped collection for append-only course result snapshots, with unique snapshot IDs and chronological history indexes.
+- Snapshot creation freezes the exact assessment set, mapped result rows, grading-scheme version/bands or null, creator and timestamp. SHA-256 is calculated over canonical source fields; insertion and outbox event are transactional.
+- Snapshot history uses bounded 50-item cursor pagination, validates cursor anchors and verifies every source hash before returning records. Integrity failures fail closed with service unavailable.
+- Gradebook Results UI now creates snapshots, loads and pages verified history, displays provenance/source hash and captured enrollment result rows, and clears stale state on offering changes. No edit/delete controls or inferred student identity.
+- Replica-set HTTP acceptance covers snapshot creation, two-item history, cross-tenant isolation, no tenant ID disclosure and tamper detection. Migration and frontend contract tests cover strict schema, hashes, cursor shape and UI state.
+- Institutional release/supersession/revocation, student-facing result history and transcript issuance remain outstanding. The 91-module catalogue and module completion counts are unchanged.
