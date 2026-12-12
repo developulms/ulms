@@ -60,7 +60,7 @@ test("offering discovery is available without prematurely enabling pending Grade
   assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "moderation,grading,results");
   if (controller) {
     assert.equal((controller.match(/@Get\(/g) || []).length, 5);
-    assert.equal((controller.match(/@Post\(/g) || []).length, 2);
+    assert.equal((controller.match(/@Post\(/g) || []).length, 3);
     assert.equal((controller.match(/@Put\(/g) || []).length, 1);
     assert.ok(controller.includes('@Get("offerings")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments")'));
