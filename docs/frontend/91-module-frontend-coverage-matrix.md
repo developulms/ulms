@@ -321,3 +321,12 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - The API maps the rounded weighted percentage using the highest grade-band minimum threshold not exceeding that value and includes exact scheme ID/version/name provenance.
 - Without an active scheme, only weighted percentages are returned. The UI/API do not assume or seed a default institutional scale.
 - Mapping is still a live calculation preview. Immutable snapshots, official release/revoke, student history and transcripts remain incomplete; no module completion status changes.
+
+
+## Gradebook immutable result snapshots — Phase 152
+
+- The Results workspace now exposes append-only snapshot creation and integrity-verified history with 50-record cursor pagination.
+- Snapshots freeze source assessment IDs/count, result rows, exact grading-scheme version and band definition (or percentage-only null), creator/time and SHA-256 source hash.
+- Server validates the hash for each history row and cursor anchor before returning data. A corrupted source fails closed; no update/delete API exists.
+- UI displays snapshot provenance, captured enrollment result rows and hash, with no inferred student identity. Offering switches invalidate snapshot state.
+- Institutional release/supersession/revocation, student result self-service and transcript lifecycle remain incomplete. No module completion status changes.
