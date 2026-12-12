@@ -76,7 +76,8 @@ export class CourseOfferingService {
 
   private get institutionalResources(): TenantMongoCollection<{
     _id: string; tenantId: string; resourceType: string; resourceId: string;
-    parentResourceType?: string; parentResourceId?: string; status: string;
+    displayName: string; parentResourceType?: string; parentResourceId?: string;
+    status: string; createdBy: string; createdAt: Date; updatedAt: Date;
   } & TenantOwnedDocument> {
     return this.collections.forCollection("tenant_resource_registry");
   }
@@ -138,6 +139,38 @@ export class CourseOfferingService {
       throw new ConflictException("The course offering's academic term is cancelled or completed.");
     }
     return { calendar, termCode };
+  }
+
+  private async ensureOfferingResource(
+    offering: AcademicCourseOfferingDocument,
+    actorSubjectId: string,
+    session: import("mongodb").ClientSession
+  ): Promise<void> {
+    const existing = await this.institutionalResources.findOne({
+      resourceType: "course_offering", resourceId: offering._id
+    }, session);
+    const now = new Date();
+    const displayName = offering.code + " · " + offering.title;
+    if (existing) {
+      const updated = await this.institutionalResources.updateOne(
+        { _id: existing._id, updatedAt: existing.updatedAt },
+        { $set: { status: "active", displayName, updatedAt: new Date(Math.max(now.getTime(), existing.updatedAt.getTime() + 1)) } },
+        session
+      );
+      if (updated.modifiedCount !== 1) throw new ConflictException("The course offering resource registry changed concurrently.");
+      return;
+    }
+    await this.institutionalResources.insertOne({
+      _id: randomUUID(),
+      tenantId: this.tenantContext.tenantId,
+      resourceType: "course_offering",
+      resourceId: offering._id,
+      displayName,
+      status: "active",
+      createdBy: actorSubjectId,
+      createdAt: now,
+      updatedAt: now
+    }, session);
   }
 
   private async updateOfferingState(
@@ -456,6 +489,7 @@ export class CourseOfferingService {
       await this.activeOrganization(current.organizationId, session);
       await this.termReference(current.academicTermId, session);
       const updated = await this.updateOfferingState(current, "active", input.expectedUpdatedAt, session);
+      await this.ensureOfferingResource(updated, context.subjectId, session);
       await this.outbox.append({
         eventType: "academic.course-offering.activated",
         schemaVersion: 1,
