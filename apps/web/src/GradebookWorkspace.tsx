@@ -329,6 +329,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         : result.items;
       setResultSnapshots(merged);
       setSnapshotsLoadedOffering(normalized);
+      void loadCourseResultReleases(normalized);
       setSnapshotsHasMore(result.hasMore);
       setSnapshotsNextCursor(result.nextCursor);
       setSnapshotsMessage("Loaded " + merged.length + " integrity-verified immutable snapshot(s).");
