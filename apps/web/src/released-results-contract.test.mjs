@@ -45,3 +45,13 @@ test("rejects out-of-range scores and invalid grading schemes", () => {
   assert.equal(isReleasedHistory({ ...page, items: [{ ...snapshot, items: [{ ...snapshot.items[0], weightedPercentage: 101 }] }] }), false);
   assert.equal(isReleasedHistory({ ...page, items: [{ ...snapshot, gradingScheme: { ...snapshot.gradingScheme, version: 0 } }] }), false);
 });
+
+test("accepts valid opaque tenant course-offering and enrollment identifiers", () => {
+  const opaque = {
+    ...snapshot,
+    courseOfferingId: "course-offering-2026-a",
+    items: [{ ...snapshot.items[0], enrollmentId: "enrollment-2026-a" }]
+  };
+  assert.equal(isReleasedHistory({ ...page, items: [opaque] }), true);
+  assert.equal(isReleasedHistory({ ...page, items: [{ ...opaque, courseOfferingId: "../other-tenant" }] }), false);
+});
