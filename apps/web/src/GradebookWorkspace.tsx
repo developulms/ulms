@@ -1253,13 +1253,21 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               {loadedOffering && snapshotsLoadedOffering === loadedOffering && <span className="muted">{resultSnapshots.length} verified snapshots</span>}
             </div>
             {snapshotsMessage && <div className="alert" role="status">{snapshotsMessage}</div>}
+            {releaseMessage && <div className="alert" role="status">{releaseMessage}</div>}
+            {releaseAction && <form className="form-panel" onSubmit={submitReleaseAction}>
+              <div className="panel-head"><div><h3>{releaseAction.kind === "release" ? "Release official results" : "Revoke official result release"}</h3><p>{releaseAction.kind === "release" ? "The verified snapshot will be released only to active enrollments with explicit student identity links. Existing releases for this offering will be superseded." : "Revocation removes this release from the student self-service history while preserving its audit record."}</p></div><button type="button" className="close" disabled={releaseSaving} onClick={() => {setReleaseAction(null);setReleaseReason("");}}>×</button></div>
+              <label>{releaseAction.kind === "release" ? "Release reason" : "Revocation reason"} (10–500 characters)<textarea required minLength={10} maxLength={500} rows={3} value={releaseReason} onChange={event => setReleaseReason(event.target.value)} placeholder="Record the institutional approval or formal correction reason."/></label>
+              <div className="form-actions"><button type="button" className="btn secondary" disabled={releaseSaving} onClick={() => {setReleaseAction(null);setReleaseReason("");}}>Cancel</button><button type="submit" className="btn primary" disabled={releaseSaving || releaseReason.trim().length < 10}>{releaseSaving ? "Saving…" : releaseAction.kind === "release" ? "Confirm release" : "Confirm revocation"}</button></div>
+            </form>}
             {loadedOffering && snapshotsLoadedOffering === loadedOffering && <div className="table-scroll">
               <table className="data-table">
                 <caption>Integrity-verified result snapshots for course offering {loadedOffering}</caption>
-                <thead><tr><th scope="col">Snapshot</th><th scope="col">Created</th><th scope="col">Creator</th><th scope="col">Source</th><th scope="col">Captured rows</th><th scope="col">SHA-256 source hash</th></tr></thead>
+                <thead><tr><th scope="col">Snapshot</th><th scope="col">Created</th><th scope="col">Creator</th><th scope="col">Source</th><th scope="col">Captured rows</th><th scope="col">SHA-256 source hash</th><th scope="col">Official release</th></tr></thead>
                 <tbody>{resultSnapshots.length === 0
-                  ? <tr><td colSpan={6}>No immutable snapshots are recorded for this course offering.</td></tr>
-                  : resultSnapshots.map(snapshot => <tr key={snapshot.snapshotId}>
+                  ? <tr><td colSpan={7}>No immutable snapshots are recorded for this course offering.</td></tr>
+                  : resultSnapshots.map(snapshot => {
+                    const activeRelease = resultReleases.some(release => release.snapshotId === snapshot.snapshotId && release.status === "released");
+                    return <tr key={snapshot.snapshotId}>
                     <td><code>{snapshot.snapshotId}</code></td>
                     <td>{new Date(snapshot.createdAt).toLocaleString()}</td>
                     <td>{snapshot.createdBy}</td>
@@ -1269,12 +1277,26 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                         <tbody>{snapshot.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td>{snapshot.gradingScheme && <><td>{item.grade}</td><td>{item.gradePoint?.toFixed(2)}</td></>}</tr>)}</tbody>
                       </table>
                     </details></td>
-                    <td><code >{snapshot.sourceHash}</code></td>
-                  </tr>)}</tbody>
+                    <td><code>{snapshot.sourceHash}</code></td>
+                    <td>{activeRelease ? <span className="pill green">Released</span> : <button type="button" className="text-button" disabled={releaseSaving || !releasesLoadedOffering || releasesLoadedOffering !== loadedOffering} onClick={() => {setReleaseAction({kind:"release",snapshotId:snapshot.snapshotId});setReleaseReason("");}}>Release to students</button>}</td>
+                  </tr>;})}</tbody>
               </table>
             </div>}
             {snapshotsHasMore && snapshotsNextCursor && <div className="form-actions"><button type="button" className="btn secondary" disabled={snapshotsLoading} onClick={() => void loadResultSnapshots(loadedOffering, snapshotsNextCursor, true)}>{snapshotsLoading ? "Loading…" : "Load older snapshots"}</button></div>}
-            <div className="inline-note">Snapshots are append-only and cannot be edited or deleted. History is returned only after the server verifies every SHA-256 source hash. Snapshot creator attribution is shown to authorized academic staff; student identity is not inferred.</div>
+            <section className="panel">
+              <div className="panel-head"><div><h3>Official release history</h3><p>Auditable release, supersession and revocation events for this course offering.</p></div><button type="button" className="btn secondary" disabled={!loadedOffering || releasesLoading} onClick={() => void loadCourseResultReleases()}>{releasesLoading ? "Loading…" : "Load release history"}</button></div>
+              {releasesLoadedOffering === loadedOffering && <div className="table-scroll"><table className="data-table">
+                <caption>Official result release batches for {loadedOffering}</caption>
+                <thead><tr><th scope="col">Release event</th><th scope="col">Snapshot</th><th scope="col">Released</th><th scope="col">Students</th><th scope="col">Status</th><th scope="col">Reason</th><th scope="col">Action</th></tr></thead>
+                <tbody>{resultReleases.length === 0 ? <tr><td colSpan={7}>No official result releases have been recorded.</td></tr> : resultReleases.map(release => <tr key={release.releaseEventId}>
+                  <td><code>{release.releaseEventId}</code></td><td><code>{release.snapshotId}</code></td><td>{new Date(release.releasedAt).toLocaleString()}</td><td>{release.studentCount}</td>
+                  <td><span className={"pill " + (release.status === "released" ? "green" : release.status === "revoked" ? "amber" : "")}>{release.status.toUpperCase()}</span></td>
+                  <td>{release.status === "revoked" ? release.revocationReason : release.reason}</td>
+                  <td>{release.status === "released" ? <button type="button" className="text-button" disabled={releaseSaving} onClick={() => {setReleaseAction({kind:"revoke",releaseEventId:release.releaseEventId});setReleaseReason("");}}>Revoke</button> : <span className="muted">No action</span>}</td>
+                </tr>)}</tbody>
+              </table></div>}
+            </section>
+            <div className="inline-note">Snapshots are append-only and cannot be edited or deleted. History is returned only after the server verifies every SHA-256 source hash. Student results are released only to active student resources linked by trusted tenant-membership attributes. A new release supersedes prior releases for each student in this offering; revocation removes the current release from student history while retaining audit provenance.</div>
           </div>
         </section>
       </>}
