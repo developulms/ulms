@@ -1,6 +1,6 @@
 # Gradebook assessment workspace
 
-**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry and guarded complete-roster submission are connected; moderation and results remain incomplete.
+**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history and controlled returned-work reopening are connected; grading and results remain incomplete.
 
 ## Workspace capabilities
 
@@ -13,6 +13,9 @@
 - Lists the offering's assessments and their lifecycle status.
 - Opens a draft only after the backend confirms the full assessment weight allocation is exactly 100%.
 - Submits an open assessment for moderation only when every active enrollment has one valid saved draft score; the backend bounds the roster at 200, performs the transition transactionally, emits an outbox event and locks further score writes.
+- Allows an independent reviewer with a separate permission to approve or return a submitted assessment; the submitter cannot moderate their own submission and a return requires a reason.
+- Reads append-only moderation history for approvals, returns and reopenings.
+- Allows only the original submitter, with a separate permission and reason, to reopen returned work for correction; the next submission begins a new review cycle.
 - Reflects the server-side definition lock after an assessment has been opened.
 
 ## API dependencies
@@ -22,9 +25,12 @@
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/open`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/submit`
+- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/moderate`
+- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/reopen`
+- `GET /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/moderation-history`
 
 The workspace does not administer course-offering lifecycle. The selector only discovers offerings already created by the academic domain; tenant scoping, active status, and permissions are enforced server-side. The API returns no tenant identifiers or internal guard metadata. No fake or synthetic offering records are created by the frontend.
 
 ## Explicitly outstanding
 
-Independent moderation decisions, rejected-work reopening, grading schemes, result calculations, immutable result snapshots, controlled publication/release history, student self-service results and full recovered Gradebook workspace parity remain outstanding. The UI must not imply that marking, approval or student publication is available until those APIs and acceptance tests exist.
+Grading schemes, result calculations, immutable result snapshots, controlled publication/release history, student self-service results and full recovered Gradebook workspace parity remain outstanding. Approval and return are now available; they do not publish student results.
