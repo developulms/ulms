@@ -1605,36 +1605,19 @@ export class GradebookService {
     if (!context.principal?.roles?.includes("student")) {
       throw new ForbiddenException("An active student tenant membership is required.");
     }
-    const membership = await this.tenantMemberships.findOne({
-      subjectId: context.subjectId,
-      status: "active"
-    });
-    if (!membership || membership.tenantId !== context.tenantId ||
-        !Array.isArray(membership.roles) || !membership.roles.includes("student")) {
-      throw new ForbiddenException("The authenticated account does not have an active student membership in this tenant.");
-    }
-    const links = await this.studentIdentityLinks.find({
-      subjectId: context.subjectId, status: "ACTIVE"
-    }).limit(2).toArray();
-    if (links.length === 0) throw new NotFoundException("No active student identity is linked to this tenant membership.");
-    if (links.length !== 1 || links[0].tenantId !== context.tenantId ||
-        links[0].subjectId !== context.subjectId || !IDENTIFIER.test(links[0].studentResourceId) ||
-        !(links[0].linkedAt instanceof Date) || !Number.isFinite(links[0].linkedAt.getTime()) ||
-        !IDENTIFIER.test(links[0].linkedBy)) {
-      throw new ServiceUnavailableException("The active student identity link is ambiguous or invalid.");
-    }
-    await this.assertStudentResourceAccess(links[0].studentResourceId, "academic.records.student-released-results.self.read");
-    return this.readStudentResultHistory(links[0].studentResourceId, cursor, true);
+    return this.readStudentResultHistory(null, cursor, true, undefined, context.subjectId);
   }
 
   async listStudentResultHistory(studentResourceId: string, cursor?: string): Promise<Record<string, unknown>> {
-    await this.assertStudentResourceAccess(studentResourceId, "academic.records.student-result-history.read");
-    return this.readStudentResultHistory(studentResourceId, cursor, false);
+    return this.readStudentResultHistory(
+      studentResourceId, cursor, false, "academic.records.student-result-history.read"
+    );
   }
 
   async listStudentReleasedResultHistory(studentResourceId: string, cursor?: string): Promise<Record<string, unknown>> {
-    await this.assertStudentResourceAccess(studentResourceId, "academic.records.student-released-results.read");
-    return this.readStudentResultHistory(studentResourceId, cursor, true);
+    return this.readStudentResultHistory(
+      studentResourceId, cursor, true, "academic.records.student-released-results.read"
+    );
   }
 
   private async assertStudentResourceAccess(studentResourceId: string, permission: string, session?: ClientSession): Promise<InstitutionalResourceDocument> {
@@ -1652,7 +1635,43 @@ export class GradebookService {
   }
 
   private async readStudentResultHistory(
-    studentResourceId: string,
+    studentResourceId: string | null,
+    cursor: string | undefined,
+    releasedOnly: boolean,
+    permission?: string,
+    selfSubjectId?: string
+  ): Promise<Record<string, unknown>> {
+    const context = this.tenantContext.require();
+    if (cursor !== undefined && !UUID.test(cursor)) throw new BadRequestException("A valid student academic-history cursor is required.");
+    return this.mongo.withTransaction(async session => {
+      let targetStudentResourceId = studentResourceId;
+      if (selfSubjectId) {
+        const membership = await this.tenantMemberships.findOne({
+          subjectId: selfSubjectId, status: "active"
+        }, session);
+        if (!membership || membership.tenantId !== context.tenantId ||
+            !Array.isArray(membership.roles) || !membership.roles.includes("student")) {
+          throw new ForbiddenException("The authenticated account does not have an active student membership in this tenant.");
+        }
+        const links = await this.studentIdentityLinks.find({
+          subjectId: selfSubjectId, status: "ACTIVE"
+        }, session).limit(2).toArray();
+        if (links.length === 0) throw new NotFoundException("No active student identity is linked to this tenant membership.");
+        if (links.length !== 1 || links[0].tenantId !== context.tenantId ||
+            links[0].subjectId !== selfSubjectId || !UUID.test(links[0].studentResourceId) ||
+            !(links[0].linkedAt instanceof Date) || !Number.isFinite(links[0].linkedAt.getTime()) ||
+            !IDENTIFIER.test(links[0].linkedBy)) {
+          throw new ServiceUnavailableException("The active student identity link is ambiguous or invalid.");
+        }
+        targetStudentResourceId = links[0].studentResourceId;
+        permission = "academic.records.student-released-results.self.read";
+      }
+      if (!targetStudentResourceId || !permission) {
+        throw new BadRequestException("A verified student record and academic-history permission are required.");
+      }
+      await this.assertStudentResourceAccess(targetStudentResourceId, permission, session);
+  private async readStudentResultHistory(
+    targetStudentResourceId: string,
     cursor: string | undefined,
     releasedOnly: boolean
   ): Promise<Record<string, unknown>> {
