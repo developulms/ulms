@@ -67,9 +67,9 @@ export interface GradeAssessmentModerationRecord extends TenantOwnedDocument {
   _id: string;
   courseOfferingId: string;
   assessmentId: string;
-  decision: "approved" | "returned";
-  fromStatus: "submitted";
-  toStatus: "approved" | "rejected";
+  decision: "approved" | "returned" | "reopened";
+  fromStatus: "submitted" | "rejected";
+  toStatus: "approved" | "rejected" | "open";
   actorSubjectId: string;
   submittedBy: string;
   note?: string;
@@ -79,5 +79,10 @@ export interface GradeAssessmentModerationRecord extends TenantOwnedDocument {
 export interface ModerateGradeAssessmentInput {
   decision: unknown;
   note?: unknown;
+  expectedUpdatedAt: unknown;
+}
+
+export interface ReopenGradeAssessmentInput {
+  reason: unknown;
   expectedUpdatedAt: unknown;
 }
