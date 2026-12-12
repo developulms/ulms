@@ -154,3 +154,11 @@ test("every recovered original navigation destination has an explicit current ro
     assert.ok(metadataViews.includes(currentRoute), originalId + " has no page metadata");
   }
 });
+
+test("institutional resource registry is a routed API-backed workspace with explicit metadata boundaries", () => {
+  const component = app.includes('import InstitutionalResourceWorkspace from "./InstitutionalResourceWorkspace";');
+  assert.equal(component, true);
+  assert.match(app, /view==="institutionalResources"\?<>[\s\S]*?<InstitutionalResourceWorkspace/);
+  const workspace = app.split('view==="institutionalResources"')[1]?.split('view==="gradebook"')[0] ?? "";
+  assert.match(workspace, /InstitutionalResourceWorkspace/);
+});
