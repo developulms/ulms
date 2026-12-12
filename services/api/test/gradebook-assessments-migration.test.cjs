@@ -14,8 +14,12 @@ function fakeDatabase(exists = false) {
 }
 
 test("gradebook assessment migration remains ordered before course offering and resource registry foundations", () => {
-  assert.equal(ULMS_MIGRATIONS.at(-6).version, "0018");
-  assert.equal(ULMS_MIGRATIONS.at(-6).checksum, academicGradebookAssessmentsMigration.checksum);
+
+  const assessmentIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0018");
+  const offeringIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0019");
+  assert.ok(assessmentIndex >= 0);
+  assert.ok(offeringIndex > assessmentIndex);
+  assert.equal(ULMS_MIGRATIONS[assessmentIndex].checksum, academicGradebookAssessmentsMigration.checksum);
 });
 
 test("gradebook migration creates a strict tenant-scoped schema and bounded indexes", async () => {
