@@ -105,3 +105,16 @@ Canvas LMS is a useful additional learning workflow reference. Its upstream READ
 - Licence: https://github.com/instructure/canvas-lms/blob/master/LICENSE
 
 The additional research does not authorize wholesale framework adoption or source copying. The existing per-dependency adoption scorecard and ULMS security/design guardrails continue to apply.
+
+
+## Additional upstream verification — 2026-12-12
+
+| Project | Upstream evidence | License/status checked | ULMS use decision and safeguards |
+|---|---|---|---|
+| TanStack Query | https://github.com/TanStack/query and https://github.com/TanStack/query/releases | GitHub identifies MIT; release history shows React Query 5.108.7 in the 2026-12-08 release. | Candidate for shared server-state cache, mutations, pagination and background refresh. Before adoption, audit compatibility with the current React version and API client; namespace/clear every cache by authenticated session and trusted tenant; clear on logout, tenant switch and authorization changes. |
+| TanStack Table | https://github.com/TanStack/table | GitHub identifies MIT; current React package metadata identifies MIT and React peer support. | Candidate for large student, roster, finance, staff, library and audit registers. Headless primitives require ULMS-owned accessible markup, keyboard behavior and responsive presentation. |
+| TanStack Form | https://github.com/TanStack/form | GitHub identifies MIT. | Candidate for complex admissions, finance, HR and privileged configuration forms; retain server-side validation and existing ULMS visual language. |
+| TanStack Virtual | https://github.com/TanStack/virtual | GitHub identifies MIT. | Candidate for measured large lists only; test keyboard navigation, focus restoration, screen readers and variable-height rows. |
+| Open edX frontend-platform | https://github.com/openedx/frontend-platform | Public upstream project; its architecture documents React micro-frontends and shared auth, analytics, logging and i18n services. | Architecture reference only. Do not import its platform layer wholesale: it is designed for the Open edX ecosystem and its backend/platform assumptions differ from ULMS. |
+
+No new runtime dependency was added as a result of this research. A candidate is not approved for adoption until exact version, peer dependencies, transitive license/security, maintenance, bundle impact, accessibility and tenant/session isolation are reviewed.
