@@ -92,7 +92,7 @@ This increment does not complete registration/examination scheduling integration
 - Draft term creation and editing expose paired registration and examination date windows; the calendar table displays configured windows.
 - The frontend submits only complete date pairs. The backend remains authoritative for policy effective-period, maximum-duration, timezone and holiday validation.
 - Policy authoring, draft editing, publication, retirement and audit-history administration remain backend APIs without a complete policy-management UI.
-- Scheduled-term cancellation is now exposed with a reasoned form, current-version token and server-enforced dependency checks (Phase 142). Dependency registration/release is available through the dedicated term dependency workspace. Guarded historical revision restore remains unexposed in the frontend.
+- Scheduled-term cancellation is exposed with a reasoned form, current-version token and server-enforced dependency checks (Phase 142). Dependency registration/release is available through the dedicated term dependency workspace. Historical draft revision restore is now exposed from version history with current-version concurrency, reason capture and server-enforced eligibility/dependency checks (Phase 143).
 - Actual registration/examination scheduling integrations, automatic downstream dependency adapters, live replica-set policy/audit/restore race and rollback acceptance, production audit-role enforcement and identity-provider browser E2E/accessibility acceptance remain outstanding.
 - PR #151 passed all five exact-head checks and post-merge main CI, CodeQL and repository governance. ACA-001 remains in progress; module accounting remains unchanged.
 
@@ -328,3 +328,13 @@ This increment does not complete registration/examination scheduling integration
 - The API remains authoritative for `academic.calendar.term.cancel`, published/scheduled lifecycle eligibility, optimistic concurrency, active downstream dependency checks, immutable revision history and transactional outbox publication.
 - Added dependency-free frontend contract tests for action eligibility, request endpoint/payload, reason bounds, dependency-conflict messaging and tenant-switch clearing.
 - This slice does not implement downstream timetable/course/enrolment/attendance/assessment/finance integrations and does not complete ACA-001. Guarded historical revision restore remains a frontend gap.
+
+
+## Academic calendar historical revision restore — Phase 143
+
+- Added a guarded Restore this draft snapshot action in immutable version history. It is offered only for a draft current calendar whose terms remain scheduled and a same-calendar historical draft snapshot whose terms remain scheduled.
+- Added required 10–500 character restore reason and explicit confirmation before replacing current draft metadata/terms.
+- Submits source revision ID, current server-issued `updatedAt` token and reason to the existing revision restore API; no tenant ID is supplied by the UI.
+- On success reloads the calendar register and immutable revision history. Conflicts/authorization/dependency failures do not mutate local state optimistically.
+- Pending restore state is cleared on tenant switch and history close. Added dependency-free contract tests and Phase 143 documentation.
+- The API remains authoritative for permission, tenant context, revision ownership, draft lifecycle, active dependency checks, policy validation, immutable history and transactional outbox. Downstream calendar consumers remain separate unfinished integrations.
