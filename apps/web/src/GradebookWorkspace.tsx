@@ -1160,7 +1160,38 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               </tr>)}</tbody>
             </table>
           </div>}
-          <div className="inline-note">This calculation is a live preview, not an immutable official result. When a course-offering scheme is ACTIVE, each percentage is mapped to the highest threshold not exceeding that percentage and the exact scheme version is identified. Without an active scheme, only percentages are returned. No student name, student number or inferred identity is returned. Immutable snapshots, institutional release/supersession/revocation and student result history remain separate pending workflows; no default grading scale is assumed.</div>
+          <div className="inline-note">This calculation is a live preview, not an immutable official result. When a course-offering scheme is ACTIVE, each percentage is mapped to the highest threshold not exceeding that percentage and the exact scheme version is identified. Without an active scheme, only percentages are returned. No student name, student number or inferred identity is returned. Official institutional release and student result history remain separate pending workflows; no default grading scale is assumed.</div>
+          <div className="section-divider">
+            <div className="panel-head"><div><h3>Immutable result snapshots</h3><p>Freeze the exact published assessment set, roster result rows and grading-scheme version with a SHA-256 source hash.</p></div><span className="pill green"><i/>Append-only API</span></div>
+            <div className="row-actions">
+              <button type="button" className="btn primary" disabled={!loadedOffering || snapshotSaving} onClick={() => void createResultSnapshot()}>{snapshotSaving ? "Creating…" : "Create immutable snapshot"}</button>
+              <button type="button" className="btn secondary" disabled={!loadedOffering || snapshotsLoading} onClick={() => void loadResultSnapshots()}>{snapshotsLoading ? "Loading…" : "Load snapshot history"}</button>
+              {snapshotsLoadedOffering === loadedOffering && <span className="muted">{resultSnapshots.length} verified snapshots</span>}
+            </div>
+            {snapshotsMessage && <div className="alert" role="status">{snapshotsMessage}</div>}
+            {snapshotsLoadedOffering === loadedOffering && <div className="table-scroll">
+              <table className="data-table">
+                <caption>Integrity-verified result snapshots for course offering {loadedOffering}</caption>
+                <thead><tr><th scope="col">Snapshot</th><th scope="col">Created</th><th scope="col">Creator</th><th scope="col">Source</th><th scope="col">Captured rows</th><th scope="col">SHA-256 source hash</th></tr></thead>
+                <tbody>{resultSnapshots.length === 0
+                  ? <tr><td colSpan={6}>No immutable snapshots are recorded for this course offering.</td></tr>
+                  : resultSnapshots.map(snapshot => <tr key={snapshot.snapshotId}>
+                    <td><code>{snapshot.snapshotId}</code></td>
+                    <td>{new Date(snapshot.createdAt).toLocaleString()}</td>
+                    <td>{snapshot.createdBy}</td>
+                    <td>{snapshot.assessmentCount} assessments · {snapshot.gradingScheme ? snapshot.gradingScheme.name + " v" + snapshot.gradingScheme.version : "Percentage only"}</td>
+                    <td><details><summary>{snapshot.items.length} enrolments</summary>
+                      <table className="data-table"><thead><tr><th scope="col">Enrollment</th><th scope="col">Percentage</th>{snapshot.gradingScheme && <><th scope="col">Grade</th><th scope="col">Points</th></>}</tr></thead>
+                        <tbody>{snapshot.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td>{snapshot.gradingScheme && <><td>{item.grade}</td><td>{item.gradePoint?.toFixed(2)}</td></>}</tr>)}</tbody>
+                      </table>
+                    </details></td>
+                    <td><code className="hash-value">{snapshot.sourceHash}</code></td>
+                  </tr>)}</tbody>
+              </table>
+            </div>}
+            {snapshotsHasMore && snapshotsNextCursor && <div className="form-actions"><button type="button" className="btn secondary" disabled={snapshotsLoading} onClick={() => void loadResultSnapshots(loadedOffering, snapshotsNextCursor, true)}>{snapshotsLoading ? "Loading…" : "Load older snapshots"}</button></div>}
+            <div className="inline-note">Snapshots are append-only and cannot be edited or deleted. History is returned only after the server verifies every SHA-256 source hash. Snapshot creator attribution is shown to authorized academic staff; student identity is not inferred.</div>
+          </div>
         </section>
       </>}
     </div>
