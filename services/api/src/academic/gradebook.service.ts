@@ -107,6 +107,72 @@ export class GradebookService {
     });
   }
 
+  async listEnrollmentStudentIdentities(courseOfferingId: string): Promise<{
+    items: Array<{ enrollmentId: string; student: null | { displayName: string; studentNumber?: string } }>;
+    limit: number;
+  }> {
+    const permission = "academic.gradebook.student-identity.read";
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const enrollments = await this.institutionalResources.find({
+        resourceType: "enrollment",
+        status: "active",
+        parentResourceType: "course_offering",
+        parentResourceId: courseOfferingId
+      }, session).sort({ resourceId: 1, _id: 1 }).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+      if (enrollments.length > MAX_ROSTER_ENROLLMENTS) {
+        throw new ConflictException("The course roster exceeds the supported 200-enrollment page; no identity projection was returned.");
+      }
+
+      const linkedStudentIds = [...new Set(enrollments
+        .map(enrollment => enrollment.studentResourceId)
+        .filter((id): id is string => typeof id === "string" && IDENTIFIER.test(id)))];
+      const students = linkedStudentIds.length
+        ? await this.institutionalResources.find({
+            resourceType: "student",
+            status: "active",
+            resourceId: { $in: linkedStudentIds }
+          }, session).limit(MAX_ROSTER_ENROLLMENTS).toArray()
+        : [];
+      const studentsById = new Map(students.map(student => [student.resourceId, student]));
+      const items = enrollments.map(enrollment => {
+        const linkedId = enrollment.studentResourceId;
+        const student = typeof linkedId === "string" && IDENTIFIER.test(linkedId)
+          ? studentsById.get(linkedId)
+          : undefined;
+        const safeDisplayName = typeof student?.displayName === "string"
+          ? student.displayName.trim().slice(0, 200)
+          : "";
+        const safeStudentNumber = typeof student?.studentNumber === "string" &&
+          student.studentNumber.trim().length > 0 && student.studentNumber.trim().length <= 64
+          ? student.studentNumber.trim()
+          : undefined;
+        return {
+          enrollmentId: enrollment.resourceId,
+          student: student && safeDisplayName
+            ? { displayName: safeDisplayName, ...(safeStudentNumber ? { studentNumber: safeStudentNumber } : {}) }
+            : null
+        };
+      });
+
+      await this.outbox.append({
+        eventType: "academic.gradebook.student_identity.read",
+        schemaVersion: 1,
+        aggregateType: "course-offering",
+        aggregateId: courseOfferingId,
+        payload: {
+          courseOfferingId,
+          enrollmentCount: enrollments.length,
+          identifiedStudentCount: items.filter(item => item.student !== null).length,
+          actorSubjectId: context.subjectId
+        }
+      }, session);
+      return { items, limit: MAX_ROSTER_ENROLLMENTS };
+    });
+  }
+
   async listAssessments(courseOfferingId: string): Promise<{ items: GradeAssessmentDocument[]; limit: number }> {
     await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.read");
     const items = await this.assessments.find({ courseOfferingId }).sort({ createdAt: -1, _id: 1 }).limit(MAX_ASSESSMENTS).toArray();
