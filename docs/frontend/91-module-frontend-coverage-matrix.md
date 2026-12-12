@@ -405,4 +405,4 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Self-read and self-register permissions are separate; student-level ABAC is evaluated against the resolved active student resource.
 - Responses omit studentResourceId, tenantId and creator internals. Self-history reads and registration changes write transactional outbox events.
 - Frontend contract/workspace tests, service tests and a MongoDB replica-set HTTP test cover identity, tenant isolation, permission boundaries, duplicate registration and safe projections.
-- Registration periods, prerequisites, capacity/waitlists, fee holds, timetable conflict checks, academic progression and student-initiated withdrawal remain incomplete. ACA-006 remains In Progress.
+- Registration periods, prerequisite validation, capacity/waitlists, fee holds, timetable conflict checks, academic progression and student-initiated withdrawal remain incomplete. ACA-006 remains In Progress.
