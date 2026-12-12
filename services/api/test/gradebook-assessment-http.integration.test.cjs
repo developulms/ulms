@@ -25,6 +25,7 @@ const permissions = [
   "academic.gradebook.course-results.snapshot.create",
   "academic.gradebook.course-results.snapshot.read",
   "academic.gradebook.course-results.release",
+  "academic.gradebook.course-results.release.read",
   "academic.gradebook.course-results.revoke",
   "academic.gradebook.student-results.read"
 ];
