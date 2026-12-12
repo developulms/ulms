@@ -61,7 +61,7 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(docs.includes("must not be presented as operational or enabled against fabricated data"));
 });
 
-test("assessment publication, weighted results, grading schemes and immutable snapshots are connected while release remains pending", async () => {
+test("assessment publication, weighted results, grading schemes, immutable snapshots and event-sourced release are connected", async () => {
   const controller = await readFile(new URL("../../../services/api/src/academic/gradebook.controller.ts", import.meta.url), "utf8").catch(() => "");
   assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation,grading,results");
   assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).length, 0);
@@ -87,5 +87,13 @@ test("assessment publication, weighted results, grading schemes and immutable sn
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/reopen")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments/:assessmentId/moderation-history")'));
     assert.ok(controller.includes('@Put("offerings/:courseOfferingId/assessments/:assessmentId/entries/:enrollmentId")'));
+    assert.ok(controller.includes('@Post("offerings/:courseOfferingId/results/snapshots/:snapshotId/release")'));
+    assert.ok(controller.includes('@Post("offerings/:courseOfferingId/results/snapshots/:snapshotId/supersede")'));
+    assert.ok(controller.includes('@Post("offerings/:courseOfferingId/results/snapshots/:snapshotId/revoke")'));
+    assert.ok(controller.includes('@Get("offerings/:courseOfferingId/results/released")'));
+    assert.ok(controller.includes('@Get("offerings/:courseOfferingId/results/release-history")'));
+    assert.ok(controller.includes('@Post("students/:studentResourceId/identity-links")'));
+    assert.ok(controller.includes('@Post("students/:studentResourceId/identity-links/revoke")'));
+    assert.ok(controller.includes('@Get("me/released-result-history")'));
   }
 });
