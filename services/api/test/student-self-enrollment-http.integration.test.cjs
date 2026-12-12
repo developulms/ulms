@@ -55,11 +55,18 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
     await app.getHttpAdapter().getInstance().ready();
     mongo = app.get(MongoService, { strict: false });
     const now = new Date();
-    await mongo.db.collection("academic_course_offerings").insertOne({
-      _id: offeringId, tenantId: tenantIds[0], code: "CS101-2027", title: "Computing 101",
-      courseId: "course-101", academicTermId: "calendar-2027:SEM1", organizationId: "faculty-1",
-      status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now
-    });
+    await mongo.db.collection("academic_course_offerings").insertMany([
+      {
+        _id: offeringId, tenantId: tenantIds[0], code: "CS101-2027", title: "Computing 101",
+        courseId: "course-101", academicTermId: "calendar-2027:SEM1", organizationId: "faculty-1",
+        status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now
+      },
+      {
+        _id: "offering-2027-b", tenantId: tenantIds[0], code: "MATH201-2027", title: "Mathematics 201",
+        courseId: "course-999", academicTermId: "calendar-2027:SEM1", organizationId: "faculty-1",
+        status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now
+      }
+    ]);
     await mongo.db.collection("tenant_resource_registry").insertMany([
       {
         _id: "student-record-a", tenantId: tenantIds[0], resourceType: "student",
@@ -70,6 +77,11 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
       {
         _id: "offering-resource-a", tenantId: tenantIds[0], resourceType: "course_offering",
         resourceId: offeringId, displayName: "Computing 101", status: "active",
+        createdBy: "registrar-1", createdAt: now, updatedAt: now
+      },
+      {
+        _id: "offering-resource-b", tenantId: tenantIds[0], resourceType: "course_offering",
+        resourceId: "offering-2027-b", displayName: "Mathematics 201", status: "active",
         createdBy: "registrar-1", createdAt: now, updatedAt: now
       },
       {
@@ -103,6 +115,11 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
     const activeOfferings = await inject("GET", "/academic/enrollments/me/available-offerings", tenantIds[0]);
     assert.equal(activeOfferings.statusCode, 200);
     assert.deepEqual(activeOfferings.json().items.map(item => item._id), [offeringId]);
+
+    const outsideCurriculum = await inject("POST", "/academic/enrollments/me", tenantIds[0], {
+      courseOfferingId: "offering-2027-b"
+    });
+    assert.equal(outsideCurriculum.statusCode, 403);
 
     const before = await inject("GET", "/academic/enrollments/me", tenantIds[0]);
     assert.equal(before.statusCode, 200);
