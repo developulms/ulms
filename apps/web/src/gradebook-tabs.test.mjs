@@ -66,13 +66,14 @@ test("assessment publication, weighted results, grading schemes, immutable snaps
   assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation,grading,results");
   assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).length, 0);
   if (controller) {
-    assert.equal((controller.match(/@Get\(/g) || []).length, 14);
+    assert.equal((controller.match(/@Get\(/g) || []).length, 15);
     assert.equal((controller.match(/@Post\(/g) || []).length, 15);
     assert.equal((controller.match(/@Put\(/g) || []).length, 1);
     assert.ok(controller.includes('@Get("offerings")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/enrollments")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/enrollment-identities")'));
+    assert.ok(controller.includes('@Get("offerings/:courseOfferingId/student-account-links")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments/:assessmentId/entries")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/submit")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/publish")'));
