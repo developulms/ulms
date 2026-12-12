@@ -92,7 +92,7 @@ This increment does not complete registration/examination scheduling integration
 - Draft term creation and editing expose paired registration and examination date windows; the calendar table displays configured windows.
 - The frontend submits only complete date pairs. The backend remains authoritative for policy effective-period, maximum-duration, timezone and holiday validation.
 - Policy authoring, draft editing, publication, retirement and audit-history administration remain backend APIs without a complete policy-management UI.
-- Cancellation, dependency registration/release and guarded revision-restore administration are not yet exposed in the frontend.
+- Scheduled-term cancellation is now exposed with a reasoned form, current-version token and server-enforced dependency checks (Phase 142). Dependency registration/release is available through the dedicated term dependency workspace. Guarded historical revision restore remains unexposed in the frontend.
 - Actual registration/examination scheduling integrations, automatic downstream dependency adapters, live replica-set policy/audit/restore race and rollback acceptance, production audit-role enforcement and identity-provider browser E2E/accessibility acceptance remain outstanding.
 - PR #151 passed all five exact-head checks and post-merge main CI, CodeQL and repository governance. ACA-001 remains in progress; module accounting remains unchanged.
 
@@ -319,3 +319,12 @@ This increment does not complete registration/examination scheduling integration
 - Stale responses from a prior administrator session cannot repopulate the new session's UI or overwrite its busy/error state.
 - Added a dependency-free session identity contract and tests.
 - This is UI response isolation only; API authorization, approval separation-of-duties, revocation and operation atomicity remain server-enforced. An already accepted server request may complete independently of a client session switch.
+
+
+## Academic calendar scheduled-term cancellation — Phase 142
+
+- Added a reasoned Cancel term action for scheduled terms in published calendars, with a 10–500 character reason and explicit calendar/term context.
+- The frontend submits the current server-issued `updatedAt` token and does not send tenant identity. It clears the pending cancellation form when the active institution changes.
+- The API remains authoritative for `academic.calendar.term.cancel`, published/scheduled lifecycle eligibility, optimistic concurrency, active downstream dependency checks, immutable revision history and transactional outbox publication.
+- Added dependency-free frontend contract tests for action eligibility, request endpoint/payload, reason bounds, dependency-conflict messaging and tenant-switch clearing.
+- This slice does not implement downstream timetable/course/enrolment/attendance/assessment/finance integrations and does not complete ACA-001. Guarded historical revision restore remains a frontend gap.
