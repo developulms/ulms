@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { defineMigration } from "./define-migration";
 
 const validator = {
@@ -53,7 +54,7 @@ export const academicCurriculaMigration = defineMigration({
       await database.createCollection("academic_curricula", {
         validator, validationLevel: "strict", validationAction: "error"
       });
-    } else if (JSON.stringify(existing.options?.validator) !== JSON.stringify(validator) ||
+    } else if (!existing.options?.validator || !isDeepStrictEqual(existing.options.validator, validator) ||
       existing.options?.validationLevel !== "strict" || existing.options?.validationAction !== "error") {
       throw new Error("Academic curriculum migration requires the exact strict collection validator.");
     }
