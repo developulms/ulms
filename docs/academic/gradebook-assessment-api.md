@@ -70,7 +70,7 @@ The Gradebook module remains incomplete. Do not mark the module complete until a
 
 
 
-## Institutional result release lifecycle — Phase 154 implementation candidate
+## Institutional result release lifecycle — Phase 154 (merged and CI-verified)
 
 The institutional release API now uses an append-only event ledger plus a versioned current-state projection. The Gradebook routes are:
 
