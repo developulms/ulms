@@ -42,8 +42,8 @@ test("Gradebook exposes idempotent reasoned release, supersession and revocation
   assert.ok(source.includes('decision === "SUPERSEDE" ? "supersede"'));
   assert.ok(source.includes('decision === "REVOKE" ? "revoke"'));
   assert.ok(source.includes("minLength={5} maxLength={2000}"));
-  assert.ok(source.includes("beginReleaseAction(snapshot, "SUPERSEDE")"));
-  assert.ok(source.includes("beginReleaseAction(snapshot, "REVOKE")"));
+  assert.ok(source.includes('beginReleaseAction(snapshot, "SUPERSEDE")'));
+  assert.ok(source.includes('beginReleaseAction(snapshot, "REVOKE")'));
 });
 
 test("release event contracts reject malformed provenance and preserve chain order", () => {
