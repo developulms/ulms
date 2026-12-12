@@ -247,6 +247,16 @@ export class InstitutionalResourceService {
       const current = await this.resources.findOne({ resourceType, resourceId }, session);
       if (!current) throw new NotFoundException("Institutional resource was not found.");
       if (current.status !== "active") throw new ConflictException("Only active resources can be archived.");
+      if (resourceType === "student") {
+        const linkedEnrollment = await this.resources.findOne({
+          resourceType: "enrollment",
+          studentResourceId: resourceId,
+          status: "active"
+        }, session);
+        if (linkedEnrollment) {
+          throw new ConflictException("A student with active linked enrollments cannot be archived.");
+        }
+      }
       const child = await this.resources.findOne({
         parentResourceType: resourceType,
         parentResourceId: resourceId,
