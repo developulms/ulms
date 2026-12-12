@@ -26,8 +26,10 @@ This phase adds authenticated student self-service course registration to the ex
 
 The Student Portal now includes a Course Registration workspace alongside released results. It lists active offerings, filters by course/term, prevents duplicate registration controls for currently enrolled offerings and displays the authenticated student's own active and archived registration history.
 
-## Verification boundary
+## Verification outcome
 
-Frontend response-contract/workspace tests, service tests and a MongoDB replica-set HTTP test cover trusted identity resolution, active membership, ambiguous identity links, ABAC, active offering checks, forged student-ID rejection, duplicate prevention, tenant isolation, safe projections and outbox provenance.
+PR #319 merged as 5ebf8a7efc705e2e8fb9a96fefc6449a0dda57eb on 12 December 2026. Exact-head TypeScript, production build, 218 frontend tests, 406 API tests, MongoDB replica-set HTTP integration, CodeQL, Dependency Review and repository governance all passed. The replica-set test covers trusted identity resolution, active membership, ambiguous identity links, ABAC, published curriculum eligibility, forged student-ID rejection, duplicate prevention, tenant isolation, safe projections and outbox provenance.
+
+## Remaining verification boundary
 
 Registration windows, prerequisites, programme rules, capacity, waitlists, fee/finance holds, timetable collision checks, academic advising, student-initiated withdrawal and admission-to-student provisioning remain incomplete. ACA-006 remains In Progress; no full-module completion is claimed.
