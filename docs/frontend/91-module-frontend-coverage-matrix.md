@@ -400,7 +400,7 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 
 - Student Portal now embeds a Course Registration workspace beside released-results history.
 - The API resolves student identity only from the active tenant membership and exactly one valid active student identity link; no student record identifier is accepted from the client.
-- Students can list their own enrolments and register only against an active course offering with an active institutional-resource record.
+- Students can list only active offerings in their effective published programme curriculum and register only against those active offerings with active institutional-resource records.
 - Duplicate active registrations are rejected by the tenant/offering/student partial unique index. Parent offering and student registry records are version-touched within the same MongoDB transaction.
 - Self-read and self-register permissions are separate; student-level ABAC is evaluated against the resolved active student resource.
 - Responses omit studentResourceId, tenantId and creator internals. Self-history reads and registration changes write transactional outbox events.
