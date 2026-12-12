@@ -65,7 +65,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - Canonical catalog scope: 91 modules across 16 workstreams.
 - Workspace scope coverage: 91 of 91 modules represented.
 - Catalog status baseline: 7 modules in progress, 84 planned, and 0 recorded as fully built and verified.
-- The 7 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, LRN-005 and INT-003. LRN-005 now reflects the merged tenant-scoped Gradebook assessment API and initial Gradebook workspace; its remaining assessment, roster, scoring, moderation and result-release acceptance criteria are still open. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
+- The 7 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, LRN-005 and INT-003. LRN-005 now includes tenant-scoped assessment definition/opening, bounded active-enrollment roster discovery, separately permissioned identity projection, and transactional draft-score read/write with optimistic revisions. Remaining Gradebook acceptance includes submission, independent moderation/reopen/publish, grading-scheme lifecycle, deterministic results and immutable snapshots, controlled release/history, enrollment lifecycle coordination, replica-set failover/load acceptance and browser-level workflow parity. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
 - The frontend foundation, OIDC/tenant-session integration, PWA cached-shell readiness and academic organization lifecycle UI (inline edit, active-leaf archive, archived-record restore and constrained subtree Move) are merged. The complete university product, most domain APIs and all durable offline/device capabilities remain in progress.
 
 ## Verification and release gates
@@ -143,7 +143,7 @@ This increment does not complete registration/examination scheduling integration
 - Current live functional frontend integrations remain academic calendars, academic organizations, Gradebook assessment definition/opening, and MAD API process/dependency health.
 - Shared application navigation, module catalogue, domain workspace shells, role-oriented workspaces and MAC/MAD entry points exist, but many remain specifications or foundations rather than complete workflows.
 - MAC privileged governance operations are not yet integrated; the backend step-up foundation does not make the MAC console complete.
-- Gradebook score entry, moderation, grading schemes, results snapshots/release and student released-result history are not yet integrated into the target frontend.
+- Gradebook now integrates active-offering discovery, assessment setup/opening, trusted enrollment roster, separately permissioned student identity projection and transactional draft-score register/save. Assessment submission, independent moderation/reopen/publish, grading schemes, results calculation/snapshots, controlled staff release/history and full browser-level parity remain outstanding; the student released-results self-service view/export/print is a separate existing slice.
 - Course/curriculum, enrolment, learning delivery, student/faculty lifecycle, transcripts, finance, library, communications, records, developer/integration and offline/device workspaces remain incomplete.
 - The canonical module catalogue remains 91 total: 7 in progress, 84 planned, 0 fully implemented, 0 verified complete. No module is marked complete by these UI/accessibility increments.
 
@@ -319,3 +319,14 @@ This increment does not complete registration/examination scheduling integration
 - Stale responses from a prior administrator session cannot repopulate the new session's UI or overwrite its busy/error state.
 - Added a dependency-free session identity contract and tests.
 - This is UI response isolation only; API authorization, approval separation-of-duties, revocation and operation atomicity remain server-enforced. An already accepted server request may complete independently of a client session switch.
+
+
+## Gradebook draft score entry — Phase 141 (merged PR #286)
+
+- Connected the Gradebook Roster tab to the tenant-scoped assessment-entry read API and revision-protected draft-score write API.
+- Added open-assessment selection, bounded score input, per-enrollment save feedback, response-shape validation, and stale-request/session transition protection.
+- The API enforces the open-assessment lifecycle, active enrollment under the selected offering, finite score bounds, separate score-read/write permissions, optimistic revisions and a shared assessment serialization guard.
+- Score persistence and actor-attributed transactional outbox events commit together; the UI describes these as draft scores only and does not imply submission, grading, moderation or publication.
+- PR #286 also adds actual three-member MongoDB replica-set HTTP concurrency coverage and updates the Gradebook parity/91-module coverage documentation. All five exact-head CI, CodeQL, TypeScript, dependency-review and governance checks passed before squash merge as `1c3fc04406f54e5aab14d9c396bf1d1dc43384a6`.
+- Remaining Gradebook frontend/backend parity includes assessment submission, independent moderation/reopen/publish, grading-scheme lifecycle, results calculation and immutable snapshots, controlled release/supersede/revoke and release history, plus adapted browser/component acceptance for the recovered workflows. Enrollment lifecycle coordination and production replica-set failover/load acceptance also remain open.
+- This increment does not change module completion accounting: LRN-005 remains in progress until its complete acceptance criteria are implemented and verified.
