@@ -123,5 +123,6 @@ test("accepts only a saved score entry bound to the requested offering, assessme
   };
   assert.equal(isSavedScoreEntry(entry, "offering-1", "assessment-1", "enroll-1", 100), true);
   assert.equal(isSavedScoreEntry({ ...entry, enrollmentId: "other" }, "offering-1", "assessment-1", "enroll-1", 100), false);
+  assert.equal(isSavedScoreEntry({ ...entry, studentName: "Unapproved identity" }, "offering-1", "assessment-1", "enroll-1", 100), false);
   assert.equal(isSavedScoreEntry({ ...entry, score: 101 }, "offering-1", "assessment-1", "enroll-1", 100), false);
 });
