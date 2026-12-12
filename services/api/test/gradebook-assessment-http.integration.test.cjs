@@ -13,12 +13,14 @@ const permissions = [
   "academic.gradebook.assessment.open",
   "academic.gradebook.score.read",
   "academic.gradebook.score.write",
-  "academic.gradebook.assessment.submit"
+  "academic.gradebook.assessment.submit",
+  "academic.gradebook.assessment.moderate",
+  "academic.gradebook.assessment.reopen"
 ];
 
-function headers(tenantId) {
+function headers(tenantId, credential = "gradebook-tenant-integration-user") {
   return {
-    authorization: "Bearer gradebook-tenant-integration-user",
+    authorization: "Bearer " + credential,
     "x-tenant-id": tenantId
   };
 }
@@ -41,10 +43,10 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       .useValue({
         isConfigured: () => true,
         resolve: async (credential, tenantHint) => {
-          if (credential !== "gradebook-tenant-integration-user") return null;
+          if (!["gradebook-tenant-integration-user", "gradebook-independent-moderator"].includes(credential)) return null;
           if (!tenantIds.includes(tenantHint)) return null;
           return {
-            subjectId: "gradebook-tenant-integration-subject",
+            subjectId: credential === "gradebook-independent-moderator" ? "gradebook-independent-moderator-subject" : "gradebook-tenant-integration-subject",
             tenantIds,
             activeTenantId: tenantHint,
             roles: ["lecturer"],
@@ -81,11 +83,11 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       updatedAt: new Date()
     })));
 
-    const inject = (method, url, tenantId, payload) =>
+    const inject = (method, url, tenantId, payload, credential) =>
       app.getHttpAdapter().getInstance().inject({
         method,
         url,
-        headers: headers(tenantId),
+        headers: headers(tenantId, credential),
         ...(payload === undefined ? {} : { payload })
       });
 
@@ -185,6 +187,62 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
 
     const submittedRegister = await inject("GET", "/academic/gradebook/offerings/" + offeringA + "/assessments", tenantIds[0]);
     assert.equal(submittedRegister.json().items[0].status, "submitted");
+
+    const moderationPath = "/academic/gradebook/offerings/" + offeringA +
+      "/assessments/" + assessmentA._id + "/moderate";
+    const selfModeration = await inject("POST", moderationPath, tenantIds[0], {
+      decision: "approve",
+      expectedUpdatedAt: submittedRegister.json().items[0].updatedAt
+    });
+    assert.equal(selfModeration.statusCode, 409);
+
+    const returned = await inject("POST", moderationPath, tenantIds[0], {
+      decision: "return",
+      expectedUpdatedAt: submittedRegister.json().items[0].updatedAt,
+      note: "Please attach the missing assessment evidence."
+    }, "gradebook-independent-moderator");
+    assert.equal(returned.statusCode, 201);
+    assert.equal(returned.json().status, "rejected");
+
+    const rejectedRegister = await inject("GET", "/academic/gradebook/offerings/" + offeringA + "/assessments", tenantIds[0]);
+    const reopenPath = "/academic/gradebook/offerings/" + offeringA +
+      "/assessments/" + assessmentA._id + "/reopen";
+    const reopened = await inject("POST", reopenPath, tenantIds[0], {
+      reason: "The requested evidence has now been attached.",
+      expectedUpdatedAt: rejectedRegister.json().items[0].updatedAt
+    });
+    assert.equal(reopened.statusCode, 201);
+    assert.equal(reopened.json().status, "open");
+
+    const correctedScore = await inject("PUT", enrollmentScorePath, tenantIds[0], {
+      score: 94, expectedRevision: 2
+    });
+    assert.equal(correctedScore.statusCode, 200);
+    assert.equal(correctedScore.json().revision, 3);
+
+    const resubmitted = await inject("POST",
+      "/academic/gradebook/offerings/" + offeringA + "/assessments/" + assessmentA._id + "/submit", tenantIds[0]);
+    assert.equal(resubmitted.statusCode, 201);
+    const resubmittedRegister = await inject("GET", "/academic/gradebook/offerings/" + offeringA + "/assessments", tenantIds[0]);
+
+    const approved = await inject("POST", moderationPath, tenantIds[0], {
+      decision: "approve",
+      expectedUpdatedAt: resubmittedRegister.json().items[0].updatedAt,
+      note: "Independent review completed."
+    }, "gradebook-independent-moderator");
+    assert.equal(approved.statusCode, 201);
+    assert.equal(approved.json().status, "approved");
+
+    const historyPath = "/academic/gradebook/offerings/" + offeringA +
+      "/assessments/" + assessmentA._id + "/moderation-history";
+    const history = await inject("GET", historyPath, tenantIds[0], undefined, "gradebook-independent-moderator");
+    assert.equal(history.statusCode, 200);
+    assert.equal(history.json().items.length, 3);
+    assert.deepEqual(history.json().items.map(item => item.decision), ["returned", "reopened", "approved"]);
+    assert.equal(history.json().items.some(item => item.tenantId !== undefined), false);
+
+    const crossTenantHistory = await inject("GET", historyPath, tenantIds[1], undefined, "gradebook-independent-moderator");
+    assert.equal(crossTenantHistory.statusCode, 404);
 
     const crossTenantScores = await inject("GET", scoreEntriesPath, tenantIds[1]);
     assert.equal(crossTenantScores.statusCode, 404);

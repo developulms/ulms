@@ -7,7 +7,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import type { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
@@ -39,6 +39,10 @@ export class GradebookService {
 
   private get institutionalResources(): TenantMongoCollection<InstitutionalResourceDocument> {
     return this.collections.forCollection<InstitutionalResourceDocument>("tenant_resource_registry");
+  }
+
+  private get moderationHistory(): TenantMongoCollection<GradeAssessmentModerationRecord> {
+    return this.collections.forCollection<GradeAssessmentModerationRecord>("academic_grade_assessment_moderation_history");
   }
 
   private async assertOfferingAccess(courseOfferingId: string, permission: string, session?: ClientSession): Promise<AcademicCourseOfferingReference> {
@@ -434,6 +438,188 @@ export class GradebookService {
         }
       }, session);
       return { assessmentId, status: "submitted", submittedCount: enrollments.length, submittedAt: now };
+    });
+  }
+
+  async moderateAssessment(
+    courseOfferingId: string,
+    assessmentId: string,
+    input: ModerateGradeAssessmentInput
+  ): Promise<{ assessmentId: string; status: "approved" | "rejected"; moderatedAt: Date }> {
+    const permission = "academic.gradebook.assessment.moderate";
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    this.assertGradebookIdentifier(assessmentId, "assessment identifier");
+    const context = this.tenantContext.require();
+    if (input.decision !== "approve" && input.decision !== "return") {
+      throw new BadRequestException("A moderation decision of approve or return is required.");
+    }
+    const note = typeof input.note === "string" ? input.note.trim() : "";
+    if (input.decision === "return" && (note.length < 10 || note.length > 2000)) {
+      throw new BadRequestException("A return reason between 10 and 2000 characters is required.");
+    }
+    if (input.decision === "approve" && note.length > 2000) {
+      throw new BadRequestException("The moderation note must not exceed 2000 characters.");
+    }
+    if (typeof input.expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
+      throw new BadRequestException("The current assessment updatedAt value is required.");
+    }
+    const expectedUpdatedAt = new Date(input.expectedUpdatedAt);
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
+      if (!assessment) throw new NotFoundException("Assessment was not found.");
+      if (assessment.status !== "submitted") throw new ConflictException("Only submitted assessments can be moderated.");
+      const submitterId = assessment.submittedBy;
+      if (!submitterId) throw new ConflictException("The submitted assessment has no recorded submitter.");
+      if (submitterId === context.subjectId) {
+        throw new ConflictException("The assessment submitter cannot moderate their own submission.");
+      }
+      if (assessment.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+        throw new ConflictException("The assessment changed after it was loaded; refresh before moderating.");
+      }
+      const now = new Date(Math.max(Date.now(), assessment.updatedAt.getTime() + 1));
+      const nextStatus = input.decision === "approve" ? "approved" : "rejected";
+      const result = await this.assessments.updateOne(
+        { _id: assessmentId, courseOfferingId, status: "submitted", updatedAt: assessment.updatedAt },
+        {
+          $set: {
+            status: nextStatus,
+            moderatedBy: context.subjectId,
+            moderatedAt: now,
+            ...(note ? { moderationNote: note } : {}),
+            updatedBy: context.subjectId,
+            updatedAt: now
+          },
+          $inc: { scoreWriteGuardRevision: 1 }
+        },
+        session
+      );
+      if (result.modifiedCount !== 1) {
+        throw new ConflictException("The assessment changed concurrently; refresh and retry.");
+      }
+      await this.moderationHistory.insertOne({
+        _id: randomUUID(),
+        courseOfferingId,
+        assessmentId,
+        decision: input.decision === "approve" ? "approved" : "returned",
+        fromStatus: "submitted",
+        toStatus: nextStatus,
+        tenantId: context.tenantId,
+        actorSubjectId: context.subjectId,
+        submittedBy: submitterId,
+        ...(note ? { note } : {}),
+        createdAt: now
+      }, session);
+      await this.outbox.append({
+        eventType: input.decision === "approve"
+          ? "academic.gradebook.assessment.moderation.approved"
+          : "academic.gradebook.assessment.moderation.returned",
+        schemaVersion: 1,
+        aggregateType: "grade-assessment",
+        aggregateId: assessmentId,
+        payload: {
+          assessmentId,
+          courseOfferingId,
+          decision: input.decision,
+          fromStatus: "submitted",
+          toStatus: nextStatus,
+          actorSubjectId: context.subjectId,
+          submittedBy: submitterId
+        }
+      }, session);
+      return { assessmentId, status: nextStatus, moderatedAt: now };
+    });
+  }
+
+  async reopenRejectedAssessment(
+    courseOfferingId: string,
+    assessmentId: string,
+    input: ReopenGradeAssessmentInput
+  ): Promise<{ assessmentId: string; status: "open"; reopenedAt: Date }> {
+    const permission = "academic.gradebook.assessment.reopen";
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    this.assertGradebookIdentifier(assessmentId, "assessment identifier");
+    const context = this.tenantContext.require();
+    const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+    if (reason.length < 10 || reason.length > 2000) {
+      throw new BadRequestException("A reopening reason between 10 and 2000 characters is required.");
+    }
+    if (typeof input.expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
+      throw new BadRequestException("The current assessment updatedAt value is required.");
+    }
+    const expectedUpdatedAt = new Date(input.expectedUpdatedAt);
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
+      if (!assessment) throw new NotFoundException("Assessment was not found.");
+      if (assessment.status !== "rejected") throw new ConflictException("Only returned assessments can be reopened.");
+      const submitterId = assessment.submittedBy;
+      if (!submitterId || submitterId !== context.subjectId) {
+        throw new ConflictException("Only the original assessment submitter may reopen returned work.");
+      }
+      if (assessment.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+        throw new ConflictException("The assessment changed after it was loaded; refresh before reopening.");
+      }
+      const now = new Date(Math.max(Date.now(), assessment.updatedAt.getTime() + 1));
+      const updated = await this.assessments.updateOne(
+        { _id: assessmentId, courseOfferingId, status: "rejected", updatedAt: assessment.updatedAt },
+        {
+          $set: { status: "open", updatedBy: context.subjectId, updatedAt: now },
+          $unset: { submittedBy: "", submittedAt: "", moderatedBy: "", moderatedAt: "", moderationNote: "" },
+          $inc: { scoreWriteGuardRevision: 1 }
+        },
+        session
+      );
+      if (updated.modifiedCount !== 1) throw new ConflictException("The assessment changed concurrently; refresh and retry.");
+      await this.moderationHistory.insertOne({
+        _id: randomUUID(),
+        courseOfferingId,
+        assessmentId,
+        decision: "reopened",
+        fromStatus: "rejected",
+        toStatus: "open",
+        tenantId: context.tenantId,
+        actorSubjectId: context.subjectId,
+        submittedBy: submitterId,
+        note: reason,
+        createdAt: now
+      }, session);
+      await this.outbox.append({
+        eventType: "academic.gradebook.assessment.reopened",
+        schemaVersion: 1,
+        aggregateType: "grade-assessment",
+        aggregateId: assessmentId,
+        payload: { assessmentId, courseOfferingId, actorSubjectId: context.subjectId, reason }
+      }, session);
+      return { assessmentId, status: "open", reopenedAt: now };
+    });
+  }
+
+  async listModerationHistory(
+    courseOfferingId: string,
+    assessmentId: string
+  ): Promise<{ items: Array<Omit<GradeAssessmentModerationRecord, "tenantId">>; limit: number }> {
+    const permission = "academic.gradebook.assessment.moderate";
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    this.assertGradebookIdentifier(assessmentId, "assessment identifier");
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
+      if (!assessment) throw new NotFoundException("Assessment was not found.");
+      const items = await this.moderationHistory.find({ courseOfferingId, assessmentId }, session)
+        .sort({ createdAt: 1, _id: 1 }).limit(100).toArray();
+      await this.outbox.append({
+        eventType: "academic.gradebook.assessment.moderation-history.read",
+        schemaVersion: 1,
+        aggregateType: "grade-assessment",
+        aggregateId: assessmentId,
+        payload: { assessmentId, courseOfferingId, count: items.length, actorSubjectId: context.subjectId }
+      }, session);
+      return {
+        items: items.map(({ tenantId: _tenantId, ...item }) => item),
+        limit: 100
+      };
     });
   }
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isAssessmentList } from "./gradebook-contract.mjs";
+import { isAssessmentList, isModerationHistoryList } from "./gradebook-contract.mjs";
 
 const offering = "offering-1";
 const assessment = {
@@ -126,4 +126,29 @@ test("accepts only a saved score entry bound to the requested offering, assessme
   assert.equal(isSavedScoreEntry({ ...entry, enrollmentId: "other" }, "offering-1", "assessment-1", "enroll-1", 100), false);
   assert.equal(isSavedScoreEntry({ ...entry, studentName: "Unapproved identity" }, "offering-1", "assessment-1", "enroll-1", 100), false);
   assert.equal(isSavedScoreEntry({ ...entry, score: 101 }, "offering-1", "assessment-1", "enroll-1", 100), false);
+});
+
+
+test("accepts tenant-safe immutable moderation history including return and reopen events", () => {
+  const page = {
+    limit: 100,
+    items: [
+      {
+        _id: "history-1", courseOfferingId: offering, assessmentId: "assessment-1",
+        decision: "returned", fromStatus: "submitted", toStatus: "rejected",
+        actorSubjectId: "reviewer-1", submittedBy: "lecturer-1",
+        note: "Please attach the missing evidence.", createdAt: "2026-12-12T10:00:00.000Z"
+      },
+      {
+        _id: "history-2", courseOfferingId: offering, assessmentId: "assessment-1",
+        decision: "reopened", fromStatus: "rejected", toStatus: "open",
+        actorSubjectId: "lecturer-1", submittedBy: "lecturer-1",
+        note: "The requested evidence is now attached.", createdAt: "2026-12-12T11:00:00.000Z"
+      }
+    ]
+  };
+  assert.equal(isModerationHistoryList(page, offering, "assessment-1"), true);
+  assert.equal(isModerationHistoryList({ ...page, items: [{ ...page.items[0], tenantId: "tenant-a" }] }, offering, "assessment-1"), false);
+  assert.equal(isModerationHistoryList(page, "other-offering", "assessment-1"), false);
+  assert.equal(isModerationHistoryList({ ...page, items: [{ ...page.items[0], createdAt: "invalid" }] }, offering, "assessment-1"), false);
 });

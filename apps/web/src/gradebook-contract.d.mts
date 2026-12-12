@@ -44,3 +44,21 @@ export function isSavedScoreEntry(
   entryId: string; courseOfferingId: string; assessmentId: string; enrollmentId: string;
   score: number; status: "draft"; revision: number; updatedAt: string
 };
+
+
+export type GradebookModerationHistoryEntry = {
+  _id: string;
+  courseOfferingId: string;
+  assessmentId: string;
+  decision: "approved" | "returned" | "reopened";
+  fromStatus: "submitted" | "rejected";
+  toStatus: "approved" | "rejected" | "open";
+  actorSubjectId: string;
+  submittedBy: string;
+  note?: string;
+  createdAt: string;
+};
+export function isModerationHistoryList(value: unknown, offeringId: string, assessmentId: string): value is {
+  items: GradebookModerationHistoryEntry[];
+  limit: 100;
+};

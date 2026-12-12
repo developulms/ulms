@@ -61,3 +61,28 @@ export interface SaveDraftGradeScoreInput {
   score: unknown;
   expectedRevision: unknown;
 }
+
+
+export interface GradeAssessmentModerationRecord extends TenantOwnedDocument {
+  _id: string;
+  courseOfferingId: string;
+  assessmentId: string;
+  decision: "approved" | "returned" | "reopened";
+  fromStatus: "submitted" | "rejected";
+  toStatus: "approved" | "rejected" | "open";
+  actorSubjectId: string;
+  submittedBy: string;
+  note?: string;
+  createdAt: Date;
+}
+
+export interface ModerateGradeAssessmentInput {
+  decision: unknown;
+  note?: unknown;
+  expectedUpdatedAt: unknown;
+}
+
+export interface ReopenGradeAssessmentInput {
+  reason: unknown;
+  expectedUpdatedAt: unknown;
+}

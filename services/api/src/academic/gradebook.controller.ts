@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Post, Put } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
-import { CreateGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { CreateGradeAssessmentInput, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import { GradebookService } from "./gradebook.service";
 
 @ApiTags("academic-gradebook")
@@ -67,6 +67,38 @@ export class GradebookController {
     @Param("assessmentId") assessmentId: string
   ) {
     return this.gradebook.submitAssessment(courseOfferingId, assessmentId);
+  }
+
+  @Post("offerings/:courseOfferingId/assessments/:assessmentId/moderate")
+  @RequireAccess({ permissions: ["academic.gradebook.assessment.moderate"] })
+  @ApiOperation({ summary: "Record an independent approval or return decision for a submitted assessment" })
+  moderateAssessment(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("assessmentId") assessmentId: string,
+    @Body() input: ModerateGradeAssessmentInput
+  ) {
+    return this.gradebook.moderateAssessment(courseOfferingId, assessmentId, input);
+  }
+
+  @Post("offerings/:courseOfferingId/assessments/:assessmentId/reopen")
+  @RequireAccess({ permissions: ["academic.gradebook.assessment.reopen"] })
+  @ApiOperation({ summary: "Reopen returned work for correction by its original submitter" })
+  reopenRejectedAssessment(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("assessmentId") assessmentId: string,
+    @Body() input: ReopenGradeAssessmentInput
+  ) {
+    return this.gradebook.reopenRejectedAssessment(courseOfferingId, assessmentId, input);
+  }
+
+  @Get("offerings/:courseOfferingId/assessments/:assessmentId/moderation-history")
+  @RequireAccess({ permissions: ["academic.gradebook.assessment.moderate"] })
+  @ApiOperation({ summary: "Read the immutable moderation decision history for an assessment" })
+  listModerationHistory(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("assessmentId") assessmentId: string
+  ) {
+    return this.gradebook.listModerationHistory(courseOfferingId, assessmentId);
   }
 
   @Post("offerings/:courseOfferingId/assessments")

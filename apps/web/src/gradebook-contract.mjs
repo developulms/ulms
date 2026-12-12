@@ -125,3 +125,26 @@ export function isSavedScoreEntry(value, offeringId, assessmentId, enrollmentId,
     Number.isSafeInteger(value.revision) && value.revision >= 1 &&
     typeof value.updatedAt === "string" && Number.isFinite(Date.parse(value.updatedAt));
 }
+
+
+export function isModerationHistoryList(value, offeringId, assessmentId) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const page = value;
+  if (Object.keys(page).some(key => !["items", "limit"].includes(key)) ||
+      !Array.isArray(page.items) || page.items.length > 100 ||
+      !Number.isInteger(page.limit) || page.limit !== 100) return false;
+  return page.items.every(raw => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+    const item = raw;
+    return Object.keys(item).every(key => ["_id", "courseOfferingId", "assessmentId", "decision", "fromStatus", "toStatus", "actorSubjectId", "submittedBy", "note", "createdAt"].includes(key)) &&
+      typeof item._id === "string" && item._id.length > 0 && item._id.length <= 128 &&
+      item.courseOfferingId === offeringId && item.assessmentId === assessmentId &&
+      ["approved", "returned", "reopened"].includes(item.decision) &&
+      ["submitted", "rejected"].includes(item.fromStatus) &&
+      ["approved", "rejected", "open"].includes(item.toStatus) &&
+      typeof item.actorSubjectId === "string" && item.actorSubjectId.length > 0 && item.actorSubjectId.length <= 128 &&
+      typeof item.submittedBy === "string" && item.submittedBy.length > 0 && item.submittedBy.length <= 128 &&
+      (item.note === undefined || (typeof item.note === "string" && item.note.length <= 2000)) &&
+      typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt));
+  });
+}

@@ -17,7 +17,7 @@ function matches(document, filter) {
   });
 }
 
-function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit"] } = {}) {
+function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen"] } = {}) {
   const tenant = new TenantContextService();
   const session = { id: "score-session" };
   const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
@@ -26,7 +26,8 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
     name: "Final", maxScore: 100, weightPercentage: 100, status: assessmentStatus,
     createdBy: "lecturer-1", updatedBy: "lecturer-1",
     createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-01T00:00:00.000Z"),
-    scoreWriteGuardRevision: 0
+    scoreWriteGuardRevision: 0,
+    ...((assessmentStatus === "submitted" || assessmentStatus === "rejected") ? { submittedBy: "lecturer-2", submittedAt: new Date("2026-12-02T00:00:00.000Z") } : {})
   }];
   const roster = enrollments ?? [
     { _id: "registry-1", tenantId: "tenant-a", resourceType: "enrollment", resourceId: "enroll-1", status: "active", parentResourceType: "course_offering", parentResourceId: "offering-1" },
@@ -34,6 +35,7 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
   ];
   const entries = existingEntries.map(entry => ({ tenantId: "tenant-a", ...entry }));
   const events = [];
+  const moderationHistory = [];
   const collections = {
     academic_course_offerings: {
       findOne: async filter => offerings.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
@@ -62,6 +64,7 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
         if (!row) return { matchedCount: 0, modifiedCount: 0 };
         for (const [key, value] of Object.entries(update.$inc ?? {})) row[key] = (row[key] ?? 0) + value;
         Object.assign(row, update.$set ?? {});
+        for (const key of Object.keys(update.$unset ?? {})) delete row[key];
         return { matchedCount: 1, modifiedCount: 1 };
       }
     },
@@ -72,6 +75,22 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
         limit(value) { this.max = value; return this; },
         toArray: async function() { return roster.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, this.max ?? Infinity); }
       })
+    },
+    academic_grade_assessment_moderation_history: {
+      find: (filter = {}) => {
+        let limit = Infinity;
+        const cursor = {
+          sort() { return cursor; },
+          limit(value) { limit = value; return cursor; },
+          toArray: async () => moderationHistory.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, limit)
+        };
+        return cursor;
+      },
+      insertOne: async (document, activeSession) => {
+        assert.equal(activeSession, session);
+        moderationHistory.push({ ...document, tenantId: "tenant-a" });
+        return { acknowledged: true };
+      }
     },
     academic_grade_assessment_entries: {
       findOne: async filter => {
@@ -105,10 +124,10 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
   } };
   const mongo = {
     withTransaction: async callback => {
-      const backups = [offerings, assessments, entries, events].map(rows => structuredClone(rows));
+      const backups = [offerings, assessments, entries, events, moderationHistory].map(rows => structuredClone(rows));
       try { return await callback(session); }
       catch (error) {
-        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]]]) {
+        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]], [moderationHistory, backups[4]]]) {
           target.splice(0, target.length, ...backup);
         }
         throw error;
@@ -124,12 +143,13 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
   const service = new GradebookService(
     mongo, tenant, new AuthorizationService(tenant), outbox, collectionsFactory
   );
-  const run = callback => tenant.run({
+  const runAs = (subjectId, callback) => tenant.run({
     tenantId: "tenant-a",
-    subjectId: "lecturer-1",
-    principal: { subjectId: "lecturer-1", tenantIds: ["tenant-a"], permissions }
+    subjectId,
+    principal: { subjectId, tenantIds: ["tenant-a"], permissions }
   }, callback);
-  return { service, run, offerings, assessments, entries, events };
+  const run = callback => runAs("lecturer-1", callback);
+  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory };
 }
 
 test("score register returns bounded active enrollment rows and transactionally audits its read", async () => {
@@ -299,4 +319,95 @@ test("assessment submission rolls back when the transactional outbox fails and r
 
   const denied = setup({ permissions: ["academic.gradebook.score.read"] });
   await assert.rejects(denied.run(() => denied.service.submitAssessment("offering-1", "assessment-1")), ForbiddenException);
+});
+
+
+test("moderation requires a different reviewer, a current submitted revision and a reason when returning", async () => {
+  const { service, run, runAs, assessments, events, moderationHistory } = setup({ assessmentStatus: "submitted" });
+  const expectedUpdatedAt = assessments[0].updatedAt.toISOString();
+  await assert.rejects(runAs("lecturer-2", () => service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "approve", expectedUpdatedAt
+  })), ConflictException);
+  await assert.rejects(runAs("lecturer-2", () => service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "return", note: "Fix this", expectedUpdatedAt
+  })), BadRequestException);
+  const result = await runAs("moderator-1", () => service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "return", note: "Please correct the missing evidence.", expectedUpdatedAt
+  }));
+  assert.equal(result.status, "rejected");
+  assert.equal(assessments[0].moderatedBy, "moderator-1");
+  assert.equal(moderationHistory.length, 1);
+  assert.equal(moderationHistory[0].decision, "returned");
+  assert.equal(moderationHistory[0].submittedBy, "lecturer-2");
+  assert.equal(events.at(-1).eventType, "academic.gradebook.assessment.moderation.returned");
+});
+
+test("moderation approval writes immutable history and outbox atomically and rejects stale revisions", async () => {
+  const { service, runAs, assessments, events, moderationHistory } = setup({ assessmentStatus: "submitted" });
+  const expectedUpdatedAt = assessments[0].updatedAt.toISOString();
+  await assert.rejects(runAs("moderator-1", () => service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "approve", expectedUpdatedAt: "2026-11-30T00:00:00.000Z"
+  })), ConflictException);
+  const result = await runAs("moderator-1", () => service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "approve", expectedUpdatedAt
+  }));
+  assert.equal(result.status, "approved");
+  assert.equal(moderationHistory[0].decision, "approved");
+  assert.equal(events.at(-1).eventType, "academic.gradebook.assessment.moderation.approved");
+  const failed = setup({ assessmentStatus: "submitted", outboxFailure: true });
+  const failedVersion = failed.assessments[0].updatedAt.toISOString();
+  await assert.rejects(failed.runAs("moderator-1", () => failed.service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "approve", expectedUpdatedAt: failedVersion
+  })), /outbox failure/);
+  assert.equal(failed.assessments[0].status, "submitted");
+  assert.equal(failed.moderationHistory.length, 0);
+});
+
+test("moderation history is tenant-scoped, bounded and permission-controlled", async () => {
+  const { service, runAs, assessments, moderationHistory } = setup({ assessmentStatus: "submitted" });
+  moderationHistory.push({
+    _id: "history-1", tenantId: "tenant-a", courseOfferingId: "offering-1", assessmentId: "assessment-1",
+    decision: "approved", fromStatus: "submitted", toStatus: "approved", actorSubjectId: "moderator-1",
+    submittedBy: "lecturer-2", createdAt: new Date()
+  });
+  const history = await runAs("moderator-1", () => service.listModerationHistory("offering-1", "assessment-1"));
+  assert.equal(history.items.length, 1);
+  assert.equal(history.items[0].tenantId, undefined);
+  const denied = setup({ assessmentStatus: "submitted", permissions: ["academic.gradebook.read"] });
+  await assert.rejects(denied.runAs("moderator-1", () => denied.service.listModerationHistory("offering-1", "assessment-1")), ForbiddenException);
+});
+
+
+test("returned assessment can be reopened only by its original submitter with a reason and current revision", async () => {
+  const { service, runAs, assessments, moderationHistory, events } = setup({ assessmentStatus: "rejected" });
+  const expectedUpdatedAt = assessments[0].updatedAt.toISOString();
+  await assert.rejects(runAs("moderator-1", () => service.reopenRejectedAssessment("offering-1", "assessment-1", {
+    reason: "Please reopen the assessment.", expectedUpdatedAt
+  })), ConflictException);
+  await assert.rejects(runAs("lecturer-2", () => service.reopenRejectedAssessment("offering-1", "assessment-1", {
+    reason: "short", expectedUpdatedAt
+  })), BadRequestException);
+  const result = await runAs("lecturer-2", () => service.reopenRejectedAssessment("offering-1", "assessment-1", {
+    reason: "The requested corrections have been prepared.", expectedUpdatedAt
+  }));
+  assert.equal(result.status, "open");
+  assert.equal(assessments[0].status, "open");
+  assert.equal(assessments[0].submittedBy, undefined);
+  assert.equal(assessments[0].moderatedBy, undefined);
+  assert.equal(moderationHistory[0].decision, "reopened");
+  assert.equal(events.at(-1).eventType, "academic.gradebook.assessment.reopened");
+});
+
+test("reopening rejects stale assessment versions and rolls back when outbox append fails", async () => {
+  const stale = setup({ assessmentStatus: "rejected" });
+  await assert.rejects(stale.runAs("lecturer-2", () => stale.service.reopenRejectedAssessment("offering-1", "assessment-1", {
+    reason: "The requested corrections have been prepared.", expectedUpdatedAt: "2026-11-30T00:00:00.000Z"
+  })), ConflictException);
+  const failed = setup({ assessmentStatus: "rejected", outboxFailure: true });
+  const expectedUpdatedAt = failed.assessments[0].updatedAt.toISOString();
+  await assert.rejects(failed.runAs("lecturer-2", () => failed.service.reopenRejectedAssessment("offering-1", "assessment-1", {
+    reason: "The requested corrections have been prepared.", expectedUpdatedAt
+  })), /outbox failure/);
+  assert.equal(failed.assessments[0].status, "rejected");
+  assert.equal(failed.moderationHistory.length, 0);
 });
