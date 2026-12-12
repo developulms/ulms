@@ -10,7 +10,9 @@ const tenantIds = ["gradebook-university-a", "gradebook-university-b"];
 const permissions = [
   "academic.gradebook.read",
   "academic.gradebook.assessment.create",
-  "academic.gradebook.assessment.open"
+  "academic.gradebook.assessment.open",
+  "academic.gradebook.score.read",
+  "academic.gradebook.score.write"
 ];
 
 function headers(tenantId) {
@@ -60,6 +62,20 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       _id: index === 0 ? "course-offering-2026-a" : "course-offering-2026-b",
       tenantId,
       status: "active",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    })));
+
+    await mongo.db.collection("tenant_resource_registry").insertMany(tenantIds.map((tenantId, index) => ({
+      _id: "gradebook-enrollment-record-" + index,
+      tenantId,
+      resourceType: "enrollment",
+      resourceId: index === 0 ? "enrollment-2026-a" : "enrollment-2026-b",
+      displayName: "Integration enrollment " + index,
+      parentResourceType: "course_offering",
+      parentResourceId: index === 0 ? "course-offering-2026-a" : "course-offering-2026-b",
+      status: "active",
+      createdBy: "integration-seed",
       createdAt: new Date(),
       updatedAt: new Date()
     })));
@@ -115,6 +131,42 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
 
     const finalList = await inject("GET", "/academic/gradebook/offerings/" + offeringA + "/assessments", tenantIds[0]);
     assert.equal(finalList.json().items[0].status, "open");
+
+    const scoreEntriesPath = "/academic/gradebook/offerings/" + offeringA +
+      "/assessments/" + assessmentA._id + "/entries";
+    const initialScores = await inject("GET", scoreEntriesPath, tenantIds[0]);
+    assert.equal(initialScores.statusCode, 200);
+    assert.equal(initialScores.json().maxScore, 100);
+    assert.deepEqual(initialScores.json().items, [{
+      enrollmentId: "enrollment-2026-a", score: null, revision: 0, status: "empty"
+    }]);
+
+    const enrollmentScorePath = scoreEntriesPath + "/enrollment-2026-a";
+    const savedScore = await inject("PUT", enrollmentScorePath, tenantIds[0], {
+      score: 88.5, expectedRevision: 0
+    });
+    assert.equal(savedScore.statusCode, 200);
+    assert.equal(savedScore.json().score, 88.5);
+    assert.equal(savedScore.json().revision, 1);
+    assert.equal(savedScore.json().status, "draft");
+
+    const overMaximum = await inject("PUT", enrollmentScorePath, tenantIds[0], {
+      score: 100.01, expectedRevision: 1
+    });
+    assert.equal(overMaximum.statusCode, 400);
+
+    const concurrentSaves = await Promise.all([
+      inject("PUT", enrollmentScorePath, tenantIds[0], { score: 91, expectedRevision: 1 }),
+      inject("PUT", enrollmentScorePath, tenantIds[0], { score: 92, expectedRevision: 1 })
+    ]);
+    assert.deepEqual(concurrentSaves.map(response => response.statusCode).sort(), [200, 409]);
+    const persistedScores = await inject("GET", scoreEntriesPath, tenantIds[0]);
+    assert.equal(persistedScores.statusCode, 200);
+    assert.equal(persistedScores.json().items[0].revision, 2);
+    assert.ok([91, 92].includes(persistedScores.json().items[0].score));
+
+    const crossTenantScores = await inject("GET", scoreEntriesPath, tenantIds[1]);
+    assert.equal(crossTenantScores.statusCode, 404);
   } finally {
     if (mongo?.isConnected) {
       try { await mongo.db.dropDatabase(); } catch {}
