@@ -125,6 +125,12 @@ test("student self-registration rejects after the term registration window close
   assert.equal(calls.inserts.length, 0);
 });
 
+test("student self-registration fails closed when a registration window is incomplete", async () => {
+  const { service, calls } = harness({ registrationStartDate: "2026-01-01T00:00:00.000Z" });
+  await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ServiceUnavailableException);
+  assert.equal(calls.inserts.length, 0);
+});
+
 test("student self-registration rejects completed or cancelled academic terms", async () => {
   const { service, calls } = harness({ termStatus: "completed" });
   await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ConflictException);
