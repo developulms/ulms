@@ -32,6 +32,21 @@ const permissions = [
   "academic.records.student-released-results.read",
   "academic.records.student-result-history.read",
   "academic.gradebook.course-results.revoke",
+  "academic.course.create",
+  "academic.course.read",
+  "academic.course.update",
+  "academic.course.activate",
+  "academic.course.archive",
+  "academic.course-offering.create",
+  "academic.course-offering.read",
+  "academic.course-offering.update",
+  "academic.course-offering.activate",
+  "academic.course-offering.close",
+  "academic.course-offering.complete",
+  "academic.course-offering.cancel",
+  "academic.calendar.read",
+  "academic.calendar.term.complete",
+  "academic.organization.read",
  ];
 
 function headers(tenantId, credential = "gradebook-tenant-integration-user") {
@@ -116,6 +131,45 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       status: "active",
       roles: ["student"],
       permissions: ["academic.records.student-released-results.self.read"],
+      createdAt: new Date(),
+      updatedAt: new Date()
+    });
+    const academicCalendarId = "calendar-course-offering-2027";
+    const academicCalendarUpdatedAt = new Date("2026-12-01T10:00:00.000Z");
+    await mongo.db.collection("academic_calendars").insertOne({
+      _id: academicCalendarId,
+      tenantId: tenantIds[0],
+      academicYearCode: "2027",
+      name: "Academic Year 2027",
+      timezone: "UTC",
+      startDate: new Date("2027-01-01T00:00:00.000Z"),
+      endDate: new Date("2027-12-31T23:59:59.000Z"),
+      status: "published",
+      terms: [{
+        code: "T1",
+        name: "Term One",
+        startDate: new Date("2027-01-01T00:00:00.000Z"),
+        endDate: new Date("2027-06-30T23:59:59.000Z"),
+        status: "active"
+      }],
+      createdBy: "integration-seed",
+      updatedBy: "integration-seed",
+      createdAt: academicCalendarUpdatedAt,
+      updatedAt: academicCalendarUpdatedAt,
+      publishedAt: academicCalendarUpdatedAt
+    });
+    await mongo.db.collection("academic_organizations").insertOne({
+      _id: "department-course-offering-a",
+      tenantId: tenantIds[0],
+      code: "SCI",
+      name: "Faculty of Science",
+      type: "department",
+      parentId: null,
+      ancestorIds: [],
+      depth: 0,
+      status: "active",
+      createdBy: "integration-seed",
+      updatedBy: "integration-seed",
       createdAt: new Date(),
       updatedAt: new Date()
     });
@@ -493,6 +547,102 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
 
     const crossTenantScores = await inject("GET", scoreEntriesPath, tenantIds[1]);
     assert.equal(crossTenantScores.statusCode, 404);
+
+    const courseCreated = await inject("POST", "/academic/courses", tenantIds[0], {
+      code: "CS101",
+      title: "Introduction to Computing",
+      credits: 3,
+      departmentId: "department-course-offering-a"
+    });
+    assert.equal(courseCreated.statusCode, 201);
+    assert.equal(courseCreated.json().status, "draft");
+    assert.equal(courseCreated.json().tenantId, tenantIds[0]);
+    const courseActivated = await inject("POST",
+      "/academic/courses/" + courseCreated.json()._id + "/activate", tenantIds[0], {
+        expectedUpdatedAt: courseCreated.json().updatedAt
+      });
+    assert.equal(courseActivated.statusCode, 201);
+    assert.equal(courseActivated.json().status, "active");
+    const courseList = await inject("GET", "/academic/courses?status=all&limit=100", tenantIds[0]);
+    assert.equal(courseList.statusCode, 200);
+    assert.ok(courseList.json().items.some(item => item._id === courseCreated.json()._id));
+    const crossTenantCourseList = await inject("GET", "/academic/courses?status=all&limit=100", tenantIds[1]);
+    assert.equal(crossTenantCourseList.statusCode, 200);
+    assert.equal(crossTenantCourseList.json().items.length, 0);
+
+    const offeringCreated = await inject("POST", "/academic/course-offerings", tenantIds[0], {
+      code: "CS101-2027-T1",
+      courseId: courseCreated.json()._id,
+      calendarId: academicCalendarId,
+      termCode: "T1",
+      organizationId: "department-course-offering-a"
+    });
+    assert.equal(offeringCreated.statusCode, 201);
+    assert.equal(offeringCreated.json().status, "draft");
+    assert.equal(offeringCreated.json().academicTermId, academicCalendarId + ":T1");
+    assert.equal(offeringCreated.json().gradebookGuardRevision, 0);
+    const offeringList = await inject("GET", "/academic/course-offerings?status=all&limit=100", tenantIds[0]);
+    assert.equal(offeringList.statusCode, 200);
+    assert.ok(offeringList.json().items.some(item => item._id === offeringCreated.json()._id));
+    const offeringActivated = await inject("POST",
+      "/academic/course-offerings/" + offeringCreated.json()._id + "/activate", tenantIds[0], {
+        expectedUpdatedAt: offeringCreated.json().updatedAt
+      });
+    assert.equal(offeringActivated.statusCode, 201);
+    assert.equal(offeringActivated.json().status, "active");
+    assert.equal(offeringActivated.json().gradebookGuardRevision, 1);
+    const gradebookDiscoversOffering = await inject("GET", "/academic/gradebook/offerings", tenantIds[0]);
+    assert.equal(gradebookDiscoversOffering.statusCode, 200);
+    assert.ok(gradebookDiscoversOffering.json().items.some(item => item.courseOfferingId === offeringCreated.json()._id));
+
+    const draftToCancel = await inject("POST", "/academic/course-offerings", tenantIds[0], {
+      code: "CS101-2027-T1-B",
+      courseId: courseCreated.json()._id,
+      calendarId: academicCalendarId,
+      termCode: "T1",
+      organizationId: "department-course-offering-a"
+    });
+    assert.equal(draftToCancel.statusCode, 201);
+    const cancelledOffering = await inject("POST",
+      "/academic/course-offerings/" + draftToCancel.json()._id + "/cancel", tenantIds[0], {
+        expectedUpdatedAt: draftToCancel.json().updatedAt,
+        reason: "Registrar withdrew the draft offering before enrolment."
+      });
+    assert.equal(cancelledOffering.statusCode, 201);
+    assert.equal(cancelledOffering.json().status, "cancelled");
+
+    const closedOffering = await inject("POST",
+      "/academic/course-offerings/" + offeringCreated.json()._id + "/close", tenantIds[0], {
+        expectedUpdatedAt: offeringActivated.json().updatedAt
+      });
+    assert.equal(closedOffering.statusCode, 201);
+    assert.equal(closedOffering.json().status, "closed");
+    assert.equal(closedOffering.json().gradebookGuardRevision, 2);
+    const gradebookNoLongerDiscoversClosedOffering = await inject("GET", "/academic/gradebook/offerings", tenantIds[0]);
+    assert.equal(gradebookNoLongerDiscoversClosedOffering.statusCode, 200);
+    assert.equal(gradebookNoLongerDiscoversClosedOffering.json().items.some(item => item.courseOfferingId === offeringCreated.json()._id), false);
+
+    const completedCalendar = await inject("PATCH",
+      "/academic/calendars/" + academicCalendarId + "/terms/T1/complete", tenantIds[0], {
+        expectedUpdatedAt: academicCalendarUpdatedAt.toISOString()
+      });
+    assert.equal(completedCalendar.statusCode, 200);
+    assert.equal(completedCalendar.json().terms[0].status, "completed");
+    const completedOffering = await inject("POST",
+      "/academic/course-offerings/" + offeringCreated.json()._id + "/complete", tenantIds[0], {
+        expectedUpdatedAt: closedOffering.json().updatedAt
+      });
+    assert.equal(completedOffering.statusCode, 201);
+    assert.equal(completedOffering.json().status, "completed");
+    assert.equal(completedOffering.json().gradebookGuardRevision, 3);
+
+    const archiveBlocked = await inject("POST",
+      "/academic/courses/" + courseCreated.json()._id + "/archive", tenantIds[0], {
+        expectedUpdatedAt: courseActivated.json().updatedAt,
+        reason: "Course retired after its offerings ended."
+      });
+    assert.equal(archiveBlocked.statusCode, 409);
+
   } finally {
     if (mongo?.isConnected) {
       try { await mongo.db.dropDatabase(); } catch {}
