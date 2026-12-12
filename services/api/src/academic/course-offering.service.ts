@@ -7,6 +7,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { Filter } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
+import { AccessAttributeValue } from "../authorization/access.types";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
@@ -75,7 +76,7 @@ export class CourseOfferingService {
     return this.collections.forCollection("tenant_resource_registry");
   }
 
-  private authorize(permission: string, resource?: { type: string; id?: string; attributes?: Record<string, unknown> }): void {
+  private authorize(permission: string, resource?: { type: string; id?: string; attributes?: Readonly<Record<string, AccessAttributeValue>> }): void {
     const context = this.tenantContext.require();
     const resourceType = permission.includes("course-offering") ? "course-offering" : "academic-course";
     this.authorization.assertCurrentAllowed(
