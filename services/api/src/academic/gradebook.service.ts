@@ -858,8 +858,8 @@ export class GradebookService {
     courseOfferingId: string;
     assessmentCount: number;
     assessmentIds: string[];
-    gradingScheme: null;
-    items: Array<{ enrollmentId: string; weightedPercentage: number }>;
+    gradingScheme: { gradingSchemeId: string; version: number; name: string } | null;
+    items: Array<{ enrollmentId: string; weightedPercentage: number; grade?: string; gradePoint?: number }>;
     limit: number;
   }> {
     const permission = "academic.gradebook.course-results.read";
@@ -908,22 +908,41 @@ export class GradebookService {
             (entry.score / assessment.maxScore) * assessment.weightPercentage);
         }
       }
-      const items = [...enrollmentIds].sort().map(enrollmentId => ({
-        enrollmentId,
-        weightedPercentage: Math.round((totals.get(enrollmentId) ?? 0) * 100) / 100
-      }));
+      const activeSchemes = await this.gradingSchemes.find({ courseOfferingId, status: "active" }, session).limit(2).toArray();
+      if (activeSchemes.length > 1) throw new ConflictException("The course offering has more than one active grading scheme.");
+      const activeScheme = activeSchemes[0] ?? null;
+      if (activeScheme && (!Array.isArray(activeScheme.bands) || activeScheme.bands.length < 2 || activeScheme.bands.length > 20 ||
+          activeScheme.bands[0]?.minimumPercentage !== 0 ||
+          activeScheme.bands.some((band, index) => !band.grade.trim() || band.grade.length > 16 ||
+            !Number.isFinite(band.minimumPercentage) || band.minimumPercentage < 0 || band.minimumPercentage > 100 ||
+            !Number.isFinite(band.gradePoint) || band.gradePoint < 0 || band.gradePoint > 10 ||
+            (index > 0 && band.minimumPercentage <= activeScheme.bands[index - 1].minimumPercentage)))) {
+        throw new ConflictException("The active institutional grading scheme is invalid; no grade mapping was returned.");
+      }
+      const items = [...enrollmentIds].sort().map(enrollmentId => {
+        const weightedPercentage = Math.round((totals.get(enrollmentId) ?? 0) * 100) / 100;
+        const band = activeScheme?.bands.reduce<GradebookGradingBand | undefined>(
+          (selected, candidate) => candidate.minimumPercentage <= weightedPercentage ? candidate : selected,
+          undefined
+        );
+        return {
+          enrollmentId,
+          weightedPercentage,
+          ...(band ? { grade: band.grade, gradePoint: band.gradePoint } : {})
+        };
+      });
       await this.outbox.append({
         eventType: "academic.gradebook.course-results.calculated",
         schemaVersion: 1,
         aggregateType: "course-offering",
         aggregateId: courseOfferingId,
-        payload: { courseOfferingId, assessmentCount: assessments.length, enrollmentCount: items.length, actorSubjectId: context.subjectId }
+        payload: { courseOfferingId, assessmentCount: assessments.length, enrollmentCount: items.length, ...(activeScheme ? { gradingSchemeId: activeScheme._id, gradingSchemeVersion: activeScheme.version } : {}), actorSubjectId: context.subjectId }
       }, session);
       return {
         courseOfferingId,
         assessmentCount: assessments.length,
         assessmentIds: assessments.map(item => item._id).sort(),
-        gradingScheme: null,
+        gradingScheme: activeScheme ? { gradingSchemeId: activeScheme._id, version: activeScheme.version, name: activeScheme.name } : null,
         items,
         limit: MAX_ROSTER_ENROLLMENTS
       };
