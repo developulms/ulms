@@ -45,7 +45,7 @@ Course-result calculation now uses only published assessments with exact 100% pu
 
 The registry stores immutable versions with 2–20 grade bands, unique labels and thresholds, first threshold at 0%, percentage boundaries within 0–100 and grade points within 0–10. Version allocation is protected by a tenant/course/version unique index. A partial unique index allows at most one active scheme per tenant and offering. Activation atomically retires the previous active version and activates a draft; retired versions cannot be edited or reactivated. Reads and writes require separate permissions and append transactional outbox events. The workspace clears scheme state on offering changes and validates every response before rendering.
 
-The API does not silently apply an active scheme to the live percentage preview yet. Effective academic-period rules, result mapping and immutable source-bound snapshots remain separate follow-up work.
+The active scheme is now applied to the live percentage preview and its exact version is retained in the result response. Immutable source-bound snapshots and governed institutional release are separate lifecycle steps.
 
 
 ## Active grading-scheme result mapping — Phase 151
