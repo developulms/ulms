@@ -240,8 +240,8 @@ test("activates a draft grading scheme atomically and retires the prior active v
   await run(() => service.activateGradingScheme("offering-1", first.gradingSchemeId));
   const result = await run(() => service.activateGradingScheme("offering-1", second.gradingSchemeId));
   assert.equal(result.status, "active");
-  assert.equal(gradingSchemes.find(row => row._id === first._id).status, "retired");
-  assert.equal(gradingSchemes.find(row => row._id === second._id).status, "active");
+  assert.equal(gradingSchemes.find(row => row._id === first.gradingSchemeId).status, "retired");
+  assert.equal(gradingSchemes.find(row => row._id === second.gradingSchemeId).status, "active");
   assert.equal(gradingSchemes.filter(row => row.status === "active").length, 1);
   assert.equal(events.at(-1).eventType, "academic.gradebook.grading-scheme.activated");
 });
@@ -263,8 +263,8 @@ test("retires only the active grading scheme and requires the dedicated permissi
   const draft = await run(() => service.createGradingScheme("offering-1", {
     name: "Scale", bands: [{ grade: "F", minimumPercentage: 0, gradePoint: 0 }, { grade: "A", minimumPercentage: 80, gradePoint: 4 }]
   }));
-  await assert.rejects(run(() => service.retireGradingScheme("offering-1", draft._id)), ConflictException);
-  await run(() => service.activateGradingScheme("offering-1", draft._id));
+  await assert.rejects(run(() => service.retireGradingScheme("offering-1", draft.gradingSchemeId)), ConflictException);
+  await run(() => service.activateGradingScheme("offering-1", draft.gradingSchemeId));
   const result = await run(() => service.retireGradingScheme("offering-1", draft._id));
   assert.equal(result.status, "retired");
   assert.equal(gradingSchemes[0].status, "retired");
@@ -290,7 +290,7 @@ test("weighted course results map to the explicitly active scheme and preserve p
   }));
   await mapped.run(() => mapped.service.activateGradingScheme("offering-1", scheme.gradingSchemeId));
   const result = await mapped.run(() => mapped.service.calculateCourseResults("offering-1"));
-  assert.equal(result.gradingScheme.gradingSchemeId, scheme._id);
+  assert.equal(result.gradingScheme.gradingSchemeId, scheme.gradingSchemeId);
   assert.deepEqual(result.items, [
     { enrollmentId: "enroll-1", weightedPercentage: 85, grade: "A", gradePoint: 4 },
     { enrollmentId: "enroll-2", weightedPercentage: 50, grade: "F", gradePoint: 0 }
