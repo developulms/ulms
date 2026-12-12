@@ -1061,7 +1061,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               <tbody>{courseResults.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td>{courseResults.gradingScheme && <><td>{item.grade}</td><td>{item.gradePoint?.toFixed(2)}</td></>}</tr>)}</tbody>
             </table>
           </div>}
-          <div className="inline-note">This calculation is a live preview, not an immutable official result. No student name, student number or inferred identity is returned. {courseResults?.gradingScheme ? "Mapped using " + courseResults.gradingScheme.name + " v" + courseResults.gradingScheme.version + ". " : "No active institutional grading scale is configured; percentages remain unmapped. "}Immutable snapshots, institutional release/supersession/revocation and student result history remain separate workflows.</div>
+          <div className="inline-note">This calculation is a live preview, not an immutable official result. No student name, student number or inferred identity is returned. {!courseResults ? "Load weighted results to check the active institutional grading scale. " : courseResults.gradingScheme ? "Mapped using " + courseResults.gradingScheme.name + " v" + courseResults.gradingScheme.version + ". " : "No active institutional grading scale is configured; percentages remain unmapped. "}Immutable snapshots, institutional release/supersession/revocation and student result history remain separate workflows.</div>
         </section>
       </>}
     </div>
