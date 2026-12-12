@@ -14,10 +14,14 @@ function fakeDatabase(exists = false) {
 }
 
 test("institutional resource registry is registered after Gradebook foundations", () => {
-  const registryMigration = ULMS_MIGRATIONS.find(migration => migration.version === "0020");
-  assert.equal(registryMigration.checksum, institutionalResourceRegistryMigration.checksum);
-  assert.equal(ULMS_MIGRATIONS.at(-4).version, "0020");
-  assert.equal(ULMS_MIGRATIONS.at(-3).version, "0021");
+
+  const offeringIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0019");
+  const registryIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0020");
+  const identityIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0021");
+  assert.ok(offeringIndex >= 0);
+  assert.equal(registryIndex, offeringIndex + 1);
+  assert.equal(identityIndex, registryIndex + 1);
+  assert.equal(ULMS_MIGRATIONS[registryIndex].checksum, institutionalResourceRegistryMigration.checksum);
 });
 
 test("registry migration creates strict tenant-scoped schema including student and enrollment resources", async () => {

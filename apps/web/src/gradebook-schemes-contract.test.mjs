@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { isGradeBand, isGradingScheme, isGradingSchemeList } from "./gradebook-schemes-contract.mjs";
+
+const offering = "offering-2026-a";
+const bands = [
+  { grade: "F", minimumPercentage: 0, gradePoint: 0 },
+  { grade: "C", minimumPercentage: 50, gradePoint: 2 },
+  { grade: "A", minimumPercentage: 80, gradePoint: 4 }
+];
+const scheme = {
+  gradingSchemeId: "scheme-1", courseOfferingId: offering, version: 1,
+  name: "Undergraduate scale", bands, status: "draft",
+  createdAt: "2026-12-12T10:00:00.000Z", updatedAt: "2026-12-12T10:00:00.000Z"
+};
+
+test("accepts bounded grade bands and immutable scheme response shapes", () => {
+  assert.equal(isGradeBand(bands[0]), true);
+  assert.equal(isGradingScheme(scheme, offering), true);
+  assert.equal(isGradingSchemeList({ items: [scheme], limit: 100 }, offering), true);
+});
+
+test("rejects malformed, unordered, duplicate and cross-offering scheme data", () => {
+  assert.equal(isGradeBand({ ...bands[0], unexpected: true }), false);
+  assert.equal(isGradingScheme({ ...scheme, courseOfferingId: "other" }, offering), false);
+  assert.equal(isGradingScheme({ ...scheme, bands: [{ ...bands[0], minimumPercentage: 1 }, bands[1]] }, offering), false);
+  assert.equal(isGradingScheme({ ...scheme, bands: [bands[0], bands[1], { ...bands[2], grade: "C" }] }, offering), false);
+  assert.equal(isGradingSchemeList({ items: [scheme, { ...scheme, gradingSchemeId: "scheme-2" }], limit: 100 }, offering), false);
+  assert.equal(isGradingSchemeList({ items: [{ ...scheme, status: "active" }, { ...scheme, gradingSchemeId: "scheme-2", version: 2, status: "active" }], limit: 100 }, offering), false);
+});
+
+test("Gradebook renders the connected version registry and protects offering-switch state", async () => {
+  const component = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(component.includes("loadGradingSchemes"));
+  assert.ok(component.includes("createGradingScheme"));
+  assert.ok(component.includes("changeGradingSchemeStatus"));
+  assert.ok(component.includes("/grading-schemes"));
+  assert.ok(component.includes("Only one version can be active per course offering."));
+  assert.ok(component.includes("schemesLoadSequence.current += 1"));
+  assert.ok(component.includes("setGradingSchemes([])"));
+  assert.ok(component.includes("No institutional default is seeded."));
+  assert.ok(component.includes("retired versions cannot be edited or reactivated"));
+});

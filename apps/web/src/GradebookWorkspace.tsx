@@ -4,6 +4,7 @@ import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 import { isCourseResults, type CourseResults } from "./gradebook-results-contract.mjs";
+import { isGradingScheme, isGradingSchemeList, type GradeScheme } from "./gradebook-schemes-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -14,6 +15,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const identityLoadSequence = useRef(0);
   const scoreLoadSequence = useRef(0);
   const resultsLoadSequence = useRef(0);
+  const schemesLoadSequence = useRef(0);
+  const schemeMutationSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -59,6 +62,12 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [resultsLoadedOffering, setResultsLoadedOffering] = useState("");
   const [resultsLoading, setResultsLoading] = useState(false);
   const [resultsMessage, setResultsMessage] = useState("");
+  const [gradingSchemes, setGradingSchemes] = useState<GradeScheme[]>([]);
+  const [schemesLoading, setSchemesLoading] = useState(false);
+  const [schemesSaving, setSchemesSaving] = useState(false);
+  const [schemesMessage, setSchemesMessage] = useState("");
+  const [gradingSchemeName, setGradingSchemeName] = useState("");
+  const [gradeBandsJson, setGradeBandsJson] = useState("[]");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -94,7 +103,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
@@ -114,6 +123,13 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setIdentityMessage("");
       scoreLoadSequence.current += 1;
       resultsLoadSequence.current += 1;
+      schemesLoadSequence.current += 1;
+      schemeMutationSequence.current += 1;
+      setGradingSchemes([]);
+      setSchemesLoading(false);
+      setSchemesSaving(false);
+      setSchemesMessage("");
+      setGradingSchemeName("");
       setCourseResults(null);
       setResultsLoadedOffering("");
       setResultsLoading(false);
@@ -149,6 +165,120 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     tabRefs.current[nextIndex]?.focus();
   }
 
+
+  async function loadGradingSchemes(id = loadedOffering): Promise<boolean> {
+    const normalized = id.trim();
+    if (!normalized) {
+      setSchemesMessage("Load an active course offering before viewing grading schemes.");
+      return false;
+    }
+    const sequence = ++schemesLoadSequence.current;
+    setSchemesLoading(true);
+    setSchemesMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(normalized) + "/grading-schemes"
+      );
+      if (sequence !== schemesLoadSequence.current) return false;
+      if (!isGradingSchemeList(result, normalized)) throw new Error("INVALID_RESPONSE");
+      setGradingSchemes(result.items as GradeScheme[]);
+      setSchemesMessage("Loaded " + result.items.length + " immutable grading-scheme version(s). Only one version can be active per course offering.");
+      return true;
+    } catch (error) {
+      if (sequence !== schemesLoadSequence.current) return false;
+      setGradingSchemes([]);
+      setSchemesMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account does not have permission to read grading schemes."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The grading-scheme service returned an invalid response. No scheme versions were displayed."
+          : "Grading schemes could not be loaded. Verify the course offering and try again.");
+      return false;
+    } finally {
+      if (sequence === schemesLoadSequence.current) setSchemesLoading(false);
+    }
+  }
+
+  async function createGradingScheme(event: FormEvent) {
+    event.preventDefault();
+    if (!loadedOffering) {
+      setSchemesMessage("Load an active course offering before creating a grading scheme.");
+      return;
+    }
+    let bands: unknown;
+    try {
+      bands = JSON.parse(gradeBandsJson);
+    } catch {
+      setSchemesMessage("Grade bands must be valid JSON.");
+      return;
+    }
+    if (!gradingSchemeName.trim() || gradingSchemeName.trim().length > 120 ||
+        !Array.isArray(bands) || bands.length < 2 || bands.length > 20 ||
+        bands.some((band, index) => !band || typeof band !== "object" || Array.isArray(band) ||
+          Object.keys(band).length !== 3 || typeof band.grade !== "string" || !band.grade.trim() ||
+          band.grade.length > 16 || typeof band.minimumPercentage !== "number" ||
+          !Number.isFinite(band.minimumPercentage) || band.minimumPercentage < 0 || band.minimumPercentage > 100 ||
+          typeof band.gradePoint !== "number" || !Number.isFinite(band.gradePoint) || band.gradePoint < 0 || band.gradePoint > 10 ||
+          (index > 0 && band.minimumPercentage <= bands[index - 1].minimumPercentage)) ||
+        bands[0]?.minimumPercentage !== 0 || new Set(bands.map((band: { grade: string }) => band.grade.trim())).size !== bands.length) {
+      setSchemesMessage("Enter a name and 2–20 grade bands with unique labels, ascending thresholds starting at 0, and grade points from 0 to 10.");
+      return;
+    }
+    const mutation = ++schemeMutationSequence.current;
+    const targetOffering = loadedOffering;
+    setSchemesSaving(true);
+    setSchemesMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/grading-schemes",
+        { method: "POST", body: JSON.stringify({ name: gradingSchemeName.trim(), bands }) }
+      );
+      if (mutation !== schemeMutationSequence.current) return;
+      if (!isGradingScheme(result, targetOffering)) throw new Error("INVALID_RESPONSE");
+      setGradingSchemeName("");
+      await loadGradingSchemes(targetOffering);
+      setSchemesMessage("Version " + result.version + " created as immutable DRAFT. It has not been applied to results.");
+    } catch (error) {
+      if (mutation !== schemeMutationSequence.current) return;
+      setSchemesMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account does not have permission to create grading schemes."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The grading-scheme service returned an invalid created version."
+          : "The grading scheme could not be created. A concurrent version change may require refreshing the register.");
+    } finally {
+      if (mutation === schemeMutationSequence.current) setSchemesSaving(false);
+    }
+  }
+
+  async function changeGradingSchemeStatus(scheme: GradeScheme, action: "activate" | "retire") {
+    if (!loadedOffering || scheme.courseOfferingId !== loadedOffering) return;
+    const prompt = action === "activate"
+      ? "Activate version " + scheme.version + "? Any existing active version will be retired atomically."
+      : "Retire the active grading scheme? Result percentages will remain unchanged.";
+    if (!window.confirm(prompt)) return;
+    const mutation = ++schemeMutationSequence.current;
+    const targetOffering = loadedOffering;
+    setSchemesSaving(true);
+    setSchemesMessage("");
+    try {
+      await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/grading-schemes/" +
+          encodeURIComponent(scheme.gradingSchemeId) + "/" + action,
+        { method: "POST" }
+      );
+      if (mutation !== schemeMutationSequence.current) return;
+      const refreshed = await loadGradingSchemes(targetOffering);
+      if (refreshed) setSchemesMessage(action === "activate"
+        ? "Grading scheme activated; any previously active version was retired in the same transaction."
+        : "Active grading scheme retired. Historical versions remain immutable.");
+    } catch (error) {
+      if (mutation !== schemeMutationSequence.current) return;
+      setSchemesMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account does not have permission to change grading-scheme status."
+        : "The grading-scheme lifecycle change failed. Refresh the register before retrying.");
+    } finally {
+      if (mutation === schemeMutationSequence.current) setSchemesSaving(false);
+    }
+  }
 
   async function loadCourseResults(id = loadedOffering): Promise<boolean> {
     const normalized = id.trim();
@@ -884,13 +1014,38 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           <div className="inline-note">The API enforces independent reviewer separation, expected revision, tenant scope and immutable decision history. Only the original submitter may reopen returned work; publication remains a separate workflow.</div>
         </section>
         <section id="gradebook-panel-grading" role="tabpanel" aria-labelledby="gradebook-tab-grading" tabIndex={0} className="panel" hidden={activeTab !== "grading"}>
-          <div className="panel-head"><div><h2>Institutional grading schemes</h2><p>Versioned grading scales must be selected and activated by authorized academic governance.</p></div><span className="pill amber"><i/>API pending</span></div>
-          <ul className="workflow-steps">
-            <li><span>1</span><div><b>Create immutable scheme versions</b><small>Validate non-overlapping grade bands, percentage ranges and grade-point mappings.</small></div></li>
-            <li><span>2</span><div><b>Activate a version</b><small>Use effective dates and preserve historical scheme versions.</small></div></li>
-            <li><span>3</span><div><b>Retire an active version</b><small>Preserve the scheme used by existing published results and snapshots.</small></div></li>
-          </ul>
-          <div className="inline-note">The current API has no grading-scheme routes. No default grade scale is assumed and no grade mapping is fabricated.</div>
+          <div className="panel-head"><div><h2>Institutional grading schemes</h2><p>Immutable, course-offering-bound grading scales. No institutional default is seeded.</p></div><span className="pill green"><i/>Version registry connected</span></div>
+          <div className="row-actions">
+            <button type="button" className="btn primary" disabled={!loadedOffering || schemesLoading || schemesSaving} onClick={() => void loadGradingSchemes()}>{schemesLoading ? "Loading…" : "Load scheme versions"}</button>
+            {gradingSchemes.some(item => item.status === "active") && <span className="pill green">One active version</span>}
+          </div>
+          {schemesMessage && <div className="alert" role="status">{schemesMessage}</div>}
+          <form onSubmit={createGradingScheme}>
+            <div className="form-grid">
+              <label>New grading scheme name<input required minLength={1} maxLength={120} value={gradingSchemeName} onChange={event => setGradingSchemeName(event.target.value)} placeholder="Institutional undergraduate scale"/></label>
+              <label className="wide-field">Grade bands (JSON)<textarea required rows={7} value={gradeBandsJson} onChange={event => setGradeBandsJson(event.target.value)} placeholder={'[{"grade":"F","minimumPercentage":0,"gradePoint":0},{"grade":"A","minimumPercentage":80,"gradePoint":4}]'} spellCheck={false}/></label>
+            </div>
+            <div className="form-actions"><button className="btn primary" disabled={!loadedOffering || schemesSaving || !gradingSchemeName.trim()}>{schemesSaving ? "Saving…" : "Create immutable draft version"}</button></div>
+          </form>
+          <div className="table-scroll">
+            <table className="data-table">
+              <caption>Immutable grading scheme versions for course offering {loadedOffering}</caption>
+              <thead><tr><th scope="col">Version</th><th scope="col">Scheme</th><th scope="col">Status</th><th scope="col">Grade bands</th><th scope="col">Lifecycle</th></tr></thead>
+              <tbody>{gradingSchemes.length === 0
+                ? <tr><td colSpan={5}>No grading scheme versions loaded. Load the register or create a draft.</td></tr>
+                : gradingSchemes.map(scheme => <tr key={scheme.gradingSchemeId}>
+                  <td>v{scheme.version}</td><td>{scheme.name}</td>
+                  <td><span className={"pill " + (scheme.status === "active" ? "green" : scheme.status === "draft" ? "amber" : "")}>{scheme.status.toUpperCase()}</span></td>
+                  <td>{scheme.bands.map(band => band.grade + " ≥ " + band.minimumPercentage + "% (" + band.gradePoint + ")").join(" · ")}</td>
+                  <td>{scheme.status === "draft"
+                    ? <button type="button" className="text-button" disabled={schemesSaving} onClick={() => void changeGradingSchemeStatus(scheme, "activate")}>Activate</button>
+                    : scheme.status === "active"
+                      ? <button type="button" className="text-button" disabled={schemesSaving} onClick={() => void changeGradingSchemeStatus(scheme, "retire")}>Retire</button>
+                      : <span className="muted">Immutable</span>}</td>
+                </tr>)}</tbody>
+            </table>
+          </div>
+          <div className="inline-note">Versions are immutable. Activation retires the previous active version atomically; retired versions cannot be edited or reactivated. Effective academic-period rules and mapping percentages to letter grades/GPA remain separate governed work.</div>
         </section>
         <section id="gradebook-panel-results" role="tabpanel" aria-labelledby="gradebook-tab-results" tabIndex={0} className="panel" hidden={activeTab !== "results"}>
           <div className="panel-head"><div><h2>Weighted course results</h2><p>Calculated only from published assessments, their approved saved scores and the trusted active enrollment roster.</p></div><span className="pill green"><i/>Calculation API connected</span></div>
