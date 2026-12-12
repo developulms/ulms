@@ -637,7 +637,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             <li><span>2</span><div><b>Approve or reject with reason</b><small>Require an independent authorized reviewer and an auditable decision.</small></div></li>
             <li><span>3</span><div><b>Publish or reopen</b><small>Publish approved results or return rejected work for controlled revision.</small></div></li>
           </ul>
-          <div className="inline-note">No submit, moderate, publish or reopen endpoints are exposed by the current Gradebook API. These controls remain unavailable rather than sending unsupported requests.</div>
+          <div className="inline-note">No independent moderation decision, publication or reopening endpoints are exposed by the current Gradebook API. Those controls remain unavailable rather than sending unsupported requests.</div>
         </section>
         <section id="gradebook-panel-grading" role="tabpanel" aria-labelledby="gradebook-tab-grading" tabIndex={0} className="panel" hidden={activeTab !== "grading"}>
           <div className="panel-head"><div><h2>Institutional grading schemes</h2><p>Versioned grading scales must be selected and activated by authorized academic governance.</p></div><span className="pill amber"><i/>API pending</span></div>
