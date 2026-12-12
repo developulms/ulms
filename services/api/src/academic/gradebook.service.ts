@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
-import type { ClientSession } from "mongodb";
+import type { ClientSession, Filter } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
@@ -1062,7 +1062,7 @@ export class GradebookService {
     const context = this.tenantContext.require();
     return this.mongo.withTransaction(async (session) => {
       await this.assertOfferingAccess(courseOfferingId, permission, session);
-      let cursorFilter = {};
+      let cursorFilter: Filter<AcademicResultSnapshotDocument> = {};
       if (cursor !== undefined) {
         const anchor = await this.resultSnapshots.findOne({ snapshotId: cursor, courseOfferingId }, session);
         if (!anchor) throw new BadRequestException("The course-result snapshot continuation cursor is invalid or expired.");
