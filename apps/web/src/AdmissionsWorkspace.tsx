@@ -49,7 +49,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     else setApplications([]);
     if (selfResult.status === "fulfilled" && isAdmissionApplicationList(selfResult.value)) setMyApplications(selfResult.value.items);
     else setMyApplications([]);
-    const denied = [intakeResult, applicationResult, selfResult].filter(result => result.status === "rejected").length;
+    const denied = [programResult, intakeResult, applicationResult, selfResult].filter(result => result.status === "rejected").length;
     if (denied) setMessage("Some admissions views are unavailable for this account. Each panel requires its own tenant-scoped permission; available views remain usable.");
     setLoading(false);
   }, [request]);
