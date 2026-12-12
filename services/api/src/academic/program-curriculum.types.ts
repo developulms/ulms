@@ -14,6 +14,7 @@ export interface AcademicProgramDocument extends TenantOwnedDocument {
   durationTerms: number;
   status: AcademicProgramStatus;
   version: number;
+  curriculumGuardRevision: number;
   createdBy: string;
   updatedBy: string;
   createdAt: Date;
