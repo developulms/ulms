@@ -61,6 +61,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [gradingSchemeCode, setGradingSchemeCode] = useState("UG-2026");
   const [gradingSchemeName, setGradingSchemeName] = useState("Undergraduate 2026");
   const [gradingSchemeBands, setGradingSchemeBands] = useState("0,50,F,0\n50,60,D,1\n60,70,C,2\n70,80,B,3\n80,100,A,4");
+  const [gradingSchemeEffectiveFrom, setGradingSchemeEffectiveFrom] = useState(new Date().toISOString().slice(0, 16));
   const [gradingSchemeMessage, setGradingSchemeMessage] = useState("");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
@@ -626,7 +627,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     setGradingSchemeMessage("");
     try {
       const result: unknown = await request<unknown>("/academic/gradebook/grading-schemes/" + encodeURIComponent(scheme._id) + "/activate", {
-        method: "POST", body: JSON.stringify({ effectiveFrom: new Date().toISOString() })
+        method: "POST", body: JSON.stringify({ effectiveFrom: new Date(gradingSchemeEffectiveFrom).toISOString() })
       });
       if (!result || typeof result !== "object" || (result as { status?: unknown }).status !== "active") throw new Error("INVALID_RESPONSE");
       await loadGradingSchemes();
@@ -910,6 +911,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             <div className="form-grid">
               <label>Scheme code<input value={gradingSchemeCode} maxLength={32} onChange={event => setGradingSchemeCode(event.target.value)} required /></label>
               <label>Scheme name<input value={gradingSchemeName} maxLength={160} onChange={event => setGradingSchemeName(event.target.value)} required /></label>
+              <label>Activation effective from<input type="datetime-local" value={gradingSchemeEffectiveFrom} onChange={event => setGradingSchemeEffectiveFrom(event.target.value)} required /></label>
             </div>
             <label htmlFor="gradebook-scheme-bands">Grade bands (minimum %, exclusive maximum %, grade, grade point)</label>
             <textarea id="gradebook-scheme-bands" rows={6} maxLength={4000} value={gradingSchemeBands} onChange={event => setGradingSchemeBands(event.target.value)} spellCheck={false} />
