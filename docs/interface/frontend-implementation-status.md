@@ -384,3 +384,13 @@ This increment does not complete registration/examination scheduling integration
 - No default scheme is seeded. The current weighted-results preview is not yet mapped to grade bands; effective academic-period policy, immutable result snapshots, institutional release/supersession/revocation and student result history remain pending.
 - Replica-set HTTP coverage exercises invalid bands, create/list, tenant isolation, activation, atomic replacement of the active version and retirement. Contract and migration tests cover malformed API payloads and strict index/validator expectations.
 - This is a functional Gradebook workflow increment only. It does not mark the 91-module catalogue complete or change any module status.
+
+
+## Gradebook active scheme result mapping — Phase 151
+
+- Weighted course results now resolve the single active grading-scheme version for the verified tenant and course offering.
+- The API validates the stored band definition and maps each rounded percentage to the highest minimum threshold not exceeding that result.
+- The response includes exact scheme ID/version/name and mapped grade/grade-point. When no scheme is active, it returns percentages only and a null scheme reference; it never invents a default scale.
+- Gradebook Results UI validates mapping provenance and conditionally renders grade/grade-point columns. No student identity is added to the result projection.
+- Replica-set HTTP coverage verifies a third immutable scheme version, activation and the expected 94% → A / 4.00 mapping. Contract tests reject incorrect grades, points, malformed bands and fabricated mappings without an active scheme.
+- Immutable snapshots, effective academic-period applicability, official release/supersession/revocation, student history and transcripts remain pending. The 91-module catalogue and module status counts remain unchanged.

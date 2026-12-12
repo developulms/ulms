@@ -313,3 +313,11 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Reads and lifecycle writes have separate permissions; writes and read evidence append transactional outbox events. The UI clears cached scheme data when the selected course offering changes and validates response shape before display.
 - The active scheme is not yet applied to weighted percentages. Effective academic-period rules, result mapping, immutable snapshots, official release/revoke, student history and transcripts remain incomplete.
 - This is Gradebook workflow progress only. The canonical 91-module register remains unchanged (7 in progress, 84 planned, 0 fully implemented, 0 verified at the prior verified baseline); do not infer module completion from this slice.
+
+
+## Gradebook active scheme result mapping — Phase 151
+
+- The Results workspace conditionally displays grade and grade-point columns only when an ACTIVE scheme is returned for the selected offering.
+- The API maps the rounded weighted percentage using the highest grade-band minimum threshold not exceeding that value and includes exact scheme ID/version/name provenance.
+- Without an active scheme, only weighted percentages are returned. The UI/API do not assume or seed a default institutional scale.
+- Mapping is still a live calculation preview. Immutable snapshots, official release/revoke, student history and transcripts remain incomplete; no module completion status changes.

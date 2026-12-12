@@ -77,6 +77,9 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
         toArray: async function() { return roster.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, this.max ?? Infinity); }
       })
     },
+    academic_gradebook_grading_schemes: {
+      findOne: async () => null
+    },
     academic_grade_assessment_moderation_history: {
       find: (filter = {}) => {
         let limit = Infinity;
