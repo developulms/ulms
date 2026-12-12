@@ -83,9 +83,11 @@ test("institutional resource archive blocks active children and records successf
       updateOne: async () => ({ modifiedCount: 1 })
     }) }
   );
-  assert.deepEqual(await serviceLeaf.archive("student", "student-1"), {
-    resourceType: "student", resourceId: "student-1", status: "archived"
-  });
+  const archivedStudent = await serviceLeaf.archive("student", "student-1");
+  assert.equal(archivedStudent.resourceType, "student");
+  assert.equal(archivedStudent.resourceId, "student-1");
+  assert.equal(archivedStudent.status, "archived");
+  assert.equal(typeof archivedStudent.updatedAt, "string");
   assert.equal(calls.events[0].eventType, "academic.resource.archived");
   assert.equal(calls.events[0].payload.actorSubjectId, "operator-1");
 });
