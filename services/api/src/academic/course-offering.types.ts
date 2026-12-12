@@ -27,6 +27,7 @@ export interface AcademicCourseOfferingDocument extends TenantOwnedDocument {
   organizationId: string;
   status: AcademicCourseOfferingStatus;
   gradebookGuardRevision: number;
+  maxEnrollment?: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -57,12 +58,14 @@ export interface CreateCourseOfferingInput {
   calendarId: string;
   termCode: string;
   organizationId: string;
+  maxEnrollment?: number | null;
 }
 
 export interface UpdateCourseOfferingInput {
   code: string;
   organizationId: string;
   expectedUpdatedAt: string;
+  maxEnrollment?: number | null;
 }
 
 export interface CourseOfferingLifecycleInput extends CourseLifecycleInput {
