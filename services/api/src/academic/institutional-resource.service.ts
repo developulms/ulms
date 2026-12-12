@@ -256,9 +256,16 @@ export class InstitutionalResourceService {
     return created;
   }
 
-  async archive(resourceType: string, resourceId: string): Promise<{ resourceType: InstitutionalResourceType; resourceId: string; status: "archived" }> {
+  async archive(resourceType: string, resourceId: string, input?: { reason?: string; expectedUpdatedAt?: string }): Promise<{ resourceType: InstitutionalResourceType; resourceId: string; status: "archived"; updatedAt: string }> {
     this.assertType(resourceType);
     this.assertIdentifier(resourceId, "resource identifier");
+    if (resourceType === "enrollment") {
+      if (!input || typeof input.reason !== "string" || input.reason.trim().length < 5 || input.reason.trim().length > 500 ||
+          typeof input.expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(input.expectedUpdatedAt)) ||
+          new Date(input.expectedUpdatedAt).toISOString() !== input.expectedUpdatedAt) {
+        throw new BadRequestException("Withdrawing an enrolment requires a 5–500 character reason and the current canonical updatedAt value.");
+      }
+    }
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
       { type: "institutional-resource-registry", tenantId: context.tenantId },
@@ -269,6 +276,9 @@ export class InstitutionalResourceService {
       const current = await this.resources.findOne({ resourceType, resourceId }, session);
       if (!current) throw new NotFoundException("Institutional resource was not found.");
       if (current.status !== "active") throw new ConflictException("Only active resources can be archived.");
+      if (input?.expectedUpdatedAt !== undefined && current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("The resource changed. Reload the latest record before archiving.");
+      }
       if (resourceType === "student") {
         const linkedEnrollment = await this.resources.findOne({
           resourceType: "enrollment",
@@ -296,9 +306,9 @@ export class InstitutionalResourceService {
         schemaVersion: 1,
         aggregateType: "institutional-resource",
         aggregateId: current._id,
-        payload: { resourceType, resourceId, actorSubjectId: context.subjectId }
+        payload: { resourceType, resourceId, ...(input?.reason ? { reason: input.reason.trim() } : {}), actorSubjectId: context.subjectId }
       }, session);
-      return { resourceType, resourceId, status: "archived" as const };
+      return { resourceType, resourceId, status: "archived" as const, updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)).toISOString() };
     });
   }
 }
