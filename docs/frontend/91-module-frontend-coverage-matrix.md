@@ -302,3 +302,13 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Calculation uses published assessments only, requires their weights to total exactly 100%, validates exactly one bounded score per active enrollment, rejects roster drift, and is bounded to 100 assessments and 200 enrollments.
 - Results are rounded to two decimal places and expose enrollment IDs plus weighted percentages only; no student identity is inferred and no default grade scale is assumed.
 - Result calculation is a live preview only. Course-offering-bound grading-scheme registry/mapping, immutable snapshots, institutional release ledger, student result history and self-service remain outstanding. LRN-005 remains incomplete.
+
+
+## Gradebook scheme lifecycle and mapped results — Phase 150
+
+- Added tenant-scoped MongoDB migration 0024 for immutable, course-offering-bound scheme versions, strict grade-band validation, unique tenant/offering/version and at-most-one-active indexes.
+- Added separately permissioned list/create/activate/retire APIs. Scheme version creation, activation and retirement are transactional and emit outbox events. Activation atomically retires the previous active version.
+- Connected the Grading schemes tab: create version with explicit 2–20 grade bands, inspect version history, activate draft and retire active versions. The tab is no longer marked API pending.
+- Weighted results now include grade/grade-point mapping from the active scheme version. With no active scheme, results remain percentage-only; no default scale is invented.
+- Added service tests for validation, version increments, activation/retirement, permissions, rollback and mapping; migration tests; browser contract tests; and replica-set HTTP acceptance for create/list/activate/map/retire and cross-tenant denial.
+- Immutable snapshots, official release/supersede/revoke, student result history/self-service and transcript issuance remain pending. LRN-005 remains in progress; canonical module counts are unchanged.
