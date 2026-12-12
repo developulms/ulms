@@ -9,7 +9,7 @@ This phase adds authenticated student self-service course registration to the ex
 - The API resolves the student resource only from the authenticated tenant subject, an active tenant membership with the student role and exactly one valid active student identity link.
 - No student resource identifier is accepted from the browser. The create request contains only the active course-offering identifier.
 - The student record must be assigned to an active academic programme with exactly one effective published curriculum version.
-- Available offerings are filtered to courses present in that programme curriculum; registration rejects offerings outside the student's current curriculum.
+- Available offerings are filtered in MongoDB by active status and the effective curriculum course IDs before sorting and applying the 100-item response limit. This prevents unrelated offerings from consuming the bounded result window and hiding eligible courses. Registration independently rechecks curriculum membership inside its transaction.
 - The API checks student-level ABAC against the resolved active student resource and uses separate self-read and self-register permissions.
 - Missing membership, missing identity links, ambiguous identity links, inactive student records, inactive programmes and missing/ambiguous curriculum versions fail closed.
 
@@ -25,6 +25,10 @@ This phase adds authenticated student self-service course registration to the ex
 ## Frontend
 
 The Student Portal now includes a Course Registration workspace alongside released results. It lists active offerings, filters by course/term, prevents duplicate registration controls for currently enrolled offerings and displays the authenticated student's own active and archived registration history.
+
+## Query correctness hardening
+
+The available-offerings query applies the curriculum course-ID predicate in the tenant-scoped MongoDB query before sorting and limiting. It does not fetch the first 100 active offerings and then filter them in application memory, which could omit eligible courses whenever unrelated offerings sort ahead of them. A focused service regression test asserts the database predicate.
 
 ## Verification outcome
 
