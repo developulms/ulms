@@ -349,6 +349,8 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const releaseOne = await inject("POST", releaseOnePath, tenantIds[0], { reason: "Registrar approved the final course result snapshot." });
     assert.equal(releaseOne.statusCode, 201);
     assert.equal(releaseOne.json().studentCount, 1);
+    const crossTenantRelease = await inject("POST", "/academic/gradebook/offerings/course-offering-2026-b/results/snapshots/" + snapshotOne.json().snapshotId + "/release", tenantIds[1], { reason: "Attempted cross-tenant release must fail." });
+    assert.equal(crossTenantRelease.statusCode, 404);
     const studentHistoryPath = "/academic/gradebook/me/released-result-history";
     const studentHistoryOne = await inject("GET", studentHistoryPath, tenantIds[0], undefined, "gradebook-student-user");
     assert.equal(studentHistoryOne.statusCode, 200);
@@ -357,6 +359,8 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     assert.equal(studentHistoryOne.json().items[0].items.length, 1);
     assert.equal(studentHistoryOne.json().items[0].items[0].enrollmentId, "enrollment-2026-a");
     assert.equal(studentHistoryOne.json().items[0].release.releaseEventId, releaseOne.json().releaseEventId);
+    const crossTenantStudentHistory = await inject("GET", studentHistoryPath, tenantIds[1], undefined, "gradebook-student-user");
+    assert.equal(crossTenantStudentHistory.statusCode, 404);
     assert.equal(studentHistoryOne.json().items[0].studentResourceId, undefined);
     const unlinkedMembershipHistory = await inject("GET", studentHistoryPath, tenantIds[0]);
     assert.equal(unlinkedMembershipHistory.statusCode, 403);
