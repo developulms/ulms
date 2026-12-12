@@ -113,7 +113,7 @@ export class CourseOfferingService {
     return course;
   }
 
-  private async termReference(academicTermId: string, session: import("mongodb").ClientSession): Promise<{
+  private async termReference(academicTermId: string, session: import("mongodb").ClientSession, allowCompleted = false): Promise<{
     calendar: AcademicCalendarDocument;
     termCode: string;
   }> {
@@ -127,7 +127,7 @@ export class CourseOfferingService {
     if (!calendar) throw new ConflictException("The course offering's academic calendar is not published or no longer exists.");
     const term = calendar.terms.find(candidate => candidate.code === termCode);
     if (!term) throw new ConflictException("The course offering's academic term no longer exists.");
-    if (term.status === "cancelled" || term.status === "completed") {
+    if (term.status === "cancelled" || (!allowCompleted && term.status === "completed")) {
       throw new ConflictException("The course offering's academic term is cancelled or completed.");
     }
     return { calendar, termCode };
@@ -475,7 +475,7 @@ export class CourseOfferingService {
       if (!current) throw new NotFoundException("Course offering was not found.");
       if (current.status !== "closed") throw new ConflictException("Only closed course offerings can be completed.");
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new ConflictException("The course offering changed. Reload and retry.");
-      const reference = await this.termReference(current.academicTermId, session);
+      const reference = await this.termReference(current.academicTermId, session, true);
       const term = reference.calendar.terms.find(candidate => candidate.code === reference.termCode);
       if (!term || term.status !== "completed") throw new ConflictException("The academic term must be completed before the course offering can be completed.");
       const updated = await this.updateOfferingState(current, "completed", input.expectedUpdatedAt, session);
