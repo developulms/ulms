@@ -1603,6 +1603,14 @@ export class GradebookService {
     if (!context.principal?.roles?.includes("student")) {
       throw new ForbiddenException("An active student tenant membership is required.");
     }
+    const membership = await this.tenantMemberships.findOne({
+      subjectId: context.subjectId,
+      status: "active"
+    });
+    if (!membership || membership.tenantId !== context.tenantId ||
+        !Array.isArray(membership.roles) || !membership.roles.includes("student")) {
+      throw new ForbiddenException("The authenticated account does not have an active student membership in this tenant.");
+    }
     const links = await this.studentIdentityLinks.find({
       subjectId: context.subjectId, status: "ACTIVE"
     }).limit(2).toArray();
@@ -1629,7 +1637,6 @@ export class GradebookService {
 
   private async assertStudentResourceAccess(studentResourceId: string, permission: string, session?: ClientSession): Promise<InstitutionalResourceDocument> {
     if (!IDENTIFIER.test(studentResourceId)) throw new BadRequestException("A valid student resource identifier is required.");
-    const context = this.tenantContext.require();
     const student = await this.institutionalResources.findOne({
       resourceType: "student", resourceId: studentResourceId, status: "active"
     }, session);
