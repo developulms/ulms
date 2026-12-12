@@ -70,19 +70,22 @@ The Gradebook module remains incomplete. Do not mark the module complete until a
 
 
 
-## Student result release lifecycle — Phase 154 candidate
+## Institutional result release lifecycle — Phase 154 implementation candidate
 
-The Gradebook now has a candidate implementation for the missing official result-release boundary:
+The institutional release API now uses an append-only event ledger plus a versioned current-state projection. The Gradebook routes are:
 
-- `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots/:snapshotId/release` releases one integrity-verified immutable snapshot to the complete active roster.
-- `GET /academic/gradebook/offerings/:courseOfferingId/results/releases` returns bounded audit batches for release, supersession and revocation.
-- `PATCH /academic/gradebook/offerings/:courseOfferingId/results/releases/:releaseEventId/revoke` revokes a complete release batch with a mandatory reason.
-- `GET /academic/gradebook/me/released-result-history?cursor=:releaseEventId` returns only current released rows for the student linked to the authenticated tenant membership.
+- `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots/:snapshotId/release` — create a `RELEASE` decision.
+- `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots/:snapshotId/supersede` — create a `SUPERSEDE` decision for a replacement immutable snapshot.
+- `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots/:snapshotId/revoke` — create a `REVOKE` decision targeting the exact current snapshot.
+- `GET /academic/gradebook/offerings/:courseOfferingId/results/released` — read the effective release state and verified immutable snapshot.
+- `GET /academic/gradebook/offerings/:courseOfferingId/results/release-history?cursor=:releaseEventId` — read linked, cursor-paginated append-only decision events.
+- `POST /academic/gradebook/students/:studentResourceId/identity-links` and `/identity-links/revoke` — create or revoke an explicit account-to-student-record link.
+- `GET /academic/gradebook/me/released-result-history?cursor=:snapshotId` — return only the authenticated student's currently released results.
 
-Release is all-or-nothing. The API checks the snapshot hash, verifies the exact current active roster, requires one unique explicit student-resource link per enrollment, verifies every student resource is active in the same tenant, and supersedes the previous current release for each student in the offering. Release/revoke transitions and their transactional outbox events commit together. The student history endpoint reads the student resource identifier only from trusted membership attributes (`studentResourceId`); no client-supplied student ID is accepted. It returns only the enrollment row belonging to that student, never the whole class roster.
+Every decision requires a bounded reason and UUID idempotency key. The server verifies the immutable snapshot hash, blocks creator self-approval, rechecks the active offering and active roster in a MongoDB transaction, and requires exactly one unique active student identity link and active student membership for every enrollment before release. It verifies all linked student records belong to the same tenant. The event stores the predecessor event ID and a SHA-256 integrity hash over canonical event fields; the current-state projection uses optimistic version matching. State, append-only event and transactional outbox event commit together. An idempotency retry with the same request returns the original event; reuse of a key for a different request is rejected.
 
-Migration 0026 creates a strict tenant-scoped release ledger with uniqueness and history indexes. New permissions are `academic.gradebook.course-results.release`, `academic.gradebook.course-results.release.read`, `academic.gradebook.course-results.revoke` and `academic.gradebook.student-results.read`.
+The student self-service route verifies an active student tenant membership and one unambiguous active identity link, then returns only that student's rows from snapshots whose exact source hash matches the current `RELEASED` state. A revoked or superseded snapshot is not presented as a current result. The client cannot submit a student resource identifier to the self-service route.
 
-The Gradebook frontend candidate adds reasoned release/revoke controls and an audit history panel. The Student Workspace's existing released-results screen now has a corresponding backend route and contract identifier validation. Trusted tenant membership provisioning must include a verified `studentResourceId` attribute for student users.
+Migration 0026 creates strict tenant-scoped event, state and identity-link collections, unique idempotency and active-link indexes, and bounded history indexes. The Gradebook workspace now loads and validates the effective release state and append-only history, supports release/supersede/revoke confirmation with idempotency keys, and pages older history. The UI displays no student-facing result data from draft, superseded or revoked snapshots.
 
-**Verification boundary:** this phase does not implement transcript issuance, appeal/resit adjudication, cross-offering GPA/CGPA, or a full student identity enrollment/provisioning workflow. Replica-set integration, CI and security checks must pass before merge; do not mark Gradebook complete.
+**Verification boundary:** this candidate still requires exact-head CI, CodeQL, dependency/governance checks and replica-set HTTP acceptance before merge. Student identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and full enrollment/student lifecycle remain incomplete. Gradebook must not be marked complete.
