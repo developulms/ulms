@@ -42,7 +42,7 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
   const [parentResourceId, setParentResourceId] = useState("");
   const [studentResourceId, setStudentResourceId] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     const current = ++sequence.current;
     setState("loading");
     setMessage("");
@@ -50,10 +50,11 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     if (type !== "all") params.set("resourceType", type);
     try {
       const result: unknown = await request<unknown>("/academic/resources?" + params.toString());
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       if (!isInstitutionalResourceList(result)) throw new Error("INVALID_RESPONSE");
       setRows(result.items as Resource[]);
       setState("ready");
+      return true;
     } catch (error) {
       if (current !== sequence.current) return;
       setRows([]);
@@ -63,6 +64,7 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
         : error instanceof Error && error.message === "INVALID_RESPONSE"
           ? "The registry returned an invalid response. No records were displayed."
           : "The institutional resource registry could not be loaded. Check tenant context and API availability.");
+      return false;
     }
   }, [request, status, type]);
 
@@ -97,8 +99,10 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
       await request<Resource>("/academic/resources", { method: "POST", body: JSON.stringify(payload) });
       setFormOpen(false);
       setResourceId(""); setDisplayName(""); setParentResourceType(""); setParentResourceId(""); setStudentResourceId("");
-      await load();
-      setMessage("Resource registration saved. The owning domain record was not created or changed.");
+      const refreshed = await load();
+      setMessage(refreshed
+        ? "Resource registration saved. The owning domain record was not created or changed."
+        : "Resource registration was accepted, but the registry could not be refreshed. Reload before relying on the displayed list.");
     } catch (error) {
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "You are not authorized to register institutional resources."
@@ -111,8 +115,10 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     setSaving(true); setMessage("");
     try {
       await request("/academic/resources/" + encodeURIComponent(row.resourceType) + "/" + encodeURIComponent(row.resourceId) + "/archive", { method: "POST" });
-      await load();
-      setMessage("Registry reference archived. The owning domain record remains unchanged.");
+      const refreshed = await load();
+      setMessage(refreshed
+        ? "Registry reference archived. The owning domain record remains unchanged."
+        : "Archive was accepted, but the registry could not be refreshed. Reload before relying on the displayed lifecycle status.");
     } catch (error) {
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "You are not authorized to archive institutional resources."
