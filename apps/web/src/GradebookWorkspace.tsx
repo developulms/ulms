@@ -365,7 +365,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         </div>
         <section id="gradebook-panel-roster" role="tabpanel" aria-labelledby="gradebook-tab-roster" tabIndex={0} className="panel" hidden={activeTab !== "roster"}>
           <div className="panel-head">
-            <div><h2>Active course roster &amp; score entry</h2><p>Verified active enrollment references for {loadedOffering || "the selected course offering"}. Student identity and score entry remain separately authorized workflows.</p></div>
+            <div><h2>Active course roster & score entry</h2><p>Verified active enrollment references for {loadedOffering || "the selected course offering"}. Student identity and score entry remain separately authorized workflows.</p></div>
             <span className="pill green"><i/>Roster read available</span>
           </div>
           <div className="row-actions">
