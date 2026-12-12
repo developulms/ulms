@@ -31,12 +31,13 @@ export function isCourseOfferingList(value) {
   return value.items.every(offering => {
     if (!offering || typeof offering !== "object" || Array.isArray(offering) ||
         !ID(offering._id) || ids.has(offering._id) || !ID(offering.tenantId) ||
-        typeof offering.code !== "string" || !/^[A-Z0-9][A-Z0-9_-]{1,63}$/.test(offering.code) ||
-        typeof offering.title !== "string" || offering.title.trim().length < 2 ||
-        !ID(offering.courseId) || typeof offering.academicTermId !== "string" ||
-        offering.academicTermId.length < 3 || offering.academicTermId.length > 128 ||
-        !ID(offering.organizationId) || !OFFERING_STATUSES.includes(offering.status) ||
-        !Number.isSafeInteger(offering.gradebookGuardRevision) || offering.gradebookGuardRevision < 0 ||
+        (offering.code !== undefined && (typeof offering.code !== "string" || !/^[A-Z0-9][A-Z0-9_-]{1,63}$/.test(offering.code))) ||
+        (offering.title !== undefined && (typeof offering.title !== "string" || offering.title.trim().length < 2)) ||
+        (offering.courseId !== undefined && !ID(offering.courseId)) ||
+        (offering.academicTermId !== undefined && (typeof offering.academicTermId !== "string" || offering.academicTermId.length < 3 || offering.academicTermId.length > 128)) ||
+        (offering.organizationId !== undefined && !ID(offering.organizationId)) ||
+        !OFFERING_STATUSES.includes(offering.status) ||
+        (offering.gradebookGuardRevision !== undefined && (!Number.isSafeInteger(offering.gradebookGuardRevision) || offering.gradebookGuardRevision < 0)) ||
         !ISO(offering.createdAt) || !ISO(offering.updatedAt)) return false;
     ids.add(offering._id);
     return true;
