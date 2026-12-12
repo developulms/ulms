@@ -66,8 +66,8 @@ test("assessment publication, weighted results and versioned grading schemes are
   assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation,grading,results");
   assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).length, 0);
   if (controller) {
-    assert.equal((controller.match(/@Get\(/g) || []).length, 7);
-    assert.equal((controller.match(/@Post\(/g) || []).length, 6);
+    assert.equal((controller.match(/@Get\(/g) || []).length, 8);
+    assert.equal((controller.match(/@Post\(/g) || []).length, 9);
     assert.equal((controller.match(/@Put\(/g) || []).length, 1);
     assert.ok(controller.includes('@Get("offerings")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments")'));
