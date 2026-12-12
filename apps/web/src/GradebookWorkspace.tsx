@@ -62,7 +62,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [gradingSchemeCode, setGradingSchemeCode] = useState("UG-2026");
   const [gradingSchemeName, setGradingSchemeName] = useState("Undergraduate 2026");
   const [gradingSchemeBands, setGradingSchemeBands] = useState("0,50,F,0\n50,60,D,1\n60,70,C,2\n70,80,B,3\n80,100,A,4");
-  const [gradingSchemeEffectiveFrom, setGradingSchemeEffectiveFrom] = useState(new Date().toISOString().slice(0, 16));
+  const [gradingSchemeEffectiveFrom, setGradingSchemeEffectiveFrom] = useState(() => { const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset()); return now.toISOString().slice(0, 16); });
   const [gradingSchemeMessage, setGradingSchemeMessage] = useState("");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
