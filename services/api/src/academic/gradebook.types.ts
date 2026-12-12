@@ -86,3 +86,40 @@ export interface ReopenGradeAssessmentInput {
   reason: unknown;
   expectedUpdatedAt: unknown;
 }
+
+
+export type GradebookGradingSchemeStatus = "draft" | "active" | "retired";
+export interface GradebookGradingBand {
+  minimumBasisPoints: number;
+  maximumBasisPoints: number;
+  grade: string;
+  gradePoint: number;
+}
+export interface GradebookGradingSchemeDocument extends TenantOwnedDocument {
+  _id: string;
+  code: string;
+  name: string;
+  version: number;
+  status: GradebookGradingSchemeStatus;
+  bands: GradebookGradingBand[];
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+  activatedBy?: string;
+  activatedAt?: Date;
+  effectiveFrom?: Date;
+  retiredBy?: string;
+  retiredAt?: Date;
+  retirementReason?: string;
+}
+export interface CreateGradebookGradingSchemeInput {
+  code: unknown;
+  name: unknown;
+  bands: unknown;
+}
+export interface ActivateGradebookGradingSchemeInput {
+  effectiveFrom: unknown;
+}
+export interface RetireGradebookGradingSchemeInput {
+  reason: unknown;
+}
