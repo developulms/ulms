@@ -18,7 +18,7 @@ export function isInstitutionalResource(value) {
     (value.parentResourceType === undefined || INSTITUTIONAL_RESOURCE_TYPES.includes(value.parentResourceType)) &&
     (value.parentResourceId === undefined || (typeof value.parentResourceId === "string" && IDENTIFIER.test(value.parentResourceId))) &&
     ((value.parentResourceType === undefined) === (value.parentResourceId === undefined)) &&
-    (value.studentResourceId === undefined || (value.resourceType === "enrollment" && typeof value.studentResourceId === "string" && IDENTIFIER.test(value.studentResourceId))) &&
+    value.studentResourceId === undefined &&
     !Object.prototype.hasOwnProperty.call(value, "createdBy"));
 }
 
