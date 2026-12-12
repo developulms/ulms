@@ -1,0 +1,168 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { isActiveCourseOfferingList, isActiveStudentList, isEnrollmentResourceList } from "./enrollment-contract.mjs";
+
+type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+type Student = { resourceId: string; displayName: string; updatedAt: string };
+type Offering = { _id: string; code: string; title: string; courseId: string; academicTermId: string; organizationId: string; updatedAt: string };
+type Enrollment = { resourceId: string; displayName: string; parentResourceId: string; updatedAt: string };
+
+export default function EnrollmentWorkspace({ request }: { request: ApiRequest }) {
+  const sequence = useRef(0);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [offerings, setOfferings] = useState<Offering[]>([]);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const [offeringId, setOfferingId] = useState("");
+  const [studentId, setStudentId] = useState("");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [withdrawal, setWithdrawal] = useState<Enrollment | null>(null);
+  const [withdrawalReason, setWithdrawalReason] = useState("");
+
+  const loadBase = useCallback(async () => {
+    const current = ++sequence.current;
+    setLoading(true); setMessage("");
+    try {
+      const [studentResult, offeringResult] = await Promise.all([
+        request<unknown>("/academic/resources?resourceType=student&status=active&limit=100"),
+        request<unknown>("/academic/course-offerings?status=active&limit=100")
+      ]);
+      if (current !== sequence.current) return;
+      if (!isActiveStudentList(studentResult) || !isActiveCourseOfferingList(offeringResult)) throw new Error("INVALID_RESPONSE");
+      setStudents(studentResult.items);
+      setOfferings(offeringResult.items);
+      setOfferingId(currentId => currentId && offeringResult.items.some(item => item._id === currentId) ? currentId : offeringResult.items[0]?._id ?? "");
+      setStudentId(currentId => currentId && studentResult.items.some(item => item.resourceId === currentId) ? currentId : "");
+    } catch (error) {
+      if (current !== sequence.current) return;
+      setStudents([]); setOfferings([]);
+      setMessage(error instanceof Error && error.message === "AUTH" ? "You need student and active course-offering read permissions in the active tenant." :
+        error instanceof Error && error.message === "INVALID_RESPONSE" ? "The student or course-offering response failed validation." :
+        error instanceof Error ? error.message : "Enrollment prerequisites could not be loaded.");
+    } finally { if (current === sequence.current) setLoading(false); }
+  }, [request]);
+
+  const loadEnrollments = useCallback(async (id: string) => {
+    if (!id) { setEnrollments([]); return; }
+    const current = ++sequence.current;
+    setLoading(true); setMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/resources?resourceType=enrollment&status=active&parentResourceType=course_offering&parentResourceId=" +
+        encodeURIComponent(id) + "&limit=100"
+      );
+      if (current !== sequence.current) return;
+      if (!isEnrollmentResourceList(result, id)) throw new Error("INVALID_RESPONSE");
+      setEnrollments(result.items);
+    } catch (error) {
+      if (current !== sequence.current) return;
+      setEnrollments([]);
+      setMessage(error instanceof Error && error.message === "AUTH" ? "You do not have permission to read enrolments for this offering." :
+        error instanceof Error && error.message === "INVALID_RESPONSE" ? "The enrolment list failed validation and was not displayed." :
+        error instanceof Error ? error.message : "Enrolments could not be loaded.");
+    } finally { if (current === sequence.current) setLoading(false); }
+  }, [request]);
+
+  useEffect(() => { void loadBase(); return () => { sequence.current += 1; }; }, [loadBase]);
+  useEffect(() => { void loadEnrollments(offeringId); }, [offeringId, loadEnrollments]);
+
+  const selectedOffering = offerings.find(item => item._id === offeringId);
+  const selectedStudent = students.find(item => item.resourceId === studentId);
+  const visible = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase();
+    return enrollments.filter(item => !q || [item.displayName, item.resourceId].join(" ").toLocaleLowerCase().includes(q));
+  }, [enrollments, search]);
+
+  async function submitEnrollment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedOffering || !selectedStudent) return;
+    setSaving(true); setMessage("");
+    try {
+      await request("/academic/resources", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          resourceType: "enrollment",
+          resourceId: crypto.randomUUID(),
+          displayName: selectedStudent.displayName,
+          parentResourceType: "course_offering",
+          parentResourceId: selectedOffering._id,
+          studentResourceId: selectedStudent.resourceId
+        })
+      });
+      setStudentId("");
+      setMessage("Student enrolled. The server confirmed the student, active offering and duplicate-enrollment checks.");
+      await loadEnrollments(selectedOffering._id);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The student could not be enrolled.");
+    } finally { setSaving(false); }
+  }
+
+  async function withdrawEnrollment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!withdrawal || withdrawalReason.trim().length < 5) return;
+    setSaving(true); setMessage("");
+    try {
+      await request("/academic/resources/enrollment/" + encodeURIComponent(withdrawal.resourceId) + "/archive", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reason: withdrawalReason.trim(), expectedUpdatedAt: withdrawal.updatedAt })
+      });
+      setWithdrawal(null); setWithdrawalReason("");
+      setMessage("Enrolment withdrawn. The reason and actor were written to the transactional event log.");
+      if (selectedOffering) await loadEnrollments(selectedOffering._id);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The enrolment could not be withdrawn.");
+    } finally { setSaving(false); }
+  }
+
+  return <div className="workspace-stack">
+    <section className="panel">
+      <div className="panel-head"><div><p className="eyebrow">ACADEMIC OPERATIONS</p><h2>Student enrolment</h2>
+        <p>Register students into active course offerings and process reasoned withdrawals.</p></div>
+        <button type="button" className="btn secondary" disabled={loading} onClick={() => void loadBase()}>Refresh</button></div>
+      <div className="form-grid">
+        <label>Active course offering<select value={offeringId} onChange={event => setOfferingId(event.target.value)}>
+          <option value="">Select an active course offering</option>
+          {offerings.map(item => <option key={item._id} value={item._id}>{item.code} · {item.title} · {item.academicTermId}</option>)}
+        </select></label>
+        <label>Search active enrolments<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Student name or enrolment reference"/></label>
+      </div>
+    </section>
+    {message && <div className="alert" role="status">{message}</div>}
+    {!selectedOffering && <section className="panel"><div className="empty"><h3>No active course offering selected</h3><p>Activate a course offering before registering students. Draft, closed, completed and cancelled offerings are not eligible for new enrolments.</p></div></section>}
+    {selectedOffering && <>
+      <section className="gradebook-metrics">
+        <article className="panel metric-card"><span>ACTIVE ENROLMENTS</span><strong>{enrollments.length}</strong><small>{selectedOffering.code}</small></article>
+        <article className="panel metric-card"><span>AVAILABLE STUDENT RECORDS</span><strong>{students.length}</strong><small>Active tenant student resources</small></article>
+        <article className="panel metric-card"><span>OFFERING STATUS</span><strong>ACTIVE</strong><small>{selectedOffering.academicTermId}</small></article>
+      </section>
+      <section className="panel">
+        <div className="panel-head"><div><h3>Register a student</h3><p>{selectedOffering.code} · {selectedOffering.title}</p></div></div>
+        <form className="form-panel" onSubmit={submitEnrollment}>
+          <div className="form-grid"><label>Student record<select required value={studentId} onChange={event => setStudentId(event.target.value)}>
+            <option value="">Select an active student</option>
+            {students.map(item => <option key={item.resourceId} value={item.resourceId}>{item.displayName}</option>)}
+          </select></label></div>
+          <div className="form-actions"><button type="submit" className="btn primary" disabled={saving || !selectedStudent}>Register enrolment</button></div>
+          <p className="inline-note">The server verifies the active student record, active course offering, tenant boundary and one-active-enrolment-per-student rule. Student resource identifiers are not returned in the enrolment list.</p>
+        </form>
+      </section>
+      {withdrawal && <form className="form-panel" onSubmit={withdrawEnrollment}>
+        <h3>Withdraw {withdrawal.displayName}</h3>
+        <label>Withdrawal reason (5–500 characters)<textarea required minLength={5} maxLength={500} value={withdrawalReason} onChange={event => setWithdrawalReason(event.target.value)}/></label>
+        <div className="form-actions"><button type="submit" className="btn primary" disabled={saving || withdrawalReason.trim().length < 5}>Confirm withdrawal</button>
+          <button type="button" className="btn secondary" onClick={() => {setWithdrawal(null);setWithdrawalReason("");}}>Cancel</button></div>
+      </form>}
+      <section className="panel">
+        <div className="panel-head"><div><h3>Active enrolment register</h3><p>{visible.length} active record(s) for {selectedOffering.code}</p></div>
+          <button type="button" className="btn secondary" disabled={loading} onClick={() => void loadEnrollments(selectedOffering._id)}>Refresh register</button></div>
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Student</th><th>Enrolment reference</th><th>Registered</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>{visible.map(item => <tr key={item.resourceId}><td>{item.displayName}</td><td><code>{item.resourceId}</code></td>
+            <td>{new Date(item.updatedAt).toLocaleString()}</td><td><span className="pill green">ACTIVE</span></td>
+            <td><button type="button" className="text-button" disabled={saving} onClick={() => {setWithdrawal(item);setWithdrawalReason("");}}>Withdraw</button></td></tr>)}
+            {visible.length === 0 && <tr><td colSpan={5}>No active enrolments are registered for this offering.</td></tr>}</tbody></table></div>
+      </section>
+    </>}
+    {loading && <div className="panel loading" role="status">Loading students, active offerings and enrolment records…</div>}
+  </div>;
+}
