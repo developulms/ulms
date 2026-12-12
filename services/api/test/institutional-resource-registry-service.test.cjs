@@ -137,3 +137,24 @@ test("student archival is blocked while an active enrollment explicitly links th
   );
   await assert.rejects(service.archive("student", "student-1"), /active linked enrollments/);
 });
+
+test("generic registry listing excludes creator and student identity-link metadata", async () => {
+  const calls = { projection: null };
+  const service = new InstitutionalResourceService(
+    { withTransaction: async operation => operation({}) },
+    { require: () => ({ tenantId: "tenant-1", subjectId: "reader-1" }) },
+    { assertCurrentAllowed: () => undefined },
+    { append: async () => "event-1" },
+    { forCollection: () => ({
+      find: () => ({
+        sort() { return this; },
+        limit() { return this; },
+        project(value) { calls.projection = value; return this; },
+        toArray: async () => []
+      })
+    }) }
+  );
+  const result = await service.list({ resourceType: "enrollment" });
+  assert.deepEqual(result, { items: [], limit: 50 });
+  assert.deepEqual(calls.projection, { createdBy: 0, studentResourceId: 0 });
+});
