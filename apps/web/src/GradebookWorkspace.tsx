@@ -72,10 +72,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [schemesSaving, setSchemesSaving] = useState(false);
   const [schemesMessage, setSchemesMessage] = useState("");
   const [gradingSchemeName, setGradingSchemeName] = useState("");
-  const [gradeBandsJson, setGradeBandsJson] = useState(`[
-  { "grade": "F", "minimumPercentage": 0, "gradePoint": 0 },
-  { "grade": "A", "minimumPercentage": 80, "gradePoint": 4 }
-]`);
+  const [gradeBandsJson, setGradeBandsJson] = useState("[]");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -1016,7 +1013,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           <form onSubmit={createGradingScheme}>
             <div className="form-grid">
               <label>New grading scheme name<input required minLength={1} maxLength={120} value={gradingSchemeName} onChange={event => setGradingSchemeName(event.target.value)} placeholder="Institutional undergraduate scale"/></label>
-              <label className="wide-field">Grade bands (JSON)<textarea required rows={7} value={gradeBandsJson} onChange={event => setGradeBandsJson(event.target.value)} spellCheck={false}/></label>
+              <label className="wide-field">Grade bands (JSON)<textarea required rows={7} value={gradeBandsJson} onChange={event => setGradeBandsJson(event.target.value)} placeholder={'[{"grade":"F","minimumPercentage":0,"gradePoint":0},{"grade":"A","minimumPercentage":80,"gradePoint":4}]'} spellCheck={false}/></label>
             </div>
             <div className="form-actions"><button className="btn primary" disabled={!loadedOffering || schemesSaving || !gradingSchemeName.trim()}>{schemesSaving ? "Saving…" : "Create immutable draft version"}</button></div>
           </form>
