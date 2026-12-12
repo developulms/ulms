@@ -45,7 +45,13 @@ export class AdmissionsService {
     return this.collections.forCollection<ProgramResource>("tenant_resource_registry");
   }
 
-  private assertId(value: string, label: string): void {\n    if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)) throw new BadRequestException(`A valid ${label} is required.`);\n  }\n\n  private authorize(type: string, id: string, permission: string): void {
+  private assertId(value: string, label: string): void {
+    if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)) {
+      throw new BadRequestException(`A valid ${label} is required.`);
+    }
+  }
+
+  private authorize(type: string, id: string, permission: string): void {
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
       { type, id, tenantId: context.tenantId }, permission, { requiredPermissions: [permission] }
@@ -96,7 +102,7 @@ export class AdmissionsService {
     });
   }
 
-  async openIntake(intakeId: string, input: IntakeLifecycleInput) {
+  async openIntake(intakeId: string, input: IntakeLifecycleInput) {\n    this.assertId(intakeId, "intake identifier");
     try { validateIntakeLifecycle(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid lifecycle input."); }
     this.authorize("admissions-intake", intakeId, "admissions.intake.manage");
     const context = this.tenantContext.require();
@@ -118,7 +124,7 @@ export class AdmissionsService {
     });
   }
 
-  async closeIntake(intakeId: string, input: IntakeLifecycleInput) {
+  async closeIntake(intakeId: string, input: IntakeLifecycleInput) {\n    this.assertId(intakeId, "intake identifier");
     try { validateIntakeLifecycle(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid lifecycle input."); }
     this.authorize("admissions-intake", intakeId, "admissions.intake.manage");
     const context = this.tenantContext.require();
@@ -196,7 +202,7 @@ export class AdmissionsService {
     return { items: items.map(item => this.applicationProjection(item)), limit };
   }
 
-  async startReview(applicationId: string, input: AdmissionApplicationLifecycleInput) {
+  async startReview(applicationId: string, input: AdmissionApplicationLifecycleInput) {\n    this.assertId(applicationId, "application identifier");
     try { validateApplicationLifecycle(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid review input."); }
     this.authorize("admission-application", applicationId, "admissions.application.review");
     const context = this.tenantContext.require();
@@ -216,7 +222,7 @@ export class AdmissionsService {
     });
   }
 
-  async decideApplication(applicationId: string, input: AdmissionDecisionInput) {
+  async decideApplication(applicationId: string, input: AdmissionDecisionInput) {\n    this.assertId(applicationId, "application identifier");
     try { validateAdmissionDecision(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid decision."); }
     this.authorize("admission-application", applicationId, "admissions.application.decide");
     const context = this.tenantContext.require();
@@ -237,7 +243,7 @@ export class AdmissionsService {
     });
   }
 
-  async withdrawApplication(applicationId: string, input: AdmissionApplicationLifecycleInput) {
+  async withdrawApplication(applicationId: string, input: AdmissionApplicationLifecycleInput) {\n    this.assertId(applicationId, "application identifier");
     try { validateApplicationLifecycle(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid withdrawal."); }
     const context = this.tenantContext.require();
     this.authorize("admission-application-self", applicationId, "admissions.application.withdraw");
