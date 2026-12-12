@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import type { Filter } from "mongodb";
 import { MongoService } from "../database/mongo.service";
@@ -45,7 +45,7 @@ export class AdmissionsService {
     return this.collections.forCollection<ProgramResource>("tenant_resource_registry");
   }
 
-  private authorize(type: string, id: string, permission: string): void {
+  private assertId(value: string, label: string): void {\n    if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)) throw new BadRequestException(`A valid ${label} is required.`);\n  }\n\n  private authorize(type: string, id: string, permission: string): void {
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
       { type, id, tenantId: context.tenantId }, permission, { requiredPermissions: [permission] }
@@ -203,7 +203,7 @@ export class AdmissionsService {
     return this.mongo.withTransaction(async session => {
       const current = await this.applications.findOne({ _id: applicationId }, session);
       if (!current) throw new NotFoundException("Admission application was not found.");
-      if (current.status !== "submitted") throw new ConflictException("Only a submitted application can enter review.");
+      if (current.applicantSubjectId === context.subjectId) throw new ForbiddenException("Applicants cannot review their own applications.");\n      if (current.status !== "submitted") throw new ConflictException("Only a submitted application can enter review.");
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new ConflictException("The application changed; reload before review.");
       const now = new Date();
       const updatedAt = new Date(Math.max(now.getTime(), current.updatedAt.getTime() + 1));
@@ -223,7 +223,7 @@ export class AdmissionsService {
     return this.mongo.withTransaction(async session => {
       const current = await this.applications.findOne({ _id: applicationId }, session);
       if (!current) throw new NotFoundException("Admission application was not found.");
-      if (current.status !== "under_review") throw new ConflictException("Only an application under review can receive a decision.");
+      if (current.applicantSubjectId === context.subjectId) throw new ForbiddenException("Applicants cannot decide their own applications.");\n      if (current.status !== "under_review") throw new ConflictException("Only an application under review can receive a decision.");
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new ConflictException("The application changed; reload before deciding.");
       if (input.decision === "accepted" && current.eligibilityStatus !== "eligible") throw new ConflictException("An ineligible application cannot be accepted.");
       const now = new Date();
