@@ -663,7 +663,7 @@ export class GradebookService {
     });
   }
 
-  async listGradingSchemes(courseOfferingId: string): Promise<{ items: GradeSchemeDocument[]; limit: number }> {
+  async listGradingSchemes(courseOfferingId: string): Promise<{ items: Array<{ gradingSchemeId: string; courseOfferingId: string; version: number; name: string; bands: GradeBand[]; status: GradeSchemeDocument["status"]; createdAt: Date; updatedAt: Date; activatedAt?: Date; retiredAt?: Date }>; limit: number }> {
     const permission = "academic.gradebook.grading-scheme.read";
     this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
     const context = this.tenantContext.require();
@@ -683,11 +683,11 @@ export class GradebookService {
         aggregateId: courseOfferingId,
         payload: { courseOfferingId, schemeCount: items.length, actorSubjectId: context.subjectId }
       }, session);
-      return { items, limit: 100 };
+      return { items: items.map(item => ({ gradingSchemeId: item._id, courseOfferingId: item.courseOfferingId, version: item.version, name: item.name, bands: item.bands, status: item.status, createdAt: item.createdAt, updatedAt: item.updatedAt, ...(item.activatedAt ? { activatedAt: item.activatedAt } : {}), ...(item.retiredAt ? { retiredAt: item.retiredAt } : {}) })), limit: 100 };
     });
   }
 
-  async createGradingScheme(courseOfferingId: string, input: CreateGradeSchemeInput): Promise<GradeSchemeDocument> {
+  async createGradingScheme(courseOfferingId: string, input: CreateGradeSchemeInput): Promise<{ gradingSchemeId: string; courseOfferingId: string; version: number; name: string; bands: GradeBand[]; status: "draft"; createdAt: Date; updatedAt: Date }> {
     const permission = "academic.gradebook.grading-scheme.create";
     this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
     const context = this.tenantContext.require();
@@ -756,7 +756,7 @@ export class GradebookService {
         aggregateId: scheme._id,
         payload: { courseOfferingId, gradingSchemeId: scheme._id, version: scheme.version, actorSubjectId: context.subjectId }
       }, session);
-      return scheme;
+      return { gradingSchemeId: scheme._id, courseOfferingId: scheme.courseOfferingId, version: scheme.version, name: scheme.name, bands: scheme.bands, status: scheme.status, createdAt: scheme.createdAt, updatedAt: scheme.updatedAt };
     });
   }
 
