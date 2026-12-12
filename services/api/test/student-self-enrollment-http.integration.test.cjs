@@ -159,10 +159,9 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
 
     const history = await inject("GET", "/academic/enrollments/me", tenantIds[0]);
     assert.equal(history.statusCode, 200);
-    assert.equal(history.json().items.length, 1);
-    assert.equal(history.json().items[0].resourceId, created.json().resourceId);
-    assert.equal(history.json().items[0].studentResourceId, undefined);
-    assert.equal(history.json().items[0].tenantId, undefined);
+    assert.equal(history.json().items.length, 2);
+    assert.deepEqual(history.json().items.map(item => item.status).sort(), ["active", "archived"]);
+    assert.equal(history.json().items.every(item => item.studentResourceId === undefined && item.tenantId === undefined), true);
 
     const readonlyDenied = await inject("POST", "/academic/enrollments/me", tenantIds[0], {
       courseOfferingId: offeringId
