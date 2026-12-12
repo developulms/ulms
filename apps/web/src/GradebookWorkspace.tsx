@@ -3,8 +3,10 @@ import { isAssessmentList, isCourseOfferingList, isEnrollmentRoster, isEnrollmen
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
+import { buildGradebookGradingSchemePayload, isGradingSchemeList } from "./gradebook-grading-scheme-input.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+type GradebookScheme = { _id: string; code: string; name: string; version: number; status: "draft" | "active" | "retired"; bands: Array<{ minimumBasisPoints: number; maximumBasisPoints: number; grade: string; gradePoint: number }>; updatedAt: string; effectiveFrom?: string; retirementReason?: string };
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
   const offeringLoadSequence = useRef(0);
@@ -52,6 +54,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [moderationHistory, setModerationHistory] = useState<Record<string, GradebookModerationHistoryEntry[]>>({});
   const [moderationHistoryExpandedId, setModerationHistoryExpandedId] = useState("");
   const [moderationHistoryLoadingId, setModerationHistoryLoadingId] = useState("");
+  const [gradingSchemes, setGradingSchemes] = useState<GradebookScheme[]>([]);
+  const [gradingSchemesLoaded, setGradingSchemesLoaded] = useState(false);
+  const [gradingSchemesLoading, setGradingSchemesLoading] = useState(false);
+  const [gradingSchemesSaving, setGradingSchemesSaving] = useState(false);
+  const [gradingSchemeCode, setGradingSchemeCode] = useState("UG-2026");
+  const [gradingSchemeName, setGradingSchemeName] = useState("Undergraduate 2026");
+  const [gradingSchemeBands, setGradingSchemeBands] = useState("0,50,F,0\n50,60,D,1\n60,70,C,2\n70,80,B,3\n80,100,A,4");
+  const [gradingSchemeMessage, setGradingSchemeMessage] = useState("");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -566,6 +576,92 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
   }
 
+  async function loadGradingSchemes() {
+    setGradingSchemesLoading(true);
+    setGradingSchemeMessage("");
+    try {
+      const result: unknown = await request<unknown>("/academic/gradebook/grading-schemes");
+      if (!isGradingSchemeList(result)) throw new Error("INVALID_RESPONSE");
+      setGradingSchemes(result.items as GradebookScheme[]);
+      setGradingSchemesLoaded(true);
+    } catch (error) {
+      setGradingSchemeMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account cannot read institutional grading schemes."
+        : "Grading schemes could not be loaded. Check access and retry.");
+    } finally {
+      setGradingSchemesLoading(false);
+    }
+  }
+
+  async function createGradingScheme(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    let payload: ReturnType<typeof buildGradebookGradingSchemePayload>;
+    try {
+      payload = buildGradebookGradingSchemePayload(gradingSchemeCode, gradingSchemeName, gradingSchemeBands);
+    } catch (error) {
+      setGradingSchemeMessage(error instanceof Error ? error.message : "The grading scheme is invalid.");
+      return;
+    }
+    setGradingSchemesSaving(true);
+    setGradingSchemeMessage("");
+    try {
+      const result: unknown = await request<unknown>("/academic/gradebook/grading-schemes", {
+        method: "POST", body: JSON.stringify(payload)
+      });
+      if (!result || typeof result !== "object" ||
+          (result as { status?: unknown }).status !== "draft" ||
+          !Number.isSafeInteger((result as { version?: unknown }).version)) throw new Error("INVALID_RESPONSE");
+      await loadGradingSchemes();
+      setGradingSchemeMessage("Immutable grading scheme draft version created. Review its bands before activation.");
+    } catch {
+      setGradingSchemeMessage("The grading scheme was not created. Check for an existing version or invalid band boundaries.");
+    } finally {
+      setGradingSchemesSaving(false);
+    }
+  }
+
+  async function activateGradingScheme(scheme: GradebookScheme) {
+    if (scheme.status !== "draft" || !window.confirm("Activate " + scheme.code + " version " + scheme.version + "? A different active version must first be retired.")) return;
+    setGradingSchemesSaving(true);
+    setGradingSchemeMessage("");
+    try {
+      const result: unknown = await request<unknown>("/academic/gradebook/grading-schemes/" + encodeURIComponent(scheme._id) + "/activate", {
+        method: "POST", body: JSON.stringify({ effectiveFrom: new Date().toISOString() })
+      });
+      if (!result || typeof result !== "object" || (result as { status?: unknown }).status !== "active") throw new Error("INVALID_RESPONSE");
+      await loadGradingSchemes();
+      setGradingSchemeMessage("Grading scheme version activated.");
+    } catch {
+      setGradingSchemeMessage("The version could not be activated. Retire the existing active version and refresh the register.");
+    } finally {
+      setGradingSchemesSaving(false);
+    }
+  }
+
+  async function retireGradingScheme(scheme: GradebookScheme) {
+    if (scheme.status !== "active") return;
+    const reason = window.prompt("Provide a reason (10–2000 characters) to retire " + scheme.code + " version " + scheme.version + ".");
+    if (!reason || reason.trim().length < 10 || reason.trim().length > 2000) {
+      setGradingSchemeMessage("A retirement reason between 10 and 2000 characters is required.");
+      return;
+    }
+    if (!window.confirm("Retire " + scheme.code + " version " + scheme.version + "? Historical scheme versions remain preserved.")) return;
+    setGradingSchemesSaving(true);
+    setGradingSchemeMessage("");
+    try {
+      const result: unknown = await request<unknown>("/academic/gradebook/grading-schemes/" + encodeURIComponent(scheme._id) + "/retire", {
+        method: "POST", body: JSON.stringify({ reason: reason.trim(), expectedUpdatedAt: scheme.updatedAt })
+      });
+      if (!result || typeof result !== "object" || (result as { status?: unknown }).status !== "retired") throw new Error("INVALID_RESPONSE");
+      await loadGradingSchemes();
+      setGradingSchemeMessage("Active grading scheme retired with its reason and audit event.");
+    } catch {
+      setGradingSchemeMessage("The grading scheme was not retired. Its revision may be stale; refresh before retrying.");
+    } finally {
+      setGradingSchemesSaving(false);
+    }
+  }
+
   return (
     <div className="workspace-stack">
       <section className="panel">
@@ -805,13 +901,38 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           <div className="inline-note">The API enforces independent reviewer separation, expected revision, tenant scope and immutable decision history. Only the original submitter may reopen returned work; publication remains a separate workflow.</div>
         </section>
         <section id="gradebook-panel-grading" role="tabpanel" aria-labelledby="gradebook-tab-grading" tabIndex={0} className="panel" hidden={activeTab !== "grading"}>
-          <div className="panel-head"><div><h2>Institutional grading schemes</h2><p>Versioned grading scales must be selected and activated by authorized academic governance.</p></div><span className="pill amber"><i/>API pending</span></div>
-          <ul className="workflow-steps">
-            <li><span>1</span><div><b>Create immutable scheme versions</b><small>Validate non-overlapping grade bands, percentage ranges and grade-point mappings.</small></div></li>
-            <li><span>2</span><div><b>Activate a version</b><small>Use effective dates and preserve historical scheme versions.</small></div></li>
-            <li><span>3</span><div><b>Retire an active version</b><small>Preserve the scheme used by existing published results and snapshots.</small></div></li>
-          </ul>
-          <div className="inline-note">The current API has no grading-scheme routes. No default grade scale is assumed and no grade mapping is fabricated.</div>
+          <div className="panel-head"><div><h2>Institutional grading schemes</h2><p>Create immutable scheme versions, validate complete grade bands and control activation/retirement.</p></div><span className="pill"><i/>API connected</span></div>
+          <div className="row-actions">
+            <button type="button" className="btn secondary" onClick={() => void loadGradingSchemes()} disabled={gradingSchemesLoading || gradingSchemesSaving}>{gradingSchemesLoading ? "Refreshing…" : "Refresh scheme register"}</button>
+          </div>
+          <form className="panel" onSubmit={createGradingScheme}>
+            <h3>Create immutable grading scheme version</h3>
+            <div className="form-grid">
+              <label>Scheme code<input value={gradingSchemeCode} maxLength={32} onChange={event => setGradingSchemeCode(event.target.value)} required /></label>
+              <label>Scheme name<input value={gradingSchemeName} maxLength={160} onChange={event => setGradingSchemeName(event.target.value)} required /></label>
+            </div>
+            <label htmlFor="gradebook-scheme-bands">Grade bands (minimum %, exclusive maximum %, grade, grade point)</label>
+            <textarea id="gradebook-scheme-bands" rows={6} maxLength={4000} value={gradingSchemeBands} onChange={event => setGradingSchemeBands(event.target.value)} spellCheck={false} />
+            <p className="muted">Bands must be contiguous, non-overlapping and cover 0–100%. The final upper boundary is exclusive. Example: 0,50,F,0</p>
+            <button type="submit" className="btn primary" disabled={gradingSchemesSaving}>{gradingSchemesSaving ? "Saving…" : "Create draft version"}</button>
+          </form>
+          {gradingSchemesLoaded && gradingSchemes.length === 0 && <p className="muted">No grading schemes have been configured for this tenant.</p>}
+          {gradingSchemes.map(scheme => (
+            <article className="panel" key={scheme._id}>
+              <div className="panel-head"><div><h3>{scheme.name} · {scheme.code} v{scheme.version}</h3><p>{scheme.bands.length} grade bands · Updated {new Date(scheme.updatedAt).toLocaleString()}</p></div><span className={"pill " + (scheme.status === "active" ? "green" : scheme.status === "retired" ? "" : "amber")}><i/>{scheme.status}</span></div>
+              <div className="table-scroll"><table><thead><tr><th>Minimum</th><th>Exclusive maximum</th><th>Grade</th><th>Grade points</th></tr></thead><tbody>
+                {scheme.bands.map(band => <tr key={band.grade}><td>{(band.minimumBasisPoints / 100).toFixed(2)}%</td><td>{(band.maximumBasisPoints / 100).toFixed(2)}%</td><td>{band.grade}</td><td>{band.gradePoint}</td></tr>)}
+              </tbody></table></div>
+              <div className="row-actions">
+                {scheme.status === "draft" && <button type="button" className="btn primary" disabled={gradingSchemesSaving} onClick={() => void activateGradingScheme(scheme)}>Activate version</button>}
+                {scheme.status === "active" && <button type="button" className="btn secondary" disabled={gradingSchemesSaving} onClick={() => void retireGradingScheme(scheme)}>Retire active version</button>}
+                {scheme.status === "retired" && <span className="muted">Historical version retained; create a new version to change the scale.</span>}
+              </div>
+              {scheme.retirementReason && <p className="muted">Retirement reason: {scheme.retirementReason}</p>}
+            </article>
+          ))}
+          {gradingSchemeMessage && <div className="alert" role="status">{gradingSchemeMessage}</div>}
+          <div className="inline-note">Version definitions are immutable. Only one version per scheme code may be active. Replacements require retirement first; every lifecycle change is transactionally audited through the outbox.</div>
         </section>
         <section id="gradebook-panel-results" role="tabpanel" aria-labelledby="gradebook-tab-results" tabIndex={0} className="panel" hidden={activeTab !== "results"}>
           <div className="panel-head"><div><h2>Weighted results, immutable snapshots & institutional release</h2><p>Calculation, historical preservation and student publication are separate controlled operations.</p></div><span className="pill amber"><i/>API pending</span></div>
