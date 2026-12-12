@@ -1,6 +1,6 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** Student self-service registration phase 160 candidate (2026-12-12); prior registrar enrolment and admissions workflows are merged and CI-verified.  
+**Baseline:** Student self-service registration phase 160 merged and CI-verified (PR #319, 2026-12-12); prior registrar enrolment and admissions workflows are also merged and CI-verified.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
