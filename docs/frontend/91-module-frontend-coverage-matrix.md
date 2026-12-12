@@ -284,3 +284,12 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Gradebook now includes guarded assessment submission for complete active-enrollment score registers, with a 200-enrollment bound, transactional state transition/outbox event and post-submit score-write lock.
 - Submission is a separate permissioned API operation and the frontend validates the response, refreshes the register and exposes no optimistic lifecycle mutation.
 - This evidence does not complete Gradebook: independent moderation, grading schemes, weighted result calculation, immutable result snapshots, controlled publication/release history and student self-service results remain outstanding. Canonical module and roadmap counts are unchanged.
+
+
+## Gradebook independent moderation evidence — Phase 145
+
+- Added separate permissioned moderation approval/return APIs, mandatory reviewer separation, expected-version checks and required return reasons.
+- Added append-only tenant-scoped moderation history with a strict migration and transactional outbox events.
+- Returned work can be reopened only by its original submitter with a separate permission and reason; the workflow returns to open for score correction and resubmission.
+- Replica-set HTTP coverage exercises return, reopen, correction, resubmission, independent approval and cross-tenant history denial. Frontend contract tests validate the immutable history projection.
+- Grading schemes, deterministic results calculation, immutable snapshots, controlled release/revocation and student result history remain outstanding. Canonical module status remains 7 in progress, 84 planned, 0 fully implemented and 0 verified; LRN-005 is not complete.
