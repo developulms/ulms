@@ -17,6 +17,8 @@ ULMS may reuse third-party code only after checking the exact repository, versio
 | [Open edX frontend-app-discussions](https://github.com/openedx/frontend-app-discussions) | Discussion/forum UX and feature organization | Repository README identifies AGPLv3 | Workflow and UX reference only by default; no source copying without legal approval. |
 | [TanStack Table](https://github.com/TanStack/table) | Headless table state, sorting, filtering, grouping and pagination | Verify current repository LICENSE and exact package version before dependency addition | Candidate for dense academic, finance, library and admin registers after compatibility and bundle review. |
 | [Radix UI](https://github.com/radix-ui/primitives) | Accessible headless interaction primitives | Verify current repository LICENSE and exact package version before dependency addition | Candidate for focused accessible controls; avoid introducing duplicate primitives where existing ULMS controls suffice. |
+| [React Router](https://github.com/remix-run/react-router) | Declarative/Data/Framework routing, nested routes, route loaders/actions, pending UI and lazy route modules | Repository LICENSE is MIT | Candidate for gradual URL-backed route architecture if the current custom view router becomes a constraint. Data loaders run independently/parallel; every protected server endpoint must still authenticate and authorize itself. A parent route guard is not tenant or ABAC enforcement. Evaluate current app route and PWA deployment compatibility before adopting. |
+| [TanStack Query](https://github.com/TanStack/query) | Server-state caching, refetching, pagination/infinite queries, mutations, cancellation and background synchronization | Repository LICENSE is MIT | Strong candidate for standardizing API query/mutation lifecycle after auditing current request hooks, tenant-switch cache invalidation and request cancellation. Do not introduce duplicate caching layers or retain data across tenant boundaries. |
 
 ## Acceleration sequence
 
@@ -44,5 +46,10 @@ ULMS may reuse third-party code only after checking the exact repository, versio
 - Open edX frontend platform services: https://github.com/openedx/frontend-platform
 - Open edX learning frontend license: https://github.com/edx/frontend-app-learning
 - Open edX discussions frontend license: https://github.com/openedx/frontend-app-discussions
+- React Router repository and MIT license: https://github.com/remix-run/react-router/blob/main/LICENSE.md
+- React Router route modes: https://reactrouter.com/start/modes
+- React Router data loading: https://reactrouter.com/start/framework/data-loading
+- TanStack Query repository and MIT license: https://github.com/TanStack/query/blob/main/LICENSE
+- TanStack Query React queries: https://tanstack.com/query/latest/docs/framework/react/guides/queries
 
 This register is a technical screening, not legal advice. Recheck exact license files at the commit/version selected for any reuse.
