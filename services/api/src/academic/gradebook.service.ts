@@ -8,8 +8,10 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument } from "./gradebook.types";
+import { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
+const MAX_ROSTER_ENROLLMENTS = 200;
 const WEIGHT_TOLERANCE = 0.000001;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
@@ -29,6 +31,10 @@ export class GradebookService {
 
   private get assessments(): TenantMongoCollection<GradeAssessmentDocument> {
     return this.collections.forCollection<GradeAssessmentDocument>("academic_grade_assessments");
+  }
+
+  private get institutionalResources(): TenantMongoCollection<InstitutionalResourceDocument> {
+    return this.collections.forCollection<InstitutionalResourceDocument>("tenant_resource_registry");
   }
 
   private async assertOfferingAccess(courseOfferingId: string, permission: string, session?: ClientSession): Promise<AcademicCourseOfferingReference> {
@@ -66,6 +72,39 @@ export class GradebookService {
       })),
       limit: 100
     };
+  }
+
+  async listEnrollments(courseOfferingId: string): Promise<{ items: Array<{ enrollmentId: string }>; limit: number }> {
+    const permission = "academic.gradebook.roster.read";
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const rows = await this.institutionalResources.find({
+        resourceType: "enrollment",
+        status: "active",
+        parentResourceType: "course_offering",
+        parentResourceId: courseOfferingId
+      }, session).sort({ resourceId: 1, _id: 1 }).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+      if (rows.length > MAX_ROSTER_ENROLLMENTS) {
+        throw new ConflictException("The course roster exceeds the supported 200-enrollment page; no partial roster was returned.");
+      }
+      await this.outbox.append({
+        eventType: "academic.gradebook.roster.read",
+        schemaVersion: 1,
+        aggregateType: "course-offering",
+        aggregateId: courseOfferingId,
+        payload: {
+          courseOfferingId,
+          enrollmentCount: rows.length,
+          actorSubjectId: context.subjectId
+        }
+      }, session);
+      return {
+        items: rows.map(row => ({ enrollmentId: row.resourceId })),
+        limit: MAX_ROSTER_ENROLLMENTS
+      };
+    });
   }
 
   async listAssessments(courseOfferingId: string): Promise<{ items: GradeAssessmentDocument[]; limit: number }> {
