@@ -63,3 +63,13 @@ The Gradebook Results table validates and displays optional grade and grade-poin
 Snapshot creation freezes the exact published assessment IDs/count, calculated enrollment result rows, active grading-scheme ID/version/name/bands (or null for percentage-only results), actor and creation time. The server computes SHA-256 over the canonical source fields and stores the snapshot in strict tenant-scoped MongoDB collection `academic_gradebook_result_snapshots` (migration 0025). Unique snapshot ID and chronological history indexes are tenant-scoped. The write and outbox event share a transaction.
 
 History is bounded to 50 records per page and verifies each source hash before returning any record. Invalid cursor values are rejected. There are no update/delete routes. The Gradebook Results panel can create snapshots, load history, inspect captured enrollment rows and continue older pages. Snapshot state is invalidated on offering changes. Student identity is not inferred or included.
+
+## Institutional result release and student history — Phase 154
+
+The Results workspace now treats official publication as a separate institutional decision after immutable snapshot creation. It reads the effective release state and the append-only decision history, and offers reasoned RELEASE, SUPERSEDE and REVOKE actions. Each action includes a UUID idempotency key; changing the confirmation reason rotates the key, while retrying the same unchanged request reuses it. Older decision history is loaded with a predecessor-linked cursor.
+
+The API requires the active offering, an integrity-verified snapshot, a complete match to the current active enrollment roster, an active student record for each enrollment, exactly one active account-to-student identity link per student, and an active student membership for each linked account. The snapshot creator cannot approve their own release. Event, optimistic current-state projection and transactional outbox event commit together. Event history validates the canonical SHA-256 integrity hash and predecessor chain.
+
+The student self-service route resolves identity only from the authenticated active tenant membership and the explicit identity-link collection inside the history-read transaction. It returns only the learner's own enrollment rows from snapshots that match the current RELEASED state. It does not accept a student identifier from the browser.
+
+Student identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and broader student/enrollment lifecycle remain separate incomplete work. This phase does not mark Gradebook or the 91-module catalogue complete.
