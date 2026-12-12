@@ -53,3 +53,23 @@ ULMS may reuse third-party code only after checking the exact repository, versio
 - TanStack Query React queries: https://tanstack.com/query/latest/docs/framework/react/guides/queries
 
 This register is a technical screening, not legal advice. Recheck exact license files at the commit/version selected for any reuse.
+
+## Additional research update — 2026-12-12
+
+The current official Open edX platform documentation confirms that its frontend is React-based and split across multiple applications, but the Open edX frontend proposal glossary states that the older independently deployed MFE architecture has been superseded by a composable architecture. Treat Open edX as a source of domain-workflow research and architectural lessons, not as a mandate to reproduce its older MFE deployment topology. Its platform/frontend repositories remain AGPL-licensed; no AGPL source is imported into ULMS without a deliberate legal review.
+
+Additional permissive candidates reviewed:
+
+| Source | Useful capability | License evidence | ULMS decision |
+|---|---|---|---|
+| [React-admin](https://github.com/marmelab/react-admin) | React/TypeScript REST and GraphQL admin framework, data providers, auth integration, forms, datagrids and CRUD | Repository/npm package states MIT | Reuse selected patterns or isolated components only after dependency and design review. Do not replace the ULMS shell or institutional workflows with a generic admin framework. |
+| [Refine](https://github.com/refinedev/refine) | Headless React framework for CRUD-heavy admin panels, access control, routing, data providers and mutations | Repository states MIT | Candidate for selectively accelerating generic CRUD surfaces; assess overlap with current ULMS request layer and tenant-aware cache invalidation before adoption. |
+| [TanStack Query](https://github.com/TanStack/query) | Server-state caching, mutations, pagination, cancellation and refetching | Repository LICENSE states MIT | Candidate to standardize query/mutation behavior, provided tenant changes clear or partition cached data and authorization remains server-enforced. |
+| [TanStack Virtual](https://github.com/TanStack/virtual) | Virtualized long lists and data grids | Repository metadata states MIT | Candidate for large student, enrollment, finance and audit registers after performance and accessibility review. |
+
+### Updated implementation guidance
+
+- Prefer adopting individual MIT-licensed primitives or data-layer utilities over copying whole LMS applications. Preserve the ULMS multi-card, multi-tab workspace identity and domain-specific workflows.
+- A generic CRUD framework cannot implement registrar rules, enrollment eligibility, grading governance, fee accounting, library circulation, identity provisioning or platform-level MAC controls without ULMS-owned contracts and services.
+- For every imported package or copied source file, record the exact version/commit, license text, attribution obligations, transitive licenses, security findings and the specific ULMS module using it.
+- Recheck package licenses at the exact version resolved by the lockfile. Repository-level license labels are screening evidence, not a substitute for dependency-level compliance.
