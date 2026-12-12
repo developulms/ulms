@@ -15,9 +15,9 @@ function fakeDatabase(exists = false) {
 }
 
 test("draft score entry migration follows enrollment identity and resource registry migrations", () => {
-  assert.equal(ULMS_MIGRATIONS.at(-2).version, "0022");
-  assert.equal(ULMS_MIGRATIONS.at(-2).checksum, academicGradebookDraftScoreEntriesMigration.checksum);
-  assert.equal(ULMS_MIGRATIONS.at(-3).version, "0021");
+  assert.equal(ULMS_MIGRATIONS.at(-4).version, "0022");
+  assert.equal(ULMS_MIGRATIONS.at(-4).checksum, academicGradebookDraftScoreEntriesMigration.checksum);
+  assert.equal(ULMS_MIGRATIONS.at(-4).version, "0021");
 });
 
 test("migration adds the assessment score-write serialization field and strict tenant score entry collection", async () => {
