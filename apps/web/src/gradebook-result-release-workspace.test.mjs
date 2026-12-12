@@ -40,7 +40,7 @@ test("Gradebook exposes idempotent reasoned release, supersession and revocation
   assert.ok(source.includes("idempotencyKey: intent.idempotencyKey"));
   assert.ok(source.includes('decision === "RELEASE" ? "release"'));
   assert.ok(source.includes('decision === "SUPERSEDE" ? "supersede"'));
-  assert.ok(source.includes('decision === "REVOKE" ? "revoke"'));
+  assert.ok(source.includes('decision === "SUPERSEDE" ? "supersede" : "revoke"'));
   assert.ok(source.includes("minLength={5} maxLength={2000}"));
   assert.ok(source.includes('beginReleaseAction(snapshot, "SUPERSEDE")'));
   assert.ok(source.includes('beginReleaseAction(snapshot, "REVOKE")'));
