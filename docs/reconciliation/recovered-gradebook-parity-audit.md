@@ -9,7 +9,7 @@
 
 The recovered repository contains a substantially broader Gradebook implementation than the current development repository. Its Gradebook workspace covers roster and identity projections, score entry, grading schemes, assessment submission/moderation/publication, result calculation/snapshots, controlled result release and release history. Its controller exposes corresponding API routes.
 
-The development repository has a newer NestJS/MongoDB-native architecture and a more restrictive current Gradebook API surface. Its controller now exposes active course-offering discovery, assessment listing, draft creation/opening, a bounded trusted enrollment-roster read and a separately permission-controlled student identity projection based on explicit enrollment-to-student links. Score entry, moderation, grading and results remain explicitly pending rather than pretending they work.
+The development repository has a newer NestJS/MongoDB-native architecture and a more restrictive current Gradebook API surface. Its controller now exposes active course-offering discovery, assessment listing, draft creation/opening, a bounded trusted enrollment-roster read, a separately permission-controlled student identity projection based on explicit enrollment-to-student links, and revision-protected draft score read/write routes. Submission, moderation, grading and results remain explicitly pending rather than pretending they work.
 
 **No feature from the recovered repository should be considered preserved merely because the Gradebook navigation tabs exist.** The missing workflow capability must be ported deliberately into the current architecture, with new tenant-context, authorization, transaction/outbox, audit, schema and acceptance-test coverage.
 
@@ -25,8 +25,8 @@ The development repository has a newer NestJS/MongoDB-native architecture and a 
 
 ### Development repository
 
-- `apps/web/src/GradebookWorkspace.tsx` — active-offering discovery/selection, assessment setup/opening, bounded enrollment roster reads and separately permission-controlled identity projections are connected; score entry, moderation, grading and result tabs remain explicitly pending.
-- `services/api/src/academic/gradebook.controller.ts` — active-offering discovery, assessment list/create/open, active enrollment-roster and separately permission-controlled enrollment-identity routes are registered; later lifecycle routes remain missing.
+- `apps/web/src/GradebookWorkspace.tsx` — active-offering discovery/selection, assessment setup/opening, bounded enrollment roster reads, separately permission-controlled identity projections and revision-protected draft score entry are connected; submission, moderation, grading and result tabs remain explicitly pending.
+- `services/api/src/academic/gradebook.controller.ts` — active-offering discovery, assessment list/create/open, active enrollment-roster, separately permission-controlled enrollment-identity, bounded score-entry read and optimistic-revision draft score-write routes are registered; submission and later lifecycle routes remain missing.
 - `services/api/src/academic/gradebook.service.ts` — current MongoDB-native implementation for active offering checks, tenant-scoped assessment persistence, transactional weight validation and outbox events.
 - `docs/frontend/91-module-frontend-coverage-matrix.md` — current frontend readiness and 91-module scope register.
 
@@ -48,8 +48,8 @@ The development repository has a newer NestJS/MongoDB-native architecture and a 
 | List grading schemes | `GET /academic/gradebook/offerings/:courseOfferingId/grading-schemes` | Missing |
 | Create grading scheme | `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes` | Missing |
 | Activate/retire grading scheme | `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/activate`; `.../retire` | Missing |
-| List assessment entries | `GET /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/entries` | Missing |
-| Save draft score | `PUT /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/enrollments/:enrollmentId/score` | Missing |
+| List assessment entries | `GET /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/entries` | Present; separate score-read permission, bounded active enrollment projection, draft revision metadata, transactional actor-attributed outbox event |
+| Save draft score | `PUT /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/entries/:enrollmentId` | Present; separate score-write permission, open-assessment and active-enrollment checks, maximum-score validation, optimistic revision, shared assessment serialization guard, score and outbox event in one transaction |
 | Calculate course results | `GET /academic/gradebook/offerings/:courseOfferingId/results` | Missing |
 | Create/list result snapshots | `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots`; `GET .../results/snapshots` | Missing |
 | Release/supersede/revoke results | `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots/:snapshotId/release` | Missing |
@@ -60,7 +60,7 @@ The recovered controller also includes privileged student identity-link creation
 
 ## Frontend parity
 
-Phase 127 adds the enrollment roster endpoint and connects the Gradebook Roster tab. Phase 128 adds a strict tenant registry identity link, separate identity-read permission and minimal identity projection. The UI loads identities independently from roster membership. Neither phase is an enrollment lifecycle engine; the concurrent withdrawal/transfer coordination gap recorded in recovered Phase 87 remains open.
+Phase 127 adds the enrollment roster endpoint and connects the Gradebook Roster tab. Phase 128 adds a strict tenant registry identity link, separate identity-read permission and minimal identity projection. Phase 129 adds draft score reads/writes, optimistic concurrency and a shared assessment-document serialization guard, plus an actual three-member replica-set HTTP race test. Enrollment lifecycle coordination and assessment submission remain open.
 
 The recovered Gradebook workspace defines and validates data contracts for:
 
@@ -71,7 +71,7 @@ The recovered Gradebook workspace defines and validates data contracts for:
 5. Controlled release intent, release state and append-only release history.
 6. Student result history and release evidence.
 
-The development workspace now has assessment listing, draft creation, opening, search/filtering, a bounded enrollment roster read and a separately permission-controlled minimal student identity projection based on explicit active links. It must not be described as having score-entry, grading-scheme, moderation, publication or result-release functionality until those capabilities are ported and accepted.
+The development workspace now has assessment listing, draft creation/opening, a bounded enrollment roster read, a separately permission-controlled minimal student identity projection and a draft score register with optimistic revision saves. It must not be described as having assessment submission, grading-scheme, moderation, publication or result-release functionality until those capabilities are ported and accepted.
 
 ## Porting constraints
 
@@ -91,7 +91,7 @@ The recovered implementation is a functional reference, not a drop-in code sourc
 ## Recommended implementation sequence
 
 1. **Roster and identity projection:** active enrollment roster endpoint and identifier-only UI are delivered in Phase 127. Explicit trusted enrollment-to-student links and a separately authorized minimal identity projection are delivered in Phase 128. Remaining: replica-set acceptance and lifecycle-level validation of identity link provisioning/revocation.
-2. **Draft score entry:** add assessment-entry read and enrolment-bound score-write endpoints; build accessible grade-entry grid, field validation, save feedback and concurrency handling.
+2. **Draft score entry:** bounded score-entry read/write APIs, accessible grade-entry grid, validation, save feedback and optimistic revision handling are delivered in Phase 129. Remaining: confirm production replica-set failover/retry behavior and coordinate future submission with the shared assessment serialization guard.
 3. **Grading schemes:** add versioned scheme CRUD/activation/retirement with grade-band validation; connect grading scheme UI.
 4. **Assessment lifecycle:** implement submit, independent moderation, reject/reopen and publish transitions with audited actor/reason evidence.
 5. **Result calculation and snapshots:** implement deterministic calculation and immutable, provenance-hashed snapshots; add snapshot history UI.
@@ -139,6 +139,6 @@ The recovered Gradebook roster and identity projection rely on a generic institu
 - The current development repository has no `tenant_resource_registry` collection migration or equivalent institutional-resource service. Its current tenancy layer provides a safe generic tenant collection factory, but that alone does not establish an enrollment/student resource model or validated parent-child relationship.
 - The recovered resource service's TypeScript union includes `student`, while the recovered migration's `resourceType` enum omits `student`. The identity projection expects student resources. This is a recovered-schema inconsistency and must be resolved explicitly rather than copied into the new architecture.
 
-**Porting status:** the current-architecture registry foundation is in PR #282; Phase 127 adds trusted roster discovery; Phase 128 adds the optional strict `studentResourceId` link, active same-tenant link validation, student-archive protection and the separately authorized identity projection. Replica-set acceptance and authoritative enrollment lifecycle provisioning remain open.
+**Porting status:** the current-architecture registry foundation is in PR #282; Phase 127 adds trusted roster discovery; Phase 128 adds the optional strict `studentResourceId` link, active same-tenant link validation, student-archive protection and the separately authorized identity projection; Phase 129 adds score-entry persistence and transactional write guards. Enrollment lifecycle provisioning/coordination and production failover acceptance remain open.
 
 The active-offering selector is now implemented in the development API and frontend. It returns only active offerings in the trusted tenant context, with a bounded minimal display projection; it is discovery UX only and does not replace server-side offering authorization on every Gradebook operation.
