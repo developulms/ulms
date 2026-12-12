@@ -396,7 +396,7 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Added frontend contract, service, migration and real MongoDB replica-set HTTP coverage. Exact-head CI, CodeQL, dependency review and repository governance must pass before merge.
 - Applicant document upload/verification, complex eligibility policies, interview/committee scoring, appeals, offer acceptance, admissions-to-student-record provisioning and broader student lifecycle remain incomplete. ACA-006 remains In Progress.
 
-## Authenticated student self-service course registration — Phase 160 candidate
+## Authenticated student self-service course registration — Phase 160 merged and CI-verified
 
 - Student Portal now embeds a Course Registration workspace beside released-results history.
 - The API resolves student identity only from the active tenant membership and exactly one valid active student identity link; no student record identifier is accepted from the client.
