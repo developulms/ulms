@@ -8,12 +8,12 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import {
-  AdmissionApplicationDocument, AdmissionApplicationLifecycleInput, AdmissionDecisionInput,
+  AdmissionApplicationDocument, AdmissionApplicationLifecycleInput, AdmissionApplicationWithdrawalInput, AdmissionDecisionInput,
   AdmissionsIntakeDocument, CreateAdmissionsIntakeInput, IntakeLifecycleInput,
   SubmitAdmissionApplicationInput
 } from "./admissions.types";
 import {
-  validateAdmissionDecision, validateApplicationLifecycle, validateCreateAdmissionsIntake,
+  validateAdmissionDecision, validateApplicationLifecycle, validateApplicationWithdrawal, validateCreateAdmissionsIntake,
   validateIntakeLifecycle, validateSubmitAdmissionApplication
 } from "./admissions.validation";
 
@@ -259,9 +259,9 @@ export class AdmissionsService {
     });
   }
 
-  async withdrawApplication(applicationId: string, input: AdmissionApplicationLifecycleInput) {
+  async withdrawApplication(applicationId: string, input: AdmissionApplicationWithdrawalInput) {
     this.assertId(applicationId, "application identifier");
-    try { validateApplicationLifecycle(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid withdrawal."); }
+    try { validateApplicationWithdrawal(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid withdrawal."); }
     const context = this.tenantContext.require();
     this.authorize("admission-application-self", applicationId, "admissions.application.withdraw");
     return this.mongo.withTransaction(async session => {
@@ -272,7 +272,7 @@ export class AdmissionsService {
       const now = new Date();
       const updatedAt = new Date(Math.max(now.getTime(), current.updatedAt.getTime() + 1));
       const result = await this.applications.updateOne({ _id: applicationId, applicantSubjectId: context.subjectId, status: current.status, updatedAt: current.updatedAt },
-        { $set: { status: "withdrawn", withdrawnAt: now, withdrawalReason: input.reason?.trim() || "Applicant withdrawal", updatedAt } }, session);
+        { $set: { status: "withdrawn", withdrawnAt: now, withdrawalReason: input.reason.trim(), updatedAt } }, session);
       if (result.modifiedCount !== 1) throw new ConflictException("The application changed concurrently.");
       await this.outbox.append({ eventType: "admissions.application.withdrawn", schemaVersion: 1, aggregateType: "admission-application",
         aggregateId: applicationId, payload: { intakeId: current.intakeId, actorSubjectId: context.subjectId, reason: input.reason?.trim() || "Applicant withdrawal" } }, session);
