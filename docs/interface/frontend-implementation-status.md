@@ -512,7 +512,7 @@ This increment does not complete registration/examination scheduling integration
 
 ## Applicant-facing admissions decision details — Phase 163 candidate (PR #336)
 
-- Extended the authenticated applicant's own application list to display the recorded acceptance/rejection reason, decision timestamp and withdrawal reason returned by the existing subject-scoped self-history API.
+- Extended the authenticated applicant's own application list to display the recorded acceptance/rejection reason, decision timestamp and withdrawal reason returned by the existing subject-scoped self-history API. Applicants must now enter a 5–500 character reason before withdrawing, using the existing optimistic-concurrency-protected endpoint.
 - Added frontend regression tests covering the applicant-facing decision/withdrawal details and strict response validation: accepted/rejected records must include a valid decision timestamp and 5–500 character reason; withdrawn records must include a valid withdrawal reason.
 - No new endpoint, permission, client-supplied identity, or local-only transaction was introduced. Reviewer-only queue data remains separate.
 - This improves applicant visibility after a decision; offer acceptance, document verification, admissions-to-student provisioning, programme assignment and enrolment hand-off remain outstanding.
