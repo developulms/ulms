@@ -41,7 +41,8 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(component.includes('id="gradebook-panel-moderation"'));
   assert.ok(component.includes('id="gradebook-panel-grading"'));
   assert.ok(component.includes('id="gradebook-panel-results"'));
-  assert.ok(component.includes("No student records are loaded and no score actions are simulated."));
+  assert.ok(component.includes("No identity is inferred from enrollment IDs."));
+  assert.ok(component.includes("Score entry remains unavailable until its own tenant-scoped API and validation contract are implemented."));
   assert.ok(component.includes("No submit, moderate, publish or reopen endpoints"));
   assert.ok(component.includes("No default grade scale is assumed and no grade mapping is fabricated."));
   assert.ok(docs.includes("Immutable release-event history with integrity hashes and cursor pagination."));
@@ -53,10 +54,11 @@ test("offering discovery is available without prematurely enabling pending Grade
   assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster");
   assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "moderation,grading,results");
   if (controller) {
-    assert.equal((controller.match(/@Get\(/g) || []).length, 3);
+    assert.equal((controller.match(/@Get\(/g) || []).length, 4);
     assert.equal((controller.match(/@Post\(/g) || []).length, 2);
     assert.ok(controller.includes('@Get("offerings")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/enrollments")'));
+    assert.ok(controller.includes('@Get("offerings/:courseOfferingId/enrollment-identities")'));
   }
 });
