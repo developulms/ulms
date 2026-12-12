@@ -373,3 +373,14 @@ This increment does not complete registration/examination scheduling integration
 - The Gradebook Results tab is connected to the weighted course-results API. Approved assessments have a separate publication action; only published assessments contribute to calculation.
 - Calculation requires complete active-enrollment score coverage and exactly 100% published assessment weights, returns privacy-minimized enrollment identifiers and percentages, and emits a transactional outbox event.
 - This is not official result publication. Course-offering-bound grading schemes, immutable result snapshots, release/supersession/revocation and student result history remain pending. The 91-module completion count is unchanged.
+
+
+## Gradebook versioned grading schemes and result mapping — Phase 150
+
+- Recovered Phase 50–53 specifications have been ported into the current MongoDB-native service architecture rather than copied from the old API abstractions.
+- Added strict migration 0024, immutable course-offering-bound scheme versions, unique tenant/offering/version enforcement and a partial unique index for one active scheme per offering.
+- Added distinct permissions and transactional list/create/activate/retire endpoints with transactional outbox events.
+- The Gradebook Grading tab now creates explicit band definitions, displays immutable versions and supports controlled activation/retirement. No default scale is seeded.
+- Weighted course results map to the highest active threshold not exceeding the percentage and return the exact scheme version. If no scheme is active, output remains percentage-only.
+- Service, frontend-contract, migration and three-member replica-set HTTP tests cover lifecycle, rollback, mapping and cross-tenant denial.
+- Immutable result snapshots, source-hash verification, official institutional release/supersede/revoke, student history/self-service and transcripts remain incomplete. LRN-005 remains in progress; no 91-module completion status is changed.
