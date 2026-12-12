@@ -195,6 +195,7 @@ export class InstitutionalResourceService {
         payload: {
           resourceType: resource.resourceType,
           resourceId: resource.resourceId,
+          actorSubjectId: context.subjectId,
           parentResourceType: resource.parentResourceType ?? null,
           parentResourceId: resource.parentResourceId ?? null
         }
@@ -235,7 +236,7 @@ export class InstitutionalResourceService {
         schemaVersion: 1,
         aggregateType: "institutional-resource",
         aggregateId: current._id,
-        payload: { resourceType, resourceId }
+        payload: { resourceType, resourceId, actorSubjectId: context.subjectId }
       }, session);
       return { resourceType, resourceId, status: "archived" as const };
     });
