@@ -373,3 +373,14 @@ This increment does not complete registration/examination scheduling integration
 - The Gradebook Results tab is connected to the weighted course-results API. Approved assessments have a separate publication action; only published assessments contribute to calculation.
 - Calculation requires complete active-enrollment score coverage and exactly 100% published assessment weights, returns privacy-minimized enrollment identifiers and percentages, and emits a transactional outbox event.
 - This is not official result publication. Course-offering-bound grading schemes, immutable result snapshots, release/supersession/revocation and student result history remain pending. The 91-module completion count is unchanged.
+
+
+## Gradebook course-offering grading scheme registry — Phase 150
+
+- Recovered source parity verified the original Phase 50–52 contract: immutable course-offering-bound scheme versions, strict grade-band validation, authorized creation/read, and atomic activate/retire lifecycle.
+- Current ULMS API now exposes read/create/activate/retire routes under separate permissions. MongoDB migration 0024 creates a strict tenant-scoped collection, a unique tenant/offering/version index and a partial unique index enforcing at most one active version per offering.
+- Version allocation and lifecycle changes run through the current tenant-scoped collection boundary and MongoDB transaction; successful operations append transactional outbox events.
+- Gradebook Grading tab now loads and validates versions, creates immutable drafts, and exposes guarded activation/retirement actions. Offering changes clear stale scheme data.
+- No default scheme is seeded. The current weighted-results preview is not yet mapped to grade bands; effective academic-period policy, immutable result snapshots, institutional release/supersession/revocation and student result history remain pending.
+- Replica-set HTTP coverage exercises invalid bands, create/list, tenant isolation, activation, atomic replacement of the active version and retirement. Contract and migration tests cover malformed API payloads and strict index/validator expectations.
+- This is a functional Gradebook workflow increment only. It does not mark the 91-module catalogue complete or change any module status.
