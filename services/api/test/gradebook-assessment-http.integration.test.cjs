@@ -698,6 +698,11 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       expectedUpdatedAt: replacementCurriculum.json().updatedAt
     });
     assert.equal(prematurePublish.statusCode, 409);
+    const archiveBlocked = await inject("POST", "/academic/programs/" + programCreated.json()._id + "/archive", tenantIds[0], {
+      expectedUpdatedAt: programActivated.json().updatedAt,
+      reason: "Attempted archive while a published curriculum remains active."
+    });
+    assert.equal(archiveBlocked.statusCode, 409);
     const retiredFirstCurriculum = await inject("POST", curriculumPath + "/" + curriculumCreated.json()._id + "/retire", tenantIds[0], {
       expectedUpdatedAt: curriculumPublished.json().updatedAt,
       reason: "Approved replacement curriculum for the next academic intake."
