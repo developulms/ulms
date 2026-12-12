@@ -83,11 +83,11 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       updatedAt: new Date()
     })));
 
-    const inject = (method, url, tenantId, payload) =>
+    const inject = (method, url, tenantId, payload, credential) =>
       app.getHttpAdapter().getInstance().inject({
         method,
         url,
-        headers: headers(tenantId),
+        headers: headers(tenantId, credential),
         ...(payload === undefined ? {} : { payload })
       });
 
