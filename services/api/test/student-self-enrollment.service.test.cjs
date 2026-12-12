@@ -48,7 +48,17 @@ function harness({ membership = true, links = 1, duplicate = false } = {}) {
     } : null
   };
   const offerings = {
-    findOne: async () => ({ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", status: "active", createdAt: now, updatedAt: now })
+    findOne: async () => ({ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "term-1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now }),
+    find: () => ({ sort() { return this; }, limit() { return this; }, toArray: async () => [{ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "term-1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now }] })
+  };
+  const curricula = {
+    find: () => ({ sort() { return this; }, limit() { return this; }, toArray: async () => [{
+      _id: "curriculum-1", tenantId: "tenant-1", programId: "program-1", version: 1,
+      title: "Computing curriculum", effectiveFrom: new Date().toISOString().slice(0, 10),
+      requirements: [{ courseId: "course-101", requirementType: "required", credits: 3 }],
+      status: "published", createdBy: "registrar-1", updatedBy: "registrar-1",
+      createdAt: now, updatedAt: now, publishedAt: now, publishedBy: "registrar-1"
+    }] })
   };
   const service = new InstitutionalResourceService(
     { withTransaction: async operation => operation({}) },
@@ -57,6 +67,7 @@ function harness({ membership = true, links = 1, duplicate = false } = {}) {
     { append: async event => { calls.events.push(event); return "event-1"; } },
     { forCollection: name => name === "tenant_resource_registry" ? resources :
       name === "academic_course_offerings" ? offerings :
+      name === "academic_curricula" ? curricula :
       name === "tenant_student_identity_links" ? identityLinks : memberships }
   );
   return { service, calls, student, enrollment };
