@@ -20,7 +20,11 @@ function harness({ intakeStatus = "open", minimumQualificationScore = 60, accept
     eligibilityReasons: [], status: "submitted", submittedAt: now, createdAt: now, updatedAt: now
   };
   const intakes = {
-    findOne: async filter => { calls.queries.push(filter); return filter.status ? (intake.status === filter.status ? intake : null) : intake; },
+    findOne: async filter => {
+      calls.queries.push(filter);
+      if (filter.code) return null;
+      return filter.status ? (intake.status === filter.status ? intake : null) : intake;
+    },
     insertOne: async (record) => { calls.inserts.push(record); },
     find: () => ({ sort() { return this; }, limit() { return this; }, toArray: async () => [intake] }),
     updateOne: async (filter, update) => { calls.updates.push({ filter, update }); Object.assign(intake, update.$set); return { modifiedCount: 1 }; }
