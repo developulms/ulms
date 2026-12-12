@@ -326,13 +326,13 @@ export class InstitutionalResourceService {
 
   async listMyEnrollments() {
     const context = this.tenantContext.require();
-    this.authorization.assertCurrentAllowed(
-      { type: "student", id: context.subjectId, tenantId: context.tenantId },
-      "academic.enrollment.self.read",
-      { requiredPermissions: ["academic.enrollment.self.read"] }
-    );
     return this.mongo.withTransaction(async session => {
       const student = await this.resolveAuthenticatedStudent(session);
+      this.authorization.assertCurrentAllowed(
+        { type: "student", id: student.resourceId, tenantId: context.tenantId, attributes: { status: student.status } },
+        "academic.enrollment.self.read",
+        { requiredPermissions: ["academic.enrollment.self.read"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+      );
       const items = await this.resources.find({
         resourceType: "enrollment", studentResourceId: student.resourceId
       }, session).sort({ createdAt: -1, resourceId: 1 }).limit(100).toArray();
@@ -354,13 +354,13 @@ export class InstitutionalResourceService {
     }
     this.assertIdentifier(input.courseOfferingId, "course offering identifier");
     const context = this.tenantContext.require();
-    this.authorization.assertCurrentAllowed(
-      { type: "student", id: context.subjectId, tenantId: context.tenantId },
-      "academic.enrollment.self.register",
-      { requiredPermissions: ["academic.enrollment.self.register"] }
-    );
     return this.mongo.withTransaction(async session => {
       const student = await this.resolveAuthenticatedStudent(session);
+      this.authorization.assertCurrentAllowed(
+        { type: "student", id: student.resourceId, tenantId: context.tenantId, attributes: { status: student.status } },
+        "academic.enrollment.self.register",
+        { requiredPermissions: ["academic.enrollment.self.register"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+      );
       const offering = await this.offerings.findOne({ _id: input.courseOfferingId, status: "active" }, session);
       if (!offering) throw new ConflictException("Self-service enrolment is available only for an active course offering.");
       const parent = await this.resources.findOne({
