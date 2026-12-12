@@ -79,7 +79,7 @@ test("institutional resource archive blocks active children and records successf
     { assertCurrentAllowed: () => undefined },
     { append: async event => { calls.events.push(event); return "event-1"; } },
     { forCollection: () => ({
-      findOne: async filter => filter.parentResourceType ? null : active,
+      findOne: async filter => filter.studentResourceId ? null : filter.parentResourceType ? null : active,
       updateOne: async () => ({ modifiedCount: 1 })
     }) }
   );
@@ -115,4 +115,25 @@ test("enrollment identity link stores only an explicit active same-tenant studen
   assert.equal(result.studentResourceId, "student-1");
   assert.equal(calls.events[0].payload.studentResourceId, "student-1");
   assert.equal(calls.updates.length, 1);
+});
+
+test("student archival is blocked while an active enrollment explicitly links that student", async () => {
+  const active = {
+    _id: "student-record", tenantId: "tenant-1", resourceType: "student", resourceId: "student-1",
+    displayName: "Student One", status: "active", createdBy: "operator-1",
+    createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-01T00:00:00.000Z")
+  };
+  const service = new InstitutionalResourceService(
+    { withTransaction: async operation => operation({}) },
+    { require: () => ({ tenantId: "tenant-1", subjectId: "operator-1" }) },
+    { assertCurrentAllowed: () => undefined },
+    { append: async () => "event-1" },
+    { forCollection: () => ({
+      findOne: async filter => filter.studentResourceId === "student-1"
+        ? { _id: "active-enrollment", resourceType: "enrollment", studentResourceId: "student-1" }
+        : filter.parentResourceType ? null : active,
+      updateOne: async () => ({ modifiedCount: 1 })
+    }) }
+  );
+  await assert.rejects(service.archive("student", "student-1"), /active linked enrollments/);
 });
