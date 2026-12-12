@@ -44,6 +44,9 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(component.includes("No identity is inferred from enrollment IDs."));
   assert.ok(component.includes("Draft score entry"));
   assert.ok(component.includes("Each save is tenant-scoped, bounded by the assessment maximum"));
+  assert.ok(component.includes("expectedRevision: entry.revision"));
+  assert.ok(component.includes("scoreLoadSequence.current += 1"));
+  assert.ok(component.includes("The score was not saved. The assessment may have closed or another staff member may have changed this entry"));
   assert.ok(component.includes("Save draft"));
   assert.ok(component.includes("No submit, moderate, publish or reopen endpoints"));
   assert.ok(component.includes("No default grade scale is assumed and no grade mapping is fabricated."));
