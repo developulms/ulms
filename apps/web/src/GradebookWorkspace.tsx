@@ -16,6 +16,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const scoreLoadSequence = useRef(0);
   const resultsLoadSequence = useRef(0);
   const schemesLoadSequence = useRef(0);
+  const schemeMutationSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -102,7 +103,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
@@ -123,6 +124,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       scoreLoadSequence.current += 1;
       resultsLoadSequence.current += 1;
       schemesLoadSequence.current += 1;
+      schemeMutationSequence.current += 1;
       setGradingSchemes([]);
       setSchemesLoading(false);
       setSchemesSaving(false);
@@ -221,25 +223,29 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setSchemesMessage("Enter a name and 2–20 grade bands with unique labels, ascending thresholds starting at 0, and grade points from 0 to 10.");
       return;
     }
+    const mutation = ++schemeMutationSequence.current;
+    const targetOffering = loadedOffering;
     setSchemesSaving(true);
     setSchemesMessage("");
     try {
       const result: unknown = await request<unknown>(
-        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) + "/grading-schemes",
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/grading-schemes",
         { method: "POST", body: JSON.stringify({ name: gradingSchemeName.trim(), bands }) }
       );
-      if (!isGradingScheme(result, loadedOffering)) throw new Error("INVALID_RESPONSE");
+      if (mutation !== schemeMutationSequence.current) return;
+      if (!isGradingScheme(result, targetOffering)) throw new Error("INVALID_RESPONSE");
       setGradingSchemeName("");
-      await loadGradingSchemes(loadedOffering);
-      setSchemesMessage("Version " + (result as GradeScheme).version + " created as immutable DRAFT. It has not been applied to results.");
+      await loadGradingSchemes(targetOffering);
+      setSchemesMessage("Version " + result.version + " created as immutable DRAFT. It has not been applied to results.");
     } catch (error) {
+      if (mutation !== schemeMutationSequence.current) return;
       setSchemesMessage(error instanceof Error && error.message === "AUTH"
         ? "Your account does not have permission to create grading schemes."
         : error instanceof Error && error.message === "INVALID_RESPONSE"
           ? "The grading-scheme service returned an invalid created version."
           : "The grading scheme could not be created. A concurrent version change may require refreshing the register.");
     } finally {
-      setSchemesSaving(false);
+      if (mutation === schemeMutationSequence.current) setSchemesSaving(false);
     }
   }
 
@@ -249,24 +255,28 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       ? "Activate version " + scheme.version + "? Any existing active version will be retired atomically."
       : "Retire the active grading scheme? Result percentages will remain unchanged.";
     if (!window.confirm(prompt)) return;
+    const mutation = ++schemeMutationSequence.current;
+    const targetOffering = loadedOffering;
     setSchemesSaving(true);
     setSchemesMessage("");
     try {
       await request<unknown>(
-        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) + "/grading-schemes/" +
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/grading-schemes/" +
           encodeURIComponent(scheme.gradingSchemeId) + "/" + action,
         { method: "POST" }
       );
-      const refreshed = await loadGradingSchemes(loadedOffering);
+      if (mutation !== schemeMutationSequence.current) return;
+      const refreshed = await loadGradingSchemes(targetOffering);
       if (refreshed) setSchemesMessage(action === "activate"
         ? "Grading scheme activated; any previously active version was retired in the same transaction."
         : "Active grading scheme retired. Historical versions remain immutable.");
     } catch (error) {
+      if (mutation !== schemeMutationSequence.current) return;
       setSchemesMessage(error instanceof Error && error.message === "AUTH"
         ? "Your account does not have permission to change grading-scheme status."
         : "The grading-scheme lifecycle change failed. Refresh the register before retrying.");
     } finally {
-      setSchemesSaving(false);
+      if (mutation === schemeMutationSequence.current) setSchemesSaving(false);
     }
   }
 
