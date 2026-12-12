@@ -14,9 +14,9 @@ function fakeDatabase(exists = false) {
 }
 
 test("immutable Gradebook moderation history migration follows draft score entry migration", () => {
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0023");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicGradebookModerationHistoryMigration.checksum);
-  assert.equal(ULMS_MIGRATIONS.at(-2).version, "0022");
+  assert.equal(ULMS_MIGRATIONS.at(-3).version, "0023");
+  assert.equal(ULMS_MIGRATIONS.at(-3).checksum, academicGradebookModerationHistoryMigration.checksum);
+  assert.equal(ULMS_MIGRATIONS.at(-3).version, "0022");
 });
 
 test("migration creates a strict tenant-scoped immutable moderation history collection", async () => {
