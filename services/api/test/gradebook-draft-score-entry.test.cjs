@@ -346,7 +346,7 @@ test("moderation approval writes immutable history and outbox atomically and rej
   const { service, runAs, assessments, events, moderationHistory } = setup({ assessmentStatus: "submitted" });
   const expectedUpdatedAt = assessments[0].updatedAt.toISOString();
   await assert.rejects(runAs("moderator-1", () => service.moderateAssessment("offering-1", "assessment-1", {
-    decision: "approve", expectedUpdatedAt: "2026-12-01T00:00:00.000Z"
+    decision: "approve", expectedUpdatedAt: "2026-11-30T00:00:00.000Z"
   })), ConflictException);
   const result = await runAs("moderator-1", () => service.moderateAssessment("offering-1", "assessment-1", {
     decision: "approve", expectedUpdatedAt
