@@ -358,6 +358,12 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     assert.notEqual(snapshotTwo.json().snapshotId, snapshotOne.json().snapshotId);
 
     const identityLinkPath = "/academic/gradebook/students/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/identity-links";
+    const releaseBeforeIdentityLink = await inject("POST", snapshotsPath + "/" + snapshotOne.json().snapshotId + "/release",
+      tenantIds[0], {
+        reason: "Registrar attempted release before identity linking.",
+        idempotencyKey: "55555555-5555-4555-8555-555555555555"
+      }, "gradebook-independent-moderator");
+    assert.equal(releaseBeforeIdentityLink.statusCode, 409);
     const linkedIdentity = await inject("POST", identityLinkPath, tenantIds[0], {
       subjectId: "gradebook-student-subject"
     }, "gradebook-independent-moderator");
