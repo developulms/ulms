@@ -18,6 +18,16 @@ test("accepts bounded weighted results with only privacy-minimized enrollment id
   assert.equal(isCourseResults(valid, "offering-1"), true);
 });
 
+test("accepts results mapped to the explicitly active institutional grading scheme", () => {
+  const mapped = {
+    ...valid,
+    gradingScheme: { gradingSchemeId: "scheme-1", version: 2, name: "Institutional scale" },
+    items: valid.items.map((item, index) => ({ ...item, grade: index === 0 ? "B" : "A", gradePoint: index === 0 ? 3 : 4 }))
+  };
+  assert.equal(isCourseResults(mapped, "offering-1"), true);
+  assert.equal(isCourseResults({ ...mapped, items: [{ ...mapped.items[0], gradePoint: undefined }, mapped.items[1]] }, "offering-1"), false);
+});
+
 test("rejects cross-offering, malformed, duplicate, over-limit and over-disclosing results", () => {
   assert.equal(isCourseResults(valid, "offering-2"), false);
   assert.equal(isCourseResults({ ...valid, items: [{ ...valid.items[0] }, { ...valid.items[0] }] }, "offering-1"), false);
