@@ -7,6 +7,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
+import { AcademicCourseOfferingDocument } from "./course-offering.types";
 
 export const INSTITUTIONAL_RESOURCE_TYPES = [
   "student", "enrollment", "staff", "course_offering",
@@ -63,6 +64,10 @@ export class InstitutionalResourceService {
 
   private get resources(): TenantMongoCollection<InstitutionalResourceDocument> {
     return this.collections.forCollection<InstitutionalResourceDocument>("tenant_resource_registry");
+  }
+
+  private get offerings(): TenantMongoCollection<AcademicCourseOfferingDocument> {
+    return this.collections.forCollection<AcademicCourseOfferingDocument>("academic_course_offerings");
   }
 
   private assertIdentifier(value: unknown, label: string): asserts value is string {
@@ -159,6 +164,20 @@ export class InstitutionalResourceService {
     );
 
     const created = await this.mongo.withTransaction(async (session) => {
+      if (input.resourceType === "enrollment") {
+        const offering = await this.offerings.findOne({
+          _id: input.parentResourceId!, status: "active"
+        }, session);
+        if (!offering) throw new ConflictException("New enrolments can be registered only against an active course offering.");
+        const duplicate = await this.resources.findOne({
+          resourceType: "enrollment",
+          parentResourceType: "course_offering",
+          parentResourceId: input.parentResourceId!,
+          studentResourceId: input.studentResourceId!,
+          status: "active"
+        }, session);
+        if (duplicate) throw new ConflictException("This student is already actively enrolled in the selected course offering.");
+      }
       if (hasParentType) {
         const parent = await this.resources.findOne({
           resourceType: input.parentResourceType!,
