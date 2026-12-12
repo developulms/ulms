@@ -143,9 +143,9 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
     assert.equal(crossTenant.statusCode, 403);
 
     const events = await mongo.db.collection("outbox_events").find({
-      tenantId: tenantIds[0], eventType: { $in: ["academic.enrollment.self.registered", "academic.enrollment.self.listed"] }
+      tenantId: tenantIds[0], eventType: { $in: ["academic.enrollment.self.registered", "academic.enrollment.self.listed", "academic.enrollment.self.offerings.listed"] }
     }).toArray();
-    assert.equal(events.length, 3);
+    assert.equal(events.length, 4);
     assert.ok(events.every(event => event.payload.studentResourceId === undefined));
   } finally {
     if (mongo) await mongo.db.dropDatabase();
