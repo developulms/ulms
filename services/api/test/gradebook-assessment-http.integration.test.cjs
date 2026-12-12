@@ -358,6 +358,8 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     assert.equal(studentHistoryOne.json().items[0].items[0].enrollmentId, "enrollment-2026-a");
     assert.equal(studentHistoryOne.json().items[0].release.releaseEventId, releaseOne.json().releaseEventId);
     assert.equal(studentHistoryOne.json().items[0].studentResourceId, undefined);
+    const unlinkedMembershipHistory = await inject("GET", studentHistoryPath, tenantIds[0]);
+    assert.equal(unlinkedMembershipHistory.statusCode, 403);
 
     const releaseTwoPath = snapshotsPath + "/" + snapshotTwo.json().snapshotId + "/release";
     const releaseTwo = await inject("POST", releaseTwoPath, tenantIds[0], { reason: "Registrar approved a corrected result snapshot." });
