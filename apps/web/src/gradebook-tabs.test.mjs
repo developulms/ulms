@@ -49,7 +49,7 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(component.includes("scoreLoadSequence.current += 1"));
   assert.ok(component.includes("The score was not saved. The assessment may have closed or another staff member may have changed this entry"));
   assert.ok(component.includes("Save draft"));
-  assert.ok(component.includes("The API enforces independent reviewer separation, expected revision, tenant scope and the immutable decision log."));
+  assert.ok(component.includes("The API enforces independent reviewer separation, expected revision, tenant scope and immutable decision history."));
   assert.ok(component.includes("Approve assessment"));
   assert.ok(component.includes("Return for correction"));
   assert.ok(component.includes("No default grade scale is assumed and no grade mapping is fabricated."));
