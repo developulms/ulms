@@ -8,6 +8,7 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCourseOfferingDocument } from "./course-offering.types";
+import { AcademicCurriculumDocument } from "./curriculum.types";
 
 export const INSTITUTIONAL_RESOURCE_TYPES = [
   "student", "enrollment", "staff", "course_offering",
@@ -87,6 +88,10 @@ export class InstitutionalResourceService {
 
   private get offerings(): TenantMongoCollection<AcademicCourseOfferingDocument> {
     return this.collections.forCollection<AcademicCourseOfferingDocument>("academic_course_offerings");
+  }
+
+  private get curricula(): TenantMongoCollection<AcademicCurriculumDocument> {
+    return this.collections.forCollection<AcademicCurriculumDocument>("academic_curricula");
   }
 
   private get studentIdentityLinks(): TenantMongoCollection<TenantStudentIdentityLink> {
@@ -312,6 +317,53 @@ export class InstitutionalResourceService {
     return student;
   }
 
+  private async eligibleCourseIdsForStudent(student: InstitutionalResourceDocument, session: ClientSession): Promise<Set<string>> {
+    if (student.parentResourceType !== "academic_program" || !student.parentResourceId) {
+      throw new ForbiddenException("The student record must be assigned to an active academic programme before self-service registration.");
+    }
+    const program = await this.resources.findOne({
+      resourceType: "academic_program", resourceId: student.parentResourceId, status: "active"
+    }, session);
+    if (!program) throw new ConflictException("The student's academic programme is not active in this tenant.");
+    const versions = await this.curricula.find({
+      programId: student.parentResourceId, status: "published"
+    }, session).sort({ version: -1 }).limit(2).toArray();
+    const today = new Date().toISOString().slice(0, 10);
+    const effective = versions.filter(version =>
+      version.effectiveFrom <= today && (!version.effectiveTo || version.effectiveTo >= today)
+    );
+    if (effective.length !== 1) {
+      throw new ConflictException("Exactly one published curriculum version must be effective for the student's academic programme.");
+    }
+    return new Set(effective[0].requirements.map(requirement => requirement.courseId));
+  }
+
+  async listMyAvailableOfferings() {
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async session => {
+      const student = await this.resolveAuthenticatedStudent(session);
+      this.authorization.assertCurrentAllowed(
+        { type: "student", id: student.resourceId, tenantId: context.tenantId, attributes: { status: student.status } },
+        "academic.enrollment.self.read",
+        { requiredPermissions: ["academic.enrollment.self.read"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+      );
+      const eligibleCourseIds = await this.eligibleCourseIdsForStudent(student, session);
+      const offerings = await this.offerings.find({ status: "active" }, session)
+        .sort({ code: 1, _id: 1 }).limit(100).toArray();
+      const items = offerings.filter(offering => eligibleCourseIds.has(offering.courseId));
+      return {
+        items: items.map(offering => ({
+          _id: offering._id, tenantId: offering.tenantId, code: offering.code, title: offering.title,
+          courseId: offering.courseId, academicTermId: offering.academicTermId,
+          organizationId: offering.organizationId, status: offering.status,
+          gradebookGuardRevision: offering.gradebookGuardRevision,
+          createdAt: offering.createdAt.toISOString(), updatedAt: offering.updatedAt.toISOString()
+        })),
+        limit: 100
+      };
+    });
+  }
+
   private studentEnrollmentProjection(item: InstitutionalResourceDocument) {
     return {
       resourceId: item.resourceId,
@@ -361,8 +413,12 @@ export class InstitutionalResourceService {
         "academic.enrollment.self.register",
         { requiredPermissions: ["academic.enrollment.self.register"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
       );
+      const eligibleCourseIds = await this.eligibleCourseIdsForStudent(student, session);
       const offering = await this.offerings.findOne({ _id: input.courseOfferingId, status: "active" }, session);
       if (!offering) throw new ConflictException("Self-service enrolment is available only for an active course offering.");
+      if (!eligibleCourseIds.has(offering.courseId)) {
+        throw new ForbiddenException("The selected course is not part of the student's currently effective published programme curriculum.");
+      }
       const parent = await this.resources.findOne({
         resourceType: "course_offering", resourceId: offering._id, status: "active"
       }, session);
