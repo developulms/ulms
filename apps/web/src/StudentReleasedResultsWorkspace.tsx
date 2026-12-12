@@ -90,6 +90,13 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
           (result.items.length === 1 ? "." : "s."));
     } catch (cause) {
       if (sequence !== loadSequence.current) return;
+      // Fail closed: never retain previously released academic records after an
+      // authorization, tenant-context, transport or response-integrity failure.
+      setItems([]);
+      setNextCursor(null);
+      setHasMore(false);
+      consumedCursors.current.clear();
+      loadedSnapshotIds.current.clear();
       setLoaded(false);
       setError(cause instanceof Error && cause.message === "AUTH"
         ? "Your institution membership or student-results permission could not be verified."
