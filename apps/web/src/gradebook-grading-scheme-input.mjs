@@ -42,10 +42,12 @@ export function buildGradebookGradingSchemePayload(code, name, rows) {
 
 export function isGradingSchemeList(value) {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
+      Object.keys(value).some(key => !["items", "limit"].includes(key)) ||
       !Array.isArray(value.items) || value.items.length > 100 || value.limit !== 100) return false;
   const ids = new Set();
   return value.items.every(item => {
     if (!item || typeof item !== "object" || Array.isArray(item) ||
+        Object.keys(item).some(key => !["_id", "code", "name", "version", "status", "bands", "createdBy", "createdAt", "updatedAt", "activatedBy", "activatedAt", "effectiveFrom", "retiredBy", "retiredAt", "retirementReason"].includes(key)) ||
         typeof item._id !== "string" || !item._id || ids.has(item._id) ||
         typeof item.code !== "string" || !/^[A-Z][A-Z0-9_-]{1,31}$/.test(item.code) ||
         typeof item.name !== "string" || !item.name ||
@@ -57,7 +59,8 @@ export function isGradingSchemeList(value) {
     let next = 0;
     const grades = new Set();
     for (const band of item.bands) {
-      if (!Number.isSafeInteger(band.minimumBasisPoints) || !Number.isSafeInteger(band.maximumBasisPoints) ||
+      if (Object.keys(band).some(key => !["minimumBasisPoints", "maximumBasisPoints", "grade", "gradePoint"].includes(key)) ||
+          !Number.isSafeInteger(band.minimumBasisPoints) || !Number.isSafeInteger(band.maximumBasisPoints) ||
           band.minimumBasisPoints !== next || band.maximumBasisPoints <= next || band.maximumBasisPoints > 10000 ||
           typeof band.grade !== "string" || !band.grade || grades.has(band.grade) ||
           typeof band.gradePoint !== "number" || !Number.isFinite(band.gradePoint) || band.gradePoint < 0 || band.gradePoint > 10) return false;
