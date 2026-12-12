@@ -166,6 +166,13 @@ export class CourseOfferingService {
     return { items, limit: safeLimit };
   }
 
+  async getCourse(courseId: string): Promise<AcademicCourseDocument> {
+    this.authorize("academic.course.read", { type: "academic-course", id: courseId });
+    const course = await this.courses.findOne({ _id: courseId });
+    if (!course) throw new NotFoundException("Academic course was not found.");
+    return course;
+  }
+
   async createCourse(input: CreateAcademicCourseInput): Promise<AcademicCourseDocument> {
     validateCreateAcademicCourse(input);
     this.authorize("academic.course.create");
