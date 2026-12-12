@@ -12,10 +12,12 @@ The current API controller at `services/api/src/academic/gradebook.controller.ts
 - `GET /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `GET /academic/gradebook/offerings/:courseOfferingId/enrollments`
 - `GET /academic/gradebook/offerings/:courseOfferingId/enrollment-identities`
+- `GET /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/entries`
+- `PUT /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/entries/:enrollmentId`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/open`
 
-Phase 127 adds the trusted active-enrollment roster read under `academic.gradebook.roster.read`. Phase 128 adds explicit same-tenant enrollment-to-student links and a minimal identity projection under the separate `academic.gradebook.identity.read` permission. Both reads are bounded and audited transactionally; stale identity links fail closed. The frontend can load membership and identity independently. Score entry remains pending; moderation, grading schemes and results remain API pending.
+Phase 127 adds the trusted active-enrollment roster read under `academic.gradebook.roster.read`. Phase 128 adds explicit same-tenant enrollment-to-student links and a minimal identity projection under the separate `academic.gradebook.identity.read` permission. Phase 129 adds bounded draft score reads/writes under separate score permissions, expected-revision conflict protection and transactional outbox coupling. Score writes update a shared assessment serialization guard so future submission cannot race a late score. The frontend can load membership, identity and draft score registers independently. Assessment submission, moderation, grading schemes and results remain API pending.
 
 ## Recovered original frontend capabilities to preserve
 
@@ -45,7 +47,7 @@ The recovered component references additional routes, including:
 - Institutional released-result state, release-decision and release-history routes
 - Student result-history and released-result-history routes
 
-These route references document intended frontend/backend contracts only. The current development API controller does not expose them. A frontend request to those routes would fail; they must not be presented as operational or enabled against fabricated data.
+These route references document recovered frontend contracts only. Some are now implemented under the current API's explicit routes listed above; the recovered URL shapes are not copied blindly. Submission, moderation, grading schemes, weighted results, snapshots and release routes remain unavailable and must not be presented as operational or enabled against fabricated data.
 
 ## Reconciliation decision
 
@@ -58,4 +60,4 @@ These route references document intended frontend/backend contracts only. The cu
 
 ## Status
 
-Phase 127 adds a trusted enrollment-roster read and connects the roster tab only. It does not complete identity projection, score entry, moderation, grading, results or the Gradebook module. Canonical 91-module completion counts remain unchanged.
+Phase 127 adds trusted enrollment-roster reads, Phase 128 adds separately authorized identity projection, and Phase 129 adds transactional draft score entry. These increments do not complete assessment submission, moderation, grading, results or the Gradebook module. Canonical 91-module completion counts remain unchanged.
