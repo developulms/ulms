@@ -9,10 +9,23 @@ import { AcademicCalendarPolicyService } from "./policies/academic-calendar-poli
 import { AcademicTermDependencyService } from "./academic-term-dependency.service";
 import { GradebookController } from "./gradebook.controller";
 import { GradebookService } from "./gradebook.service";
+import { InstitutionalResourceController } from "./institutional-resource.controller";
+import { InstitutionalResourceService } from "./institutional-resource.service";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
-  controllers: [AcademicCalendarController, AcademicCalendarPolicyController, GradebookController],
-  providers: [AcademicCalendarService, AcademicCalendarPolicyService, AcademicTermDependencyService, GradebookService]
+  controllers: [
+    AcademicCalendarController,
+    AcademicCalendarPolicyController,
+    GradebookController,
+    InstitutionalResourceController
+  ],
+  providers: [
+    AcademicCalendarService,
+    AcademicCalendarPolicyService,
+    AcademicTermDependencyService,
+    GradebookService,
+    InstitutionalResourceService
+  ]
 })
 export class AcademicModule {}
