@@ -75,6 +75,8 @@ test("assessment publication and weighted results are enabled while grading-sche
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/enrollment-identities")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments/:assessmentId/entries")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/submit")'));
+    assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/publish")'));
+    assert.ok(controller.includes('@Get("offerings/:courseOfferingId/results")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/moderate")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/reopen")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments/:assessmentId/moderation-history")'));
