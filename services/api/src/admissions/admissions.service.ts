@@ -99,6 +99,11 @@ export class AdmissionsService {
         aggregateId: intake._id, payload: { programId: intake.programId, code: intake.code, actorSubjectId: context.subjectId }
       }, session);
       return this.intakeProjection(intake);
+    }).catch(error => {
+      const code = error && typeof error === "object" && "code" in error
+        ? (error as { code?: unknown }).code : undefined;
+      if (code === 11000) throw new ConflictException("This intake code already exists for the selected programme.");
+      throw error;
     });
   }
 
@@ -174,6 +179,11 @@ export class AdmissionsService {
       await this.outbox.append({ eventType: "admissions.application.submitted", schemaVersion: 1, aggregateType: "admission-application",
         aggregateId: application._id, payload: { intakeId: intake._id, programId: intake.programId, eligibilityStatus: application.eligibilityStatus, actorSubjectId: context.subjectId } }, session);
       return this.applicationProjection(application);
+    }).catch(error => {
+      const code = error && typeof error === "object" && "code" in error
+        ? (error as { code?: unknown }).code : undefined;
+      if (code === 11000) throw new ConflictException("An application already exists for this account and intake.");
+      throw error;
     });
   }
 
