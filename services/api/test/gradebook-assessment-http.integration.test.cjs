@@ -137,23 +137,6 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const activatedScheme = await inject("POST", activateSchemePath, tenantIds[0]);
     assert.equal(activatedScheme.statusCode, 201);
     assert.equal(activatedScheme.json().status, "active");
-    const mappedResults = await inject("GET", courseResultsPath, tenantIds[0]);
-    assert.equal(mappedResults.statusCode, 200);
-    assert.deepEqual(mappedResults.json().gradingScheme, {
-      gradingSchemeId: createdScheme.json().gradingSchemeId,
-      version: 1,
-      name: "Institutional integration scale",
-      bands: [
-        { grade: "F", minimumPercentage: 0, gradePoint: 0 },
-        { grade: "A", minimumPercentage: 80, gradePoint: 4 }
-      ]
-    });
-    assert.deepEqual(mappedResults.json().items, [{
-      enrollmentId: "enrollment-2026-a",
-      weightedPercentage: 94,
-      grade: "A",
-      gradePoint: 4
-    }]);
     const secondScheme = await inject("POST", schemesPathA, tenantIds[0], {
       name: "Revised scale", bands: schemeBands
     });
@@ -314,6 +297,28 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       weightedPercentage: 94
     }]);
     assert.equal(courseResults.json().gradingScheme, null);
+    const activeResultsScheme = await inject("POST", schemesPathA, tenantIds[0], {
+      name: "Active results scale", bands: schemeBands
+    });
+    assert.equal(activeResultsScheme.statusCode, 201);
+    assert.equal(activeResultsScheme.json().version, 3);
+    const activateResultsScheme = await inject("POST",
+      schemesPathA + "/" + activeResultsScheme.json().gradingSchemeId + "/activate", tenantIds[0]);
+    assert.equal(activateResultsScheme.statusCode, 201);
+    const mappedResults = await inject("GET", courseResultsPath, tenantIds[0]);
+    assert.equal(mappedResults.statusCode, 200);
+    assert.deepEqual(mappedResults.json().gradingScheme, {
+      gradingSchemeId: activeResultsScheme.json().gradingSchemeId,
+      version: 3,
+      name: "Active results scale",
+      bands: schemeBands
+    });
+    assert.deepEqual(mappedResults.json().items, [{
+      enrollmentId: "enrollment-2026-a",
+      weightedPercentage: 94,
+      grade: "A",
+      gradePoint: 4
+    }]);
     assert.equal(courseResults.json().items[0].studentResourceId, undefined);
     const crossTenantResults = await inject("GET", courseResultsPath, tenantIds[1]);
     assert.equal(crossTenantResults.statusCode, 404);
