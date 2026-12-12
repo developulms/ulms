@@ -33,7 +33,7 @@ The workspace does not administer course-offering lifecycle. The selector only d
 
 ## Explicitly outstanding
 
-Course-result calculation now uses only published assessments with exact 100% published weight coverage and complete score coverage for the trusted active roster. It returns enrollment IDs and weighted percentages only. No grade band is inferred. Course-offering-bound grading schemes and result mapping, immutable snapshots, institutional release/supersession/revocation, student history and full recovered Gradebook parity remain outstanding. Assessment publication is distinct from institutional result release.
+Course-result calculation now uses only published assessments with exact 100% published weight coverage and complete score coverage for the trusted active roster. It returns enrollment IDs and weighted percentages only. No grade band is inferred. Result mapping to the active course-offering-bound grading scheme, immutable snapshots, institutional release/supersession/revocation, student history and full recovered Gradebook parity remain outstanding. Assessment publication is distinct from institutional result release.
 
 
 ## Course-offering-bound grading scheme registry
