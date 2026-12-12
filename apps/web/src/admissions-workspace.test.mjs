@@ -85,3 +85,12 @@ test("final applicant lifecycle states require their server-recorded reason and 
   assert.equal(isAdmissionApplication({ ...accepted, decisionReason: "no" }), false);
   assert.equal(isAdmissionApplication({ ...withdrawn, withdrawalReason: undefined }), false);
 });
+
+test("applicant withdrawal requires and submits an explicit reason", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /Reason for withdrawal \(5–500 characters\)/);
+  assert.match(workspace, /reason: withdrawalReason\.trim\(\)/);
+  assert.match(workspace, /withdrawalReason\.trim\(\)\.length < 5/);
+  assert.match(workspace, /withdrawalReason\.trim\(\)\.length > 500/);
+  assert.doesNotMatch(workspace, /reason: "Applicant requested withdrawal\."/);
+});
