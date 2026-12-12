@@ -73,3 +73,15 @@ test("applicant self-service displays the recorded admission decision and lifecy
   assert.match(workspace, /item\.withdrawalReason/);
   assert.match(workspace, /Decision recorded/);
 });
+
+test("final applicant lifecycle states require their server-recorded reason and timestamp", () => {
+  const accepted = { ...application, status: "accepted", decidedAt: "2026-12-12T12:00:00.000Z", decisionReason: "Admission approved." };
+  const rejected = { ...application, status: "rejected", decidedAt: "2026-12-12T12:00:00.000Z", decisionReason: "Qualification evidence did not meet requirements." };
+  const withdrawn = { ...application, status: "withdrawn", withdrawalReason: "Applicant requested withdrawal." };
+  assert.equal(isAdmissionApplication(accepted), true);
+  assert.equal(isAdmissionApplication(rejected), true);
+  assert.equal(isAdmissionApplication(withdrawn), true);
+  assert.equal(isAdmissionApplication({ ...accepted, decidedAt: undefined }), false);
+  assert.equal(isAdmissionApplication({ ...accepted, decisionReason: "no" }), false);
+  assert.equal(isAdmissionApplication({ ...withdrawn, withdrawalReason: undefined }), false);
+});
