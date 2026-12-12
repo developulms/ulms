@@ -43,3 +43,13 @@ test("curriculum history is program-bound and rejects duplicate versions, course
   assert.equal(isCurriculumList({ programId: "BSC-COMP", items: [{ ...version, requirements: [version.requirements[0], version.requirements[0]] }] }, "BSC-COMP"), false);
   assert.equal(isCurriculumList({ programId: "BSC-COMP", items: [version, { ...version, _id: "curriculum-2" }] }, "BSC-COMP"), false);
 });
+
+
+test("curriculum mutations only report verified success after programme and curriculum registries refresh", async () => {
+  const workspace = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const loadBase = useCallback\(async \(\): Promise<boolean> =>/);
+  assert.match(workspace, /const loadCurricula = useCallback\(async \(id: string\): Promise<boolean> =>/);
+  assert.match(workspace, /programme and course registries could not be refreshed/);
+  assert.match(workspace, /programme's curriculum register could not be refreshed/);
+  assert.ok(workspace.indexOf("const refreshed = await loadCurricula(programId)") < workspace.indexOf("Draft curriculum version updated."));
+});
