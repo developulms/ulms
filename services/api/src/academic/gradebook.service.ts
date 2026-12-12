@@ -728,12 +728,16 @@ export class GradebookService {
       await this.assertOfferingAccess(courseOfferingId, permission, session);
       const latest = await this.gradingSchemes.find({ courseOfferingId }, session)
         .sort({ version: -1 }).limit(1).toArray();
+      const previousVersion = latest[0]?.version ?? 0;
+      if (!Number.isSafeInteger(previousVersion) || previousVersion < 0 || previousVersion >= Number.MAX_SAFE_INTEGER) {
+        throw new ConflictException("The course offering grading scheme version counter is invalid or exhausted.");
+      }
       const now = new Date();
       const scheme: GradeSchemeDocument = {
         _id: randomUUID(),
         tenantId: context.tenantId,
         courseOfferingId,
-        version: (latest[0]?.version ?? 0) + 1,
+        version: previousVersion + 1,
         name,
         bands,
         status: "draft",
@@ -882,13 +886,24 @@ export class GradebookService {
         }
       }
       const activeScheme = await this.gradingSchemes.findOne({ courseOfferingId, status: "active" }, session);
-      if (activeScheme && (!Array.isArray(activeScheme.bands) || activeScheme.bands.length < 2 || activeScheme.bands.length > 20 ||
-          activeScheme.bands[0]?.minimumPercentage !== 0 ||
-          activeScheme.bands.some((band, index) => !band.grade.trim() ||
-            !Number.isFinite(band.minimumPercentage) || band.minimumPercentage < 0 || band.minimumPercentage > 100 ||
-            !Number.isFinite(band.gradePoint) || band.gradePoint < 0 || band.gradePoint > 10 ||
-            (index > 0 && band.minimumPercentage <= activeScheme.bands[index - 1].minimumPercentage)))) {
-        throw new ConflictException("The active institutional grading scheme is invalid; results were not calculated.");
+      if (activeScheme) {
+        const activeBands = activeScheme.bands;
+        const grades = new Set<string>();
+        const thresholds = new Set<number>();
+        if (!Array.isArray(activeBands) || activeBands.length < 2 || activeBands.length > 20 ||
+            activeBands[0]?.minimumPercentage !== 0 ||
+            activeBands.some((band, index) => {
+              if (!band || typeof band.grade !== "string" || !band.grade.trim() || grades.has(band.grade) ||
+                  !Number.isFinite(band.minimumPercentage) || band.minimumPercentage < 0 || band.minimumPercentage > 100 ||
+                  thresholds.has(band.minimumPercentage) || !Number.isFinite(band.gradePoint) ||
+                  band.gradePoint < 0 || band.gradePoint > 10 ||
+                  (index > 0 && band.minimumPercentage <= activeBands[index - 1].minimumPercentage)) return true;
+              grades.add(band.grade);
+              thresholds.add(band.minimumPercentage);
+              return false;
+            })) {
+          throw new ConflictException("The active institutional grading scheme is invalid; results were not calculated.");
+        }
       }
       const items = [...enrollmentIds].sort().map(enrollmentId => {
         const weightedPercentage = Math.round((totals.get(enrollmentId) ?? 0) * 100) / 100;
