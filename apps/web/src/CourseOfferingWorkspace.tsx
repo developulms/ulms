@@ -45,7 +45,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
   const [actionTarget, setActionTarget] = useState<ActionTarget | null>(null);
   const [actionReason, setActionReason] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     const current = ++sequence.current;
     setState("loading");
     setMessage("");
@@ -56,7 +56,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         request<unknown>("/academic/calendars?limit=100"),
         request<unknown>("/academic/organizations?status=active")
       ]);
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       if (!isAcademicCourseList(courseResult) || !isCourseOfferingList(offeringResult) ||
           !isCalendarList(calendarResult) || !isOrganizationList(rootOrganizations)) {
         throw new Error("INVALID_RESPONSE");
@@ -67,7 +67,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         const childResults = await Promise.all(parents.map(parent =>
           request<unknown>("/academic/organizations?parentId=" + encodeURIComponent(parent._id) + "&status=active")
         ));
-        if (current !== sequence.current) return;
+        if (current !== sequence.current) return false;
         const next: Organization[] = [];
         for (const result of childResults) {
           if (!isOrganizationList(result)) throw new Error("INVALID_ORGANIZATION_RESPONSE");
@@ -85,6 +85,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
       setCalendars(calendarResult as Calendar[]);
       setOrganizations(allOrganizations);
       setState("ready");
+      return true;
     } catch (error) {
       if (current !== sequence.current) return;
       setCourses([]);
@@ -97,6 +98,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         : error instanceof Error && error.message.includes("INVALID")
           ? "One of the academic registries returned an invalid response. No partial data was displayed."
           : error instanceof Error ? error.message : "Academic course and offering data could not be loaded.");
+      return false;
     }
   }, [request]);
 
@@ -171,8 +173,10 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         { method: courseEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
       );
       resetCourseForm();
-      setMessage(courseEditing ? "Draft course updated." : "Draft course created. Activate it before creating offerings.");
-      await load();
+      const refreshed = await load();
+      setMessage(refreshed
+        ? courseEditing ? "Draft course updated." : "Draft course created. Activate it before creating offerings."
+        : "Course save was accepted, but the course and offering registries could not be refreshed. Reload before continuing.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The course could not be saved.");
     } finally {
@@ -234,8 +238,10 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         { method: offeringEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
       );
       resetOfferingForm();
-      setMessage(offeringEditing ? "Draft course offering updated." : "Draft course offering created and linked to its academic term.");
-      await load();
+      const refreshed = await load();
+      setMessage(refreshed
+        ? offeringEditing ? "Draft course offering updated." : "Draft course offering created and linked to its academic term."
+        : "Course-offering save was accepted, but the academic registries could not be refreshed. Reload before continuing.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The course offering could not be saved.");
     } finally {
@@ -259,9 +265,11 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
       await request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       setActionTarget(null);
       setActionReason("");
-      setMessage(suffix === "activate" ? "Record activated." : suffix === "close" ? "Course offering closed." :
-        suffix === "complete" ? "Course offering completed." : suffix === "archive" ? "Course archived." : "Course offering cancelled.");
-      await load();
+      const refreshed = await load();
+      setMessage(refreshed
+        ? suffix === "activate" ? "Record activated." : suffix === "close" ? "Course offering closed." :
+          suffix === "complete" ? "Course offering completed." : suffix === "archive" ? "Course archived." : "Course offering cancelled."
+        : "The lifecycle request was accepted, but the academic registries could not be refreshed. Reload before taking another action.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The academic lifecycle action could not be completed.");
     } finally {
