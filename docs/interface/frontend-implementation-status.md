@@ -421,5 +421,5 @@ This increment does not complete registration/examination scheduling integration
 - Adds course draft creation/editing, activation and reasoned archival; offering creation, draft editing, activation, closure, completion and reasoned cancellation.
 - Adds strict tenant-scoped academic course migration 0027 and transactional term-dependency registration/release.
 - Closing an offering advances the shared Gradebook guard revision and releases the active term dependency in the same transaction, allowing governed term completion before offering completion.
-- Registers academic organization controller/service in AcademicModule, repairing the existing Organizations workspace API route wiring.
+- Reuses the existing AcademicOrganizationModule for organization lookup and registers only the new course/offering controllers in AcademicModule.
 - Exact-head typecheck, production build, frontend tests, migration tests and replica-set HTTP acceptance are pending. Curriculum, prerequisites, staff assignment, capacity, timetable, enrolment, finance and broader 91-module coverage remain incomplete.
