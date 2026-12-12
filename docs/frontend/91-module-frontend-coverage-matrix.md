@@ -7,7 +7,7 @@
 ## Executive status
 
 - Canonical modules: **91**.
-- Roadmap labels: **9 In progress**, **82 Planned**.
+- Roadmap labels: **11 In progress**, **80 Planned**.
 - Workstreams: **16**.
 - These labels are roadmap states, not proof of completed UI, API or acceptance criteria.
 - All 91 module records are available through the searchable module catalogue and are grouped into their corresponding workspace scope.
@@ -83,10 +83,10 @@ No screen may show fabricated institutional records, pretend to complete a trans
 |---|---|---|
 | ACA-001 | Academic calendar and term management | In progress |
 | ACA-002 | Faculty, school and department management | Planned |
-| ACA-003 | Program and curriculum management | Planned |
+| ACA-003 | Program and curriculum management | In progress |
 | ACA-004 | Course catalog management | In progress |
 | ACA-005 | Class, cohort and section management | In progress |
-| ACA-006 | Student admission and enrollment | Planned |
+| ACA-006 | Student admission and enrollment | In progress |
 | ACA-007 | Academic progression and standing | Planned |
 | ACA-008 | Timetable and room scheduling | Planned |
 
@@ -377,4 +377,4 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Course-offering activation now creates the corresponding active institutional resource record so enrolments can reference a real offering. Enrolment creation verifies the actual offering remains active, requires an explicit active student resource, rejects duplicate active student/offering pairs, and is protected by migration 0029's tenant/offering-scoped unique partial index.
 - Withdrawal requires a bounded reason and the current resource timestamp; the state change and actor/reason event are committed through the existing transactional outbox.
 - Frontend response contracts ensure enrolment lists are offering-bound and do not expose student resource identifiers. Exact-head CI, CodeQL, dependency review, governance and replica-set HTTP acceptance remain pending.
-- Registration capacity, waitlists, prerequisites, student self-service course selection, cohort/programme rules, tuition/finance holds, timetable collision checks and full admissions remain incomplete. The canonical module labels remain 9 in progress and 82 planned; no module is marked complete by this phase.
+- Registration capacity, waitlists, prerequisites, student self-service course selection, cohort/programme rules, tuition/finance holds, timetable collision checks and full admissions remain incomplete. The canonical module labels now reflect partial delivery: 11 in progress and 80 planned. ACA-003 and ACA-006 are marked in progress; neither is marked complete.
