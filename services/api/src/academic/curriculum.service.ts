@@ -127,7 +127,7 @@ export class AcademicCurriculumService {
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new ConflictException("Curriculum version changed. Reload and retry.");
       await this.validateCourseReferences(input, session);
       const updatedAt = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
-      const updated = await this.curricula.findOneAndUpdate(
+      const result = await this.curricula.updateOne(
         { _id: curriculumId, programId, status: "draft", updatedAt: current.updatedAt },
         { $set: {
           title: input.title.trim(), description: input.description?.trim() ?? "",
@@ -135,9 +135,11 @@ export class AcademicCurriculumService {
           requirements: input.requirements.map(item => ({ ...item })),
           updatedAt, updatedBy: context.subjectId
         } },
-        { returnDocument: "after", session }
+        session
       );
-      if (!updated) throw new ConflictException("Curriculum version changed concurrently. Reload and retry.");
+      if (result.modifiedCount !== 1) throw new ConflictException("Curriculum version changed concurrently. Reload and retry.");
+      const updated = await this.curricula.findOne({ _id: curriculumId, programId }, session);
+      if (!updated) throw new ConflictException("Curriculum version disappeared after update.");
       await this.outbox.append({
         eventType: "academic.curriculum.version.updated", schemaVersion: 1,
         aggregateType: "academic-curriculum", aggregateId: curriculumId,
