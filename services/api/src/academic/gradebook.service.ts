@@ -1135,8 +1135,8 @@ export class GradebookService {
           snapshot.items.some(item => !roster.some(row => row.resourceId === item.enrollmentId))) {
         throw new ConflictException("The immutable result snapshot does not match the current active enrollment roster.");
       }
-      const studentIds = roster.map(row => row.studentResourceId);
-      if (studentIds.some(id => typeof id !== "string" || !IDENTIFIER.test(id)) ||
+      const studentIds = roster.map(row => row.studentResourceId).filter((id): id is string => typeof id === "string");
+      if (studentIds.length !== roster.length || studentIds.some(id => !IDENTIFIER.test(id)) ||
           new Set(studentIds).size !== studentIds.length) {
         throw new ConflictException("Every active enrollment must have one unique, explicitly linked student identity before results can be released.");
       }
