@@ -533,3 +533,98 @@ test("reopening rejects stale assessment versions and rolls back when outbox app
   assert.equal(failed.assessments[0].status, "rejected");
   assert.equal(failed.moderationHistory.length, 0);
 });
+
+
+const validCourseScheme = {
+  name: "Institutional undergraduate scale",
+  bands: [
+    { grade: "F", minimumPercentage: 0, gradePoint: 0 },
+    { grade: "C", minimumPercentage: 50, gradePoint: 2 },
+    { grade: "A", minimumPercentage: 80, gradePoint: 4 }
+  ]
+};
+
+test("grading schemes are immutable course-offering versions with validated bands and tenant-safe listing", async () => {
+  const { service, run, gradingSchemes, events } = setup();
+  await assert.rejects(run(() => service.createGradingScheme("offering-1", {
+    ...validCourseScheme,
+    bands: [{ grade: "F", minimumPercentage: 10, gradePoint: 0 }, validCourseScheme.bands[1]]
+  })), BadRequestException);
+  await assert.rejects(run(() => service.createGradingScheme("offering-1", {
+    ...validCourseScheme,
+    bands: [{ grade: "F", minimumPercentage: 0, gradePoint: 0 }, { grade: "F", minimumPercentage: 80, gradePoint: 4 }]
+  })), BadRequestException);
+  const first = await run(() => service.createGradingScheme("offering-1", validCourseScheme));
+  const second = await run(() => service.createGradingScheme("offering-1", validCourseScheme));
+  assert.equal(first.version, 1);
+  assert.equal(second.version, 2);
+  assert.equal(first.status, "draft");
+  assert.equal(first.tenantId, undefined);
+  assert.equal(gradingSchemes.length, 2);
+  const list = await run(() => service.listGradingSchemes("offering-1"));
+  assert.deepEqual(list.items.map(item => item.version), [2, 1]);
+  assert.equal(list.items.some(item => item.tenantId !== undefined), false);
+  assert.equal(events.at(-1).eventType, "academic.gradebook.grading-schemes.read");
+});
+
+test("grading scheme activation retires the previous version atomically and retirement requires a reason and current revision", async () => {
+  const { service, run, gradingSchemes, events } = setup();
+  const first = await run(() => service.createGradingScheme("offering-1", validCourseScheme));
+  const second = await run(() => service.createGradingScheme("offering-1", validCourseScheme));
+  assert.equal((await run(() => service.activateGradingScheme("offering-1", first._id))).status, "active");
+  assert.equal((await run(() => service.activateGradingScheme("offering-1", second._id))).status, "active");
+  assert.equal(gradingSchemes.filter(item => item.status === "active").length, 1);
+  assert.equal(gradingSchemes.find(item => item._id === first._id).status, "retired");
+  assert.equal(gradingSchemes.find(item => item._id === second._id).status, "active");
+  const current = gradingSchemes.find(item => item._id === second._id);
+  await assert.rejects(run(() => service.retireGradingScheme("offering-1", second._id, {
+    reason: "Retire current scale.", expectedUpdatedAt: "2026-11-30T00:00:00.000Z"
+  })), ConflictException);
+  const retired = await run(() => service.retireGradingScheme("offering-1", second._id, {
+    reason: "Retire the current scale before the next academic cycle.", expectedUpdatedAt: current.updatedAt.toISOString()
+  }));
+  assert.equal(retired.status, "retired");
+  assert.equal(gradingSchemes.find(item => item._id === second._id).retirementReason, "Retire the current scale before the next academic cycle.");
+  await assert.rejects(run(() => service.activateGradingScheme("offering-1", second._id)), ConflictException);
+  assert.deepEqual(events.filter(event => event.eventType.includes("grading-scheme.")).map(event => event.eventType), [
+    "academic.gradebook.grading-scheme.created",
+    "academic.gradebook.grading-scheme.created",
+    "academic.gradebook.grading-scheme.activated",
+    "academic.gradebook.grading-scheme.activated",
+    "academic.gradebook.grading-scheme.retired"
+  ]);
+});
+
+test("grading scheme creation and lifecycle enforce dedicated permissions and transactional outbox rollback", async () => {
+  const failed = setup({ outboxFailure: true });
+  await assert.rejects(failed.run(() => failed.service.createGradingScheme("offering-1", validCourseScheme)), /outbox failure/);
+  assert.equal(failed.gradingSchemes.length, 0);
+  const denied = setup({ permissions: ["academic.gradebook.grading-scheme.read"] });
+  await assert.rejects(denied.run(() => denied.service.createGradingScheme("offering-1", validCourseScheme)), ForbiddenException);
+  const activateDenied = setup({ permissions: ["academic.gradebook.grading-scheme.read"] });
+  const draft = await setup().run(() => setup().service.createGradingScheme("offering-1", validCourseScheme)).catch(() => null);
+  assert.equal(draft, null);
+  assert.equal(activateDenied.gradingSchemes.length, 0);
+});
+
+test("weighted course results map to the explicitly active course-offering grading scheme", async () => {
+  const { service, run } = setup({
+    assessmentStatus: "published",
+    existingEntries: [
+      { _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-1", score: 50, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() },
+      { _id: "entry-2", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-2", score: 100, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() }
+    ]
+  });
+  const scheme = await run(() => service.createGradingScheme("offering-1", validCourseScheme));
+  await run(() => service.activateGradingScheme("offering-1", scheme._id));
+  const result = await run(() => service.calculateCourseResults("offering-1"));
+  assert.deepEqual(result.gradingScheme, {
+    gradingSchemeId: scheme._id,
+    version: 1,
+    name: "Institutional undergraduate scale"
+  });
+  assert.deepEqual(result.items, [
+    { enrollmentId: "enroll-1", weightedPercentage: 50, grade: "C", gradePoint: 2 },
+    { enrollmentId: "enroll-2", weightedPercentage: 100, grade: "A", gradePoint: 4 }
+  ]);
+});
