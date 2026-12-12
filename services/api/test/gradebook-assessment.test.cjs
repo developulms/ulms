@@ -22,6 +22,7 @@ function setup() {
       const cursor = {
         sort() { sorted = true; return cursor; },
         limit(value) { limit = value; return cursor; },
+        project() { return cursor; },
         toArray: async () => rows.filter(row =>
           row.tenantId === context.tenantId &&
           Object.entries(filter).every(([key, value]) => row[key] === value)
