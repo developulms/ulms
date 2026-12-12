@@ -65,11 +65,25 @@ test("validates current release state without treating revoked or absent results
   assert.equal(isReleasedCourseResults({
     status: "RELEASED", courseOfferingId: offering, releaseEventId: eventId, releaseVersion: 2,
     releasedAt: "2026-12-12T10:00:00.000Z", releasedBy: "registrar-1",
-    snapshot: { snapshotId, courseOfferingId: offering, sourceHash: "a".repeat(64), items: [] }
+    snapshot: {
+      snapshotId, courseOfferingId: offering,
+      assessmentIds: ["77777777-7777-4777-8777-777777777777"],
+      assessmentCount: 1, gradingScheme: null,
+      items: [{ enrollmentId: "enrollment-1", weightedPercentage: 72.5 }],
+      createdBy: "registrar-1", createdAt: "2026-12-12T09:00:00.000Z",
+      sourceHash: "a".repeat(64)
+    }
   }, offering), true);
   assert.equal(isReleasedCourseResults({
     status: "RELEASED", courseOfferingId: offering, releaseEventId: eventId, releaseVersion: 0,
     releasedAt: "invalid", releasedBy: "registrar-1",
-    snapshot: { snapshotId, courseOfferingId: offering, sourceHash: "a".repeat(64), items: [] }
+    snapshot: {
+      snapshotId, courseOfferingId: offering,
+      assessmentIds: ["77777777-7777-4777-8777-777777777777"],
+      assessmentCount: 1, gradingScheme: null,
+      items: [{ enrollmentId: "enrollment-1", weightedPercentage: 72.5 }],
+      createdBy: "registrar-1", createdAt: "2026-12-12T09:00:00.000Z",
+      sourceHash: "a".repeat(64)
+    }
   }, offering), false);
 });
