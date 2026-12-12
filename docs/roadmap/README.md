@@ -369,3 +369,23 @@ The following verified increments are merged into the current development mainli
 **Current frontend boundary:** The application has real authenticated workflows for academic calendars and terms, calendar policies and dependencies, academic organization hierarchy, Gradebook assessment setup/opening and student released-results history. Other catalogue areas still need their own domain APIs, responsive user journeys, authorization/audit contracts, tests and acceptance evidence. The 91-module catalogue remains 7 In progress, 84 Planned, 0 fully implemented and 0 verified; navigation and shared foundations do not change these completion counts.
 
 **Outstanding broad frontend work:** course catalogue and offerings; curriculum; admissions and enrolment; full Gradebook score entry/moderation/results publication; timetable and attendance; learning content and assignment workflows; student/staff lifecycle; transcripts and records; finance/payments; library; communications; full MAC control-plane and MAD telemetry; integrations/developer ecosystem; offline/device synchronization; reporting/search; AI gateway, agents, marketplace and partners. These must be implemented as real tenant-scoped workflows, not simulated dashboard cards.
+
+
+## Frontend recovery and Gradebook execution update — 2026-12-12
+
+The recovered public `helloinnovators4/ulms` repository was re-inspected recursively and compared with current `developulms/ulms`. The verified source-tree counts are inventory counts only (392 recovered entries; 445 current-main entries), not completion metrics. Recovered Gradebook Phases 43–89 were mapped against the current service/controller/UI; source findings and safe-port constraints are recorded in `docs/recovery/recovered-gradebook-source-parity-phase-147.md` and `docs/reconciliation/recovered-gradebook-parity-audit.md`.
+
+| Phase | Delivery | Evidence / status |
+|---|---|---|
+| 147 | Recovered repository tree, Gradebook Phase 43–89 parity, architecture and open-source reuse research saved | PR #298 merged; PR #303 merged |
+| 148 | Assessment publication and deterministic weighted course-result calculation with trusted active roster | PR #300 merged |
+| 149 | Public frontend library research and license/tenant-isolation adoption safeguards | PR #303 merged; no new runtime dependency introduced |
+| 150 | Course-offering-bound immutable grading scheme versions; strict migration 0024; draft/create, atomic activation/replacement and retirement; connected Grading tab | PR #304 merged |
+| 151 | Active scheme result mapping; exact scheme provenance; conditional grade/grade-point Results UI; fail-closed invalid scheme validation | PR #307 merged |
+| 152 | Immutable course-result snapshots, SHA-256 integrity verification, strict migration 0025, bounded cursor history and snapshot workspace | Implementation branch under verification; do not mark merged until PR checks and merge are confirmed |
+
+**Current Gradebook boundary:** assessment/roster/score/submission/moderation/reopening/publication, weighted calculation, versioned grading schemes, active scheme mapping and course-level immutable snapshots are now connected. Institutional release/supersession/revocation, student released-result history/self-service, transcript issuance, academic-period GPA/CGPA/classification, appeals/resits and complete recovered Gradebook parity remain open.
+
+**Open-source acceleration decision:** keep ULMS's React/TypeScript/Vite/Tailwind and NestJS/Fastify/MongoDB foundations. Reuse headless libraries selectively only after exact-version, peer dependency, license, security, accessibility, bundle and tenant/session isolation review. Open edX and Frappe Education remain workflow/architecture references, not frameworks to import wholesale. Research register: `docs/research/open-source-source-register.md`.
+
+**Module accounting:** 91 total; 7 In progress, 84 Planned, 0 fully implemented, 0 verified at the last verified baseline. These Gradebook increments do not complete the Gradebook module or change the 91-module completion counts. Do not equate navigation, a single workflow, or a backend endpoint with module completion.
