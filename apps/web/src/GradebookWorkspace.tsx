@@ -6,7 +6,7 @@ import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from ".
 import { isCourseResults, type CourseResults } from "./gradebook-results-contract.mjs";
 import { isGradingScheme, isGradingSchemeList, type GradeScheme } from "./gradebook-schemes-contract.mjs";
 import { isCourseResultSnapshot, isCourseResultSnapshotList, type CourseResultSnapshot } from "./gradebook-snapshots-contract.mjs";
-import { isCourseResultReleaseList, type CourseResultRelease } from "./gradebook-releases-contract.mjs";
+import { isCourseResultReleaseEvent, isCourseResultReleaseHistory, isReleasedCourseResults, type CourseResultReleaseEvent, type CourseResultReleaseDecision, type ReleasedCourseResults } from "./gradebook-releases-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
