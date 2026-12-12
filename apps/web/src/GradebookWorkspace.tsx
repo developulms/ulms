@@ -108,7 +108,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
@@ -128,6 +128,12 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setIdentityMessage("");
       scoreLoadSequence.current += 1;
       resultsLoadSequence.current += 1;
+      schemesLoadSequence.current += 1;
+      setGradingSchemes([]);
+      setSchemesLoading(false);
+      setSchemesSaving(false);
+      setSchemesMessage("");
+      setGradingSchemeName("");
       setCourseResults(null);
       setResultsLoadedOffering("");
       setResultsLoading(false);
