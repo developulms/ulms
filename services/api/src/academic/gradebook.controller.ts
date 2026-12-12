@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, Param, Post, Put } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
-import { CreateGradeAssessmentInput } from "./gradebook.types";
+import { CreateGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import { GradebookService } from "./gradebook.service";
 
 @ApiTags("academic-gradebook")
@@ -35,6 +35,28 @@ export class GradebookController {
   @ApiOperation({ summary: "List tenant-scoped assessments for a course offering" })
   listAssessments(@Param("courseOfferingId") courseOfferingId: string) {
     return this.gradebook.listAssessments(courseOfferingId);
+  }
+
+  @Get("offerings/:courseOfferingId/assessments/:assessmentId/entries")
+  @RequireAccess({ permissions: ["academic.gradebook.score.read"] })
+  @ApiOperation({ summary: "List bounded active-enrollment draft score entries for an open assessment" })
+  listAssessmentEntries(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("assessmentId") assessmentId: string
+  ) {
+    return this.gradebook.listAssessmentEntries(courseOfferingId, assessmentId);
+  }
+
+  @Put("offerings/:courseOfferingId/assessments/:assessmentId/entries/:enrollmentId")
+  @RequireAccess({ permissions: ["academic.gradebook.score.write"] })
+  @ApiOperation({ summary: "Create or revise a draft score using an optimistic concurrency revision" })
+  saveDraftScore(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("assessmentId") assessmentId: string,
+    @Param("enrollmentId") enrollmentId: string,
+    @Body() input: SaveDraftGradeScoreInput
+  ) {
+    return this.gradebook.saveDraftScore(courseOfferingId, assessmentId, enrollmentId, input);
   }
 
   @Post("offerings/:courseOfferingId/assessments")

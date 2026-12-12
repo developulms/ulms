@@ -89,3 +89,41 @@ test("rejects malformed, duplicate, oversized or over-disclosing identity projec
     { items: Array.from({ length: 201 }, (_, index) => ({ enrollmentId: "e-" + index, student: null })), limit: 200 }
   ]) assert.equal(isEnrollmentIdentityProjection(page), false);
 });
+
+import { isAssessmentEntryList, isSavedScoreEntry } from "./gradebook-contract.mjs";
+
+test("accepts bounded score registers with empty and draft enrollment entries", () => {
+  assert.equal(isAssessmentEntryList({
+    courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200,
+    items: [
+      { enrollmentId: "enroll-1", score: null, revision: 0, status: "empty" },
+      { enrollmentId: "enroll-2", score: 85.5, revision: 2, status: "draft", updatedAt: "2026-12-12T10:00:00.000Z" }
+    ]
+  }, "offering-1", "assessment-1"), true);
+});
+
+test("rejects malformed, duplicate, over-limit, mismatched and out-of-range score registers", () => {
+  for (const page of [
+    null, {}, { courseOfferingId: "offering-1", assessmentId: "other", maxScore: 100, limit: 200, items: [] },
+    { courseOfferingId: "another-offering", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 0, limit: 200, items: [] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 201, items: [] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: null, revision: 1, status: "empty" }] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: 101, revision: 1, status: "draft", updatedAt: "2026-12-12T10:00:00.000Z" }] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: 10, revision: 0, status: "draft", updatedAt: "2026-12-12T10:00:00.000Z" }] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: 10, revision: 1, status: "draft", updatedAt: "invalid" }] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: null, revision: 0, status: "empty" }, { enrollmentId: "e-1", score: null, revision: 0, status: "empty" }] }
+  ]) assert.equal(isAssessmentEntryList(page, "offering-1", "assessment-1"), false);
+});
+
+test("accepts only a saved score entry bound to the requested offering, assessment and enrollment", () => {
+  const entry = {
+    entryId: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1",
+    enrollmentId: "enroll-1", score: 90, status: "draft", revision: 1,
+    updatedAt: "2026-12-12T10:00:00.000Z"
+  };
+  assert.equal(isSavedScoreEntry(entry, "offering-1", "assessment-1", "enroll-1", 100), true);
+  assert.equal(isSavedScoreEntry({ ...entry, enrollmentId: "other" }, "offering-1", "assessment-1", "enroll-1", 100), false);
+  assert.equal(isSavedScoreEntry({ ...entry, studentName: "Unapproved identity" }, "offering-1", "assessment-1", "enroll-1", 100), false);
+  assert.equal(isSavedScoreEntry({ ...entry, score: 101 }, "offering-1", "assessment-1", "enroll-1", 100), false);
+});

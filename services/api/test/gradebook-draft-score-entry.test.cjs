@@ -1,0 +1,250 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
+const { AuthorizationService } = require("../dist/authorization/authorization.service");
+const { GradebookService } = require("../dist/academic/gradebook.service");
+const { BadRequestException, ConflictException, NotFoundException, ForbiddenException } = require("@nestjs/common");
+
+function matches(document, filter) {
+  return Object.entries(filter).every(([key, expected]) => {
+    const actual = document[key];
+    if (expected && typeof expected === "object" && !Array.isArray(expected) && "$in" in expected) {
+      return expected.$in.includes(actual);
+    }
+    return actual instanceof Date && expected instanceof Date
+      ? actual.getTime() === expected.getTime()
+      : actual === expected;
+  });
+}
+
+function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write"] } = {}) {
+  const tenant = new TenantContextService();
+  const session = { id: "score-session" };
+  const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
+  const assessments = [{
+    _id: "assessment-1", tenantId: "tenant-a", courseOfferingId: "offering-1",
+    name: "Final", maxScore: 100, weightPercentage: 100, status: assessmentStatus,
+    createdBy: "lecturer-1", updatedBy: "lecturer-1",
+    createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+    scoreWriteGuardRevision: 0
+  }];
+  const roster = enrollments ?? [
+    { _id: "registry-1", tenantId: "tenant-a", resourceType: "enrollment", resourceId: "enroll-1", status: "active", parentResourceType: "course_offering", parentResourceId: "offering-1" },
+    { _id: "registry-2", tenantId: "tenant-a", resourceType: "enrollment", resourceId: "enroll-2", status: "active", parentResourceType: "course_offering", parentResourceId: "offering-1" }
+  ];
+  const entries = existingEntries.map(entry => ({ tenantId: "tenant-a", ...entry }));
+  const events = [];
+  const collections = {
+    academic_course_offerings: {
+      findOne: async filter => offerings.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
+      updateOne: async (filter, update, activeSession) => {
+        assert.equal(activeSession, session);
+        const row = offerings.find(item => matches(item, filter));
+        if (!row) return { matchedCount: 0, modifiedCount: 0 };
+        for (const [key, value] of Object.entries(update.$inc ?? {})) row[key] = (row[key] ?? 0) + value;
+        return { matchedCount: 1, modifiedCount: 1 };
+      }
+    },
+    academic_grade_assessments: {
+      findOne: async (filter) => assessments.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
+      find: (filter = {}) => {
+        let limit = Infinity;
+        const cursor = {
+          sort() { return cursor; },
+          limit(value) { limit = value; return cursor; },
+          toArray: async () => assessments.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, limit)
+        };
+        return cursor;
+      },
+      updateOne: async (filter, update, activeSession) => {
+        assert.equal(activeSession, session);
+        const row = assessments.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
+        if (!row) return { matchedCount: 0, modifiedCount: 0 };
+        for (const [key, value] of Object.entries(update.$inc ?? {})) row[key] = (row[key] ?? 0) + value;
+        Object.assign(row, update.$set ?? {});
+        return { matchedCount: 1, modifiedCount: 1 };
+      }
+    },
+    tenant_resource_registry: {
+      findOne: async filter => roster.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
+      find: (filter = {}) => ({
+        sort() { return this; },
+        limit(value) { this.max = value; return this; },
+        toArray: async function() { return roster.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, this.max ?? Infinity); }
+      })
+    },
+    academic_grade_assessment_entries: {
+      findOne: async filter => {
+        const row = entries.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
+        return row ? structuredClone(row) : null;
+      },
+      find: (filter = {}) => ({
+        toArray: async () => entries.filter(row => row.tenantId === tenant.tenantId && matches(row, filter))
+      }),
+      insertOne: async (document, activeSession) => {
+        assert.equal(activeSession, session);
+        if (entries.some(row => row.assessmentId === document.assessmentId && row.enrollmentId === document.enrollmentId)) {
+          const error = new Error("duplicate key"); error.code = 11000; throw error;
+        }
+        entries.push({ ...document, tenantId: "tenant-a" });
+        return { acknowledged: true };
+      },
+      updateOne: async (filter, update, activeSession) => {
+        assert.equal(activeSession, session);
+        const row = entries.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
+        if (!row) return { matchedCount: 0, modifiedCount: 0 };
+        Object.assign(row, update.$set ?? {});
+        for (const [key, value] of Object.entries(update.$inc ?? {})) row[key] = (row[key] ?? 0) + value;
+        return { matchedCount: 1, modifiedCount: 1 };
+      }
+    }
+  };
+  const collectionsFactory = { forCollection: name => {
+    if (!collections[name]) throw new Error("Unexpected collection " + name);
+    return collections[name];
+  } };
+  const mongo = {
+    withTransaction: async callback => {
+      const backups = [offerings, assessments, entries, events].map(rows => structuredClone(rows));
+      try { return await callback(session); }
+      catch (error) {
+        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]]]) {
+          target.splice(0, target.length, ...backup);
+        }
+        throw error;
+      }
+    }
+  };
+  const outbox = { append: async (event, activeSession) => {
+    assert.equal(activeSession, session);
+    if (outboxFailure) throw new Error("outbox failure");
+    events.push(event);
+    return "outbox-event";
+  } };
+  const service = new GradebookService(
+    mongo, tenant, new AuthorizationService(tenant), outbox, collectionsFactory
+  );
+  const run = callback => tenant.run({
+    tenantId: "tenant-a",
+    subjectId: "lecturer-1",
+    principal: { subjectId: "lecturer-1", tenantIds: ["tenant-a"], permissions }
+  }, callback);
+  return { service, run, offerings, assessments, entries, events };
+}
+
+test("score register returns bounded active enrollment rows and transactionally audits its read", async () => {
+  const { service, run, events } = setup({
+    existingEntries: [{
+      _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1",
+      enrollmentId: "enroll-1", score: 82, status: "draft", revision: 3,
+      createdBy: "lecturer-1", updatedBy: "lecturer-1",
+      createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-02T00:00:00.000Z")
+    }]
+  });
+  const result = await run(() => service.listAssessmentEntries("offering-1", "assessment-1"));
+  assert.equal(result.maxScore, 100);
+  assert.deepEqual(result.items.map(item => [item.enrollmentId, item.score, item.revision, item.status]), [
+    ["enroll-1", 82, 3, "draft"],
+    ["enroll-2", null, 0, "empty"]
+  ]);
+  assert.equal(events[0].eventType, "academic.gradebook.scores.read");
+  assert.equal(events[0].payload.actorSubjectId, "lecturer-1");
+});
+
+test("draft score save creates a tenant-scoped entry and updates the shared assessment serialization guard", async () => {
+  const { service, run, assessments, entries, events } = setup();
+  const saved = await run(() => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", {
+    score: 87.5, expectedRevision: 0
+  }));
+  assert.equal(saved.score, 87.5);
+  assert.equal(saved.revision, 1);
+  assert.equal(saved.status, "draft");
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].tenantId, "tenant-a");
+  assert.equal(assessments[0].scoreWriteGuardRevision, 1);
+  assert.equal(events[0].eventType, "academic.gradebook.score.draft.saved");
+  assert.equal(events[0].payload.revision, 1);
+});
+
+test("draft score save enforces finite non-negative scores, maximum score and valid revisions", async () => {
+  const { service, run, entries } = setup();
+  for (const score of [-1, 101, NaN, Infinity, "50"]) {
+    await assert.rejects(run(() => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", {
+      score, expectedRevision: 0
+    })), BadRequestException);
+  }
+  for (const expectedRevision of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1, "0"]) {
+    await assert.rejects(run(() => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", {
+      score: 50, expectedRevision
+    })), BadRequestException);
+  }
+  assert.equal(entries.length, 0);
+});
+
+test("draft score save rejects inactive, foreign or mismatched enrollment references", async () => {
+  const { service, run, entries } = setup({
+    enrollments: [{ _id: "foreign", tenantId: "tenant-b", resourceType: "enrollment", resourceId: "enroll-foreign", status: "active", parentResourceType: "course_offering", parentResourceId: "offering-1" }]
+  });
+  await assert.rejects(run(() => service.saveDraftScore("offering-1", "assessment-1", "enroll-foreign", {
+    score: 50, expectedRevision: 0
+  })), NotFoundException);
+  assert.equal(entries.length, 0);
+});
+
+test("draft score save rejects assessments that are no longer open", async () => {
+  const { service, run, entries } = setup({ assessmentStatus: "submitted" });
+  await assert.rejects(run(() => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", {
+    score: 50, expectedRevision: 0
+  })), ConflictException);
+  assert.equal(entries.length, 0);
+});
+
+test("draft score save uses optimistic revision checks and increments revisions on updates", async () => {
+  const existing = {
+    _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1",
+    enrollmentId: "enroll-1", score: 70, status: "draft", revision: 2,
+    createdBy: "lecturer-1", updatedBy: "lecturer-1",
+    createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-01T00:00:00.000Z")
+  };
+  const { service, run, entries } = setup({ existingEntries: [existing] });
+  await assert.rejects(run(() => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", {
+    score: 80, expectedRevision: 1
+  })), ConflictException);
+  const updated = await run(() => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", {
+    score: 80, expectedRevision: 2
+  }));
+  assert.equal(updated.score, 80);
+  assert.equal(updated.revision, 3);
+  assert.equal(entries[0].score, 80);
+  assert.equal(entries[0].revision, 3);
+});
+
+test("draft score and parent serialization guard roll back when outbox append fails", async () => {
+  const { service, run, assessments, entries, events } = setup({ outboxFailure: true });
+  await assert.rejects(run(() => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", {
+    score: 50, expectedRevision: 0
+  })), /outbox failure/);
+  assert.equal(entries.length, 0);
+  assert.equal(assessments[0].scoreWriteGuardRevision, 0);
+  assert.equal(events.length, 0);
+});
+
+test("score register rejects rosters above the supported page bound without truncating", async () => {
+  const enrollments = Array.from({ length: 201 }, (_, index) => ({
+    _id: "registry-" + index, tenantId: "tenant-a", resourceType: "enrollment",
+    resourceId: "enroll-" + index, status: "active",
+    parentResourceType: "course_offering", parentResourceId: "offering-1"
+  }));
+  const { service, run, events } = setup({ enrollments });
+  await assert.rejects(run(() => service.listAssessmentEntries("offering-1", "assessment-1")), ConflictException);
+  assert.equal(events.length, 0);
+});
+
+test("score register and score writes require their distinct permissions", async () => {
+  const readDenied = setup({ permissions: ["academic.gradebook.score.write"] });
+  await assert.rejects(readDenied.run(() => readDenied.service.listAssessmentEntries("offering-1", "assessment-1")), ForbiddenException);
+  const writeDenied = setup({ permissions: ["academic.gradebook.score.read"] });
+  await assert.rejects(writeDenied.run(() => writeDenied.service.saveDraftScore("offering-1", "assessment-1", "enroll-1", {
+    score: 50, expectedRevision: 0
+  })), ForbiddenException);
+});

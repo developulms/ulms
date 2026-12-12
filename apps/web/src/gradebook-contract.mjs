@@ -84,3 +84,44 @@ export function isEnrollmentIdentityProjection(value) {
       student.displayName.trim().length > 0 && student.displayName.length <= 200;
   });
 }
+
+export function isAssessmentEntryList(value, offeringId, assessmentId) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const page = value;
+  if (Object.keys(page).some(key => !["courseOfferingId", "assessmentId", "maxScore", "items", "limit"].includes(key)) ||
+      page.courseOfferingId !== offeringId || page.assessmentId !== assessmentId ||
+      typeof page.maxScore !== "number" || !Number.isFinite(page.maxScore) || page.maxScore <= 0 ||
+      !Array.isArray(page.items) || page.items.length > 200 ||
+      !Number.isInteger(page.limit) || page.limit !== 200) return false;
+  const ids = new Set();
+  return page.items.every(raw => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+    const item = raw;
+    if (typeof item.enrollmentId !== "string" ||
+        !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(item.enrollmentId) ||
+        ids.has(item.enrollmentId) ||
+        !Number.isSafeInteger(item.revision) || item.revision < 0 ||
+        !["empty", "draft"].includes(item.status)) return false;
+    if (item.status === "empty" && (item.score !== null || item.revision !== 0 || item.updatedAt !== undefined)) return false;
+    if (item.status === "draft" && (typeof item.score !== "number" || !Number.isFinite(item.score) ||
+        item.score < 0 || item.score > page.maxScore || item.revision < 1 ||
+        typeof item.updatedAt !== "string" || !Number.isFinite(Date.parse(item.updatedAt)))) return false;
+    if (Object.keys(item).some(key => !["enrollmentId", "score", "revision", "status", "updatedAt"].includes(key))) return false;
+    ids.add(item.enrollmentId);
+    return true;
+  });
+}
+
+export function isSavedScoreEntry(value, offeringId, assessmentId, enrollmentId, maxScore) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (Object.keys(value).some(key => !["entryId", "courseOfferingId", "assessmentId", "enrollmentId", "score", "status", "revision", "updatedAt"].includes(key))) return false;
+  return value.courseOfferingId === offeringId &&
+    value.assessmentId === assessmentId &&
+    value.enrollmentId === enrollmentId &&
+    typeof value.entryId === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value.entryId) &&
+    typeof value.score === "number" && Number.isFinite(value.score) &&
+    value.score >= 0 && value.score <= maxScore &&
+    value.status === "draft" &&
+    Number.isSafeInteger(value.revision) && value.revision >= 1 &&
+    typeof value.updatedAt === "string" && Number.isFinite(Date.parse(value.updatedAt));
+}

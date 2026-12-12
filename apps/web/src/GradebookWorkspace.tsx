@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { isAssessmentList, isCourseOfferingList, isEnrollmentRoster, isEnrollmentIdentityProjection, type Assessment, type CourseOfferingOption, type EnrollmentRosterEntry, type EnrollmentIdentityEntry } from "./gradebook-contract.mjs";
+import { isAssessmentList, isCourseOfferingList, isEnrollmentRoster, isEnrollmentIdentityProjection, isAssessmentEntryList, isSavedScoreEntry, type Assessment, type CourseOfferingOption, type EnrollmentRosterEntry, type EnrollmentIdentityEntry, type GradebookScoreEntry } from "./gradebook-contract.mjs";
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
@@ -10,6 +10,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const offeringLoadSequence = useRef(0);
   const rosterLoadSequence = useRef(0);
   const identityLoadSequence = useRef(0);
+  const scoreLoadSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -36,6 +37,15 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [identityLoadedOffering, setIdentityLoadedOffering] = useState("");
   const [identityLoading, setIdentityLoading] = useState(false);
   const [identityMessage, setIdentityMessage] = useState("");
+  const [selectedScoreAssessmentId, setSelectedScoreAssessmentId] = useState("");
+  const [scoreItems, setScoreItems] = useState<GradebookScoreEntry[]>([]);
+  const [scoreMaxScore, setScoreMaxScore] = useState(0);
+  const [scoreLoadedOffering, setScoreLoadedOffering] = useState("");
+  const [scoreLoadedAssessment, setScoreLoadedAssessment] = useState("");
+  const [scoreLoading, setScoreLoading] = useState(false);
+  const [scoreSavingEnrollmentId, setScoreSavingEnrollmentId] = useState("");
+  const [scoreMessage, setScoreMessage] = useState("");
+  const [scoreDrafts, setScoreDrafts] = useState<Record<string, string>>({});
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -71,7 +81,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
@@ -89,6 +99,16 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setIdentityLoadedOffering("");
       setIdentityLoading(false);
       setIdentityMessage("");
+      scoreLoadSequence.current += 1;
+      setSelectedScoreAssessmentId("");
+      setScoreItems([]);
+      setScoreMaxScore(0);
+      setScoreLoadedOffering("");
+      setScoreLoadedAssessment("");
+      setScoreLoading(false);
+      setScoreSavingEnrollmentId("");
+      setScoreMessage("");
+      setScoreDrafts({});
       setActiveTab("assessments");
       setLoadedOffering("");
       setName("");
@@ -127,6 +147,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       if (sequence !== loadSequence.current) return false;
       if (!isAssessmentList(result, normalized)) throw new Error("INVALID_RESPONSE");
       setItems(result.items);
+      const firstOpen = result.items.find(item => item.status === "open");
+      const nextScoreAssessment = result.items.some(item => item._id === selectedScoreAssessmentId && item.status === "open")
+        ? selectedScoreAssessmentId : firstOpen?._id ?? "";
+      if (nextScoreAssessment !== selectedScoreAssessmentId) {
+        scoreLoadSequence.current += 1;
+        setScoreItems([]); setScoreLoadedOffering(""); setScoreLoadedAssessment(""); setScoreDrafts({}); setScoreSavingEnrollmentId(""); setScoreMessage("");
+      }
+      setSelectedScoreAssessmentId(nextScoreAssessment);
       setLoadedOffering(normalized);
       setOfferingId(normalized);
       return true;
@@ -153,6 +181,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
     const sequence = ++rosterLoadSequence.current;
     identityLoadSequence.current += 1;
+    scoreLoadSequence.current += 1;
+    setScoreItems([]); setScoreLoadedOffering(""); setScoreLoadedAssessment(""); setScoreDrafts({}); setScoreSavingEnrollmentId(""); setScoreMessage("");
     setIdentityItems([]);
     setIdentityLoadedOffering("");
     setIdentityMessage("");
@@ -211,6 +241,90 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           : "The separately authorized student identity projection could not be loaded. Confirm the selected offering, tenant and API availability.");
     } finally {
       if (sequence === identityLoadSequence.current) setIdentityLoading(false);
+    }
+  }
+
+  async function loadScoreRegister() {
+    const targetOffering = loadedOffering;
+    const targetAssessment = selectedScoreAssessmentId;
+    if (!targetOffering || !targetAssessment) {
+      setScoreMessage("Load an active course offering and select an open assessment before loading score entry.");
+      return;
+    }
+    const sequence = ++scoreLoadSequence.current;
+    setScoreLoading(true);
+    setScoreMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
+        "/assessments/" + encodeURIComponent(targetAssessment) + "/entries"
+      );
+      if (sequence !== scoreLoadSequence.current) return;
+      if (!isAssessmentEntryList(result, targetOffering, targetAssessment)) throw new Error("INVALID_RESPONSE");
+      setScoreItems(result.items);
+      setScoreMaxScore(result.maxScore);
+      setScoreLoadedOffering(targetOffering);
+      setScoreLoadedAssessment(targetAssessment);
+      setScoreDrafts(Object.fromEntries(result.items.map(item => [
+        item.enrollmentId, item.score === null ? "" : String(item.score)
+      ])));
+    } catch (error) {
+      if (sequence !== scoreLoadSequence.current) return;
+      setScoreItems([]);
+      setScoreLoadedOffering("");
+      setScoreLoadedAssessment("");
+      setScoreDrafts({});
+      setScoreMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your session or academic.gradebook.score.read permission is missing. No score records were displayed."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The score register returned malformed, duplicate or out-of-range data. The response was rejected."
+          : "The score register could not be loaded. Confirm the assessment is open and the selected tenant is correct.");
+    } finally {
+      if (sequence === scoreLoadSequence.current) setScoreLoading(false);
+    }
+  }
+
+  async function saveDraftScore(entry: GradebookScoreEntry) {
+    const targetOffering = scoreLoadedOffering;
+    const targetAssessment = scoreLoadedAssessment;
+    if (!targetOffering || !targetAssessment || targetOffering !== loadedOffering || targetAssessment !== selectedScoreAssessmentId) {
+      setScoreMessage("Refresh the score register before saving.");
+      return;
+    }
+    const raw = scoreDrafts[entry.enrollmentId] ?? "";
+    const score = raw.trim() === "" ? Number.NaN : Number(raw);
+    if (!Number.isFinite(score) || score < 0 || score > scoreMaxScore) {
+      setScoreMessage("Enter a finite score from 0 to " + scoreMaxScore + " for " + entry.enrollmentId + ".");
+      return;
+    }
+    const sequence = scoreLoadSequence.current;
+    setScoreSavingEnrollmentId(entry.enrollmentId);
+    setScoreMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
+        "/assessments/" + encodeURIComponent(targetAssessment) +
+        "/entries/" + encodeURIComponent(entry.enrollmentId),
+        { method: "PUT", body: JSON.stringify({ score, expectedRevision: entry.revision }) }
+      );
+      if (sequence !== scoreLoadSequence.current) return;
+      if (!isSavedScoreEntry(result, targetOffering, targetAssessment, entry.enrollmentId, scoreMaxScore)) {
+        throw new Error("INVALID_RESPONSE");
+      }
+      setScoreItems(current => current.map(item => item.enrollmentId === entry.enrollmentId
+        ? { ...item, score: result.score, revision: result.revision, status: "draft", updatedAt: result.updatedAt }
+        : item));
+      setScoreDrafts(current => ({ ...current, [entry.enrollmentId]: String(result.score) }));
+      setScoreMessage("Draft score saved for " + entry.enrollmentId + ". Revision " + result.revision + ".");
+    } catch (error) {
+      if (sequence !== scoreLoadSequence.current) return;
+      setScoreMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your session or academic.gradebook.score.write permission is missing. The score was not saved."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The score service returned an invalid response. Refresh before continuing."
+          : "The score was not saved. The assessment may have closed or another staff member may have changed this entry; refresh the register and retry.");
+    } finally {
+      if (sequence === scoreLoadSequence.current) setScoreSavingEnrollmentId("");
     }
   }
 
@@ -413,7 +527,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         </div>
         <section id="gradebook-panel-roster" role="tabpanel" aria-labelledby="gradebook-tab-roster" tabIndex={0} className="panel" hidden={activeTab !== "roster"}>
           <div className="panel-head">
-            <div><h2>Active course roster & score entry</h2><p>Verified active enrollment references for {loadedOffering || "the selected course offering"}. Student identity and score entry remain separately authorized workflows.</p></div>
+            <div><h2>Active course roster & score entry</h2><p>Verified active enrollment references for {loadedOffering || "the selected course offering"}. Membership, identity disclosure and draft score writes each use separate permissioned API operations.</p></div>
             <span className="pill green"><i/>Roster read available</span>
           </div>
           <div className="row-actions">
@@ -436,11 +550,52 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                 <td>{identityLoadedOffering === loadedOffering
                   ? item.student ? <span>{item.student.displayName} <small>({item.student.studentResourceId})</small></span> : <span className="pill amber">Identity link not registered</span>
                   : <span className="pill amber">Separate permission required</span>}</td>
-                <td><span className="pill amber">API pending</span></td>
+                <td><span className="pill neutral">Use draft score register below</span></td>
               </tr>)}
             </tbody></table></div>}
           {identityMessage && <div className="alert" role="alert">{identityMessage}</div>}
-          <div className="inline-note">Student names are loaded only after the separate identity permission is granted and only through explicit, active enrollment-to-student links. No identity is inferred from enrollment IDs. Score entry remains unavailable until its own tenant-scoped API and validation contract are implemented.</div>
+          <div className="form-panel">
+            <div className="panel-head"><div><h3>Draft score entry</h3><p>Scores can be saved only against an open assessment and an active enrollment in this course offering.</p></div><span className="pill green"><i/>Draft save available</span></div>
+            <div className="row-actions">
+              <label>Open assessment<select value={selectedScoreAssessmentId} onChange={event => {
+                setSelectedScoreAssessmentId(event.target.value);
+                scoreLoadSequence.current += 1;
+                setScoreItems([]);
+                setScoreLoadedOffering("");
+                setScoreLoadedAssessment("");
+                setScoreDrafts({});
+                setScoreSavingEnrollmentId("");
+                setScoreMessage("");
+              }}>
+                <option value="">Select an open assessment</option>
+                {items.filter(item => item.status === "open").map(item => <option key={item._id} value={item._id}>{item.name} · max {item.maxScore}</option>)}
+              </select></label>
+              <button type="button" className="btn primary" onClick={() => void loadScoreRegister()} disabled={!loadedOffering || !selectedScoreAssessmentId || scoreLoading || Boolean(scoreSavingEnrollmentId)}>
+                {scoreLoading ? "Loading scores…" : scoreLoadedAssessment === selectedScoreAssessmentId && scoreLoadedOffering === loadedOffering ? "Refresh score register" : "Load score register"}
+              </button>
+              {scoreLoadedAssessment === selectedScoreAssessmentId && scoreLoadedOffering === loadedOffering && <span className="form-hint">Maximum score: {scoreMaxScore} · {scoreItems.length} active enrollment(s)</span>}
+            </div>
+            {!items.some(item => item.status === "open") ? <div className="empty"><h4>No open assessment</h4><p>Open a configured assessment after its course weight budget is complete.</p></div>
+              : scoreLoading ? <div className="loading" role="status">Loading the bounded score register…</div>
+              : scoreLoadedOffering !== loadedOffering || scoreLoadedAssessment !== selectedScoreAssessmentId ? <div className="empty"><h4>Score register not loaded</h4><p>Select an open assessment and load its active enrollment score register.</p></div>
+              : scoreItems.length === 0 ? <div className="empty"><h4>No active enrollments</h4><p>There are no active enrollment references to score for this offering.</p></div>
+              : <div className="table-scroll"><table><thead><tr><th>Enrollment / student</th><th>Draft score</th><th>Revision</th><th>Save</th></tr></thead><tbody>
+                {scoreItems.map(entry => {
+                  const identity = identityLoadedOffering === loadedOffering
+                    ? identityItems.find(item => item.enrollmentId === entry.enrollmentId)?.student
+                    : null;
+                  return <tr key={entry.enrollmentId}>
+                    <td><b>{identity?.displayName || entry.enrollmentId}</b><small>{entry.enrollmentId}</small></td>
+                    <td><input type="number" min="0" max={scoreMaxScore} step="any" aria-label={"Draft score for " + entry.enrollmentId} value={scoreDrafts[entry.enrollmentId] ?? ""} onChange={event => setScoreDrafts(current => ({ ...current, [entry.enrollmentId]: event.target.value }))} disabled={Boolean(scoreSavingEnrollmentId)}/></td>
+                    <td>{entry.revision} · {entry.status}</td>
+                    <td><button type="button" className="text-button" disabled={Boolean(scoreSavingEnrollmentId) || !scoreDrafts[entry.enrollmentId]?.trim()} onClick={() => void saveDraftScore(entry)}>{scoreSavingEnrollmentId === entry.enrollmentId ? "Saving…" : "Save draft"}</button></td>
+                  </tr>;
+                })}
+              </tbody></table></div>}
+            {scoreMessage && <div className="alert" role="status">{scoreMessage}</div>}
+            <div className="inline-note">Each save is tenant-scoped, bounded by the assessment maximum, tied to the active enrollment, protected by an optimistic revision and written with its audit event in one transaction. These are draft scores only; calculation, moderation and publication remain separate workflows.</div>
+          </div>
+          <div className="inline-note">Student names are loaded only after the separate identity permission is granted and only through explicit, active enrollment-to-student links. No identity is inferred from enrollment IDs.</div>
         </section>
         <section id="gradebook-panel-moderation" role="tabpanel" aria-labelledby="gradebook-tab-moderation" tabIndex={0} className="panel" hidden={activeTab !== "moderation"}>
           <div className="panel-head"><div><h2>Independent assessment moderation</h2><p>Submission, independent review and publication must remain distinct lifecycle decisions.</p></div><span className="pill amber"><i/>API pending</span></div>

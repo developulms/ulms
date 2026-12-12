@@ -7,7 +7,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument } from "./gradebook.types";
+import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, SaveDraftGradeScoreInput } from "./gradebook.types";
 import type { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
@@ -31,6 +31,10 @@ export class GradebookService {
 
   private get assessments(): TenantMongoCollection<GradeAssessmentDocument> {
     return this.collections.forCollection<GradeAssessmentDocument>("academic_grade_assessments");
+  }
+
+  private get scoreEntries(): TenantMongoCollection<GradeAssessmentEntryDocument> {
+    return this.collections.forCollection<GradeAssessmentEntryDocument>("academic_grade_assessment_entries");
   }
 
   private get institutionalResources(): TenantMongoCollection<InstitutionalResourceDocument> {
@@ -167,10 +171,206 @@ export class GradebookService {
     });
   }
 
+  private assertGradebookIdentifier(value: string, label: string): void {
+    if (!IDENTIFIER.test(value)) throw new BadRequestException(`A valid ${label} is required.`);
+  }
+
+  private safeScoreEntry(entry: GradeAssessmentEntryDocument) {
+    return {
+      entryId: entry._id,
+      courseOfferingId: entry.courseOfferingId,
+      assessmentId: entry.assessmentId,
+      enrollmentId: entry.enrollmentId,
+      score: entry.score,
+      status: entry.status,
+      revision: entry.revision,
+      updatedAt: entry.updatedAt
+    };
+  }
+
+  async listAssessmentEntries(courseOfferingId: string, assessmentId: string): Promise<{
+    courseOfferingId: string;
+    assessmentId: string;
+    maxScore: number;
+    items: Array<{ enrollmentId: string; score: number | null; revision: number; status: "empty" | "draft"; updatedAt?: Date }>;
+    limit: number;
+  }> {
+    const permission = "academic.gradebook.score.read";
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    this.assertGradebookIdentifier(assessmentId, "assessment identifier");
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
+      if (!assessment) throw new NotFoundException("Assessment was not found.");
+      if (assessment.status !== "open") {
+        throw new ConflictException("Draft score entry is available only while the assessment is open.");
+      }
+      const enrollments = await this.institutionalResources.find({
+        resourceType: "enrollment",
+        status: "active",
+        parentResourceType: "course_offering",
+        parentResourceId: courseOfferingId
+      }, session).sort({ resourceId: 1, _id: 1 }).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+      if (enrollments.length > MAX_ROSTER_ENROLLMENTS) {
+        throw new ConflictException("The course roster exceeds the supported 200-enrollment score-entry page.");
+      }
+      const enrollmentIds = enrollments.map(enrollment => enrollment.resourceId);
+      const entries = enrollmentIds.length
+        ? await this.scoreEntries.find({
+            assessmentId,
+            courseOfferingId,
+            enrollmentId: { $in: enrollmentIds }
+          }, session).toArray()
+        : [];
+      const byEnrollment = new Map(entries.map(entry => [entry.enrollmentId, entry]));
+      await this.outbox.append({
+        eventType: "academic.gradebook.scores.read",
+        schemaVersion: 1,
+        aggregateType: "grade-assessment",
+        aggregateId: assessmentId,
+        payload: {
+          courseOfferingId,
+          assessmentId,
+          enrollmentCount: enrollments.length,
+          savedEntryCount: entries.length,
+          actorSubjectId: context.subjectId
+        }
+      }, session);
+      return {
+        courseOfferingId,
+        assessmentId,
+        maxScore: assessment.maxScore,
+        items: enrollments.map(enrollment => {
+          const entry = byEnrollment.get(enrollment.resourceId);
+          return entry
+            ? { enrollmentId: enrollment.resourceId, score: entry.score, revision: entry.revision, status: "draft" as const, updatedAt: entry.updatedAt }
+            : { enrollmentId: enrollment.resourceId, score: null, revision: 0, status: "empty" as const };
+        }),
+        limit: MAX_ROSTER_ENROLLMENTS
+      };
+    });
+  }
+
+  async saveDraftScore(
+    courseOfferingId: string,
+    assessmentId: string,
+    enrollmentId: string,
+    input: SaveDraftGradeScoreInput
+  ) {
+    const permission = "academic.gradebook.score.write";
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    this.assertGradebookIdentifier(assessmentId, "assessment identifier");
+    this.assertGradebookIdentifier(enrollmentId, "enrollment identifier");
+    const score = input?.score;
+    const expectedRevision = input?.expectedRevision;
+    if (typeof score !== "number" || !Number.isFinite(score) || score < 0) {
+      throw new BadRequestException("Score must be a finite number greater than or equal to zero.");
+    }
+    if (typeof expectedRevision !== "number" || !Number.isSafeInteger(expectedRevision) ||
+        expectedRevision < 0 || expectedRevision > 2_147_483_647) {
+      throw new BadRequestException("A valid non-negative expected score revision is required.");
+    }
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
+      if (!assessment) throw new NotFoundException("Assessment was not found.");
+      if (assessment.status !== "open") {
+        throw new ConflictException("Scores can be saved only while the assessment is open.");
+      }
+      if (score > assessment.maxScore) {
+        throw new BadRequestException(`Score cannot exceed the assessment maximum of ${assessment.maxScore}.`);
+      }
+      const enrollment = await this.institutionalResources.findOne({
+        resourceType: "enrollment",
+        resourceId: enrollmentId,
+        status: "active",
+        parentResourceType: "course_offering",
+        parentResourceId: courseOfferingId
+      }, session);
+      if (!enrollment) throw new NotFoundException("An active enrollment was not found in this course offering and tenant.");
+
+      // The parent assessment write serializes score saves with any future OPEN -> SUBMITTED transition.
+      const guarded = await this.assessments.updateOne(
+        { _id: assessmentId, courseOfferingId, status: "open" },
+        { $inc: { scoreWriteGuardRevision: 1 } },
+        session
+      );
+      if (guarded.modifiedCount !== 1) {
+        throw new ConflictException("The assessment changed state; reload before saving the score.");
+      }
+
+      const existing = await this.scoreEntries.findOne({ assessmentId, courseOfferingId, enrollmentId }, session);
+      const now = new Date();
+      let saved: GradeAssessmentEntryDocument;
+      if (!existing) {
+        if (expectedRevision !== 0) {
+          throw new ConflictException("The score entry changed; refresh the register and retry.");
+        }
+        saved = {
+          _id: randomUUID(),
+          tenantId: context.tenantId,
+          courseOfferingId,
+          assessmentId,
+          enrollmentId,
+          score,
+          status: "draft",
+          revision: 1,
+          createdBy: context.subjectId,
+          updatedBy: context.subjectId,
+          createdAt: now,
+          updatedAt: now
+        };
+        try {
+          await this.scoreEntries.insertOne(saved, session);
+        } catch (error) {
+          if ((error as { code?: number }).code === 11000) {
+            throw new ConflictException("A score was saved concurrently; refresh the register before retrying.");
+          }
+          throw error;
+        }
+      } else {
+        if (existing.status !== "draft" || existing.revision !== expectedRevision) {
+          throw new ConflictException("The score entry changed since it was loaded; refresh the register before retrying.");
+        }
+        const updated = await this.scoreEntries.updateOne(
+          { _id: existing._id, assessmentId, courseOfferingId, enrollmentId, status: "draft", revision: expectedRevision },
+          { $set: { score, updatedBy: context.subjectId, updatedAt: now }, $inc: { revision: 1 } },
+          session
+        );
+        if (updated.modifiedCount !== 1) {
+          throw new ConflictException("The score entry changed concurrently; refresh the register before retrying.");
+        }
+        saved = { ...existing, score, updatedBy: context.subjectId, updatedAt: now, revision: existing.revision + 1 };
+      }
+
+      await this.outbox.append({
+        eventType: "academic.gradebook.score.draft.saved",
+        schemaVersion: 1,
+        aggregateType: "grade-assessment-entry",
+        aggregateId: saved._id,
+        payload: {
+          courseOfferingId,
+          assessmentId,
+          enrollmentId,
+          revision: saved.revision,
+          actorSubjectId: context.subjectId
+        }
+      }, session);
+      return this.safeScoreEntry(saved);
+    });
+  }
+
   async listAssessments(courseOfferingId: string): Promise<{ items: GradeAssessmentDocument[]; limit: number }> {
     await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.read");
     const items = await this.assessments.find({ courseOfferingId }).sort({ createdAt: -1, _id: 1 }).limit(MAX_ASSESSMENTS).toArray();
-    return { items, limit: MAX_ASSESSMENTS };
+    const safeItems = items.map(item => {
+      const safe = { ...item };
+      delete safe.scoreWriteGuardRevision;
+      return safe;
+    });
+    return { items: safeItems, limit: MAX_ASSESSMENTS };
   }
 
   async createAssessment(courseOfferingId: string, input: CreateGradeAssessmentInput): Promise<GradeAssessmentDocument> {

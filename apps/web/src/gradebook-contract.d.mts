@@ -27,3 +27,20 @@ export type EnrollmentIdentityEntry = {
   student: { studentResourceId: string; displayName: string } | null;
 };
 export function isEnrollmentIdentityProjection(value: unknown): value is { items: EnrollmentIdentityEntry[]; limit: 200 };
+
+export type GradebookScoreEntry = {
+  enrollmentId: string;
+  score: number | null;
+  revision: number;
+  status: "empty" | "draft";
+  updatedAt?: string;
+};
+export function isAssessmentEntryList(value: unknown, offeringId: string, assessmentId: string): value is {
+  courseOfferingId: string; assessmentId: string; maxScore: number; items: GradebookScoreEntry[]; limit: 200
+};
+export function isSavedScoreEntry(
+  value: unknown, offeringId: string, assessmentId: string, enrollmentId: string, maxScore: number
+): value is {
+  entryId: string; courseOfferingId: string; assessmentId: string; enrollmentId: string;
+  score: number; status: "draft"; revision: number; updatedAt: string
+};
