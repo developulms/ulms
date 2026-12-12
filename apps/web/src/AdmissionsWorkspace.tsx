@@ -1,0 +1,235 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { isAcademicProgramList } from "./curriculum-contract.mjs";
+import { isAdmissionApplicationList, isAdmissionsIntakeList, type AdmissionApplication, type AdmissionsIntake } from "./admissions-contract.mjs";
+
+type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+type Program = { resourceId: string; displayName: string };
+
+export default function AdmissionsWorkspace({ request }: { request: ApiRequest }) {
+  const sequence = useRef(0);
+  const [programs, setPrograms] = useState<Program[]>([]);
+  const [intakes, setIntakes] = useState<AdmissionsIntake[]>([]);
+  const [applications, setApplications] = useState<AdmissionApplication[]>([]);
+  const [myApplications, setMyApplications] = useState<AdmissionApplication[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [programId, setProgramId] = useState("");
+  const [intakeId, setIntakeId] = useState("");
+  const [applicantName, setApplicantName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [qualificationCode, setQualificationCode] = useState("");
+  const [qualificationScore, setQualificationScore] = useState("0");
+  const [intakeCode, setIntakeCode] = useState("");
+  const [intakeName, setIntakeName] = useState("");
+  const [opensAt, setOpensAt] = useState("");
+  const [closesAt, setClosesAt] = useState("");
+  const [minimumScore, setMinimumScore] = useState("50");
+  const [acceptedCodes, setAcceptedCodes] = useState("DIPLOMA,DEGREE");
+  const [selected, setSelected] = useState<AdmissionApplication | null>(null);
+  const [decision, setDecision] = useState<"accepted" | "rejected">("accepted");
+  const [decisionReason, setDecisionReason] = useState("");
+  const [filterIntake, setFilterIntake] = useState("");
+
+  const load = useCallback(async () => {
+    const current = ++sequence.current;
+    setLoading(true); setMessage("");
+    const [programResult, intakeResult, applicationResult, selfResult] = await Promise.allSettled([
+      request<unknown>("/academic/resources?resourceType=academic_program&status=active&limit=100"),
+      request<unknown>("/admissions/intakes?limit=100"),
+      request<unknown>("/admissions/applications?limit=100"),
+      request<unknown>("/admissions/me/applications?limit=100")
+    ]);
+    if (current !== sequence.current) return;
+    if (programResult.status === "fulfilled" && isAcademicProgramList(programResult.value)) setPrograms(programResult.value.items);
+    else setPrograms([]);
+    if (intakeResult.status === "fulfilled" && isAdmissionsIntakeList(intakeResult.value)) setIntakes(intakeResult.value.items);
+    else setIntakes([]);
+    if (applicationResult.status === "fulfilled" && isAdmissionApplicationList(applicationResult.value)) setApplications(applicationResult.value.items);
+    else setApplications([]);
+    if (selfResult.status === "fulfilled" && isAdmissionApplicationList(selfResult.value)) setMyApplications(selfResult.value.items);
+    else setMyApplications([]);
+    const denied = [intakeResult, applicationResult, selfResult].filter(result => result.status === "rejected").length;
+    if (denied) setMessage("Some admissions views are unavailable for this account. Each panel requires its own tenant-scoped permission; available views remain usable.");
+    setLoading(false);
+  }, [request]);
+
+  useEffect(() => { void load(); return () => { sequence.current += 1; }; }, [load]);
+
+  const selectedProgram = programs.find(program => program.resourceId === programId);
+  const visibleApplications = useMemo(() => applications.filter(item => !filterIntake || item.intakeId === filterIntake), [applications, filterIntake]);
+  const openIntakes = intakes.filter(item => item.status === "open");
+
+  async function createIntake(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProgram || !opensAt || !closesAt) return;
+    setSaving(true); setMessage("");
+    try {
+      await request("/admissions/intakes", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          programId, code: intakeCode.trim().toUpperCase(), name: intakeName.trim(),
+          opensAt: new Date(opensAt).toISOString(), closesAt: new Date(closesAt).toISOString(),
+          minimumQualificationScore: Number(minimumScore),
+          acceptedQualificationCodes: [...new Set(acceptedCodes.split(",").map(value => value.trim().toUpperCase()).filter(Boolean))]
+        })
+      });
+      setIntakeCode(""); setIntakeName("");
+      await load();
+      setMessage("Draft admissions intake created. Open it only after confirming the published application window.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "The intake could not be created."); }
+    finally { setSaving(false); }
+  }
+
+  async function intakeAction(item: AdmissionsIntake, action: "open" | "close") {
+    setSaving(true); setMessage("");
+    try {
+      await request("/admissions/intakes/" + encodeURIComponent(item._id) + "/" + action, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ expectedUpdatedAt: item.updatedAt })
+      });
+      await load();
+      setMessage(action === "open" ? "Admissions intake opened." : "Admissions intake closed.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "The intake could not be updated."); }
+    finally { setSaving(false); }
+  }
+
+  async function submitApplication(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!intakeId) return;
+    setSaving(true); setMessage("");
+    try {
+      await request("/admissions/applications", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          intakeId, applicantName: applicantName.trim(), contactEmail: contactEmail.trim(),
+          qualificationCode: qualificationCode.trim().toUpperCase(), qualificationScore: Number(qualificationScore)
+        })
+      });
+      setApplicantName(""); setContactEmail(""); setQualificationCode(""); setQualificationScore("0");
+      await load();
+      setMessage("Application submitted. The server evaluated the configured qualification criteria.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "The application could not be submitted."); }
+    finally { setSaving(false); }
+  }
+
+  async function startReview(item: AdmissionApplication) {
+    setSaving(true); setMessage("");
+    try {
+      await request("/admissions/applications/" + encodeURIComponent(item._id) + "/review", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ expectedUpdatedAt: item.updatedAt })
+      });
+      await load();
+      setMessage("Application moved into review.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Review could not be started."); }
+    finally { setSaving(false); }
+  }
+
+  async function submitDecision(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected || decisionReason.trim().length < 5) return;
+    setSaving(true); setMessage("");
+    try {
+      await request("/admissions/applications/" + encodeURIComponent(selected._id) + "/decision", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ expectedUpdatedAt: selected.updatedAt, decision, reason: decisionReason.trim() })
+      });
+      setSelected(null); setDecisionReason("");
+      await load();
+      setMessage("Admission decision recorded with a reason and audit event.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "The admission decision could not be recorded."); }
+    finally { setSaving(false); }
+  }
+
+  async function withdraw(item: AdmissionApplication) {
+    setSaving(true); setMessage("");
+    try {
+      await request("/admissions/applications/" + encodeURIComponent(item._id) + "/withdraw", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ expectedUpdatedAt: item.updatedAt, reason: "Applicant requested withdrawal." })
+      });
+      await load();
+      setMessage("Application withdrawn.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "The application could not be withdrawn."); }
+    finally { setSaving(false); }
+  }
+
+  return <div className="workspace-stack">
+    <section className="panel">
+      <div className="panel-head"><div><p className="eyebrow">ACADEMIC JOURNEY</p><h2>Admissions & applicants</h2>
+        <p>Configure programme intakes, accept applications, verify eligibility and record reasoned admission decisions.</p></div>
+        <button type="button" className="btn secondary" disabled={loading || saving} onClick={() => void load()}>Refresh</button></div>
+      <div className="gradebook-metrics">
+        <article className="panel metric-card"><span>OPEN INTAKES</span><strong>{openIntakes.length}</strong><small>Application windows</small></article>
+        <article className="panel metric-card"><span>APPLICATIONS IN REVIEW</span><strong>{applications.filter(item => item.status === "under_review").length}</strong><small>Reviewer queue</small></article>
+        <article className="panel metric-card"><span>MY APPLICATIONS</span><strong>{myApplications.length}</strong><small>Authenticated account only</small></article>
+      </div>
+    </section>
+    {message && <div className="alert" role="status">{message}</div>}
+    <section className="panel">
+      <div className="panel-head"><div><h3>Admissions intake register</h3><p>Intakes are tenant-scoped and tied to an active academic programme.</p></div></div>
+      <form className="form-panel" onSubmit={createIntake}>
+        <div className="form-grid">
+          <label>Active programme<select required value={programId} onChange={event => setProgramId(event.target.value)}><option value="">Select programme</option>{programs.map(program => <option key={program.resourceId} value={program.resourceId}>{program.displayName}</option>)}</select></label>
+          <label>Intake code<input required minLength={2} maxLength={32} pattern="[A-Z0-9_-]+" value={intakeCode} onChange={event => setIntakeCode(event.target.value.toUpperCase())} placeholder="2027-INTAKE-A"/></label>
+          <label>Intake name<input required minLength={3} maxLength={160} value={intakeName} onChange={event => setIntakeName(event.target.value)} placeholder="September 2027 admissions"/></label>
+          <label>Applications open<input type="datetime-local" required value={opensAt} onChange={event => setOpensAt(event.target.value)}/></label>
+          <label>Applications close<input type="datetime-local" required min={opensAt||undefined} value={closesAt} onChange={event => setClosesAt(event.target.value)}/></label>
+          <label>Minimum qualification score<input type="number" min="0" max="100" step="0.01" required value={minimumScore} onChange={event => setMinimumScore(event.target.value)}/></label>
+          <label>Accepted qualification codes<input required value={acceptedCodes} onChange={event => setAcceptedCodes(event.target.value)} placeholder="DIPLOMA,DEGREE"/></label>
+        </div>
+        <div className="form-actions"><button type="submit" className="btn primary" disabled={saving || !selectedProgram}>Create draft intake</button></div>
+        <p className="inline-note">Eligibility is evaluated against the minimum score and accepted qualification codes configured on the intake. These are explicit intake rules, not a substitute for institution-specific credential verification.</p>
+      </form>
+      <div className="table-scroll"><table className="data-table"><thead><tr><th>Programme</th><th>Intake</th><th>Application window</th><th>Eligibility rule</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>{intakes.map(item => <tr key={item._id}><td>{programs.find(program => program.resourceId === item.programId)?.displayName ?? item.programId}</td>
+          <td><strong>{item.code}</strong><br/>{item.name}</td><td>{new Date(item.opensAt).toLocaleString()} – {new Date(item.closesAt).toLocaleString()}</td>
+          <td>{item.acceptedQualificationCodes.join(", ")} · minimum {item.minimumQualificationScore}</td><td><span className={"pill " + (item.status === "open" ? "green" : item.status === "closed" ? "amber" : "")}>{item.status.toUpperCase()}</span></td>
+          <td>{item.status === "draft" ? <button type="button" className="text-button" disabled={saving} onClick={() => void intakeAction(item, "open")}>Open intake</button> : item.status === "open" ? <button type="button" className="text-button" disabled={saving} onClick={() => void intakeAction(item, "close")}>Close intake</button> : <span className="muted">Closed</span>}</td></tr>)}
+          {intakes.length === 0 && <tr><td colSpan={6}>No admissions intakes are available to this account.</td></tr>}</tbody></table></div>
+    </section>
+    <section className="panel">
+      <div className="panel-head"><div><h3>Submit an application</h3><p>Applicant submission is bound to the authenticated tenant account.</p></div></div>
+      <form className="form-panel" onSubmit={submitApplication}>
+        <div className="form-grid">
+          <label>Open intake<select required value={intakeId} onChange={event => setIntakeId(event.target.value)}><option value="">Select an open intake</option>{openIntakes.map(item => <option key={item._id} value={item._id}>{item.code} · {item.name}</option>)}</select></label>
+          <label>Applicant full name<input required minLength={2} maxLength={120} value={applicantName} onChange={event => setApplicantName(event.target.value)}/></label>
+          <label>Contact email<input type="email" required maxLength={255} value={contactEmail} onChange={event => setContactEmail(event.target.value)}/></label>
+          <label>Prior qualification code<input required maxLength={32} pattern="[A-Z0-9][A-Z0-9._-]{1,31}" value={qualificationCode} onChange={event => setQualificationCode(event.target.value.toUpperCase())}/></label>
+          <label>Qualification score<input type="number" min="0" max="100" step="0.01" required value={qualificationScore} onChange={event => setQualificationScore(event.target.value)}/></label>
+        </div>
+        <div className="form-actions"><button type="submit" className="btn primary" disabled={saving || !intakeId}>Submit application</button></div>
+      </form>
+    </section>
+    <section className="panel">
+      <div className="panel-head"><div><h3>My applications</h3><p>Only applications belonging to the authenticated subject are returned.</p></div></div>
+      <div className="table-scroll"><table className="data-table"><thead><tr><th>Applicant</th><th>Programme / intake</th><th>Eligibility</th><th>Status</th><th>Submitted</th><th>Action</th></tr></thead>
+        <tbody>{myApplications.map(item => <tr key={item._id}><td>{item.applicantName}<br/><small>{item.contactEmail}</small></td><td>{item.programId}<br/><small>{item.intakeId}</small></td>
+          <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
+          <td>{item.status.toUpperCase()}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
+          <td>{["submitted", "under_review"].includes(item.status) ? <button type="button" className="text-button" disabled={saving} onClick={() => void withdraw(item)}>Withdraw</button> : <span className="muted">No action</span>}</td></tr>)}
+          {myApplications.length === 0 && <tr><td colSpan={6}>No applications are linked to the authenticated account.</td></tr>}</tbody></table></div>
+    </section>
+    <section className="panel">
+      <div className="panel-head"><div><h3>Admissions review queue</h3><p>Reviewer access is separately permissioned from applicant self-service.</p></div>
+        <label>Intake filter<select value={filterIntake} onChange={event => setFilterIntake(event.target.value)}><option value="">All intakes</option>{intakes.map(item => <option key={item._id} value={item._id}>{item.code}</option>)}</select></label></div>
+      <div className="table-scroll"><table className="data-table"><thead><tr><th>Applicant</th><th>Qualification</th><th>Eligibility</th><th>Status</th><th>Submitted</th><th>Review action</th></tr></thead>
+        <tbody>{visibleApplications.map(item => <tr key={item._id}><td>{item.applicantName}<br/><small>{item.contactEmail}</small></td><td>{item.qualificationCode} · {item.qualificationScore}</td>
+          <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
+          <td>{item.status.toUpperCase()}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
+          <td>{item.status === "submitted" ? <button type="button" className="text-button" disabled={saving} onClick={() => void startReview(item)}>Start review</button> :
+            item.status === "under_review" ? <button type="button" className="text-button" disabled={saving} onClick={() => {setSelected(item);setDecision("accepted");setDecisionReason("");}}>Record decision</button> : <span className="muted">Final</span>}</td></tr>)}
+          {visibleApplications.length === 0 && <tr><td colSpan={6}>No applications are available in the reviewer queue.</td></tr>}</tbody></table></div>
+    </section>
+    {selected && <form className="form-panel" onSubmit={submitDecision}>
+      <div className="panel-head"><div><h3>Record admission decision</h3><p>{selected.applicantName} · {selected.eligibilityStatus.toUpperCase()}</p></div>
+        <button type="button" className="close" disabled={saving} onClick={() => setSelected(null)}>×</button></div>
+      <div className="form-grid"><label>Decision<select value={decision} onChange={event => setDecision(event.target.value as "accepted" | "rejected")}><option value="accepted" disabled={selected.eligibilityStatus !== "eligible"}>Accept</option><option value="rejected">Reject</option></select></label>
+        <label>Decision reason (5–500 characters)<textarea required minLength={5} maxLength={500} rows={3} value={decisionReason} onChange={event => setDecisionReason(event.target.value)}/></label></div>
+      {selected.eligibilityStatus !== "eligible" && <p className="form-hint">This application is ineligible under the configured intake rules and cannot be accepted.</p>}
+      <div className="form-actions"><button type="button" className="btn secondary" onClick={() => setSelected(null)}>Cancel</button><button type="submit" className="btn primary" disabled={saving || decisionReason.trim().length < 5 || (decision === "accepted" && selected.eligibilityStatus !== "eligible")}>Record decision</button></div>
+    </form>}
+    {loading && <div className="panel loading" role="status">Loading admissions intakes and application records…</div>}
+  </div>;
+}
