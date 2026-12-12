@@ -107,6 +107,11 @@ test("admissions HTTP lifecycle enforces tenant isolation, eligibility, reviewer
     assert.equal(selfList.statusCode, 200);
     assert.deepEqual(selfList.json().items.map(item => item._id), [application._id]);
 
+    const withdrawalWithoutReason = await inject("POST", "/admissions/applications/" + application._id + "/withdraw", tenants[0], {
+      expectedUpdatedAt: application.updatedAt
+    }, "admissions-applicant");
+    assert.equal(withdrawalWithoutReason.statusCode, 400);
+
     const review = await inject("POST", "/admissions/applications/" + application._id + "/review", tenants[0], {
       expectedUpdatedAt: application.updatedAt
     });
