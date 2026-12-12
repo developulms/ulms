@@ -451,3 +451,14 @@ This increment does not complete registration/examination scheduling integration
 - Added frontend response-contract tests, service tests and replica-set HTTP coverage for offering activation/resource registration, duplicate enrolment rejection, tenant-scoped listing and withdrawal/re-enrolment.
 - PR #317 merged as `15d038fa219eda5a3ea713356819a4b2dca72c3b` on 12 December after exact-head typecheck, production build, all frontend/backend tests including the three-member MongoDB replica-set integration, CodeQL, Dependency Review and repository governance passed.
 - Registration capacity, waitlists, prerequisites, cohort/programme rules, tuition holds, timetable collision checks, admissions intake/decisions and student self-service course selection remain incomplete. ACA-006 remains In progress, not complete.
+
+## Admissions intake and applicant decision lifecycle — Phase 159 candidate
+
+- Replaced the Admissions & Applicants generic workspace destination with a dedicated React workspace for intake creation, application windows, eligibility criteria, applicant submissions, authenticated self-history, reviewer queue and reasoned acceptance/rejection.
+- Added NestJS/Fastify API routes for tenant-scoped intake create/list/open/close, authenticated application submission, reviewer list/review/decision and applicant self-history/withdrawal.
+- Added migration 0030 with strict validators, tenant-scoped unique intake codes and applicant/intake uniqueness, plus reviewer-queue and self-history indexes.
+- Eligibility is evaluated server-side against the intake's configured minimum qualification score and accepted qualification codes. Ineligible applications cannot be accepted.
+- Applicant identity is derived from trusted tenant context; applicant self-history is subject-bound; reviewer permissions are separate; self-review/self-decision are blocked. State changes and actor/reason provenance are written through the transactional outbox.
+- Added frontend response contracts, workspace tests, service tests, migration tests and a MongoDB replica-set HTTP test covering tenant isolation and lifecycle.
+- Open-source research reviewed Open edX MFE architecture (AGPL-3.0; reference only), Refine, TanStack Query and Radix Primitives (MIT candidates for selective reuse). No third-party admissions source code was copied.
+- Exact-head typecheck, build, frontend/backend tests, replica-set HTTP integration, CodeQL, dependency review and repository governance are pending. Applicant document verification, configurable complex eligibility, interviews/committee scoring, appeals, offer acceptance, admission-to-student provisioning, capacity/waitlists and fee/timetable checks remain incomplete; ACA-006 remains In Progress.
