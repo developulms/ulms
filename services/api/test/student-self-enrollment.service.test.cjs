@@ -4,7 +4,7 @@ const { ForbiddenException, ConflictException, ServiceUnavailableException } = r
 const { InstitutionalResourceService } = require("../dist/academic/institutional-resource.service");
 
 function harness({ membership = true, links = 1, duplicate = false, curriculumCourseId = "course-101" } = {}) {
-  const calls = { inserts: [], updates: [], events: [], permissions: [] };
+  const calls = { inserts: [], updates: [], events: [], permissions: [], offeringFilters: [] };
   const now = new Date();
   const student = {
     _id: "student-registry-id", tenantId: "tenant-1", resourceType: "student",
@@ -49,7 +49,7 @@ function harness({ membership = true, links = 1, duplicate = false, curriculumCo
   };
   const offerings = {
     findOne: async () => ({ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "term-1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now }),
-    find: () => ({ sort() { return this; }, limit() { return this; }, toArray: async () => [{ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "term-1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now }] })
+    find: filter => { calls.offeringFilters.push(filter); return { sort() { return this; }, limit() { return this; }, toArray: async () => [{ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "term-1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now }] }; }
   };
   const curricula = {
     find: () => ({ sort() { return this; }, limit() { return this; }, toArray: async () => [{
@@ -108,6 +108,7 @@ test("available course offerings are limited to the student's effective publishe
   const result = await service.listMyAvailableOfferings();
   assert.deepEqual(result.items.map(item => item._id), ["offering-1"]);
   assert.equal(result.items[0].status, "active");
+  assert.deepEqual(calls.offeringFilters[0], { status: "active", courseId: { $in: ["course-101"] } });
   assert.equal(calls.events[0].eventType, "academic.enrollment.self.offerings.listed");
 });
 
