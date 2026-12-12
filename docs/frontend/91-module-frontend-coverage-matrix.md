@@ -332,7 +332,7 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Institutional release/supersession/revocation, student result self-service and transcript lifecycle remain incomplete. No module completion status changes.
 
 
-## Institutional student result release lifecycle — Phase 154 candidate
+## Institutional student result release lifecycle — Phase 154 (merged and CI-verified)
 
 - Added API contracts for idempotent `RELEASE`, `SUPERSEDE` and `REVOKE` decisions over immutable result snapshots, with mandatory reasons and predecessor-linked integrity hashes.
 - The effective release state is a versioned projection; release history is cursor-paginated and validates event integrity and predecessor continuity.
@@ -340,4 +340,4 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - The authenticated student history route resolves the student record through the verified tenant membership and explicit identity-link collection; no client-supplied student ID is accepted. It returns only rows belonging to that student and only from snapshots matching the current released state.
 - Gradebook UI now displays current release state, supports reasoned idempotent release/supersede/revoke actions and pages append-only decision history. Existing Student Workspace self-service remains a separate view.
 - Migration 0026 creates strict event, state and identity-link collections with tenant-scoped uniqueness/idempotency/history indexes.
-- Exact-head CI, security checks and replica-set HTTP acceptance remain required before merge. Identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and broader student lifecycle remain incomplete. No 91-module completion status changes.
+- PR #312 merged after exact-head typecheck, production build, tests including replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed. Identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and broader student lifecycle remain incomplete. No 91-module completion status changes.
