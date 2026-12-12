@@ -31,6 +31,6 @@ test("validates bounded versioned scheme registers and rejects cross-shape or ma
   };
   assert.equal(isGradingSchemeList({ items: [item], limit: 100 }), true);
   assert.equal(isGradingSchemeList({ items: [{ ...item, tenantId: "tenant-a" }], limit: 100 }), false);
-  assert.equal(isGradingSchemeList({ items: [{ ...item, bands: [{ ...item.bands[0], minimumBasisPoints: 10 }, item.bands[1] }] } , limit: 100), false);
+  assert.equal(isGradingSchemeList({ items: [{ ...item, bands: [{ ...item.bands[0], minimumBasisPoints: 10 }, item.bands[1] }], limit: 100 }), false);
   assert.equal(isGradingSchemeList({ items: [item, item], limit: 100 }), false);
 });
