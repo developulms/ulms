@@ -1,6 +1,6 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** Student self-service registration phase 160 candidate (2026-12-12); prior registrar enrolment and admissions workflows are merged and CI-verified.  
+**Baseline:** Student self-service enrolment withdrawal phase 161 candidate (2026-12-12); phase 160 registration, registrar enrolment and admissions workflows are merged and CI-verified.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
@@ -396,7 +396,7 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Added frontend contract, service, migration and real MongoDB replica-set HTTP coverage. Exact-head CI, CodeQL, dependency review and repository governance must pass before merge.
 - Applicant document upload/verification, complex eligibility policies, interview/committee scoring, appeals, offer acceptance, admissions-to-student-record provisioning and broader student lifecycle remain incomplete. ACA-006 remains In Progress.
 
-## Authenticated student self-service course registration — Phase 160 candidate
+## Authenticated student self-service course registration — Phase 160 merged and CI-verified
 
 - Student Portal now embeds a Course Registration workspace beside released-results history.
 - The API resolves student identity only from the active tenant membership and exactly one valid active student identity link; no student record identifier is accepted from the client.
@@ -406,3 +406,12 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Responses omit studentResourceId, tenantId and creator internals. Self-history reads and registration changes write transactional outbox events.
 - Frontend contract/workspace tests, service tests and a MongoDB replica-set HTTP test cover identity, tenant isolation, permission boundaries, duplicate registration and safe projections.
 - Registration periods, prerequisite validation, capacity/waitlists, fee holds, timetable conflict checks, academic progression and student-initiated withdrawal remain incomplete. ACA-006 remains In Progress.
+
+## Student self-service enrolment withdrawal — Phase 161 candidate
+
+- Student Portal now offers a reasoned withdrawal form for each active enrolment.
+- The API resolves the student from trusted tenant membership and one active identity link, then scopes the withdrawal query to the exact active enrolment owned by that student.
+- Withdrawal requires a canonical expectedUpdatedAt and 5–500 character reason; the active-to-archived transition and transactional outbox event commit together.
+- Archived history remains visible to the same student, and the partial unique index allows a later re-registration without deleting the earlier record.
+- Added service, workspace and MongoDB replica-set HTTP coverage for own-record isolation, required reason, optimistic concurrency, archived history and re-registration.
+- Exact-head CI, CodeQL, dependency review and repository governance must pass before merge. Institutional approval/deadlines, refunds, finance holds, waitlist promotion, prerequisite reevaluation and timetable remediation remain incomplete.

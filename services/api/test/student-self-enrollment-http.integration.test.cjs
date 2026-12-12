@@ -12,7 +12,8 @@ const offeringId = "offering-2027-a";
 const studentPermissions = [
   "academic.course-offering.read",
   "academic.enrollment.self.read",
-  "academic.enrollment.self.register"
+  "academic.enrollment.self.register",
+  "academic.enrollment.self.withdraw"
 ];
 
 function headers(credential, tenantId) {
@@ -144,12 +145,30 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
     });
     assert.equal(duplicate.statusCode, 409);
 
+    const readonlyWithdraw = await inject("POST", "/academic/enrollments/me/" + created.json().resourceId + "/withdraw", tenantIds[0], {
+      expectedUpdatedAt: created.json().updatedAt,
+      reason: "Student requested course withdrawal."
+    }, "student-self-enrollment-readonly");
+    assert.equal(readonlyWithdraw.statusCode, 403);
+
+    const withdrawn = await inject("POST", "/academic/enrollments/me/" + created.json().resourceId + "/withdraw", tenantIds[0], {
+      expectedUpdatedAt: created.json().updatedAt,
+      reason: "Student requested course withdrawal."
+    });
+    assert.equal(withdrawn.statusCode, 201);
+    assert.equal(withdrawn.json().status, "archived");
+
+    const reRegistered = await inject("POST", "/academic/enrollments/me", tenantIds[0], {
+      courseOfferingId: offeringId
+    });
+    assert.equal(reRegistered.statusCode, 201);
+    assert.notEqual(reRegistered.json().resourceId, created.json().resourceId);
+
     const history = await inject("GET", "/academic/enrollments/me", tenantIds[0]);
     assert.equal(history.statusCode, 200);
-    assert.equal(history.json().items.length, 1);
-    assert.equal(history.json().items[0].resourceId, created.json().resourceId);
-    assert.equal(history.json().items[0].studentResourceId, undefined);
-    assert.equal(history.json().items[0].tenantId, undefined);
+    assert.equal(history.json().items.length, 2);
+    assert.deepEqual(history.json().items.map(item => item.status).sort(), ["active", "archived"]);
+    assert.equal(history.json().items.every(item => item.studentResourceId === undefined && item.tenantId === undefined), true);
 
     const readonlyDenied = await inject("POST", "/academic/enrollments/me", tenantIds[0], {
       courseOfferingId: offeringId
@@ -160,9 +179,9 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
     assert.equal(crossTenant.statusCode, 403);
 
     const events = await mongo.db.collection("outbox_events").find({
-      tenantId: tenantIds[0], eventType: { $in: ["academic.enrollment.self.registered", "academic.enrollment.self.listed", "academic.enrollment.self.offerings.listed"] }
+      tenantId: tenantIds[0], eventType: { $in: ["academic.enrollment.self.registered", "academic.enrollment.self.listed", "academic.enrollment.self.offerings.listed", "academic.enrollment.self.withdrawn"] }
     }).toArray();
-    assert.equal(events.length, 4);
+    assert.equal(events.length, 6);
     assert.ok(events.every(event => event.payload.studentResourceId === undefined));
   } finally {
     if (mongo) await mongo.db.dropDatabase();

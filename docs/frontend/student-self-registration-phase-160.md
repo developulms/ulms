@@ -11,4 +11,6 @@ The Student Portal embeds the self-service Course Registration workspace with:
 
 The workspace does not simulate enrolment records or bypass API authorization. It requires the student's active tenant membership, student role, one unambiguous active identity link, an active programme assignment, an effective published curriculum and separate self-read/self-register permissions.
 
-The initial slice does not yet include registration periods, prerequisites, capacity, waitlists, tuition holds, timetable conflicts, programme progression or student-initiated withdrawal.
+PR #319 merged as 5ebf8a7efc705e2e8fb9a96fefc6449a0dda57eb on 12 December 2026 after exact-head TypeScript, production build, 218 frontend tests, 406 API tests, MongoDB replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed.
+
+The initial slice does not yet include registration periods, prerequisite validation, capacity, waitlists, tuition holds, timetable conflicts, programme progression or student-initiated withdrawal.
