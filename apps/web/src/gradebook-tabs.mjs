@@ -3,7 +3,7 @@ export const GRADEBOOK_TABS = Object.freeze([
   Object.freeze({ id: "roster", label: "Roster", available: true }),
   Object.freeze({ id: "moderation", label: "Moderation", available: true }),
   Object.freeze({ id: "grading", label: "Grading schemes", available: false }),
-  Object.freeze({ id: "results", label: "Results & releases", available: false })
+  Object.freeze({ id: "results", label: "Results & releases", available: true })
 ]);
 
 export function getNextGradebookTabIndex(currentIndex, key) {
