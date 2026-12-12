@@ -30,8 +30,8 @@ test("migration creates a strict tenant-scoped immutable moderation history coll
   for (const field of ["tenantId", "courseOfferingId", "assessmentId", "decision", "fromStatus", "toStatus", "actorSubjectId", "submittedBy", "createdAt"]) {
     assert.ok(schema.required.includes(field));
   }
-  assert.deepEqual(schema.properties.decision.enum, ["approved", "returned"]);
-  assert.deepEqual(schema.properties.toStatus.enum, ["approved", "rejected"]);
+  assert.deepEqual(schema.properties.decision.enum, ["approved", "returned", "reopened"]);
+  assert.deepEqual(schema.properties.toStatus.enum, ["approved", "rejected", "open"]);
   assert.deepEqual(database.calls.indexes.map(index => index.options.name), [
     "uq_grade_moderation_tenant_assessment_event",
     "ix_grade_moderation_tenant_offering_assessment_history"
