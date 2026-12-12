@@ -38,7 +38,7 @@ function validateProgramFields(value: Record<string, unknown>): void {
       typeof value.name !== "string" || value.name.trim().length < 2 || value.name.length > 160 ||
       typeof value.departmentId !== "string" || !IDENTIFIER.test(value.departmentId) ||
       typeof value.awardLevel !== "string" || !AWARD_LEVELS.includes(value.awardLevel as AcademicAwardLevel) ||
-      !Number.isInteger(value.durationTerms) || (value.durationTerms as number) < 1 || (value.durationTerms as number) > 24) {
+      typeof value.durationTerms !== "number" || !Number.isInteger(value.durationTerms) || value.durationTerms < 1 || value.durationTerms > 24) {
     throw new BadRequestException("Program code, name, department, award level and duration are invalid.");
   }
 }
@@ -66,7 +66,7 @@ function validateCurriculumFields(value: Record<string, unknown>): void {
     const item = exactObject(raw, ["courseId", "requirementType", "termSequence"], "Curriculum course requirement");
     if (typeof item.courseId !== "string" || !IDENTIFIER.test(item.courseId) || courseIds.has(item.courseId) ||
         !["required", "elective"].includes(String(item.requirementType)) ||
-        !Number.isInteger(item.termSequence) || (item.termSequence as number) < 1 || (item.termSequence as number) > 24) {
+        typeof item.termSequence !== "number" || !Number.isInteger(item.termSequence) || item.termSequence < 1 || item.termSequence > 24) {
       throw new BadRequestException("Curriculum requirements must use unique active course IDs, a supported requirement type and a valid term sequence.");
     }
     courseIds.add(item.courseId);
