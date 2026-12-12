@@ -12,7 +12,9 @@ function harness({ enrollments = [], students = [], offering = true } = {}) {
   const resourceCollection = {
     find: (filter, session) => {
       calls.queries.push({ filter, session });
-      const values = filter.resourceType === "enrollment" ? enrollments : students;
+      const values = filter.resourceType === "enrollment" ? enrollments : students.filter(row =>
+        row.resourceType === "student" && row.status === "active" && filter.resourceId.$in.includes(row.resourceId)
+      );
       return {
         sort() { return this; },
         limit(value) { calls.lastLimit = value; return this; },
