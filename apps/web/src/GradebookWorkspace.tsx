@@ -5,6 +5,7 @@ import { filterGradebookAssessments, type AssessmentStatusFilter } from "./grade
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 import { isCourseResults, type CourseResults } from "./gradebook-results-contract.mjs";
 import { isGradingScheme, isGradingSchemeList, type GradeScheme } from "./gradebook-schemes-contract.mjs";
+import { isCourseResultSnapshot, isCourseResultSnapshotList, type CourseResultSnapshot } from "./gradebook-snapshots-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -17,6 +18,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const resultsLoadSequence = useRef(0);
   const schemesLoadSequence = useRef(0);
   const schemeMutationSequence = useRef(0);
+  const snapshotLoadSequence = useRef(0);
+  const snapshotMutationSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -68,6 +71,13 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [schemesMessage, setSchemesMessage] = useState("");
   const [gradingSchemeName, setGradingSchemeName] = useState("");
   const [gradeBandsJson, setGradeBandsJson] = useState("[]");
+  const [resultSnapshots, setResultSnapshots] = useState<CourseResultSnapshot[]>([]);
+  const [snapshotsLoadedOffering, setSnapshotsLoadedOffering] = useState("");
+  const [snapshotsLoading, setSnapshotsLoading] = useState(false);
+  const [snapshotSaving, setSnapshotSaving] = useState(false);
+  const [snapshotsMessage, setSnapshotsMessage] = useState("");
+  const [snapshotsHasMore, setSnapshotsHasMore] = useState(false);
+  const [snapshotsNextCursor, setSnapshotsNextCursor] = useState<string | null>(null);
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -103,7 +113,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
@@ -125,6 +135,15 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       resultsLoadSequence.current += 1;
       schemesLoadSequence.current += 1;
       schemeMutationSequence.current += 1;
+      snapshotLoadSequence.current += 1;
+      snapshotMutationSequence.current += 1;
+      setResultSnapshots([]);
+      setSnapshotsLoadedOffering("");
+      setSnapshotsLoading(false);
+      setSnapshotSaving(false);
+      setSnapshotsMessage("");
+      setSnapshotsHasMore(false);
+      setSnapshotsNextCursor(null);
       setGradingSchemes([]);
       setSchemesLoading(false);
       setSchemesSaving(false);
@@ -277,6 +296,83 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         : "The grading-scheme lifecycle change failed. Refresh the register before retrying.");
     } finally {
       if (mutation === schemeMutationSequence.current) setSchemesSaving(false);
+    }
+  }
+
+  async function loadResultSnapshots(id = loadedOffering, cursor?: string, append = false): Promise<boolean> {
+    const normalized = id.trim();
+    if (!normalized) {
+      setSnapshotsMessage("Load an active course offering before viewing result snapshots.");
+      return false;
+    }
+    const sequence = ++snapshotLoadSequence.current;
+    setSnapshotsLoading(true);
+    setSnapshotsMessage("");
+    const path = "/academic/gradebook/offerings/" + encodeURIComponent(normalized) +
+      "/results/snapshots" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : "");
+    try {
+      const result: unknown = await request<unknown>(path);
+      if (sequence !== snapshotLoadSequence.current) return false;
+      if (!isCourseResultSnapshotList(result, normalized)) throw new Error("INVALID_RESPONSE");
+      if (append && snapshotsLoadedOffering === normalized) {
+        const known = new Set(resultSnapshots.map(item => item.snapshotId));
+        setResultSnapshots([...resultSnapshots, ...result.items.filter(item => !known.has(item.snapshotId))]);
+      } else {
+        setResultSnapshots(result.items);
+      }
+      setSnapshotsLoadedOffering(normalized);
+      setSnapshotsHasMore(result.hasMore);
+      setSnapshotsNextCursor(result.nextCursor);
+      setSnapshotsMessage("Loaded " + (append ? resultSnapshots.length + result.items.length : result.items.length) +
+        " integrity-verified immutable snapshot(s).");
+      return true;
+    } catch (error) {
+      if (sequence !== snapshotLoadSequence.current) return false;
+      if (!append) {
+        setResultSnapshots([]);
+        setSnapshotsLoadedOffering("");
+      }
+      setSnapshotsMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account does not have permission to read result snapshots."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "Snapshot history returned an invalid or unverifiable response. No records were displayed."
+          : "Snapshot history could not be loaded. Verify the course offering and try again.");
+      return false;
+    } finally {
+      if (sequence === snapshotLoadSequence.current) setSnapshotsLoading(false);
+    }
+  }
+
+  async function createResultSnapshot() {
+    if (!loadedOffering) {
+      setSnapshotsMessage("Load an active course offering before creating a result snapshot.");
+      return;
+    }
+    const mutation = ++snapshotMutationSequence.current;
+    const targetOffering = loadedOffering;
+    setSnapshotSaving(true);
+    setSnapshotsMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/results/snapshots",
+        { method: "POST" }
+      );
+      if (mutation !== snapshotMutationSequence.current) return;
+      if (!isCourseResultSnapshot(result, targetOffering)) throw new Error("INVALID_RESPONSE");
+      const loaded = await loadResultSnapshots(targetOffering);
+      if (mutation !== snapshotMutationSequence.current) return;
+      setSnapshotsMessage(loaded
+        ? "Immutable snapshot " + result.snapshotId + " created and its SHA-256 source hash verified."
+        : "Snapshot was created, but history could not be refreshed. Reload history to verify it.");
+    } catch (error) {
+      if (mutation !== snapshotMutationSequence.current) return;
+      setSnapshotsMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account does not have permission to create result snapshots."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The snapshot service returned an invalid response."
+          : "The result snapshot could not be created. Confirm published assessments, active roster and result permissions.");
+    } finally {
+      if (mutation === snapshotMutationSequence.current) setSnapshotSaving(false);
     }
   }
 
