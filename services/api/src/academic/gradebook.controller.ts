@@ -101,6 +101,20 @@ export class GradebookController {
     return this.gradebook.listModerationHistory(courseOfferingId, assessmentId);
   }
 
+  @Post("offerings/:courseOfferingId/assessments/:assessmentId/publish")
+  @RequireAccess({ permissions: ["academic.gradebook.results.publish"] })
+  @ApiOperation({ summary: "Publish only independently approved assessments with distinct submitter and moderator attribution" })
+  publishAssessment(@Param("courseOfferingId") courseOfferingId: string, @Param("assessmentId") assessmentId: string) {
+    return this.gradebook.publishAssessment(courseOfferingId, assessmentId);
+  }
+
+  @Get("offerings/:courseOfferingId/results")
+  @RequireAccess({ permissions: ["academic.gradebook.course-results.read"] })
+  @ApiOperation({ summary: "Calculate weighted course results from published assessments and the trusted active enrollment roster" })
+  calculateCourseResults(@Param("courseOfferingId") courseOfferingId: string) {
+    return this.gradebook.calculateCourseResults(courseOfferingId);
+  }
+
   @Post("offerings/:courseOfferingId/assessments")
   @RequireAccess({ permissions: ["academic.gradebook.assessment.create"] })
   @ApiOperation({ summary: "Create a draft assessment within the course offering's 100 percent weight budget" })

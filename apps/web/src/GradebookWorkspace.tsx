@@ -3,14 +3,17 @@ import { isAssessmentList, isCourseOfferingList, isEnrollmentRoster, isEnrollmen
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
+import { isCourseResults, type CourseResults } from "./gradebook-results-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
   const offeringLoadSequence = useRef(0);
   const rosterLoadSequence = useRef(0);
   const identityLoadSequence = useRef(0);
   const scoreLoadSequence = useRef(0);
+  const resultsLoadSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -52,6 +55,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [moderationHistory, setModerationHistory] = useState<Record<string, GradebookModerationHistoryEntry[]>>({});
   const [moderationHistoryExpandedId, setModerationHistoryExpandedId] = useState("");
   const [moderationHistoryLoadingId, setModerationHistoryLoadingId] = useState("");
+  const [courseResults, setCourseResults] = useState<CourseResults | null>(null);
+  const [resultsLoadedOffering, setResultsLoadedOffering] = useState("");
+  const [resultsLoading, setResultsLoading] = useState(false);
+  const [resultsMessage, setResultsMessage] = useState("");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -87,7 +94,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
@@ -106,6 +113,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setIdentityLoading(false);
       setIdentityMessage("");
       scoreLoadSequence.current += 1;
+      resultsLoadSequence.current += 1;
+      setCourseResults(null);
+      setResultsLoadedOffering("");
+      setResultsLoading(false);
+      setResultsMessage("");
       setSelectedScoreAssessmentId("");
       setScoreItems([]);
       setScoreMaxScore(0);
@@ -135,6 +147,41 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     event.preventDefault();
     setActiveTab(GRADEBOOK_TABS[nextIndex].id);
     tabRefs.current[nextIndex]?.focus();
+  }
+
+
+  async function loadCourseResults(id = loadedOffering): Promise<boolean> {
+    const normalized = id.trim();
+    if (!normalized) {
+      setResultsMessage("Load an active course offering before calculating results.");
+      return false;
+    }
+    const sequence = ++resultsLoadSequence.current;
+    setResultsLoading(true);
+    setResultsMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(normalized) + "/results"
+      );
+      if (sequence !== resultsLoadSequence.current) return false;
+      if (!isCourseResults(result, normalized)) throw new Error("INVALID_RESPONSE");
+      setCourseResults(result);
+      setResultsLoadedOffering(normalized);
+      setResultsMessage("Weighted results calculated from published assessments and the current active enrollment roster.");
+      return true;
+    } catch (error) {
+      if (sequence !== resultsLoadSequence.current) return false;
+      setCourseResults(null);
+      setResultsLoadedOffering("");
+      setResultsMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account does not have permission to calculate course results."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The results service returned an invalid response. No result rows were displayed."
+          : "Course results are not available. Verify that published assessment weights total 100% and every active enrollment has a valid published score.");
+      return false;
+    } finally {
+      if (sequence === resultsLoadSequence.current) setResultsLoading(false);
+    }
   }
 
   async function loadAssessments(id = offeringId): Promise<boolean> {
@@ -506,6 +553,38 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
   }
 
+
+  async function publishApprovedAssessment(assessment: Assessment) {
+    if (!loadedOffering || assessment.status !== "approved") return;
+    if (!window.confirm("Publish " + assessment.name + "? Only independently approved assessment scores will contribute to weighted course results.")) return;
+    setModerationSavingId(assessment._id);
+    setModerationMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+          "/assessments/" + encodeURIComponent(assessment._id) + "/publish",
+        { method: "POST" }
+      );
+      if (!result || typeof result !== "object" ||
+          (result as { assessmentId?: unknown }).assessmentId !== assessment._id ||
+          (result as { status?: unknown }).status !== "published" ||
+          typeof (result as { publishedAt?: unknown }).publishedAt !== "string" ||
+          !Number.isFinite(Date.parse((result as { publishedAt: string }).publishedAt))) {
+        throw new Error("INVALID_RESPONSE");
+      }
+      const refreshed = await loadAssessments(loadedOffering);
+      setModerationMessage(refreshed
+        ? "Assessment published. It is now eligible for weighted course-result calculation."
+        : "Assessment was published, but the register could not be refreshed. Refresh before continuing.");
+    } catch (error) {
+      setModerationMessage(error instanceof Error && error.message === "AUTH"
+        ? "You do not have permission to publish independently approved assessment scores."
+        : "Assessment publication failed. Confirm the assessment is approved with distinct submitter and moderator attribution, then refresh.");
+    } finally {
+      setModerationSavingId("");
+    }
+  }
+
   async function decideModeration(assessment: Assessment, decision: "approve" | "return") {
     if (!loadedOffering || assessment.status !== "submitted") return;
     const note = (moderationNotes[assessment._id] ?? "").trim();
@@ -788,7 +867,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           ))}
           {items.filter(item => item.status === "approved").map(item => (
             <article className="panel" key={item._id}>
-              <div className="panel-head"><div><h3>{item.name}</h3><p>Approved · awaiting separate results calculation and publication.</p></div><button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button></div>
+              <div className="panel-head"><div><h3>{item.name}</h3><p>Approved · eligible for separate authorized publication.</p></div><button type="button" className="btn primary" disabled={Boolean(moderationSavingId)} onClick={() => void publishApprovedAssessment(item)}>{moderationSavingId === item._id ? "Publishing…" : "Publish assessment"}</button><button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button></div>
             </article>
           ))}
           {moderationHistoryExpandedId && <section className="panel" aria-label="Immutable moderation decision history">
@@ -814,14 +893,20 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           <div className="inline-note">The current API has no grading-scheme routes. No default grade scale is assumed and no grade mapping is fabricated.</div>
         </section>
         <section id="gradebook-panel-results" role="tabpanel" aria-labelledby="gradebook-tab-results" tabIndex={0} className="panel" hidden={activeTab !== "results"}>
-          <div className="panel-head"><div><h2>Weighted results, immutable snapshots & institutional release</h2><p>Calculation, historical preservation and student publication are separate controlled operations.</p></div><span className="pill amber"><i/>API pending</span></div>
-          <ul className="workflow-steps">
-            <li><span>1</span><div><b>Calculate weighted course results</b><small>Use published assessments and an explicitly selected active grading-scheme version.</small></div></li>
-            <li><span>2</span><div><b>Create and review immutable snapshots</b><small>Preserve source hashes, assessment versions, grading-scheme version and enrolment results.</small></div></li>
-            <li><span>3</span><div><b>Release, supersede or revoke</b><small>Require an institutional reason, idempotency protection and immutable release-event history.</small></div></li>
-            <li><span>4</span><div><b>Review student academic history</b><small>Use permission-scoped access; student self-service remains bound to the signed-in identity.</small></div></li>
-          </ul>
-          <div className="inline-note">The current API exposes the student self-service released-results history, but not staff-side calculation, snapshot creation or release-decision routes. This workspace does not simulate those operations.</div>
+          <div className="panel-head"><div><h2>Weighted course results</h2><p>Calculated only from published assessments, their approved saved scores and the trusted active enrollment roster.</p></div><span className="pill green"><i/>Calculation API connected</span></div>
+          <div className="row-actions">
+            <button type="button" className="btn primary" disabled={!loadedOffering || resultsLoading} onClick={() => void loadCourseResults()}>{resultsLoading ? "Calculating…" : "Calculate / refresh results"}</button>
+            {courseResults && resultsLoadedOffering === loadedOffering && <span className="muted">{courseResults.assessmentCount} published assessments · {courseResults.items.length} active enrollments</span>}
+          </div>
+          {resultsMessage && <div className="alert" role="status">{resultsMessage}</div>}
+          {courseResults && resultsLoadedOffering === loadedOffering && <div className="table-scroll">
+            <table className="data-table">
+              <caption>Weighted results for course offering {courseResults.courseOfferingId}</caption>
+              <thead><tr><th scope="col">Enrollment identifier</th><th scope="col">Weighted percentage</th></tr></thead>
+              <tbody>{courseResults.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td></tr>)}</tbody>
+            </table>
+          </div>}
+          <div className="inline-note">This calculation is a live preview, not an immutable official result. No student name, student number or inferred identity is returned. Grading-scheme mapping, immutable snapshots, institutional release/supersession/revocation and student result history remain separate pending workflows; no default grading scale is assumed.</div>
         </section>
       </>}
     </div>

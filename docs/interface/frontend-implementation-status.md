@@ -366,3 +366,10 @@ This increment does not complete registration/examination scheduling integration
 - Added immutable moderation history viewing and controlled returned-work reopening. Only the original submitter with a separate permission may reopen rejected work, with a 10–2000 character reason; the assessment returns to open for score correction and a new submission cycle.
 - Added strict MongoDB history migration 0023, service tests, migration tests, replica-set HTTP coverage for return → reopen → score correction → resubmit → independent approval, and frontend contract/workspace tests.
 - Gradebook grading schemes, deterministic results calculation, immutable result snapshots, controlled publication/revocation and student result history remain unfinished. LRN-005 remains in progress; this increment does not change module completion accounting.
+
+
+## Gradebook weighted results — Phase 148
+
+- The Gradebook Results tab is connected to the weighted course-results API. Approved assessments have a separate publication action; only published assessments contribute to calculation.
+- Calculation requires complete active-enrollment score coverage and exactly 100% published assessment weights, returns privacy-minimized enrollment identifiers and percentages, and emits a transactional outbox event.
+- This is not official result publication. Course-offering-bound grading schemes, immutable result snapshots, release/supersession/revocation and student result history remain pending. The 91-module completion count is unchanged.

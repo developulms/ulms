@@ -10,7 +10,8 @@ test("covers every recovered Gradebook workflow in a stable tab order", () => {
   assert.equal(GRADEBOOK_TABS[0].available, true);
   assert.equal(GRADEBOOK_TABS[1].available, true);
   assert.equal(GRADEBOOK_TABS[2].available, true);
-  assert.equal(GRADEBOOK_TABS.slice(3).every(tab => tab.available === false), true);
+  assert.equal(GRADEBOOK_TABS[3].available, false);
+  assert.equal(GRADEBOOK_TABS[4].available, true);
 });
 test("moves focus forward and backward with wraparound", () => {
   assert.equal(getNextGradebookTabIndex(0, "ArrowRight"), 1);
@@ -33,7 +34,7 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
     "Active course roster & score entry",
     "Independent assessment moderation",
     "Institutional grading schemes",
-    "Weighted results, immutable snapshots & institutional release"
+    "Weighted course results"
   ];
   for (const heading of recoveredSections) {
     assert.ok(component.includes(heading), "Gradebook workspace omits recovered workflow: " + heading);
@@ -53,17 +54,20 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(component.includes("Approve assessment"));
   assert.ok(component.includes("Return for correction"));
   assert.ok(component.includes("No default grade scale is assumed and no grade mapping is fabricated."));
+  assert.ok(component.includes("Calculate / refresh results"));
+  assert.ok(component.includes("publishApprovedAssessment"));
+  assert.ok(component.includes("resultsLoadSequence.current"));
   assert.ok(docs.includes("Immutable release-event history with integrity hashes and cursor pagination."));
   assert.ok(docs.includes("must not be presented as operational or enabled against fabricated data"));
 });
 
-test("moderation is enabled while grading and results remain pending", async () => {
+test("assessment publication and weighted results are enabled while grading-scheme mapping remains pending", async () => {
   const controller = await readFile(new URL("../../../services/api/src/academic/gradebook.controller.ts", import.meta.url), "utf8").catch(() => "");
-  assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation");
-  assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "grading,results");
+  assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation,results");
+  assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "grading");
   if (controller) {
-    assert.equal((controller.match(/@Get\(/g) || []).length, 6);
-    assert.equal((controller.match(/@Post\(/g) || []).length, 5);
+    assert.equal((controller.match(/@Get\(/g) || []).length, 7);
+    assert.equal((controller.match(/@Post\(/g) || []).length, 6);
     assert.equal((controller.match(/@Put\(/g) || []).length, 1);
     assert.ok(controller.includes('@Get("offerings")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments")'));
@@ -71,6 +75,8 @@ test("moderation is enabled while grading and results remain pending", async () 
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/enrollment-identities")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments/:assessmentId/entries")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/submit")'));
+    assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/publish")'));
+    assert.ok(controller.includes('@Get("offerings/:courseOfferingId/results")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/moderate")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/reopen")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments/:assessmentId/moderation-history")'));
