@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { isMyEnrollmentList } from "./student-enrollment-contract.mjs";
+
+const enrollment = {
+  resourceId: "enrollment-1", displayName: "Ada Applicant — CS101-2027",
+  parentResourceType: "course_offering", parentResourceId: "offering-1",
+  status: "active", createdAt: "2026-12-12T10:00:00.000Z", updatedAt: "2026-12-12T10:00:00.000Z"
+};
+
+test("student self-registration uses authenticated endpoints and is embedded in the student portal", async () => {
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const student = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
+  const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(app.includes('view==="studentPortal"?<StudentReleasedResultsWorkspace'));
+  assert.ok(student.includes("<StudentCourseRegistrationWorkspace request={request}/>"));
+  assert.ok(workspace.includes('"/academic/enrollments/me"'));
+  assert.ok(workspace.includes('"/academic/course-offerings?status=active&limit=100"'));
+  assert.ok(workspace.includes("courseOfferingId: offeringId"));
+  assert.ok(!workspace.includes("studentResourceId:"));
+});
+
+test("student enrollment contract rejects over-disclosing, cross-offering and malformed records", () => {
+  assert.equal(isMyEnrollmentList({ items: [enrollment], limit: 100 }), true);
+  assert.equal(isMyEnrollmentList({ items: [{ ...enrollment, studentResourceId: "student-1" }], limit: 100 }), false);
+  assert.equal(isMyEnrollmentList({ items: [{ ...enrollment, tenantId: "tenant-1" }], limit: 100 }), false);
+  assert.equal(isMyEnrollmentList({ items: [{ ...enrollment, parentResourceType: "student" }], limit: 100 }), false);
+  assert.equal(isMyEnrollmentList({ items: [{ ...enrollment, status: "pending" }], limit: 100 }), false);
+  assert.equal(isMyEnrollmentList({ items: [enrollment, enrollment], limit: 100 }), false);
+});
