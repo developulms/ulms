@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import {
+  isAcademicProgramList, isFacultyResourceList, isAcademicCourseCatalog, isCurriculumList
+} from "./curriculum-contract.mjs";
+
+const program = { resourceId: "BSC-COMP", resourceType: "academic_program", displayName: "BSc Computer Science", status: "active" };
+const course = { _id: "course-1", code: "CS101", title: "Computing", credits: 3, status: "active" };
+const version = {
+  _id: "curriculum-1", programId: "BSC-COMP", version: 1, title: "2027 Curriculum",
+  effectiveFrom: "2027-09-01", status: "draft", updatedBy: "registrar-1",
+  createdAt: "2026-12-12T10:00:00.000Z", updatedAt: "2026-12-12T10:00:00.000Z",
+  requirements: [{ courseId: "course-1", requirementType: "required", credits: 3 }]
+};
+
+test("academic structure routes to the API-backed programme and curriculum workspace", async () => {
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const workspace = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(app.includes('import CurriculumWorkspace from "./CurriculumWorkspace"'));
+  assert.ok(app.includes('view==="academicStructure"?'));
+  assert.ok(workspace.includes('"/academic/resources?resourceType=academic_program&status=active&limit=100"'));
+  assert.ok(workspace.includes('"/academic/programs/" + encodeURIComponent(programId) + "/curricula"'));
+  assert.ok(workspace.includes('"/publish"'));
+  assert.ok(workspace.includes('"/retire"'));
+  assert.ok(workspace.includes("expectedUpdatedAt: editing.updatedAt"));
+});
+
+test("programme, faculty and active course references are validated before use", () => {
+  assert.equal(isAcademicProgramList({ items: [program] }), true);
+  assert.equal(isAcademicProgramList({ items: [{ ...program, resourceType: "student" }] }), false);
+  assert.equal(isFacultyResourceList({ items: [{ resourceType: "faculty", resourceId: "SCI", displayName: "Faculty of Science", status: "active" }] }), true);
+  assert.equal(isFacultyResourceList({ items: [{ resourceType: "department", resourceId: "SCI", displayName: "Department", status: "active" }] }), false);
+  assert.equal(isAcademicCourseCatalog({ items: [course] }), true);
+  assert.equal(isAcademicCourseCatalog({ items: [{ ...course, credits: NaN }] }), false);
+});
+
+test("curriculum history is program-bound and rejects duplicate versions, courses and unexpected fields", () => {
+  assert.equal(isCurriculumList({ programId: "BSC-COMP", items: [version] }, "BSC-COMP"), true);
+  assert.equal(isCurriculumList({ programId: "OTHER", items: [version] }, "BSC-COMP"), false);
+  assert.equal(isCurriculumList({ programId: "BSC-COMP", items: [{ ...version, tenantId: "tenant-internal" }] }, "BSC-COMP"), false);
+  assert.equal(isCurriculumList({ programId: "BSC-COMP", items: [{ ...version, requirements: [version.requirements[0], version.requirements[0]] }] }, "BSC-COMP"), false);
+  assert.equal(isCurriculumList({ programId: "BSC-COMP", items: [version, { ...version, _id: "curriculum-2" }] }, "BSC-COMP"), false);
+});
