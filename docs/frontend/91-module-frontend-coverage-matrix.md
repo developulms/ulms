@@ -1,6 +1,6 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** Course catalogue and offering lifecycle phase 155 candidate branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
+**Baseline:** Programme curriculum versioning phase 157 candidate branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
@@ -340,22 +340,32 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - The authenticated student history route resolves the student record through the verified tenant membership and explicit identity-link collection; no client-supplied student ID is accepted. It returns only rows belonging to that student and only from snapshots matching the current released state.
 - Gradebook UI now displays current release state, supports reasoned idempotent release/supersede/revoke actions and pages append-only decision history. Existing Student Workspace self-service remains a separate view.
 - Migration 0026 creates strict event, state and identity-link collections with tenant-scoped uniqueness/idempotency/history indexes.
-- PR #312 merged after exact-head typecheck, production build, tests including replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed. Identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and broader student lifecycle remain incomplete. No 91-module completion status changes.
-## Course catalogue and offering lifecycle — Phase 155 candidate
+- PR #312 merged as `53669bb0e25c57a7d4469535cf53c035d112a802` after exact-head ULMS CI, CodeQL, Dependency Review and repository governance all passed. Identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and broader student lifecycle remain incomplete. No 91-module completion status changes.
+## Course catalogue and offering lifecycle — Phase 155 merged (PR #313)
 
 - Replaces the Courses & Curriculum generic workspace route with a live course catalogue and course-offering workspace.
 - Adds tenant-scoped academic course records with draft editing, activation and reasoned archival; archival is blocked by draft, active or closed offerings.
 - Adds course offering creation from active course + published calendar term + active organization, plus draft edit, activation, closure, completion and reasoned cancellation.
 - Registers term dependencies in the same transaction as offering creation. Closing releases the term dependency and increments the Gradebook guard revision on the same offering record; term completion and offering completion are coordinated.
 - Adds migration 0027 for strict tenant-scoped academic courses and reuses the already registered AcademicOrganizationModule for organization lookup; only new course/offering controllers are registered in AcademicModule.
-- Candidate tests cover migration and input validation, plus replica-set HTTP lifecycle and tenant isolation. Exact-head CI is pending.
+- PR #313 merged as `2438a96c04fcf10808bbbfba1cd8ed37d032bea3` after exact-head ULMS CI, CodeQL, Dependency Review and repository governance all passed. Migration, validation and replica-set HTTP lifecycle/tenant-isolation tests passed.
 - Curriculum versions, prerequisites, instructor assignment, capacity/timetable, enrolment and finance integration remain incomplete. The 91-module catalogue counts are unchanged.
 
 
-## Registrar student account identity-link administration — Phase 156 candidate
+## Registrar student account identity-link administration — Phase 156 merged (PR #315)
 
-- Added an audited, tenant-scoped offering status endpoint for student account-to-record links, bounded to the active roster and protected by a dedicated read permission.
+- PR #315 merged as `c90e54413b61dcf3d79e9f1d3f6a58dcdcb296d2` after exact-head ULMS CI, CodeQL, Dependency Review and repository governance all passed. Added an audited, tenant-scoped offering status endpoint for student account-to-record links, bounded to the active roster and protected by a dedicated read permission.
 - Gradebook Roster now supports authorized account linking by exact identity-provider subject ID and reasoned revocation. Membership and uniqueness checks remain server-authoritative.
 - Status distinguishes active links, links with inactive memberships, unlinked student records and missing enrollment-to-student record references.
 - Frontend contracts reject duplicate/malformed records and over-disclosing response fields. Replica-set HTTP coverage verifies status transitions, revocation/relinking, permission denial and tenant isolation.
 - Student admission/enrollment provisioning, upstream enrollment-to-student linking, transcripts, appeals/resits, GPA/CGPA and wider module workflows remain incomplete. No catalogue module is marked complete by this phase.
+
+
+## Programme and curriculum version management — Phase 157 candidate
+
+- The Academic Structure destination now routes to a dedicated Programme & Curriculum workspace rather than the generic domain-information shell.
+- The workspace registers academic programmes under verified active faculty resources, composes draft curriculum versions from active catalogue courses, and supports draft editing, publication and reasoned retirement.
+- API uses tenant-scoped programme/course references, optimistic concurrency, immutable published/retired versions, transactional outbox events and migration 0028. One published curriculum version per programme is enforced by a unique partial index.
+- Course archival is blocked while draft or published curriculum versions still reference the course.
+- Added frontend response-contract tests, backend validation tests and strict migration/index tests. Exact-head CI, CodeQL, dependency review, governance and replica-set HTTP acceptance remain pending.
+- Prerequisite graphs, degree audits, progression rules, accreditation mapping, curriculum approval committees, admissions/cohort assignment, registration, timetable/attendance and transcript integration remain incomplete. The 91-module roadmap labels are unchanged.

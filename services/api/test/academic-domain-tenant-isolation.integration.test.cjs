@@ -21,7 +21,19 @@ const permissions = [
   "academic.organization.update",
   "academic.organization.archive",
   "academic.organization.restore",
-  "academic.organization.reparent"
+  "academic.organization.reparent",
+  "academic.resource.read",
+  "academic.resource.create",
+  "academic.course.read",
+  "academic.course.create",
+  "academic.course.update",
+  "academic.course.activate",
+  "academic.course.archive",
+  "academic.curriculum.read",
+  "academic.curriculum.create",
+  "academic.curriculum.update",
+  "academic.curriculum.publish",
+  "academic.curriculum.retire"
 ];
 
 function headers(tenantId) {
@@ -654,6 +666,103 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     assert.ok(committedOutboxEvents.every((event) =>
       event.tenantId === "university-a" || event.tenantId === "university-b"
     ));
+
+    // Programme curriculum lifecycle uses real MongoDB replica-set transactions.
+    const facultyResource = await inject("POST", "/academic/resources", "university-a", {
+      resourceType: "faculty", resourceId: "FAC-CURR-A", displayName: "Faculty of Computing"
+    });
+    assert.equal(facultyResource.statusCode, 201);
+    const programResource = await inject("POST", "/academic/resources", "university-a", {
+      resourceType: "academic_program", resourceId: "BSC-COMPUTING",
+      displayName: "Bachelor of Computing", parentResourceType: "faculty", parentResourceId: "FAC-CURR-A"
+    });
+    assert.equal(programResource.statusCode, 201);
+
+    const courseResponse = await inject("POST", "/academic/courses", "university-a", {
+      code: "CURR101", title: "Curriculum Foundations", credits: 3
+    });
+    assert.equal(courseResponse.statusCode, 201);
+    const draftCourse = courseResponse.json();
+    const activeCourseResponse = await inject("POST", "/academic/courses/" + draftCourse._id + "/activate",
+      "university-a", { expectedUpdatedAt: draftCourse.updatedAt });
+    assert.equal(activeCourseResponse.statusCode, 201);
+    const activeCourse = activeCourseResponse.json();
+
+    const curriculumPath = "/academic/programs/BSC-COMPUTING/curricula";
+    const curriculumPayload = {
+      title: "Bachelor of Computing 2027",
+      description: "Approved programme structure.",
+      effectiveFrom: "2027-09-01",
+      effectiveTo: null,
+      requirements: [{ courseId: activeCourse._id, requirementType: "required", credits: 3 }]
+    };
+    const createdCurriculum = await inject("POST", curriculumPath, "university-a", curriculumPayload);
+    assert.equal(createdCurriculum.statusCode, 201);
+    const curriculumOne = createdCurriculum.json();
+    assert.equal(curriculumOne.version, 1);
+    assert.equal(curriculumOne.status, "draft");
+    assert.equal(curriculumOne.tenantId, undefined);
+    assert.equal(curriculumOne.createdBy, undefined);
+
+    const curriculumList = await inject("GET", curriculumPath, "university-a");
+    assert.equal(curriculumList.statusCode, 200);
+    assert.equal(curriculumList.json().items.length, 1);
+    const crossTenantCurriculumRead = await inject("GET", curriculumPath, "university-b");
+    assert.equal(crossTenantCurriculumRead.statusCode, 404);
+
+    const updatedCurriculumResponse = await inject("PATCH", curriculumPath + "/" + curriculumOne._id,
+      "university-a", { ...curriculumPayload, title: "Bachelor of Computing 2027 Revised", expectedUpdatedAt: curriculumOne.updatedAt });
+    assert.equal(updatedCurriculumResponse.statusCode, 200);
+    const updatedCurriculum = updatedCurriculumResponse.json();
+    assert.equal(updatedCurriculum.title, "Bachelor of Computing 2027 Revised");
+    const staleCurriculumUpdate = await inject("PATCH", curriculumPath + "/" + curriculumOne._id,
+      "university-a", { ...curriculumPayload, expectedUpdatedAt: curriculumOne.updatedAt });
+    assert.equal(staleCurriculumUpdate.statusCode, 409);
+
+    const publishedCurriculumResponse = await inject("POST", curriculumPath + "/" + curriculumOne._id + "/publish",
+      "university-a", { expectedUpdatedAt: updatedCurriculum.updatedAt });
+    assert.equal(publishedCurriculumResponse.statusCode, 201);
+    const publishedCurriculum = publishedCurriculumResponse.json();
+    assert.equal(publishedCurriculum.status, "published");
+
+    const immutableUpdate = await inject("PATCH", curriculumPath + "/" + curriculumOne._id,
+      "university-a", { ...curriculumPayload, expectedUpdatedAt: publishedCurriculum.updatedAt });
+    assert.equal(immutableUpdate.statusCode, 409);
+
+    const secondCurriculumResponse = await inject("POST", curriculumPath, "university-a", {
+      ...curriculumPayload, title: "Bachelor of Computing 2028", effectiveFrom: "2028-09-01"
+    });
+    assert.equal(secondCurriculumResponse.statusCode, 201);
+    const curriculumTwo = secondCurriculumResponse.json();
+    const prematurePublish = await inject("POST", curriculumPath + "/" + curriculumTwo._id + "/publish",
+      "university-a", { expectedUpdatedAt: curriculumTwo.updatedAt });
+    assert.equal(prematurePublish.statusCode, 409);
+
+    const retireFirst = await inject("POST", curriculumPath + "/" + curriculumOne._id + "/retire",
+      "university-a", { expectedUpdatedAt: publishedCurriculum.updatedAt, reason: "Programme structure replaced by the approved 2028 version." });
+    assert.equal(retireFirst.statusCode, 201);
+    assert.equal(retireFirst.json().status, "retired");
+
+    const publishSecond = await inject("POST", curriculumPath + "/" + curriculumTwo._id + "/publish",
+      "university-a", { expectedUpdatedAt: curriculumTwo.updatedAt });
+    assert.equal(publishSecond.statusCode, 201);
+    assert.equal(publishSecond.json().status, "published");
+
+    const archiveReferencedCourse = await inject("POST", "/academic/courses/" + activeCourse._id + "/archive",
+      "university-a", { expectedUpdatedAt: activeCourse.updatedAt, reason: "Attempt to archive a course still required by a published curriculum." });
+    assert.equal(archiveReferencedCourse.statusCode, 409);
+
+    const curriculumEvents = await mongo.db.collection("outbox_events").find({
+      tenantId: "university-a", eventType: { $regex: "^academic\\.curriculum\\." }
+    }).toArray();
+    assert.deepEqual(curriculumEvents.map(event => event.eventType).sort(), [
+      "academic.curriculum.version.created",
+      "academic.curriculum.version.created",
+      "academic.curriculum.version.published",
+      "academic.curriculum.version.published",
+      "academic.curriculum.version.retired",
+      "academic.curriculum.version.updated"
+    ].sort());
 
     const missingTenant = await inject("GET", "/academic/calendars");
     assert.equal(missingTenant.statusCode, 400);
