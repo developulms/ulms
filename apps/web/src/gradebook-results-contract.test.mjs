@@ -73,6 +73,6 @@ test("Gradebook Results UI renders grade mapping only when the API supplies an a
   const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
   assert.ok(source.includes("courseResults.gradingScheme && <><th scope=\"col\">Grade</th><th scope=\"col\">Grade points</th></>"));
   assert.ok(source.includes("item.gradePoint?.toFixed(2)"));
-  assert.ok(source.includes("No default grading scale is assumed."));
+  assert.ok(source.includes("no default grading scale is assumed."));
   assert.ok(source.includes("result.gradingScheme.name + \" version \" + result.gradingScheme.version"));
 });
