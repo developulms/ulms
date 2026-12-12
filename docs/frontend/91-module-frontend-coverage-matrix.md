@@ -332,11 +332,12 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Institutional release/supersession/revocation, student result self-service and transcript lifecycle remain incomplete. No module completion status changes.
 
 
-## Official student result release lifecycle — Phase 154 candidate
+## Institutional student result release lifecycle — Phase 154 candidate
 
-- The Gradebook API candidate adds reasoned release of integrity-verified snapshots, supersession of prior current releases, reasoned revocation and a bounded release audit history.
-- Release requires an exact match between the immutable snapshot and the current active enrollment roster; every enrollment must have a unique explicit active student-resource link. Partial release is rejected.
-- The student history API resolves `studentResourceId` only from trusted tenant-membership attributes and returns only the linked student's enrollment row. Client-supplied student identifiers are not accepted.
-- The Gradebook workspace candidate adds release/revoke controls and the release audit panel; the existing Student Workspace calls the now-implemented history route and validates opaque offering/enrollment IDs.
-- Migration 0026 adds a strict tenant-scoped release ledger. Replica-set HTTP coverage exercises release, supersession, student isolation and revocation; CI must verify the candidate before merge.
-- Transcript issuance, appeals/resits, cross-offering GPA/CGPA and student identity provisioning remain incomplete. No 91-module completion status changes.
+- Added API contracts for idempotent `RELEASE`, `SUPERSEDE` and `REVOKE` decisions over immutable result snapshots, with mandatory reasons and predecessor-linked integrity hashes.
+- The effective release state is a versioned projection; release history is cursor-paginated and validates event integrity and predecessor continuity.
+- A release requires the exact active enrollment roster, active student records, one unique active account-to-student identity link per enrollment, and an active student tenant membership for every linked account. Self-approval by the snapshot creator is blocked.
+- The authenticated student history route resolves the student record through the verified tenant membership and explicit identity-link collection; no client-supplied student ID is accepted. It returns only rows belonging to that student and only from snapshots matching the current released state.
+- Gradebook UI now displays current release state, supports reasoned idempotent release/supersede/revoke actions and pages append-only decision history. Existing Student Workspace self-service remains a separate view.
+- Migration 0026 creates strict event, state and identity-link collections with tenant-scoped uniqueness/idempotency/history indexes.
+- Exact-head CI, security checks and replica-set HTTP acceptance remain required before merge. Identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and broader student lifecycle remain incomplete. No 91-module completion status changes.
