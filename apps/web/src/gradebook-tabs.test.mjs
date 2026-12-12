@@ -65,8 +65,8 @@ test("grading schemes are enabled while results remain pending", async () => {
   assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation,grading");
   assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "results");
   if (controller) {
-    assert.equal((controller.match(/@Get\(/g) || []).length, 6);
-    assert.equal((controller.match(/@Post\(/g) || []).length, 5);
+    assert.equal((controller.match(/@Get\(/g) || []).length, 7);
+    assert.equal((controller.match(/@Post\(/g) || []).length, 8);
     assert.equal((controller.match(/@Put\(/g) || []).length, 1);
     assert.ok(controller.includes('@Get("grading-schemes")'));
     assert.ok(controller.includes('@Post("grading-schemes")'));
