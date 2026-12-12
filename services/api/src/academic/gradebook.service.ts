@@ -8,7 +8,7 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument } from "./gradebook.types";
-import { InstitutionalResourceDocument } from "./institutional-resource.service";
+import type { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
 const MAX_ROSTER_ENROLLMENTS = 200;
