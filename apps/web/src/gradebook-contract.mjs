@@ -88,7 +88,8 @@ export function isEnrollmentIdentityProjection(value) {
 export function isAssessmentEntryList(value, offeringId, assessmentId) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const page = value;
-  if (page.assessmentId !== assessmentId ||
+  if (Object.keys(page).some(key => !["assessmentId", "maxScore", "items", "limit"].includes(key)) ||
+      page.assessmentId !== assessmentId ||
       typeof page.maxScore !== "number" || !Number.isFinite(page.maxScore) || page.maxScore <= 0 ||
       !Array.isArray(page.items) || page.items.length > 200 ||
       !Number.isInteger(page.limit) || page.limit !== 200) return false;
@@ -113,6 +114,7 @@ export function isAssessmentEntryList(value, offeringId, assessmentId) {
 
 export function isSavedScoreEntry(value, offeringId, assessmentId, enrollmentId, maxScore) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (Object.keys(value).some(key => !["entryId", "courseOfferingId", "assessmentId", "enrollmentId", "score", "status", "revision", "updatedAt"].includes(key))) return false;
   return value.courseOfferingId === offeringId &&
     value.assessmentId === assessmentId &&
     value.enrollmentId === enrollmentId &&
