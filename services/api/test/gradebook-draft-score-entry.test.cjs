@@ -17,7 +17,7 @@ function matches(document, filter) {
   });
 }
 
-function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen"] } = {}) {
+function setup({ assessmentStatus = "open", enrollments, existingEntries = [], gradingSchemes: initialSchemes = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen", "academic.gradebook.scheme.read", "academic.gradebook.scheme.create", "academic.gradebook.scheme.activate", "academic.gradebook.scheme.retire"] } = {}) {
   const tenant = new TenantContextService();
   const session = { id: "score-session" };
   const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
@@ -36,6 +36,7 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
   const entries = existingEntries.map(entry => ({ tenantId: "tenant-a", ...entry }));
   const events = [];
   const moderationHistory = [];
+  const gradingSchemes = initialSchemes.map(item => ({ tenantId: "tenant-a", ...item }));
   const collections = {
     academic_course_offerings: {
       findOne: async filter => offerings.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
@@ -92,6 +93,46 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
         return { acknowledged: true };
       }
     },
+    academic_gradebook_grading_schemes: {
+      findOne: async (filter, activeSession) => {
+        if (activeSession) assert.equal(activeSession, session);
+        return gradingSchemes.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null;
+      },
+      find: (filter = {}) => {
+        let limit = Infinity;
+        let sortSpec = {};
+        const cursor = {
+          sort(spec) { sortSpec = spec; return cursor; },
+          limit(value) { limit = value; return cursor; },
+          toArray: async () => {
+            const rows = gradingSchemes.filter(row => row.tenantId === tenant.tenantId && matches(row, filter));
+            const keys = Object.keys(sortSpec);
+            rows.sort((a, b) => {
+              for (const key of keys) {
+                const direction = sortSpec[key];
+                if (a[key] < b[key]) return -direction;
+                if (a[key] > b[key]) return direction;
+              }
+              return 0;
+            });
+            return rows.slice(0, limit);
+          }
+        };
+        return cursor;
+      },
+      insertOne: async (document, activeSession) => {
+        assert.equal(activeSession, session);
+        gradingSchemes.push({ ...document, tenantId: "tenant-a" });
+        return { acknowledged: true };
+      },
+      updateOne: async (filter, update, activeSession) => {
+        assert.equal(activeSession, session);
+        const row = gradingSchemes.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
+        if (!row) return { matchedCount: 0, modifiedCount: 0 };
+        Object.assign(row, update.$set ?? {});
+        return { matchedCount: 1, modifiedCount: 1 };
+      }
+    },
     academic_grade_assessment_entries: {
       findOne: async filter => {
         const row = entries.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
@@ -124,10 +165,10 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
   } };
   const mongo = {
     withTransaction: async callback => {
-      const backups = [offerings, assessments, entries, events, moderationHistory].map(rows => structuredClone(rows));
+      const backups = [offerings, assessments, entries, events, moderationHistory, gradingSchemes].map(rows => structuredClone(rows));
       try { return await callback(session); }
       catch (error) {
-        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]], [moderationHistory, backups[4]]]) {
+        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]], [moderationHistory, backups[4]], [gradingSchemes, backups[5]]]) {
           target.splice(0, target.length, ...backup);
         }
         throw error;
@@ -149,7 +190,7 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
     principal: { subjectId, tenantIds: ["tenant-a"], permissions }
   }, callback);
   const run = callback => runAs("lecturer-1", callback);
-  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory };
+  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory, gradingSchemes };
 }
 
 test("score register returns bounded active enrollment rows and transactionally audits its read", async () => {
@@ -410,4 +451,69 @@ test("reopening rejects stale assessment versions and rolls back when outbox app
   })), /outbox failure/);
   assert.equal(failed.assessments[0].status, "rejected");
   assert.equal(failed.moderationHistory.length, 0);
+});
+
+
+const validSchemeInput = {
+  code: "UG-2026",
+  name: "Undergraduate 2026",
+  bands: [
+    { minimumBasisPoints: 0, maximumBasisPoints: 5000, grade: "F", gradePoint: 0 },
+    { minimumBasisPoints: 5000, maximumBasisPoints: 10000, grade: "A", gradePoint: 4 }
+  ]
+};
+
+test("grading scheme creation enforces complete contiguous bands, immutable versions and tenant-safe reads", async () => {
+  const { service, run, gradingSchemes, events } = setup();
+  await assert.rejects(run(() => service.createGradingScheme({
+    ...validSchemeInput,
+    bands: [{ ...validSchemeInput.bands[0], maximumBasisPoints: 4000 }, validSchemeInput.bands[1]]
+  })), BadRequestException);
+  const first = await run(() => service.createGradingScheme(validSchemeInput));
+  const second = await run(() => service.createGradingScheme(validSchemeInput));
+  assert.equal(first.version, 1);
+  assert.equal(second.version, 2);
+  assert.equal(first.status, "draft");
+  assert.equal(first.tenantId, undefined);
+  assert.equal(gradingSchemes.length, 2);
+  assert.equal(events.at(-1).eventType, "academic.gradebook.scheme.created");
+  const list = await run(() => service.listGradingSchemes());
+  assert.deepEqual(list.items.map(item => item.version), [2, 1]);
+  assert.equal(list.items.some(item => item.tenantId !== undefined), false);
+});
+
+test("grading scheme activation is exclusive and retirement is reasoned, revision-guarded and transactional", async () => {
+  const { service, run, gradingSchemes, events } = setup();
+  const first = await run(() => service.createGradingScheme(validSchemeInput));
+  const second = await run(() => service.createGradingScheme(validSchemeInput));
+  const activated = await run(() => service.activateGradingScheme(first._id, {
+    effectiveFrom: "2026-12-12T00:00:00.000Z"
+  }));
+  assert.equal(activated.status, "active");
+  await assert.rejects(run(() => service.activateGradingScheme(second._id, {
+    effectiveFrom: "2027-01-01T00:00:00.000Z"
+  })), ConflictException);
+  await assert.rejects(run(() => service.retireGradingScheme(first._id, {
+    reason: "Retire this scale.", expectedUpdatedAt: "2026-11-30T00:00:00.000Z"
+  })), ConflictException);
+  const current = gradingSchemes.find(item => item._id === first._id);
+  const retired = await run(() => service.retireGradingScheme(first._id, {
+    reason: "Retire the previous scale before replacement.", expectedUpdatedAt: current.updatedAt.toISOString()
+  }));
+  assert.equal(retired.status, "retired");
+  assert.equal(gradingSchemes.find(item => item._id === first._id).retirementReason, "Retire the previous scale before replacement.");
+  assert.equal((await run(() => service.activateGradingScheme(second._id, {
+    effectiveFrom: "2027-01-01T00:00:00.000Z"
+  }))).status, "active");
+  assert.deepEqual(events.slice(-3).map(event => event.eventType), [
+    "academic.gradebook.scheme.activated", "academic.gradebook.scheme.retired", "academic.gradebook.scheme.activated"
+  ]);
+});
+
+test("grading scheme creation rolls back on outbox failure and each lifecycle action has its own permission", async () => {
+  const failed = setup({ outboxFailure: true });
+  await assert.rejects(failed.run(() => failed.service.createGradingScheme(validSchemeInput)), /outbox failure/);
+  assert.equal(failed.gradingSchemes.length, 0);
+  const denied = setup({ permissions: ["academic.gradebook.scheme.read"] });
+  await assert.rejects(denied.run(() => denied.service.createGradingScheme(validSchemeInput)), ForbiddenException);
 });
