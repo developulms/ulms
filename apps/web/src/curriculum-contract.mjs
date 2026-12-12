@@ -14,6 +14,7 @@ export function isAcademicProgramList(value) {
 export function isFacultyResourceList(value) {
   return !!value && typeof value === "object" && !Array.isArray(value) && Array.isArray(value.items) &&
     value.items.length <= 100 && value.items.every(item => item && typeof item === "object" &&
+      Object.keys(item).every(key => ["_id", "tenantId", "resourceType", "resourceId", "displayName", "parentResourceType", "parentResourceId", "status", "createdAt", "updatedAt"].includes(key)) &&
       item.resourceType === "faculty" && ID(item.resourceId) && typeof item.displayName === "string" && item.status === "active");
 }
 
@@ -37,7 +38,12 @@ export function isCurriculumList(value, programId) {
         !ID(item._id) || ids.has(item._id) || item.programId !== programId ||
         !Number.isInteger(item.version) || item.version < 1 || versions.has(item.version) ||
         typeof item.title !== "string" || item.title.length < 2 ||
-        !ISO_DATE(item.effectiveFrom) || !["draft", "published", "retired"].includes(item.status) ||
+        !ISO_DATE(item.effectiveFrom) ||
+        (item.effectiveTo !== undefined && item.effectiveTo !== null &&
+          (!ISO_DATE(item.effectiveTo) || item.effectiveTo < item.effectiveFrom)) ||
+        (item.publishedAt !== undefined && !ISO(item.publishedAt)) ||
+        (item.retiredAt !== undefined && !ISO(item.retiredAt)) ||
+        !["draft", "published", "retired"].includes(item.status) ||
         !ISO(item.createdAt) || !ISO(item.updatedAt) || !Array.isArray(item.requirements) ||
         item.requirements.length < 1 || item.requirements.length > 500) return false;
     ids.add(item._id); versions.add(item.version);
