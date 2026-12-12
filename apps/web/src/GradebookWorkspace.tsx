@@ -182,7 +182,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     const sequence = ++rosterLoadSequence.current;
     identityLoadSequence.current += 1;
     scoreLoadSequence.current += 1;
-    setScoreItems([]); setScoreLoadedOffering(""); setScoreLoadedAssessment(""); setScoreDrafts({}); setScoreMessage("");
+    setScoreItems([]); setScoreLoadedOffering(""); setScoreLoadedAssessment(""); setScoreDrafts({}); setScoreSavingEnrollmentId(""); setScoreMessage("");
     setIdentityItems([]);
     setIdentityLoadedOffering("");
     setIdentityMessage("");
