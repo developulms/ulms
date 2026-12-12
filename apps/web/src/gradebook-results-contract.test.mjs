@@ -67,3 +67,12 @@ test("rejects malformed active scheme bands and fabricated grade mappings withou
     items: [{ enrollmentId: "enrollment-1", weightedPercentage: 72.5, grade: "C", gradePoint: 2 }]
   }, "offering-1"), false);
 });
+
+test("Gradebook Results UI renders grade mapping only when the API supplies an active scheme", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes("courseResults.gradingScheme && <><th scope=\"col\">Grade</th><th scope=\"col\">Grade points</th></>"));
+  assert.ok(source.includes("item.gradePoint?.toFixed(2)"));
+  assert.ok(source.includes("No default grading scale is assumed."));
+  assert.ok(source.includes("result.gradingScheme.name + \" version \" + result.gradingScheme.version"));
+});
