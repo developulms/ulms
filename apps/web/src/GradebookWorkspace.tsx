@@ -1387,7 +1387,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               </table></div>}
               {releaseHistoryHasMore && releaseHistoryNextCursor && <div className="form-actions"><button type="button" className="btn secondary" disabled={releaseLoading} onClick={() => void loadCourseResultReleases(loadedOffering, releaseHistoryNextCursor, true)}>{releaseLoading ? "Loading…" : "Load older release decisions"}</button></div>}
             </section>
-            <div className="inline-note">Decision history is append-only. Every event is linked to its predecessor and protected by an integrity hash. A supersession points to a new immutable snapshot; revocation targets the exact current release. Student visibility is derived from the effective release state, never from draft or superseded snapshots.</div>
+            <div className="inline-note">Snapshots are append-only and cannot be edited or deleted. Decision history is append-only. Every event is linked to its predecessor and protected by an integrity hash. A supersession points to a new immutable snapshot; revocation targets the exact current release. Student visibility is derived from the effective release state, never from draft or superseded snapshots.</div>
           </div>
         </section>
       </>}
