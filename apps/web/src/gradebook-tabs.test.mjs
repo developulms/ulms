@@ -68,6 +68,10 @@ test("grading schemes are enabled while results remain pending", async () => {
     assert.equal((controller.match(/@Get\(/g) || []).length, 6);
     assert.equal((controller.match(/@Post\(/g) || []).length, 5);
     assert.equal((controller.match(/@Put\(/g) || []).length, 1);
+    assert.ok(controller.includes('@Get("grading-schemes")'));
+    assert.ok(controller.includes('@Post("grading-schemes")'));
+    assert.ok(controller.includes('@Post("grading-schemes/:schemeId/activate")'));
+    assert.ok(controller.includes('@Post("grading-schemes/:schemeId/retire")'));
     assert.ok(controller.includes('@Get("offerings")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/enrollments")'));
