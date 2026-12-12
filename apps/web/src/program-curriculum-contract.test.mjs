@@ -10,7 +10,7 @@ import {
 const program = {
   _id: "program-1", tenantId: "tenant-1", code: "BSC-COMP",
   name: "Bachelor of Computing", departmentId: "department-1",
-  awardLevel: "bachelor", durationTerms: 6, status: "active", version: 2,
+  awardLevel: "bachelor", durationTerms: 6, status: "active", version: 2, curriculumGuardRevision: 1,
   createdBy: "registrar-1", updatedBy: "registrar-1",
   createdAt: "2026-12-12T10:00:00.000Z", updatedAt: "2026-12-12T10:01:00.000Z"
 };
