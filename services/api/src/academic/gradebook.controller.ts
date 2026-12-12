@@ -23,6 +23,13 @@ export class GradebookController {
     return this.gradebook.listEnrollments(courseOfferingId);
   }
 
+  @Get("offerings/:courseOfferingId/student-identities")
+  @RequireAccess({ permissions: ["academic.gradebook.student-identity.read"] })
+  @ApiOperation({ summary: "Project minimal identity only from an explicit active enrollment-to-student resource link" })
+  listEnrollmentStudentIdentities(@Param("courseOfferingId") courseOfferingId: string) {
+    return this.gradebook.listEnrollmentStudentIdentities(courseOfferingId);
+  }
+
   @Get("offerings/:courseOfferingId/assessments")
   @RequireAccess({ permissions: ["academic.gradebook.read"] })
   @ApiOperation({ summary: "List tenant-scoped assessments for a course offering" })
