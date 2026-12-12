@@ -8,8 +8,10 @@ This phase adds authenticated student self-service course registration to the ex
 
 - The API resolves the student resource only from the authenticated tenant subject, an active tenant membership with the student role and exactly one valid active student identity link.
 - No student resource identifier is accepted from the browser. The create request contains only the active course-offering identifier.
+- The student record must be assigned to an active academic programme with exactly one effective published curriculum version.
+- Available offerings are filtered to courses present in that programme curriculum; registration rejects offerings outside the student's current curriculum.
 - The API checks student-level ABAC against the resolved active student resource and uses separate self-read and self-register permissions.
-- Missing membership, missing identity links, ambiguous identity links and inactive student records fail closed.
+- Missing membership, missing identity links, ambiguous identity links, inactive student records, inactive programmes and missing/ambiguous curriculum versions fail closed.
 
 ## Registration lifecycle
 
