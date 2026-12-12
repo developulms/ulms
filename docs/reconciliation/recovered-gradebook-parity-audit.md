@@ -9,7 +9,7 @@
 
 The recovered repository contains a substantially broader Gradebook implementation than the current development repository. Its Gradebook workspace covers roster and identity projections, score entry, grading schemes, assessment submission/moderation/publication, result calculation/snapshots, controlled result release and release history. Its controller exposes corresponding API routes.
 
-The development repository has a newer NestJS/MongoDB-native architecture and a more restrictive current Gradebook API surface. Its controller currently exposes active course-offering discovery, assessment listing, draft creation and opening. The development UI now discovers active offerings, while roster, moderation, grading and result workflows remain explicitly API pending rather than pretending they work.
+The development repository has a newer NestJS/MongoDB-native architecture and a more restrictive current Gradebook API surface. Its controller now exposes active course-offering discovery, assessment listing, draft creation/opening, and a bounded trusted enrollment-roster read. The roster UI returns enrollment identifiers only; student identity projection, score entry, moderation, grading and results remain explicitly pending rather than pretending they work.
 
 **No feature from the recovered repository should be considered preserved merely because the Gradebook navigation tabs exist.** The missing workflow capability must be ported deliberately into the current architecture, with new tenant-context, authorization, transaction/outbox, audit, schema and acceptance-test coverage.
 
@@ -35,7 +35,7 @@ The development repository has a newer NestJS/MongoDB-native architecture and a 
 | Capability | Recovered API route | Development API |
 |---|---|---|
 | List active course offerings | `GET /academic/gradebook/offerings` | Present; tenant-scoped, bounded safe display projection |
-| List active enrolments | `GET /academic/gradebook/offerings/:courseOfferingId/enrollments` | Missing |
+| List active enrolments | `GET /academic/gradebook/offerings/:courseOfferingId/enrollments` | Present; separate roster permission, tenant-scoped active child references, 200 bound, transactional actor-attributed outbox read event; enrollment IDs only |
 | Resolve authorized student identities | `GET /academic/gradebook/offerings/:courseOfferingId/student-identities` | Missing |
 | List assessments | `GET /academic/gradebook/offerings/:courseOfferingId/assessments` | Present |
 | Create draft assessment | `POST /academic/gradebook/offerings/:courseOfferingId/assessments` | Present |
@@ -58,6 +58,8 @@ The development repository has a newer NestJS/MongoDB-native architecture and a 
 The recovered controller also includes privileged student identity-link creation/revocation routes. Those are identity-governance operations, not ordinary Gradebook UI actions, and must not be reintroduced without the current platform's privileged-access, step-up authentication and audit controls.
 
 ## Frontend parity
+
+Phase 127 adds the enrollment roster endpoint and connects the Gradebook Roster tab. The UI displays only verified enrollment identifiers and explicitly labels student identity and score entry as separate pending workflows. This is not an enrollment lifecycle engine and does not resolve the concurrent withdrawal/transfer coordination gap recorded in recovered Phase 87.
 
 The recovered Gradebook workspace defines and validates data contracts for:
 
