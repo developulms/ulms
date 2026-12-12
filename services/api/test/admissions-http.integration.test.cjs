@@ -43,7 +43,7 @@ test("admissions HTTP lifecycle enforces tenant isolation, eligibility, reviewer
           const applicant = credential !== "admissions-reviewer";
           return {
             subjectId: credential === "admissions-reviewer" ? "admissions-reviewer-subject" : "admissions-applicant-subject",
-            tenantIds,
+            tenantIds: tenants,
             ...(activeTenantId ? { activeTenantId } : {}),
             roles: applicant ? ["applicant"] : ["institution-admin"],
             permissions: applicant ? applicantPermissions : reviewerPermissions,
