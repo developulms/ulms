@@ -122,6 +122,13 @@ export class GradebookController {
     return this.gradebook.listCourseResultsSnapshots(courseOfferingId, cursor);
   }
 
+  @Get("offerings/:courseOfferingId/results/releases")
+  @RequireAccess({ permissions: ["academic.gradebook.course-results.release.read"] })
+  @ApiOperation({ summary: "Read bounded audit history of result release, supersession and revocation batches" })
+  listCourseResultsReleases(@Param("courseOfferingId") courseOfferingId: string) {
+    return this.gradebook.listCourseResultsReleases(courseOfferingId);
+  }
+
   @Post("offerings/:courseOfferingId/results/snapshots/:snapshotId/release")
   @RequireAccess({ permissions: ["academic.gradebook.course-results.release"] })
   @ApiOperation({ summary: "Release an integrity-verified result snapshot to every explicitly linked active student in the offering" })
