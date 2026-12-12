@@ -162,7 +162,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         code: courseCode.trim().toUpperCase(),
         title: courseTitle.trim(),
         credits: Number(courseCredits),
-        ...(courseDescription.trim() ? { description: courseDescription.trim() } : {}),
+        description: courseDescription.trim(),
         ...(courseDepartmentId ? { departmentId: courseDepartmentId } : {}),
         ...(courseEditing ? { expectedUpdatedAt: courseEditing.updatedAt } : {})
       };
