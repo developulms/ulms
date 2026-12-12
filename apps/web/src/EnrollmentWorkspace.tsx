@@ -57,7 +57,7 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
       setEnrollments(result.items);
       return true;
     } catch (error) {
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       setEnrollments([]);
       setMessage(error instanceof Error && error.message === "AUTH" ? "You do not have permission to read enrolments for this offering." :
         error instanceof Error && error.message === "INVALID_RESPONSE" ? "The enrolment list failed validation and was not displayed." :
