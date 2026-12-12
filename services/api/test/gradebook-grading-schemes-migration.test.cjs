@@ -14,9 +14,13 @@ function fakeDatabase(exists = false) {
 }
 
 test("grading scheme migration follows moderation history and is registered as version 0024", () => {
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0024");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicGradebookGradingSchemesMigration.checksum);
-  assert.equal(ULMS_MIGRATIONS.at(-2).version, "0023");
+  const moderationIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0023");
+  const schemeIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0024");
+  const snapshotIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0025");
+  assert.ok(moderationIndex >= 0);
+  assert.equal(schemeIndex, moderationIndex + 1);
+  assert.equal(snapshotIndex, schemeIndex + 1);
+  assert.equal(ULMS_MIGRATIONS[schemeIndex].checksum, academicGradebookGradingSchemesMigration.checksum);
 });
 
 test("migration creates a strict tenant-scoped immutable grading scheme collection", async () => {
