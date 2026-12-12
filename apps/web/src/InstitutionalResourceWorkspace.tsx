@@ -14,7 +14,6 @@ type Resource = {
   displayName: string;
   parentResourceType?: typeof INSTITUTIONAL_RESOURCE_TYPES[number];
   parentResourceId?: string;
-  studentResourceId?: string;
   status: "active" | "archived";
   createdAt: string;
   updatedAt: string;
