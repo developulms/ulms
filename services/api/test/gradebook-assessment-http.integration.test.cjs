@@ -54,7 +54,7 @@ const permissions = [
   "academic.curriculum.create",
   "academic.curriculum.update",
   "academic.curriculum.publish",
-  "academic.curriculum.retire",,
+  "academic.curriculum.retire",
   "academic.calendar.read",
   "academic.calendar.term.complete",
   "academic.organization.read",
