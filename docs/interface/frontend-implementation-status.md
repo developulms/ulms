@@ -508,3 +508,12 @@ This increment does not complete registration/examination scheduling integration
 - Archived history is retained and visible to the same student; a later re-registration is permitted by the active-enrollment partial unique index.
 - Added service tests, workspace tests and a MongoDB replica-set HTTP test covering self-ownership, optimistic concurrency, reason validation, archived history and re-registration.
 - Exact-head typecheck, production build, tests, replica-set HTTP integration, CodeQL, Dependency Review and repository governance are pending. Institutional withdrawal approval/deadlines, refund calculation, fee holds, waitlist promotion, prerequisite reevaluation and timetable remediation remain incomplete; ACA-006 remains In Progress.
+
+
+## Applicant-facing admissions decision details — Phase 163 candidate (PR #336)
+
+- Extended the authenticated applicant's own application list to display the recorded acceptance/rejection reason, decision timestamp and withdrawal reason returned by the existing subject-scoped self-history API.
+- Added a frontend regression test covering the decision and withdrawal lifecycle details.
+- No new endpoint, permission, client-supplied identity, or local-only transaction was introduced. Reviewer-only queue data remains separate.
+- This improves applicant visibility after a decision; offer acceptance, document verification, admissions-to-student provisioning, programme assignment and enrolment hand-off remain outstanding.
+- PR #336 is open. Exact-head frontend tests, typecheck/build, CodeQL, dependency review and governance must pass before merge.
