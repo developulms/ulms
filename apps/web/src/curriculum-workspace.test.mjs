@@ -21,8 +21,9 @@ test("academic structure routes to the API-backed programme and curriculum works
   assert.ok(app.includes('view==="academicStructure"?'));
   assert.ok(workspace.includes('"/academic/resources?resourceType=academic_program&status=active&limit=100"'));
   assert.ok(workspace.includes('"/academic/programs/" + encodeURIComponent(programId) + "/curricula"'));
-  assert.ok(workspace.includes('"/publish"'));
-  assert.ok(workspace.includes('"/retire"'));
+  assert.ok(workspace.includes('"/" + action.kind'));
+  assert.ok(workspace.includes('kind: "publish"'));
+  assert.ok(workspace.includes('kind: "retire"'));
   assert.ok(workspace.includes("expectedUpdatedAt: editing.updatedAt"));
 });
 
