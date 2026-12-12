@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import type { Filter } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
@@ -87,7 +88,7 @@ export class InstitutionalResourceService {
       "academic.resource.read",
       { requiredPermissions: ["academic.resource.read"] }
     );
-    const filter: Record<string, unknown> = {};
+    const filter: Filter<InstitutionalResourceDocument> = {};
     if (input.resourceType !== undefined) {
       this.assertType(input.resourceType);
       filter.resourceType = input.resourceType;
