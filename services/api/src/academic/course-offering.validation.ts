@@ -35,8 +35,19 @@ function expectedTimestamp(value: unknown): string {
 }
 
 function courseFields(input: unknown, includeExpected: boolean): asserts input is CreateAcademicCourseInput | UpdateAcademicCourseInput {
-  const keys = ["code", "title", "credits", "description", "departmentId", ...(includeExpected ? ["expectedUpdatedAt"] : [])];
-  const value = exactObject(input, keys, "Academic course payload");
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("Academic course payload must be a plain object.");
+  }
+  const value = input as Record<string, unknown>;
+  const required = ["code", "title", "credits", ...(includeExpected ? ["expectedUpdatedAt"] : [])];
+  const allowed = [...required, "description", "departmentId"];
+  const keys = Reflect.ownKeys(input);
+  if (required.some(key => !keys.includes(key)) ||
+      keys.length !== new Set(keys).size ||
+      keys.some(key => typeof key !== "string" || !allowed.includes(key))) {
+    throw new BadRequestException("Academic course payload contains missing or unsupported properties.");
+  }
   if (typeof value.code !== "string" || !CODE.test(value.code)) {
     throw new BadRequestException("Course code must be 2–64 uppercase letters, numbers, underscores or hyphens.");
   }
