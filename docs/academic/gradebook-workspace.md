@@ -1,6 +1,6 @@
 # Gradebook assessment workspace
 
-**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history, controlled returned-work reopening, assessment publication and weighted course-result calculation are connected; grading-scheme mapping, snapshots, institutional release and student history remain incomplete.
+**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history, controlled returned-work reopening, assessment publication, weighted result calculation and course-offering-bound versioned grading-scheme lifecycle/mapping are connected. Immutable result snapshots, institutional release and student history remain incomplete.
 
 ## Workspace capabilities
 
@@ -24,7 +24,11 @@
 - `GET /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/open`
-- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/submit`\n- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/publish`\n- `GET /academic/gradebook/offerings/:courseOfferingId/results`
+- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/submit`\n- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/publish`\n- `GET /academic/gradebook/offerings/:courseOfferingId/grading-schemes`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/activate`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/retire`
+- `GET /academic/gradebook/offerings/:courseOfferingId/results`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/moderate`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/reopen`
 - `GET /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/moderation-history`
@@ -34,3 +38,14 @@ The workspace does not administer course-offering lifecycle. The selector only d
 ## Explicitly outstanding
 
 Course-result calculation now uses only published assessments with exact 100% published weight coverage and complete score coverage for the trusted active roster. It returns enrollment IDs and weighted percentages only. No grade band is inferred. Course-offering-bound grading schemes and result mapping, immutable snapshots, institutional release/supersession/revocation, student history and full recovered Gradebook parity remain outstanding. Assessment publication is distinct from institutional result release.
+
+
+## Versioned institutional grading schemes — Phase 150
+
+The Grading schemes tab is API-backed. Schemes are scoped to one active course offering and created as immutable DRAFT versions. Each scheme contains 2–20 bands, unique labels and thresholds, a 0% first threshold, and grade points from 0 to 10. Version allocation is serialized through the course-offering transaction guard and protected by a tenant/offering/version unique index.
+
+Activation is transactional: the previously ACTIVE version becomes RETIRED and the selected DRAFT version becomes ACTIVE in one commit. A partial unique index enforces at most one active scheme per tenant/course offering. Retired versions cannot be silently edited or reactivated. Lifecycle writes append transactional outbox events.
+
+Course-result calculation resolves the active scheme in the same tenant/offering scope and maps each weighted percentage to the highest threshold not exceeding it. The response includes scheme ID/version/name and grade/grade-point mapping. If no active scheme exists, results remain percentage-only with `gradingScheme: null`; no default grade is invented.
+
+This is still a live calculation preview, not an immutable official result. Snapshot provenance, hash verification, official release/supersede/revoke, student history and self-service remain outstanding.
