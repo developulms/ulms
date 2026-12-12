@@ -29,6 +29,7 @@ test("program and curriculum collections use strict tenant-scoped schemas and li
   assert.equal(programs.options.validationLevel, "strict");
   assert.equal(programs.options.validationAction, "error");
   assert.ok(programs.options.validator.$jsonSchema.required.includes("tenantId"));
+  assert.ok(programs.options.validator.$jsonSchema.required.includes("curriculumGuardRevision"));
   assert.deepEqual(programs.options.validator.$jsonSchema.properties.status.enum, ["draft", "active", "archived"]);
   assert.equal(curricula.options.validationLevel, "strict");
   assert.equal(curricula.options.validationAction, "error");
