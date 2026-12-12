@@ -341,3 +341,12 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Gradebook UI now displays current release state, supports reasoned idempotent release/supersede/revoke actions and pages append-only decision history. Existing Student Workspace self-service remains a separate view.
 - Migration 0026 creates strict event, state and identity-link collections with tenant-scoped uniqueness/idempotency/history indexes.
 - PR #312 merged after exact-head typecheck, production build, tests including replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed. Identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and broader student lifecycle remain incomplete. No 91-module completion status changes.
+
+
+## Registrar student account identity-link administration — Phase 156 candidate
+
+- Added an audited, tenant-scoped offering status endpoint for student account-to-record links, bounded to the active roster and protected by a dedicated read permission.
+- Gradebook Roster now supports authorized account linking by exact identity-provider subject ID and reasoned revocation. Membership and uniqueness checks remain server-authoritative.
+- Status distinguishes active links, links with inactive memberships, unlinked student records and missing enrollment-to-student record references.
+- Frontend contracts reject duplicate/malformed records and over-disclosing response fields. Replica-set HTTP coverage verifies status transitions, revocation/relinking, permission denial and tenant isolation.
+- Student admission/enrollment provisioning, upstream enrollment-to-student linking, transcripts, appeals/resits, GPA/CGPA and wider module workflows remain incomplete. No catalogue module is marked complete by this phase.
