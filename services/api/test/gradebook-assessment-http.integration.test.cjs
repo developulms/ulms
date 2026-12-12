@@ -23,7 +23,10 @@ const permissions = [
   "academic.gradebook.grading-scheme.activate",
   "academic.gradebook.grading-scheme.retire",
   "academic.gradebook.course-results.snapshot.create",
-  "academic.gradebook.course-results.snapshot.read"
+  "academic.gradebook.course-results.snapshot.read",
+  "academic.gradebook.course-results.release",
+  "academic.gradebook.course-results.revoke",
+  "academic.gradebook.student-results.read"
 ];
 
 function headers(tenantId, credential = "gradebook-tenant-integration-user") {
@@ -51,14 +54,15 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       .useValue({
         isConfigured: () => true,
         resolve: async (credential, tenantHint) => {
-          if (!["gradebook-tenant-integration-user", "gradebook-independent-moderator"].includes(credential)) return null;
+          if (!["gradebook-tenant-integration-user", "gradebook-independent-moderator", "gradebook-student-user"].includes(credential)) return null;
           if (!tenantIds.includes(tenantHint)) return null;
           return {
-            subjectId: credential === "gradebook-independent-moderator" ? "gradebook-independent-moderator-subject" : "gradebook-tenant-integration-subject",
+            subjectId: credential === "gradebook-independent-moderator" ? "gradebook-independent-moderator-subject" : credential === "gradebook-student-user" ? "gradebook-student-subject" : "gradebook-tenant-integration-subject",
             tenantIds,
             activeTenantId: tenantHint,
             roles: ["lecturer"],
-            permissions,
+            permissions: credential === "gradebook-student-user" ? ["academic.gradebook.student-results.read"] : permissions,
+            ...(credential === "gradebook-student-user" ? { attributes: { studentResourceId: "student-2026-a" } } : {}),
             mfaVerified: true
           };
         }
@@ -83,6 +87,7 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       resourceType: "enrollment",
       resourceId: index === 0 ? "enrollment-2026-a" : "enrollment-2026-b",
       displayName: "Integration enrollment " + index,
+      ...(index === 0 ? { studentResourceId: "student-2026-a" } : {}),
       parentResourceType: "course_offering",
       parentResourceId: index === 0 ? "course-offering-2026-a" : "course-offering-2026-b",
       status: "active",
@@ -90,6 +95,17 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       createdAt: new Date(),
       updatedAt: new Date()
     })));
+    await mongo.db.collection("tenant_resource_registry").insertOne({
+      _id: "gradebook-student-record-a",
+      tenantId: tenantIds[0],
+      resourceType: "student",
+      resourceId: "student-2026-a",
+      displayName: "Integration student",
+      status: "active",
+      createdBy: "integration-seed",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    });
 
     const inject = (method, url, tenantId, payload, credential) =>
       app.getHttpAdapter().getInstance().inject({
@@ -327,6 +343,37 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const snapshotTwo = await inject("POST", snapshotsPath, tenantIds[0]);
     assert.equal(snapshotTwo.statusCode, 201);
     assert.notEqual(snapshotTwo.json().snapshotId, snapshotOne.json().snapshotId);
+
+    const releaseOnePath = snapshotsPath + "/" + snapshotOne.json().snapshotId + "/release";
+    const releaseOne = await inject("POST", releaseOnePath, tenantIds[0], { reason: "Registrar approved the final course result snapshot." });
+    assert.equal(releaseOne.statusCode, 201);
+    assert.equal(releaseOne.json().studentCount, 1);
+    const studentHistoryPath = "/academic/gradebook/me/released-result-history";
+    const studentHistoryOne = await inject("GET", studentHistoryPath, tenantIds[0], undefined, "gradebook-student-user");
+    assert.equal(studentHistoryOne.statusCode, 200);
+    assert.equal(studentHistoryOne.json().items.length, 1);
+    assert.equal(studentHistoryOne.json().items[0].snapshotId, snapshotOne.json().snapshotId);
+    assert.equal(studentHistoryOne.json().items[0].items.length, 1);
+    assert.equal(studentHistoryOne.json().items[0].items[0].enrollmentId, "enrollment-2026-a");
+    assert.equal(studentHistoryOne.json().items[0].release.releaseEventId, releaseOne.json().releaseEventId);
+    assert.equal(studentHistoryOne.json().items[0].studentResourceId, undefined);
+
+    const releaseTwoPath = snapshotsPath + "/" + snapshotTwo.json().snapshotId + "/release";
+    const releaseTwo = await inject("POST", releaseTwoPath, tenantIds[0], { reason: "Registrar approved a corrected result snapshot." });
+    assert.equal(releaseTwo.statusCode, 201);
+    const studentHistoryTwo = await inject("GET", studentHistoryPath, tenantIds[0], undefined, "gradebook-student-user");
+    assert.equal(studentHistoryTwo.statusCode, 200);
+    assert.equal(studentHistoryTwo.json().items.length, 1);
+    assert.equal(studentHistoryTwo.json().items[0].snapshotId, snapshotTwo.json().snapshotId);
+
+    const revokePath = "/academic/gradebook/offerings/" + offeringA + "/results/releases/" + releaseTwo.json().releaseEventId + "/revoke";
+    const revoked = await inject("PATCH", revokePath, tenantIds[0], { reason: "Registrar revoked this result after a formal correction review." });
+    assert.equal(revoked.statusCode, 200);
+    assert.equal(revoked.json().revokedCount, 1);
+    const studentHistoryAfterRevoke = await inject("GET", studentHistoryPath, tenantIds[0], undefined, "gradebook-student-user");
+    assert.equal(studentHistoryAfterRevoke.statusCode, 200);
+    assert.equal(studentHistoryAfterRevoke.json().items.length, 0);
+
     const snapshotHistory = await inject("GET", snapshotsPath, tenantIds[0]);
     assert.equal(snapshotHistory.statusCode, 200);
     assert.equal(snapshotHistory.json().items.length, 2);
