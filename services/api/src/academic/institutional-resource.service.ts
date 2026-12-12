@@ -353,9 +353,11 @@ export class InstitutionalResourceService {
         { requiredPermissions: ["academic.enrollment.self.read"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
       );
       const eligibleCourseIds = await this.eligibleCourseIdsForStudent(student, session);
-      const offerings = await this.offerings.find({ status: "active" }, session)
-        .sort({ code: 1, _id: 1 }).limit(100).toArray();
-      const items = offerings.filter(offering => eligibleCourseIds.has(offering.courseId));
+      const offerings = await this.offerings.find({
+        status: "active",
+        courseId: { $in: [...eligibleCourseIds] }
+      }, session).sort({ code: 1, _id: 1 }).limit(100).toArray();
+      const items = offerings;
       await this.outbox.append({
         eventType: "academic.enrollment.self.offerings.listed",
         schemaVersion: 1,
