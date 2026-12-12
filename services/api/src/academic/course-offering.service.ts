@@ -462,7 +462,14 @@ export class CourseOfferingService {
       const current = await this.offerings.findOne({ _id: offeringId }, session);
       if (!current) throw new NotFoundException("Course offering was not found.");
       if (current.status !== "active") throw new ConflictException("Only active course offerings can be closed.");
+      const reference = await this.termReference(current.academicTermId, session);
       const updated = await this.updateOfferingState(current, "closed", input.expectedUpdatedAt, session);
+      await this.termDependencies.release({
+        calendarId: reference.calendar._id,
+        termCode: reference.termCode,
+        dependencyType: "course-offering",
+        dependencyId: offeringId
+      }, session);
       await this.outbox.append({
         eventType: "academic.course-offering.closed",
         schemaVersion: 1,
