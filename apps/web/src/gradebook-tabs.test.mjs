@@ -10,7 +10,7 @@ test("covers every recovered Gradebook workflow in a stable tab order", () => {
   assert.equal(GRADEBOOK_TABS[0].available, true);
   assert.equal(GRADEBOOK_TABS[1].available, true);
   assert.equal(GRADEBOOK_TABS[2].available, true);
-  assert.equal(GRADEBOOK_TABS[3].available, false);
+  assert.equal(GRADEBOOK_TABS[3].available, true);
   assert.equal(GRADEBOOK_TABS[4].available, true);
 });
 test("moves focus forward and backward with wraparound", () => {
@@ -61,13 +61,13 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(docs.includes("must not be presented as operational or enabled against fabricated data"));
 });
 
-test("assessment publication and weighted results are enabled while grading-scheme mapping remains pending", async () => {
+test("assessment publication, weighted results and versioned grading schemes are operational", async () => {
   const controller = await readFile(new URL("../../../services/api/src/academic/gradebook.controller.ts", import.meta.url), "utf8").catch(() => "");
-  assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation,results");
-  assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "grading");
+  assert.equal(GRADEBOOK_TABS.every(tab => tab.available), true);
+  assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).length, 0);
   if (controller) {
-    assert.equal((controller.match(/@Get\(/g) || []).length, 7);
-    assert.equal((controller.match(/@Post\(/g) || []).length, 6);
+    assert.equal((controller.match(/@Get\(/g) || []).length, 8);
+    assert.equal((controller.match(/@Post\(/g) || []).length, 9);
     assert.equal((controller.match(/@Put\(/g) || []).length, 1);
     assert.ok(controller.includes('@Get("offerings")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments")'));
@@ -77,6 +77,10 @@ test("assessment publication and weighted results are enabled while grading-sche
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/submit")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/publish")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/results")'));
+    assert.ok(controller.includes('@Get("offerings/:courseOfferingId/grading-schemes")'));
+    assert.ok(controller.includes('@Post("offerings/:courseOfferingId/grading-schemes")'));
+    assert.ok(controller.includes('@Post("offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/activate")'));
+    assert.ok(controller.includes('@Post("offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/retire")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/moderate")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/reopen")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments/:assessmentId/moderation-history")'));
