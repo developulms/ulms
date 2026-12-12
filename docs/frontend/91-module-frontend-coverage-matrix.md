@@ -415,3 +415,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Archived history remains visible to the same student, and the partial unique index allows a later re-registration without deleting the earlier record.
 - Added service, workspace and MongoDB replica-set HTTP coverage for own-record isolation, required reason, optimistic concurrency, archived history and re-registration.
 - Exact-head CI, CodeQL, dependency review and repository governance must pass before merge. Institutional approval/deadlines, refunds, finance holds, waitlist promotion, prerequisite reevaluation and timetable remediation remain incomplete.
+
+
+## Applicant-facing admissions lifecycle visibility — Phase 163 candidate
+
+- The authenticated applicant's own application list displays the recorded acceptance/rejection reason and decision timestamp, plus the recorded withdrawal reason where present.
+- This is a read-only projection of the existing subject-scoped `GET /admissions/me/applications` response; it does not expose reviewer queue data or alter decision authority.
+- Offer acceptance, admission-to-student provisioning, programme assignment, enrolment hand-off, document verification and broader admissions capabilities remain incomplete. No catalogue module completion status changes.
