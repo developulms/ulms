@@ -9,6 +9,7 @@ import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mo
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCourseOfferingDocument } from "./course-offering.types";
 import { AcademicCurriculumDocument } from "./curriculum.types";
+import { AcademicCalendarDocument } from "./calendar.types";
 
 export const INSTITUTIONAL_RESOURCE_TYPES = [
   "student", "enrollment", "staff", "course_offering",
@@ -97,6 +98,10 @@ export class InstitutionalResourceService {
 
   private get curricula(): TenantMongoCollection<AcademicCurriculumDocument> {
     return this.collections.forCollection<AcademicCurriculumDocument>("academic_curricula");
+  }
+
+  private get calendars(): TenantMongoCollection<AcademicCalendarDocument> {
+    return this.collections.forCollection<AcademicCalendarDocument>("academic_calendars");
   }
 
   private get studentIdentityLinks(): TenantMongoCollection<TenantStudentIdentityLink> {
@@ -343,6 +348,49 @@ export class InstitutionalResourceService {
     return new Set(effective[0].requirements.map(requirement => requirement.courseId));
   }
 
+  private async assertRegistrationWindowOpen(offering: AcademicCourseOfferingDocument, session: ClientSession): Promise<void> {
+    const separator = offering.academicTermId.lastIndexOf(":");
+    if (separator < 1 || separator === offering.academicTermId.length - 1) {
+      throw new ConflictException("The course offering does not reference a valid academic calendar term.");
+    }
+    const calendarId = offering.academicTermId.slice(0, separator);
+    const termCode = offering.academicTermId.slice(separator + 1);
+    const calendar = await this.calendars.findOne({ _id: calendarId, status: "published" }, session);
+    if (!calendar) throw new ConflictException("The published academic calendar for this course offering is unavailable.");
+    const term = calendar.terms.find(candidate => candidate.code === termCode);
+    if (!term || term.status === "completed" || term.status === "cancelled") {
+      throw new ConflictException("The academic term for this course offering is not open for registration.");
+    }
+    const hasStart = term.registrationStartDate !== undefined;
+    const hasEnd = term.registrationEndDate !== undefined;
+    if (hasStart !== hasEnd ||
+        (hasStart && !(term.registrationStartDate instanceof Date)) ||
+        (hasEnd && !(term.registrationEndDate instanceof Date))) {
+      throw new ServiceUnavailableException("The academic term registration window is incomplete or invalid; contact the academic administrator.");
+    }
+    if (!hasStart) return;
+    if (!Number.isFinite(term.registrationStartDate!.getTime()) || !Number.isFinite(term.registrationEndDate!.getTime()) ||
+        term.registrationStartDate!.getTime() > term.registrationEndDate!.getTime()) {
+      throw new ServiceUnavailableException("The academic term registration window is invalid; contact the academic administrator.");
+    }
+    let localToday: string;
+    try {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: calendar.timezone, year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(new Date());
+      const part = (type: string) => parts.find(item => item.type === type)?.value;
+      const year = part("year"), month = part("month"), day = part("day");
+      if (!year || !month || !day) throw new Error("Missing calendar date parts.");
+      localToday = year + "-" + month + "-" + day;
+    } catch {
+      throw new ServiceUnavailableException("The academic calendar timezone is invalid; contact the academic administrator.");
+    }
+    const start = term.registrationStartDate!.toISOString().slice(0, 10);
+    const end = term.registrationEndDate!.toISOString().slice(0, 10);
+    if (localToday < start) throw new ConflictException("Registration for this academic term has not opened yet.");
+    if (localToday > end) throw new ConflictException("The registration window for this academic term has closed.");
+  }
+
   async listMyAvailableOfferings() {
     const context = this.tenantContext.require();
     return this.mongo.withTransaction(async session => {
@@ -357,7 +405,15 @@ export class InstitutionalResourceService {
         status: "active",
         courseId: { $in: [...eligibleCourseIds] }
       }, session).sort({ code: 1, _id: 1 }).limit(100).toArray();
-      const items = offerings;
+      const items: AcademicCourseOfferingDocument[] = [];
+      for (const offering of offerings) {
+        try {
+          await this.assertRegistrationWindowOpen(offering, session);
+          items.push(offering);
+        } catch (error) {
+          if (!(error instanceof ConflictException)) throw error;
+        }
+      }
       await this.outbox.append({
         eventType: "academic.enrollment.self.offerings.listed",
         schemaVersion: 1,
@@ -433,6 +489,7 @@ export class InstitutionalResourceService {
       if (!eligibleCourseIds.has(offering.courseId)) {
         throw new ForbiddenException("The selected course is not part of the student's currently effective published programme curriculum.");
       }
+      await this.assertRegistrationWindowOpen(offering, session);
       const parent = await this.resources.findOne({
         resourceType: "course_offering", resourceId: offering._id, status: "active"
       }, session);

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { ForbiddenException, ConflictException, ServiceUnavailableException } = require("@nestjs/common");
 const { InstitutionalResourceService } = require("../dist/academic/institutional-resource.service");
 
-function harness({ membership = true, links = 1, duplicate = false, curriculumCourseId = "course-101", maxEnrollment } = {}) {
+function harness({ membership = true, links = 1, duplicate = false, curriculumCourseId = "course-101", maxEnrollment, calendarStatus = "published", termStatus = "active", registrationStartDate, registrationEndDate, timezone = "UTC" } = {}) {
   const calls = { inserts: [], updates: [], events: [], permissions: [], offeringFilters: [] };
   const now = new Date();
   const student = {
@@ -48,8 +48,16 @@ function harness({ membership = true, links = 1, duplicate = false, curriculumCo
     } : null
   };
   const offerings = {
-    findOne: async () => ({ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "term-1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, ...(maxEnrollment !== undefined ? { maxEnrollment } : {}), createdAt: now, updatedAt: now }),
-    find: filter => { calls.offeringFilters.push(filter); return { sort() { return this; }, limit() { return this; }, toArray: async () => [{ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "term-1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now }] }; }
+    findOne: async () => ({ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "calendar-1:TERM1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, ...(maxEnrollment !== undefined ? { maxEnrollment } : {}), createdAt: now, updatedAt: now }),
+    find: filter => { calls.offeringFilters.push(filter); return { sort() { return this; }, limit() { return this; }, toArray: async () => [{ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "calendar-1:TERM1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now }] }; }
+  };
+  const calendars = {
+    findOne: async () => ({
+      _id: "calendar-1", tenantId: "tenant-1", timezone, status: calendarStatus,
+      terms: [{ code: "TERM1", name: "Term 1", startDate: now, endDate: now, status: termStatus,
+        ...(registrationStartDate ? { registrationStartDate: new Date(registrationStartDate) } : {}),
+        ...(registrationEndDate ? { registrationEndDate: new Date(registrationEndDate) } : {}) }]
+    })
   };
   const curricula = {
     find: () => ({ sort() { return this; }, limit() { return this; }, toArray: async () => [{
@@ -68,6 +76,7 @@ function harness({ membership = true, links = 1, duplicate = false, curriculumCo
     { forCollection: name => name === "tenant_resource_registry" ? resources :
       name === "academic_course_offerings" ? offerings :
       name === "academic_curricula" ? curricula :
+      name === "academic_calendars" ? calendars :
       name === "tenant_student_identity_links" ? identityLinks : memberships }
   );
   return { service, calls, student, enrollment };
@@ -98,6 +107,36 @@ test("student self-registration rejects courses outside the effective published 
   await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ForbiddenException);
 });
 
+test("student self-registration rejects before the term registration window opens", async () => {
+  const { service, calls } = harness({
+    registrationStartDate: "2999-01-01T00:00:00.000Z",
+    registrationEndDate: "2999-01-31T00:00:00.000Z"
+  });
+  await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ConflictException);
+  assert.equal(calls.inserts.length, 0);
+});
+
+test("student self-registration rejects after the term registration window closes", async () => {
+  const { service, calls } = harness({
+    registrationStartDate: "2000-01-01T00:00:00.000Z",
+    registrationEndDate: "2000-01-31T00:00:00.000Z"
+  });
+  await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ConflictException);
+  assert.equal(calls.inserts.length, 0);
+});
+
+test("student self-registration fails closed when a registration window is incomplete", async () => {
+  const { service, calls } = harness({ registrationStartDate: "2026-01-01T00:00:00.000Z" });
+  await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ServiceUnavailableException);
+  assert.equal(calls.inserts.length, 0);
+});
+
+test("student self-registration rejects completed or cancelled academic terms", async () => {
+  const { service, calls } = harness({ termStatus: "completed" });
+  await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ConflictException);
+  assert.equal(calls.inserts.length, 0);
+});
+
 test("student self-registration rejects capacity reached before inserting an enrollment", async () => {
   const { service, calls } = harness({ maxEnrollment: 1 });
   await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ConflictException);
@@ -116,6 +155,15 @@ test("available course offerings are limited to the student's effective publishe
   assert.equal(result.items[0].status, "active");
   assert.deepEqual(calls.offeringFilters[0], { status: "active", courseId: { $in: ["course-101"] } });
   assert.equal(calls.events[0].eventType, "academic.enrollment.self.offerings.listed");
+});
+
+test("available offerings omit terms whose registration windows have closed", async () => {
+  const { service } = harness({
+    registrationStartDate: "2000-01-01T00:00:00.000Z",
+    registrationEndDate: "2000-01-31T00:00:00.000Z"
+  });
+  const result = await service.listMyAvailableOfferings();
+  assert.deepEqual(result.items, []);
 });
 
 test("students can withdraw only their own active enrolment with a reason and optimistic version", async () => {
