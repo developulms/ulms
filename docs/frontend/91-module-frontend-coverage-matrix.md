@@ -379,7 +379,7 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Prerequisite graphs, degree audits, progression rules, accreditation mapping, curriculum approval committees, admissions/cohort assignment, registration, timetable/attendance and transcript integration remain incomplete. The 91-module roadmap labels are unchanged.
 
 
-## Student enrolment registration and withdrawal — Phase 158 candidate
+## Student enrolment registration and withdrawal — Phase 158 merged and CI-verified
 
 - The Enrolment navigation destination now opens a dedicated registrar workspace. It loads active students and active course offerings, lists the selected offering's active enrolments, registers a student and processes reasoned withdrawals.
 - Course-offering activation now creates the corresponding active institutional resource record so enrolments can reference a real offering. Enrolment creation verifies the actual offering remains active, requires an explicit active student resource, rejects duplicate active student/offering pairs, and is protected by migration 0029's tenant/offering-scoped unique partial index.
