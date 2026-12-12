@@ -21,6 +21,15 @@ test("student self-registration uses authenticated endpoints and is embedded in 
   assert.ok(!workspace.includes("studentResourceId:"));
 });
 
+test("student portal exposes reasoned withdrawal and keeps the archived enrolment history", async () => {
+  const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(workspace.includes('"/academic/enrollments/me/" + encodeURIComponent(withdrawTarget.resourceId) + "/withdraw"'));
+  assert.ok(workspace.includes("expectedUpdatedAt: withdrawTarget.updatedAt"));
+  assert.ok(workspace.includes("reason: withdrawReason.trim()"));
+  assert.ok(workspace.includes("withdrawal reason (5–500 characters)"));
+  assert.ok(workspace.includes("The archived record remains in your history."));
+});
+
 test("student enrollment contract rejects over-disclosing, cross-offering and malformed records", () => {
   assert.equal(isMyEnrollmentList({ items: [enrollment], limit: 100 }), true);
   assert.equal(isMyEnrollmentList({ items: [{ ...enrollment, studentResourceId: "student-1" }], limit: 100 }), false);
