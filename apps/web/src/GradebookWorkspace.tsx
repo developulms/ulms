@@ -4,6 +4,7 @@ import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 import { isCourseResults, type CourseResults } from "./gradebook-results-contract.mjs";
+import { buildCourseGradingSchemePayload, isCourseGradingScheme, isCourseGradingSchemeList, type CourseGradingScheme } from "./gradebook-course-scheme-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -14,6 +15,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const identityLoadSequence = useRef(0);
   const scoreLoadSequence = useRef(0);
   const resultsLoadSequence = useRef(0);
+  const gradingSchemeLoadSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -59,6 +61,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [resultsLoadedOffering, setResultsLoadedOffering] = useState("");
   const [resultsLoading, setResultsLoading] = useState(false);
   const [resultsMessage, setResultsMessage] = useState("");
+  const [gradingSchemes, setGradingSchemes] = useState<CourseGradingScheme[]>([]);
+  const [gradingSchemesLoadedOffering, setGradingSchemesLoadedOffering] = useState("");
+  const [gradingSchemesLoading, setGradingSchemesLoading] = useState(false);
+  const [gradingSchemeSaving, setGradingSchemeSaving] = useState(false);
+  const [gradingSchemeMessage, setGradingSchemeMessage] = useState("");
+  const [gradingSchemeName, setGradingSchemeName] = useState("");
+  const [gradingSchemeBands, setGradingSchemeBands] = useState("");
+  const [gradingSchemeRetirementReason, setGradingSchemeRetirementReason] = useState("");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -94,7 +104,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; gradingSchemeLoadSequence.current += 1; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
