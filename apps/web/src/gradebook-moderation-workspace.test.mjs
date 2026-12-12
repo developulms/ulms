@@ -17,7 +17,7 @@ test("return requires a reason and reopened work is limited by the API to the or
   assert.ok(source.includes('items.filter(item => item.status === "rejected").map(item => ('));
   assert.ok(source.includes('onClick={() => void reopenReturnedAssessment(item)}'));
   assert.ok(source.includes('"/reopen"'));
-  assert.ok(source.includes("The original submitter may reopen returned work"));
+  assert.ok(source.includes("Only the original submitter may reopen returned work"));
 });
 
 test("moderation history is loaded and validated before display", async () => {
