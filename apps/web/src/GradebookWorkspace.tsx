@@ -158,6 +158,16 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setIdentityLoadedOffering("");
       setIdentityLoading(false);
       setIdentityMessage("");
+      accountLinkLoadSequence.current += 1;
+      accountLinkMutationSequence.current += 1;
+      setAccountLinkItems([]);
+      setAccountLinksLoadedOffering("");
+      setAccountLinksLoading(false);
+      setAccountLinksMessage("");
+      setIdentityLinkAction(null);
+      setIdentityLinkSubjectId("");
+      setIdentityLinkReason("");
+      setIdentityLinkSaving(false);
       scoreLoadSequence.current += 1;
       resultsLoadSequence.current += 1;
       schemesLoadSequence.current += 1;
