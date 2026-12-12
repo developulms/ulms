@@ -275,8 +275,8 @@ export class AdmissionsService {
         { $set: { status: "withdrawn", withdrawnAt: now, withdrawalReason: input.reason.trim(), updatedAt } }, session);
       if (result.modifiedCount !== 1) throw new ConflictException("The application changed concurrently.");
       await this.outbox.append({ eventType: "admissions.application.withdrawn", schemaVersion: 1, aggregateType: "admission-application",
-        aggregateId: applicationId, payload: { intakeId: current.intakeId, actorSubjectId: context.subjectId, reason: input.reason?.trim() || "Applicant withdrawal" } }, session);
-      return this.applicationProjection({ ...current, status: "withdrawn", withdrawnAt: now, withdrawalReason: input.reason?.trim() || "Applicant withdrawal", updatedAt });
+        aggregateId: applicationId, payload: { intakeId: current.intakeId, actorSubjectId: context.subjectId, reason: input.reason.trim() } }, session);
+      return this.applicationProjection({ ...current, status: "withdrawn", withdrawnAt: now, withdrawalReason: input.reason.trim(), updatedAt });
     });
   }
 
