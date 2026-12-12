@@ -72,6 +72,7 @@ test("moderation is enabled while grading and results remain pending", async () 
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments/:assessmentId/entries")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/submit")'));
     assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/moderate")'));
+    assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/reopen")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments/:assessmentId/moderation-history")'));
     assert.ok(controller.includes('@Put("offerings/:courseOfferingId/assessments/:assessmentId/entries/:enrollmentId")'));
   }
