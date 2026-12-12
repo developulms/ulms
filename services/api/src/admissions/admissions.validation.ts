@@ -38,7 +38,7 @@ export function validateSubmitAdmissionApplication(input: SubmitAdmissionApplica
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("An admission application is required.");
   if (!IDENTIFIER.test(input.intakeId)) throw new Error("A valid admissions intake identifier is required.");
   if (typeof input.applicantName !== "string" || input.applicantName.trim().length < 2 || input.applicantName.trim().length > 120) throw new Error("Applicant name must contain 2–120 characters.");
-  if (typeof input.contactEmail !== "string" || !EMAIL.test(input.contactEmail.trim())) throw new Error("A valid contact email address is required.");
+  if (typeof input.contactEmail !== "string" || input.contactEmail.trim().length > 255 || !EMAIL.test(input.contactEmail.trim())) throw new Error("A valid contact email address is required.");
   if (typeof input.qualificationCode !== "string" || !QUALIFICATION.test(input.qualificationCode)) throw new Error("A valid prior qualification code is required.");
   if (typeof input.qualificationScore !== "number" || !Number.isFinite(input.qualificationScore) || input.qualificationScore < 0 || input.qualificationScore > 100) throw new Error("Qualification score must be from 0 to 100.");
 }
