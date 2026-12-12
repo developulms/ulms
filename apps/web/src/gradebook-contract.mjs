@@ -139,7 +139,7 @@ export function isModerationHistoryList(value, offeringId, assessmentId) {
     return Object.keys(item).every(key => ["_id", "courseOfferingId", "assessmentId", "decision", "fromStatus", "toStatus", "actorSubjectId", "submittedBy", "note", "createdAt"].includes(key)) &&
       typeof item._id === "string" && item._id.length > 0 && item._id.length <= 128 &&
       item.courseOfferingId === offeringId && item.assessmentId === assessmentId &&
-      ["approved", "returned"].includes(item.decision) &&
+      ["approved", "returned", "reopened"].includes(item.decision) &&
       item.fromStatus === "submitted" &&
       ["approved", "rejected"].includes(item.toStatus) &&
       typeof item.actorSubjectId === "string" && item.actorSubjectId.length > 0 && item.actorSubjectId.length <= 128 &&
