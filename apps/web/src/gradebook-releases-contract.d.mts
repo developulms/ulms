@@ -1,3 +1,4 @@
+import type { CourseResultSnapshot } from "./gradebook-snapshots-contract.mjs";
 export interface CourseResultReleaseEvent {
   releaseEventId: string;
   courseOfferingId: string;
@@ -24,7 +25,7 @@ export interface ReleasedCourseResults {
   releaseVersion?: number;
   releasedAt?: string;
   releasedBy?: string;
-  snapshot: Record<string, unknown> | null;
+  snapshot: CourseResultSnapshot | null;
 }
 export function isCourseResultReleaseEvent(value: unknown, expectedOffering: string, expectedSnapshot?: string): value is CourseResultReleaseEvent;
 export function isCourseResultReleaseHistory(value: unknown, expectedOffering: string): value is CourseResultReleaseHistory;
