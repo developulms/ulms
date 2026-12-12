@@ -1160,7 +1160,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             </table>
           </div>}
           <div className="inline-note">This calculation is a live preview, not an immutable official result. When a course-offering scheme is ACTIVE, each percentage is mapped to the highest threshold not exceeding that percentage and the exact scheme version is identified. Without an active scheme, only percentages are returned. No student name, student number or inferred identity is returned. Official institutional release and student result history remain separate pending workflows; no default grading scale is assumed.</div>
-          <div className="section-divider">
+          <div className="panel">
             <div className="panel-head"><div><h3>Immutable result snapshots</h3><p>Freeze the exact published assessment set, roster result rows and grading-scheme version with a SHA-256 source hash.</p></div><span className="pill green"><i/>Append-only API</span></div>
             <div className="row-actions">
               <button type="button" className="btn primary" disabled={!loadedOffering || snapshotSaving} onClick={() => void createResultSnapshot()}>{snapshotSaving ? "Creating…" : "Create immutable snapshot"}</button>
@@ -1184,7 +1184,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                         <tbody>{snapshot.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td>{snapshot.gradingScheme && <><td>{item.grade}</td><td>{item.gradePoint?.toFixed(2)}</td></>}</tr>)}</tbody>
                       </table>
                     </details></td>
-                    <td><code className="hash-value">{snapshot.sourceHash}</code></td>
+                    <td><code >{snapshot.sourceHash}</code></td>
                   </tr>)}</tbody>
               </table>
             </div>}
