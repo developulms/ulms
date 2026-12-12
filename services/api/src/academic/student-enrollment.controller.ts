@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
-import { CreateSelfEnrollmentInput, InstitutionalResourceService } from "./institutional-resource.service";
+import { CreateSelfEnrollmentInput, InstitutionalResourceService, WithdrawSelfEnrollmentInput } from "./institutional-resource.service";
 
 @ApiTags("academic-student-enrolment")
 @Controller("academic/enrollments")
@@ -27,5 +27,12 @@ export class StudentEnrollmentController {
   @ApiOperation({ summary: "Register the authenticated student in an active course offering" })
   createMyEnrollment(@Body() input: CreateSelfEnrollmentInput) {
     return this.enrollments.createMyEnrollment(input);
+  }
+
+  @Post("me/:enrollmentId/withdraw")
+  @RequireAccess({ permissions: ["academic.enrollment.self.withdraw"] })
+  @ApiOperation({ summary: "Withdraw the authenticated student's own active enrolment with a reason" })
+  withdrawMyEnrollment(@Param("enrollmentId") enrollmentId: string, @Body() input: WithdrawSelfEnrollmentInput) {
+    return this.enrollments.withdrawMyEnrollment(enrollmentId, input);
   }
 }
