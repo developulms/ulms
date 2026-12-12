@@ -77,10 +77,11 @@ export class CourseOfferingService {
 
   private authorize(permission: string, resource?: { type: string; id?: string; attributes?: Record<string, unknown> }): void {
     const context = this.tenantContext.require();
+    const resourceType = permission.includes("course-offering") ? "course-offering" : "academic-course";
     this.authorization.assertCurrentAllowed(
       resource
         ? { ...resource, tenantId: context.tenantId }
-        : { type: "academic-course-offering", tenantId: context.tenantId },
+        : { type: resourceType, tenantId: context.tenantId },
       permission,
       { requiredPermissions: [permission] }
     );
