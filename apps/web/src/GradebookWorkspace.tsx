@@ -3,32 +3,9 @@ import { isAssessmentList, isCourseOfferingList, isEnrollmentRoster, isEnrollmen
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
+import { isCourseResults, type CourseResults } from "./gradebook-results-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
-type CourseResultItem = { enrollmentId: string; weightedPercentage: number };
-type CourseResults = { courseOfferingId: string; assessmentCount: number; assessmentIds: string[]; gradingScheme: null; items: CourseResultItem[]; limit: 200 };
-function isCourseResults(value: unknown, expectedOffering: string): value is CourseResults {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const result = value as Record<string, unknown>;
-  if (Object.keys(result).some(key => !["courseOfferingId", "assessmentCount", "assessmentIds", "gradingScheme", "items", "limit"].includes(key)) ||
-      result.courseOfferingId !== expectedOffering || !Number.isSafeInteger(result.assessmentCount) ||
-      !Array.isArray(result.assessmentIds) || result.assessmentIds.length !== result.assessmentCount ||
-      (result.assessmentCount as number) < 1 || (result.assessmentCount as number) > 100 || result.gradingScheme !== null ||
-      result.limit !== 200 || !Array.isArray(result.items) || result.items.length > 200) return false;
-  const assessmentIds = result.assessmentIds as unknown[];
-  if (assessmentIds.some(id => typeof id !== "string" || !id.trim()) || new Set(assessmentIds).size !== assessmentIds.length) return false;
-  const enrollmentIds = new Set<string>();
-  return (result.items as unknown[]).every(raw => {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
-    const item = raw as Record<string, unknown>;
-    if (Object.keys(item).some(key => !["enrollmentId", "weightedPercentage"].includes(key)) ||
-        typeof item.enrollmentId !== "string" || !item.enrollmentId.trim() || enrollmentIds.has(item.enrollmentId) ||
-        typeof item.weightedPercentage !== "number" || !Number.isFinite(item.weightedPercentage) ||
-        item.weightedPercentage < 0 || item.weightedPercentage > 100) return false;
-    enrollmentIds.add(item.enrollmentId);
-    return true;
-  });
-}
 
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
