@@ -14,6 +14,61 @@ const MAX_ASSESSMENTS = 100;
 const MAX_ROSTER_ENROLLMENTS = 200;
 const WEIGHT_TOLERANCE = 0.000001;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function canonicalReleaseEvent(payload: Omit<CourseResultReleaseEvent, "integrityHash">): string {
+  return JSON.stringify({
+    schemaVersion: payload.schemaVersion,
+    releaseEventId: payload.releaseEventId,
+    tenantId: payload.tenantId,
+    courseOfferingId: payload.courseOfferingId,
+    snapshotId: payload.snapshotId,
+    sourceHash: payload.sourceHash,
+    eventType: payload.eventType,
+    ...(payload.previousReleaseEventId ? { previousReleaseEventId: payload.previousReleaseEventId } : {}),
+    idempotencyKey: payload.idempotencyKey,
+    actorSubjectId: payload.actorSubjectId,
+    reason: payload.reason,
+    occurredAt: payload.occurredAt.toISOString()
+  });
+}
+
+function createReleaseEventIntegrityHash(payload: Omit<CourseResultReleaseEvent, "integrityHash">): string {
+  return createHash("sha256").update(canonicalReleaseEvent(payload), "utf8").digest("hex");
+}
+
+function verifyReleaseEventIntegrity(event: CourseResultReleaseEvent): boolean {
+  try {
+    if (!event || event.schemaVersion !== 1 || !UUID.test(event.releaseEventId) ||
+        !IDENTIFIER.test(event.tenantId) || !IDENTIFIER.test(event.courseOfferingId) ||
+        !UUID.test(event.snapshotId) || !/^[a-f0-9]{64}$/.test(event.sourceHash) ||
+        !["RELEASE", "SUPERSEDE", "REVOKE"].includes(event.eventType) ||
+        (event.previousReleaseEventId !== undefined && !UUID.test(event.previousReleaseEventId)) ||
+        !UUID.test(event.idempotencyKey) || !IDENTIFIER.test(event.actorSubjectId) ||
+        typeof event.reason !== "string" || event.reason.trim().length < 5 || event.reason.length > 2000 ||
+        !(event.occurredAt instanceof Date) || !Number.isFinite(event.occurredAt.getTime()) ||
+        !/^[a-f0-9]{64}$/.test(event.integrityHash)) return false;
+    const payload: Omit<CourseResultReleaseEvent, "integrityHash"> = {
+      schemaVersion: event.schemaVersion,
+      releaseEventId: event.releaseEventId,
+      tenantId: event.tenantId,
+      courseOfferingId: event.courseOfferingId,
+      snapshotId: event.snapshotId,
+      sourceHash: event.sourceHash,
+      eventType: event.eventType,
+      ...(event.previousReleaseEventId ? { previousReleaseEventId: event.previousReleaseEventId } : {}),
+      idempotencyKey: event.idempotencyKey,
+      actorSubjectId: event.actorSubjectId,
+      reason: event.reason,
+      occurredAt: event.occurredAt
+    };
+    const expected = Buffer.from(createReleaseEventIntegrityHash(payload), "hex");
+    const actual = Buffer.from(event.integrityHash, "hex");
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
+  } catch {
+    return false;
+  }
+}
 
 @Injectable()
 export class GradebookService {
