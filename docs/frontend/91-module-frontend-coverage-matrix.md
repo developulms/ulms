@@ -293,3 +293,12 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Returned work can be reopened only by its original submitter with a separate permission and reason; the workflow returns to open for score correction and resubmission.
 - Replica-set HTTP coverage exercises return, reopen, correction, resubmission, independent approval and cross-tenant history denial. Frontend contract tests validate the immutable history projection.
 - Grading schemes, deterministic results calculation, immutable snapshots, controlled release/revocation and student result history remain outstanding. Canonical module status remains 7 in progress, 84 planned, 0 fully implemented and 0 verified; LRN-005 is not complete.
+
+
+## Gradebook weighted results — Phase 148
+
+- Added an explicit assessment publication action available only after independent approval and verified distinct submitter/moderator attribution.
+- Added a tenant-authorized weighted course-results API and connected the Gradebook Results tab.
+- Calculation uses published assessments only, requires their weights to total exactly 100%, validates exactly one bounded score per active enrollment, rejects roster drift, and is bounded to 100 assessments and 200 enrollments.
+- Results are rounded to two decimal places and expose enrollment IDs plus weighted percentages only; no student identity is inferred and no default grade scale is assumed.
+- Result calculation is a live preview only. Course-offering-bound grading-scheme registry/mapping, immutable snapshots, institutional release ledger, student result history and self-service remain outstanding. LRN-005 remains incomplete.
