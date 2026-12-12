@@ -432,3 +432,14 @@ This increment does not complete registration/examination scheduling integration
 - API validates active student membership in the same tenant and one-to-one active link uniqueness. The frontend validates the response, clears stale state on offering/roster refresh and never trusts client-side link status.
 - Added strict response/mutation contracts, frontend workspace tests, and replica-set HTTP coverage for active/unlinked/invalid states, revocation/relinking, permission denial and tenant isolation.
 - Enrollment-to-student record association where studentResourceId is absent, admissions, broader enrollment provisioning, transcripts, appeals/resits and GPA/CGPA remain outstanding. Exact-head CI, CodeQL, dependency review and governance checks are pending before merge.
+
+
+## Academic program and curriculum lifecycle — Phase 157 candidate
+
+- Added tenant-scoped academic program APIs for draft creation/update, activation and reasoned archival; archival is blocked while draft or published curricula remain.
+- Added versioned curriculum draft create/update, publication and reasoned retirement. Each requirement snapshots an active course ID/code/title/credit value and stores required/elective classification and programme term sequence.
+- Program and curriculum operations revalidate active departments, programs, courses and published academic calendar terms. Only one published curriculum version per program is allowed; replacement requires retirement of the current published version.
+- Added strict MongoDB migration 0028, unique tenant/code and program/version indexes, a partial unique current-publication index, and transactional outbox events.
+- Added the dedicated Program & Curriculum workspace to Academic Structure with server-backed programme lifecycle, draft requirement assembly/editing, publication and retirement. No simulated data is presented.
+- Replica-set HTTP, migration, validation and frontend contract tests were added. Exact-head CI, CodeQL, dependency review and governance checks remain pending before merge.
+- Prerequisites, elective-group credit rules, learning outcomes, admissions/enrollment, degree audit, timetable, student progression, GPA/CGPA and transcripts remain incomplete; no module is marked complete by this phase.
