@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildInstitutionalResourcePayload,
+  isInstitutionalResource,
+  isInstitutionalResourceList
+} from "./institutional-resource-contract.mjs";
+
+const valid = {
+  _id: "registry-1", tenantId: "tenant-1", resourceType: "student",
+  resourceId: "student-42", displayName: "Student 42", status: "active",
+  createdAt: "2026-12-12T00:00:00.000Z", updatedAt: "2026-12-12T00:00:00.000Z"
+};
+
+test("registry contract accepts safe tenant-scoped metadata without creator or identity fields", () => {
+  assert.equal(isInstitutionalResource(valid), true);
+  assert.equal(isInstitutionalResourceList({ items: [valid], limit: 50 }), true);
+});
+
+test("registry contract rejects creator disclosure and mismatched parent references", () => {
+  assert.equal(isInstitutionalResource({ ...valid, createdBy: "operator-1" }), false);
+  assert.equal(isInstitutionalResource({ ...valid, parentResourceType: "faculty" }), false);
+  assert.equal(isInstitutionalResourceList({ items: [valid, valid], limit: 50 }), false);
+});
+
+test("registry payload trims display metadata and omits absent parent values", () => {
+  assert.deepEqual(buildInstitutionalResourcePayload({
+    resourceType: "staff", resourceId: "staff-1", displayName: "  Lecturer  "
+  }), { resourceType: "staff", resourceId: "staff-1", displayName: "Lecturer" });
+});
+
+test("registry payload rejects malformed identifiers, incomplete parent and self-parent", () => {
+  assert.throws(() => buildInstitutionalResourcePayload({ resourceType: "student", resourceId: " ", displayName: "A" }), /RESOURCE_ID_INVALID/);
+  assert.throws(() => buildInstitutionalResourcePayload({ resourceType: "student", resourceId: "s1", displayName: "A", parentResourceType: "faculty" }), /RESOURCE_PARENT_INCOMPLETE/);
+  assert.throws(() => buildInstitutionalResourcePayload({ resourceType: "student", resourceId: "s1", displayName: "A", parentResourceType: "student", parentResourceId: "s1" }), /RESOURCE_SELF_PARENT/);
+});
