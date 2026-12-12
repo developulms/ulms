@@ -2,7 +2,7 @@
 
 The Student Portal embeds the self-service Course Registration workspace with:
 
-- active course-offering discovery from the academic offering API;
+- active course-offering discovery filtered by the student's effective published programme curriculum;
 - client-side search by course code, title, offering identifier and academic term;
 - authenticated self-registration with the offering ID only;
 - server-derived student identity and tenant membership;
