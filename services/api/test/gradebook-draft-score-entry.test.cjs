@@ -17,7 +17,7 @@ function matches(document, filter) {
   });
 }
 
-function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write"] } = {}) {
+function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit"] } = {}) {
   const tenant = new TenantContextService();
   const session = { id: "score-session" };
   const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
@@ -247,4 +247,56 @@ test("score register and score writes require their distinct permissions", async
   await assert.rejects(writeDenied.run(() => writeDenied.service.saveDraftScore("offering-1", "assessment-1", "enroll-1", {
     score: 50, expectedRevision: 0
   })), ForbiddenException);
+});
+
+
+test("assessment submission requires a complete bounded active-enrollment score register and freezes score writes", async () => {
+  const existingEntries = [
+    { _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-1", score: 82, status: "draft", revision: 1, createdBy: "lecturer-1", updatedBy: "lecturer-1", createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-02T00:00:00.000Z") },
+    { _id: "entry-2", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-2", score: 91, status: "draft", revision: 1, createdBy: "lecturer-1", updatedBy: "lecturer-1", createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-02T00:00:00.000Z") }
+  ];
+  const { service, run, assessments, events } = setup({ existingEntries });
+  const result = await run(() => service.submitAssessment("offering-1", "assessment-1"));
+  assert.equal(result.status, "submitted");
+  assert.equal(result.submittedCount, 2);
+  assert.equal(assessments[0].status, "submitted");
+  assert.equal(assessments[0].submittedBy, "lecturer-1");
+  assert.equal(events.at(-1).eventType, "academic.gradebook.assessment.submitted");
+  await assert.rejects(run(() => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", {
+    score: 90, expectedRevision: 1
+  })), ConflictException);
+});
+
+test("assessment submission rejects incomplete, empty and oversized rosters without changing assessment state", async () => {
+  const incomplete = setup({ existingEntries: [{
+    _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-1", score: 82, status: "draft", revision: 1, createdBy: "lecturer-1", updatedBy: "lecturer-1", createdAt: new Date(), updatedAt: new Date()
+  }] });
+  await assert.rejects(incomplete.run(() => incomplete.service.submitAssessment("offering-1", "assessment-1")), ConflictException);
+  assert.equal(incomplete.assessments[0].status, "open");
+  assert.equal(incomplete.events.length, 0);
+
+  const empty = setup({ enrollments: [] });
+  await assert.rejects(empty.run(() => empty.service.submitAssessment("offering-1", "assessment-1")), ConflictException);
+  assert.equal(empty.assessments[0].status, "open");
+
+  const oversized = setup({ enrollments: Array.from({ length: 201 }, (_, index) => ({
+    _id: "registry-" + index, tenantId: "tenant-a", resourceType: "enrollment", resourceId: "enroll-" + index,
+    status: "active", parentResourceType: "course_offering", parentResourceId: "offering-1"
+  })) });
+  await assert.rejects(oversized.run(() => oversized.service.submitAssessment("offering-1", "assessment-1")), ConflictException);
+  assert.equal(oversized.assessments[0].status, "open");
+});
+
+test("assessment submission rolls back when the transactional outbox fails and requires its own permission", async () => {
+  const existingEntries = ["enroll-1", "enroll-2"].map((enrollmentId, index) => ({
+    _id: "entry-" + index, courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId, score: 70 + index,
+    status: "draft", revision: 1, createdBy: "lecturer-1", updatedBy: "lecturer-1", createdAt: new Date(), updatedAt: new Date()
+  }));
+  const failed = setup({ existingEntries, outboxFailure: true });
+  await assert.rejects(failed.run(() => failed.service.submitAssessment("offering-1", "assessment-1")), /outbox failure/);
+  assert.equal(failed.assessments[0].status, "open");
+  assert.equal(failed.events.length, 0);
+
+  const denied = setup({ permissions: ["academic.gradebook.score.read"] });
+  await assert.rejects(denied.run(() => denied.service.submitAssessment("offering-1", "assessment-1")), ForbiddenException);
 });

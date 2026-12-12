@@ -404,6 +404,39 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
   }
 
+  async function submitAssessment(assessment: Assessment) {
+    if (!loadedOffering || assessment.status !== "open") return;
+    if (!window.confirm("Submit " + assessment.name + " for independent moderation? The saved scores will be locked.")) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+          "/assessments/" + encodeURIComponent(assessment._id) + "/submit",
+        { method: "POST" }
+      );
+      if (!result || typeof result !== "object" ||
+          (result as { assessmentId?: unknown }).assessmentId !== assessment._id ||
+          (result as { status?: unknown }).status !== "submitted" ||
+          !Number.isSafeInteger((result as { submittedCount?: unknown }).submittedCount) ||
+          typeof (result as { submittedAt?: unknown }).submittedAt !== "string") {
+        throw new Error("INVALID_RESPONSE");
+      }
+      const refreshed = await loadAssessments(loadedOffering);
+      setMessage(refreshed
+        ? "Assessment submitted for independent moderation. Saved scores are now locked."
+        : "Assessment was submitted, but the register could not be refreshed. Use Refresh before continuing.");
+    } catch (error) {
+      setMessage(error instanceof Error && error.message === "AUTH"
+        ? "You do not have permission to submit this assessment for moderation."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The submission service returned an invalid response. Refresh the assessment register."
+          : "Assessment submission was rejected. Confirm every active enrollment has a saved score, then refresh and retry.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div className="workspace-stack">
       <section className="panel">
@@ -516,7 +549,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                   <td>{item.weightPercentage.toFixed(2)}%</td>
                   <td>{item.dueAt ? new Date(item.dueAt).toLocaleString() : "—"}</td>
                   <td><span className={"pill " + (item.status === "open" ? "green" : item.status === "rejected" ? "red" : "neutral")}><i/>{item.status}</span></td>
-                  <td>{item.status === "draft" ? <button type="button" className="text-button" disabled={saving || !canOpen} onClick={() => void openAssessment(item)}>Open</button> : "—"}</td>
+                  <td>{item.status === "draft" ? <button type="button" className="text-button" disabled={saving || !canOpen} onClick={() => void openAssessment(item)}>Open</button> : item.status === "open" ? <button type="button" className="text-button" disabled={saving} onClick={() => void submitAssessment(item)}>Submit for moderation</button> : item.status === "submitted" ? <span className="muted">Awaiting independent moderation</span> : "—"}</td>
                 </tr>)}</tbody>
               </table>
             </div>
@@ -604,7 +637,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             <li><span>2</span><div><b>Approve or reject with reason</b><small>Require an independent authorized reviewer and an auditable decision.</small></div></li>
             <li><span>3</span><div><b>Publish or reopen</b><small>Publish approved results or return rejected work for controlled revision.</small></div></li>
           </ul>
-          <div className="inline-note">No submit, moderate, publish or reopen endpoints are exposed by the current Gradebook API. These controls remain unavailable rather than sending unsupported requests.</div>
+          <div className="inline-note">No independent moderation decision, publication or reopening endpoints are exposed by the current Gradebook API. Those controls remain unavailable rather than sending unsupported requests.</div>
         </section>
         <section id="gradebook-panel-grading" role="tabpanel" aria-labelledby="gradebook-tab-grading" tabIndex={0} className="panel" hidden={activeTab !== "grading"}>
           <div className="panel-head"><div><h2>Institutional grading schemes</h2><p>Versioned grading scales must be selected and activated by authorized academic governance.</p></div><span className="pill amber"><i/>API pending</span></div>

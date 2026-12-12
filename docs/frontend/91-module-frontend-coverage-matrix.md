@@ -277,3 +277,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 
 
 - The Gradebook now discovers active course offerings through a dedicated tenant-scoped API and presents only validated, authorized offering choices. The API returns a bounded minimal display projection (offering ID, optional code/title), excludes inactive offerings, and does not expose tenant identifiers or internal guard metadata. The assessment service still rechecks active offering state and tenant ownership for every operation; the selector is discovery UX, not an authorization boundary. The Roster tab reads active enrollment references through its own permission and displays identifiers only until a separate identity request succeeds. The identity API returns only explicit active student links and minimal display attributes under its own permission. The same workspace provides a bounded draft score register for open assessments, with separate read/write permissions and optimistic revision saves; submission and later result workflows remain pending.
+
+
+## Gradebook evidence update — Phase 144
+
+- Gradebook now includes guarded assessment submission for complete active-enrollment score registers, with a 200-enrollment bound, transactional state transition/outbox event and post-submit score-write lock.
+- Submission is a separate permissioned API operation and the frontend validates the response, refreshes the register and exposes no optimistic lifecycle mutation.
+- This evidence does not complete Gradebook: independent moderation, grading schemes, weighted result calculation, immutable result snapshots, controlled publication/release history and student self-service results remain outstanding. Canonical module and roadmap counts are unchanged.

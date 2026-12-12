@@ -12,7 +12,8 @@ const permissions = [
   "academic.gradebook.assessment.create",
   "academic.gradebook.assessment.open",
   "academic.gradebook.score.read",
-  "academic.gradebook.score.write"
+  "academic.gradebook.score.write",
+  "academic.gradebook.assessment.submit"
 ];
 
 function headers(tenantId) {
@@ -141,6 +142,10 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       enrollmentId: "enrollment-2026-a", score: null, revision: 0, status: "empty"
     }]);
 
+    const incompleteSubmission = await inject("POST",
+      "/academic/gradebook/offerings/" + offeringA + "/assessments/" + assessmentA._id + "/submit", tenantIds[0]);
+    assert.equal(incompleteSubmission.statusCode, 409);
+
     const enrollmentScorePath = scoreEntriesPath + "/enrollment-2026-a";
     const savedScore = await inject("PUT", enrollmentScorePath, tenantIds[0], {
       score: 88.5, expectedRevision: 0
@@ -164,6 +169,22 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     assert.equal(persistedScores.statusCode, 200);
     assert.equal(persistedScores.json().items[0].revision, 2);
     assert.ok([91, 92].includes(persistedScores.json().items[0].score));
+
+    const submitted = await inject("POST",
+      "/academic/gradebook/offerings/" + offeringA + "/assessments/" + assessmentA._id + "/submit", tenantIds[0]);
+    assert.equal(submitted.statusCode, 201);
+    assert.deepEqual(
+      { assessmentId: submitted.json().assessmentId, status: submitted.json().status, submittedCount: submitted.json().submittedCount },
+      { assessmentId: assessmentA._id, status: "submitted", submittedCount: 1 }
+    );
+
+    const lockedScoreWrite = await inject("PUT", enrollmentScorePath, tenantIds[0], {
+      score: 95, expectedRevision: 2
+    });
+    assert.equal(lockedScoreWrite.statusCode, 409);
+
+    const submittedRegister = await inject("GET", "/academic/gradebook/offerings/" + offeringA + "/assessments", tenantIds[0]);
+    assert.equal(submittedRegister.json().items[0].status, "submitted");
 
     const crossTenantScores = await inject("GET", scoreEntriesPath, tenantIds[1]);
     assert.equal(crossTenantScores.statusCode, 404);

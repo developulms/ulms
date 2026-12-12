@@ -59,6 +59,16 @@ export class GradebookController {
     return this.gradebook.saveDraftScore(courseOfferingId, assessmentId, enrollmentId, input);
   }
 
+  @Post("offerings/:courseOfferingId/assessments/:assessmentId/submit")
+  @RequireAccess({ permissions: ["academic.gradebook.assessment.submit"] })
+  @ApiOperation({ summary: "Submit an assessment only after every active enrollment has a valid saved draft score" })
+  submitAssessment(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("assessmentId") assessmentId: string
+  ) {
+    return this.gradebook.submitAssessment(courseOfferingId, assessmentId);
+  }
+
   @Post("offerings/:courseOfferingId/assessments")
   @RequireAccess({ permissions: ["academic.gradebook.assessment.create"] })
   @ApiOperation({ summary: "Create a draft assessment within the course offering's 100 percent weight budget" })

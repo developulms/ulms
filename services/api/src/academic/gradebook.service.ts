@@ -362,6 +362,81 @@ export class GradebookService {
     });
   }
 
+  async submitAssessment(courseOfferingId: string, assessmentId: string): Promise<{ assessmentId: string; status: "submitted"; submittedCount: number; submittedAt: Date }> {
+    const permission = "academic.gradebook.assessment.submit";
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    this.assertGradebookIdentifier(assessmentId, "assessment identifier");
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
+      if (!assessment) throw new NotFoundException("Assessment was not found.");
+      if (assessment.status !== "open") throw new ConflictException("Only open assessments can be submitted for moderation.");
+
+      const enrollments = await this.institutionalResources.find({
+        resourceType: "enrollment",
+        status: "active",
+        parentResourceType: "course_offering",
+        parentResourceId: courseOfferingId
+      }, session).sort({ resourceId: 1, _id: 1 }).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+      if (enrollments.length === 0) throw new ConflictException("An assessment cannot be submitted without active enrollments.");
+      if (enrollments.length > MAX_ROSTER_ENROLLMENTS) {
+        throw new ConflictException("The course roster exceeds the supported 200-enrollment submission bound; no partial submission was made.");
+      }
+
+      const enrollmentIds = enrollments.map(enrollment => enrollment.resourceId);
+      const entries = await this.scoreEntries.find({
+        assessmentId,
+        courseOfferingId,
+        enrollmentId: { $in: enrollmentIds }
+      }, session).toArray();
+      const byEnrollment = new Map(entries.map(entry => [entry.enrollmentId, entry]));
+      const incomplete = enrollments.some(enrollment => {
+        const entry = byEnrollment.get(enrollment.resourceId);
+        return !entry || entry.status !== "draft" || !Number.isFinite(entry.score) ||
+          entry.score < 0 || entry.score > assessment.maxScore;
+      });
+      if (entries.length !== enrollments.length || incomplete) {
+        throw new ConflictException("Every active enrollment must have one valid saved draft score before submission.");
+      }
+
+      // Score saves update this same assessment document in their transaction. This guarded
+      // transition serializes submission against concurrent draft-score writes.
+      const now = new Date(Math.max(Date.now(), assessment.updatedAt.getTime() + 1));
+      const updated = await this.assessments.updateOne(
+        { _id: assessmentId, courseOfferingId, status: "open", updatedAt: assessment.updatedAt },
+        {
+          $set: {
+            status: "submitted",
+            submittedBy: context.subjectId,
+            submittedAt: now,
+            updatedBy: context.subjectId,
+            updatedAt: now
+          },
+          $inc: { scoreWriteGuardRevision: 1 }
+        },
+        session
+      );
+      if (updated.modifiedCount !== 1) {
+        throw new ConflictException("The assessment or its score register changed concurrently; refresh and retry.");
+      }
+
+      await this.outbox.append({
+        eventType: "academic.gradebook.assessment.submitted",
+        schemaVersion: 1,
+        aggregateType: "grade-assessment",
+        aggregateId: assessmentId,
+        payload: {
+          assessmentId,
+          courseOfferingId,
+          submittedCount: enrollments.length,
+          actorSubjectId: context.subjectId
+        }
+      }, session);
+      return { assessmentId, status: "submitted", submittedCount: enrollments.length, submittedAt: now };
+    });
+  }
+
   async listAssessments(courseOfferingId: string): Promise<{ items: GradeAssessmentDocument[]; limit: number }> {
     await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.read");
     const items = await this.assessments.find({ courseOfferingId }).sort({ createdAt: -1, _id: 1 }).limit(MAX_ASSESSMENTS).toArray();
