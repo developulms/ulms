@@ -10,7 +10,8 @@ test("covers every recovered Gradebook workflow in a stable tab order", () => {
   assert.equal(GRADEBOOK_TABS[0].available, true);
   assert.equal(GRADEBOOK_TABS[1].available, true);
   assert.equal(GRADEBOOK_TABS[2].available, true);
-  assert.equal(GRADEBOOK_TABS.slice(3).every(tab => tab.available === false), true);
+  assert.equal(GRADEBOOK_TABS[3].available, true);
+  assert.equal(GRADEBOOK_TABS[4].available, false);
 });
 test("moves focus forward and backward with wraparound", () => {
   assert.equal(getNextGradebookTabIndex(0, "ArrowRight"), 1);
@@ -52,15 +53,17 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(component.includes("The API enforces independent reviewer separation, expected revision, tenant scope and immutable decision history."));
   assert.ok(component.includes("Approve assessment"));
   assert.ok(component.includes("Return for correction"));
+  assert.ok(component.includes("Versioned grading schemes"));
+  assert.ok(component.includes("Retire active version"));
   assert.ok(component.includes("No default grade scale is assumed and no grade mapping is fabricated."));
   assert.ok(docs.includes("Immutable release-event history with integrity hashes and cursor pagination."));
   assert.ok(docs.includes("must not be presented as operational or enabled against fabricated data"));
 });
 
-test("moderation is enabled while grading and results remain pending", async () => {
+test("grading schemes are enabled while results remain pending", async () => {
   const controller = await readFile(new URL("../../../services/api/src/academic/gradebook.controller.ts", import.meta.url), "utf8").catch(() => "");
-  assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation");
-  assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "grading,results");
+  assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation,grading");
+  assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "results");
   if (controller) {
     assert.equal((controller.match(/@Get\(/g) || []).length, 6);
     assert.equal((controller.match(/@Post\(/g) || []).length, 5);
