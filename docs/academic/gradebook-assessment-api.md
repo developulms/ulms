@@ -41,3 +41,25 @@ Service tests cover tenant isolation, weight-budget enforcement, opening only at
 ## Remaining Gradebook port
 
 Independent moderation approval/return, immutable moderation history and controlled returned-work reopening are now implemented. Grading schemes, deterministic result calculation, immutable result snapshots, result publication/release history, student self-service results and full recovered frontend parity remain outstanding. Do not mark the Gradebook module complete until the full lifecycle and real replica-set HTTP acceptance tests pass.
+
+
+## Versioned institutional grading schemes — Phase 150
+
+The current API includes course-offering-bound grading scheme operations:
+
+- `GET /academic/gradebook/offerings/:courseOfferingId/grading-schemes`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/activate`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/retire`
+
+Dedicated permissions: `academic.gradebook.grading-scheme.read`, `academic.gradebook.grading-scheme.create`, `academic.gradebook.grading-scheme.activate`, and `academic.gradebook.grading-scheme.retire`.
+
+Each immutable version has 2–20 grade bands. Labels and percentage thresholds are unique; thresholds are in [0,100], sorted on write and must begin at zero; grade points are in [0,10]. Version allocation uses the active course-offering transaction guard. Migration 0024 installs strict collection validation, a unique tenant/offering/version index and a partial unique active-scheme index.
+
+Activation retires the prior active scheme and activates the chosen draft in one MongoDB transaction. Retirement is allowed only for the current active version. Every lifecycle write is coupled to a transactional outbox event. There are no edit/delete operations and no default scale.
+
+The weighted results API maps each percentage to the greatest active-scheme threshold less than or equal to that percentage. It includes the exact active scheme ID/version/name and each grade/grade point. When no scheme is active, it returns percentage-only results with a null scheme reference.
+
+## Remaining official results lifecycle
+
+This calculation remains a live preview. Immutable result snapshots and source hashes, verified snapshot history, institutional release/supersede/revoke ledger, student identity provenance, cursor-paginated student result history, self-service and transcript issuance remain separate pending workflows. Gradebook is not complete.
