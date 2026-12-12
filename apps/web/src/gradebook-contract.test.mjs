@@ -94,7 +94,7 @@ import { isAssessmentEntryList, isSavedScoreEntry } from "./gradebook-contract.m
 
 test("accepts bounded score registers with empty and draft enrollment entries", () => {
   assert.equal(isAssessmentEntryList({
-    assessmentId: "assessment-1", maxScore: 100, limit: 200,
+    courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200,
     items: [
       { enrollmentId: "enroll-1", score: null, revision: 0, status: "empty" },
       { enrollmentId: "enroll-2", score: 85.5, revision: 2, status: "draft", updatedAt: "2026-12-12T10:00:00.000Z" }
@@ -104,14 +104,15 @@ test("accepts bounded score registers with empty and draft enrollment entries", 
 
 test("rejects malformed, duplicate, over-limit, mismatched and out-of-range score registers", () => {
   for (const page of [
-    null, {}, { assessmentId: "other", maxScore: 100, limit: 200, items: [] },
-    { assessmentId: "assessment-1", maxScore: 0, limit: 200, items: [] },
-    { assessmentId: "assessment-1", maxScore: 100, limit: 201, items: [] },
-    { assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: null, revision: 1, status: "empty" }] },
-    { assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: 101, revision: 1, status: "draft", updatedAt: "2026-12-12T10:00:00.000Z" }] },
-    { assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: 10, revision: 0, status: "draft", updatedAt: "2026-12-12T10:00:00.000Z" }] },
-    { assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: 10, revision: 1, status: "draft", updatedAt: "invalid" }] },
-    { assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: null, revision: 0, status: "empty" }, { enrollmentId: "e-1", score: null, revision: 0, status: "empty" }] }
+    null, {}, { courseOfferingId: "offering-1", assessmentId: "other", maxScore: 100, limit: 200, items: [] },
+    { courseOfferingId: "another-offering", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 0, limit: 200, items: [] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 201, items: [] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: null, revision: 1, status: "empty" }] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: 101, revision: 1, status: "draft", updatedAt: "2026-12-12T10:00:00.000Z" }] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: 10, revision: 0, status: "draft", updatedAt: "2026-12-12T10:00:00.000Z" }] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: 10, revision: 1, status: "draft", updatedAt: "invalid" }] },
+    { courseOfferingId: "offering-1", assessmentId: "assessment-1", maxScore: 100, limit: 200, items: [{ enrollmentId: "e-1", score: null, revision: 0, status: "empty" }, { enrollmentId: "e-1", score: null, revision: 0, status: "empty" }] }
   ]) assert.equal(isAssessmentEntryList(page, "offering-1", "assessment-1"), false);
 });
 
