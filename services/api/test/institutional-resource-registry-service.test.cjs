@@ -104,6 +104,23 @@ test("enrollment identity link is accepted only for an enrollment and must resol
   assert.equal(calls.inserts.length, 0);
 });
 
+test("enrollment creation requires an active course offering and prevents a duplicate active student offering pair", async () => {
+  const parent = { _id: "offering-record", tenantId: "tenant-1", resourceType: "course_offering", resourceId: "offering-1", displayName: "Offering", status: "active", updatedAt: new Date("2026-12-01T00:00:00.000Z") };
+  const student = { _id: "student-record", tenantId: "tenant-1", resourceType: "student", resourceId: "student-1", displayName: "Ada Learner", status: "active", updatedAt: new Date("2026-12-01T00:00:00.000Z") };
+  const payload = {
+    resourceType: "enrollment", resourceId: "enroll-2", displayName: "Ada Learner",
+    parentResourceType: "course_offering", parentResourceId: "offering-1", studentResourceId: "student-1"
+  };
+  const inactive = harness({ parent, student });
+  await assert.rejects(inactive.service.create(payload), /active course offering/);
+  const duplicate = harness({
+    parent, student, offering: { _id: "offering-1", status: "active" },
+    child: { _id: "existing-enrollment", resourceType: "enrollment", status: "active" }
+  });
+  await assert.rejects(duplicate.service.create(payload), /already actively enrolled/);
+  assert.equal(duplicate.calls.inserts.length, 0);
+});
+
 test("enrollment identity link stores only an explicit active same-tenant student reference and audits the link", async () => {
   const student = {
     _id: "student-record", tenantId: "tenant-1", resourceType: "student", resourceId: "student-1",
