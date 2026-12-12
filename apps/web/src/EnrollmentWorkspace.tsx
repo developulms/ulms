@@ -28,7 +28,7 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
         request<unknown>("/academic/resources?resourceType=student&status=active&limit=100"),
         request<unknown>("/academic/course-offerings?status=active&limit=100")
       ]);
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       if (!isActiveStudentList(studentResult) || !isActiveCourseOfferingList(offeringResult)) throw new Error("INVALID_RESPONSE");
       setStudents(studentResult.items);
       setOfferings(offeringResult.items);
@@ -43,8 +43,8 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
     } finally { if (current === sequence.current) setLoading(false); }
   }, [request]);
 
-  const loadEnrollments = useCallback(async (id: string) => {
-    if (!id) { setEnrollments([]); return; }
+  const loadEnrollments = useCallback(async (id: string): Promise<boolean> => {
+    if (!id) { setEnrollments([]); return true; }
     const current = ++sequence.current;
     setLoading(true); setMessage("");
     try {
@@ -55,12 +55,14 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
       if (current !== sequence.current) return;
       if (!isEnrollmentResourceList(result, id)) throw new Error("INVALID_RESPONSE");
       setEnrollments(result.items);
+      return true;
     } catch (error) {
       if (current !== sequence.current) return;
       setEnrollments([]);
       setMessage(error instanceof Error && error.message === "AUTH" ? "You do not have permission to read enrolments for this offering." :
         error instanceof Error && error.message === "INVALID_RESPONSE" ? "The enrolment list failed validation and was not displayed." :
         error instanceof Error ? error.message : "Enrolments could not be loaded.");
+      return false;
     } finally { if (current === sequence.current) setLoading(false); }
   }, [request]);
 
@@ -91,8 +93,10 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
         })
       });
       setStudentId("");
-      await loadEnrollments(selectedOffering._id);
-      setMessage("Student enrolled. The server confirmed the student, active offering and duplicate-enrollment checks.");
+      const refreshed = await loadEnrollments(selectedOffering._id);
+      setMessage(refreshed
+        ? "Student enrolled. The server confirmed the student, active offering and duplicate-enrollment checks."
+        : "The enrolment request was accepted, but the active enrolment register could not be refreshed. Reload before relying on the displayed count.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The student could not be enrolled.");
     } finally { setSaving(false); }
@@ -108,8 +112,10 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
         body: JSON.stringify({ reason: withdrawalReason.trim(), expectedUpdatedAt: withdrawal.updatedAt })
       });
       setWithdrawal(null); setWithdrawalReason("");
-      if (selectedOffering) await loadEnrollments(selectedOffering._id);
-      setMessage("Enrolment withdrawn. The reason and actor were written to the transactional event log.");
+      const refreshed = selectedOffering ? await loadEnrollments(selectedOffering._id) : true;
+      setMessage(refreshed
+        ? "Enrolment withdrawn. The reason and actor were written to the transactional event log."
+        : "The withdrawal request was accepted, but the active enrolment register could not be refreshed. Reload before relying on the displayed count.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The enrolment could not be withdrawn.");
     } finally { setSaving(false); }
