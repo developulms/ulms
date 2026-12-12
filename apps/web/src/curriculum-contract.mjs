@@ -42,11 +42,16 @@ export function isCurriculumList(value, programId) {
         item.requirements.length < 1 || item.requirements.length > 500) return false;
     ids.add(item._id); versions.add(item.version);
     const courses = new Set();
-    return item.requirements.every(req => req && typeof req === "object" && !Array.isArray(req) &&
-      Object.keys(req).every(key => ["courseId", "requirementType", "credits", "groupCode"].includes(key)) &&
-      ID(req.courseId) && !courses.has(req.courseId) &&
-      ["required", "elective"].includes(req.requirementType) &&
-      typeof req.credits === "number" && Number.isFinite(req.credits) && req.credits > 0 &&
-      (req.requirementType === "required" ? req.groupCode === undefined : typeof req.groupCode === "string"));
+    return item.requirements.every(req => {
+      if (!req || typeof req !== "object" || Array.isArray(req) ||
+          Object.keys(req).some(key => !["courseId", "requirementType", "credits", "groupCode"].includes(key)) ||
+          !ID(req.courseId) || courses.has(req.courseId) ||
+          !["required", "elective"].includes(req.requirementType) ||
+          typeof req.credits !== "number" || !Number.isFinite(req.credits) || req.credits <= 0 ||
+          (req.requirementType === "required" ? req.groupCode !== undefined :
+            typeof req.groupCode !== "string" || !/^[A-Z0-9_-]{2,32}$/.test(req.groupCode))) return false;
+      courses.add(req.courseId);
+      return true;
+    });
   });
 }
