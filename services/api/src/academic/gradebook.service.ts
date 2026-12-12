@@ -7,7 +7,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradeSchemeDocument, GradeBand, GradeSchemeStatus, CreateGradeSchemeInput, AcademicResultSnapshotDocument, CourseResultReleaseEvent, CourseResultReleaseEventPayload, CourseResultReleaseState, CourseResultReleaseDecision, StudentIdentityLinkDocument, TenantMembershipDocument, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradeSchemeDocument, GradeBand, GradeSchemeStatus, CreateGradeSchemeInput, AcademicResultSnapshotDocument, CourseResultReleaseEvent, CourseResultReleaseEventPayload, CourseResultReleaseEventResponse, CourseResultReleaseState, CourseResultReleaseDecision, StudentIdentityLinkDocument, TenantMembershipDocument, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import type { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
@@ -35,6 +35,22 @@ function canonicalReleaseEvent(payload: CourseResultReleaseEventPayload): string
 
 function createReleaseEventIntegrityHash(payload: CourseResultReleaseEventPayload): string {
   return createHash("sha256").update(canonicalReleaseEvent(payload), "utf8").digest("hex");
+}
+
+function publicReleaseEvent(event: CourseResultReleaseEvent): CourseResultReleaseEventResponse {
+  return {
+    releaseEventId: event.releaseEventId,
+    courseOfferingId: event.courseOfferingId,
+    snapshotId: event.snapshotId,
+    sourceHash: event.sourceHash,
+    eventType: event.eventType,
+    ...(event.previousReleaseEventId ? { previousReleaseEventId: event.previousReleaseEventId } : {}),
+    idempotencyKey: event.idempotencyKey,
+    actorSubjectId: event.actorSubjectId,
+    reason: event.reason,
+    occurredAt: event.occurredAt,
+    integrityHash: event.integrityHash
+  };
 }
 
 function verifyReleaseEventIntegrity(event: CourseResultReleaseEvent): boolean {
@@ -1173,7 +1189,7 @@ export class GradebookService {
     snapshotId: string,
     decision: CourseResultReleaseDecision,
     input: { reason?: unknown; idempotencyKey?: unknown }
-  ): Promise<CourseResultReleaseEvent> {
+  ): Promise<CourseResultReleaseEventResponse> {
     this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
     if (!UUID.test(snapshotId)) throw new BadRequestException("A valid immutable result snapshot identifier is required.");
     if (!["RELEASE", "SUPERSEDE", "REVOKE"].includes(decision)) {
@@ -1230,7 +1246,7 @@ export class GradebookService {
           existing.sourceHash === snapshot.sourceHash && existing.actorSubjectId === context.subjectId &&
           existing.reason === reason;
         if (!sameRequest) throw new ConflictException("This idempotency key was already used for a different release decision.");
-        return existing;
+        return publicReleaseEvent(existing);
       }
 
       if (decision !== "REVOKE") {
@@ -1376,7 +1392,7 @@ export class GradebookService {
           integrityHash: event.integrityHash
         }
       }, session);
-      return event;
+      return publicReleaseEvent(event);
     });
   }
 
