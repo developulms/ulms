@@ -1,6 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { Document } from "mongodb";
+import type { Document } from "mongodb";
 import { defineMigration } from "./define-migration";
+
+interface ActiveCourseOfferingMigrationDocument extends Document {
+  _id: string;
+  tenantId: string;
+  code: string;
+  title: string;
+  status: string;
+  createdAt?: Date;
+}
 
 interface EnrollmentResourceMigrationDocument extends Document {
   _id: string;
@@ -19,7 +28,7 @@ export const activeEnrollmentUniquenessMigration = defineMigration({
   name: "enforce-one-active-enrollment-per-student-offering",
   async up(database) {
     const resources = database.collection<EnrollmentResourceMigrationDocument>("tenant_resource_registry");
-    const offerings = await database.collection("academic_course_offerings").find({ status: "active" }).toArray();
+    const offerings = await database.collection<ActiveCourseOfferingMigrationDocument>("academic_course_offerings").find({ status: "active" }).toArray();
     for (const offering of offerings) {
       const existing = await resources.findOne({
         tenantId: offering.tenantId,
