@@ -10,6 +10,7 @@ import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection
 import { AcademicCourseOfferingDocument } from "./course-offering.types";
 import { AcademicCurriculumDocument } from "./curriculum.types";
 import { AcademicCalendarDocument } from "./calendar.types";
+import { AcademicTermDependencyService } from "./academic-term-dependency.service";
 
 export const INSTITUTIONAL_RESOURCE_TYPES = [
   "student", "enrollment", "staff", "course_offering",
@@ -85,7 +86,8 @@ export class InstitutionalResourceService {
     private readonly tenantContext: TenantContextService,
     private readonly authorization: AuthorizationService,
     private readonly outbox: OutboxWriter,
-    private readonly collections: TenantMongoCollectionFactory
+    private readonly collections: TenantMongoCollectionFactory,
+    private readonly termDependencies: AcademicTermDependencyService
   ) {}
 
   private get resources(): TenantMongoCollection<InstitutionalResourceDocument> {
@@ -102,6 +104,31 @@ export class InstitutionalResourceService {
 
   private get calendars(): TenantMongoCollection<AcademicCalendarDocument> {
     return this.collections.forCollection<AcademicCalendarDocument>("academic_calendars");
+  }
+
+  private termDependencyReference(academicTermId: string): { calendarId: string; termCode: string } {
+    const separator = academicTermId.indexOf(":");
+    if (separator < 1 || separator === academicTermId.length - 1) {
+      throw new ConflictException("The course offering academic-term reference is invalid.");
+    }
+    return { calendarId: academicTermId.slice(0, separator), termCode: academicTermId.slice(separator + 1) };
+  }
+
+  private async releaseEnrollmentTermDependency(
+    enrollment: InstitutionalResourceDocument,
+    session: ClientSession
+  ): Promise<void> {
+    if (!enrollment.parentResourceId) {
+      throw new ConflictException("The enrolment is missing its course offering reference.");
+    }
+    const offering = await this.offerings.findOne({ _id: enrollment.parentResourceId }, session);
+    if (!offering) throw new ConflictException("The enrolment's course offering could not be found.");
+    const reference = this.termDependencyReference(offering.academicTermId);
+    await this.termDependencies.releaseIfRegistered({
+      ...reference,
+      dependencyType: "enrolment",
+      dependencyId: enrollment._id
+    }, session);
   }
 
   private get studentIdentityLinks(): TenantMongoCollection<TenantStudentIdentityLink> {
@@ -546,6 +573,12 @@ export class InstitutionalResourceService {
         }
         throw error;
       }
+      const termReference = this.termDependencyReference(offering.academicTermId);
+      await this.termDependencies.register({
+        ...termReference,
+        dependencyType: "enrolment",
+        dependencyId: enrollment._id
+      }, session);
       await this.outbox.append({
         eventType: "academic.enrollment.self.registered",
         schemaVersion: 1,
@@ -596,6 +629,7 @@ export class InstitutionalResourceService {
         session
       );
       if (updated.modifiedCount !== 1) throw new ConflictException("The enrolment changed concurrently; reload and retry.");
+      await this.releaseEnrollmentTermDependency(current, session);
       await this.outbox.append({
         eventType: "academic.enrollment.self.withdrawn",
         schemaVersion: 1,
@@ -659,6 +693,7 @@ export class InstitutionalResourceService {
         session
       );
       if (updated.modifiedCount !== 1) throw new ConflictException("Resource changed concurrently; reload and retry.");
+      if (resourceType === "enrollment") await this.releaseEnrollmentTermDependency(current, session);
       await this.outbox.append({
         eventType: "academic.resource.archived",
         schemaVersion: 1,
