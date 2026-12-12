@@ -15,6 +15,7 @@ import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mo
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCalendarDocument } from "./calendar.types";
 import { AcademicOrganizationDocument } from "./organization.types";
+import { AcademicCurriculumDocument } from "./curriculum.types";
 import { AcademicTermDependencyService } from "./academic-term-dependency.service";
 import {
   AcademicCourseDocument,
@@ -55,6 +56,10 @@ export class CourseOfferingService {
 
   private get courses(): TenantMongoCollection<AcademicCourseDocument> {
     return this.collections.forCollection<AcademicCourseDocument>("academic_courses");
+  }
+
+  private get curricula(): TenantMongoCollection<AcademicCurriculumDocument> {
+    return this.collections.forCollection<AcademicCurriculumDocument>("academic_curricula");
   }
 
   private get offerings(): TenantMongoCollection<AcademicCourseOfferingDocument> {
@@ -302,6 +307,13 @@ export class CourseOfferingService {
         courseId, status: { $in: ["draft", "active", "closed"] }
       }, session).limit(1).toArray();
       if (dependent.length) throw new ConflictException("The course has draft, active or closed offerings and cannot be archived.");
+      const curriculumDependent = await this.curricula.findOne({
+        status: { $in: ["draft", "published"] },
+        "requirements.courseId": courseId
+      }, session);
+      if (curriculumDependent) {
+        throw new ConflictException("A course referenced by a draft or published curriculum cannot be archived.");
+      }
       const updatedAt = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const result = await this.courses.updateOne(
         { _id: courseId, status: "active", updatedAt: current.updatedAt },
