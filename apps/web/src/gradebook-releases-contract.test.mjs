@@ -1,39 +1,75 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isCourseResultReleaseList } from "./gradebook-releases-contract.mjs";
+import {
+  isCourseResultReleaseEvent,
+  isCourseResultReleaseHistory,
+  isReleasedCourseResults
+} from "./gradebook-releases-contract.mjs";
 
 const eventId = "11111111-1111-4111-8111-111111111111";
-const snapshotId = "22222222-2222-4222-8222-222222222222";
-const valid = {
-  items: [{
-    releaseEventId: eventId, snapshotId, courseOfferingId: "offering-1",
-    status: "released", releasedBy: "registrar-1", releasedAt: "2026-12-12T10:00:00.000Z",
-    reason: "Registrar approved final results.", studentCount: 24
-  }],
-  limit: 100
+const previousId = "22222222-2222-4222-8222-222222222222";
+const snapshotId = "33333333-3333-4333-8333-333333333333";
+const offering = "course-offering-2026-a";
+const first = {
+  releaseEventId: eventId,
+  courseOfferingId: offering,
+  snapshotId,
+  sourceHash: "a".repeat(64),
+  eventType: "RELEASE",
+  idempotencyKey: "44444444-4444-4444-8444-444444444444",
+  actorSubjectId: "registrar-1",
+  reason: "Registrar approved final results.",
+  occurredAt: "2026-12-12T10:00:00.000Z",
+  integrityHash: "b".repeat(64)
+};
+const second = {
+  ...first,
+  releaseEventId: previousId,
+  snapshotId: "55555555-5555-4555-8555-555555555555",
+  eventType: "SUPERSEDE",
+  previousReleaseEventId: eventId,
+  idempotencyKey: "66666666-6666-4666-8666-666666666666",
+  reason: "Registrar approved corrected results.",
+  occurredAt: "2026-12-12T11:00:00.000Z",
+  integrityHash: "c".repeat(64)
 };
 
-test("accepts bounded release audit batches for the selected offering", () => {
-  assert.equal(isCourseResultReleaseList(valid, "offering-1"), true);
+test("accepts verified-shape immutable release events and rejects malformed provenance", () => {
+  assert.equal(isCourseResultReleaseEvent(first, offering), true);
+  assert.equal(isCourseResultReleaseEvent(first, "another-offering"), false);
+  assert.equal(isCourseResultReleaseEvent({ ...first, integrityHash: "tampered" }, offering), false);
+  assert.equal(isCourseResultReleaseEvent({ ...first, previousReleaseEventId: "not-a-uuid" }, offering), false);
+  assert.equal(isCourseResultReleaseEvent({ ...first, eventType: "PUBLISH" }, offering), false);
 });
 
-test("rejects cross-offering, malformed and duplicate release events", () => {
-  assert.equal(isCourseResultReleaseList(valid, "offering-2"), false);
-  assert.equal(isCourseResultReleaseList({ ...valid, items: [valid.items[0], valid.items[0]] }, "offering-1"), false);
-  assert.equal(isCourseResultReleaseList({ ...valid, limit: 200 }, "offering-1"), false);
-  assert.equal(isCourseResultReleaseList({ ...valid, items: [{ ...valid.items[0], status: "revoked" }] }, "offering-1"), false);
+test("validates linked release history and pagination chain boundaries", () => {
+  assert.equal(isCourseResultReleaseHistory({
+    items: [second, first], limit: 50, hasMore: false, nextCursor: null
+  }, offering), true);
+  assert.equal(isCourseResultReleaseHistory({
+    items: [second, { ...first, releaseEventId: "77777777-7777-4777-8777-777777777777" }],
+    limit: 50, hasMore: false, nextCursor: null
+  }, offering), false);
+  assert.equal(isCourseResultReleaseHistory({
+    items: [second], limit: 50, hasMore: true, nextCursor: second.releaseEventId
+  }, offering), false);
 });
 
-test("requires complete revocation provenance for revoked batches", () => {
-  const revoked = {
-    ...valid,
-    items: [{
-      ...valid.items[0], status: "revoked", revokedAt: "2026-12-12T11:00:00.000Z",
-      revokedBy: "registrar-2", revocationReason: "Formal academic appeal upheld."
-    }]
-  };
-  assert.equal(isCourseResultReleaseList(revoked, "offering-1"), true);
-  assert.equal(isCourseResultReleaseList({
-    ...revoked, items: [{ ...revoked.items[0], revocationReason: "" }]
-  }, "offering-1"), false);
+test("validates current release state without treating revoked or absent results as released", () => {
+  assert.equal(isReleasedCourseResults({
+    status: "NOT_RELEASED", courseOfferingId: offering, releaseEventId: null, snapshot: null
+  }, offering), true);
+  assert.equal(isReleasedCourseResults({
+    status: "REVOKED", courseOfferingId: offering, releaseEventId: eventId, snapshot: null
+  }, offering), true);
+  assert.equal(isReleasedCourseResults({
+    status: "RELEASED", courseOfferingId: offering, releaseEventId: eventId, releaseVersion: 2,
+    releasedAt: "2026-12-12T10:00:00.000Z", releasedBy: "registrar-1",
+    snapshot: { snapshotId, courseOfferingId: offering, sourceHash: "a".repeat(64), items: [] }
+  }, offering), true);
+  assert.equal(isReleasedCourseResults({
+    status: "RELEASED", courseOfferingId: offering, releaseEventId: eventId, releaseVersion: 0,
+    releasedAt: "invalid", releasedBy: "registrar-1",
+    snapshot: { snapshotId, courseOfferingId: offering, sourceHash: "a".repeat(64), items: [] }
+  }, offering), false);
 });
