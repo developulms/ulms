@@ -77,7 +77,11 @@ export class GradebookService {
 
 
   async listGradingSchemes(courseOfferingId: string): Promise<{
-    items: Array<Omit<GradeSchemeDocument, "tenantId" | "createdBy" | "updatedBy" | "activatedBy" | "retiredBy"> & { activatedBy?: string; retiredBy?: string }>;
+    items: Array<{
+      gradingSchemeId: string; courseOfferingId: string; version: number; name: string;
+      bands: GradeBand[]; status: GradeSchemeStatus; createdAt: Date; updatedAt: Date;
+      activatedAt?: Date; retiredAt?: Date;
+    }>;
     limit: number;
   }> {
     const permission = "academic.gradebook.grading-scheme.read";
