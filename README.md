@@ -47,6 +47,8 @@ See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md)
 
 ## Frontend workspace coverage
 
+See [recovered repository and frontend reconciliation](docs/frontend/recovered-repository-frontend-reconciliation-2026-12-12.md) for the 2026-12-12 comparison of both repositories, the original frontend file disposition register, documentation reconciliation requirements and open-source reuse policy.
+
 See [Phase 122 91-module frontend coverage and catalogue guard](docs/frontend/91-module-coverage-phase-122.md) and the [complete frontend coverage matrix](docs/frontend/91-module-frontend-coverage-matrix.md) for the module-by-module UI traceability and catalogue contract tests.
 
 See [Phase 121 academic term dependency workspace](docs/frontend/academic-term-dependency-workspace-phase-121.md) for term dependency registration, review and reasoned release.
