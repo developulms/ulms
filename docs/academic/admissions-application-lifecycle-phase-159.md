@@ -27,7 +27,7 @@ This phase replaces the Admissions & Applicants generic workspace destination wi
 - Applicants cannot review or decide their own applications.
 - Acceptance requires an eligible application. Accept/reject decisions require a 5–500 character reason and optimistic expectedUpdatedAt.
 - Submission, review start, decision and withdrawal events are appended to the transactional outbox in the same MongoDB transaction as each state change.
-- Applicants can withdraw only their own pending applications. Final decisions cannot be withdrawn.
+- Applicants can withdraw only their own pending applications. The API requires a caller-supplied 5–500 character withdrawal reason (no server-side default reason is substituted), records that exact normalized reason in the application and outbox event, and rejects missing or invalid reasons. Final decisions cannot be withdrawn.
 
 ## Frontend
 
