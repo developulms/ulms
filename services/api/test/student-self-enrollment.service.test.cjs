@@ -104,7 +104,7 @@ test("student self-registration rejects an existing active enrollment", async ()
 });
 
 test("available course offerings are limited to the student's effective published programme curriculum", async () => {
-  const { service } = harness();
+  const { service, calls } = harness();
   const result = await service.listMyAvailableOfferings();
   assert.deepEqual(result.items.map(item => item._id), ["offering-1"]);
   assert.equal(result.items[0].status, "active");
