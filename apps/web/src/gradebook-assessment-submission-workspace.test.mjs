@@ -14,5 +14,5 @@ test("submission uses the tenant-authenticated API, explicit confirmation and va
   assert.ok(source.includes('if (!window.confirm("Submit " + assessment.name + " for independent moderation? The saved scores will be locked.")) return;'));
   assert.ok(source.includes('(result as { status?: unknown }).status !== "submitted"'));
   assert.ok(source.includes('await loadAssessments(loadedOffering)'));
-  assert.ok(source.includes("Every active enrollment has a saved score"));
+  assert.ok(source.includes("every active enrollment has a saved score"));
 });
