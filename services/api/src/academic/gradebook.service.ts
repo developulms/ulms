@@ -189,6 +189,7 @@ export class GradebookService {
   }
 
   async listAssessmentEntries(courseOfferingId: string, assessmentId: string): Promise<{
+    courseOfferingId: string;
     assessmentId: string;
     maxScore: number;
     items: Array<{ enrollmentId: string; score: number | null; revision: number; status: "empty" | "draft"; updatedAt?: Date }>;
@@ -237,6 +238,7 @@ export class GradebookService {
         }
       }, session);
       return {
+        courseOfferingId,
         assessmentId,
         maxScore: assessment.maxScore,
         items: enrollments.map(enrollment => {
