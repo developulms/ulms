@@ -354,13 +354,13 @@ export default function ProgramCurriculumWorkspace({ request }: { request: ApiRe
   const courseById = useMemo(() => new Map(courses.map(course => [course._id, course])), [courses]);
   const requirementCredits = requirements.reduce((sum, item) => sum + (courseById.get(item.courseId)?.credits ?? 0), 0);
 
-  return <main className="workspace">
-    <div className="workspace-heading"><div><p className="eyebrow">ACADEMIC STRUCTURE · PROGRAMMES & CURRICULA</p><h2>Program & curriculum management</h2><p>Govern academic programmes, versioned course requirements and effective academic terms. Published curriculum versions are immutable.</p></div><div className="row-actions"><button type="button" className="btn secondary" onClick={() => void load()} disabled={state === "loading" || saving}>Refresh</button><button type="button" className="btn primary" onClick={() => {setProgramEditing(null);setProgramDraft(emptyProgram);setProgramFormOpen(true);}} disabled={state !== "ready" || saving}>＋ New program</button></div></div>
+  return <main className="domain-workspace">
+    <div className="domain-workspace-heading"><div><p className="eyebrow">ACADEMIC STRUCTURE · PROGRAMMES & CURRICULA</p><h2>Program & curriculum management</h2><p>Govern academic programmes, versioned course requirements and effective academic terms. Published curriculum versions are immutable.</p></div><div className="row-actions"><button type="button" className="btn secondary" onClick={() => void load()} disabled={state === "loading" || saving}>Refresh</button><button type="button" className="btn primary" onClick={() => {setProgramEditing(null);setProgramDraft(emptyProgram);setProgramFormOpen(true);}} disabled={state !== "ready" || saving}>＋ New program</button></div></div>
     {message && <div className="alert" role="status">{message}</div>}
     {state === "loading" ? <div className="loading" role="status">Loading academic programmes, courses, calendars and departments…</div>
       : state === "unauthorized" ? <div className="empty"><h3>Program access denied</h3><p>Your session or academic programme permissions do not allow this workspace to load.</p></div>
       : state === "unavailable" ? <div className="empty"><h3>Academic reference data unavailable</h3><p>{message || "The workspace failed closed because an academic registry could not be verified."}</p><button type="button" className="btn secondary" onClick={() => void load()}>Retry</button></div>
-      : <div className="workspace-grid">
+      : <div className="domain-columns">
         <section className="panel">
           <div className="panel-head"><div><h3>Academic programmes</h3><p>{programs.length} programme record(s) · tenant scoped</p></div><input aria-label="Search programmes" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search code or name"/></div>
           {programFormOpen && <form className="form-panel" onSubmit={saveProgram}>
@@ -376,7 +376,7 @@ export default function ProgramCurriculumWorkspace({ request }: { request: ApiRe
             <div className="form-actions"><button type="button" className="btn secondary" onClick={resetProgramForm} disabled={saving}>Cancel</button><button type="submit" className="btn primary" disabled={saving || departments.length === 0}>{saving ? "Saving…" : programEditing ? "Save draft" : "Create draft"}</button></div>
           </form>}
           <div className="table-scroll"><table className="data-table"><thead><tr><th>Programme</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-            {visiblePrograms.length === 0 ? <tr><td colSpan={4}>No academic programmes match this search.</td></tr> : visiblePrograms.map(program => <tr key={program._id} className={selectedProgramId === program._id ? "selected-row" : ""}>
+            {visiblePrograms.length === 0 ? <tr><td colSpan={4}>No academic programmes match this search.</td></tr> : visiblePrograms.map(program => <tr key={program._id} >
               <td><button type="button" className="text-button" onClick={() => setSelectedProgramId(program._id)}>{program.code} · {program.name}</button><small>{program.awardLevel} · {program.durationTerms} terms · v{program.version}</small></td>
               <td>{departmentById.get(program.departmentId)?.name ?? program.departmentId}</td>
               <td><span className={"pill " + (program.status === "active" ? "green" : program.status === "archived" ? "amber" : "neutral")}>{program.status.toUpperCase()}</span></td>
