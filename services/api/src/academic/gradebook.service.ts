@@ -7,7 +7,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, ModerateGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import type { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
@@ -525,6 +525,68 @@ export class GradebookService {
         }
       }, session);
       return { assessmentId, status: nextStatus, moderatedAt: now };
+    });
+  }
+
+  async reopenRejectedAssessment(
+    courseOfferingId: string,
+    assessmentId: string,
+    input: ReopenGradeAssessmentInput
+  ): Promise<{ assessmentId: string; status: "open"; reopenedAt: Date }> {
+    const permission = "academic.gradebook.assessment.reopen";
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    this.assertGradebookIdentifier(assessmentId, "assessment identifier");
+    const context = this.tenantContext.require();
+    const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+    if (reason.length < 10 || reason.length > 2000) {
+      throw new BadRequestException("A reopening reason between 10 and 2000 characters is required.");
+    }
+    if (typeof input.expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
+      throw new BadRequestException("The current assessment updatedAt value is required.");
+    }
+    const expectedUpdatedAt = new Date(input.expectedUpdatedAt);
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
+      if (!assessment) throw new NotFoundException("Assessment was not found.");
+      if (assessment.status !== "rejected") throw new ConflictException("Only returned assessments can be reopened.");
+      if (assessment.submittedBy !== context.subjectId) {
+        throw new ConflictException("Only the original assessment submitter may reopen returned work.");
+      }
+      if (assessment.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+        throw new ConflictException("The assessment changed after it was loaded; refresh before reopening.");
+      }
+      const now = new Date(Math.max(Date.now(), assessment.updatedAt.getTime() + 1));
+      const updated = await this.assessments.updateOne(
+        { _id: assessmentId, courseOfferingId, status: "rejected", updatedAt: assessment.updatedAt },
+        {
+          $set: { status: "open", updatedBy: context.subjectId, updatedAt: now },
+          $unset: { submittedBy: "", submittedAt: "", moderatedBy: "", moderatedAt: "", moderationNote: "" },
+          $inc: { scoreWriteGuardRevision: 1 }
+        },
+        session
+      );
+      if (updated.modifiedCount !== 1) throw new ConflictException("The assessment changed concurrently; refresh and retry.");
+      await this.moderationHistory.insertOne({
+        _id: randomUUID(),
+        courseOfferingId,
+        assessmentId,
+        decision: "reopened",
+        fromStatus: "rejected",
+        toStatus: "open",
+        actorSubjectId: context.subjectId,
+        submittedBy: assessment.submittedBy,
+        note: reason,
+        createdAt: now
+      }, session);
+      await this.outbox.append({
+        eventType: "academic.gradebook.assessment.reopened",
+        schemaVersion: 1,
+        aggregateType: "grade-assessment",
+        aggregateId: assessmentId,
+        payload: { assessmentId, courseOfferingId, actorSubjectId: context.subjectId, reason }
+      }, session);
+      return { assessmentId, status: "open", reopenedAt: now };
     });
   }
 
