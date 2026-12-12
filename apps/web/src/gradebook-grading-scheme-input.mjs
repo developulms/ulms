@@ -31,7 +31,7 @@ export function buildGradebookGradingSchemePayload(code, name, rows) {
     if (band.minimumBasisPoints !== expectedMinimum ||
         band.maximumBasisPoints <= band.minimumBasisPoints || band.maximumBasisPoints > 10000 ||
         grades.has(band.grade)) {
-      throw new Error("Bands must be contiguous, non-overlapping, unique and cover 0–100 percent (100 is the exclusive upper boundary).");
+      throw new Error("Bands must be contiguous, non-overlapping, unique and cover 0–100 percent; the final band includes exactly 100.00%.");
     }
     grades.add(band.grade);
     expectedMinimum = band.maximumBasisPoints;
