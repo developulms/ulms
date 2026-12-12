@@ -467,7 +467,7 @@ This increment does not complete registration/examination scheduling integration
 
 - Student Portal now includes an embedded Course Registration workspace alongside released-results history.
 - Added authenticated API routes for self-history and registration. The service derives the student record from the trusted tenant subject, active student membership and exactly one active student identity link; client-supplied student IDs are rejected.
-- Registration checks active student state, active course-offering state and the active offering resource registry record, rejects duplicate active enrolments and writes the registration/outbox event in one MongoDB transaction.
+- Registration checks active student state, active programme assignment, exactly one effective published curriculum, course membership in that curriculum, active course-offering state and the active offering resource registry record; it rejects duplicate active enrolments and writes the registration/outbox event in one MongoDB transaction.
 - Parent offering and student resource records are version-touched within the same transaction. Self-read and self-register are separately permissioned and ABAC-checked against the resolved student resource.
 - The student history response omits studentResourceId, tenantId and creator internals. Read events and registration changes are audited through the transactional outbox.
 - Added frontend contract/workspace tests, service tests and a MongoDB replica-set HTTP test for tenant isolation, trusted identity, permissions, forged identifier rejection and duplicate protection.
