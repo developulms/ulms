@@ -103,6 +103,7 @@ test("available course offerings are limited to the student's effective publishe
   const result = await service.listMyAvailableOfferings();
   assert.deepEqual(result.items.map(item => item._id), ["offering-1"]);
   assert.equal(result.items[0].status, "active");
+  assert.equal(calls.events[0].eventType, "academic.enrollment.self.offerings.listed");
 });
 
 test("student self-history returns only the authenticated student's safe enrolment projection", async () => {
