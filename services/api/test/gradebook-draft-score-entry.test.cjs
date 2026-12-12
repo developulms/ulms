@@ -17,7 +17,7 @@ function matches(document, filter) {
   });
 }
 
-function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen", "academic.gradebook.results.publish", "academic.gradebook.course-results.read"] } = {}) {
+function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen", "academic.gradebook.results.publish", "academic.gradebook.course-results.read", "academic.gradebook.grading-scheme.read", "academic.gradebook.grading-scheme.create", "academic.gradebook.grading-scheme.activate", "academic.gradebook.grading-scheme.retire"] } = {}) {
   const tenant = new TenantContextService();
   const session = { id: "score-session" };
   const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
@@ -37,6 +37,7 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
   const entries = existingEntries.map(entry => ({ tenantId: "tenant-a", ...entry }));
   const events = [];
   const moderationHistory = [];
+  const gradingSchemes = [];
   const collections = {
     academic_course_offerings: {
       findOne: async filter => offerings.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
@@ -76,6 +77,46 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
         limit(value) { this.max = value; return this; },
         toArray: async function() { return roster.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, this.max ?? Infinity); }
       })
+    },
+    academic_grade_schemes: {
+      findOne: async (filter = {}, activeSession) => {
+        if (activeSession) assert.equal(activeSession, session);
+        return gradingSchemes.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null;
+      },
+      find: (filter = {}, activeSession) => {
+        if (activeSession) assert.equal(activeSession, session);
+        let limit = Infinity;
+        let sortSpec = null;
+        const cursor = {
+          sort(spec) { sortSpec = spec; return cursor; },
+          limit(value) { limit = value; return cursor; },
+          toArray: async () => {
+            const rows = gradingSchemes.filter(row => row.tenantId === tenant.tenantId && matches(row, filter));
+            if (sortSpec) {
+              const [[key, direction]] = Object.entries(sortSpec);
+              rows.sort((a, b) => direction * ((a[key] ?? 0) < (b[key] ?? 0) ? -1 : (a[key] ?? 0) > (b[key] ?? 0) ? 1 : 0));
+            }
+            return rows.slice(0, limit);
+          }
+        };
+        return cursor;
+      },
+      insertOne: async (document, activeSession) => {
+        assert.equal(activeSession, session);
+        if (gradingSchemes.some(row => row.tenantId === tenant.tenantId && row.courseOfferingId === document.courseOfferingId && row.version === document.version)) {
+          const error = new Error("duplicate key"); error.code = 11000; throw error;
+        }
+        gradingSchemes.push(structuredClone(document));
+        return { acknowledged: true };
+      },
+      updateOne: async (filter, update, activeSession) => {
+        assert.equal(activeSession, session);
+        const row = gradingSchemes.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
+        if (!row) return { matchedCount: 0, modifiedCount: 0 };
+        Object.assign(row, update.$set ?? {});
+        for (const key of Object.keys(update.$unset ?? {})) delete row[key];
+        return { matchedCount: 1, modifiedCount: 1 };
+      }
     },
     academic_grade_assessment_moderation_history: {
       find: (filter = {}) => {
@@ -128,10 +169,10 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
   } };
   const mongo = {
     withTransaction: async callback => {
-      const backups = [offerings, assessments, entries, events, moderationHistory].map(rows => structuredClone(rows));
+      const backups = [offerings, assessments, entries, events, moderationHistory, gradingSchemes].map(rows => structuredClone(rows));
       try { return await callback(session); }
       catch (error) {
-        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]], [moderationHistory, backups[4]]]) {
+        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]], [moderationHistory, backups[4]], [gradingSchemes, backups[5]]]) {
           target.splice(0, target.length, ...backup);
         }
         throw error;
@@ -153,9 +194,116 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
     principal: { subjectId, tenantIds: ["tenant-a"], permissions }
   }, callback);
   const run = callback => runAs("lecturer-1", callback);
-  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory };
+  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory, gradingSchemes };
 }
 
+
+
+test("creates immutable course-offering grading scheme versions with strict band validation", async () => {
+  const { service, run, gradingSchemes, events } = setup();
+  await assert.rejects(run(() => service.createGradingScheme("offering-1", {
+    name: "Bad scale", bands: [{ grade: "A", minimumPercentage: 10, gradePoint: 4 }, { grade: "B", minimumPercentage: 50, gradePoint: 3 }]
+  })), BadRequestException);
+  await assert.rejects(run(() => service.createGradingScheme("offering-1", {
+    name: "Bad scale", bands: [{ grade: "A", minimumPercentage: 0, gradePoint: 4 }, { grade: "A", minimumPercentage: 50, gradePoint: 3 }]
+  })), BadRequestException);
+  const first = await run(() => service.createGradingScheme("offering-1", {
+    name: "Institutional scale", bands: [
+      { grade: "A", minimumPercentage: 80, gradePoint: 4 },
+      { grade: "F", minimumPercentage: 0, gradePoint: 0 },
+      { grade: "B", minimumPercentage: 60, gradePoint: 3 }
+    ]
+  }));
+  const second = await run(() => service.createGradingScheme("offering-1", {
+    name: "Revised institutional scale", bands: [
+      { grade: "F", minimumPercentage: 0, gradePoint: 0 },
+      { grade: "A", minimumPercentage: 85, gradePoint: 4 }
+    ]
+  }));
+  assert.equal(first.version, 1);
+  assert.equal(second.version, 2);
+  assert.deepEqual(first.bands.map(item => item.minimumPercentage), [0, 60, 80]);
+  assert.equal(first.status, "draft");
+  assert.equal(gradingSchemes.length, 2);
+  assert.equal(events.at(-1).eventType, "academic.gradebook.grading-scheme.created");
+});
+
+test("activates a draft grading scheme atomically and retires the prior active version", async () => {
+  const { service, run, gradingSchemes, events } = setup();
+  const first = await run(() => service.createGradingScheme("offering-1", {
+    name: "First", bands: [{ grade: "F", minimumPercentage: 0, gradePoint: 0 }, { grade: "A", minimumPercentage: 80, gradePoint: 4 }]
+  }));
+  const second = await run(() => service.createGradingScheme("offering-1", {
+    name: "Second", bands: [{ grade: "F", minimumPercentage: 0, gradePoint: 0 }, { grade: "A", minimumPercentage: 85, gradePoint: 4 }]
+  }));
+  await run(() => service.activateGradingScheme("offering-1", first._id));
+  const result = await run(() => service.activateGradingScheme("offering-1", second._id));
+  assert.equal(result.status, "active");
+  assert.equal(gradingSchemes.find(row => row._id === first._id).status, "retired");
+  assert.equal(gradingSchemes.find(row => row._id === second._id).status, "active");
+  assert.equal(gradingSchemes.filter(row => row.status === "active").length, 1);
+  assert.equal(events.at(-1).eventType, "academic.gradebook.grading-scheme.activated");
+});
+
+test("grading scheme activation rejects unknown drafts and rolls back if outbox append fails", async () => {
+  const missing = setup();
+  await assert.rejects(missing.run(() => missing.service.activateGradingScheme("offering-1", "00000000-0000-4000-8000-000000000001")), NotFoundException);
+  const failed = setup({ outboxFailure: true });
+  const draft = await failed.run(() => failed.service.createGradingScheme("offering-1", {
+    name: "Scale", bands: [{ grade: "F", minimumPercentage: 0, gradePoint: 0 }, { grade: "A", minimumPercentage: 80, gradePoint: 4 }]
+  }));
+  await assert.rejects(failed.run(() => failed.service.activateGradingScheme("offering-1", draft._id)), /outbox failure/);
+  assert.equal(failed.gradingSchemes[0].status, "draft");
+});
+
+test("retires only the active grading scheme and requires the dedicated permission", async () => {
+  const { service, run, gradingSchemes, events } = setup();
+  const draft = await run(() => service.createGradingScheme("offering-1", {
+    name: "Scale", bands: [{ grade: "F", minimumPercentage: 0, gradePoint: 0 }, { grade: "A", minimumPercentage: 80, gradePoint: 4 }]
+  }));
+  await assert.rejects(run(() => service.retireGradingScheme("offering-1", draft._id)), ConflictException);
+  await run(() => service.activateGradingScheme("offering-1", draft._id));
+  const result = await run(() => service.retireGradingScheme("offering-1", draft._id));
+  assert.equal(result.status, "retired");
+  assert.equal(gradingSchemes[0].status, "retired");
+  assert.equal(events.at(-1).eventType, "academic.gradebook.grading-scheme.retired");
+  const denied = setup({ permissions: ["academic.gradebook.read"] });
+  await assert.rejects(denied.run(() => denied.service.listGradingSchemes("offering-1")), ForbiddenException);
+});
+
+test("weighted course results map to the explicitly active scheme and preserve percentage-only output otherwise", async () => {
+  const mapped = setup({
+    assessmentStatus: "published",
+    existingEntries: [
+      { _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-1", score: 85, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() },
+      { _id: "entry-2", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-2", score: 50, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() }
+    ]
+  });
+  const scheme = await mapped.run(() => mapped.service.createGradingScheme("offering-1", {
+    name: "Scale", bands: [
+      { grade: "F", minimumPercentage: 0, gradePoint: 0 },
+      { grade: "B", minimumPercentage: 60, gradePoint: 3 },
+      { grade: "A", minimumPercentage: 80, gradePoint: 4 }
+    ]
+  }));
+  await mapped.run(() => mapped.service.activateGradingScheme("offering-1", scheme._id));
+  const result = await mapped.run(() => mapped.service.calculateCourseResults("offering-1"));
+  assert.equal(result.gradingScheme.gradingSchemeId, scheme._id);
+  assert.deepEqual(result.items, [
+    { enrollmentId: "enroll-1", weightedPercentage: 85, grade: "A", gradePoint: 4 },
+    { enrollmentId: "enroll-2", weightedPercentage: 50, grade: "F", gradePoint: 0 }
+  ]);
+  const unconfigured = setup({
+    assessmentStatus: "published",
+    existingEntries: [
+      { _id: "entry-1", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-1", score: 85, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() },
+      { _id: "entry-2", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-2", score: 50, status: "draft", revision: 1, createdAt: new Date(), updatedAt: new Date() }
+    ]
+  });
+  const plain = await unconfigured.run(() => unconfigured.service.calculateCourseResults("offering-1"));
+  assert.equal(plain.gradingScheme, null);
+  assert.equal(plain.items[0].grade, undefined);
+});
 
 test("publishes only independently approved assessments and appends the publication event transactionally", async () => {
   const { service, run, assessments, events } = setup({ assessmentStatus: "approved" });
