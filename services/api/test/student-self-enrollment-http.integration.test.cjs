@@ -12,7 +12,8 @@ const offeringId = "offering-2027-a";
 const studentPermissions = [
   "academic.course-offering.read",
   "academic.enrollment.self.read",
-  "academic.enrollment.self.register"
+  "academic.enrollment.self.register",
+  "academic.enrollment.self.withdraw"
 ];
 
 function headers(credential, tenantId) {
