@@ -56,7 +56,7 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
       setState("ready");
       return true;
     } catch (error) {
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       setRows([]);
       setState(error instanceof Error && error.message === "AUTH" ? "unauthorized" : "unavailable");
       setMessage(error instanceof Error && error.message === "AUTH"
