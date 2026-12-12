@@ -351,6 +351,13 @@ export class InstitutionalResourceService {
       const offerings = await this.offerings.find({ status: "active" }, session)
         .sort({ code: 1, _id: 1 }).limit(100).toArray();
       const items = offerings.filter(offering => eligibleCourseIds.has(offering.courseId));
+      await this.outbox.append({
+        eventType: "academic.enrollment.self.offerings.listed",
+        schemaVersion: 1,
+        aggregateType: "student-record",
+        aggregateId: student.resourceId,
+        payload: { offeringCount: items.length, actorSubjectId: context.subjectId }
+      }, session);
       return {
         items: items.map(offering => ({
           _id: offering._id, tenantId: offering.tenantId, code: offering.code, title: offering.title,
