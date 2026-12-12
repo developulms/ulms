@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import type { ClientSession, Filter } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { MongoService } from "../database/mongo.service";
@@ -7,7 +7,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradeSchemeDocument, GradeBand, GradeSchemeStatus, CreateGradeSchemeInput, AcademicResultSnapshotDocument, AcademicResultReleaseDocument, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradeSchemeDocument, GradeBand, GradeSchemeStatus, CreateGradeSchemeInput, AcademicResultSnapshotDocument, CourseResultReleaseEvent, CourseResultReleaseState, CourseResultReleaseDecision, StudentIdentityLinkDocument, TenantMembershipDocument, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import type { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
@@ -55,8 +55,20 @@ export class GradebookService {
     return this.collections.forCollection<AcademicResultSnapshotDocument>("academic_gradebook_result_snapshots");
   }
 
-  private get resultReleases(): TenantMongoCollection<AcademicResultReleaseDocument> {
-    return this.collections.forCollection<AcademicResultReleaseDocument>("academic_gradebook_result_releases");
+  private get resultReleaseEvents(): TenantMongoCollection<CourseResultReleaseEvent> {
+    return this.collections.forCollection<CourseResultReleaseEvent>("tenant_course_result_release_events");
+  }
+
+  private get resultReleaseStates(): TenantMongoCollection<CourseResultReleaseState> {
+    return this.collections.forCollection<CourseResultReleaseState>("tenant_course_result_release_state");
+  }
+
+  private get studentIdentityLinks(): TenantMongoCollection<StudentIdentityLinkDocument> {
+    return this.collections.forCollection<StudentIdentityLinkDocument>("tenant_student_identity_links");
+  }
+
+  private get tenantMemberships(): TenantMongoCollection<TenantMembershipDocument> {
+    return this.collections.forCollection<TenantMembershipDocument>("tenant_memberships");
   }
 
   private async assertOfferingAccess(courseOfferingId: string, permission: string, session?: ClientSession): Promise<AcademicCourseOfferingReference> {
