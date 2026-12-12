@@ -406,12 +406,12 @@ This increment does not complete registration/examination scheduling integration
 - Institutional release/supersession/revocation, student-facing result history and transcript issuance remain outstanding. The 91-module catalogue and module completion counts are unchanged.
 
 
-## Official student result release lifecycle — Phase 154 candidate
+## Institutional student result release lifecycle — Phase 154 candidate
 
-- Added a tenant-scoped result release ledger migration (0026) with unique release-event/student and per-student offering-version indexes.
-- Added backend release, release-audit, revocation and authenticated student-history routes. Releases verify the SHA-256 snapshot, exact active roster and every explicit active student-resource link before any write.
-- Releasing a replacement snapshot supersedes the previous current release for each student in the offering. Revocation is reasoned and removes the release from student history without deleting its audit record.
-- Student self-service resolves `studentResourceId` only from trusted tenant-membership attributes, verifies the active student record and returns only that student's enrollment result row. The browser cannot supply a student identifier.
-- Gradebook UI candidate adds release/revoke reason forms and release audit history. Student results contract now accepts opaque course-offering and enrollment identifiers where the backend permits them.
-- Added migration and frontend release-contract tests and extended the replica-set HTTP test for release, supersession, student history and revocation.
-- Pending exact-head CI, CodeQL, Dependency Review, repository governance and replica-set integration verification. Transcript issuance, appeals/resits, GPA/CGPA and student account provisioning remain outstanding; the 91-module catalogue and module completion counts are unchanged.
+- Implemented API service/controller paths for idempotent RELEASE, SUPERSEDE and REVOKE events, current-state reads, linked history reads and explicit student account identity-link creation/revocation.
+- Release validates the immutable snapshot, blocks creator self-approval, rechecks the active roster, verifies active student records and requires one unique active identity link plus active student membership for each enrollment.
+- Release event, optimistic current-state projection and transactional outbox entry are written in one MongoDB transaction. Event integrity hashes cover canonical fields and predecessor links; student history fails closed on invalid evidence.
+- Student self-service resolves the student through a verified active tenant membership and exactly one active identity link, and returns only that student's rows from currently released snapshots.
+- Gradebook UI now loads the effective release state and append-only history, exposes idempotent reasoned release/supersede/revoke actions and paginates history. The existing Student Workspace self-service remains separate.
+- Migration 0026 defines strict event, state and identity-link validators with unique tenant/idempotency/active-link indexes.
+- Pending exact-head CI, CodeQL, Dependency Review, repository governance and replica-set HTTP acceptance. Student identity-link administration UI, transcript issuance, appeals/resits, GPA/CGPA and broader student lifecycle remain outstanding; the 91-module catalogue and module completion counts are unchanged.
