@@ -714,6 +714,113 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
   }
 
+  async function loadOfferingStudentAccountLinks(id = loadedOffering): Promise<boolean> {
+    const targetOffering = id.trim();
+    if (!targetOffering) {
+      setAccountLinksMessage("Load an active course offering before managing student account links.");
+      return false;
+    }
+    const sequence = ++accountLinkLoadSequence.current;
+    setAccountLinksLoading(true);
+    setAccountLinksMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/student-account-links"
+      );
+      if (sequence !== accountLinkLoadSequence.current) return false;
+      if (!isOfferingStudentAccountLinkList(result, targetOffering)) throw new Error("INVALID_RESPONSE");
+      setAccountLinkItems(result.items);
+      setAccountLinksLoadedOffering(targetOffering);
+      return true;
+    } catch (error) {
+      if (sequence !== accountLinkLoadSequence.current) return false;
+      setAccountLinkItems([]);
+      setAccountLinksLoadedOffering("");
+      setAccountLinksMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your session or academic.records.student-identity.read permission is missing. Account-link status was not displayed."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The account-link service returned malformed, duplicate or over-disclosing data. The response was rejected."
+          : "Student account-link status could not be loaded. Confirm the selected offering, tenant and API availability.");
+      return false;
+    } finally {
+      if (sequence === accountLinkLoadSequence.current) setAccountLinksLoading(false);
+    }
+  }
+
+  function beginStudentIdentityLinkAction(item: OfferingStudentAccountLink, displayName: string) {
+    if (accountLinksLoadedOffering !== loadedOffering || !loadedOffering) {
+      setAccountLinksMessage("Load and verify account-link status before changing a student identity link.");
+      return;
+    }
+    if (item.status === "UNLINKED" && item.studentResourceId) {
+      setIdentityLinkAction({ kind: "link", studentResourceId: item.studentResourceId, displayName, subjectId: "" });
+      setIdentityLinkSubjectId("");
+      setIdentityLinkReason("");
+      setAccountLinksMessage("");
+      return;
+    }
+    if ((item.status === "ACTIVE" || item.status === "INVALID") && item.studentResourceId && item.subjectId) {
+      setIdentityLinkAction({ kind: "revoke", studentResourceId: item.studentResourceId, displayName, subjectId: item.subjectId });
+      setIdentityLinkSubjectId("");
+      setIdentityLinkReason("");
+      setAccountLinksMessage("");
+    }
+  }
+
+  async function submitStudentIdentityLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const action = identityLinkAction;
+    const targetOffering = loadedOffering;
+    if (!action || !targetOffering || accountLinksLoadedOffering !== targetOffering) return;
+    const subjectId = action.kind === "link" ? identityLinkSubjectId.trim() : action.subjectId;
+    if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(subjectId)) {
+      setAccountLinksMessage("Enter a valid exact identity-provider subject identifier.");
+      return;
+    }
+    if (action.kind === "revoke" && identityLinkReason.trim().length < 5) {
+      setAccountLinksMessage("A revocation reason of at least five characters is required.");
+      return;
+    }
+    const sequence = ++accountLinkMutationSequence.current;
+    setIdentityLinkSaving(true);
+    setAccountLinksMessage("");
+    try {
+      const path = "/academic/gradebook/students/" + encodeURIComponent(action.studentResourceId) + "/identity-links" +
+        (action.kind === "revoke" ? "/revoke" : "");
+      const payload = action.kind === "link"
+        ? { subjectId }
+        : { subjectId, reason: identityLinkReason.trim() };
+      const result: unknown = await request<unknown>(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (sequence !== accountLinkMutationSequence.current || targetOffering !== loadedOffering) return;
+      const expectedStatus = action.kind === "link" ? "ACTIVE" : "REVOKED";
+      if (!isStudentIdentityLinkMutation(result, action.studentResourceId, subjectId, expectedStatus)) {
+        throw new Error("INVALID_RESPONSE");
+      }
+      setIdentityLinkAction(null);
+      setIdentityLinkSubjectId("");
+      setIdentityLinkReason("");
+      setAccountLinksMessage(action.kind === "link"
+        ? "The active student account was linked to the institutional student record."
+        : "The student account link was revoked; its audit history remains preserved.");
+      await loadOfferingStudentAccountLinks(targetOffering);
+    } catch (error) {
+      if (sequence !== accountLinkMutationSequence.current || targetOffering !== loadedOffering) return;
+      setAccountLinksMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your session or academic.records.student-identity.link/revoke permission is missing."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The identity-link service returned a response that did not match the requested student and account."
+          : action.kind === "link"
+            ? "The account could not be linked. Verify that the exact account has an active student membership in this tenant and is not already linked."
+            : "The account link could not be revoked. Reload its current state and confirm the revocation reason.");
+    } finally {
+      if (sequence === accountLinkMutationSequence.current) setIdentityLinkSaving(false);
+    }
+  }
+
   async function loadScoreRegister() {
     const targetOffering = loadedOffering;
     const targetAssessment = selectedScoreAssessmentId;
