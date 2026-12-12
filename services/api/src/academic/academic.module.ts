@@ -11,17 +11,26 @@ import { GradebookController } from "./gradebook.controller";
 import { GradebookService } from "./gradebook.service";
 import { InstitutionalResourceController } from "./institutional-resource.controller";
 import { InstitutionalResourceService } from "./institutional-resource.service";
+import { AcademicOrganizationController } from "./academic-organization.controller";
+import { AcademicOrganizationService } from "./academic-organization.service";
+import { AcademicCourseController, AcademicCourseOfferingController } from "./course-offering.controller";
+import { CourseOfferingService } from "./course-offering.service";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
   controllers: [
     AcademicCalendarController,
+    AcademicOrganizationController,
+    AcademicCourseController,
+    AcademicCourseOfferingController,
     AcademicCalendarPolicyController,
     GradebookController,
     InstitutionalResourceController
   ],
   providers: [
     AcademicCalendarService,
+    AcademicOrganizationService,
+    CourseOfferingService,
     AcademicCalendarPolicyService,
     AcademicTermDependencyService,
     GradebookService,
