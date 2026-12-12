@@ -43,3 +43,14 @@ test("Courses navigation uses the dedicated live course and offering workspace",
   assert.ok(workspace.includes("Complete"));
   assert.ok(workspace.includes("Legacy reference — reconcile metadata before lifecycle actions"));
 });
+
+
+test("course and offering mutations only report verified success after the authoritative registries refresh", async () => {
+  const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const load = useCallback\(async \(\): Promise<boolean> =>/);
+  assert.match(workspace, /const refreshed = await load\(\)/);
+  assert.match(workspace, /Course save was accepted, but the course and offering registries could not be refreshed/);
+  assert.match(workspace, /Course-offering save was accepted, but the academic registries could not be refreshed/);
+  assert.match(workspace, /The lifecycle request was accepted, but the academic registries could not be refreshed/);
+  assert.ok(workspace.indexOf("const refreshed = await load()") < workspace.indexOf("Draft course updated."));
+});
