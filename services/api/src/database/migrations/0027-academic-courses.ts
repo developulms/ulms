@@ -20,7 +20,7 @@ export const academicCoursesMigration = defineMigration({
               code: { bsonType: "string", minLength: 2, maxLength: 64 },
               title: { bsonType: "string", minLength: 2, maxLength: 200 },
               description: { bsonType: "string", maxLength: 2000 },
-              credits: { bsonType: ["double", "int", "long", "decimal"], exclusiveMinimum: 0, maximum: 60 },
+              credits: { bsonType: ["double", "int", "long", "decimal"], minimum: 0, exclusiveMinimum: true, maximum: 60 },
               departmentId: { bsonType: "string", minLength: 1, maxLength: 128 },
               status: { enum: ["draft", "active", "archived"] },
               version: { bsonType: ["int", "long"], minimum: 1 },
