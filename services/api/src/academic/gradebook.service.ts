@@ -595,6 +595,42 @@ export class GradebookService {
     });
   }
 
+  async publishAssessment(courseOfferingId: string, assessmentId: string): Promise<{ assessmentId: string; status: "published"; publishedAt: Date }> {
+    const permission = "academic.gradebook.results.publish";
+    this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
+    this.assertGradebookIdentifier(assessmentId, "assessment identifier");
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "course-offering", id: courseOfferingId, tenantId: context.tenantId, attributes: { status: "active" } },
+      permission,
+      { requiredPermissions: [permission], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+    );
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
+      if (!assessment) throw new NotFoundException("Assessment was not found.");
+      if (assessment.status !== "approved") throw new ConflictException("Only an independently approved assessment can be published.");
+      if (!assessment.submittedBy || !assessment.moderatedBy || assessment.submittedBy === assessment.moderatedBy) {
+        throw new ConflictException("Publication requires verified, distinct submitter and moderator attribution.");
+      }
+      const now = new Date(Math.max(Date.now(), assessment.updatedAt.getTime() + 1));
+      const updated = await this.assessments.updateOne(
+        { _id: assessmentId, courseOfferingId, status: "approved", updatedAt: assessment.updatedAt },
+        { $set: { status: "published", publishedBy: context.subjectId, publishedAt: now, updatedBy: context.subjectId, updatedAt: now }, $inc: { scoreWriteGuardRevision: 1 } },
+        session
+      );
+      if (updated.modifiedCount !== 1) throw new ConflictException("The assessment changed concurrently; refresh and retry.");
+      await this.outbox.append({
+        eventType: "academic.gradebook.assessment.published",
+        schemaVersion: 1,
+        aggregateType: "grade-assessment",
+        aggregateId: assessmentId,
+        payload: { assessmentId, courseOfferingId, submittedBy: assessment.submittedBy, moderatedBy: assessment.moderatedBy, actorSubjectId: context.subjectId }
+      }, session);
+      return { assessmentId, status: "published", publishedAt: now };
+    });
+  }
+
   async listModerationHistory(
     courseOfferingId: string,
     assessmentId: string
@@ -619,6 +655,82 @@ export class GradebookService {
       return {
         items: items.map(({ tenantId: _tenantId, ...item }) => item),
         limit: 100
+      };
+    });
+  }
+
+  async calculateCourseResults(courseOfferingId: string): Promise<{
+    courseOfferingId: string;
+    assessmentCount: number;
+    assessmentIds: string[];
+    gradingScheme: null;
+    items: Array<{ enrollmentId: string; weightedPercentage: number }>;
+    limit: number;
+  }> {
+    const permission = "academic.gradebook.course-results.read";
+    this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "course-offering", id: courseOfferingId, tenantId: context.tenantId, attributes: { status: "active" } },
+      permission,
+      { requiredPermissions: [permission], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+    );
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const assessments = await this.assessments.find({ courseOfferingId, status: "published" }, session)
+        .sort({ updatedAt: 1, _id: 1 }).limit(MAX_ASSESSMENTS + 1).toArray();
+      if (assessments.length === 0) throw new BadRequestException("Course results require at least one published assessment.");
+      if (assessments.length > MAX_ASSESSMENTS) throw new ConflictException("The course exceeds the supported 100-assessment result bound.");
+      const totalWeight = assessments.reduce((sum, item) => sum + item.weightPercentage, 0);
+      if (Math.abs(totalWeight - 100) > WEIGHT_TOLERANCE) {
+        throw new ConflictException("Published assessment weights must total exactly 100 percent before results can be calculated.");
+      }
+      const enrollments = await this.institutionalResources.find({
+        resourceType: "enrollment", status: "active", parentResourceType: "course_offering", parentResourceId: courseOfferingId
+      }, session).sort({ resourceId: 1, _id: 1 }).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+      if (enrollments.length === 0) throw new BadRequestException("Course results require active enrollments.");
+      if (enrollments.length > MAX_ROSTER_ENROLLMENTS) throw new ConflictException("The course roster exceeds the supported 200-enrollment result bound.");
+      const enrollmentIds = enrollments.map(item => item.resourceId);
+      const enrollmentSet = new Set(enrollmentIds);
+      const totals = new Map(enrollmentIds.map(id => [id, 0]));
+      for (const assessment of assessments) {
+        if (!Number.isFinite(assessment.maxScore) || assessment.maxScore <= 0 ||
+            !Number.isFinite(assessment.weightPercentage) || assessment.weightPercentage < 0) {
+          throw new ConflictException("A published assessment contains invalid grading configuration.");
+        }
+        const entries = await this.scoreEntries.find({ assessmentId: assessment._id, courseOfferingId }, session)
+          .limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+        if (entries.length !== enrollmentIds.length ||
+            entries.some(entry => !enrollmentSet.has(entry.enrollmentId)) ||
+            new Set(entries.map(entry => entry.enrollmentId)).size !== enrollmentIds.length) {
+          throw new ConflictException("Published score coverage no longer matches the active course roster.");
+        }
+        for (const entry of entries) {
+          if (entry.status !== "draft" || !Number.isFinite(entry.score) || entry.score < 0 || entry.score > assessment.maxScore) {
+            throw new ConflictException("A published score is outside its assessment bounds.");
+          }
+          totals.set(entry.enrollmentId, (totals.get(entry.enrollmentId) ?? 0) +
+            (entry.score / assessment.maxScore) * assessment.weightPercentage);
+        }
+      }
+      const items = [...enrollmentIds].sort().map(enrollmentId => ({
+        enrollmentId,
+        weightedPercentage: Math.round((totals.get(enrollmentId) ?? 0) * 100) / 100
+      }));
+      await this.outbox.append({
+        eventType: "academic.gradebook.course-results.calculated",
+        schemaVersion: 1,
+        aggregateType: "course-offering",
+        aggregateId: courseOfferingId,
+        payload: { courseOfferingId, assessmentCount: assessments.length, enrollmentCount: items.length, actorSubjectId: context.subjectId }
+      }, session);
+      return {
+        courseOfferingId,
+        assessmentCount: assessments.length,
+        assessmentIds: assessments.map(item => item._id).sort(),
+        gradingScheme: null,
+        items,
+        limit: MAX_ROSTER_ENROLLMENTS
       };
     });
   }
