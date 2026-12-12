@@ -157,7 +157,7 @@ export class GradebookService {
       const version = (latest[0]?.version ?? 0) + 1;
       const now = new Date();
       const document: GradeSchemeDocument = {
-        _id: randomUUID(), courseOfferingId, version, name, bands, status: "draft",
+        _id: randomUUID(), tenantId: context.tenantId, courseOfferingId, version, name, bands, status: "draft",
         createdBy: context.subjectId, updatedBy: context.subjectId, createdAt: now, updatedAt: now
       };
       try {
