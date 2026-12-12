@@ -87,7 +87,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
       setState("ready");
       return true;
     } catch (error) {
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       setCourses([]);
       setOfferings([]);
       setCalendars([]);
