@@ -77,8 +77,12 @@ export function validateCreateCurriculum(input: unknown): asserts input is Creat
 export function validateUpdateCurriculum(input: unknown): asserts input is CreateCurriculumInput & { expectedUpdatedAt: string } {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new BadRequestException("A curriculum update payload is required.");
   const value = input as Record<string, unknown>;
+  const allowed = ["title", "description", "effectiveFrom", "effectiveTo", "requirements", "expectedUpdatedAt"];
+  if (Reflect.ownKeys(value).some(key => typeof key !== "string" || !allowed.includes(key)) ||
+      !Object.prototype.hasOwnProperty.call(value, "expectedUpdatedAt")) {
+    throw new BadRequestException("The curriculum update contains unsupported properties or is missing expectedUpdatedAt.");
+  }
   const { expectedUpdatedAt, ...content } = value;
-  if (Reflect.ownKeys(value).length !== 6) throw new BadRequestException("A curriculum update requires only the five curriculum fields and expectedUpdatedAt.");
   validateCreateCurriculum(content);
   expectedTimestamp(expectedUpdatedAt);
 }
