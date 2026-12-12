@@ -122,7 +122,10 @@ export class GradebookService {
     const permission = "academic.gradebook.grading-scheme.create";
     this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
     const context = this.tenantContext.require();
-    const name = typeof input?.name === "string" ? input.name.trim() : "";
+    if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).some(key => !["name", "bands"].includes(key))) {
+      throw new BadRequestException("Grading scheme requests contain unsupported properties.");
+    }
+    const name = typeof input.name === "string" ? input.name.trim() : "";
     if (!name || name.length > 120 || !Array.isArray(input?.bands) || input.bands.length < 2 || input.bands.length > 20) {
       throw new BadRequestException("A grading scheme name and between 2 and 20 grade bands are required.");
     }
