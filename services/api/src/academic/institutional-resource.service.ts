@@ -60,6 +60,11 @@ export interface CreateSelfEnrollmentInput {
   courseOfferingId: string;
 }
 
+export interface WithdrawSelfEnrollmentInput {
+  expectedUpdatedAt: string;
+  reason: string;
+}
+
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const PARENT_TYPES: Readonly<Record<InstitutionalResourceType, readonly InstitutionalResourceType[]>> = {
   student: ["academic_program", "organization", "faculty"],
@@ -485,6 +490,57 @@ export class InstitutionalResourceService {
         }
       }, session);
       return this.studentEnrollmentProjection(enrollment);
+    });
+  }
+
+  async withdrawMyEnrollment(enrollmentId: string, input: WithdrawSelfEnrollmentInput) {
+    this.assertIdentifier(enrollmentId, "enrolment identifier");
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+        Object.keys(input).some(key => key !== "expectedUpdatedAt" && key !== "reason") ||
+        typeof input.expectedUpdatedAt !== "string" ||
+        !Number.isFinite(Date.parse(input.expectedUpdatedAt)) ||
+        new Date(input.expectedUpdatedAt).toISOString() !== input.expectedUpdatedAt ||
+        typeof input.reason !== "string" || input.reason.trim().length < 5 || input.reason.trim().length > 500) {
+      throw new BadRequestException("Withdrawing an enrolment requires a 5–500 character reason and the current canonical updatedAt value.");
+    }
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async session => {
+      const student = await this.resolveAuthenticatedStudent(session);
+      this.authorization.assertCurrentAllowed(
+        { type: "student", id: student.resourceId, tenantId: context.tenantId, attributes: { status: student.status } },
+        "academic.enrollment.self.withdraw",
+        { requiredPermissions: ["academic.enrollment.self.withdraw"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+      );
+      const current = await this.resources.findOne({
+        resourceType: "enrollment",
+        resourceId: enrollmentId,
+        studentResourceId: student.resourceId,
+        status: "active"
+      }, session);
+      if (!current) throw new NotFoundException("An active enrolment linked to your student record was not found.");
+      if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("The enrolment changed; reload the current registration before withdrawing.");
+      }
+      const updatedAt = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
+      const updated = await this.resources.updateOne(
+        { _id: current._id, studentResourceId: student.resourceId, status: "active", updatedAt: current.updatedAt },
+        { $set: { status: "archived", updatedAt } },
+        session
+      );
+      if (updated.modifiedCount !== 1) throw new ConflictException("The enrolment changed concurrently; reload and retry.");
+      await this.outbox.append({
+        eventType: "academic.enrollment.self.withdrawn",
+        schemaVersion: 1,
+        aggregateType: "student-enrollment",
+        aggregateId: current._id,
+        payload: {
+          courseOfferingId: current.parentResourceId,
+          enrollmentId: current.resourceId,
+          actorSubjectId: context.subjectId,
+          reason: input.reason.trim()
+        }
+      }, session);
+      return this.studentEnrollmentProjection({ ...current, status: "archived", updatedAt });
     });
   }
 
