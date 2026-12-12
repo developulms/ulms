@@ -62,3 +62,10 @@ test("module detail exposes a route to its owning operational workspace", () => 
   assert.match(component, /Open \{selected\.workstream\} workspace/);
   assert.match(component, /onNavigate\?\.\(route\)/);
 });
+
+test("domain workspace module details also navigate to the owning workspace", async () => {
+  const domainWorkspace = await readFile(new URL("./DomainWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(domainWorkspace, /getModuleWorkspaceRoute\(selected\.workstream\)/);
+  assert.match(domainWorkspace, /Open \{selected\.workstream\} workspace/);
+  assert.match(domainWorkspace, /onNavigate\?\.\(route\)/);
+});
