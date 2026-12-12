@@ -11,7 +11,9 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
   const [savingOffering, setSavingOffering] = useState("");
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
-  const [showHistory, setShowHistory] = useState(false);\n  const [withdrawTarget, setWithdrawTarget] = useState<StudentEnrollment | null>(null);\n  const [withdrawReason, setWithdrawReason] = useState("");
+  const [showHistory, setShowHistory] = useState(false);
+  const [withdrawTarget, setWithdrawTarget] = useState<StudentEnrollment | null>(null);
+  const [withdrawReason, setWithdrawReason] = useState("");
 
   const load = useCallback(async () => {
     const current = ++sequence.current;
