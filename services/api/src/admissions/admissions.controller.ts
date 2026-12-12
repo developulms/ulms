@@ -3,7 +3,7 @@ import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { AdmissionsService } from "./admissions.service";
 import {
-  AdmissionApplicationLifecycleInput, AdmissionDecisionInput, CreateAdmissionsIntakeInput,
+  AdmissionApplicationLifecycleInput, AdmissionApplicationWithdrawalInput, AdmissionDecisionInput, CreateAdmissionsIntakeInput,
   IntakeLifecycleInput, SubmitAdmissionApplicationInput
 } from "./admissions.types";
 
@@ -78,7 +78,7 @@ export class AdmissionsController {
   @Post("applications/:applicationId/withdraw")
   @RequireAccess({ permissions: ["admissions.application.withdraw"] })
   @ApiOperation({ summary: "Withdraw the authenticated applicant's pending application" })
-  withdrawApplication(@Param("applicationId") applicationId: string, @Body() input: AdmissionApplicationLifecycleInput) {
+  withdrawApplication(@Param("applicationId") applicationId: string, @Body() input: AdmissionApplicationWithdrawalInput) {
     return this.admissions.withdrawApplication(applicationId, input);
   }
 }

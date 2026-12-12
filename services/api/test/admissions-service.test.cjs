@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { ForbiddenException } = require("@nestjs/common");
 const { AdmissionsService } = require("../dist/admissions/admissions.service");
 
-function harness({ intakeStatus = "open", minimumQualificationScore = 60, acceptedQualificationCodes = ["DIPLOMA"], applicantSubjectId = "applicant-1" } = {}) {
+function harness({ intakeStatus = "open", minimumQualificationScore = 60, acceptedQualificationCodes = ["DIPLOMA"], applicantSubjectId = "applicant-1", subjectId = "registrar-1" } = {}) {
   const calls = { inserts: [], updates: [], events: [], queries: [] };
   const now = new Date();
   const intake = {
@@ -43,7 +43,7 @@ function harness({ intakeStatus = "open", minimumQualificationScore = 60, accept
   const programs = { findOne: async () => ({ _id: "program-registry-1", tenantId: "tenant-1", resourceType: "academic_program", resourceId: "program-1", status: "active" }) };
   const service = new AdmissionsService(
     { withTransaction: async operation => operation({}) },
-    { require: () => ({ tenantId: "tenant-1", subjectId: "registrar-1" }) },
+    { require: () => ({ tenantId: "tenant-1", subjectId }) },
     { assertCurrentAllowed: () => undefined },
     { append: async event => { calls.events.push(event); return "event-1"; } },
     { forCollection: name => name === "admissions_intakes" ? intakes : name === "admission_applications" ? applications : programs }
@@ -107,4 +107,15 @@ test("an applicant cannot review their own application", async () => {
   await assert.rejects(service.startReview("application-1", {
     expectedUpdatedAt: new Date().toISOString()
   }), ForbiddenException);
+});
+
+
+test("applicant withdrawal requires and records the applicant-supplied reason", async () => {
+  const { service, calls, application } = harness({ applicantSubjectId: "applicant-1", subjectId: "applicant-1" });
+  const reason = "I have accepted another university offer.";
+  const result = await service.withdrawApplication("application-1", { expectedUpdatedAt: application.updatedAt.toISOString(), reason });
+  assert.equal(result.status, "withdrawn");
+  assert.equal(result.withdrawalReason, reason);
+  assert.equal(calls.events.at(-1).eventType, "admissions.application.withdrawn");
+  assert.equal(calls.events.at(-1).payload.reason, reason);
 });

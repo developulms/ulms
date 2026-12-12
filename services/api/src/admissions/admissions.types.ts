@@ -75,6 +75,11 @@ export interface AdmissionApplicationLifecycleInput {
   reason?: string;
 }
 
+export interface AdmissionApplicationWithdrawalInput {
+  expectedUpdatedAt: string;
+  reason: string;
+}
+
 export interface AdmissionDecisionInput extends AdmissionApplicationLifecycleInput {
   decision: "accepted" | "rejected";
   reason: string;
