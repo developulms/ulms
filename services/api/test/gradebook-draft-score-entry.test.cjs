@@ -17,7 +17,7 @@ function matches(document, filter) {
   });
 }
 
-function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate"] } = {}) {
+function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen"] } = {}) {
   const tenant = new TenantContextService();
   const session = { id: "score-session" };
   const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
@@ -27,7 +27,7 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
     createdBy: "lecturer-1", updatedBy: "lecturer-1",
     createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-01T00:00:00.000Z"),
     scoreWriteGuardRevision: 0,
-    ...(assessmentStatus === "submitted" ? { submittedBy: "lecturer-2", submittedAt: new Date("2026-12-02T00:00:00.000Z") } : {})
+    ...((assessmentStatus === "submitted" || assessmentStatus === "rejected") ? { submittedBy: "lecturer-2", submittedAt: new Date("2026-12-02T00:00:00.000Z") } : {})
   }];
   const roster = enrollments ?? [
     { _id: "registry-1", tenantId: "tenant-a", resourceType: "enrollment", resourceId: "enroll-1", status: "active", parentResourceType: "course_offering", parentResourceId: "offering-1" },
@@ -374,4 +374,39 @@ test("moderation history is tenant-scoped, bounded and permission-controlled", a
   assert.equal(history.items[0].tenantId, undefined);
   const denied = setup({ assessmentStatus: "submitted", permissions: ["academic.gradebook.read"] });
   await assert.rejects(denied.runAs("moderator-1", () => denied.service.listModerationHistory("offering-1", "assessment-1")), ForbiddenException);
+});
+
+
+test("returned assessment can be reopened only by its original submitter with a reason and current revision", async () => {
+  const { service, runAs, assessments, moderationHistory, events } = setup({ assessmentStatus: "rejected" });
+  const expectedUpdatedAt = assessments[0].updatedAt.toISOString();
+  await assert.rejects(runAs("moderator-1", () => service.reopenRejectedAssessment("offering-1", "assessment-1", {
+    reason: "Please reopen the assessment.", expectedUpdatedAt
+  })), ConflictException);
+  await assert.rejects(runAs("lecturer-2", () => service.reopenRejectedAssessment("offering-1", "assessment-1", {
+    reason: "short", expectedUpdatedAt
+  })), BadRequestException);
+  const result = await runAs("lecturer-2", () => service.reopenRejectedAssessment("offering-1", "assessment-1", {
+    reason: "The requested corrections have been prepared.", expectedUpdatedAt
+  }));
+  assert.equal(result.status, "open");
+  assert.equal(assessments[0].status, "open");
+  assert.equal(assessments[0].submittedBy, undefined);
+  assert.equal(assessments[0].moderatedBy, undefined);
+  assert.equal(moderationHistory[0].decision, "reopened");
+  assert.equal(events.at(-1).eventType, "academic.gradebook.assessment.reopened");
+});
+
+test("reopening rejects stale assessment versions and rolls back when outbox append fails", async () => {
+  const stale = setup({ assessmentStatus: "rejected" });
+  await assert.rejects(stale.runAs("lecturer-2", () => stale.service.reopenRejectedAssessment("offering-1", "assessment-1", {
+    reason: "The requested corrections have been prepared.", expectedUpdatedAt: "2026-12-01T00:00:00.000Z"
+  })), ConflictException);
+  const failed = setup({ assessmentStatus: "rejected", outboxFailure: true });
+  const expectedUpdatedAt = failed.assessments[0].updatedAt.toISOString();
+  await assert.rejects(failed.runAs("lecturer-2", () => failed.service.reopenRejectedAssessment("offering-1", "assessment-1", {
+    reason: "The requested corrections have been prepared.", expectedUpdatedAt
+  })), /outbox failure/);
+  assert.equal(failed.assessments[0].status, "rejected");
+  assert.equal(failed.moderationHistory.length, 0);
 });
