@@ -1027,13 +1027,44 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           <div className="inline-note">The API enforces independent reviewer separation, expected revision, tenant scope and immutable decision history. Only the original submitter may reopen returned work; publication remains a separate workflow.</div>
         </section>
         <section id="gradebook-panel-grading" role="tabpanel" aria-labelledby="gradebook-tab-grading" tabIndex={0} className="panel" hidden={activeTab !== "grading"}>
-          <div className="panel-head"><div><h2>Institutional grading schemes</h2><p>Versioned grading scales must be selected and activated by authorized academic governance.</p></div><span className="pill amber"><i/>API pending</span></div>
-          <ul className="workflow-steps">
-            <li><span>1</span><div><b>Create immutable scheme versions</b><small>Validate non-overlapping grade bands, percentage ranges and grade-point mappings.</small></div></li>
-            <li><span>2</span><div><b>Activate a version</b><small>Use effective dates and preserve historical scheme versions.</small></div></li>
-            <li><span>3</span><div><b>Retire an active version</b><small>Preserve the scheme used by existing published results and snapshots.</small></div></li>
-          </ul>
-          <div className="inline-note">The current API has no grading-scheme routes. No default grade scale is assumed and no grade mapping is fabricated.</div>
+          <div className="panel-head"><div><h2>Institutional grading schemes</h2><p>Versioned, course-offering-bound grading scales are explicitly defined and governed by the institution.</p></div><span className="pill green"><i/>API connected</span></div>
+          <div className="row-actions">
+            <button type="button" className="btn secondary" disabled={!loadedOffering || gradingSchemesLoading} onClick={() => void loadGradingSchemes()}>{gradingSchemesLoading ? "Loading…" : "Refresh grading schemes"}</button>
+            {gradingSchemesLoadedOffering === loadedOffering && <span className="muted">{gradingSchemes.length} versions · {gradingSchemes.filter(item => item.status === "active").length} active</span>}
+          </div>
+          <form className="panel" onSubmit={createGradingScheme}>
+            <h3>Create immutable draft version</h3>
+            <label htmlFor="gradebook-scheme-name">Scheme name</label>
+            <input id="gradebook-scheme-name" value={gradingSchemeName} maxLength={120} onChange={event => setGradingSchemeName(event.target.value)} required disabled={!loadedOffering || gradingSchemeSaving} />
+            <label htmlFor="gradebook-scheme-bands">Grade bands (one per line: grade,minimum percentage,grade point)</label>
+            <textarea id="gradebook-scheme-bands" rows={5} maxLength={4000} value={gradingSchemeBands} onChange={event => setGradingSchemeBands(event.target.value)} placeholder={"F,0,0\nC,50,2\nA,80,4"} required disabled={!loadedOffering || gradingSchemeSaving} />
+            <p className="muted">Enter the institution-approved scale. Use 2–20 unique grade labels and thresholds; the first threshold must be 0. No default scale is prefilled.</p>
+            <button type="submit" className="btn primary" disabled={!loadedOffering || gradingSchemeSaving}>{gradingSchemeSaving ? "Saving…" : "Create draft version"}</button>
+          </form>
+          {gradingSchemes.length === 0 && gradingSchemesLoadedOffering === loadedOffering && <p className="muted">No grading schemes have been defined for this course offering. Create an institution-approved version above.</p>}
+          {gradingSchemes.map(scheme => <article className="panel" key={scheme._id}>
+            <div className="panel-head">
+              <div><h3>{scheme.name} · Version {scheme.version}</h3><p>Course offering {scheme.courseOfferingId} · Updated {new Date(scheme.updatedAt).toLocaleString()}</p></div>
+              <span className={"pill " + (scheme.status === "active" ? "green" : scheme.status === "retired" ? "muted" : "amber")}><i/>{scheme.status.toUpperCase()}</span>
+            </div>
+            <div className="table-scroll"><table className="data-table">
+              <thead><tr><th scope="col">Grade</th><th scope="col">Minimum percentage</th><th scope="col">Grade point</th></tr></thead>
+              <tbody>{scheme.bands.map(band => <tr key={band.grade}><td>{band.grade}</td><td>{band.minimumPercentage.toFixed(2)}%</td><td>{band.gradePoint.toFixed(2)}</td></tr>)}</tbody>
+            </table></div>
+            {scheme.activatedAt && <p className="muted">Activated {new Date(scheme.activatedAt).toLocaleString()}</p>}
+            {scheme.retiredAt && <p className="muted">Retired {new Date(scheme.retiredAt).toLocaleString()}{scheme.retirementReason ? " · " + scheme.retirementReason : ""}</p>}
+            <div className="row-actions">
+              {scheme.status === "draft" && <button type="button" className="btn primary" disabled={gradingSchemeSaving} onClick={() => void activateGradingScheme(scheme)}>Activate version</button>}
+              {scheme.status === "active" && <button type="button" className="btn secondary" disabled={gradingSchemeSaving} onClick={() => void retireGradingScheme(scheme)}>Retire active version</button>}
+            </div>
+          </article>)}
+          {gradingSchemes.some(scheme => scheme.status === "active") && <div className="panel">
+            <label htmlFor="gradebook-scheme-retirement-reason">Retirement reason (10–2000 characters)</label>
+            <textarea id="gradebook-scheme-retirement-reason" rows={3} maxLength={2000} value={gradingSchemeRetirementReason} onChange={event => setGradingSchemeRetirementReason(event.target.value)} disabled={gradingSchemeSaving} />
+            <p className="muted">Retirement is optimistic-revision guarded. Activating a replacement retires the previous active version atomically.</p>
+          </div>}
+          {gradingSchemeMessage && <div className="alert" role="status">{gradingSchemeMessage}</div>}
+          <div className="inline-note">Schemes are immutable and scoped to this course offering. No default institutional scale is assumed. The active scheme version and its exact mapping are returned with calculated weighted results; snapshots will preserve this provenance in a later phase.</div>
         </section>
         <section id="gradebook-panel-results" role="tabpanel" aria-labelledby="gradebook-tab-results" tabIndex={0} className="panel" hidden={activeTab !== "results"}>
           <div className="panel-head"><div><h2>Weighted course results</h2><p>Calculated only from published assessments, their approved saved scores and the trusted active enrollment roster.</p></div><span className="pill green"><i/>Calculation API connected</span></div>
@@ -1045,11 +1076,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           {courseResults && resultsLoadedOffering === loadedOffering && <div className="table-scroll">
             <table className="data-table">
               <caption>Weighted results for course offering {courseResults.courseOfferingId}</caption>
-              <thead><tr><th scope="col">Enrollment identifier</th><th scope="col">Weighted percentage</th></tr></thead>
-              <tbody>{courseResults.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td></tr>)}</tbody>
+              <thead><tr><th scope="col">Enrollment identifier</th><th scope="col">Weighted percentage</th>{courseResults.gradingScheme && <><th scope="col">Grade</th><th scope="col">Grade point</th></>}</tr></thead>
+              <tbody>{courseResults.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td>{courseResults.gradingScheme && <><td>{item.grade}</td><td>{item.gradePoint?.toFixed(2)}</td></>}</tr>)}</tbody>
             </table>
           </div>}
-          <div className="inline-note">This calculation is a live preview, not an immutable official result. No student name, student number or inferred identity is returned. Grading-scheme mapping, immutable snapshots, institutional release/supersession/revocation and student result history remain separate pending workflows; no default grading scale is assumed.</div>
+          <div className="inline-note">This calculation is a live preview, not an immutable official result. If an active course-offering scheme exists, its exact version and institution-defined bands map the weighted percentages; otherwise results remain percentage-only. No student name, student number or inferred identity is returned. Immutable snapshots, institutional release/supersession/revocation and student result history remain separate pending workflows.</div>
         </section>
       </>}
     </div>
