@@ -48,7 +48,7 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
       setPrograms(programResult.items);
       setCourses(courseResult.items);
       setFaculties(facultyResult.items);
-      if (programId && !programResult.items.some(item => item.resourceId === programId)) setProgramId("");
+      setProgramId(currentProgramId => currentProgramId && !programResult.items.some(item => item.resourceId === currentProgramId) ? "" : currentProgramId);
     } catch (error) {
       if (current !== sequence.current) return;
       setPrograms([]); setCourses([]); setFaculties([]);
@@ -56,7 +56,7 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
         error instanceof Error && error.message === "INVALID_RESPONSE" ? "The academic programme or course catalogue returned an invalid response." :
         error instanceof Error ? error.message : "Academic curriculum prerequisites could not be loaded.");
     } finally { if (current === sequence.current) setLoading(false); }
-  }, [request, programId]);
+  }, [request]);
 
   const loadCurricula = useCallback(async (id: string) => {
     if (!id) { setCurricula([]); return; }
