@@ -925,7 +925,7 @@ export class GradebookService {
         schemaVersion: 1,
         aggregateType: "course-offering",
         aggregateId: courseOfferingId,
-        payload: { courseOfferingId, assessmentCount: assessments.length, enrollmentCount: items.length, actorSubjectId: context.subjectId }
+        payload: { courseOfferingId, assessmentCount: assessments.length, enrollmentCount: items.length, gradingSchemeId: activeScheme?._id ?? null, gradingSchemeVersion: activeScheme?.version ?? null, actorSubjectId: context.subjectId }
       }, session);
       return {
         courseOfferingId,
