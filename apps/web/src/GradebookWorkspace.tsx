@@ -404,6 +404,39 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
   }
 
+  async function submitAssessment(assessment: Assessment) {
+    if (!loadedOffering || assessment.status !== "open") return;
+    if (!window.confirm("Submit " + assessment.name + " for independent moderation? The saved scores will be locked.")) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+          "/assessments/" + encodeURIComponent(assessment._id) + "/submit",
+        { method: "POST" }
+      );
+      if (!result || typeof result !== "object" ||
+          (result as { assessmentId?: unknown }).assessmentId !== assessment._id ||
+          (result as { status?: unknown }).status !== "submitted" ||
+          !Number.isSafeInteger((result as { submittedCount?: unknown }).submittedCount) ||
+          typeof (result as { submittedAt?: unknown }).submittedAt !== "string") {
+        throw new Error("INVALID_RESPONSE");
+      }
+      const refreshed = await loadAssessments(loadedOffering);
+      setMessage(refreshed
+        ? "Assessment submitted for independent moderation. Saved scores are now locked."
+        : "Assessment was submitted, but the register could not be refreshed. Use Refresh before continuing.");
+    } catch (error) {
+      setMessage(error instanceof Error && error.message === "AUTH"
+        ? "You do not have permission to submit this assessment for moderation."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The submission service returned an invalid response. Refresh the assessment register."
+          : "Assessment submission was rejected. Confirm every active enrollment has a saved score, then refresh and retry.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div className="workspace-stack">
       <section className="panel">
@@ -516,7 +549,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                   <td>{item.weightPercentage.toFixed(2)}%</td>
                   <td>{item.dueAt ? new Date(item.dueAt).toLocaleString() : "—"}</td>
                   <td><span className={"pill " + (item.status === "open" ? "green" : item.status === "rejected" ? "red" : "neutral")}><i/>{item.status}</span></td>
-                  <td>{item.status === "draft" ? <button type="button" className="text-button" disabled={saving || !canOpen} onClick={() => void openAssessment(item)}>Open</button> : "—"}</td>
+                  <td>{item.status === "draft" ? <button type="button" className="text-button" disabled={saving || !canOpen} onClick={() => void openAssessment(item)}>Open</button> : item.status === "open" ? <button type="button" className="text-button" disabled={saving} onClick={() => void submitAssessment(item)}>Submit for moderation</button> : item.status === "submitted" ? <span className="muted">Awaiting independent moderation</span> : "—"}</td>
                 </tr>)}</tbody>
               </table>
             </div>
