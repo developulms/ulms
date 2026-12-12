@@ -295,9 +295,10 @@ export class InstitutionalResourceService {
         status: "active"
       }, session);
       if (child) throw new ConflictException("A resource with active child resources cannot be archived.");
+      const updatedAt = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
       const updated = await this.resources.updateOne(
         { _id: current._id, status: "active", updatedAt: current.updatedAt },
-        { $set: { status: "archived", updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)) } },
+        { $set: { status: "archived", updatedAt } },
         session
       );
       if (updated.modifiedCount !== 1) throw new ConflictException("Resource changed concurrently; reload and retry.");
@@ -308,7 +309,7 @@ export class InstitutionalResourceService {
         aggregateId: current._id,
         payload: { resourceType, resourceId, ...(input?.reason ? { reason: input.reason.trim() } : {}), actorSubjectId: context.subjectId }
       }, session);
-      return { resourceType, resourceId, status: "archived" as const, updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)).toISOString() };
+      return { resourceType, resourceId, status: "archived" as const, updatedAt: updatedAt.toISOString() };
     });
   }
 }
