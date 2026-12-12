@@ -196,7 +196,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
   }
 
   function beginEditOffering(offering: AcademicCourseOffering) {
-    if (!offering.code || !offering.courseId || !offering.academicTermId || !offering.organizationId) {
+    if (!offering.code || !offering.courseId || !offering.academicTermId || !offering.organizationId || offering.gradebookGuardRevision === undefined) {
       setMessage("This legacy offering reference lacks course, term or organization metadata. It must be reconciled before editing.");
       return;
     }
@@ -324,7 +324,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
               <td>{organizationById.get(offering.organizationId ?? "")?.name ?? offering.organizationId ?? "Unlinked organization"}</td>
               <td><span className={"pill " + (offering.status === "active" ? "green" : offering.status === "cancelled" ? "amber" : "")}>{offeringStatusLabel[offering.status]}</span></td>
               <td>
-                {offering.code && offering.courseId && offering.academicTermId && offering.organizationId
+                {offering.code && offering.courseId && offering.academicTermId && offering.organizationId && offering.gradebookGuardRevision !== undefined
                   ? <>{offering.status === "draft" && <><button type="button" className="text-button" disabled={saving} onClick={() => beginEditOffering(offering)}>Edit</button><button type="button" className="text-button" disabled={saving} onClick={() => setActionTarget({kind:"offering-activate",record:offering})}>Activate</button><button type="button" className="text-button muted-action" disabled={saving} onClick={() => {setActionTarget({kind:"offering-cancel",record:offering});setActionReason("");}}>Cancel</button></>}
                     {offering.status === "active" && <button type="button" className="text-button" disabled={saving} onClick={() => setActionTarget({kind:"offering-close",record:offering})}>Close</button>}
                     {offering.status === "closed" && <button type="button" className="text-button" disabled={saving} onClick={() => setActionTarget({kind:"offering-complete",record:offering})}>Complete</button>}</>
