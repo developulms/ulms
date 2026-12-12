@@ -1,6 +1,6 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** Gradebook student result release lifecycle phase 154 candidate branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
+**Baseline:** Course catalogue and offering lifecycle phase 155 candidate branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
@@ -27,7 +27,7 @@
 - The MAC platform audit console supports local search over already-loaded, integrity-verified events by action, outcome, actor, operation, target, reason, request and event identifiers. The UI explicitly states that search does not cover server pages that have not yet been loaded; server-side audit authorization and integrity verification are unchanged.
 - The MAC demo-data inventory supports metadata-only search by dataset name/ID/environment and an explicit TEST/SANDBOX environment filter, with accessible counts, reset and no-match states. Dataset records remain governed by the existing independent approval and audit workflow; no fixture contents are exposed by the filter.
 - The Devices & Offline workspace reports live browser online state, standalone installation mode, service-worker registration and origin-wide storage estimates. It explicitly distinguishes application-shell caching from unavailable trusted-device enrollment, policy-approved academic-data caching and durable synchronization; no device or academic records are fabricated.
-- The current frontend's API-backed functional slices are limited to authentication/session and tenant selection, academic calendar lifecycle, versioned policy and term-dependency workflows, academic organization hierarchy, institutional resource registry listing/registration/leaf archival, Gradebook active course-offering discovery, assessment setup/opening, permission-checked active enrollment roster, separately authorized minimal student identity projection, and revision-protected draft score entry, plus the student released-results history screen. Dedicated MAC/MAD console interfaces and role workspaces are present, but their existence does not imply all privileged platform operations or telemetry APIs are operational. Each slice must continue to be judged against its own endpoint and acceptance tests.
+- The current frontend's API-backed functional slices include authentication/session and tenant selection; academic calendar lifecycle, versioned policy and term-dependency workflows; academic organization hierarchy; institutional resource registry listing/registration/leaf archival; tenant-scoped academic course catalogue and course-offering create/edit/activate/close/complete/cancel lifecycle; Gradebook active offering discovery, assessment setup/opening, permission-checked active enrollment roster, separately authorized minimal student identity projection, revision-protected draft score entry, immutable result snapshots, governed RELEASE/SUPERSEDE/REVOKE decisions and authenticated student released-results history. Dedicated MAC/MAD console interfaces and role workspaces are present, but their existence does not imply all privileged platform operations or telemetry APIs are operational. Each slice must continue to be judged against its own endpoint and acceptance tests.
 - Gradebook draft submission validates and normalizes name/description lengths, finite positive maximum score, strictly positive finite weight within the remaining course budget, and optional due-date timestamps before making the API request.
 - The Gradebook Roster tab loads active enrollment references for the selected offering through a separate `academic.gradebook.roster.read` permission. The API returns enrollment IDs only, rejects results above 200 instead of truncating, and records the read event transactionally. Student identity projection is available only through explicit active enrollment-to-student links and a separate permission. Draft score entry is also connected for open assessments; these slices do not imply full Gradebook completion.
 - Student identity is fetched separately through `academic.gradebook.identity.read`. Enrollment records must carry an explicit `studentResourceId` referencing an active student resource in the same tenant; stale links fail closed, and active linked students cannot be archived. The UI strictly validates the minimal identity response and never infers names from enrollment IDs. Draft score entry uses its own separate permissions and revision-protected save API.
@@ -41,7 +41,7 @@
 
 The current API tree exposes controllers for health, authentication, academic calendars (including term dependency registration/list/release), academic calendar policies, academic organizations, institutional resource registry and Gradebook. The active academic frontend now includes dedicated academic calendar policy and term-dependency workspaces, with authenticated tenant-scoped requests, server-side authorization and response validation. The API still does not expose domain controllers for most of the other 91-module catalogue.
 
-Accordingly, workspace destinations for admissions, curriculum, learning content, timetable/attendance, student/staff lifecycle, finance, library, communications, research, quality, facilities, records, reporting, integrations, developer ecosystem, hosting, AI/agents, marketplace, partner onboarding, billing, and most MAC/MAD operations remain navigation/information-architecture coverage until their backend contracts exist and are integrated.
+Accordingly, workspace destinations for admissions and enrollment, program/curriculum versioning and requirements, learning content, timetable/attendance, broader student/staff lifecycle, finance, library, communications, research, quality, facilities, records, reporting, integrations, developer ecosystem, hosting, AI/agents, marketplace, partner onboarding, billing, and most MAC/MAD operations remain navigation/information-architecture coverage until their backend contracts exist and are integrated.
 
 No screen may show fabricated institutional records, pretend to complete a transaction, or bypass server-side tenant, RBAC/ABAC, MFA, privileged-access or audit enforcement.
 
@@ -84,8 +84,8 @@ No screen may show fabricated institutional records, pretend to complete a trans
 | ACA-001 | Academic calendar and term management | In progress |
 | ACA-002 | Faculty, school and department management | Planned |
 | ACA-003 | Program and curriculum management | Planned |
-| ACA-004 | Course catalog management | Planned |
-| ACA-005 | Class, cohort and section management | Planned |
+| ACA-004 | Course catalog management | In progress |
+| ACA-005 | Class, cohort and section management | In progress |
 | ACA-006 | Student admission and enrollment | Planned |
 | ACA-007 | Academic progression and standing | Planned |
 | ACA-008 | Timetable and room scheduling | Planned |
