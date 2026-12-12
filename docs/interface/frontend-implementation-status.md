@@ -415,3 +415,12 @@ This increment does not complete registration/examination scheduling integration
 - Gradebook UI now loads the effective release state and append-only history, exposes idempotent reasoned release/supersede/revoke actions and paginates history. The existing Student Workspace self-service remains separate.
 - Migration 0026 defines strict event, state and identity-link validators with unique tenant/idempotency/active-link indexes.
 - PR #312 merged after exact-head typecheck, production build, tests including replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed. Student identity-link administration UI, transcript issuance, appeals/resits, GPA/CGPA and broader student lifecycle remain outstanding; the 91-module catalogue and module completion counts are unchanged.
+
+
+## Registrar student account identity-link administration — Phase 156 candidate
+
+- Added a tenant-scoped, bounded and audited course-offering account-link status API with dedicated read permission.
+- Added Gradebook Roster controls to link an exact identity-provider subject to an active student record and revoke existing/invalid links with a reason.
+- API validates active student membership in the same tenant and one-to-one active link uniqueness. The frontend validates the response, clears stale state on offering/roster refresh and never trusts client-side link status.
+- Added strict response/mutation contracts, frontend workspace tests, and replica-set HTTP coverage for active/unlinked/invalid states, revocation/relinking, permission denial and tenant isolation.
+- Enrollment-to-student record association where studentResourceId is absent, admissions, broader enrollment provisioning, transcripts, appeals/resits and GPA/CGPA remain outstanding. Exact-head CI, CodeQL, dependency review and governance checks are pending before merge.
