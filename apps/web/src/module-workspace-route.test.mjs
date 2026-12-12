@@ -22,6 +22,8 @@ test("every catalogue workstream resolves to a real application workspace", () =
 
 test("unknown and malformed workstreams fail closed without a guessed destination", () => {
   assert.equal(getModuleWorkspaceRoute("Unregistered workstream"), undefined);
+  assert.equal(getModuleWorkspaceRoute("toString"), undefined);
+  assert.equal(getModuleWorkspaceRoute("__proto__"), undefined);
   assert.equal(getModuleWorkspaceRoute(undefined), undefined);
   assert.equal(getModuleWorkspaceRoute(null), undefined);
 });
