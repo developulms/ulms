@@ -5,7 +5,7 @@ const { ULMS_MIGRATIONS } = require("../dist/database/migrations/registry");
 
 test("enrollment identity-link migration is ordered after the institutional resource registry", () => {
   assert.equal(ULMS_MIGRATIONS.at(-2).version, "0021");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, enrollmentStudentIdentityLinkMigration.checksum);
+  assert.equal(ULMS_MIGRATIONS.at(-2).checksum, enrollmentStudentIdentityLinkMigration.checksum);
 });
 
 test("migration adds an optional strict student-resource link and a tenant-scoped lookup index", async () => {
