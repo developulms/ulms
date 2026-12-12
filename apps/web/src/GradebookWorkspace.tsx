@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { isAssessmentList, isCourseOfferingList, isEnrollmentRoster, isEnrollmentIdentityProjection, isAssessmentEntryList, isSavedScoreEntry, type Assessment, type CourseOfferingOption, type EnrollmentRosterEntry, type EnrollmentIdentityEntry, type GradebookScoreEntry } from "./gradebook-contract.mjs";
+import { isAssessmentList, isCourseOfferingList, isEnrollmentRoster, isEnrollmentIdentityProjection, isAssessmentEntryList, isSavedScoreEntry, isModerationHistoryList, type Assessment, type CourseOfferingOption, type EnrollmentRosterEntry, type EnrollmentIdentityEntry, type GradebookScoreEntry, type GradebookModerationHistoryEntry } from "./gradebook-contract.mjs";
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
@@ -46,6 +46,12 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [scoreSavingEnrollmentId, setScoreSavingEnrollmentId] = useState("");
   const [scoreMessage, setScoreMessage] = useState("");
   const [scoreDrafts, setScoreDrafts] = useState<Record<string, string>>({});
+  const [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
+  const [moderationMessage, setModerationMessage] = useState("");
+  const [moderationSavingId, setModerationSavingId] = useState("");
+  const [moderationHistory, setModerationHistory] = useState<Record<string, GradebookModerationHistoryEntry[]>>({});
+  const [moderationHistoryExpandedId, setModerationHistoryExpandedId] = useState("");
+  const [moderationHistoryLoadingId, setModerationHistoryLoadingId] = useState("");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -437,6 +443,87 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
   }
 
+  async function loadModerationHistory(assessment: Assessment) {
+    if (!loadedOffering) return;
+    setModerationHistoryLoadingId(assessment._id);
+    setModerationMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+          "/assessments/" + encodeURIComponent(assessment._id) + "/moderation-history"
+      );
+      if (!isModerationHistoryList(result, loadedOffering, assessment._id)) throw new Error("INVALID_RESPONSE");
+      setModerationHistory(current => ({ ...current, [assessment._id]: result.items }));
+      setModerationHistoryExpandedId(assessment._id);
+    } catch (error) {
+      setModerationMessage(error instanceof Error && error.message === "AUTH"
+        ? "You do not have permission to view independent moderation history."
+        : "Moderation history could not be loaded. Refresh and retry.");
+    } finally {
+      setModerationHistoryLoadingId("");
+    }
+  }
+
+  async function decideModeration(assessment: Assessment, decision: "approve" | "return") {
+    if (!loadedOffering || assessment.status !== "submitted") return;
+    const note = (moderationNotes[assessment._id] ?? "").trim();
+    if (decision === "return" && (note.length < 10 || note.length > 2000)) {
+      setModerationMessage("A return reason between 10 and 2000 characters is required.");
+      return;
+    }
+    if (note.length > 2000) {
+      setModerationMessage("The moderation note must not exceed 2000 characters.");
+      return;
+    }
+    const label = decision === "approve" ? "approve" : "return";
+    if (!window.confirm("Are you sure you want to " + label + " " + assessment.name + "? This decision is recorded in immutable moderation history.")) return;
+    setModerationSavingId(assessment._id);
+    setModerationMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+          "/assessments/" + encodeURIComponent(assessment._id) + "/moderate",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            decision,
+            ...(note ? { note } : {}),
+            expectedUpdatedAt: assessment.updatedAt
+          })
+        }
+      );
+      const expectedStatus = decision === "approve" ? "approved" : "rejected";
+      if (!result || typeof result !== "object" ||
+          (result as { assessmentId?: unknown }).assessmentId !== assessment._id ||
+          (result as { status?: unknown }).status !== expectedStatus ||
+          typeof (result as { moderatedAt?: unknown }).moderatedAt !== "string" ||
+          !Number.isFinite(Date.parse((result as { moderatedAt: string }).moderatedAt))) {
+        throw new Error("INVALID_RESPONSE");
+      }
+      const refreshed = await loadAssessments(loadedOffering);
+      const historyResult: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+          "/assessments/" + encodeURIComponent(assessment._id) + "/moderation-history"
+      );
+      if (isModerationHistoryList(historyResult, loadedOffering, assessment._id)) {
+        setModerationHistory(current => ({ ...current, [assessment._id]: historyResult.items }));
+        setModerationHistoryExpandedId(assessment._id);
+      }
+      setModerationNotes(current => ({ ...current, [assessment._id]: "" }));
+      setModerationMessage(refreshed
+        ? "Independent moderation decision recorded. Assessment status: " + expectedStatus + "."
+        : "Moderation decision was recorded, but the assessment register could not be refreshed.");
+    } catch (error) {
+      setModerationMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account lacks the independent assessment moderation permission."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The moderation service returned an invalid response. Refresh before continuing."
+          : "The moderation decision was rejected. The assessment may have changed or you may be its submitter; refresh and retry.");
+    } finally {
+      setModerationSavingId("");
+    }
+  }
+
   return (
     <div className="workspace-stack">
       <section className="panel">
@@ -631,13 +718,38 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           <div className="inline-note">Student names are loaded only after the separate identity permission is granted and only through explicit, active enrollment-to-student links. No identity is inferred from enrollment IDs.</div>
         </section>
         <section id="gradebook-panel-moderation" role="tabpanel" aria-labelledby="gradebook-tab-moderation" tabIndex={0} className="panel" hidden={activeTab !== "moderation"}>
-          <div className="panel-head"><div><h2>Independent assessment moderation</h2><p>Submission, independent review and publication must remain distinct lifecycle decisions.</p></div><span className="pill amber"><i/>API pending</span></div>
-          <ul className="workflow-steps">
-            <li><span>1</span><div><b>Submit for moderation</b><small>Freeze the submitted assessment version and its result entries.</small></div></li>
-            <li><span>2</span><div><b>Approve or reject with reason</b><small>Require an independent authorized reviewer and an auditable decision.</small></div></li>
-            <li><span>3</span><div><b>Publish or reopen</b><small>Publish approved results or return rejected work for controlled revision.</small></div></li>
-          </ul>
-          <div className="inline-note">No independent moderation decision, publication or reopening endpoints are exposed by the current Gradebook API. Those controls remain unavailable rather than sending unsupported requests.</div>
+          <div className="panel-head"><div><h2>Independent assessment moderation</h2><p>Only a reviewer other than the submitter may approve or return a submitted assessment.</p></div><span className="pill"><i/>API connected</span></div>
+          {!loadedOffering && <p className="muted">Load an active course offering to view its moderation queue.</p>}
+          {loadedOffering && items.filter(item => item.status === "submitted").length === 0 && <p className="muted">No assessments are currently awaiting moderation in this offering.</p>}
+          {items.filter(item => item.status === "submitted").map(item => (
+            <article className="panel" key={item._id}>
+              <div className="panel-head"><div><h3>{item.name}</h3><p>{item.weightPercentage}% · Maximum score {item.maxScore} · Submitted assessment</p></div><span className="pill amber"><i/>Awaiting review</span></div>
+              <label htmlFor={"gradebook-moderation-note-" + item._id}>Reviewer note (required to return; 10–2000 characters)</label>
+              <textarea id={"gradebook-moderation-note-" + item._id} rows={3} maxLength={2000} value={moderationNotes[item._id] ?? ""} onChange={event => setModerationNotes(current => ({ ...current, [item._id]: event.target.value }))} disabled={Boolean(moderationSavingId)} />
+              <div className="button-row">
+                <button type="button" disabled={Boolean(moderationSavingId)} onClick={() => void decideModeration(item, "approve")}>{moderationSavingId === item._id ? "Saving…" : "Approve assessment"}</button>
+                <button type="button" className="secondary-button" disabled={Boolean(moderationSavingId)} onClick={() => void decideModeration(item, "return")}>Return for correction</button>
+                <button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>{moderationHistoryLoadingId === item._id ? "Loading history…" : "View decision history"}</button>
+              </div>
+            </article>
+          ))}
+          {items.filter(item => item.status === "approved" || item.status === "rejected").map(item => (
+            <article className="panel" key={item._id}>
+              <div className="panel-head"><div><h3>{item.name}</h3><p>Moderation completed · {item.status}</p></div><button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button></div>
+            </article>
+          ))}
+          {moderationHistoryExpandedId && <section className="panel" aria-label="Immutable moderation decision history">
+            <div className="panel-head"><div><h3>Decision history</h3><p>Assessment {moderationHistoryExpandedId}</p></div><button type="button" className="text-button" onClick={() => setModerationHistoryExpandedId("")}>Close history</button></div>
+            {(moderationHistory[moderationHistoryExpandedId] ?? []).length === 0
+              ? <p className="muted">No moderation decisions have been recorded.</p>
+              : <ul>{moderationHistory[moderationHistoryExpandedId].map(entry => <li key={entry._id}>
+                  <b>{entry.decision === "approved" ? "Approved" : "Returned for correction"}</b>
+                  <span> · {new Date(entry.createdAt).toLocaleString()} · Reviewer {entry.actorSubjectId}</span>
+                  {entry.note && <p>{entry.note}</p>}
+                </li>)}</ul>}
+          </section>}
+          {moderationMessage && <div className="alert" role="status">{moderationMessage}</div>}
+          <div className="inline-note">The API enforces independent reviewer separation, expected revision, tenant scope and the immutable decision log. Publication and reopening remain separate workflows and are not exposed here.</div>
         </section>
         <section id="gradebook-panel-grading" role="tabpanel" aria-labelledby="gradebook-tab-grading" tabIndex={0} className="panel" hidden={activeTab !== "grading"}>
           <div className="panel-head"><div><h2>Institutional grading schemes</h2><p>Versioned grading scales must be selected and activated by authorized academic governance.</p></div><span className="pill amber"><i/>API pending</span></div>
