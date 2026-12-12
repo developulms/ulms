@@ -102,7 +102,8 @@ export class AdmissionsService {
     });
   }
 
-  async openIntake(intakeId: string, input: IntakeLifecycleInput) {\n    this.assertId(intakeId, "intake identifier");
+  async openIntake(intakeId: string, input: IntakeLifecycleInput) {
+    this.assertId(intakeId, "intake identifier");
     try { validateIntakeLifecycle(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid lifecycle input."); }
     this.authorize("admissions-intake", intakeId, "admissions.intake.manage");
     const context = this.tenantContext.require();
@@ -124,7 +125,8 @@ export class AdmissionsService {
     });
   }
 
-  async closeIntake(intakeId: string, input: IntakeLifecycleInput) {\n    this.assertId(intakeId, "intake identifier");
+  async closeIntake(intakeId: string, input: IntakeLifecycleInput) {
+    this.assertId(intakeId, "intake identifier");
     try { validateIntakeLifecycle(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid lifecycle input."); }
     this.authorize("admissions-intake", intakeId, "admissions.intake.manage");
     const context = this.tenantContext.require();
@@ -202,14 +204,16 @@ export class AdmissionsService {
     return { items: items.map(item => this.applicationProjection(item)), limit };
   }
 
-  async startReview(applicationId: string, input: AdmissionApplicationLifecycleInput) {\n    this.assertId(applicationId, "application identifier");
+  async startReview(applicationId: string, input: AdmissionApplicationLifecycleInput) {
+    this.assertId(applicationId, "application identifier");
     try { validateApplicationLifecycle(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid review input."); }
     this.authorize("admission-application", applicationId, "admissions.application.review");
     const context = this.tenantContext.require();
     return this.mongo.withTransaction(async session => {
       const current = await this.applications.findOne({ _id: applicationId }, session);
       if (!current) throw new NotFoundException("Admission application was not found.");
-      if (current.applicantSubjectId === context.subjectId) throw new ForbiddenException("Applicants cannot review their own applications.");\n      if (current.status !== "submitted") throw new ConflictException("Only a submitted application can enter review.");
+      if (current.applicantSubjectId === context.subjectId) throw new ForbiddenException("Applicants cannot review their own applications.");
+      if (current.status !== "submitted") throw new ConflictException("Only a submitted application can enter review.");
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new ConflictException("The application changed; reload before review.");
       const now = new Date();
       const updatedAt = new Date(Math.max(now.getTime(), current.updatedAt.getTime() + 1));
@@ -222,14 +226,16 @@ export class AdmissionsService {
     });
   }
 
-  async decideApplication(applicationId: string, input: AdmissionDecisionInput) {\n    this.assertId(applicationId, "application identifier");
+  async decideApplication(applicationId: string, input: AdmissionDecisionInput) {
+    this.assertId(applicationId, "application identifier");
     try { validateAdmissionDecision(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid decision."); }
     this.authorize("admission-application", applicationId, "admissions.application.decide");
     const context = this.tenantContext.require();
     return this.mongo.withTransaction(async session => {
       const current = await this.applications.findOne({ _id: applicationId }, session);
       if (!current) throw new NotFoundException("Admission application was not found.");
-      if (current.applicantSubjectId === context.subjectId) throw new ForbiddenException("Applicants cannot decide their own applications.");\n      if (current.status !== "under_review") throw new ConflictException("Only an application under review can receive a decision.");
+      if (current.applicantSubjectId === context.subjectId) throw new ForbiddenException("Applicants cannot decide their own applications.");
+      if (current.status !== "under_review") throw new ConflictException("Only an application under review can receive a decision.");
       if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new ConflictException("The application changed; reload before deciding.");
       if (input.decision === "accepted" && current.eligibilityStatus !== "eligible") throw new ConflictException("An ineligible application cannot be accepted.");
       const now = new Date();
@@ -243,7 +249,8 @@ export class AdmissionsService {
     });
   }
 
-  async withdrawApplication(applicationId: string, input: AdmissionApplicationLifecycleInput) {\n    this.assertId(applicationId, "application identifier");
+  async withdrawApplication(applicationId: string, input: AdmissionApplicationLifecycleInput) {
+    this.assertId(applicationId, "application identifier");
     try { validateApplicationLifecycle(input); } catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Invalid withdrawal."); }
     const context = this.tenantContext.require();
     this.authorize("admission-application-self", applicationId, "admissions.application.withdraw");
