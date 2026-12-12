@@ -46,7 +46,7 @@ Migration 0027 creates the strict tenant-scoped `academic_courses` collection wi
 
 All write operations use optimistic concurrency and transactional outbox events. The CourseOfferingWorkspace validates API responses, reads actual course/calendar/organization/offering records, and does not fabricate demo records. Legacy offering references without course/term/organization metadata remain visible but have lifecycle controls disabled until reconciled.
 
-The AcademicModule now registers AcademicOrganizationController and AcademicOrganizationService as well as the new course and offering controllers. This repairs the previously unwired organization API integration used by the existing Organizations workspace.
+The existing AcademicOrganizationModule is already imported by AppModule and continues to own the organization controller/service. The new course and offering controllers/providers are registered in AcademicModule without duplicating that existing module.
 
 ## Verification and remaining scope
 
