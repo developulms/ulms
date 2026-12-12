@@ -1670,16 +1670,9 @@ export class GradebookService {
         throw new BadRequestException("A verified student record and academic-history permission are required.");
       }
       await this.assertStudentResourceAccess(targetStudentResourceId, permission, session);
-  private async readStudentResultHistory(
-    targetStudentResourceId: string,
-    cursor: string | undefined,
-    releasedOnly: boolean
-  ): Promise<Record<string, unknown>> {
-    const context = this.tenantContext.require();
-    if (cursor !== undefined && !UUID.test(cursor)) throw new BadRequestException("A valid student academic-history cursor is required.");
-    return this.mongo.withTransaction(async session => {
+
       const enrollments = await this.institutionalResources.find({
-        resourceType: "enrollment", studentResourceId
+        resourceType: "enrollment", studentResourceId: targetStudentResourceId
       }, session).sort({ resourceId: 1 }).limit(2000).toArray();
       const enrollmentIds = [...new Set(enrollments.map(enrollment => enrollment.resourceId))];
       if (enrollmentIds.length === 0) {
@@ -1687,7 +1680,7 @@ export class GradebookService {
           eventType: releasedOnly ? "academic.records.student-released-results.read" : "academic.records.student-result-history.read",
           schemaVersion: 1,
           aggregateType: "student-record",
-          aggregateId: studentResourceId,
+          aggregateId: targetStudentResourceId,
           payload: { resultCount: 0, actorSubjectId: context.subjectId }
         }, session);
         return { items: [], limit: 100, hasMore: false, nextCursor: null };
@@ -1771,7 +1764,7 @@ export class GradebookService {
         eventType: releasedOnly ? "academic.records.student-released-results.read" : "academic.records.student-result-history.read",
         schemaVersion: 1,
         aggregateType: "student-record",
-        aggregateId: studentResourceId,
+        aggregateId: targetStudentResourceId,
         payload: { resultCount: items.length, hasMore, actorSubjectId: context.subjectId }
       }, session);
       return {
