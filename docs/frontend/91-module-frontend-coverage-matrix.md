@@ -1,20 +1,20 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** Course catalogue and offering lifecycle phase 155 candidate branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
+**Baseline:** Program and curriculum lifecycle phase 157 candidate branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
 ## Executive status
 
 - Canonical modules: **91**.
-- Roadmap labels: **7 In progress**, **84 Planned**.
+- Roadmap labels: **11 In progress**, **80 Planned**.
 - Workstreams: **16**.
 - These labels are roadmap states, not proof of completed UI, API or acceptance criteria.
 - All 91 module records are available through the searchable module catalogue and are grouped into their corresponding workspace scope.
 - Module detail now resolves its canonical workstream to an existing operational workspace route. The catalogue exposes an explicit “Open workspace” action for each registered workstream; all 16 workstream-to-route mappings are covered by a Node regression test, and unknown workstreams fail closed rather than guessing a destination. This improves navigation traceability only; it does not mark a module workflow as implemented or API-connected.
 - Role-based destinations and workspace navigation are present, including Student, Faculty, Academic Administration, University Management and Platform Operations.
 - The University Overview now discovers the complete institutional workspace directory from the primary navigation registry, while keeping personal navigation, the module catalogue, MAC and MAD in their dedicated locations.
-- The overview distinguishes API-backed functional slices (academic calendars, calendar policies, organizations, institutional resource registry, Gradebook assessment/result snapshots and candidate official student result release/history) from workspace foundations; MAC and MAD remain separately featured governance destinations.
+- The overview distinguishes API-backed functional slices (academic calendars, calendar policies, organizations, institutional resource registry, academic course catalogue/offering lifecycle, program/curriculum versioning, Gradebook assessment/result snapshots and official student result release/history) from workspace foundations; MAC and MAD remain separately featured governance destinations.
 - Automated frontend coverage checks validate all 54 application views against primary navigation and page metadata, all 43 generic domain workspace configurations, all 16 catalogue workstreams, and role/faculty/shortcut destination route integrity. These are navigation and scope safeguards, not workflow-completion evidence.
 - Primary workspace navigation search indexes group headings, labels, route identifiers and each destination's descriptive text; regression tests cover descriptive matches and the application-level search-index wiring.
 - The module catalogue reuses the tested domain-module filter for ID, name, workstream, dependency and acceptance-criteria search; changing filters clears stale selection, offers an explicit reset, and announces result counts accessibly.
@@ -27,7 +27,7 @@
 - The MAC platform audit console supports local search over already-loaded, integrity-verified events by action, outcome, actor, operation, target, reason, request and event identifiers. The UI explicitly states that search does not cover server pages that have not yet been loaded; server-side audit authorization and integrity verification are unchanged.
 - The MAC demo-data inventory supports metadata-only search by dataset name/ID/environment and an explicit TEST/SANDBOX environment filter, with accessible counts, reset and no-match states. Dataset records remain governed by the existing independent approval and audit workflow; no fixture contents are exposed by the filter.
 - The Devices & Offline workspace reports live browser online state, standalone installation mode, service-worker registration and origin-wide storage estimates. It explicitly distinguishes application-shell caching from unavailable trusted-device enrollment, policy-approved academic-data caching and durable synchronization; no device or academic records are fabricated.
-- The current frontend's API-backed functional slices include authentication/session and tenant selection; academic calendar lifecycle, versioned policy and term-dependency workflows; academic organization hierarchy; institutional resource registry listing/registration/leaf archival; tenant-scoped academic course catalogue and course-offering create/edit/activate/close/complete/cancel lifecycle; Gradebook active offering discovery, assessment setup/opening, permission-checked active enrollment roster, separately authorized minimal student identity projection, revision-protected draft score entry, immutable result snapshots, governed RELEASE/SUPERSEDE/REVOKE decisions and authenticated student released-results history. Dedicated MAC/MAD console interfaces and role workspaces are present, but their existence does not imply all privileged platform operations or telemetry APIs are operational. Each slice must continue to be judged against its own endpoint and acceptance tests.
+- The current frontend's API-backed functional slices include authentication/session and tenant selection; academic calendar lifecycle, versioned policy and term-dependency workflows; academic organization hierarchy; tenant-scoped academic programs with draft/update/activate/archive lifecycle; versioned curriculum drafts with active-course and published-term validation, immutable publication, reasoned retirement and course/credit snapshots; institutional resource registry listing/registration/leaf archival; tenant-scoped academic course catalogue and course-offering create/edit/activate/close/complete/cancel lifecycle; Gradebook active offering discovery, assessment setup/opening, permission-checked active enrollment roster, separately authorized minimal student identity projection, revision-protected draft score entry, immutable result snapshots, governed RELEASE/SUPERSEDE/REVOKE decisions and authenticated student released-results history. Dedicated MAC/MAD console interfaces and role workspaces are present, but their existence does not imply all privileged platform operations or telemetry APIs are operational. Each slice must continue to be judged against its own endpoint and acceptance tests.
 - Gradebook draft submission validates and normalizes name/description lengths, finite positive maximum score, strictly positive finite weight within the remaining course budget, and optional due-date timestamps before making the API request.
 - The Gradebook Roster tab loads active enrollment references for the selected offering through a separate `academic.gradebook.roster.read` permission. The API returns enrollment IDs only, rejects results above 200 instead of truncating, and records the read event transactionally. Student identity projection is available only through explicit active enrollment-to-student links and a separate permission. Draft score entry is also connected for open assessments; these slices do not imply full Gradebook completion.
 - Student identity is fetched separately through `academic.gradebook.identity.read`. Enrollment records must carry an explicit `studentResourceId` referencing an active student resource in the same tenant; stale links fail closed, and active linked students cannot be archived. The UI strictly validates the minimal identity response and never infers names from enrollment IDs. Draft score entry uses its own separate permissions and revision-protected save API.
@@ -41,7 +41,7 @@
 
 The current API tree exposes controllers for health, authentication, academic calendars (including term dependency registration/list/release), academic calendar policies, academic organizations, institutional resource registry and Gradebook. The active academic frontend now includes dedicated academic calendar policy and term-dependency workspaces, with authenticated tenant-scoped requests, server-side authorization and response validation. The API still does not expose domain controllers for most of the other 91-module catalogue.
 
-Accordingly, workspace destinations for admissions and enrollment, program/curriculum versioning and requirements, learning content, timetable/attendance, broader student/staff lifecycle, finance, library, communications, research, quality, facilities, records, reporting, integrations, developer ecosystem, hosting, AI/agents, marketplace, partner onboarding, billing, and most MAC/MAD operations remain navigation/information-architecture coverage until their backend contracts exist and are integrated.
+Accordingly, workspace destinations for admissions and enrollment, curriculum prerequisites/elective-group rules/degree audit, learning content, timetable/attendance, broader student/staff lifecycle, finance, library, communications, research, quality, facilities, records, reporting, integrations, developer ecosystem, hosting, AI/agents, marketplace, partner onboarding, billing, and most MAC/MAD operations remain navigation/information-architecture coverage until their backend contracts exist and are integrated.
 
 No screen may show fabricated institutional records, pretend to complete a transaction, or bypass server-side tenant, RBAC/ABAC, MFA, privileged-access or audit enforcement.
 
@@ -82,8 +82,8 @@ No screen may show fabricated institutional records, pretend to complete a trans
 | Module ID | Module | Roadmap status |
 |---|---|---|
 | ACA-001 | Academic calendar and term management | In progress |
-| ACA-002 | Faculty, school and department management | Planned |
-| ACA-003 | Program and curriculum management | Planned |
+| ACA-002 | Faculty, school and department management | In progress |
+| ACA-003 | Program and curriculum management | In progress |
 | ACA-004 | Course catalog management | In progress |
 | ACA-005 | Class, cohort and section management | In progress |
 | ACA-006 | Student admission and enrollment | Planned |
@@ -359,3 +359,13 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Status distinguishes active links, links with inactive memberships, unlinked student records and missing enrollment-to-student record references.
 - Frontend contracts reject duplicate/malformed records and over-disclosing response fields. Replica-set HTTP coverage verifies status transitions, revocation/relinking, permission denial and tenant isolation.
 - Student admission/enrollment provisioning, upstream enrollment-to-student linking, transcripts, appeals/resits, GPA/CGPA and wider module workflows remain incomplete. No catalogue module is marked complete by this phase.
+
+
+## Academic program and curriculum lifecycle — Phase 157 candidate
+
+- Added tenant-scoped academic program records with draft creation, optimistic draft updates, activation and reasoned archival. A program cannot be archived while draft or published curriculum versions remain.
+- Added versioned curriculum drafts with unique course requirements, required/elective classification, programme-term sequence and course-code/title/credit snapshots.
+- Curriculum creation and publication revalidate the active academic department, active programme, published calendar term and active course references. Published versions are immutable; one published version per programme is enforced by a partial unique MongoDB index. Replacement requires reasoned retirement of the current published version.
+- Added the dedicated Program & Curriculum workspace under Academic Structure, connected to the existing course catalogue, academic calendar and department registries. It supports programme CRUD/lifecycle, curriculum draft editing, course requirement assembly, publication and retirement; no simulated academic data is used.
+- Added migration 0028 with strict tenant-scoped validators and unique/version/status indexes, API validation/migration tests, and replica-set HTTP coverage for program and curriculum lifecycle, tenant isolation and version supersession.
+- Prerequisite rules, elective groups/credit minima, program learning outcomes, student admissions/enrollment eligibility, degree audit, timetable assignment and transcripts remain incomplete. No programme or curriculum is marked complete by this phase.
