@@ -67,3 +67,10 @@ Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](cata
 ## Workspace crosswalk
 
 See [the proposed 91-module to workspace crosswalk](repository-workspace-crosswalk.md). It maps all atomic IDs to the recovered original's 38 workspace destinations, records unmapped workspace scope gaps, and keeps the separate 32-entry legacy register unresolved pending evidence.
+
+
+## Gradebook partial workflow evidence — 2026-12-12
+
+- The LRN-005 in-progress module now has API-backed assessment submission, independent moderation approval/return, immutable moderation history, and controlled returned-work reopening.
+- These increments do not satisfy the full module acceptance criteria. Grading schemes, deterministic weighted results, immutable result snapshots, controlled publication/revocation, student result history, transcript integration and full lifecycle acceptance remain outstanding.
+- The canonical accounting remains unchanged: 91 total; 7 in progress; 84 planned; 0 fully implemented; 0 verified; 91 remaining including in-progress work.
