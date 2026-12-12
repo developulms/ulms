@@ -419,10 +419,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             {rosterLoadedOffering === loadedOffering && <span className="form-hint">{rosterItems.length} active enrollment reference(s) · maximum 200</span>}
           </div>
           {!loadedOffering ? <div className="empty"><h3>Load a course offering first</h3><p>Select an active offering and load its assessment register before requesting the roster.</p></div>
-            : rosterLoading ? <div className="loading" role="status">Loading active enrollment references…</div>
+            : rosterLoading || identityLoading ? <div className="loading" role="status">Loading authorized roster information…</div>
             : rosterMessage ? <div className="alert" role="alert">{rosterMessage}</div>
-            : rosterLoadedOffering !== loadedOffering ? <div className="empty"><h3>Roster not loaded</h3><p>Roster access is separately permission-checked. Select Load active roster to retrieve verified enrollment references.</p></div>
-            : rosterItems.length === 0 ? <div className="empty"><h3>No active enrollments found</h3><p>No active enrollment references are registered for this course offering in the current tenant.</p></div>
+            : rosterLoadedOffering !== loadedOffering && identityLoadedOffering !== loadedOffering ? <div className="empty"><h3>Roster not loaded</h3><p>Roster access is separately permission-checked. Select Load active roster to retrieve verified enrollment references.</p></div>
+            : (identityLoadedOffering === loadedOffering ? identityItems.length : rosterItems.length) === 0 ? <div className="empty"><h3>No active enrollments found</h3><p>No active enrollment references are registered for this course offering in the current tenant.</p></div>
             : <div className="table-scroll"><table><thead><tr><th>Enrollment identifier</th><th>Student identity</th><th>Score entry</th></tr></thead><tbody>
               {(identityLoadedOffering === loadedOffering ? identityItems : rosterItems.map(item => ({ enrollmentId: item.enrollmentId, student: null }))).map(item => <tr key={item.enrollmentId}>
                 <td><code>{item.enrollmentId}</code></td>
