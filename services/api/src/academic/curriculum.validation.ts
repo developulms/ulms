@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { CreateCurriculumInput, CurriculumRequirementType } from "./curriculum.types";
+import { CreateCurriculumInput, CurriculumLifecycleInput, CurriculumRequirementType, RetireCurriculumInput } from "./curriculum.types";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
