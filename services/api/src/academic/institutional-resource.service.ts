@@ -23,6 +23,8 @@ export interface InstitutionalResourceDocument extends TenantOwnedDocument {
   displayName: string;
   parentResourceType?: InstitutionalResourceType;
   parentResourceId?: string;
+  studentResourceId?: string;
+  studentNumber?: string;
   status: InstitutionalResourceStatus;
   createdBy: string;
   createdAt: Date;
