@@ -347,6 +347,6 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Adds tenant-scoped academic course records with draft editing, activation and reasoned archival; archival is blocked by draft, active or closed offerings.
 - Adds course offering creation from active course + published calendar term + active organization, plus draft edit, activation, closure, completion and reasoned cancellation.
 - Registers term dependencies in the same transaction as offering creation. Closing releases the term dependency and increments the Gradebook guard revision on the same offering record; term completion and offering completion are coordinated.
-- Adds migration 0027 for strict tenant-scoped academic courses and registers previously unwired academic organization controller/service providers.
+- Adds migration 0027 for strict tenant-scoped academic courses and reuses the already registered AcademicOrganizationModule for organization lookup; only new course/offering controllers are registered in AcademicModule.
 - Candidate tests cover migration and input validation, plus replica-set HTTP lifecycle and tenant isolation. Exact-head CI is pending.
 - Curriculum versions, prerequisites, instructor assignment, capacity/timetable, enrolment and finance integration remain incomplete. The 91-module catalogue counts are unchanged.
