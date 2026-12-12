@@ -8,7 +8,8 @@ function harness({ membership = true, links = 1, duplicate = false } = {}) {
   const now = new Date();
   const student = {
     _id: "student-registry-id", tenantId: "tenant-1", resourceType: "student",
-    resourceId: "student-uuid-1", displayName: "Ada Student", status: "active",\n    parentResourceType: "academic_program", parentResourceId: "program-1",
+    resourceId: "student-uuid-1", displayName: "Ada Student", status: "active",
+    parentResourceType: "academic_program", parentResourceId: "program-1",
     createdBy: "registrar-1", createdAt: now, updatedAt: now
   };
   const parent = {
@@ -26,7 +27,8 @@ function harness({ membership = true, links = 1, duplicate = false } = {}) {
   const resources = {
     findOne: async filter => {
       if (filter.resourceType === "student") return student;
-      if (filter.resourceType === "course_offering") return parent;\n      if (filter.resourceType === "academic_program") return { _id: "program-resource", tenantId: "tenant-1", resourceType: "academic_program", resourceId: "program-1", displayName: "Computing", status: "active", createdAt: now, updatedAt: now };
+      if (filter.resourceType === "course_offering") return parent;
+      if (filter.resourceType === "academic_program") return { _id: "program-resource", tenantId: "tenant-1", resourceType: "academic_program", resourceId: "program-1", displayName: "Computing", status: "active", createdAt: now, updatedAt: now };
       if (filter.resourceType === "enrollment") return duplicate ? enrollment : null;
       return null;
     },
