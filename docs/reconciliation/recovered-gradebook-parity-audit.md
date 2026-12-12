@@ -54,7 +54,7 @@ The development repository uses the newer NestJS/MongoDB-native architecture. It
 | Create/list result snapshots | `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots`; `GET .../results/snapshots` | Missing |
 | Release/supersede/revoke results | `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots/:snapshotId/release` | Missing |
 | Read released results and release history | `GET .../results/released`; `GET .../results/release-history` | Missing |
-| Student released-result history | `GET /academic/gradebook/me/released-result-history` and student-resource history routes | Missing from current Gradebook controller; the student results workspace uses a separate supported route surface and must be audited independently |
+| Student released-result history | `GET /academic/gradebook/me/released-result-history` and student-resource history routes | Missing; the frontend calls `/academic/gradebook/me/released-result-history`, but no matching controller route or snapshot store exists yet |
 
 The recovered controller also includes privileged student identity-link creation/revocation routes. Those are identity-governance operations, not ordinary Gradebook UI actions, and must not be reintroduced without the current platform's privileged-access, step-up authentication and audit controls. Current development Gradebook parity remains incomplete for immutable result snapshots, controlled release/supersession/revocation and student self-service history.
 
