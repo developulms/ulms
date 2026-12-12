@@ -48,7 +48,7 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(component.includes("scoreLoadSequence.current += 1"));
   assert.ok(component.includes("The score was not saved. The assessment may have closed or another staff member may have changed this entry"));
   assert.ok(component.includes("Save draft"));
-  assert.ok(component.includes("No submit, moderate, publish or reopen endpoints"));
+  assert.ok(component.includes("No independent moderation decision, publication or reopening endpoints"));
   assert.ok(component.includes("No default grade scale is assumed and no grade mapping is fabricated."));
   assert.ok(docs.includes("Immutable release-event history with integrity hashes and cursor pagination."));
   assert.ok(docs.includes("must not be presented as operational or enabled against fabricated data"));
@@ -67,6 +67,7 @@ test("offering discovery is available without prematurely enabling pending Grade
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/enrollments")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/enrollment-identities")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments/:assessmentId/entries")'));
+    assert.ok(controller.includes('@Post("offerings/:courseOfferingId/assessments/:assessmentId/submit")'));
     assert.ok(controller.includes('@Put("offerings/:courseOfferingId/assessments/:assessmentId/entries/:enrollmentId")'));
   }
 });
