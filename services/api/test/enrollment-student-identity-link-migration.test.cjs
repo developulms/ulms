@@ -4,8 +4,12 @@ const { enrollmentStudentIdentityLinkMigration } = require("../dist/database/mig
 const { ULMS_MIGRATIONS } = require("../dist/database/migrations/registry");
 
 test("enrollment identity-link migration is ordered after the institutional resource registry", () => {
-  assert.equal(ULMS_MIGRATIONS.at(-3).version, "0021");
-  assert.equal(ULMS_MIGRATIONS.at(-3).checksum, enrollmentStudentIdentityLinkMigration.checksum);
+
+  const registryIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0020");
+  const identityIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0021");
+  assert.ok(registryIndex >= 0);
+  assert.equal(identityIndex, registryIndex + 1);
+  assert.equal(ULMS_MIGRATIONS[identityIndex].checksum, enrollmentStudentIdentityLinkMigration.checksum);
 });
 
 test("migration adds an optional strict student-resource link and a tenant-scoped lookup index", async () => {
