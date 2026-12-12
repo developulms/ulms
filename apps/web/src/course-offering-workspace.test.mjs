@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { isAcademicCourseList, isCourseOfferingList } from "./course-offering-contract.mjs";
+
+const course = {
+  _id: "course-1", tenantId: "tenant-a", code: "CS101", title: "Introduction to Computing",
+  credits: 3, status: "active", version: 2, createdBy: "registrar-1", updatedBy: "registrar-1",
+  createdAt: "2026-12-12T10:00:00.000Z", updatedAt: "2026-12-12T11:00:00.000Z"
+};
+const offering = {
+  _id: "offering-1", tenantId: "tenant-a", code: "CS101-2027-T1", title: "Introduction to Computing",
+  courseId: "course-1", academicTermId: "calendar-1:T1", organizationId: "department-1",
+  status: "active", gradebookGuardRevision: 3,
+  createdAt: "2026-12-12T10:00:00.000Z", updatedAt: "2026-12-12T11:00:00.000Z"
+};
+
+test("course and offering response contracts validate tenant records and lifecycle state", () => {
+  assert.equal(isAcademicCourseList({ items: [course], limit: 100 }), true);
+  assert.equal(isAcademicCourseList({ items: [{ ...course, tenantId: "other-tenant", credits: 0 }], limit: 100 }), false);
+  assert.equal(isCourseOfferingList({ items: [offering], limit: 100 }), true);
+  assert.equal(isCourseOfferingList({ items: [{ ...offering, status: "published" }], limit: 100 }), false);
+});
+
+test("course offering response contract tolerates legacy references but keeps them non-actionable", () => {
+  const legacy = {
+    _id: "legacy-offering", tenantId: "tenant-a", status: "active",
+    createdAt: "2026-12-12T10:00:00.000Z", updatedAt: "2026-12-12T11:00:00.000Z"
+  };
+  assert.equal(isCourseOfferingList({ items: [legacy], limit: 100 }), true);
+});
+
+test("Courses navigation uses the dedicated live course and offering workspace", async () => {
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(app.includes('import CourseOfferingWorkspace from "./CourseOfferingWorkspace"'));
+  assert.ok(app.includes('view==="courses"?<CourseOfferingWorkspace'));
+  assert.ok(workspace.includes('"/academic/courses?status=all&limit=100"'));
+  assert.ok(workspace.includes('"/academic/course-offerings?status=all&limit=100"'));
+  assert.ok(workspace.includes("Create academic course"));
+  assert.ok(workspace.includes("Create course offering"));
+  assert.ok(workspace.includes("Close"));
+  assert.ok(workspace.includes("Complete"));
+  assert.ok(workspace.includes("Legacy reference — reconcile metadata before lifecycle actions"));
+});
