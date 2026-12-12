@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { isAcademicCourseCatalog, isAcademicProgramList, isCurriculumList } from "./curriculum-contract.mjs";
+import { isAcademicCourseCatalog, isAcademicProgramList, isCurriculumList, isFacultyResourceList } from "./curriculum-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type Program = { resourceId: string; displayName: string; parentResourceId?: string };
-type Course = { _id: string; code: string; title: string; credits: number; status: string };
+type Course = { _id: string; code: string; title: string; credits: number; status: string };\ntype Faculty = { resourceId: string; displayName: string };
 type Requirement = { courseId: string; requirementType: "required" | "elective"; credits: number; groupCode?: string };
 type Curriculum = { _id: string; programId: string; version: number; title: string; description?: string; effectiveFrom: string; effectiveTo?: string | null; requirements: Requirement[]; status: "draft" | "published" | "retired"; updatedAt: string; publishedAt?: string; retirementReason?: string };
 type RequirementDraft = { courseId: string; requirementType: "required" | "elective"; groupCode: string };
@@ -11,7 +11,7 @@ type RequirementDraft = { courseId: string; requirementType: "required" | "elect
 export default function CurriculumWorkspace({ request }: { request: ApiRequest }) {
   const sequence = useRef(0);
   const [programs, setPrograms] = useState<Program[]>([]);
-  const [courses, setCourses] = useState<Course[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);\n  const [faculties, setFaculties] = useState<Faculty[]>([]);
   const [curricula, setCurricula] = useState<Curriculum[]>([]);
   const [programId, setProgramId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -36,18 +36,18 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
     const current = ++sequence.current;
     setLoading(true); setMessage("");
     try {
-      const [programResult, courseResult] = await Promise.all([
+      const [programResult, courseResult, facultyResult] = await Promise.all([
         request<unknown>("/academic/resources?resourceType=academic_program&status=active&limit=100"),
         request<unknown>("/academic/courses?status=active&limit=100")
       ]);
       if (current !== sequence.current) return;
-      if (!isAcademicProgramList(programResult) || !isAcademicCourseCatalog(courseResult)) throw new Error("INVALID_RESPONSE");
+      if (!isAcademicProgramList(programResult) || !isAcademicCourseCatalog(courseResult) || !isFacultyResourceList(facultyResult)) throw new Error("INVALID_RESPONSE");
       setPrograms(programResult.items);
-      setCourses(courseResult.items);
+      setCourses(courseResult.items);\n      setFaculties(facultyResult.items);
       if (programId && !programResult.items.some(item => item.resourceId === programId)) setProgramId("");
     } catch (error) {
       if (current !== sequence.current) return;
-      setPrograms([]); setCourses([]);
+      setPrograms([]); setCourses([]); setFaculties([]);
       setMessage(error instanceof Error && error.message === "AUTH" ? "Your tenant session or academic programme/course read permission is missing." :
         error instanceof Error && error.message === "INVALID_RESPONSE" ? "The academic programme or course catalogue returned an invalid response." :
         error instanceof Error ? error.message : "Academic curriculum prerequisites could not be loaded.");
@@ -185,7 +185,7 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
             {/** faculty references are discovered through the organization tree in the next UI section */}
           </select></label>
         </div>
-        <p className="inline-note">Programme registration requires an active faculty resource identifier. This form will only submit a selected verified faculty.</p>
+        <p className="inline-note">Programme registration requires a registered active faculty resource in this tenant. If a faculty is missing, register it through the institutional resource registry first.</p>
         <div className="form-actions"><button className="btn primary" type="submit" disabled={saving || !facultyId}>Register programme</button><button className="btn secondary" type="button" onClick={() => setShowProgramForm(false)}>Cancel</button></div>
       </form>}
     </section>
