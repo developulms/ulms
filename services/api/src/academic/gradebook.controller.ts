@@ -169,6 +169,13 @@ export class GradebookController {
     return this.gradebook.listCourseResultReleaseHistory(courseOfferingId, cursor);
   }
 
+  @Get("offerings/:courseOfferingId/student-account-links")
+  @RequireAccess({ permissions: ["academic.records.student-identity.read"] })
+  @ApiOperation({ summary: "Read bounded student account-to-record link status for an authorized course offering" })
+  listOfferingStudentAccountLinks(@Param("courseOfferingId") courseOfferingId: string) {
+    return this.gradebook.listOfferingStudentAccountLinks(courseOfferingId);
+  }
+
   @Post("students/:studentResourceId/identity-links")
   @RequireAccess({ permissions: ["academic.records.student-identity.link"] })
   @ApiOperation({ summary: "Link a verified active student tenant account to one institutional student record" })

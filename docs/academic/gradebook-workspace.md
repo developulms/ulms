@@ -73,3 +73,10 @@ The API requires the active offering, an integrity-verified snapshot, a complete
 The student self-service route resolves identity only from the authenticated active tenant membership and the explicit identity-link collection inside the history-read transaction. It returns only the learner's own enrollment rows from snapshots that match the current RELEASED state. It does not accept a student identifier from the browser.
 
 Student identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and broader student/enrollment lifecycle remain separate incomplete work. This phase does not mark Gradebook or the 91-module catalogue complete.
+
+
+## Registrar student account-link administration — Phase 156 candidate
+
+The Gradebook Roster tab now includes a separately permissioned student account-link status view. It can show an active link, a link whose account membership is no longer active, an unlinked student record, or an enrollment that has no student-record reference. Authorized staff can create a link by entering the exact identity-provider subject ID or revoke an existing/invalid link with a reason. The API validates the account's active student membership in the same tenant and enforces uniqueness; the browser is not trusted to establish identity. Account-link state is cleared when the selected offering or roster is refreshed.
+
+The API returns only the opaque subject ID and link metadata required for administration; it does not return email addresses, credentials or tenant IDs. Student-record linking on the enrollment itself remains a separate upstream lifecycle when the enrollment has no studentResourceId. See [Phase 156 identity-link administration](student-identity-link-administration-phase-156.md).

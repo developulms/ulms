@@ -89,3 +89,12 @@ The student self-service route verifies an active student tenant membership and 
 Migration 0026 creates strict tenant-scoped event, state and identity-link collections, unique idempotency and active-link indexes, and bounded history indexes. The Gradebook workspace now loads and validates the effective release state and append-only history, supports release/supersede/revoke confirmation with idempotency keys, and pages older history. The UI displays no student-facing result data from draft, superseded or revoked snapshots.
 
 **Verification boundary:** this candidate still requires exact-head CI, CodeQL, dependency/governance checks and replica-set HTTP acceptance before merge. Student identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and full enrollment/student lifecycle remain incomplete. Gradebook must not be marked complete.
+
+
+## Student account-to-record identity-link administration — Phase 156 candidate
+
+- `GET /academic/gradebook/offerings/:courseOfferingId/student-account-links` exposes a bounded, audited status projection for the active roster under `academic.records.student-identity.read`.
+- Status is one of ACTIVE, INVALID, UNLINKED or STUDENT_RECORD_MISSING. The API revalidates the active student membership for every active link and does not expose unrelated personal data or tenant IDs.
+- Gradebook Roster UI now supports linking the exact identity-provider subject ID and revoking a link with a required reason. The server independently verifies the same-tenant active student membership and one-to-one uniqueness.
+- Frontend contract and workspace tests plus replica-set HTTP coverage exercise active/unlinked/invalid states, permission and tenant isolation, reasoned revocation and relinking.
+- This remains a focused identity-link administration increment. Admissions/enrollment provisioning, transcript issuance, appeals/resits and cross-offering GPA/CGPA remain incomplete; exact-head CI and security checks are required before merge.
