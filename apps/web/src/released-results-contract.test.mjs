@@ -55,3 +55,22 @@ test("accepts valid opaque tenant course-offering and enrollment identifiers", (
   assert.equal(isReleasedHistory({ ...page, items: [opaque] }), true);
   assert.equal(isReleasedHistory({ ...page, items: [{ ...opaque, courseOfferingId: "../other-tenant" }] }), false);
 });
+
+
+test("student results clear previously loaded records when a later page or refresh fails", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
+  const catchStart = source.indexOf("} catch (cause) {");
+  const catchEnd = source.indexOf("} finally {", catchStart);
+  assert.ok(catchStart >= 0 && catchEnd > catchStart);
+  const failurePath = source.slice(catchStart, catchEnd);
+  for (const required of [
+    "setItems([]);",
+    "setNextCursor(null);",
+    "setHasMore(false);",
+    "consumedCursors.current.clear();",
+    "loadedSnapshotIds.current.clear();",
+    "setLoaded(false);"
+  ]) assert.ok(failurePath.includes(required), "missing fail-closed reset: " + required);
+  assert.ok(failurePath.indexOf("setItems([]);") < failurePath.indexOf("setError("));
+});
