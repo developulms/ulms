@@ -11,7 +11,7 @@ export function isAcademicProgramList(value) {
       typeof item.displayName === "string" && item.displayName.length > 0 && item.status === "active");
 }
 
-export function isAcademicCourseCatalog(value) {
+export function isFacultyResourceList(value) {\n  return !!value && typeof value === "object" && !Array.isArray(value) && Array.isArray(value.items) &&\n    value.items.length <= 100 && value.items.every(item => item && typeof item === "object" &&\n      item.resourceType === "faculty" && ID(item.resourceId) && typeof item.displayName === "string" && item.status === "active");\n}\n\nexport function isAcademicCourseCatalog(value) {
   return !!value && typeof value === "object" && !Array.isArray(value) && Array.isArray(value.items) &&
     value.items.length <= 100 && value.items.every(item => item && typeof item === "object" &&
       ID(item._id) && typeof item.code === "string" && typeof item.title === "string" &&
@@ -27,7 +27,7 @@ export function isCurriculumList(value, programId) {
   const ids = new Set();
   return value.items.every(item => {
     if (!item || typeof item !== "object" || Array.isArray(item) ||
-        Object.keys(item).some(key => !["_id", "tenantId", "programId", "version", "title", "description", "effectiveFrom", "effectiveTo", "requirements", "status", "createdBy", "updatedBy", "createdAt", "updatedAt", "publishedAt", "publishedBy", "retiredAt", "retiredBy", "retirementReason"].includes(key)) ||
+        Object.keys(item).some(key => !["_id", "programId", "version", "title", "description", "effectiveFrom", "effectiveTo", "requirements", "status", "updatedBy", "createdAt", "updatedAt", "publishedAt", "publishedBy", "retiredAt", "retiredBy", "retirementReason"].includes(key)) ||
         !ID(item._id) || ids.has(item._id) || item.programId !== programId ||
         !Number.isInteger(item.version) || item.version < 1 || versions.has(item.version) ||
         typeof item.title !== "string" || item.title.length < 2 ||
