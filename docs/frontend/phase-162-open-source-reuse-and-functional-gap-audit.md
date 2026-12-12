@@ -153,3 +153,38 @@ Keep Planned, In Progress, Implemented-but-unverified and Verified distinct. Do 
 - ULMS module inventory: `apps/web/src/module-catalog-data.ts`
 - ULMS coverage matrix: `docs/frontend/91-module-frontend-coverage-matrix.md`
 - ULMS implementation status: `docs/interface/frontend-implementation-status.md`
+
+
+## 8. Recovered-repository reconciliation evidence — Phase 162
+
+A recursive Git tree comparison was performed between:
+
+- Current repository `developulms/ulms`, `main` tree `8540a1179e964d4a6b2707757f3a182dcb844f5a`.
+- Recovered repository `helloinnovators4/ulms`, `main` tree `5b2d5eefdd3fe52c89bf89f2b0048d245ad63b11`.
+
+### Inventory findings
+
+- Current repository tree: 537 paths.
+- Recovered repository tree: 392 paths.
+- 355 recovered paths do not have an identical path in the current repository.
+- 500 current paths do not have an identical path in the recovered repository.
+- 35 paths have the same path but different blob SHAs.
+- Recovered tree contains 157 paths under `apps/api/`; the current tree contains 218 paths under `services/api/` and no `apps/api/` directory.
+- Comparing the old `apps/api/` subtree to the current `services/api/` subtree by relative path yields 157 old paths, 12 matching relative paths, and 145 old paths with no identical relative path. The path migration and code evolution mean this is a triage signal, not proof that 145 capabilities are absent.
+- The recovered repository has 13 web paths with no identical path in current `apps/web/`, including `PlannedWorkspace.tsx`, `WorkspaceNavigation.tsx`, `auth/OidcSessionProvider.tsx`, and additional component tests.
+- The recovered repository contains 179 unique paths under `DOCS/`, including historical frontend phases 99–104, platform/security phases, requirement traceability, module delivery registers, visual architecture documentation and a recovered-repository reconciliation report.
+
+### Mandatory reconciliation decision
+
+Do not bulk-copy the old `apps/api/` subtree into the current repository. The current backend is under `services/api/`, and overlapping files have evolved. Instead:
+
+1. Inventory the recovered backend by domain and compare semantic behavior against current `services/api/` controllers, services, migrations and tests.
+2. Map each old migration to current numbered migrations and confirm whether its data/index/validator effect is present; never replay or rename migrations based only on filenames.
+3. Review the 145 unmatched old backend paths individually for unique security controls, migration safeguards, integration tests, runtime configuration and platform governance capabilities.
+4. Review the 13 unmatched old web paths for unique behavior and test coverage; preserve useful behavior while adapting to the current React 19/Vite/Tailwind 4 application.
+5. Extract and index the 179 unique recovered documentation files, deduplicate superseded phases, and preserve unique requirements, diagrams, decisions and acceptance evidence under the current `docs/` hierarchy.
+6. Compare the 35 same-path/different-blob files as diffs before deciding which behavior is authoritative.
+7. Update the 91-module matrix and source-to-requirement traceability register from this evidence. No historical requirement is dropped merely because its old file path differs.
+
+The full reconciliation is still **in progress**. These tree counts do not prove semantic parity or identify which unmatched code is still needed. The next engineering phase must produce a per-domain/per-file disposition register (retain, port, superseded, duplicate, obsolete-with-evidence, or unresolved) before any broad merge.
+
