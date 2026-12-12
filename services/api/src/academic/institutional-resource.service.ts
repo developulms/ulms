@@ -418,7 +418,6 @@ export class InstitutionalResourceService {
         payload: {
           courseOfferingId: offering._id,
           enrollmentId: enrollment.resourceId,
-          studentResourceId: student.resourceId,
           actorSubjectId: context.subjectId
         }
       }, session);
