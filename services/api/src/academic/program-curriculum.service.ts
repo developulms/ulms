@@ -5,7 +5,8 @@ import {
   NotFoundException
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { Filter, ClientSession } from "mongodb";
+import { Filter } from "mongodb";
+import type { ClientSession } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { AccessAttributeValue } from "../authorization/access.types";
 import { MongoService } from "../database/mongo.service";
@@ -131,8 +132,6 @@ export class ProgramCurriculumService {
     input: CreateAcademicCurriculumInput,
     session: ClientSession
   ): Promise<{ requirements: CurriculumRequirement[]; totalCredits: number }> {
-    const { effectiveTermId } = await this.effectiveTerm(input.calendarId, input.termCode, session);
-    void effectiveTermId;
     const ids = input.requirements.map(item => item.courseId);
     if (new Set(ids).size !== ids.length) {
       throw new BadRequestException("A course may appear only once in a curriculum version.");
@@ -176,6 +175,13 @@ export class ProgramCurriculumService {
     const filter: Filter<AcademicProgramDocument> = status === "all" ? {} : { status: status as AcademicProgramStatus };
     const items = await this.programs.find(filter).sort({ name: 1, _id: 1 }).limit(safeLimit).toArray();
     return { items, limit: safeLimit };
+  }
+
+  async getProgram(programId: string): Promise<AcademicProgramDocument> {
+    this.authorize("academic.program.read", { type: "academic-program", id: programId });
+    const program = await this.programs.findOne({ _id: programId });
+    if (!program) throw new NotFoundException("Academic program was not found.");
+    return program;
   }
 
   async createProgram(input: CreateAcademicProgramInput): Promise<AcademicProgramDocument> {
@@ -245,7 +251,17 @@ export class ProgramCurriculumService {
         aggregateId: programId,
         payload: { programId, version: current.version + 1, actorSubjectId: context.subjectId }
       }, session);
-      return { ...current, ...input, name: input.name.trim(), version: current.version + 1, updatedBy: context.subjectId, updatedAt };
+      return {
+        ...current,
+        code: input.code,
+        name: input.name.trim(),
+        departmentId: input.departmentId,
+        awardLevel: input.awardLevel,
+        durationTerms: input.durationTerms,
+        version: current.version + 1,
+        updatedBy: context.subjectId,
+        updatedAt
+      };
     });
   }
 
