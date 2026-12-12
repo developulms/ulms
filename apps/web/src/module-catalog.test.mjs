@@ -57,4 +57,8 @@ test("module catalogue filters share the tested domain filter and reset stale se
   assert.match(component, /aria-pressed=\{selectedId===module\.id\}/);
 });
 
-test("module detail exposes a route to its owning operational workspace", () => {\n  assert.match(component, /getModuleWorkspaceRoute\\(selected\\.workstream\\)/);\n  assert.match(component, /Open \\{selected\\.workstream\\} workspace/);\n  assert.match(component, /onNavigate\\?\\.\\(route\\)/);\n});\n
+test("module detail exposes a route to its owning operational workspace", () => {
+  assert.match(component, /getModuleWorkspaceRoute\(selected\.workstream\)/);
+  assert.match(component, /Open \{selected\.workstream\} workspace/);
+  assert.match(component, /onNavigate\?\.\(route\)/);
+});
