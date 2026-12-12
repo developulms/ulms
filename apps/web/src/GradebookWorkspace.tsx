@@ -313,8 +313,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       if (mutation !== schemeMutationSequence.current) return;
       if (!isGradingScheme(result, targetOffering)) throw new Error("INVALID_RESPONSE");
       setGradingSchemeName("");
-      await loadGradingSchemes(targetOffering);
-      setSchemesMessage("Version " + result.version + " created as immutable DRAFT. It has not been applied to results.");
+      const refreshed = await loadGradingSchemes(targetOffering);
+      setSchemesMessage(refreshed
+        ? "Version " + result.version + " created as immutable DRAFT. It has not been applied to results."
+        : "Version " + result.version + " was created, but the scheme register could not be refreshed. Reload the register before continuing.");
     } catch (error) {
       if (mutation !== schemeMutationSequence.current) return;
       setSchemesMessage(error instanceof Error && error.message === "AUTH"
