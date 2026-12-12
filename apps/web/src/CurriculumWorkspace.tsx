@@ -185,8 +185,7 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
         <div className="form-grid">
           <label>Programme code<input required minLength={2} maxLength={32} pattern="[A-Z0-9_-]+" value={programCode} onChange={event => setProgramCode(event.target.value.toUpperCase())}/></label>
           <label>Programme name<input required minLength={2} maxLength={200} value={programName} onChange={event => setProgramName(event.target.value)}/></label>
-          <label>Faculty<select required value={facultyId} onChange={event => setFacultyId(event.target.value)}><option value="">Select active faculty</option>
-            {/** faculty references are discovered through the organization tree in the next UI section */}
+          <label>Faculty<select required value={facultyId} onChange={event => setFacultyId(event.target.value)}><option value="">Select active faculty</option>{faculties.map(faculty => <option key={faculty.resourceId} value={faculty.resourceId}>{faculty.displayName} · {faculty.resourceId}</option>)}
           </select></label>
         </div>
         <p className="inline-note">Programme registration requires a registered active faculty resource in this tenant. If a faculty is missing, register it through the institutional resource registry first.</p>
