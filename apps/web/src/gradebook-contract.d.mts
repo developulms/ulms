@@ -50,9 +50,9 @@ export type GradebookModerationHistoryEntry = {
   _id: string;
   courseOfferingId: string;
   assessmentId: string;
-  decision: "approved" | "returned";
-  fromStatus: "submitted";
-  toStatus: "approved" | "rejected";
+  decision: "approved" | "returned" | "reopened";
+  fromStatus: "submitted" | "rejected";
+  toStatus: "approved" | "rejected" | "open";
   actorSubjectId: string;
   submittedBy: string;
   note?: string;
