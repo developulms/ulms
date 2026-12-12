@@ -35,8 +35,10 @@ export function isAdmissionApplication(value) {
     APPLICATION_STATUSES.has(value.status) && ISO(value.submittedAt) && ISO(value.updatedAt) &&
     (value.reviewStartedAt === undefined || ISO(value.reviewStartedAt)) &&
     (value.decidedAt === undefined || ISO(value.decidedAt)) &&
-    (value.decisionReason === undefined || typeof value.decisionReason === "string") &&
-    (value.withdrawalReason === undefined || typeof value.withdrawalReason === "string") &&
+    (value.decisionReason === undefined || (typeof value.decisionReason === "string" && value.decisionReason.trim().length >= 5 && value.decisionReason.length <= 500)) &&
+    (value.withdrawalReason === undefined || (typeof value.withdrawalReason === "string" && value.withdrawalReason.trim().length >= 5 && value.withdrawalReason.length <= 500)) &&
+    (!["accepted", "rejected"].includes(value.status) || (ISO(value.decidedAt) && typeof value.decisionReason === "string" && value.decisionReason.trim().length >= 5 && value.decisionReason.length <= 500)) &&
+    (value.status !== "withdrawn" || (typeof value.withdrawalReason === "string" && value.withdrawalReason.trim().length >= 5 && value.withdrawalReason.length <= 500)) &&
     !Object.hasOwn(value, "applicantSubjectId") && !Object.hasOwn(value, "tenantId") && !Object.hasOwn(value, "createdBy");
 }
 
