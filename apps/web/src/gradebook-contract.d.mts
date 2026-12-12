@@ -36,7 +36,7 @@ export type GradebookScoreEntry = {
   updatedAt?: string;
 };
 export function isAssessmentEntryList(value: unknown, offeringId: string, assessmentId: string): value is {
-  assessmentId: string; maxScore: number; items: GradebookScoreEntry[]; limit: 200
+  courseOfferingId: string; assessmentId: string; maxScore: number; items: GradebookScoreEntry[]; limit: 200
 };
 export function isSavedScoreEntry(
   value: unknown, offeringId: string, assessmentId: string, enrollmentId: string, maxScore: number
