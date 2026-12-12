@@ -3,13 +3,14 @@ const assert = require("node:assert/strict");
 const { BadRequestException, ConflictException } = require("@nestjs/common");
 const { InstitutionalResourceService } = require("../dist/academic/institutional-resource.service");
 
-function harness({ parent = null, child = null } = {}) {
+function harness({ parent = null, student = null, child = null } = {}) {
   const calls = { queries: [], inserts: [], updates: [], events: [] };
   const collection = {
     findOne: async (filter) => {
       calls.queries.push(filter);
       if (filter.parentResourceType !== undefined) return child;
       if (filter.resourceType === "faculty") return parent;
+      if (filter.resourceType === "student") return student;
       return null;
     },
     updateOne: async (filter, update) => { calls.updates.push({ filter, update }); return { modifiedCount: 1 }; },
@@ -87,4 +88,31 @@ test("institutional resource archive blocks active children and records successf
   });
   assert.equal(calls.events[0].eventType, "academic.resource.archived");
   assert.equal(calls.events[0].payload.actorSubjectId, "operator-1");
+});
+
+test("enrollment identity link is accepted only for an enrollment and must resolve to an active student in the tenant", async () => {
+  const { service, calls } = harness();
+  await assert.rejects(service.create({
+    resourceType: "staff", resourceId: "staff-1", displayName: "Staff One", studentResourceId: "student-1"
+  }), ConflictException);
+  await assert.rejects(service.create({
+    resourceType: "enrollment", resourceId: "enroll-1", displayName: "Enrollment One", studentResourceId: "student-missing"
+  }), /active student resource was not found/);
+  assert.equal(calls.inserts.length, 0);
+});
+
+test("enrollment identity link stores only an explicit active same-tenant student reference and audits the link", async () => {
+  const student = {
+    _id: "student-record", tenantId: "tenant-1", resourceType: "student", resourceId: "student-1",
+    displayName: "Ada Learner", status: "active", updatedAt: new Date("2026-12-01T00:00:00.000Z")
+  };
+  const { service, calls } = harness({ student });
+  const result = await service.create({
+    resourceType: "enrollment", resourceId: "enroll-1", displayName: "Enrollment One",
+    studentResourceId: "student-1"
+  });
+  assert.equal(calls.inserts[0].studentResourceId, "student-1");
+  assert.equal(result.studentResourceId, "student-1");
+  assert.equal(calls.events[0].payload.studentResourceId, "student-1");
+  assert.equal(calls.updates.length, 1);
 });
