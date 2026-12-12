@@ -12,7 +12,7 @@ export const academicProgramsAndCurriculaMigration = defineMigration({
             bsonType: "object",
             required: [
               "_id", "tenantId", "code", "name", "departmentId", "awardLevel",
-              "durationTerms", "status", "version", "createdBy", "updatedBy", "createdAt", "updatedAt"
+              "durationTerms", "status", "version", "curriculumGuardRevision", "createdBy", "updatedBy", "createdAt", "updatedAt"
             ],
             properties: {
               _id: { bsonType: "string", minLength: 1, maxLength: 128 },
@@ -24,6 +24,7 @@ export const academicProgramsAndCurriculaMigration = defineMigration({
               durationTerms: { bsonType: "int", minimum: 1, maximum: 24 },
               status: { enum: ["draft", "active", "archived"] },
               version: { bsonType: ["int", "long"], minimum: 1 },
+              curriculumGuardRevision: { bsonType: ["int", "long"], minimum: 0 },
               createdBy: { bsonType: "string", minLength: 1, maxLength: 128 },
               updatedBy: { bsonType: "string", minLength: 1, maxLength: 128 },
               createdAt: { bsonType: "date" },
