@@ -68,3 +68,21 @@ Weighted results use only published assessments, exact 100% weight coverage, com
 
 The Gradebook module remains incomplete. Do not mark the module complete until all governance, student-facing and transcript workflows have real replica-set acceptance and UI evidence.
 
+
+
+## Student result release lifecycle — Phase 154 candidate
+
+The Gradebook now has a candidate implementation for the missing official result-release boundary:
+
+- `POST /academic/gradebook/offerings/:courseOfferingId/results/snapshots/:snapshotId/release` releases one integrity-verified immutable snapshot to the complete active roster.
+- `GET /academic/gradebook/offerings/:courseOfferingId/results/releases` returns bounded audit batches for release, supersession and revocation.
+- `PATCH /academic/gradebook/offerings/:courseOfferingId/results/releases/:releaseEventId/revoke` revokes a complete release batch with a mandatory reason.
+- `GET /academic/gradebook/me/released-result-history?cursor=:releaseEventId` returns only current released rows for the student linked to the authenticated tenant membership.
+
+Release is all-or-nothing. The API checks the snapshot hash, verifies the exact current active roster, requires one unique explicit student-resource link per enrollment, verifies every student resource is active in the same tenant, and supersedes the previous current release for each student in the offering. Release/revoke transitions and their transactional outbox events commit together. The student history endpoint reads the student resource identifier only from trusted membership attributes (`studentResourceId`); no client-supplied student ID is accepted. It returns only the enrollment row belonging to that student, never the whole class roster.
+
+Migration 0026 creates a strict tenant-scoped release ledger with uniqueness and history indexes. New permissions are `academic.gradebook.course-results.release`, `academic.gradebook.course-results.release.read`, `academic.gradebook.course-results.revoke` and `academic.gradebook.student-results.read`.
+
+The Gradebook frontend candidate adds reasoned release/revoke controls and an audit history panel. The Student Workspace's existing released-results screen now has a corresponding backend route and contract identifier validation. Trusted tenant membership provisioning must include a verified `studentResourceId` attribute for student users.
+
+**Verification boundary:** this phase does not implement transcript issuance, appeal/resit adjudication, cross-offering GPA/CGPA, or a full student identity enrollment/provisioning workflow. Replica-set integration, CI and security checks must pass before merge; do not mark Gradebook complete.
