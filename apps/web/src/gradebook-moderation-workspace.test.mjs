@@ -25,5 +25,6 @@ test("moderation history is loaded and validated before display", async () => {
   assert.ok(source.includes("isModerationHistoryList(result, loadedOffering, assessment._id)"));
   assert.ok(source.includes('"/moderation-history"'));
   assert.ok(source.includes('aria-label="Immutable moderation decision history"'));
-  assert.ok(source.includes('entry.decision === "reopened"'));
+  assert.ok(source.includes('entry.decision === "returned" ?'));
+  assert.ok(source.includes("Reopened for correction"));
 });
