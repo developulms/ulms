@@ -443,6 +443,48 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
   }
 
+  async function reopenReturnedAssessment(assessment: Assessment) {
+    if (!loadedOffering || assessment.status !== "rejected") return;
+    const reason = (moderationNotes[assessment._id] ?? "").trim();
+    if (reason.length < 10 || reason.length > 2000) {
+      setModerationMessage("A reopening reason between 10 and 2000 characters is required.");
+      return;
+    }
+    if (!window.confirm("Reopen " + assessment.name + " for correction? The original submission and moderation decision will remain in immutable history.")) return;
+    setModerationSavingId(assessment._id);
+    setModerationMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+          "/assessments/" + encodeURIComponent(assessment._id) + "/reopen",
+        {
+          method: "POST",
+          body: JSON.stringify({ reason, expectedUpdatedAt: assessment.updatedAt })
+        }
+      );
+      if (!result || typeof result !== "object" ||
+          (result as { assessmentId?: unknown }).assessmentId !== assessment._id ||
+          (result as { status?: unknown }).status !== "open" ||
+          typeof (result as { reopenedAt?: unknown }).reopenedAt !== "string" ||
+          !Number.isFinite(Date.parse((result as { reopenedAt: string }).reopenedAt))) {
+        throw new Error("INVALID_RESPONSE");
+      }
+      const refreshed = await loadAssessments(loadedOffering);
+      setModerationNotes(current => ({ ...current, [assessment._id]: "" }));
+      setModerationMessage(refreshed
+        ? "Returned assessment reopened. The original submitter can now correct draft scores."
+        : "Assessment was reopened, but the register could not be refreshed. Use Refresh before continuing.");
+    } catch (error) {
+      setModerationMessage(error instanceof Error && error.message === "AUTH"
+        ? "Only an account with the original-submitter reopening permission can reopen this assessment."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The reopening service returned an invalid response. Refresh before continuing."
+          : "The assessment could not be reopened. Confirm you are its original submitter and refresh the current version.");
+    } finally {
+      setModerationSavingId("");
+    }
+  }
+
   async function loadModerationHistory(assessment: Assessment) {
     if (!loadedOffering) return;
     setModerationHistoryLoadingId(assessment._id);
@@ -733,9 +775,20 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               </div>
             </article>
           ))}
-          {items.filter(item => item.status === "approved" || item.status === "rejected").map(item => (
+          {items.filter(item => item.status === "rejected").map(item => (
             <article className="panel" key={item._id}>
-              <div className="panel-head"><div><h3>{item.name}</h3><p>Moderation completed · {item.status}</p></div><button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button></div>
+              <div className="panel-head"><div><h3>{item.name}</h3><p>Returned for correction · the original submitter may reopen this assessment.</p></div><span className="pill amber"><i/>Returned</span></div>
+              <label htmlFor={"gradebook-reopen-reason-" + item._id}>Reopening reason (10–2000 characters)</label>
+              <textarea id={"gradebook-reopen-reason-" + item._id} rows={3} maxLength={2000} value={moderationNotes[item._id] ?? ""} onChange={event => setModerationNotes(current => ({ ...current, [item._id]: event.target.value }))} disabled={Boolean(moderationSavingId)} />
+              <div className="button-row">
+                <button type="button" disabled={Boolean(moderationSavingId)} onClick={() => void reopenReturnedAssessment(item)}>Reopen for correction</button>
+                <button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button>
+              </div>
+            </article>
+          ))}
+          {items.filter(item => item.status === "approved").map(item => (
+            <article className="panel" key={item._id}>
+              <div className="panel-head"><div><h3>{item.name}</h3><p>Approved · awaiting separate results calculation and publication.</p></div><button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button></div>
             </article>
           ))}
           {moderationHistoryExpandedId && <section className="panel" aria-label="Immutable moderation decision history">
@@ -743,13 +796,13 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             {(moderationHistory[moderationHistoryExpandedId] ?? []).length === 0
               ? <p className="muted">No moderation decisions have been recorded.</p>
               : <ul>{moderationHistory[moderationHistoryExpandedId].map(entry => <li key={entry._id}>
-                  <b>{entry.decision === "approved" ? "Approved" : "Returned for correction"}</b>
+                  <b>{entry.decision === "approved" ? "Approved" : entry.decision === "returned" ? "Returned for correction" : "Reopened for correction"}</b>
                   <span> · {new Date(entry.createdAt).toLocaleString()} · Reviewer {entry.actorSubjectId}</span>
                   {entry.note && <p>{entry.note}</p>}
                 </li>)}</ul>}
           </section>}
           {moderationMessage && <div className="alert" role="status">{moderationMessage}</div>}
-          <div className="inline-note">The API enforces independent reviewer separation, expected revision, tenant scope and the immutable decision log. Publication and reopening remain separate workflows and are not exposed here.</div>
+          <div className="inline-note">The API enforces independent reviewer separation, expected revision, tenant scope and immutable decision history. Only the original submitter may reopen returned work; publication remains a separate workflow.</div>
         </section>
         <section id="gradebook-panel-grading" role="tabpanel" aria-labelledby="gradebook-tab-grading" tabIndex={0} className="panel" hidden={activeTab !== "grading"}>
           <div className="panel-head"><div><h2>Institutional grading schemes</h2><p>Versioned grading scales must be selected and activated by authorized academic governance.</p></div><span className="pill amber"><i/>API pending</span></div>
