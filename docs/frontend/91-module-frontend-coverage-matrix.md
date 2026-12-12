@@ -302,3 +302,13 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Calculation uses published assessments only, requires their weights to total exactly 100%, validates exactly one bounded score per active enrollment, rejects roster drift, and is bounded to 100 assessments and 200 enrollments.
 - Results are rounded to two decimal places and expose enrollment IDs plus weighted percentages only; no student identity is inferred and no default grade scale is assumed.
 - Result calculation is a live preview only. Course-offering-bound grading-scheme registry/mapping, immutable snapshots, institutional release ledger, student result history and self-service remain outstanding. LRN-005 remains incomplete.
+
+
+## Gradebook course-offering grading scheme evidence — Phase 150
+
+- The Grading tab is now API-backed: it lists immutable versions for the selected offering, creates draft versions, and exposes authorized activation/retirement actions.
+- The API validates 2–20 grade bands, unique labels and thresholds, first threshold 0%, percentage limits 0–100 and grade points 0–10. Version allocation uses a tenant/course/version unique index.
+- Activation atomically retires the previous active scheme and activates a draft; a partial unique index enforces at most one active scheme per tenant and offering. Retired versions cannot be edited or reactivated.
+- Reads and lifecycle writes have separate permissions; writes and read evidence append transactional outbox events. The UI clears cached scheme data when the selected course offering changes and validates response shape before display.
+- The active scheme is not yet applied to weighted percentages. Effective academic-period rules, result mapping, immutable snapshots, official release/revoke, student history and transcripts remain incomplete.
+- This is Gradebook workflow progress only. The canonical 91-module register remains unchanged (7 in progress, 84 planned, 0 fully implemented, 0 verified at the prior verified baseline); do not infer module completion from this slice.
