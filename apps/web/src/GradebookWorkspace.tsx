@@ -766,11 +766,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           {items.filter(item => item.status === "submitted").map(item => (
             <article className="panel" key={item._id}>
               <div className="panel-head"><div><h3>{item.name}</h3><p>{item.weightPercentage}% · Maximum score {item.maxScore} · Submitted assessment</p></div><span className="pill amber"><i/>Awaiting review</span></div>
-              <label htmlFor={"gradebook-moderation-note-" + item._id}>Reviewer note (required to return; 10–2000 characters)</label>
-              <textarea id={"gradebook-moderation-note-" + item._id} rows={3} maxLength={2000} value={moderationNotes[item._id] ?? ""} onChange={event => setModerationNotes(current => ({ ...current, [item._id]: event.target.value }))} disabled={Boolean(moderationSavingId)} />
-              <div className="button-row">
-                <button type="button" disabled={Boolean(moderationSavingId)} onClick={() => void decideModeration(item, "approve")}>{moderationSavingId === item._id ? "Saving…" : "Approve assessment"}</button>
-                <button type="button" className="secondary-button" disabled={Boolean(moderationSavingId)} onClick={() => void decideModeration(item, "return")}>Return for correction</button>
+              <label className="gradebook-moderation-label" htmlFor={"gradebook-moderation-note-" + item._id}>Reviewer note (required to return; 10–2000 characters)</label>
+              <textarea className="gradebook-moderation-note" id={"gradebook-moderation-note-" + item._id} rows={3} maxLength={2000} value={moderationNotes[item._id] ?? ""} onChange={event => setModerationNotes(current => ({ ...current, [item._id]: event.target.value }))} disabled={Boolean(moderationSavingId)} />
+              <div className="row-actions">
+                <button type="button" className="btn primary" disabled={Boolean(moderationSavingId)} onClick={() => void decideModeration(item, "approve")}>{moderationSavingId === item._id ? "Saving…" : "Approve assessment"}</button>
+                <button type="button" className="btn secondary" disabled={Boolean(moderationSavingId)} onClick={() => void decideModeration(item, "return")}>Return for correction</button>
                 <button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>{moderationHistoryLoadingId === item._id ? "Loading history…" : "View decision history"}</button>
               </div>
             </article>
@@ -778,10 +778,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           {items.filter(item => item.status === "rejected").map(item => (
             <article className="panel" key={item._id}>
               <div className="panel-head"><div><h3>{item.name}</h3><p>Returned for correction · the original submitter may reopen this assessment.</p></div><span className="pill amber"><i/>Returned</span></div>
-              <label htmlFor={"gradebook-reopen-reason-" + item._id}>Reopening reason (10–2000 characters)</label>
-              <textarea id={"gradebook-reopen-reason-" + item._id} rows={3} maxLength={2000} value={moderationNotes[item._id] ?? ""} onChange={event => setModerationNotes(current => ({ ...current, [item._id]: event.target.value }))} disabled={Boolean(moderationSavingId)} />
+              <label className="gradebook-moderation-label" htmlFor={"gradebook-reopen-reason-" + item._id}>Reopening reason (10–2000 characters)</label>
+              <textarea className="gradebook-moderation-note" id={"gradebook-reopen-reason-" + item._id} rows={3} maxLength={2000} value={moderationNotes[item._id] ?? ""} onChange={event => setModerationNotes(current => ({ ...current, [item._id]: event.target.value }))} disabled={Boolean(moderationSavingId)} />
               <div className="button-row">
-                <button type="button" disabled={Boolean(moderationSavingId)} onClick={() => void reopenReturnedAssessment(item)}>Reopen for correction</button>
+                <button type="button" className="btn primary" disabled={Boolean(moderationSavingId)} onClick={() => void reopenReturnedAssessment(item)}>Reopen for correction</button>
                 <button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button>
               </div>
             </article>
