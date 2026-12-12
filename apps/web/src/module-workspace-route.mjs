@@ -18,7 +18,9 @@ const WORKSTREAM_ROUTES = Object.freeze({
 });
 
 export function getModuleWorkspaceRoute(workstream) {
-  return typeof workstream === "string" ? WORKSTREAM_ROUTES[workstream] : undefined;
+  return typeof workstream === "string" && Object.hasOwn(WORKSTREAM_ROUTES, workstream)
+    ? WORKSTREAM_ROUTES[workstream]
+    : undefined;
 }
 
 export function getSupportedModuleWorkstreams() {
