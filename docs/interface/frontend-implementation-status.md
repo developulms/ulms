@@ -463,7 +463,7 @@ This increment does not complete registration/examination scheduling integration
 - Open-source research reviewed Open edX MFE architecture (AGPL-3.0; reference only), Refine, TanStack Query and Radix Primitives (MIT candidates for selective reuse). No third-party admissions source code was copied.
 - Exact-head typecheck, build, frontend/backend tests, replica-set HTTP integration, CodeQL, dependency review and repository governance are pending. Applicant document verification, configurable complex eligibility, interviews/committee scoring, appeals, offer acceptance, admission-to-student provisioning, capacity/waitlists and fee/timetable checks remain incomplete; ACA-006 remains In Progress.
 
-## Authenticated student self-service course registration — Phase 160 candidate
+## Authenticated student self-service course registration — Phase 160 merged (PR #319)
 
 - Student Portal now includes an embedded Course Registration workspace alongside released-results history.
 - Added authenticated API routes for self-history and registration. The service derives the student record from the trusted tenant subject, active student membership and exactly one active student identity link; client-supplied student IDs are rejected.
@@ -471,4 +471,4 @@ This increment does not complete registration/examination scheduling integration
 - Parent offering and student resource records are version-touched within the same transaction. Self-read and self-register are separately permissioned and ABAC-checked against the resolved student resource.
 - The student history response omits studentResourceId, tenantId and creator internals. Read events and registration changes are audited through the transactional outbox.
 - Added frontend contract/workspace tests, service tests and a MongoDB replica-set HTTP test for tenant isolation, trusted identity, permissions, forged identifier rejection and duplicate protection.
-- Exact-head CI, CodeQL, dependency review and repository governance are pending before merge. Registration windows, prerequisites, capacity/waitlists, fee holds, timetable checks, progression and student-initiated withdrawal remain incomplete; ACA-006 remains In Progress.
+- PR #319 merged as `5ebf8a7efc705e2e8fb9a96fefc6449a0dda57eb` on 12 December 2026 after exact-head TypeScript, production build, 218 frontend tests, 406 API tests, MongoDB replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed. Registration windows, prerequisite validation, capacity/waitlists, fee holds, timetable checks, progression and student-initiated withdrawal remain incomplete; ACA-006 remains In Progress.
