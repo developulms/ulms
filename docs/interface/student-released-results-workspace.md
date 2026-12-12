@@ -17,7 +17,7 @@ The view:
 
 ## API integration
 
-The workspace targets `GET /academic/gradebook/me/released-result-history`. The Phase 154 candidate implements this route in the Gradebook API.
+The workspace targets `GET /academic/gradebook/me/released-result-history`. The Phase 154 implementation is merged into `main` and its replica-set HTTP integration tests passed in CI.
 
 The API requires the authenticated principal to have an active student role and rechecks the corresponding `tenant_memberships` document inside the same MongoDB transaction as the history read. It then resolves exactly one active account-to-student link from `tenant_student_identity_links` and verifies that the linked student record is active in the same tenant. The route does not accept a student identifier from query parameters, path parameters or request body.
 
