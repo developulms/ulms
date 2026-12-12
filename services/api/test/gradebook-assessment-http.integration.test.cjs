@@ -272,7 +272,7 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const listedSchemes = await inject("GET", schemePath, tenantIds[0]);
     assert.equal(listedSchemes.statusCode, 200);
     assert.equal(listedSchemes.json().items.length, 1);
-    const activateSchemePath = schemePath + "/" + createdScheme.json()._id + "/activate";
+    const activateSchemePath = schemePath + "/" + createdScheme.json().gradingSchemeId + "/activate";
     const activatedScheme = await inject("POST", activateSchemePath, tenantIds[0]);
     assert.equal(activatedScheme.statusCode, 201);
     assert.equal(activatedScheme.json().status, "active");
