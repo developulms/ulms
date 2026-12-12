@@ -141,3 +141,26 @@ export interface AcademicResultSnapshotDocument extends TenantOwnedDocument {
   createdAt: Date;
   sourceHash: string;
 }
+
+export type AcademicResultReleaseStatus = "released" | "superseded" | "revoked";
+
+export interface AcademicResultReleaseDocument extends TenantOwnedDocument {
+  _id: string;
+  releaseEventId: string;
+  releaseVersion: number;
+  snapshotId: string;
+  courseOfferingId: string;
+  enrollmentId: string;
+  studentResourceId: string;
+  status: AcademicResultReleaseStatus;
+  releasedBy: string;
+  releasedAt: Date;
+  reason: string;
+  createdAt: Date;
+  updatedAt: Date;
+  supersededAt?: Date;
+  supersededByReleaseEventId?: string;
+  revokedAt?: Date;
+  revokedBy?: string;
+  revocationReason?: string;
+}
