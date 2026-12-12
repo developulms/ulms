@@ -27,12 +27,12 @@ test("programme and curriculum UI exposes governed lifecycle actions and optimis
     "expectedUpdatedAt: programEditing.updatedAt",
     "expectedUpdatedAt: curriculumEditing.updatedAt",
     "Published versions are immutable",
-    "reasoned audit history"
+    "reasoned retirement history"
   ]) assert.ok(source.includes(fragment), "Program & Curriculum workspace is missing " + fragment);
 });
 
 test("the workspace does not claim prerequisites, admissions, degree audit or transcripts are operational", async () => {
   const source = await readFile(new URL("./ProgramCurriculumWorkspace.tsx", import.meta.url), "utf8");
   assert.ok(source.includes("does not simulate student admissions, enrollment eligibility, prerequisites, timetable allocation or degree audit"));
-  assert.ok(source.includes("no simulated academic data was used") === false);
+  assert.ok(!source.includes("program-2026-demo"));
 });
