@@ -35,7 +35,15 @@ export function isCourseResults(value, expectedOffering) {
         item.weightedPercentage < 0 || item.weightedPercentage > 100) return false;
     const hasGrade = typeof item.grade === "string" && item.grade.trim() &&
       typeof item.gradePoint === "number" && Number.isFinite(item.gradePoint) && item.gradePoint >= 0 && item.gradePoint <= 10;
-    if (result.gradingScheme === null ? item.grade !== undefined || item.gradePoint !== undefined : !hasGrade) return false;
+    if (result.gradingScheme === null) {
+      if (item.grade !== undefined || item.gradePoint !== undefined) return false;
+    } else {
+      if (!hasGrade) return false;
+      const expectedBand = result.gradingScheme.bands
+        .filter(band => band.minimumPercentage <= item.weightedPercentage)
+        .at(-1);
+      if (!expectedBand || item.grade !== expectedBand.grade || item.gradePoint !== expectedBand.gradePoint) return false;
+    }
     enrollmentIds.add(item.enrollmentId);
     return true;
   });
