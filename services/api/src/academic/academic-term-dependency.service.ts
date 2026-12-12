@@ -139,6 +139,26 @@ export class AcademicTermDependencyService {
     }
   }
 
+  /**
+   * Releases a dependency when present. This supports pre-registry legacy
+   * enrolments while preserving transactional release for all newly registered
+   * enrolments. The lookup and release share the caller's transaction.
+   */
+  async releaseIfRegistered(
+    input: { calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string },
+    session: ClientSession
+  ): Promise<boolean> {
+    const existing = await this.dependencies.findOne({
+      calendarId: input.calendarId,
+      termCode: input.termCode,
+      dependencyType: input.dependencyType,
+      dependencyId: input.dependencyId
+    }, session);
+    if (!existing || existing.status === "released") return false;
+    await this.release(input, session);
+    return true;
+  }
+
   async release(
     input: { calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string },
     session: ClientSession
