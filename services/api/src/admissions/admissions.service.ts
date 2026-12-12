@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import type { Filter } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { AuthorizationService } from "../authorization/authorization.service";
@@ -54,7 +55,7 @@ export class AdmissionsService {
   async listIntakes(input: { programId?: string; status?: string; limit?: string | number } = {}) {
     const context = this.tenantContext.require();
     this.authorize("admissions-intake-list", context.tenantId, "admissions.intake.read");
-    const filter: Record<string, unknown> = {};
+    const filter: Filter<AdmissionsIntakeDocument> = {};
     if (input.programId !== undefined) {
       if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.programId)) throw new BadRequestException("Invalid programme identifier.");
       filter.programId = input.programId;
@@ -171,7 +172,7 @@ export class AdmissionsService {
   async listApplications(input: { intakeId?: string; status?: string; limit?: string | number } = {}) {
     const context = this.tenantContext.require();
     this.authorize("admission-application-list", context.tenantId, "admissions.application.read");
-    const filter: Record<string, unknown> = {};
+    const filter: Filter<AdmissionApplicationDocument> = {};
     if (input.intakeId !== undefined) {
       if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.intakeId)) throw new BadRequestException("Invalid intake identifier.");
       filter.intakeId = input.intakeId;
