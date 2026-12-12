@@ -14,9 +14,12 @@ function fakeDatabase(exists = false) {
 }
 
 test("immutable Gradebook moderation history migration follows draft score entry migration", () => {
-  assert.equal(ULMS_MIGRATIONS.at(-1).version, "0023");
-  assert.equal(ULMS_MIGRATIONS.at(-1).checksum, academicGradebookModerationHistoryMigration.checksum);
-  assert.equal(ULMS_MIGRATIONS.at(-2).version, "0022");
+
+  const scoreIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0022");
+  const moderationIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0023");
+  assert.ok(scoreIndex >= 0);
+  assert.equal(moderationIndex, scoreIndex + 1);
+  assert.equal(ULMS_MIGRATIONS[moderationIndex].checksum, academicGradebookModerationHistoryMigration.checksum);
 });
 
 test("migration creates a strict tenant-scoped immutable moderation history collection", async () => {
