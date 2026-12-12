@@ -46,5 +46,7 @@ test("rejects cross-offering, malformed, duplicate, over-limit and over-disclosi
   assert.equal(isCourseResults({ ...valid, gradingScheme: { grade: "A" } }, "offering-1"), false);
   assert.equal(isCourseResults({ ...valid, limit: 500 }, "offering-1"), false);
   assert.equal(isCourseResults({ ...mapped, items: [{ ...mapped.items[0], grade: "F" }, mapped.items[1]] }, "offering-1"), false);
+  assert.equal(isCourseResults({ ...mapped, items: [{ ...mapped.items[0], gradePoint: 4 }, mapped.items[1]] }, "offering-1"), false);
+  assert.equal(isCourseResults({ ...mapped, items: [{ ...mapped.items[0], weightedPercentage: 80, grade: "B" }, mapped.items[1]] }, "offering-1"), false);
   assert.equal(isCourseResults({ ...mapped, gradingScheme: { ...mapped.gradingScheme, bands: [{ grade: "A", minimumPercentage: 1, gradePoint: 4 }] } }, "offering-1"), false);
 });
