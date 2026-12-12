@@ -64,6 +64,7 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
         if (!row) return { matchedCount: 0, modifiedCount: 0 };
         for (const [key, value] of Object.entries(update.$inc ?? {})) row[key] = (row[key] ?? 0) + value;
         Object.assign(row, update.$set ?? {});
+        for (const key of Object.keys(update.$unset ?? {})) delete row[key];
         return { matchedCount: 1, modifiedCount: 1 };
       }
     },
