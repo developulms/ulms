@@ -56,6 +56,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [moderationHistoryLoadingId, setModerationHistoryLoadingId] = useState("");
   const [gradingSchemes, setGradingSchemes] = useState<GradebookScheme[]>([]);
   const [gradingSchemesLoaded, setGradingSchemesLoaded] = useState(false);
+  const [gradingSchemesLoadAttempted, setGradingSchemesLoadAttempted] = useState(false);
   const [gradingSchemesLoading, setGradingSchemesLoading] = useState(false);
   const [gradingSchemesSaving, setGradingSchemesSaving] = useState(false);
   const [gradingSchemeCode, setGradingSchemeCode] = useState("UG-2026");
@@ -578,6 +579,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   }
 
   async function loadGradingSchemes() {
+    setGradingSchemesLoadAttempted(true);
     setGradingSchemesLoading(true);
     setGradingSchemeMessage("");
     try {
@@ -662,6 +664,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setGradingSchemesSaving(false);
     }
   }
+
+  useEffect(() => {
+    if (activeTab === "grading" && !gradingSchemesLoadAttempted) void loadGradingSchemes();
+  }, [activeTab, gradingSchemesLoadAttempted]);
 
   return (
     <div className="workspace-stack">
