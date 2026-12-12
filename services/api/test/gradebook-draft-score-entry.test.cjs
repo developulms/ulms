@@ -34,7 +34,8 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
     { _id: "registry-2", tenantId: "tenant-a", resourceType: "enrollment", resourceId: "enroll-2", status: "active", parentResourceType: "course_offering", parentResourceId: "offering-1" }
   ];
   const entries = existingEntries.map(entry => ({ tenantId: "tenant-a", ...entry }));
-  const events = [];\n  const moderationHistory = [];
+  const events = [];
+  const moderationHistory = [];
   const collections = {
     academic_course_offerings: {
       findOne: async filter => offerings.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
