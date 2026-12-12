@@ -64,7 +64,7 @@ Snapshot creation freezes the exact published assessment IDs/count, calculated e
 
 History is bounded to 50 records per page and verifies each source hash before returning any record. Invalid cursor values are rejected. There are no update/delete routes. The Gradebook Results panel can create snapshots, load history, inspect captured enrollment rows and continue older pages. Snapshot state is invalidated on offering changes. Student identity is not inferred or included.
 
-## Institutional result release and student history — Phase 154
+## Institutional result release and student history — Phase 154 (merged and CI-verified)
 
 The Results workspace now treats official publication as a separate institutional decision after immutable snapshot creation. It reads the effective release state and the append-only decision history, and offers reasoned RELEASE, SUPERSEDE and REVOKE actions. Each action includes a UUID idempotency key; changing the confirmation reason rotates the key, while retrying the same unchanged request reuses it. Older decision history is loaded with a predecessor-linked cursor.
 
