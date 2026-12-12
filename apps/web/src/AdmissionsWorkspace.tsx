@@ -212,7 +212,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Applicant</th><th>Programme / intake</th><th>Eligibility</th><th>Status</th><th>Submitted</th><th>Action</th></tr></thead>
         <tbody>{myApplications.map(item => <tr key={item._id}><td>{item.applicantName}<br/><small>{item.contactEmail}</small></td><td>{item.programId}<br/><small>{item.intakeId}</small></td>
           <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
-          <td>{item.status.toUpperCase()}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
+          <td><strong>{item.status.toUpperCase()}</strong>{item.decisionReason && <small className="decision-reason">Decision: {item.decisionReason}</small>}{item.withdrawalReason && <small className="decision-reason">Withdrawal: {item.withdrawalReason}</small>}{item.decidedAt && <small>Decision recorded {new Date(item.decidedAt).toLocaleString()}</small>}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
           <td>{["submitted", "under_review"].includes(item.status) ? <button type="button" className="text-button" disabled={saving} onClick={() => void withdraw(item)}>Withdraw</button> : <span className="muted">No action</span>}</td></tr>)}
           {myApplications.length === 0 && <tr><td colSpan={6}>No applications are linked to the authenticated account.</td></tr>}</tbody></table></div>
     </section>
