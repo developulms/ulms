@@ -403,7 +403,15 @@ export class InstitutionalResourceService {
         status: "active",
         courseId: { $in: [...eligibleCourseIds] }
       }, session).sort({ code: 1, _id: 1 }).limit(100).toArray();
-      const items = offerings;
+      const items: AcademicCourseOfferingDocument[] = [];
+      for (const offering of offerings) {
+        try {
+          await this.assertRegistrationWindowOpen(offering, session);
+          items.push(offering);
+        } catch (error) {
+          if (!(error instanceof ConflictException)) throw error;
+        }
+      }
       await this.outbox.append({
         eventType: "academic.enrollment.self.offerings.listed",
         schemaVersion: 1,
