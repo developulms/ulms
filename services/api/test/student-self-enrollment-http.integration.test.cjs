@@ -144,6 +144,19 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
     });
     assert.equal(duplicate.statusCode, 409);
 
+    const withdrawn = await inject("POST", "/academic/enrollments/me/" + created.json().resourceId + "/withdraw", tenantIds[0], {
+      expectedUpdatedAt: created.json().updatedAt,
+      reason: "Student requested course withdrawal."
+    });
+    assert.equal(withdrawn.statusCode, 201);
+    assert.equal(withdrawn.json().status, "archived");
+
+    const reRegistered = await inject("POST", "/academic/enrollments/me", tenantIds[0], {
+      courseOfferingId: offeringId
+    });
+    assert.equal(reRegistered.statusCode, 201);
+    assert.notEqual(reRegistered.json().resourceId, created.json().resourceId);
+
     const history = await inject("GET", "/academic/enrollments/me", tenantIds[0]);
     assert.equal(history.statusCode, 200);
     assert.equal(history.json().items.length, 1);
@@ -160,9 +173,9 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
     assert.equal(crossTenant.statusCode, 403);
 
     const events = await mongo.db.collection("outbox_events").find({
-      tenantId: tenantIds[0], eventType: { $in: ["academic.enrollment.self.registered", "academic.enrollment.self.listed", "academic.enrollment.self.offerings.listed"] }
+      tenantId: tenantIds[0], eventType: { $in: ["academic.enrollment.self.registered", "academic.enrollment.self.listed", "academic.enrollment.self.offerings.listed", "academic.enrollment.self.withdrawn"] }
     }).toArray();
-    assert.equal(events.length, 4);
+    assert.equal(events.length, 6);
     assert.ok(events.every(event => event.payload.studentResourceId === undefined));
   } finally {
     if (mongo) await mongo.db.dropDatabase();
