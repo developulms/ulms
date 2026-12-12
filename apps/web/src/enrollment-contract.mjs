@@ -20,7 +20,7 @@ export function isActiveCourseOfferingList(value) {
     Object.keys(item).every(key => ["_id", "tenantId", "code", "title", "courseId", "academicTermId", "organizationId", "status", "gradebookGuardRevision", "createdAt", "updatedAt"].includes(key)) &&
     ID(item._id) && typeof item.code === "string" && typeof item.title === "string" &&
     ID(item.courseId) && typeof item.academicTermId === "string" && ID(item.organizationId) &&
-    item.status === "active" && Number.isInteger(item.gradebookGuardRevision) && ISO(item.updatedAt));
+    item.status === "active" && Number.isInteger(item.gradebookGuardRevision) && item.gradebookGuardRevision >= 0 && ISO(item.updatedAt));
 }
 
 export function isEnrollmentResourceList(value, offeringId) {
