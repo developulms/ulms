@@ -3,7 +3,7 @@ const ISO = value => typeof value === "string" && Number.isFinite(Date.parse(val
 const PROGRAM_STATUSES = new Set(["draft", "active", "archived"]);
 const CURRICULUM_STATUSES = new Set(["draft", "published", "retired"]);
 const AWARD_LEVELS = new Set(["certificate", "diploma", "associate", "bachelor", "master", "doctorate", "other"]);
-const COMMON_PROGRAM_KEYS = ["_id", "tenantId", "code", "name", "departmentId", "awardLevel", "durationTerms", "status", "version", "createdBy", "updatedBy", "createdAt", "updatedAt"];
+const COMMON_PROGRAM_KEYS = ["_id", "tenantId", "code", "name", "departmentId", "awardLevel", "durationTerms", "status", "version", "curriculumGuardRevision", "createdBy", "updatedBy", "createdAt", "updatedAt"];
 const COMMON_CURRICULUM_KEYS = ["_id", "tenantId", "programId", "version", "name", "calendarId", "termCode", "effectiveTermId", "requirements", "totalCredits", "status", "createdBy", "updatedBy", "createdAt", "updatedAt", "publishedAt", "publishedBy", "retiredAt", "retiredBy", "retirementReason"];
 
 export function isAcademicProgram(value) {
@@ -16,6 +16,7 @@ export function isAcademicProgram(value) {
     ID(value.departmentId) && AWARD_LEVELS.has(value.awardLevel) &&
     Number.isInteger(value.durationTerms) && value.durationTerms >= 1 && value.durationTerms <= 24 &&
     PROGRAM_STATUSES.has(value.status) && Number.isInteger(value.version) && value.version >= 1 &&
+    Number.isInteger(value.curriculumGuardRevision) && value.curriculumGuardRevision >= 0 &&
     ID(value.createdBy) && ID(value.updatedBy) && ISO(value.createdAt) && ISO(value.updatedAt);
 }
 
