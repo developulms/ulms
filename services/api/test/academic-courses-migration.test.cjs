@@ -32,6 +32,9 @@ test("academic course catalog uses strict tenant-scoped schema and unique tenant
   assert.ok(schema.required.includes("tenantId"));
   assert.ok(schema.required.includes("code"));
   assert.ok(schema.required.includes("credits"));
+  assert.equal(schema.properties.credits.minimum, 0);
+  assert.equal(schema.properties.credits.exclusiveMinimum, true);
+  assert.equal(schema.properties.credits.maximum, 60);
   assert.deepEqual(schema.properties.status.enum, ["draft", "active", "archived"]);
   assert.deepEqual(database.calls.indexes.map(index => index.options.name), [
     "uq_academic_course_tenant_code",
