@@ -117,3 +117,27 @@ export interface CreateGradeSchemeInput {
   name: unknown;
   bands: unknown;
 }
+
+
+export interface AcademicResultSnapshotDocument extends TenantOwnedDocument {
+  _id: string;
+  snapshotId: string;
+  courseOfferingId: string;
+  assessmentIds: string[];
+  assessmentCount: number;
+  gradingScheme: null | {
+    gradingSchemeId: string;
+    version: number;
+    name: string;
+    bands: GradeBand[];
+  };
+  items: Array<{
+    enrollmentId: string;
+    weightedPercentage: number;
+    grade?: string;
+    gradePoint?: number;
+  }>;
+  createdBy: string;
+  createdAt: Date;
+  sourceHash: string;
+}
