@@ -1057,11 +1057,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           {courseResults && resultsLoadedOffering === loadedOffering && <div className="table-scroll">
             <table className="data-table">
               <caption>Weighted results for course offering {courseResults.courseOfferingId}</caption>
-              <thead><tr><th scope="col">Enrollment identifier</th><th scope="col">Weighted percentage</th></tr></thead>
-              <tbody>{courseResults.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td></tr>)}</tbody>
+              <thead><tr><th scope="col">Enrollment identifier</th><th scope="col">Weighted percentage</th>{courseResults.gradingScheme && <><th scope="col">Grade</th><th scope="col">Grade point</th></>}</tr></thead>
+              <tbody>{courseResults.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td>{courseResults.gradingScheme && <><td>{item.grade}</td><td>{item.gradePoint?.toFixed(2)}</td></>}</tr>)}</tbody>
             </table>
           </div>}
-          <div className="inline-note">This calculation is a live preview, not an immutable official result. No student name, student number or inferred identity is returned. Grading-scheme mapping, immutable snapshots, institutional release/supersession/revocation and student result history remain separate pending workflows; no default grading scale is assumed.</div>
+          <div className="inline-note">This calculation is a live preview, not an immutable official result. No student name, student number or inferred identity is returned. {courseResults?.gradingScheme ? "Mapped using " + courseResults.gradingScheme.name + " v" + courseResults.gradingScheme.version + ". " : "No active institutional grading scale is configured; percentages remain unmapped. "}Immutable snapshots, institutional release/supersession/revocation and student result history remain separate workflows.</div>
         </section>
       </>}
     </div>
