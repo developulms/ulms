@@ -315,6 +315,12 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     assert.equal(courseResults.json().items[0].studentResourceId, undefined);
     const crossTenantResults = await inject("GET", courseResultsPath, tenantIds[1]);
     assert.equal(crossTenantResults.statusCode, 404);
+    await mongo.db.collection("academic_gradebook_grading_schemes").updateOne(
+      { _id: mappingScheme.json().gradingSchemeId, tenantId: tenantIds[0] },
+      { $set: { bands: [{ grade: "F", minimumPercentage: 5, gradePoint: 0 }, { grade: "A", minimumPercentage: 80, gradePoint: 4 }] } }
+    );
+    const invalidStoredSchemeResults = await inject("GET", courseResultsPath, tenantIds[0]);
+    assert.equal(invalidStoredSchemeResults.statusCode, 409);
 
     const historyPath = "/academic/gradebook/offerings/" + offeringA +
       "/assessments/" + assessmentA._id + "/moderation-history";
