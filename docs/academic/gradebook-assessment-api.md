@@ -41,3 +41,8 @@ Service tests cover tenant isolation, weight-budget enforcement, opening only at
 ## Remaining Gradebook port
 
 Independent moderation approval/return, immutable moderation history and controlled returned-work reopening are now implemented. Grading schemes, deterministic result calculation, immutable result snapshots, result publication/release history, student self-service results and full recovered frontend parity remain outstanding. Do not mark the Gradebook module complete until the full lifecycle and real replica-set HTTP acceptance tests pass.
+
+
+## Active grading scheme mapping in weighted results
+
+`GET /academic/gradebook/offerings/:courseOfferingId/results` returns the active course-offering scheme as `{ gradingSchemeId, version, name, bands }`, or `null` when no scheme is active. Each result item contains `enrollmentId` and `weightedPercentage`, plus `grade` and `gradePoint` only when a valid active scheme is present. The API validates the active scheme before mapping, and the calculation event records the scheme ID/version. This endpoint remains a live preview and does not create an immutable official result snapshot or release results to students.
