@@ -1,13 +1,41 @@
 import { Body, Controller, Get, Param, Post, Put } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
-import { CreateGradeAssessmentInput, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { ActivateGradebookGradingSchemeInput, CreateGradebookGradingSchemeInput, CreateGradeAssessmentInput, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, RetireGradebookGradingSchemeInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import { GradebookService } from "./gradebook.service";
 
 @ApiTags("academic-gradebook")
 @Controller("academic/gradebook")
 export class GradebookController {
   constructor(private readonly gradebook: GradebookService) {}
+
+  @Get("grading-schemes")
+  @RequireAccess({ permissions: ["academic.gradebook.scheme.read"] })
+  @ApiOperation({ summary: "List immutable tenant-scoped grading scheme versions" })
+  listGradingSchemes() {
+    return this.gradebook.listGradingSchemes();
+  }
+
+  @Post("grading-schemes")
+  @RequireAccess({ permissions: ["academic.gradebook.scheme.create"] })
+  @ApiOperation({ summary: "Create a new immutable draft grading scheme version with complete non-overlapping grade bands" })
+  createGradingScheme(@Body() input: CreateGradebookGradingSchemeInput) {
+    return this.gradebook.createGradingScheme(input);
+  }
+
+  @Post("grading-schemes/:schemeId/activate")
+  @RequireAccess({ permissions: ["academic.gradebook.scheme.activate"] })
+  @ApiOperation({ summary: "Activate a draft grading scheme version after retiring any active version for its code" })
+  activateGradingScheme(@Param("schemeId") schemeId: string, @Body() input: ActivateGradebookGradingSchemeInput) {
+    return this.gradebook.activateGradingScheme(schemeId, input);
+  }
+
+  @Post("grading-schemes/:schemeId/retire")
+  @RequireAccess({ permissions: ["academic.gradebook.scheme.retire"] })
+  @ApiOperation({ summary: "Retire an active grading scheme version with an expected revision and reason" })
+  retireGradingScheme(@Param("schemeId") schemeId: string, @Body() input: RetireGradebookGradingSchemeInput) {
+    return this.gradebook.retireGradingScheme(schemeId, input);
+  }
 
   @Get("offerings")
   @RequireAccess({ permissions: ["academic.gradebook.read"] })
