@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { ForbiddenException, ConflictException, ServiceUnavailableException } = require("@nestjs/common");
 const { InstitutionalResourceService } = require("../dist/academic/institutional-resource.service");
 
-function harness({ membership = true, links = 1, duplicate = false } = {}) {
+function harness({ membership = true, links = 1, duplicate = false, curriculumCourseId = "course-101" } = {}) {
   const calls = { inserts: [], updates: [], events: [], permissions: [] };
   const now = new Date();
   const student = {
@@ -55,7 +55,7 @@ function harness({ membership = true, links = 1, duplicate = false } = {}) {
     find: () => ({ sort() { return this; }, limit() { return this; }, toArray: async () => [{
       _id: "curriculum-1", tenantId: "tenant-1", programId: "program-1", version: 1,
       title: "Computing curriculum", effectiveFrom: new Date().toISOString().slice(0, 10),
-      requirements: [{ courseId: "course-101", requirementType: "required", credits: 3 }],
+      requirements: [{ courseId: curriculumCourseId, requirementType: "required", credits: 3 }],
       status: "published", createdBy: "registrar-1", updatedBy: "registrar-1",
       createdAt: now, updatedAt: now, publishedAt: now, publishedBy: "registrar-1"
     }] })
@@ -91,6 +91,11 @@ test("student self-registration rejects absent membership and ambiguous active i
   await assert.rejects(noMembership.service.createMyEnrollment({ courseOfferingId: "offering-1" }), ForbiddenException);
   const ambiguous = harness({ links: 2 });
   await assert.rejects(ambiguous.service.createMyEnrollment({ courseOfferingId: "offering-1" }), ServiceUnavailableException);
+});
+
+test("student self-registration rejects courses outside the effective published programme curriculum", async () => {
+  const { service } = harness({ curriculumCourseId: "another-course" });
+  await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ForbiddenException);
 });
 
 test("student self-registration rejects an existing active enrollment", async () => {
