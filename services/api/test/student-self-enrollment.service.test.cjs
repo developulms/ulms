@@ -193,3 +193,17 @@ test("student self-history returns only the authenticated student's safe enrolme
   assert.equal(Object.hasOwn(result.items[0], "tenantId"), false);
   assert.equal(calls.events[0].eventType, "academic.enrollment.self.listed");
 });
+
+
+test("privileged registry archival releases the matching enrolment term dependency in its transaction", async () => {
+  const { service, calls, enrollment } = harness({ duplicate: true });
+  const result = await service.archive("enrollment", enrollment.resourceId, {
+    expectedUpdatedAt: enrollment.updatedAt.toISOString(),
+    reason: "Registrar approved withdrawal after review."
+  });
+  assert.equal(result.status, "archived");
+  assert.equal(calls.dependencies.length, 1);
+  assert.equal(calls.dependencies[0].action, "release");
+  assert.equal(calls.dependencies[0].input.dependencyType, "enrolment");
+  assert.equal(calls.dependencies[0].input.dependencyId, enrollment._id);
+});
