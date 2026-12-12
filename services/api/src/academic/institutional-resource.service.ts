@@ -361,12 +361,14 @@ export class InstitutionalResourceService {
     if (!term || term.status === "completed" || term.status === "cancelled") {
       throw new ConflictException("The academic term for this course offering is not open for registration.");
     }
-    const hasStart = term.registrationStartDate instanceof Date;
-    const hasEnd = term.registrationEndDate instanceof Date;
-    if (hasStart !== hasEnd) {
-      throw new ServiceUnavailableException("The academic term registration window is incomplete; contact the academic administrator.");
+    const hasStart = term.registrationStartDate !== undefined;
+    const hasEnd = term.registrationEndDate !== undefined;
+    if (hasStart !== hasEnd ||
+        (hasStart && !(term.registrationStartDate instanceof Date)) ||
+        (hasEnd && !(term.registrationEndDate instanceof Date))) {
+      throw new ServiceUnavailableException("The academic term registration window is incomplete or invalid; contact the academic administrator.");
     }
-    if (!hasStart || !hasEnd) return;
+    if (!hasStart) return;
     if (!Number.isFinite(term.registrationStartDate!.getTime()) || !Number.isFinite(term.registrationEndDate!.getTime()) ||
         term.registrationStartDate!.getTime() > term.registrationEndDate!.getTime()) {
       throw new ServiceUnavailableException("The academic term registration window is invalid; contact the academic administrator.");
