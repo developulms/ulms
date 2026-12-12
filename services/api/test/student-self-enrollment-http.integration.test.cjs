@@ -145,6 +145,12 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
     });
     assert.equal(duplicate.statusCode, 409);
 
+    const readonlyWithdraw = await inject("POST", "/academic/enrollments/me/" + created.json().resourceId + "/withdraw", tenantIds[0], {
+      expectedUpdatedAt: created.json().updatedAt,
+      reason: "Student requested course withdrawal."
+    }, "student-self-enrollment-readonly");
+    assert.equal(readonlyWithdraw.statusCode, 403);
+
     const withdrawn = await inject("POST", "/academic/enrollments/me/" + created.json().resourceId + "/withdraw", tenantIds[0], {
       expectedUpdatedAt: created.json().updatedAt,
       reason: "Student requested course withdrawal."
