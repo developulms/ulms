@@ -17,7 +17,7 @@
 - Reads append-only moderation history for approvals, returns and reopenings.
 - Allows only the original submitter, with a separate permission and reason, to reopen returned work for correction; the next submission begins a new review cycle.
 - Reflects the server-side definition lock after an assessment has been opened.
-- Creates immutable tenant-scoped grading scheme versions with contiguous basis-point grade bands, institution-defined grade points and effective dates.
+- Creates immutable tenant-scoped grading scheme versions with contiguous basis-point grade bands, institution-defined grade points and effective dates; the final band includes a 100.00% score.
 - Activates one version per scheme code and retires an active version with a mandatory reason and optimistic revision; lifecycle changes append transactional outbox events.
 
 ## API dependencies
