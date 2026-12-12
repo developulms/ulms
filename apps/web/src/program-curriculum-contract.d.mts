@@ -8,7 +8,7 @@ export type CurriculumRequirement = {
 export type AcademicProgram = {
   _id: string; tenantId: string; code: string; name: string; departmentId: string;
   awardLevel: AcademicAwardLevel; durationTerms: number; status: AcademicProgramStatus;
-  version: number; createdBy: string; updatedBy: string; createdAt: string; updatedAt: string;
+  version: number; curriculumGuardRevision: number; createdBy: string; updatedBy: string; createdAt: string; updatedAt: string;
 };
 export type AcademicCurriculum = {
   _id: string; tenantId: string; programId: string; version: number; name: string;
