@@ -19,6 +19,9 @@ test("course and offering response contracts validate tenant records and lifecyc
   assert.equal(isAcademicCourseList({ items: [course], limit: 100 }), true);
   assert.equal(isAcademicCourseList({ items: [{ ...course, tenantId: "other-tenant", credits: 0 }], limit: 100 }), false);
   assert.equal(isCourseOfferingList({ items: [offering], limit: 100 }), true);
+  assert.equal(isCourseOfferingList({ items: [{ ...offering, maxEnrollment: 35 }], limit: 100 }), true);
+  assert.equal(isCourseOfferingList({ items: [{ ...offering, maxEnrollment: 0 }], limit: 100 }), false);
+  assert.equal(isCourseOfferingList({ items: [{ ...offering, maxEnrollment: null }], limit: 100 }), true);
   assert.equal(isCourseOfferingList({ items: [{ ...offering, status: "published" }], limit: 100 }), false);
 });
 
@@ -39,6 +42,8 @@ test("Courses navigation uses the dedicated live course and offering workspace",
   assert.ok(workspace.includes('"/academic/course-offerings?status=all&limit=100"'));
   assert.ok(workspace.includes("Create academic course"));
   assert.ok(workspace.includes("Create course offering"));
+  assert.ok(workspace.includes("Maximum enrolment (leave blank for unlimited)"));
+  assert.ok(workspace.includes("maxEnrollment: offeringMaxEnrollment.trim() === \"\" ? null : Number(offeringMaxEnrollment)"));
   assert.ok(workspace.includes("Close"));
   assert.ok(workspace.includes("Complete"));
   assert.ok(workspace.includes("Legacy reference — reconcile metadata before lifecycle actions"));
