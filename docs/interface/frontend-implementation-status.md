@@ -443,10 +443,11 @@ This increment does not complete registration/examination scheduling integration
 - This is a bounded academic-structure slice, not completion of programme admissions, prerequisites, degree audits, progression, accreditation, enrolment, timetable, attendance or the 91-module frontend.
 
 
-## Student enrolment registration and withdrawal — Phase 158 candidate
+## Student enrolment registration and withdrawal — Phase 158 merged (PR #317)
 
 - The Enrolment navigation destination now opens a dedicated registrar workspace for active students and active course offerings, active enrolment register, registration and reasoned withdrawal.
 - Course-offering activation now ensures an active institutional resource record exists for its offering identifier. Enrolment creation verifies the actual active offering and active student resource, requires an explicit student link, rejects duplicate active enrolments and is protected by a tenant/offering/student unique partial index (migration 0029).
 - Withdrawal uses optimistic concurrency and a mandatory reason. The archived state and actor/reason provenance are written in the transactional outbox.
-- Added frontend response-contract tests, service tests and replica-set HTTP coverage for offering activation/resource registration, duplicate enrolment rejection, tenant-scoped listing and withdrawal.
-- Exact-head CI, TypeScript, build, tests, CodeQL, Dependency Review and governance remain pending. Registration capacity, waitlists, prerequisites, cohort/programme rules, tuition holds, timetable collision checks, admissions and student self-service course selection remain incomplete.
+- Added frontend response-contract tests, service tests and replica-set HTTP coverage for offering activation/resource registration, duplicate enrolment rejection, tenant-scoped listing and withdrawal/re-enrolment.
+- PR #317 merged as `15d038fa219eda5a3ea713356819a4b2dca72c3b` on 12 December after exact-head typecheck, production build, all frontend/backend tests including the three-member MongoDB replica-set integration, CodeQL, Dependency Review and repository governance passed.
+- Registration capacity, waitlists, prerequisites, cohort/programme rules, tuition holds, timetable collision checks, admissions intake/decisions and student self-service course selection remain incomplete. ACA-006 remains In progress, not complete.
