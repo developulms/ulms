@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("calendar history exposes restore only for historical draft snapshots and eligible current drafts", async () => {
   const source = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
-  assert.ok(source.includes('currentCalendar.status==="draft"&&currentCalendar.terms.every(term=>term.status==="scheduled")'));
+  assert.ok(source.includes('currentCalendar.status==="draft"&&(currentCalendar.terms??[]).every(term=>term.status==="scheduled")'));
   assert.ok(source.includes('revision.snapshot.status==="draft"&&revision.snapshot.terms?.every(term=>term.status==="scheduled")&&revision.snapshot._id===calendarId'));
   assert.ok(source.includes("Restore this draft snapshot"));
 });
