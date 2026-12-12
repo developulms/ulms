@@ -65,7 +65,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - Canonical catalog scope: 91 modules across 16 workstreams.
 - Workspace scope coverage: 91 of 91 modules represented.
 - Catalog status baseline: 7 modules in progress, 84 planned, and 0 recorded as fully built and verified.
-- The 7 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, LRN-005 and INT-003. LRN-005 now includes tenant-scoped assessment definition/opening, bounded active-enrollment roster discovery, separately permissioned identity projection, and transactional draft-score read/write with optimistic revisions. Remaining Gradebook acceptance includes submission, independent moderation/reopen/publish, grading-scheme lifecycle, deterministic results and immutable snapshots, controlled release/history, enrollment lifecycle coordination, replica-set failover/load acceptance and browser-level workflow parity. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
+- The 7 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, LRN-005 and INT-003. LRN-005 now includes tenant-scoped assessment definition/opening, bounded active-enrollment roster discovery, separately permissioned identity projection, and transactional draft-score read/write with optimistic revisions. Remaining Gradebook acceptance includes immutable result snapshots, controlled institutional release/supersession/revocation and history, enrollment lifecycle coordination, replica-set failover/load acceptance and browser-level workflow parity. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
 - The frontend foundation, OIDC/tenant-session integration, PWA cached-shell readiness and academic organization lifecycle UI (inline edit, active-leaf archive, archived-record restore and constrained subtree Move) are merged. The complete university product, most domain APIs and all durable offline/device capabilities remain in progress.
 
 ## Verification and release gates
@@ -143,7 +143,7 @@ This increment does not complete registration/examination scheduling integration
 - Current live functional frontend integrations remain academic calendars, academic organizations, Gradebook assessment definition/opening, and MAD API process/dependency health.
 - Shared application navigation, module catalogue, domain workspace shells, role-oriented workspaces and MAC/MAD entry points exist, but many remain specifications or foundations rather than complete workflows.
 - MAC privileged governance operations are not yet integrated; the backend step-up foundation does not make the MAC console complete.
-- Gradebook now integrates active-offering discovery, assessment setup/opening, trusted enrollment roster, separately permissioned student identity projection and transactional draft-score register/save. Assessment submission, independent moderation/reopen/publish, grading schemes, results calculation/snapshots, controlled staff release/history and full browser-level parity remain outstanding; the student released-results self-service view/export/print is a separate existing slice.
+- Gradebook now integrates active-offering discovery, assessment setup/opening, trusted enrollment roster, separately permissioned student identity projection, transactional draft-score register/save, guarded submission, independent moderation/reopen, assessment publication, versioned grading-scheme lifecycle and weighted result calculation mapped to the explicitly active scheme. Immutable result snapshots, institutional result release/supersession/revocation, certified transcript/history and full browser-level parity remain outstanding; the student released-results self-service screen remains a separate slice.
 - Course/curriculum, enrolment, learning delivery, student/faculty lifecycle, transcripts, finance, library, communications, records, developer/integration and offline/device workspaces remain incomplete.
 - The canonical module catalogue remains 91 total: 7 in progress, 84 planned, 0 fully implemented, 0 verified complete. No module is marked complete by these UI/accessibility increments.
 
@@ -386,11 +386,12 @@ This increment does not complete registration/examination scheduling integration
 - This is a functional Gradebook workflow increment only. It does not mark the 91-module catalogue complete or change any module status.
 
 
-## Gradebook active scheme result mapping — Phase 151
+## Gradebook active grading-scheme result mapping — Phase 153
 
-- Weighted course results now resolve the single active grading-scheme version for the verified tenant and course offering.
-- The API validates the stored band definition and maps each rounded percentage to the highest minimum threshold not exceeding that result.
-- The response includes exact scheme ID/version/name and mapped grade/grade-point. When no scheme is active, it returns percentages only and a null scheme reference; it never invents a default scale.
-- Gradebook Results UI validates mapping provenance and conditionally renders grade/grade-point columns. No student identity is added to the result projection.
-- Replica-set HTTP coverage verifies a third immutable scheme version, activation and the expected 94% → A / 4.00 mapping. Contract tests reject incorrect grades, points, malformed bands and fabricated mappings without an active scheme.
-- Immutable snapshots, effective academic-period applicability, official release/supersession/revocation, student history and transcripts remain pending. The 91-module catalogue and module status counts remain unchanged.
+- Weighted course-result calculation now reads the active versioned grading scheme for the selected course offering within the same MongoDB transaction as published assessment and active roster calculation.
+- The API validates the active scheme's grade labels, unique ascending thresholds, zero-percent starting band, and grade-point bounds before mapping each weighted percentage to the matching band.
+- When no scheme is active, the API preserves percentage-only results; it never invents an institutional default.
+- The API returns the active scheme identity/version and grade bands, with grade and grade-point values per enrollment. The transactional outbox event records scheme ID and version for audit provenance.
+- The frontend response contract rejects malformed bands and any grade/grade-point combination that does not match the returned percentage threshold. The Gradebook results tab displays grade and grade point only when an active scheme is present.
+- Tests cover mapped and unmapped calculation, invalid frontend mappings, and tenant-scoped HTTP integration.
+- Still outstanding: immutable result snapshots, institutional result release/supersession/revocation, certified transcript lifecycle and student historical-grade presentation.
