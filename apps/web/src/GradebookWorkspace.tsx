@@ -5,12 +5,38 @@ import { filterGradebookAssessments, type AssessmentStatusFilter } from "./grade
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+type CourseResultItem = { enrollmentId: string; weightedPercentage: number };
+type CourseResults = { courseOfferingId: string; assessmentCount: number; assessmentIds: string[]; gradingScheme: null; items: CourseResultItem[]; limit: 200 };
+function isCourseResults(value: unknown, expectedOffering: string): value is CourseResults {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const result = value as Record<string, unknown>;
+  if (Object.keys(result).some(key => !["courseOfferingId", "assessmentCount", "assessmentIds", "gradingScheme", "items", "limit"].includes(key)) ||
+      result.courseOfferingId !== expectedOffering || !Number.isSafeInteger(result.assessmentCount) ||
+      !Array.isArray(result.assessmentIds) || result.assessmentIds.length !== result.assessmentCount ||
+      (result.assessmentCount as number) < 1 || (result.assessmentCount as number) > 100 || result.gradingScheme !== null ||
+      result.limit !== 200 || !Array.isArray(result.items) || result.items.length > 200) return false;
+  const assessmentIds = result.assessmentIds as unknown[];
+  if (assessmentIds.some(id => typeof id !== "string" || !id.trim()) || new Set(assessmentIds).size !== assessmentIds.length) return false;
+  const enrollmentIds = new Set<string>();
+  return (result.items as unknown[]).every(raw => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+    const item = raw as Record<string, unknown>;
+    if (Object.keys(item).some(key => !["enrollmentId", "weightedPercentage"].includes(key)) ||
+        typeof item.enrollmentId !== "string" || !item.enrollmentId.trim() || enrollmentIds.has(item.enrollmentId) ||
+        typeof item.weightedPercentage !== "number" || !Number.isFinite(item.weightedPercentage) ||
+        item.weightedPercentage < 0 || item.weightedPercentage > 100) return false;
+    enrollmentIds.add(item.enrollmentId);
+    return true;
+  });
+}
+
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
   const offeringLoadSequence = useRef(0);
   const rosterLoadSequence = useRef(0);
   const identityLoadSequence = useRef(0);
   const scoreLoadSequence = useRef(0);
+  const resultsLoadSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -52,6 +78,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [moderationHistory, setModerationHistory] = useState<Record<string, GradebookModerationHistoryEntry[]>>({});
   const [moderationHistoryExpandedId, setModerationHistoryExpandedId] = useState("");
   const [moderationHistoryLoadingId, setModerationHistoryLoadingId] = useState("");
+  const [courseResults, setCourseResults] = useState<CourseResults | null>(null);
+  const [resultsLoadedOffering, setResultsLoadedOffering] = useState("");
+  const [resultsLoading, setResultsLoading] = useState(false);
+  const [resultsMessage, setResultsMessage] = useState("");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -87,7 +117,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
@@ -106,6 +136,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setIdentityLoading(false);
       setIdentityMessage("");
       scoreLoadSequence.current += 1;
+      resultsLoadSequence.current += 1;
+      setCourseResults(null);
+      setResultsLoadedOffering("");
+      setResultsLoading(false);
+      setResultsMessage("");
       setSelectedScoreAssessmentId("");
       setScoreItems([]);
       setScoreMaxScore(0);
