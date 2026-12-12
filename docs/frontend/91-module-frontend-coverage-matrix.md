@@ -350,3 +350,12 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Adds migration 0027 for strict tenant-scoped academic courses and reuses the already registered AcademicOrganizationModule for organization lookup; only new course/offering controllers are registered in AcademicModule.
 - Candidate tests cover migration and input validation, plus replica-set HTTP lifecycle and tenant isolation. Exact-head CI is pending.
 - Curriculum versions, prerequisites, instructor assignment, capacity/timetable, enrolment and finance integration remain incomplete. The 91-module catalogue counts are unchanged.
+
+
+## Registrar student account identity-link administration — Phase 156 candidate
+
+- Added an audited, tenant-scoped offering status endpoint for student account-to-record links, bounded to the active roster and protected by a dedicated read permission.
+- Gradebook Roster now supports authorized account linking by exact identity-provider subject ID and reasoned revocation. Membership and uniqueness checks remain server-authoritative.
+- Status distinguishes active links, links with inactive memberships, unlinked student records and missing enrollment-to-student record references.
+- Frontend contracts reject duplicate/malformed records and over-disclosing response fields. Replica-set HTTP coverage verifies status transitions, revocation/relinking, permission denial and tenant isolation.
+- Student admission/enrollment provisioning, upstream enrollment-to-student linking, transcripts, appeals/resits, GPA/CGPA and wider module workflows remain incomplete. No catalogue module is marked complete by this phase.
