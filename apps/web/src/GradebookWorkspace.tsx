@@ -22,7 +22,9 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const snapshotLoadSequence = useRef(0);
   const snapshotMutationSequence = useRef(0);
   const releaseLoadSequence = useRef(0);
+  const releaseHistoryLoadSequence = useRef(0);
   const releaseMutationSequence = useRef(0);
+  const pendingReleaseIntentRef = useRef<{ courseOfferingId: string; snapshotId: string; decision: CourseResultReleaseDecision; reason: string; idempotencyKey: string } | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -81,12 +83,16 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [snapshotsMessage, setSnapshotsMessage] = useState("");
   const [snapshotsHasMore, setSnapshotsHasMore] = useState(false);
   const [snapshotsNextCursor, setSnapshotsNextCursor] = useState<string | null>(null);
-  const [resultReleases, setResultReleases] = useState<CourseResultRelease[]>([]);
-  const [releasesLoadedOffering, setReleasesLoadedOffering] = useState("");
-  const [releasesLoading, setReleasesLoading] = useState(false);
+  const [releasedCourseResults, setReleasedCourseResults] = useState<ReleasedCourseResults | null>(null);
+  const [releaseStateLoadedOffering, setReleaseStateLoadedOffering] = useState("");
+  const [releaseHistory, setReleaseHistory] = useState<CourseResultReleaseEvent[]>([]);
+  const [releaseHistoryLoadedOffering, setReleaseHistoryLoadedOffering] = useState("");
+  const [releaseHistoryHasMore, setReleaseHistoryHasMore] = useState(false);
+  const [releaseHistoryNextCursor, setReleaseHistoryNextCursor] = useState<string | null>(null);
+  const [releaseLoading, setReleaseLoading] = useState(false);
   const [releaseSaving, setReleaseSaving] = useState(false);
   const [releaseMessage, setReleaseMessage] = useState("");
-  const [releaseAction, setReleaseAction] = useState<{ kind: "release"; snapshotId: string } | { kind: "revoke"; releaseEventId: string } | null>(null);
+  const [releaseAction, setReleaseAction] = useState<{ snapshot: CourseResultSnapshot; decision: CourseResultReleaseDecision } | null>(null);
   const [releaseReason, setReleaseReason] = useState("");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
