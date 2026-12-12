@@ -23,6 +23,7 @@ export interface InstitutionalResourceDocument extends TenantOwnedDocument {
   displayName: string;
   parentResourceType?: InstitutionalResourceType;
   parentResourceId?: string;
+  studentResourceId?: string;
   status: InstitutionalResourceStatus;
   createdBy: string;
   createdAt: Date;
@@ -35,6 +36,7 @@ export interface CreateInstitutionalResourceInput {
   displayName: string;
   parentResourceType?: InstitutionalResourceType;
   parentResourceId?: string;
+  studentResourceId?: string;
 }
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -81,7 +83,7 @@ export class InstitutionalResourceService {
     parentResourceType?: string;
     parentResourceId?: string;
     limit?: string | number;
-  } = {}): Promise<{ items: Array<Omit<InstitutionalResourceDocument, "createdBy">>; limit: number }> {
+  } = {}): Promise<{ items: Array<Omit<InstitutionalResourceDocument, "createdBy" | "studentResourceId">>; limit: number }> {
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
       { type: "institutional-resource-registry", tenantId: context.tenantId },
@@ -112,11 +114,11 @@ export class InstitutionalResourceService {
       throw new BadRequestException("Resource list limit must be an integer from 1 to 100.");
     }
     const items = await this.resources.find(filter).sort({ displayName: 1, _id: 1 }).limit(limit)
-      .project({ createdBy: 0 }).toArray();
+      .project({ createdBy: 0, studentResourceId: 0 }).toArray();
     return { items, limit };
   }
 
-  async create(input: CreateInstitutionalResourceInput): Promise<Omit<InstitutionalResourceDocument, "createdBy">> {
+  async create(input: CreateInstitutionalResourceInput): Promise<Omit<InstitutionalResourceDocument, "createdBy" | "studentResourceId">> {
     if (!input || typeof input !== "object" || Array.isArray(input)) {
       throw new BadRequestException("A resource registration object is required.");
     }
@@ -126,8 +128,18 @@ export class InstitutionalResourceService {
     if (!displayName || displayName.length > 200) {
       throw new BadRequestException("Resource display name must contain 1 to 200 characters.");
     }
+    const hasStudentLink = input.studentResourceId !== undefined;
+    if (hasStudentLink) {
+      this.assertIdentifier(input.studentResourceId, "student resource identifier");
+      if (input.resourceType !== "enrollment") {
+        throw new ConflictException("Only an enrollment can carry a student identity link.");
+      }
+    }
     const hasParentType = input.parentResourceType !== undefined;
     const hasParentId = input.parentResourceId !== undefined;
+    if (input.resourceType === "enrollment" && (!hasParentType || input.parentResourceType !== "course_offering")) {
+      throw new BadRequestException("An enrollment must be registered under its course offering.");
+    }
     if (hasParentType !== hasParentId) {
       throw new BadRequestException("Parent resource type and identifier must be supplied together.");
     }
@@ -164,6 +176,22 @@ export class InstitutionalResourceService {
           throw new ConflictException("The parent resource changed; reload and retry.");
         }
       }
+      if (hasStudentLink) {
+        const student = await this.resources.findOne({
+          resourceType: "student",
+          resourceId: input.studentResourceId!,
+          status: "active"
+        }, session);
+        if (!student) throw new NotFoundException("An active student resource was not found in this tenant.");
+        const touched = await this.resources.updateOne(
+          { _id: student._id, status: "active", updatedAt: student.updatedAt },
+          { $set: { updatedAt: new Date(Math.max(Date.now(), student.updatedAt.getTime() + 1)) } },
+          session
+        );
+        if (touched.modifiedCount !== 1) {
+          throw new ConflictException("The student resource changed; reload and retry.");
+        }
+      }
       const now = new Date();
       const resource: InstitutionalResourceDocument = {
         _id: randomUUID(),
@@ -175,6 +203,7 @@ export class InstitutionalResourceService {
           parentResourceType: input.parentResourceType!,
           parentResourceId: input.parentResourceId!
         } : {}),
+        ...(hasStudentLink ? { studentResourceId: input.studentResourceId! } : {}),
         status: "active",
         createdBy: context.subjectId,
         createdAt: now,
@@ -198,10 +227,11 @@ export class InstitutionalResourceService {
           resourceId: resource.resourceId,
           actorSubjectId: context.subjectId,
           parentResourceType: resource.parentResourceType ?? null,
-          parentResourceId: resource.parentResourceId ?? null
+          parentResourceId: resource.parentResourceId ?? null,
+          studentResourceId: resource.studentResourceId ?? null
         }
       }, session);
-      const { createdBy: _createdBy, ...safeResource } = resource;
+      const { createdBy: _createdBy, studentResourceId: _studentResourceId, ...safeResource } = resource;
       return safeResource;
     });
     return created;
@@ -220,6 +250,16 @@ export class InstitutionalResourceService {
       const current = await this.resources.findOne({ resourceType, resourceId }, session);
       if (!current) throw new NotFoundException("Institutional resource was not found.");
       if (current.status !== "active") throw new ConflictException("Only active resources can be archived.");
+      if (resourceType === "student") {
+        const linkedEnrollment = await this.resources.findOne({
+          resourceType: "enrollment",
+          studentResourceId: resourceId,
+          status: "active"
+        }, session);
+        if (linkedEnrollment) {
+          throw new ConflictException("A student with active linked enrollments cannot be archived.");
+        }
+      }
       const child = await this.resources.findOne({
         parentResourceType: resourceType,
         parentResourceId: resourceId,

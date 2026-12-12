@@ -18,6 +18,7 @@ export function isInstitutionalResource(value) {
     (value.parentResourceType === undefined || INSTITUTIONAL_RESOURCE_TYPES.includes(value.parentResourceType)) &&
     (value.parentResourceId === undefined || (typeof value.parentResourceId === "string" && IDENTIFIER.test(value.parentResourceId))) &&
     ((value.parentResourceType === undefined) === (value.parentResourceId === undefined)) &&
+    value.studentResourceId === undefined &&
     !Object.prototype.hasOwnProperty.call(value, "createdBy"));
 }
 
@@ -35,6 +36,7 @@ export function buildInstitutionalResourcePayload(input) {
   const displayName = typeof input?.displayName === "string" ? input.displayName.trim() : "";
   const parentResourceType = typeof input?.parentResourceType === "string" ? input.parentResourceType : "";
   const parentResourceId = typeof input?.parentResourceId === "string" ? input.parentResourceId.trim() : "";
+  const studentResourceId = typeof input?.studentResourceId === "string" ? input.studentResourceId.trim() : "";
   if (!INSTITUTIONAL_RESOURCE_TYPES.includes(resourceType)) throw new Error("RESOURCE_TYPE_INVALID");
   if (!IDENTIFIER.test(resourceId)) throw new Error("RESOURCE_ID_INVALID");
   if (!displayName || displayName.length > 200) throw new Error("RESOURCE_NAME_INVALID");
@@ -42,8 +44,13 @@ export function buildInstitutionalResourcePayload(input) {
   if (parentResourceType && !INSTITUTIONAL_RESOURCE_TYPES.includes(parentResourceType)) throw new Error("RESOURCE_PARENT_TYPE_INVALID");
   if (parentResourceId && !IDENTIFIER.test(parentResourceId)) throw new Error("RESOURCE_PARENT_ID_INVALID");
   if (parentResourceId === resourceId && parentResourceType === resourceType) throw new Error("RESOURCE_SELF_PARENT");
+  if (input?.studentResourceId !== undefined) {
+    if (resourceType !== "enrollment") throw new Error("RESOURCE_STUDENT_LINK_TYPE_INVALID");
+    if (!IDENTIFIER.test(studentResourceId)) throw new Error("RESOURCE_STUDENT_LINK_INVALID");
+  }
   return {
     resourceType, resourceId, displayName,
-    ...(parentResourceType ? { parentResourceType, parentResourceId } : {})
+    ...(parentResourceType ? { parentResourceType, parentResourceId } : {}),
+    ...(input?.studentResourceId !== undefined ? { studentResourceId } : {})
   };
 }

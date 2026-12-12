@@ -11,10 +11,11 @@ The current API controller at `services/api/src/academic/gradebook.controller.ts
 - `GET /academic/gradebook/offerings`
 - `GET /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `GET /academic/gradebook/offerings/:courseOfferingId/enrollments`
+- `GET /academic/gradebook/offerings/:courseOfferingId/enrollment-identities`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/open`
 
-The current API now includes the Phase 127 trusted active-enrollment roster read. It requires the separate `academic.gradebook.roster.read` permission, derives tenant scope from the trusted tenant context, returns only enrollment identifiers, rejects rosters above 200 rather than truncating, and records an actor-attributed outbox read event transactionally. The frontend connects the roster tab with explicit loading, empty, denied and error states. Student identity projection and score entry remain pending; moderation, grading schemes and results remain API pending.
+Phase 127 adds the trusted active-enrollment roster read under `academic.gradebook.roster.read`. Phase 128 adds explicit same-tenant enrollment-to-student links and a minimal identity projection under the separate `academic.gradebook.identity.read` permission. Both reads are bounded and audited transactionally; stale identity links fail closed. The frontend can load membership and identity independently. Score entry remains pending; moderation, grading schemes and results remain API pending.
 
 ## Recovered original frontend capabilities to preserve
 

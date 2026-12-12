@@ -34,3 +34,31 @@ test("registry payload rejects malformed identifiers, incomplete parent and self
   assert.throws(() => buildInstitutionalResourcePayload({ resourceType: "student", resourceId: "s1", displayName: "A", parentResourceType: "faculty" }), /RESOURCE_PARENT_INCOMPLETE/);
   assert.throws(() => buildInstitutionalResourcePayload({ resourceType: "student", resourceId: "s1", displayName: "A", parentResourceType: "student", parentResourceId: "s1" }), /RESOURCE_SELF_PARENT/);
 });
+
+test("enrollment payload accepts an explicit student resource link", () => {
+  assert.deepEqual(buildInstitutionalResourcePayload({
+    resourceType: "enrollment", resourceId: "enroll-1", displayName: "Enrollment One",
+    parentResourceType: "course_offering", parentResourceId: "offering-1",
+    studentResourceId: "student-1"
+  }), {
+    resourceType: "enrollment", resourceId: "enroll-1", displayName: "Enrollment One",
+    parentResourceType: "course_offering", parentResourceId: "offering-1",
+    studentResourceId: "student-1"
+  });
+});
+
+test("enrollment identity link is rejected for other resource types or malformed student IDs", () => {
+  assert.throws(() => buildInstitutionalResourcePayload({
+    resourceType: "student", resourceId: "student-1", displayName: "Student",
+    studentResourceId: "student-2"
+  }), /RESOURCE_STUDENT_LINK_TYPE_INVALID/);
+  assert.throws(() => buildInstitutionalResourcePayload({
+    resourceType: "enrollment", resourceId: "enroll-1", displayName: "Enrollment",
+    studentResourceId: " "
+  }), /RESOURCE_STUDENT_LINK_INVALID/);
+});
+
+test("generic registry responses never disclose enrollment-to-student identity links", () => {
+  assert.equal(isInstitutionalResource({ ...valid, resourceType: "enrollment", resourceId: "enroll-1", studentResourceId: "student-1" }), false);
+  assert.equal(isInstitutionalResource({ ...valid, studentResourceId: "student-1" }), false);
+});

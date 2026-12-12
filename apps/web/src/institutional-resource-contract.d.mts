@@ -25,6 +25,7 @@ export interface InstitutionalResourcePayload {
   displayName: string;
   parentResourceType?: InstitutionalResourceType;
   parentResourceId?: string;
+  studentResourceId?: string;
 }
 export function isInstitutionalResource(value: unknown): value is InstitutionalResourceRecord;
 export function isInstitutionalResourceList(value: unknown): value is InstitutionalResourceList;

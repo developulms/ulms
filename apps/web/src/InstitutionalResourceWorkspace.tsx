@@ -40,6 +40,7 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
   const [displayName, setDisplayName] = useState("");
   const [parentResourceType, setParentResourceType] = useState("");
   const [parentResourceId, setParentResourceId] = useState("");
+  const [studentResourceId, setStudentResourceId] = useState("");
 
   const load = useCallback(async () => {
     const current = ++sequence.current;
@@ -77,7 +78,7 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     event.preventDefault();
     let payload: ReturnType<typeof buildInstitutionalResourcePayload>;
     try {
-      payload = buildInstitutionalResourcePayload({ resourceType, resourceId, displayName, parentResourceType, parentResourceId });
+      payload = buildInstitutionalResourcePayload({ resourceType, resourceId, displayName, parentResourceType, parentResourceId, ...(resourceType === "enrollment" && studentResourceId.trim() ? { studentResourceId } : {}) });
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
       setMessage(code === "RESOURCE_TYPE_INVALID" ? "Choose a supported resource type."
@@ -85,6 +86,8 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
         : code === "RESOURCE_NAME_INVALID" ? "Enter a display name of 1–200 characters."
         : code === "RESOURCE_PARENT_INCOMPLETE" ? "Enter both parent type and parent identifier, or leave both blank."
         : code === "RESOURCE_SELF_PARENT" ? "A resource cannot be its own parent."
+        : code === "RESOURCE_STUDENT_LINK_TYPE_INVALID" ? "Only enrollment records can reference a student resource."
+        : code === "RESOURCE_STUDENT_LINK_INVALID" ? "Enter a valid student resource identifier (1–128 characters)."
         : "Check the parent resource values.");
       return;
     }
@@ -93,7 +96,7 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     try {
       await request<Resource>("/academic/resources", { method: "POST", body: JSON.stringify(payload) });
       setFormOpen(false);
-      setResourceId(""); setDisplayName(""); setParentResourceType(""); setParentResourceId("");
+      setResourceId(""); setDisplayName(""); setParentResourceType(""); setParentResourceId(""); setStudentResourceId("");
       await load();
       setMessage("Resource registration saved. The owning domain record was not created or changed.");
     } catch (error) {
@@ -126,11 +129,12 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     {formOpen && <form className="form-panel" onSubmit={create}>
       <div className="panel-head"><div><h2>Register an existing resource</h2><p>This adds a registry reference only; create the student, staff, course or other domain record in its owning workflow.</p></div><button type="button" className="close" onClick={() => setFormOpen(false)}>×</button></div>
       <div className="form-grid">
-        <label>Resource type<select required value={resourceType} onChange={event => setResourceType(event.target.value)}>{INSTITUTIONAL_RESOURCE_TYPES.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
+        <label>Resource type<select required value={resourceType} onChange={event => { setResourceType(event.target.value); if (event.target.value === "enrollment") { setParentResourceType("course_offering"); setParentResourceId(""); } else { setStudentResourceId(""); if (parentResourceType === "course_offering") { setParentResourceType(""); setParentResourceId(""); } } }}>{INSTITUTIONAL_RESOURCE_TYPES.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
         <label>Resource identifier<input required maxLength={128} value={resourceId} onChange={event => setResourceId(event.target.value)} placeholder="Existing domain record ID"/></label>
         <label>Display name<input required maxLength={200} value={displayName} onChange={event => setDisplayName(event.target.value)} placeholder="Registry display label"/></label>
-        <label>Parent resource type (optional)<select value={parentResourceType} onChange={event => setParentResourceType(event.target.value)}><option value="">No parent</option>{INSTITUTIONAL_RESOURCE_TYPES.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
-        <label>Parent resource identifier<input maxLength={128} value={parentResourceId} onChange={event => setParentResourceId(event.target.value)} placeholder="Existing parent ID"/></label>
+        <label>Parent resource type{resourceType === "enrollment" ? " (required)" : " (optional)"}<select required={resourceType === "enrollment"} disabled={resourceType === "enrollment"} value={parentResourceType} onChange={event => setParentResourceType(event.target.value)}><option value="">No parent</option>{INSTITUTIONAL_RESOURCE_TYPES.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
+        <label>Parent resource identifier<input required={resourceType === "enrollment"} maxLength={128} value={parentResourceId} onChange={event => setParentResourceId(event.target.value)} placeholder={resourceType === "enrollment" ? "Existing course offering ID" : "Existing parent ID"}/></label>
+        {resourceType === "enrollment" && <label>Linked student resource ID (optional)<input maxLength={128} value={studentResourceId} onChange={event => setStudentResourceId(event.target.value)} placeholder="Existing active student resource ID"/><small>Links this enrollment to an existing active student in this tenant. Identity disclosure still requires a separate Gradebook permission.</small></label>}
       </div>
       <div className="form-actions"><button type="button" className="btn secondary" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</button><button className="btn primary" disabled={saving}>{saving ? "Registering…" : "Register reference"}</button></div>
     </form>}
