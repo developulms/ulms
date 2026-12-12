@@ -152,7 +152,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         ? selectedScoreAssessmentId : firstOpen?._id ?? "";
       if (nextScoreAssessment !== selectedScoreAssessmentId) {
         scoreLoadSequence.current += 1;
-        setScoreItems([]); setScoreLoadedOffering(""); setScoreLoadedAssessment(""); setScoreDrafts({}); setScoreMessage("");
+        setScoreItems([]); setScoreLoadedOffering(""); setScoreLoadedAssessment(""); setScoreDrafts({}); setScoreSavingEnrollmentId(""); setScoreMessage("");
       }
       setSelectedScoreAssessmentId(nextScoreAssessment);
       setLoadedOffering(normalized);
@@ -564,6 +564,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                 setScoreLoadedOffering("");
                 setScoreLoadedAssessment("");
                 setScoreDrafts({});
+                setScoreSavingEnrollmentId("");
                 setScoreMessage("");
               }}>
                 <option value="">Select an open assessment</option>
