@@ -15,7 +15,9 @@ const permissions = [
   "academic.gradebook.score.write",
   "academic.gradebook.assessment.submit",
   "academic.gradebook.assessment.moderate",
-  "academic.gradebook.assessment.reopen"
+  "academic.gradebook.assessment.reopen",
+  "academic.gradebook.results.publish",
+  "academic.gradebook.course-results.read"
 ];
 
 function headers(tenantId, credential = "gradebook-tenant-integration-user") {
@@ -232,6 +234,25 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     }, "gradebook-independent-moderator");
     assert.equal(approved.statusCode, 201);
     assert.equal(approved.json().status, "approved");
+
+    const publishPath = "/academic/gradebook/offerings/" + offeringA +
+      "/assessments/" + assessmentA._id + "/publish";
+    const published = await inject("POST", publishPath, tenantIds[0]);
+    assert.equal(published.statusCode, 201);
+    assert.equal(published.json().status, "published");
+
+    const courseResultsPath = "/academic/gradebook/offerings/" + offeringA + "/results";
+    const courseResults = await inject("GET", courseResultsPath, tenantIds[0]);
+    assert.equal(courseResults.statusCode, 200);
+    assert.equal(courseResults.json().assessmentCount, 1);
+    assert.deepEqual(courseResults.json().items, [{
+      enrollmentId: "enrollment-2026-a",
+      weightedPercentage: 94
+    }]);
+    assert.equal(courseResults.json().gradingScheme, null);
+    assert.equal(courseResults.json().items[0].studentResourceId, undefined);
+    const crossTenantResults = await inject("GET", courseResultsPath, tenantIds[1]);
+    assert.equal(crossTenantResults.statusCode, 404);
 
     const historyPath = "/academic/gradebook/offerings/" + offeringA +
       "/assessments/" + assessmentA._id + "/moderation-history";
