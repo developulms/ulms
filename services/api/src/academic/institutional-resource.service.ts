@@ -137,6 +137,9 @@ export class InstitutionalResourceService {
     }
     const hasParentType = input.parentResourceType !== undefined;
     const hasParentId = input.parentResourceId !== undefined;
+    if (input.resourceType === "enrollment" && (!hasParentType || input.parentResourceType !== "course_offering")) {
+      throw new BadRequestException("An enrollment must be registered under its course offering.");
+    }
     if (hasParentType !== hasParentId) {
       throw new BadRequestException("Parent resource type and identifier must be supplied together.");
     }
