@@ -1,6 +1,6 @@
 # Gradebook assessment workspace
 
-**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history, controlled returned-work reopening, assessment publication and weighted course-result calculation are connected; grading-scheme mapping, snapshots, institutional release and student history remain incomplete.
+**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history, controlled returned-work reopening, assessment publication, weighted course-result calculation and course-offering-bound versioned grading-scheme management are connected. Grade-band mapping, immutable snapshots, institutional release and student history remain incomplete.
 
 ## Workspace capabilities
 
@@ -34,3 +34,15 @@ The workspace does not administer course-offering lifecycle. The selector only d
 ## Explicitly outstanding
 
 Course-result calculation now uses only published assessments with exact 100% published weight coverage and complete score coverage for the trusted active roster. It returns enrollment IDs and weighted percentages only. No grade band is inferred. Course-offering-bound grading schemes and result mapping, immutable snapshots, institutional release/supersession/revocation, student history and full recovered Gradebook parity remain outstanding. Assessment publication is distinct from institutional result release.
+
+
+## Course-offering-bound grading scheme registry
+
+- `GET /academic/gradebook/offerings/:courseOfferingId/grading-schemes`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/activate`
+- `POST /academic/gradebook/offerings/:courseOfferingId/grading-schemes/:gradingSchemeId/retire`
+
+The registry stores immutable versions with 2–20 grade bands, unique labels and thresholds, first threshold at 0%, percentage boundaries within 0–100 and grade points within 0–10. Version allocation is protected by a tenant/course/version unique index. A partial unique index allows at most one active scheme per tenant and offering. Activation atomically retires the previous active version and activates a draft; retired versions cannot be edited or reactivated. Reads and writes require separate permissions and append transactional outbox events. The workspace clears scheme state on offering changes and validates every response before rendering.
+
+The API does not silently apply an active scheme to the live percentage preview yet. Effective academic-period rules, result mapping and immutable source-bound snapshots remain separate follow-up work.
