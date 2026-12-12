@@ -265,7 +265,7 @@ test("retires only the active grading scheme and requires the dedicated permissi
   }));
   await assert.rejects(run(() => service.retireGradingScheme("offering-1", draft.gradingSchemeId)), ConflictException);
   await run(() => service.activateGradingScheme("offering-1", draft.gradingSchemeId));
-  const result = await run(() => service.retireGradingScheme("offering-1", draft._id));
+  const result = await run(() => service.retireGradingScheme("offering-1", draft.gradingSchemeId));
   assert.equal(result.status, "retired");
   assert.equal(gradingSchemes[0].status, "retired");
   assert.equal(events.at(-1).eventType, "academic.gradebook.grading-scheme.retired");
