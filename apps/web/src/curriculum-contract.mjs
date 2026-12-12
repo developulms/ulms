@@ -1,5 +1,5 @@
 const ID = value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value);
-const ISO_DATE = value => typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && Number.isFinite(Date.parse(value + "T00:00:00.000Z"));
+const ISO_DATE = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value + "T00:00:00.000Z"));
 const ISO = value => typeof value === "string" && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 
 export function isAcademicProgramList(value) {
@@ -11,7 +11,13 @@ export function isAcademicProgramList(value) {
       typeof item.displayName === "string" && item.displayName.length > 0 && item.status === "active");
 }
 
-export function isFacultyResourceList(value) {\n  return !!value && typeof value === "object" && !Array.isArray(value) && Array.isArray(value.items) &&\n    value.items.length <= 100 && value.items.every(item => item && typeof item === "object" &&\n      item.resourceType === "faculty" && ID(item.resourceId) && typeof item.displayName === "string" && item.status === "active");\n}\n\nexport function isAcademicCourseCatalog(value) {
+export function isFacultyResourceList(value) {
+  return !!value && typeof value === "object" && !Array.isArray(value) && Array.isArray(value.items) &&
+    value.items.length <= 100 && value.items.every(item => item && typeof item === "object" &&
+      item.resourceType === "faculty" && ID(item.resourceId) && typeof item.displayName === "string" && item.status === "active");
+}
+
+export function isAcademicCourseCatalog(value) {
   return !!value && typeof value === "object" && !Array.isArray(value) && Array.isArray(value.items) &&
     value.items.length <= 100 && value.items.every(item => item && typeof item === "object" &&
       ID(item._id) && typeof item.code === "string" && typeof item.title === "string" &&
