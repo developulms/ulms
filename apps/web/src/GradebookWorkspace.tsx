@@ -919,16 +919,16 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               <label>Scheme name<input value={gradingSchemeName} maxLength={160} onChange={event => setGradingSchemeName(event.target.value)} required /></label>
               <label>Activation effective from<input type="datetime-local" value={gradingSchemeEffectiveFrom} onChange={event => setGradingSchemeEffectiveFrom(event.target.value)} required /></label>
             </div>
-            <label htmlFor="gradebook-scheme-bands">Grade bands (minimum %, exclusive maximum %, grade, grade point)</label>
+            <label htmlFor="gradebook-scheme-bands">Grade bands (minimum %, maximum %, grade, grade point)</label>
             <textarea id="gradebook-scheme-bands" rows={6} maxLength={4000} value={gradingSchemeBands} onChange={event => setGradingSchemeBands(event.target.value)} spellCheck={false} />
-            <p className="muted">Bands must be contiguous, non-overlapping and cover 0–100%. The final upper boundary is exclusive. Example: 0,50,F,0</p>
+            <p className="muted">Bands must be contiguous, non-overlapping and cover 0–100%. The final band includes a 100.00% score. Example: 0,50,F,0</p>
             <button type="submit" className="btn primary" disabled={gradingSchemesSaving}>{gradingSchemesSaving ? "Saving…" : "Create draft version"}</button>
           </form>
           {gradingSchemesLoaded && gradingSchemes.length === 0 && <p className="muted">No grading schemes have been configured for this tenant.</p>}
           {gradingSchemes.map(scheme => (
             <article className="panel" key={scheme._id}>
               <div className="panel-head"><div><h3>{scheme.name} · {scheme.code} v{scheme.version}</h3><p>{scheme.bands.length} grade bands · Updated {new Date(scheme.updatedAt).toLocaleString()}</p></div><span className={"pill " + (scheme.status === "active" ? "green" : scheme.status === "retired" ? "" : "amber")}><i/>{scheme.status}</span></div>
-              <div className="table-scroll"><table><thead><tr><th>Minimum</th><th>Exclusive maximum</th><th>Grade</th><th>Grade points</th></tr></thead><tbody>
+              <div className="table-scroll"><table><thead><tr><th>Minimum</th><th>Maximum (final inclusive)</th><th>Grade</th><th>Grade points</th></tr></thead><tbody>
                 {scheme.bands.map(band => <tr key={band.grade}><td>{(band.minimumBasisPoints / 100).toFixed(2)}%</td><td>{(band.maximumBasisPoints / 100).toFixed(2)}%</td><td>{band.grade}</td><td>{band.gradePoint}</td></tr>)}
               </tbody></table></div>
               <div className="row-actions">
