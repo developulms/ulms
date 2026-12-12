@@ -64,8 +64,8 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 
 - Canonical catalog scope: 91 modules across 16 workstreams.
 - Workspace scope coverage: 91 of 91 modules represented.
-- Catalog status baseline: 9 modules in progress, 82 planned, and 0 recorded as fully built and verified.
-- The 9 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, ACA-004, ACA-005, LRN-005 and INT-003. LRN-005 now includes tenant-scoped assessment definition/opening, bounded active-enrollment roster discovery, separately permissioned identity projection, and transactional draft-score read/write with optimistic revisions. Remaining Gradebook acceptance includes submission, independent moderation/reopen/publish, grading-scheme lifecycle, deterministic results and immutable snapshots, controlled release/history, enrollment lifecycle coordination, replica-set failover/load acceptance and browser-level workflow parity. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
+- Catalog status baseline: 11 modules in progress, 80 planned, and 0 recorded as fully built and verified.
+- The 11 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-005 and INT-003. LRN-005 now includes tenant-scoped assessment definition/opening, bounded active-enrollment roster discovery, separately permissioned identity projection, and transactional draft-score read/write with optimistic revisions. Remaining Gradebook acceptance includes submission, independent moderation/reopen/publish, grading-scheme lifecycle, deterministic results and immutable snapshots, controlled release/history, enrollment lifecycle coordination, replica-set failover/load acceptance and browser-level workflow parity. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
 - The frontend foundation, OIDC/tenant-session integration, PWA cached-shell readiness and academic organization lifecycle UI (inline edit, active-leaf archive, archived-record restore and constrained subtree Move) are merged. The complete university product, most domain APIs and all durable offline/device capabilities remain in progress.
 
 ## Verification and release gates
@@ -118,7 +118,7 @@ This increment does not complete registration/examination scheduling integration
 - MAD now has two live health checks; the remaining operational dashboard data is not connected.
 - MAC still has no integrated platform-governance backend or production control actions. The privileged platform step-up policy is a backend security foundation only, not a complete MAC console.
 - Student, faculty, finance, library, communications, records, developer, integration and offline/device workspaces remain incomplete beyond their documented shells/specifications and any separately merged domain foundations.
-- These increments do not change the canonical 91-module catalogue: 9 in progress, 82 planned, 0 fully implemented and 0 verified complete. Frontend UI improvements must not be used to inflate module completion counts.
+- These increments do not change the canonical 91-module catalogue: 11 in progress, 80 planned, 0 fully implemented and 0 verified complete. Frontend UI improvements must not be used to inflate module completion counts.
 
 
 ## Tenant-switch state isolation — merged PR #188
