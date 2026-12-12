@@ -15,7 +15,11 @@ const permissions = [
   "academic.gradebook.score.write",
   "academic.gradebook.assessment.submit",
   "academic.gradebook.assessment.moderate",
-  "academic.gradebook.assessment.reopen"
+  "academic.gradebook.assessment.reopen",
+  "academic.gradebook.scheme.read",
+  "academic.gradebook.scheme.create",
+  "academic.gradebook.scheme.activate",
+  "academic.gradebook.scheme.retire"
 ];
 
 function headers(tenantId, credential = "gradebook-tenant-integration-user") {
@@ -246,6 +250,66 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
 
     const crossTenantScores = await inject("GET", scoreEntriesPath, tenantIds[1]);
     assert.equal(crossTenantScores.statusCode, 404);
+
+    const schemePath = "/academic/gradebook/grading-schemes";
+    const schemeInput = {
+      code: "UG-2026",
+      name: "Undergraduate 2026",
+      bands: [
+        { minimumBasisPoints: 0, maximumBasisPoints: 5000, grade: "F", gradePoint: 0 },
+        { minimumBasisPoints: 5000, maximumBasisPoints: 6000, grade: "D", gradePoint: 1 },
+        { minimumBasisPoints: 6000, maximumBasisPoints: 7000, grade: "C", gradePoint: 2 },
+        { minimumBasisPoints: 7000, maximumBasisPoints: 8000, grade: "B", gradePoint: 3 },
+        { minimumBasisPoints: 8000, maximumBasisPoints: 10000, grade: "A", gradePoint: 4 }
+      ]
+    };
+    const invalidScheme = await inject("POST", schemePath, tenantIds[0], {
+      ...schemeInput, bands: [{ minimumBasisPoints: 0, maximumBasisPoints: 4000, grade: "F", gradePoint: 0 },
+        { minimumBasisPoints: 5000, maximumBasisPoints: 10000, grade: "A", gradePoint: 4 }]
+    });
+    assert.equal(invalidScheme.statusCode, 400);
+
+    const createdScheme = await inject("POST", schemePath, tenantIds[0], schemeInput);
+    assert.equal(createdScheme.statusCode, 201);
+    assert.equal(createdScheme.json().status, "draft");
+    assert.equal(createdScheme.json().version, 1);
+    assert.equal(createdScheme.json().tenantId, undefined);
+
+    const activeScheme = await inject("POST", schemePath + "/" + createdScheme.json()._id + "/activate", tenantIds[0], {
+      effectiveFrom: "2026-12-12T00:00:00.000Z"
+    });
+    assert.equal(activeScheme.statusCode, 201);
+    assert.equal(activeScheme.json().status, "active");
+
+    const secondVersion = await inject("POST", schemePath, tenantIds[0], schemeInput);
+    assert.equal(secondVersion.statusCode, 201);
+    assert.equal(secondVersion.json().version, 2);
+    const prematureActivation = await inject("POST", schemePath + "/" + secondVersion.json()._id + "/activate", tenantIds[0], {
+      effectiveFrom: "2027-01-01T00:00:00.000Z"
+    });
+    assert.equal(prematureActivation.statusCode, 409);
+
+    const staleRetirement = await inject("POST", schemePath + "/" + createdScheme.json()._id + "/retire", tenantIds[0], {
+      reason: "Retire this obsolete grade scale.", expectedUpdatedAt: "2026-12-01T00:00:00.000Z"
+    });
+    assert.equal(staleRetirement.statusCode, 409);
+    const schemeRegister = await inject("GET", schemePath, tenantIds[0]);
+    assert.equal(schemeRegister.statusCode, 200);
+    const activeRevision = schemeRegister.json().items.find(item => item._id === createdScheme.json()._id).updatedAt;
+    const retiredScheme = await inject("POST", schemePath + "/" + createdScheme.json()._id + "/retire", tenantIds[0], {
+      reason: "Retire this grade scale before activating its replacement.", expectedUpdatedAt: activeRevision
+    });
+    assert.equal(retiredScheme.statusCode, 201);
+    assert.equal(retiredScheme.json().status, "retired");
+
+    const activatedSecond = await inject("POST", schemePath + "/" + secondVersion.json()._id + "/activate", tenantIds[0], {
+      effectiveFrom: "2027-01-01T00:00:00.000Z"
+    });
+    assert.equal(activatedSecond.statusCode, 201);
+    const tenantSchemes = await inject("GET", schemePath, tenantIds[1]);
+    assert.equal(tenantSchemes.statusCode, 200);
+    assert.equal(tenantSchemes.json().items.length, 0);
+
   } finally {
     if (mongo?.isConnected) {
       try { await mongo.db.dropDatabase(); } catch {}
