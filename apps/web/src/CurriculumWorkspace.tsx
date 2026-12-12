@@ -3,7 +3,8 @@ import { isAcademicCourseCatalog, isAcademicProgramList, isCurriculumList, isFac
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type Program = { resourceId: string; displayName: string; parentResourceId?: string };
-type Course = { _id: string; code: string; title: string; credits: number; status: string };\ntype Faculty = { resourceId: string; displayName: string };
+type Course = { _id: string; code: string; title: string; credits: number; status: string };
+type Faculty = { resourceId: string; displayName: string };
 type Requirement = { courseId: string; requirementType: "required" | "elective"; credits: number; groupCode?: string };
 type Curriculum = { _id: string; programId: string; version: number; title: string; description?: string; effectiveFrom: string; effectiveTo?: string | null; requirements: Requirement[]; status: "draft" | "published" | "retired"; updatedAt: string; publishedAt?: string; retirementReason?: string };
 type RequirementDraft = { courseId: string; requirementType: "required" | "elective"; groupCode: string };
@@ -11,7 +12,8 @@ type RequirementDraft = { courseId: string; requirementType: "required" | "elect
 export default function CurriculumWorkspace({ request }: { request: ApiRequest }) {
   const sequence = useRef(0);
   const [programs, setPrograms] = useState<Program[]>([]);
-  const [courses, setCourses] = useState<Course[]>([]);\n  const [faculties, setFaculties] = useState<Faculty[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [faculties, setFaculties] = useState<Faculty[]>([]);
   const [curricula, setCurricula] = useState<Curriculum[]>([]);
   const [programId, setProgramId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -38,12 +40,14 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
     try {
       const [programResult, courseResult, facultyResult] = await Promise.all([
         request<unknown>("/academic/resources?resourceType=academic_program&status=active&limit=100"),
-        request<unknown>("/academic/courses?status=active&limit=100")
+        request<unknown>("/academic/courses?status=active&limit=100"),
+        request<unknown>("/academic/resources?resourceType=faculty&status=active&limit=100")
       ]);
       if (current !== sequence.current) return;
       if (!isAcademicProgramList(programResult) || !isAcademicCourseCatalog(courseResult) || !isFacultyResourceList(facultyResult)) throw new Error("INVALID_RESPONSE");
       setPrograms(programResult.items);
-      setCourses(courseResult.items);\n      setFaculties(facultyResult.items);
+      setCourses(courseResult.items);
+      setFaculties(facultyResult.items);
       if (programId && !programResult.items.some(item => item.resourceId === programId)) setProgramId("");
     } catch (error) {
       if (current !== sequence.current) return;
