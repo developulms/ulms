@@ -107,7 +107,8 @@ export class AcademicCurriculumService {
           aggregateType: "academic-curriculum", aggregateId: curriculum._id,
           payload: { programId, curriculumId: curriculum._id, version: curriculum.version, requirementCount: curriculum.requirements.length }
         }, session);
-        const { tenantId: _tenantId, createdBy: _createdBy, ...safe } = curriculum;\n        return safe;
+        const { tenantId: _tenantId, createdBy: _createdBy, ...safe } = curriculum;
+        return safe;
       });
     } catch (error) {
       if ((error as { code?: number }).code === 11000) throw new ConflictException("A curriculum version was created concurrently. Reload and retry.");
@@ -174,7 +175,8 @@ export class AcademicCurriculumService {
         aggregateType: "academic-curriculum", aggregateId: curriculumId,
         payload: { programId, curriculumId, version: current.version, requirementCount: current.requirements.length }
       }, session);
-      const { tenantId: _tenantId, createdBy: _createdBy, ...safe } = current;\n      return { ...safe, status: "published", publishedAt: now, publishedBy: context.subjectId, updatedAt: now, updatedBy: context.subjectId };
+      const { tenantId: _tenantId, createdBy: _createdBy, ...safe } = current;
+      return { ...safe, status: "published", publishedAt: now, publishedBy: context.subjectId, updatedAt: now, updatedBy: context.subjectId };
     });
   }
 
@@ -200,7 +202,8 @@ export class AcademicCurriculumService {
         aggregateType: "academic-curriculum", aggregateId: curriculumId,
         payload: { programId, curriculumId, version: current.version, reason: input.reason.trim() }
       }, session);
-      const { tenantId: _tenantId, createdBy: _createdBy, ...safe } = current;\n      return { ...safe, status: "retired", retiredAt: now, retiredBy: context.subjectId, retirementReason: input.reason.trim(), updatedAt: now, updatedBy: context.subjectId };
+      const { tenantId: _tenantId, createdBy: _createdBy, ...safe } = current;
+      return { ...safe, status: "retired", retiredAt: now, retiredBy: context.subjectId, retirementReason: input.reason.trim(), updatedAt: now, updatedBy: context.subjectId };
     });
   }
 }
