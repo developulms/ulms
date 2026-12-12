@@ -1,0 +1,369 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { isAcademicCourseList, isCourseOfferingList, type AcademicCourse, type AcademicCourseOffering } from "./course-offering-contract.mjs";
+import { isCalendarList, isOrganizationList } from "./academic-admin-contract.mjs";
+
+type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+type CalendarTerm = { code: string; name: string; status: string; startDate: string; endDate: string };
+type Calendar = { _id: string; name: string; academicYearCode: string; status: string; terms: CalendarTerm[] };
+type Organization = { _id: string; code: string; name: string; type: string; parentId: string | null; depth: number; status: string };
+type LoadState = "idle" | "loading" | "ready" | "unauthorized" | "unavailable";
+type Tab = "courses" | "offerings";
+type ActionTarget =
+  | { kind: "course-activate" | "course-archive"; record: AcademicCourse }
+  | { kind: "offering-activate" | "offering-close" | "offering-complete" | "offering-cancel"; record: AcademicCourseOffering };
+
+const courseStatusLabel: Record<string, string> = { draft: "Draft", active: "Active", archived: "Archived" };
+const offeringStatusLabel: Record<string, string> = { draft: "Draft", active: "Active", closed: "Closed", completed: "Completed", cancelled: "Cancelled" };
+
+export default function CourseOfferingWorkspace({ request }: { request: ApiRequest }) {
+  const sequence = useRef(0);
+  const [state, setState] = useState<LoadState>("idle");
+  const [tab, setTab] = useState<Tab>("courses");
+  const [courses, setCourses] = useState<AcademicCourse[]>([]);
+  const [offerings, setOfferings] = useState<AcademicCourseOffering[]>([]);
+  const [calendars, setCalendars] = useState<Calendar[]>([]);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [message, setMessage] = useState("");
+  const [query, setQuery] = useState("");
+  const [courseStatus, setCourseStatus] = useState("all");
+  const [offeringStatus, setOfferingStatus] = useState("all");
+  const [saving, setSaving] = useState(false);
+  const [courseFormOpen, setCourseFormOpen] = useState(false);
+  const [courseEditing, setCourseEditing] = useState<AcademicCourse | null>(null);
+  const [courseCode, setCourseCode] = useState("");
+  const [courseTitle, setCourseTitle] = useState("");
+  const [courseCredits, setCourseCredits] = useState("3");
+  const [courseDescription, setCourseDescription] = useState("");
+  const [courseDepartmentId, setCourseDepartmentId] = useState("");
+  const [offeringFormOpen, setOfferingFormOpen] = useState(false);
+  const [offeringEditing, setOfferingEditing] = useState<AcademicCourseOffering | null>(null);
+  const [offeringCode, setOfferingCode] = useState("");
+  const [offeringCourseId, setOfferingCourseId] = useState("");
+  const [offeringCalendarId, setOfferingCalendarId] = useState("");
+  const [offeringTermCode, setOfferingTermCode] = useState("");
+  const [offeringOrganizationId, setOfferingOrganizationId] = useState("");
+  const [actionTarget, setActionTarget] = useState<ActionTarget | null>(null);
+  const [actionReason, setActionReason] = useState("");
+
+  const load = useCallback(async () => {
+    const current = ++sequence.current;
+    setState("loading");
+    setMessage("");
+    try {
+      const [courseResult, offeringResult, calendarResult, rootOrganizations] = await Promise.all([
+        request<unknown>("/academic/courses?status=all&limit=100"),
+        request<unknown>("/academic/course-offerings?status=all&limit=100"),
+        request<unknown>("/academic/calendars?limit=100"),
+        request<unknown>("/academic/organizations?status=active")
+      ]);
+      if (current !== sequence.current) return;
+      if (!isAcademicCourseList(courseResult) || !isCourseOfferingList(offeringResult) ||
+          !isCalendarList(calendarResult) || !isOrganizationList(rootOrganizations)) {
+        throw new Error("INVALID_RESPONSE");
+      }
+      const allOrganizations = [...rootOrganizations] as Organization[];
+      let parents = [...rootOrganizations] as Organization[];
+      for (let depth = 0; depth < 3 && parents.length; depth += 1) {
+        const childResults = await Promise.all(parents.map(parent =>
+          request<unknown>("/academic/organizations?parentId=" + encodeURIComponent(parent._id) + "&status=active")
+        ));
+        if (current !== sequence.current) return;
+        const next: Organization[] = [];
+        for (const result of childResults) {
+          if (!isOrganizationList(result)) throw new Error("INVALID_ORGANIZATION_RESPONSE");
+          for (const child of result as Organization[]) {
+            if (!allOrganizations.some(existing => existing._id === child._id)) {
+              allOrganizations.push(child);
+              next.push(child);
+            }
+          }
+        }
+        parents = next;
+      }
+      setCourses(courseResult.items);
+      setOfferings(offeringResult.items);
+      setCalendars(calendarResult as Calendar[]);
+      setOrganizations(allOrganizations);
+      setState("ready");
+    } catch (error) {
+      if (current !== sequence.current) return;
+      setCourses([]);
+      setOfferings([]);
+      setCalendars([]);
+      setOrganizations([]);
+      setState(error instanceof Error && error.message === "AUTH" ? "unauthorized" : "unavailable");
+      setMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your tenant session or course/offering read permissions are missing."
+        : error instanceof Error && error.message.includes("INVALID")
+          ? "One of the academic registries returned an invalid response. No partial data was displayed."
+          : error instanceof Error ? error.message : "Academic course and offering data could not be loaded.");
+    }
+  }, [request]);
+
+  useEffect(() => {
+    void load();
+    return () => { sequence.current += 1; };
+  }, [load]);
+
+  const activeCourses = useMemo(() => courses.filter(course => course.status === "active"), [courses]);
+  const activeCalendars = useMemo(() => calendars.filter(calendar => calendar.status === "published"), [calendars]);
+  const activeOrganizations = useMemo(() => organizations.filter(org => org.status === "active"), [organizations]);
+  const selectedCalendar = activeCalendars.find(calendar => calendar._id === offeringCalendarId);
+  const availableTerms = selectedCalendar?.terms.filter(term => term.status === "scheduled" || term.status === "active") ?? [];
+  const organizationById = useMemo(() => new Map(organizations.map(org => [org._id, org])), [organizations]);
+  const courseById = useMemo(() => new Map(courses.map(course => [course._id, course])), [courses]);
+
+  const visibleCourses = useMemo(() => {
+    const normalized = query.trim().toLocaleLowerCase();
+    return courses.filter(course => (courseStatus === "all" || course.status === courseStatus) &&
+      [course.code, course.title, course.description ?? "", course._id].join(" ").toLocaleLowerCase().includes(normalized));
+  }, [courses, courseStatus, query]);
+
+  const visibleOfferings = useMemo(() => {
+    const normalized = query.trim().toLocaleLowerCase();
+    return offerings.filter(offering => (offeringStatus === "all" || offering.status === offeringStatus) &&
+      [offering.code, offering.title, offering.academicTermId, offering._id,
+        courseById.get(offering.courseId)?.code ?? "",
+        organizationById.get(offering.organizationId)?.name ?? ""].join(" ").toLocaleLowerCase().includes(normalized));
+  }, [offerings, offeringStatus, query, courseById, organizationById]);
+
+  function resetCourseForm() {
+    setCourseFormOpen(false);
+    setCourseEditing(null);
+    setCourseCode("");
+    setCourseTitle("");
+    setCourseCredits("3");
+    setCourseDescription("");
+    setCourseDepartmentId("");
+  }
+
+  function beginCreateCourse() {
+    resetCourseForm();
+    setCourseFormOpen(true);
+  }
+
+  function beginEditCourse(course: AcademicCourse) {
+    setCourseEditing(course);
+    setCourseCode(course.code);
+    setCourseTitle(course.title);
+    setCourseCredits(String(course.credits));
+    setCourseDescription(course.description ?? "");
+    setCourseDepartmentId(course.departmentId ?? "");
+    setCourseFormOpen(true);
+  }
+
+  async function submitCourse(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!courseCode.trim() || !courseTitle.trim() || !Number.isFinite(Number(courseCredits))) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const body = {
+        code: courseCode.trim().toUpperCase(),
+        title: courseTitle.trim(),
+        credits: Number(courseCredits),
+        ...(courseDescription.trim() ? { description: courseDescription.trim() } : {}),
+        ...(courseDepartmentId ? { departmentId: courseDepartmentId } : {}),
+        ...(courseEditing ? { expectedUpdatedAt: courseEditing.updatedAt } : {})
+      };
+      await request(
+        courseEditing ? "/academic/courses/" + encodeURIComponent(courseEditing._id) : "/academic/courses",
+        { method: courseEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
+      );
+      resetCourseForm();
+      setMessage(courseEditing ? "Draft course updated." : "Draft course created. Activate it before creating offerings.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The course could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function resetOfferingForm() {
+    setOfferingFormOpen(false);
+    setOfferingEditing(null);
+    setOfferingCode("");
+    setOfferingCourseId("");
+    setOfferingCalendarId("");
+    setOfferingTermCode("");
+    setOfferingOrganizationId("");
+  }
+
+  function beginCreateOffering() {
+    resetOfferingForm();
+    setOfferingFormOpen(true);
+  }
+
+  function beginEditOffering(offering: AcademicCourseOffering) {
+    const [calendarId, termCode] = offering.academicTermId.split(":");
+    setOfferingEditing(offering);
+    setOfferingCode(offering.code);
+    setOfferingOrganizationId(offering.organizationId);
+    setOfferingCourseId(offering.courseId);
+    setOfferingCalendarId(calendarId);
+    setOfferingTermCode(termCode);
+    setOfferingFormOpen(true);
+  }
+
+  async function submitOffering(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!offeringCode.trim() || !offeringOrganizationId) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const body = offeringEditing
+        ? {
+            code: offeringCode.trim().toUpperCase(),
+            organizationId: offeringOrganizationId,
+            expectedUpdatedAt: offeringEditing.updatedAt
+          }
+        : {
+            code: offeringCode.trim().toUpperCase(),
+            courseId: offeringCourseId,
+            calendarId: offeringCalendarId,
+            termCode: offeringTermCode,
+            organizationId: offeringOrganizationId
+          };
+      await request(
+        offeringEditing ? "/academic/course-offerings/" + encodeURIComponent(offeringEditing._id) : "/academic/course-offerings",
+        { method: offeringEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
+      );
+      resetOfferingForm();
+      setMessage(offeringEditing ? "Draft course offering updated." : "Draft course offering created and linked to its academic term.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The course offering could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function runAction(target: ActionTarget, reason: string) {
+    const isCourse = target.kind.startsWith("course-");
+    const id = target.record._id;
+    const suffix = target.kind.endsWith("activate") ? "activate" :
+      target.kind.endsWith("archive") ? "archive" :
+      target.kind.endsWith("close") ? "close" :
+      target.kind.endsWith("complete") ? "complete" : "cancel";
+    const path = (isCourse ? "/academic/courses/" : "/academic/course-offerings/") + encodeURIComponent(id) + "/" + suffix;
+    const body: Record<string, unknown> = { expectedUpdatedAt: target.record.updatedAt };
+    if (target.kind === "course-archive" || target.kind === "offering-cancel") body.reason = reason.trim();
+    setSaving(true);
+    setMessage("");
+    try {
+      await request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      setActionTarget(null);
+      setActionReason("");
+      setMessage(suffix === "activate" ? "Record activated." : suffix === "close" ? "Course offering closed." :
+        suffix === "complete" ? "Course offering completed." : suffix === "archive" ? "Course archived." : "Course offering cancelled.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The academic lifecycle action could not be completed.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const actionNeedsReason = actionTarget?.kind === "course-archive" || actionTarget?.kind === "offering-cancel";
+
+  if (state === "loading" || state === "idle") return <section className="panel"><p className="loading">Loading tenant courses, published calendars, organizations and offerings…</p></section>;
+  if (state !== "ready") return <section className="panel"><div className="empty"><h2>{state === "unauthorized" ? "Academic access required" : "Academic registries unavailable"}</h2><p>{message}</p><button type="button" className="btn secondary" onClick={() => void load()}>Retry</button></div></section>;
+
+  return <section className="course-offering-workspace">
+    <div className="panel">
+      <div className="panel-head"><div><h2>Courses and course offerings</h2><p>Manage the tenant course catalogue, academic-term placement and offering lifecycle. No sample records are fabricated.</p></div><button type="button" className="btn secondary" disabled={saving} onClick={() => void load()}>Refresh</button></div>
+      <div className="row-actions">
+        <button type="button" className={tab === "courses" ? "btn primary" : "btn secondary"} onClick={() => {setTab("courses");setQuery("");}}>Course catalogue ({courses.length})</button>
+        <button type="button" className={tab === "offerings" ? "btn primary" : "btn secondary"} onClick={() => {setTab("offerings");setQuery("");}}>Course offerings ({offerings.length})</button>
+      </div>
+      {message && <p className="inline-note" role="status">{message}</p>}
+      <div className="calendar-register-filters">
+        <label>Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search code, title, organization or term…"/></label>
+        {tab === "courses"
+          ? <label>Status<select value={courseStatus} onChange={event => setCourseStatus(event.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="active">Active</option><option value="archived">Archived</option></select></label>
+          : <label>Status<select value={offeringStatus} onChange={event => setOfferingStatus(event.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="active">Active</option><option value="closed">Closed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>}
+        <button type="button" className="btn secondary" onClick={tab === "courses" ? beginCreateCourse : beginCreateOffering} disabled={saving}>{tab === "courses" ? "Create course" : "Create offering"}</button>
+      </div>
+    </div>
+
+    {tab === "courses" && <section className="panel">
+      <div className="panel-head"><div><h3>Academic course catalogue</h3><p>{visibleCourses.length} of {courses.length} tenant courses</p></div></div>
+      {visibleCourses.length === 0 ? <div className="empty"><h3>No matching courses</h3><p>Create a draft course, validate its department and activate it before scheduling an offering.</p></div> :
+        <div className="table-scroll"><table><thead><tr><th>Course</th><th>Credits</th><th>Department</th><th>Status</th><th>Version</th><th>Actions</th></tr></thead><tbody>
+          {visibleCourses.map(course => <tr key={course._id}>
+            <td><strong>{course.title}</strong><small>{course.code}</small>{course.description && <small>{course.description}</small>}</td>
+            <td>{course.credits}</td>
+            <td>{course.departmentId ? organizationById.get(course.departmentId)?.name ?? "Unknown organization" : "—"}</td>
+            <td><span className={"pill " + (course.status === "active" ? "green" : course.status === "archived" ? "amber" : "")}>{courseStatusLabel[course.status]}</span></td>
+            <td>v{course.version}</td>
+            <td>
+              {course.status === "draft" && <><button type="button" className="text-button" disabled={saving} onClick={() => beginEditCourse(course)}>Edit</button><button type="button" className="text-button" disabled={saving} onClick={() => setActionTarget({kind:"course-activate",record:course})}>Activate</button></>}
+              {course.status === "active" && <button type="button" className="text-button muted-action" disabled={saving} onClick={() => {setActionTarget({kind:"course-archive",record:course});setActionReason("");}}>Archive</button>}
+            </td>
+          </tr>)}
+        </tbody></table></div>}
+    </section>}
+
+    {tab === "offerings" && <section className="panel">
+      <div className="panel-head"><div><h3>Course offering register</h3><p>{visibleOfferings.length} of {offerings.length} tenant offerings</p></div></div>
+      {visibleOfferings.length === 0 ? <div className="empty"><h3>No matching course offerings</h3><p>Create an offering from an active course, a published calendar term and an active academic organization.</p></div> :
+        <div className="table-scroll"><table><thead><tr><th>Offering</th><th>Course</th><th>Academic term</th><th>Organization</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+          {visibleOfferings.map(offering => {
+            const [calendarId, termCode] = offering.academicTermId.split(":");
+            const calendar = calendars.find(item => item._id === calendarId);
+            const term = calendar?.terms.find(item => item.code === termCode);
+            return <tr key={offering._id}>
+              <td><strong>{offering.title}</strong><small>{offering.code}</small><small>{offering._id}</small></td>
+              <td>{courseById.get(offering.courseId)?.code ?? offering.courseId}</td>
+              <td>{calendar?.name ?? calendarId} · {term?.name ?? termCode}</td>
+              <td>{organizationById.get(offering.organizationId)?.name ?? offering.organizationId}</td>
+              <td><span className={"pill " + (offering.status === "active" ? "green" : offering.status === "cancelled" ? "amber" : "")}>{offeringStatusLabel[offering.status]}</span></td>
+              <td>
+                {offering.status === "draft" && <><button type="button" className="text-button" disabled={saving} onClick={() => beginEditOffering(offering)}>Edit</button><button type="button" className="text-button" disabled={saving} onClick={() => setActionTarget({kind:"offering-activate",record:offering})}>Activate</button><button type="button" className="text-button muted-action" disabled={saving} onClick={() => {setActionTarget({kind:"offering-cancel",record:offering});setActionReason("");}}>Cancel</button></>}
+                {offering.status === "active" && <button type="button" className="text-button" disabled={saving} onClick={() => setActionTarget({kind:"offering-close",record:offering})}>Close</button>}
+                {offering.status === "closed" && <button type="button" className="text-button" disabled={saving} onClick={() => setActionTarget({kind:"offering-complete",record:offering})}>Complete</button>}
+              </td>
+            </tr>;
+          })}
+        </tbody></table></div>}
+    </section>}
+
+    {courseFormOpen && <form className="panel form-panel" onSubmit={submitCourse}>
+      <div className="panel-head"><div><h3>{courseEditing ? "Edit draft course" : "Create academic course"}</h3><p>Courses must be active before they can be placed into a term offering.</p></div><button type="button" className="close" onClick={resetCourseForm}>×</button></div>
+      <div className="form-grid">
+        <label>Course code<input required minLength={2} maxLength={64} value={courseCode} onChange={event => setCourseCode(event.target.value.toUpperCase())}/></label>
+        <label>Course title<input required minLength={2} maxLength={200} value={courseTitle} onChange={event => setCourseTitle(event.target.value)}/></label>
+        <label>Credits<input required type="number" min="0.1" max="60" step="0.1" value={courseCredits} onChange={event => setCourseCredits(event.target.value)}/></label>
+        <label>Department / faculty<select value={courseDepartmentId} onChange={event => setCourseDepartmentId(event.target.value)}><option value="">No department link</option>{activeOrganizations.filter(org => ["department","school","faculty"].includes(org.type)).map(org=><option key={org._id} value={org._id}>{org.name} · {org.code}</option>)}</select></label>
+        <label className="span-2">Description<textarea rows={3} maxLength={2000} value={courseDescription} onChange={event => setCourseDescription(event.target.value)}/></label>
+      </div>
+      <div className="form-actions"><button type="button" className="btn secondary" onClick={resetCourseForm} disabled={saving}>Cancel</button><button type="submit" className="btn primary" disabled={saving||courseTitle.trim().length<2||courseCode.trim().length<2}>{saving?"Saving…":courseEditing?"Save draft course":"Create draft course"}</button></div>
+    </form>}
+
+    {offeringFormOpen && <form className="panel form-panel" onSubmit={submitOffering}>
+      <div className="panel-head"><div><h3>{offeringEditing ? "Edit draft offering" : "Create course offering"}</h3><p>Only active courses, published academic calendars and active organizations can be selected.</p></div><button type="button" className="close" onClick={resetOfferingForm}>×</button></div>
+      <div className="form-grid">
+        <label>Offering code<input required minLength={2} maxLength={64} value={offeringCode} onChange={event => setOfferingCode(event.target.value.toUpperCase())}/></label>
+        <label>Course<select required disabled={!!offeringEditing} value={offeringCourseId} onChange={event => setOfferingCourseId(event.target.value)}><option value="">Select active course</option>{activeCourses.map(course=><option key={course._id} value={course._id}>{course.code} · {course.title}</option>)}</select></label>
+        {!offeringEditing && <>
+          <label>Published academic calendar<select required value={offeringCalendarId} onChange={event => {setOfferingCalendarId(event.target.value);setOfferingTermCode("");}}><option value="">Select calendar</option>{activeCalendars.map(calendar=><option key={calendar._id} value={calendar._id}>{calendar.academicYearCode} · {calendar.name}</option>)}</select></label>
+          <label>Academic term<select required disabled={!selectedCalendar} value={offeringTermCode} onChange={event => setOfferingTermCode(event.target.value)}><option value="">Select term</option>{availableTerms.map(term=><option key={term.code} value={term.code}>{term.code} · {term.name} ({term.status})</option>)}</select></label>
+        </>}
+        <label>Academic organization<select required value={offeringOrganizationId} onChange={event => setOfferingOrganizationId(event.target.value)}><option value="">Select organization</option>{activeOrganizations.map(org=><option key={org._id} value={org._id}>{org.name} · {org.code} ({org.type})</option>)}</select></label>
+      </div>
+      <div className="form-actions"><button type="button" className="btn secondary" onClick={resetOfferingForm} disabled={saving}>Cancel</button><button type="submit" className="btn primary" disabled={saving||!offeringCode.trim()||!offeringOrganizationId||(!offeringEditing&&(!offeringCourseId||!offeringCalendarId||!offeringTermCode))}>{saving?"Saving…":offeringEditing?"Save draft offering":"Create draft offering"}</button></div>
+    </form>}
+
+    {actionTarget && <form className="panel form-panel" onSubmit={event => {event.preventDefault();void runAction(actionTarget,actionReason);}}>
+      <div className="panel-head"><div><h3>Confirm {actionTarget.kind.replace(/^(course|offering)-/,"").replace("-"," ")} action</h3><p>{actionTarget.record.code} · {actionTarget.record.title}</p></div><button type="button" className="close" onClick={() => {setActionTarget(null);setActionReason("");}}>×</button></div>
+      {actionNeedsReason && <label>Reason (5–500 characters)<textarea required minLength={5} maxLength={500} rows={3} value={actionReason} onChange={event => setActionReason(event.target.value)}/></label>}
+      <p className="inline-note">{actionTarget.kind === "offering-close" ? "Closing updates the offering guard revision in the same transaction, serializing against Gradebook writes." :
+        actionTarget.kind === "offering-complete" ? "Completion is allowed only after the linked academic term is marked completed; the term dependency is then released." :
+        actionTarget.kind === "offering-cancel" ? "Only draft offerings can be cancelled. The academic-term dependency is released atomically." :
+        actionTarget.kind === "course-archive" ? "Courses with draft, active or closed offerings cannot be archived." :
+        "This lifecycle transition is checked against the latest server version."}</p>
+      <div className="form-actions"><button type="button" className="btn secondary" onClick={() => {setActionTarget(null);setActionReason("");}} disabled={saving}>Back</button><button type="submit" className="btn primary" disabled={saving||(actionNeedsReason&&actionReason.trim().length<5)}>{saving?"Saving…":"Confirm action"}</button></div>
+    </form>}
+  </section>;
+}
