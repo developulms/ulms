@@ -320,7 +320,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
             return <tr key={offering._id}>
               <td><strong>{offering.title ?? "Legacy offering reference"}</strong><small>{offering.code ?? "Unconfigured"}</small><small>{offering._id}</small></td>
               <td>{courseById.get(offering.courseId ?? "")?.code ?? offering.courseId ?? "Unlinked course"}</td>
-              <td>{calendar?.name ?? calendarId || "Term not linked"} · {term?.name ?? termCode}</td>
+              <td>{(calendar?.name ?? calendarId) || "Term not linked"} · {term?.name ?? termCode}</td>
               <td>{organizationById.get(offering.organizationId ?? "")?.name ?? offering.organizationId ?? "Unlinked organization"}</td>
               <td><span className={"pill " + (offering.status === "active" ? "green" : offering.status === "cancelled" ? "amber" : "")}>{offeringStatusLabel[offering.status]}</span></td>
               <td>
