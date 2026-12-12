@@ -695,10 +695,12 @@ export class GradebookService {
 
   async activateGradingScheme(schemeId: string, input: ActivateGradebookGradingSchemeInput): Promise<{ schemeId: string; status: "active"; effectiveFrom: string }> {
     if (!IDENTIFIER.test(schemeId)) throw new BadRequestException("A valid grading scheme identifier is required.");
-    if (typeof input?.effectiveFrom !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(input.effectiveFrom) ||
-        !Number.isFinite(Date.parse(input.effectiveFrom))) {
+    const effectiveFromInput = input?.effectiveFrom;
+    if (typeof effectiveFromInput !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(effectiveFromInput) ||
+        !Number.isFinite(Date.parse(effectiveFromInput))) {
       throw new BadRequestException("An ISO date-time effectiveFrom value is required.");
     }
+    const effectiveFrom = new Date(effectiveFromInput);
     const context = this.tenantContext.require();
     this.assertGradingSchemeAccess(schemeId, "academic.gradebook.scheme.activate");
     return this.mongo.withTransaction(async (session) => {
@@ -707,7 +709,6 @@ export class GradebookService {
       if (scheme.status !== "draft") throw new ConflictException("Only a draft grading scheme version can be activated.");
       const active = await this.gradingSchemes.find({ code: scheme.code, status: "active" }, session).limit(1).toArray();
       if (active.length) throw new ConflictException("Retire the current active scheme version before activating a replacement.");
-      const effectiveFrom = new Date(input.effectiveFrom);
       const now = new Date(Math.max(Date.now(), scheme.updatedAt.getTime() + 1));
       const result = await this.gradingSchemes.updateOne(
         { _id: schemeId, status: "draft", updatedAt: scheme.updatedAt },
@@ -727,17 +728,18 @@ export class GradebookService {
   async retireGradingScheme(schemeId: string, input: RetireGradebookGradingSchemeInput): Promise<{ schemeId: string; status: "retired"; retiredAt: string }> {
     if (!IDENTIFIER.test(schemeId)) throw new BadRequestException("A valid grading scheme identifier is required.");
     const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
+    const expectedUpdatedAtInput = input?.expectedUpdatedAt;
     if (reason.length < 10 || reason.length > 2000 ||
-        typeof input?.expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
+        typeof expectedUpdatedAtInput !== "string" || !Number.isFinite(Date.parse(expectedUpdatedAtInput))) {
       throw new BadRequestException("A retirement reason of 10–2000 characters and the current updatedAt revision are required.");
     }
+    const expected = new Date(expectedUpdatedAtInput);
     const context = this.tenantContext.require();
     this.assertGradingSchemeAccess(schemeId, "academic.gradebook.scheme.retire");
     return this.mongo.withTransaction(async (session) => {
       const scheme = await this.gradingSchemes.findOne({ _id: schemeId }, session);
       if (!scheme) throw new NotFoundException("Grading scheme was not found.");
       if (scheme.status !== "active") throw new ConflictException("Only an active grading scheme can be retired.");
-      const expected = new Date(input.expectedUpdatedAt);
       if (expected.getTime() !== scheme.updatedAt.getTime()) throw new ConflictException("The grading scheme version is stale; reload before retiring.");
       const now = new Date(Math.max(Date.now(), scheme.updatedAt.getTime() + 1));
       const result = await this.gradingSchemes.updateOne(
