@@ -25,8 +25,8 @@ The development repository has a newer NestJS/MongoDB-native architecture and a 
 
 ### Development repository
 
-- `apps/web/src/GradebookWorkspace.tsx` — active-offering discovery/selection and assessment setup/opening are connected; roster, moderation, grading and result tabs remain explicitly pending.
-- `services/api/src/academic/gradebook.controller.ts` — active-offering discovery plus assessment list/create/open routes are registered; roster and later lifecycle routes remain missing.
+- `apps/web/src/GradebookWorkspace.tsx` — active-offering discovery/selection, assessment setup/opening and bounded enrollment roster reads are connected; student identity projection, score entry, moderation, grading and result tabs remain explicitly pending.
+- `services/api/src/academic/gradebook.controller.ts` — active-offering discovery, assessment list/create/open and active enrollment-roster routes are registered; identity projection and later lifecycle routes remain missing.
 - `services/api/src/academic/gradebook.service.ts` — current MongoDB-native implementation for active offering checks, tenant-scoped assessment persistence, transactional weight validation and outbox events.
 - `docs/frontend/91-module-frontend-coverage-matrix.md` — current frontend readiness and 91-module scope register.
 
@@ -70,7 +70,7 @@ The recovered Gradebook workspace defines and validates data contracts for:
 5. Controlled release intent, release state and append-only release history.
 6. Student result history and release evidence.
 
-The development workspace has assessment listing, draft creation, opening, search/filtering and explicit pending workflow tabs. It must not be described as having the recovered roster, score-entry, grading-scheme, moderation, publication or result-release functionality until those capabilities are ported and accepted.
+The development workspace now has assessment listing, draft creation, opening, search/filtering and a connected bounded roster read that returns enrollment identifiers only. It must not be described as having student identity projection, score-entry, grading-scheme, moderation, publication or result-release functionality until those capabilities are ported and accepted.
 
 ## Porting constraints
 
@@ -89,7 +89,7 @@ The recovered implementation is a functional reference, not a drop-in code sourc
 
 ## Recommended implementation sequence
 
-1. **Roster and identity projection:** add current-architecture endpoints for active enrolments and separately authorized student identity projection; build roster UI and privacy/permission tests.
+1. **Roster and identity projection:** active enrollment roster endpoint and identifier-only UI are delivered in Phase 127. Remaining: add a separately authorized student identity projection using an explicit trusted enrollment-to-student link, strict schema migration, privacy/permission tests and replica-set acceptance.
 2. **Draft score entry:** add assessment-entry read and enrolment-bound score-write endpoints; build accessible grade-entry grid, field validation, save feedback and concurrency handling.
 3. **Grading schemes:** add versioned scheme CRUD/activation/retirement with grade-band validation; connect grading scheme UI.
 4. **Assessment lifecycle:** implement submit, independent moderation, reject/reopen and publish transitions with audited actor/reason evidence.
