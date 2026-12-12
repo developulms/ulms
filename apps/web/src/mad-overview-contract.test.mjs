@@ -52,3 +52,13 @@ test("requires an explicit UTC ISO timestamp and rejects impossible calendar val
   assert.equal(isDashboardOverview({ ...valid, generatedAt: "2026-12-11T12:00:00Z" }), true);
   assert.equal(isDashboardOverview({ ...valid, generatedAt: "2026-12-11T12:00:00.123Z" }), true);
 });
+
+
+test("MAD clears prior administrator aggregates before requesting a refreshed session view", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const component = await readFile(new URL("./MadOperationsOverview.tsx", import.meta.url), "utf8");
+  const refreshStart = component.slice(component.indexOf("const refresh = useCallback"), component.indexOf("useEffect(() =>", component.indexOf("const refresh = useCallback")));
+  assert.ok(refreshStart.indexOf("setOverview(null)") < refreshStart.indexOf("fetch(API_BASE + '/platform/mad/overview'"));
+  assert.match(refreshStart, /credentials: 'omit', cache: 'no-store'/);
+  assert.match(refreshStart, /sequence !== requestSequence.current/);
+});
