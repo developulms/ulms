@@ -1,20 +1,20 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** Programme curriculum versioning phase 157 candidate branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
+**Baseline:** Student enrolment registration phase 158 candidate branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
 ## Executive status
 
 - Canonical modules: **91**.
-- Roadmap labels: **7 In progress**, **84 Planned**.
+- Roadmap labels: **9 In progress**, **82 Planned**.
 - Workstreams: **16**.
 - These labels are roadmap states, not proof of completed UI, API or acceptance criteria.
 - All 91 module records are available through the searchable module catalogue and are grouped into their corresponding workspace scope.
 - Module detail now resolves its canonical workstream to an existing operational workspace route. The catalogue exposes an explicit “Open workspace” action for each registered workstream; all 16 workstream-to-route mappings are covered by a Node regression test, and unknown workstreams fail closed rather than guessing a destination. This improves navigation traceability only; it does not mark a module workflow as implemented or API-connected.
 - Role-based destinations and workspace navigation are present, including Student, Faculty, Academic Administration, University Management and Platform Operations.
 - The University Overview now discovers the complete institutional workspace directory from the primary navigation registry, while keeping personal navigation, the module catalogue, MAC and MAD in their dedicated locations.
-- The overview distinguishes API-backed functional slices (academic calendars, calendar policies, organizations, institutional resource registry, Gradebook assessment/result snapshots and candidate official student result release/history) from workspace foundations; MAC and MAD remain separately featured governance destinations.
+- The overview distinguishes API-backed functional slices (academic calendars, calendar policies, organizations, institutional resource registry, course catalogue/offering lifecycle, programme curriculum versions, Gradebook assessment/result snapshots, institutional result release/history and student identity-link administration) from workspace foundations; MAC and MAD remain separately featured governance destinations.
 - Automated frontend coverage checks validate all 54 application views against primary navigation and page metadata, all 43 generic domain workspace configurations, all 16 catalogue workstreams, and role/faculty/shortcut destination route integrity. These are navigation and scope safeguards, not workflow-completion evidence.
 - Primary workspace navigation search indexes group headings, labels, route identifiers and each destination's descriptive text; regression tests cover descriptive matches and the application-level search-index wiring.
 - The module catalogue reuses the tested domain-module filter for ID, name, workstream, dependency and acceptance-criteria search; changing filters clears stale selection, offers an explicit reset, and announces result counts accessibly.
@@ -39,7 +39,7 @@
 
 ## Verified backend surface boundary
 
-The current API tree exposes controllers for health, authentication, academic calendars (including term dependency registration/list/release), academic calendar policies, academic organizations, institutional resource registry and Gradebook. The active academic frontend now includes dedicated academic calendar policy and term-dependency workspaces, with authenticated tenant-scoped requests, server-side authorization and response validation. The API still does not expose domain controllers for most of the other 91-module catalogue.
+The current API tree exposes controllers for health, authentication, academic calendars (including term dependency registration/list/release), academic calendar policies, academic organizations, institutional resource registry, course catalogue and offerings, programme curricula and Gradebook. Dedicated frontends now cover calendar policy/dependencies, course offerings, programme curriculum, student enrolment, Gradebook and released student results. Most of the other 91-module catalogue still lacks complete domain APIs and workflows.
 
 Accordingly, workspace destinations for admissions and enrollment, program/curriculum versioning and requirements, learning content, timetable/attendance, broader student/staff lifecycle, finance, library, communications, research, quality, facilities, records, reporting, integrations, developer ecosystem, hosting, AI/agents, marketplace, partner onboarding, billing, and most MAC/MAD operations remain navigation/information-architecture coverage until their backend contracts exist and are integrated.
 
@@ -361,11 +361,20 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Student admission/enrollment provisioning, upstream enrollment-to-student linking, transcripts, appeals/resits, GPA/CGPA and wider module workflows remain incomplete. No catalogue module is marked complete by this phase.
 
 
-## Programme and curriculum version management — Phase 157 candidate
+## Programme and curriculum version management — Phase 157 merged (PR #316)
 
 - The Academic Structure destination now routes to a dedicated Programme & Curriculum workspace rather than the generic domain-information shell.
 - The workspace registers academic programmes under verified active faculty resources, composes draft curriculum versions from active catalogue courses, and supports draft editing, publication and reasoned retirement.
 - API uses tenant-scoped programme/course references, optimistic concurrency, immutable published/retired versions, transactional outbox events and migration 0028. One published curriculum version per programme is enforced by a unique partial index.
 - Course archival is blocked while draft or published curriculum versions still reference the course.
-- Added frontend response-contract tests, backend validation tests and strict migration/index tests. Exact-head CI, CodeQL, dependency review, governance and replica-set HTTP acceptance remain pending.
+- PR #316 merged as `af1cae027b72ac4bf51352c0c0f07ba63aa08313` after exact-head TypeScript, production build, frontend/backend tests, replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed.
 - Prerequisite graphs, degree audits, progression rules, accreditation mapping, curriculum approval committees, admissions/cohort assignment, registration, timetable/attendance and transcript integration remain incomplete. The 91-module roadmap labels are unchanged.
+
+
+## Student enrolment registration and withdrawal — Phase 158 candidate
+
+- The Enrolment navigation destination now opens a dedicated registrar workspace. It loads active students and active course offerings, lists the selected offering's active enrolments, registers a student and processes reasoned withdrawals.
+- Course-offering activation now creates the corresponding active institutional resource record so enrolments can reference a real offering. Enrolment creation verifies the actual offering remains active, requires an explicit active student resource, rejects duplicate active student/offering pairs, and is protected by migration 0029's tenant/offering-scoped unique partial index.
+- Withdrawal requires a bounded reason and the current resource timestamp; the state change and actor/reason event are committed through the existing transactional outbox.
+- Frontend response contracts ensure enrolment lists are offering-bound and do not expose student resource identifiers. Exact-head CI, CodeQL, dependency review, governance and replica-set HTTP acceptance remain pending.
+- Registration capacity, waitlists, prerequisites, student self-service course selection, cohort/programme rules, tuition/finance holds, timetable collision checks and full admissions remain incomplete. The canonical module labels remain 9 in progress and 82 planned; no module is marked complete by this phase.
