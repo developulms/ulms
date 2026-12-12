@@ -23,8 +23,16 @@ const permissions = [
   "academic.gradebook.grading-scheme.activate",
   "academic.gradebook.grading-scheme.retire",
   "academic.gradebook.course-results.snapshot.create",
-  "academic.gradebook.course-results.snapshot.read"
-];
+  "academic.gradebook.course-results.snapshot.read",
+  "academic.gradebook.course-results.release",
+  "academic.gradebook.course-results.supersede",
+  "academic.gradebook.course-results.released.read",
+  "academic.records.student-identity.link",
+  "academic.records.student-identity.revoke",
+  "academic.records.student-released-results.read",
+  "academic.records.student-result-history.read",
+  "academic.gradebook.course-results.revoke",
+ ];
 
 function headers(tenantId, credential = "gradebook-tenant-integration-user") {
   return {
@@ -51,14 +59,14 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       .useValue({
         isConfigured: () => true,
         resolve: async (credential, tenantHint) => {
-          if (!["gradebook-tenant-integration-user", "gradebook-independent-moderator"].includes(credential)) return null;
+          if (!["gradebook-tenant-integration-user", "gradebook-independent-moderator", "gradebook-student-user"].includes(credential)) return null;
           if (!tenantIds.includes(tenantHint)) return null;
           return {
-            subjectId: credential === "gradebook-independent-moderator" ? "gradebook-independent-moderator-subject" : "gradebook-tenant-integration-subject",
+            subjectId: credential === "gradebook-independent-moderator" ? "gradebook-independent-moderator-subject" : credential === "gradebook-student-user" ? "gradebook-student-subject" : "gradebook-tenant-integration-subject",
             tenantIds,
             activeTenantId: tenantHint,
-            roles: ["lecturer"],
-            permissions,
+            roles: credential === "gradebook-student-user" ? ["student"] : ["lecturer"],
+            permissions: credential === "gradebook-student-user" ? ["academic.records.student-released-results.self.read"] : permissions,
             mfaVerified: true
           };
         }
@@ -83,6 +91,7 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       resourceType: "enrollment",
       resourceId: index === 0 ? "enrollment-2026-a" : "enrollment-2026-b",
       displayName: "Integration enrollment " + index,
+      ...(index === 0 ? { studentResourceId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" } : {}),
       parentResourceType: "course_offering",
       parentResourceId: index === 0 ? "course-offering-2026-a" : "course-offering-2026-b",
       status: "active",
@@ -90,6 +99,26 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
       createdAt: new Date(),
       updatedAt: new Date()
     })));
+    await mongo.db.collection("tenant_resource_registry").insertOne({
+      _id: "gradebook-student-record-a",
+      tenantId: tenantIds[0],
+      resourceType: "student",
+      resourceId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      displayName: "Integration student",
+      status: "active",
+      createdBy: "integration-seed",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    });
+    await mongo.db.collection("tenant_memberships").insertOne({
+      tenantId: tenantIds[0],
+      subjectId: "gradebook-student-subject",
+      status: "active",
+      roles: ["student"],
+      permissions: ["academic.records.student-released-results.self.read"],
+      createdAt: new Date(),
+      updatedAt: new Date()
+    });
 
     const inject = (method, url, tenantId, payload, credential) =>
       app.getHttpAdapter().getInstance().inject({
@@ -327,6 +356,107 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const snapshotTwo = await inject("POST", snapshotsPath, tenantIds[0]);
     assert.equal(snapshotTwo.statusCode, 201);
     assert.notEqual(snapshotTwo.json().snapshotId, snapshotOne.json().snapshotId);
+
+    const identityLinkPath = "/academic/gradebook/students/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/identity-links";
+    const releaseBeforeIdentityLink = await inject("POST", snapshotsPath + "/" + snapshotOne.json().snapshotId + "/release",
+      tenantIds[0], {
+        reason: "Registrar attempted release before identity linking.",
+        idempotencyKey: "55555555-5555-4555-8555-555555555555"
+      }, "gradebook-independent-moderator");
+    assert.equal(releaseBeforeIdentityLink.statusCode, 409);
+    const linkedIdentity = await inject("POST", identityLinkPath, tenantIds[0], {
+      subjectId: "gradebook-student-subject"
+    }, "gradebook-independent-moderator");
+    assert.equal(linkedIdentity.statusCode, 201);
+    assert.equal(linkedIdentity.json().status, "ACTIVE");
+
+    const releaseOnePath = snapshotsPath + "/" + snapshotOne.json().snapshotId + "/release";
+    const releaseOneBody = {
+      reason: "Registrar approved the final course result snapshot.",
+      idempotencyKey: "11111111-1111-4111-8111-111111111111"
+    };
+    const selfApprovalDenied = await inject("POST", releaseOnePath, tenantIds[0], releaseOneBody);
+    assert.equal(selfApprovalDenied.statusCode, 403);
+    const releaseOne = await inject("POST", releaseOnePath, tenantIds[0], releaseOneBody, "gradebook-independent-moderator");
+    assert.equal(releaseOne.statusCode, 201);
+    assert.equal(releaseOne.json().eventType, "RELEASE");
+    assert.equal(releaseOne.json().tenantId, undefined);
+    assert.equal(releaseOne.json()._id, undefined);
+    const idempotentRelease = await inject("POST", releaseOnePath, tenantIds[0], releaseOneBody, "gradebook-independent-moderator");
+    assert.equal(idempotentRelease.statusCode, 201);
+    assert.equal(idempotentRelease.json().releaseEventId, releaseOne.json().releaseEventId);
+    const conflictingIdempotency = await inject("POST", releaseOnePath, tenantIds[0], {
+      ...releaseOneBody, reason: "A different decision using the same key."
+    }, "gradebook-independent-moderator");
+    assert.equal(conflictingIdempotency.statusCode, 409);
+
+    const releasedStatePath = "/academic/gradebook/offerings/" + offeringA + "/results/released";
+    const currentReleaseOne = await inject("GET", releasedStatePath, tenantIds[0], undefined, "gradebook-independent-moderator");
+    assert.equal(currentReleaseOne.statusCode, 200);
+    assert.equal(currentReleaseOne.json().status, "RELEASED");
+    assert.equal(currentReleaseOne.json().snapshot.snapshotId, snapshotOne.json().snapshotId);
+
+    const releaseHistoryPath = "/academic/gradebook/offerings/" + offeringA + "/results/release-history";
+    const releaseAuditOne = await inject("GET", releaseHistoryPath, tenantIds[0], undefined, "gradebook-independent-moderator");
+    assert.equal(releaseAuditOne.statusCode, 200);
+    assert.equal(releaseAuditOne.json().items.length, 1);
+    assert.equal(releaseAuditOne.json().items[0].eventType, "RELEASE");
+    assert.equal(releaseAuditOne.json().items[0].tenantId, undefined);
+
+    const crossTenantRelease = await inject("POST",
+      "/academic/gradebook/offerings/course-offering-2026-b/results/snapshots/" + snapshotOne.json().snapshotId + "/release",
+      tenantIds[1], { ...releaseOneBody, idempotencyKey: "22222222-2222-4222-8222-222222222222" },
+      "gradebook-independent-moderator");
+    assert.equal(crossTenantRelease.statusCode, 404);
+
+    const studentHistoryPath = "/academic/gradebook/me/released-result-history";
+    const studentHistoryOne = await inject("GET", studentHistoryPath, tenantIds[0], undefined, "gradebook-student-user");
+    assert.equal(studentHistoryOne.statusCode, 200);
+    assert.equal(studentHistoryOne.json().items.length, 1);
+    assert.equal(studentHistoryOne.json().items[0].snapshotId, snapshotOne.json().snapshotId);
+    assert.equal(studentHistoryOne.json().items[0].items.length, 1);
+    assert.equal(studentHistoryOne.json().items[0].items[0].enrollmentId, "enrollment-2026-a");
+    assert.equal(studentHistoryOne.json().items[0].release.releaseEventId, releaseOne.json().releaseEventId);
+    assert.equal(studentHistoryOne.json().items[0].studentResourceId, undefined);
+    const crossTenantStudentHistory = await inject("GET", studentHistoryPath, tenantIds[1], undefined, "gradebook-student-user");
+    assert.equal(crossTenantStudentHistory.statusCode, 403);
+    const unlinkedMembershipHistory = await inject("GET", studentHistoryPath, tenantIds[0]);
+    assert.equal(unlinkedMembershipHistory.statusCode, 403);
+
+    const releaseTwoPath = snapshotsPath + "/" + snapshotTwo.json().snapshotId + "/supersede";
+    const releaseTwo = await inject("POST", releaseTwoPath, tenantIds[0], {
+      reason: "Registrar approved a corrected result snapshot.",
+      idempotencyKey: "33333333-3333-4333-8333-333333333333"
+    }, "gradebook-independent-moderator");
+    assert.equal(releaseTwo.statusCode, 201);
+    assert.equal(releaseTwo.json().eventType, "SUPERSEDE");
+    const releaseAuditTwo = await inject("GET", releaseHistoryPath, tenantIds[0], undefined, "gradebook-independent-moderator");
+    assert.equal(releaseAuditTwo.statusCode, 200);
+    assert.equal(releaseAuditTwo.json().items.length, 2);
+    assert.deepEqual(releaseAuditTwo.json().items.map(item => item.eventType), ["SUPERSEDE", "RELEASE"]);
+    assert.equal(releaseAuditTwo.json().items[0].previousReleaseEventId, releaseOne.json().releaseEventId);
+    const studentHistoryTwo = await inject("GET", studentHistoryPath, tenantIds[0], undefined, "gradebook-student-user");
+    assert.equal(studentHistoryTwo.statusCode, 200);
+    assert.equal(studentHistoryTwo.json().items.length, 1);
+    assert.equal(studentHistoryTwo.json().items[0].snapshotId, snapshotTwo.json().snapshotId);
+
+    const revokePath = snapshotsPath + "/" + snapshotTwo.json().snapshotId + "/revoke";
+    const revoked = await inject("POST", revokePath, tenantIds[0], {
+      reason: "Registrar revoked this result after a formal correction review.",
+      idempotencyKey: "44444444-4444-4444-8444-444444444444"
+    }, "gradebook-independent-moderator");
+    assert.equal(revoked.statusCode, 201);
+    assert.equal(revoked.json().eventType, "REVOKE");
+    const currentRevokedState = await inject("GET", releasedStatePath, tenantIds[0], undefined, "gradebook-independent-moderator");
+    assert.equal(currentRevokedState.statusCode, 200);
+    assert.equal(currentRevokedState.json().status, "REVOKED");
+    const releaseAuditAfterRevoke = await inject("GET", releaseHistoryPath, tenantIds[0], undefined, "gradebook-independent-moderator");
+    assert.equal(releaseAuditAfterRevoke.statusCode, 200);
+    assert.deepEqual(releaseAuditAfterRevoke.json().items.map(item => item.eventType), ["REVOKE", "SUPERSEDE", "RELEASE"]);
+    const studentHistoryAfterRevoke = await inject("GET", studentHistoryPath, tenantIds[0], undefined, "gradebook-student-user");
+    assert.equal(studentHistoryAfterRevoke.statusCode, 200);
+    assert.equal(studentHistoryAfterRevoke.json().items.length, 0);
+
     const snapshotHistory = await inject("GET", snapshotsPath, tenantIds[0]);
     assert.equal(snapshotHistory.statusCode, 200);
     assert.equal(snapshotHistory.json().items.length, 2);

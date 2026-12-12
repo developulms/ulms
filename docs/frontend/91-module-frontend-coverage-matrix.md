@@ -1,6 +1,6 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** Gradebook draft score entry phase 129 branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
+**Baseline:** Gradebook student result release lifecycle phase 154 candidate branch (2026-12-12); route-integrity coverage is maintained by automated frontend tests.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
@@ -14,7 +14,7 @@
 - Module detail now resolves its canonical workstream to an existing operational workspace route. The catalogue exposes an explicit “Open workspace” action for each registered workstream; all 16 workstream-to-route mappings are covered by a Node regression test, and unknown workstreams fail closed rather than guessing a destination. This improves navigation traceability only; it does not mark a module workflow as implemented or API-connected.
 - Role-based destinations and workspace navigation are present, including Student, Faculty, Academic Administration, University Management and Platform Operations.
 - The University Overview now discovers the complete institutional workspace directory from the primary navigation registry, while keeping personal navigation, the module catalogue, MAC and MAD in their dedicated locations.
-- The overview distinguishes five API-backed functional slices (academic calendars, calendar policies, organizations, institutional resource registry and Gradebook assessment setup) from workspace foundations; MAC and MAD remain separately featured governance destinations.
+- The overview distinguishes API-backed functional slices (academic calendars, calendar policies, organizations, institutional resource registry, Gradebook assessment/result snapshots and candidate official student result release/history) from workspace foundations; MAC and MAD remain separately featured governance destinations.
 - Automated frontend coverage checks validate all 54 application views against primary navigation and page metadata, all 43 generic domain workspace configurations, all 16 catalogue workstreams, and role/faculty/shortcut destination route integrity. These are navigation and scope safeguards, not workflow-completion evidence.
 - Primary workspace navigation search indexes group headings, labels, route identifiers and each destination's descriptive text; regression tests cover descriptive matches and the application-level search-index wiring.
 - The module catalogue reuses the tested domain-module filter for ID, name, workstream, dependency and acceptance-criteria search; changing filters clears stale selection, offers an explicit reset, and announces result counts accessibly.
@@ -330,3 +330,14 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Server validates the hash for each history row and cursor anchor before returning data. A corrupted source fails closed; no update/delete API exists.
 - UI displays snapshot provenance, captured enrollment result rows and hash, with no inferred student identity. Offering switches invalidate snapshot state.
 - Institutional release/supersession/revocation, student result self-service and transcript lifecycle remain incomplete. No module completion status changes.
+
+
+## Institutional student result release lifecycle — Phase 154 candidate
+
+- Added API contracts for idempotent `RELEASE`, `SUPERSEDE` and `REVOKE` decisions over immutable result snapshots, with mandatory reasons and predecessor-linked integrity hashes.
+- The effective release state is a versioned projection; release history is cursor-paginated and validates event integrity and predecessor continuity.
+- A release requires the exact active enrollment roster, active student records, one unique active account-to-student identity link per enrollment, and an active student tenant membership for every linked account. Self-approval by the snapshot creator is blocked.
+- The authenticated student history route resolves the student record through the verified tenant membership and explicit identity-link collection; no client-supplied student ID is accepted. It returns only rows belonging to that student and only from snapshots matching the current released state.
+- Gradebook UI now displays current release state, supports reasoned idempotent release/supersede/revoke actions and pages append-only decision history. Existing Student Workspace self-service remains a separate view.
+- Migration 0026 creates strict event, state and identity-link collections with tenant-scoped uniqueness/idempotency/history indexes.
+- Exact-head CI, security checks and replica-set HTTP acceptance remain required before merge. Identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and broader student lifecycle remain incomplete. No 91-module completion status changes.

@@ -122,6 +122,91 @@ export class GradebookController {
     return this.gradebook.listCourseResultsSnapshots(courseOfferingId, cursor);
   }
 
+  @Post("offerings/:courseOfferingId/results/snapshots/:snapshotId/release")
+  @RequireAccess({ permissions: ["academic.gradebook.course-results.release"] })
+  @ApiOperation({ summary: "Commit an integrity-protected institutional RELEASE decision with an idempotency key" })
+  releaseCourseResultsSnapshot(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("snapshotId") snapshotId: string,
+    @Body() input: { reason: string; idempotencyKey: string }
+  ) {
+    return this.gradebook.transitionCourseResultRelease(courseOfferingId, snapshotId, "RELEASE", input);
+  }
+
+  @Post("offerings/:courseOfferingId/results/snapshots/:snapshotId/supersede")
+  @RequireAccess({ permissions: ["academic.gradebook.course-results.supersede"] })
+  @ApiOperation({ summary: "Commit a linked SUPERSEDE event replacing the current institutional result release" })
+  supersedeCourseResultsRelease(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("snapshotId") snapshotId: string,
+    @Body() input: { reason: string; idempotencyKey: string }
+  ) {
+    return this.gradebook.transitionCourseResultRelease(courseOfferingId, snapshotId, "SUPERSEDE", input);
+  }
+
+  @Post("offerings/:courseOfferingId/results/snapshots/:snapshotId/revoke")
+  @RequireAccess({ permissions: ["academic.gradebook.course-results.revoke"] })
+  @ApiOperation({ summary: "Commit a linked REVOKE event for the exact current institutional result release" })
+  revokeCourseResultsRelease(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("snapshotId") snapshotId: string,
+    @Body() input: { reason: string; idempotencyKey: string }
+  ) {
+    return this.gradebook.transitionCourseResultRelease(courseOfferingId, snapshotId, "REVOKE", input);
+  }
+
+  @Get("offerings/:courseOfferingId/results/released")
+  @RequireAccess({ permissions: ["academic.gradebook.course-results.released.read"] })
+  @ApiOperation({ summary: "Read the current institutional result release after verifying state, event and snapshot integrity" })
+  getReleasedCourseResults(@Param("courseOfferingId") courseOfferingId: string) {
+    return this.gradebook.getReleasedCourseResults(courseOfferingId);
+  }
+
+  @Get("offerings/:courseOfferingId/results/release-history")
+  @RequireAccess({ permissions: ["academic.gradebook.course-results.released.read"] })
+  @ApiOperation({ summary: "Read cursor-paginated append-only result-release events and verify their linked integrity chain" })
+  listCourseResultReleaseHistory(@Param("courseOfferingId") courseOfferingId: string, @Query("cursor") cursor?: string) {
+    return this.gradebook.listCourseResultReleaseHistory(courseOfferingId, cursor);
+  }
+
+  @Post("students/:studentResourceId/identity-links")
+  @RequireAccess({ permissions: ["academic.records.student-identity.link"] })
+  @ApiOperation({ summary: "Link a verified active student tenant account to one institutional student record" })
+  createStudentIdentityLink(@Param("studentResourceId") studentResourceId: string, @Body() input: { subjectId: string }) {
+    return this.gradebook.createStudentIdentityLink(studentResourceId, input);
+  }
+
+  @Post("students/:studentResourceId/identity-links/revoke")
+  @RequireAccess({ permissions: ["academic.records.student-identity.revoke"] })
+  @ApiOperation({ summary: "Revoke an active student account-to-record identity link with a reason" })
+  revokeStudentIdentityLink(
+    @Param("studentResourceId") studentResourceId: string,
+    @Body() input: { subjectId: string; reason: string }
+  ) {
+    return this.gradebook.revokeStudentIdentityLink(studentResourceId, input);
+  }
+
+  @Get("me/released-result-history")
+  @RequireAccess({ permissions: ["academic.records.student-released-results.self.read"] })
+  @ApiOperation({ summary: "List currently released results for the student resolved from the active verified account identity link" })
+  listMyReleasedResultHistory(@Query("cursor") cursor?: string) {
+    return this.gradebook.listMyStudentReleasedResultHistory(cursor);
+  }
+
+  @Get("students/:studentResourceId/result-history")
+  @RequireAccess({ permissions: ["academic.records.student-result-history.read"] })
+  @ApiOperation({ summary: "Read all integrity-verified result snapshots for an authorized student record" })
+  listStudentResultHistory(@Param("studentResourceId") studentResourceId: string, @Query("cursor") cursor?: string) {
+    return this.gradebook.listStudentResultHistory(studentResourceId, cursor);
+  }
+
+  @Get("students/:studentResourceId/released-result-history")
+  @RequireAccess({ permissions: ["academic.records.student-released-results.read"] })
+  @ApiOperation({ summary: "Read only currently released results for an authorized student record" })
+  listStudentReleasedResultHistory(@Param("studentResourceId") studentResourceId: string, @Query("cursor") cursor?: string) {
+    return this.gradebook.listStudentReleasedResultHistory(studentResourceId, cursor);
+  }
+
   @Get("offerings/:courseOfferingId/results")
   @RequireAccess({ permissions: ["academic.gradebook.course-results.read"] })
   @ApiOperation({ summary: "Calculate weighted course results from published assessments and the trusted active enrollment roster" })

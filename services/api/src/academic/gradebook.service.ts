@@ -1,5 +1,5 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
-import { createHash, randomUUID } from "node:crypto";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import type { ClientSession, Filter } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { MongoService } from "../database/mongo.service";
@@ -7,13 +7,84 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradeSchemeDocument, GradeBand, GradeSchemeStatus, CreateGradeSchemeInput, AcademicResultSnapshotDocument, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradeSchemeDocument, GradeBand, GradeSchemeStatus, CreateGradeSchemeInput, AcademicResultSnapshotDocument, CourseResultReleaseEvent, CourseResultReleaseEventPayload, CourseResultReleaseEventResponse, CourseResultReleaseState, CourseResultReleaseDecision, StudentIdentityLinkDocument, TenantMembershipDocument, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import type { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
 const MAX_ROSTER_ENROLLMENTS = 200;
 const WEIGHT_TOLERANCE = 0.000001;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function canonicalReleaseEvent(payload: CourseResultReleaseEventPayload): string {
+  return JSON.stringify({
+    schemaVersion: payload.schemaVersion,
+    releaseEventId: payload.releaseEventId,
+    tenantId: payload.tenantId,
+    courseOfferingId: payload.courseOfferingId,
+    snapshotId: payload.snapshotId,
+    sourceHash: payload.sourceHash,
+    eventType: payload.eventType,
+    ...(payload.previousReleaseEventId ? { previousReleaseEventId: payload.previousReleaseEventId } : {}),
+    idempotencyKey: payload.idempotencyKey,
+    actorSubjectId: payload.actorSubjectId,
+    reason: payload.reason,
+    occurredAt: payload.occurredAt.toISOString()
+  });
+}
+
+function createReleaseEventIntegrityHash(payload: CourseResultReleaseEventPayload): string {
+  return createHash("sha256").update(canonicalReleaseEvent(payload), "utf8").digest("hex");
+}
+
+function publicReleaseEvent(event: CourseResultReleaseEvent): CourseResultReleaseEventResponse {
+  return {
+    releaseEventId: event.releaseEventId,
+    courseOfferingId: event.courseOfferingId,
+    snapshotId: event.snapshotId,
+    sourceHash: event.sourceHash,
+    eventType: event.eventType,
+    ...(event.previousReleaseEventId ? { previousReleaseEventId: event.previousReleaseEventId } : {}),
+    idempotencyKey: event.idempotencyKey,
+    actorSubjectId: event.actorSubjectId,
+    reason: event.reason,
+    occurredAt: event.occurredAt,
+    integrityHash: event.integrityHash
+  };
+}
+
+function verifyReleaseEventIntegrity(event: CourseResultReleaseEvent): boolean {
+  try {
+    if (!event || event.schemaVersion !== 1 || !UUID.test(event.releaseEventId) ||
+        !IDENTIFIER.test(event.tenantId) || !IDENTIFIER.test(event.courseOfferingId) ||
+        !UUID.test(event.snapshotId) || !/^[a-f0-9]{64}$/.test(event.sourceHash) ||
+        !["RELEASE", "SUPERSEDE", "REVOKE"].includes(event.eventType) ||
+        (event.previousReleaseEventId !== undefined && !UUID.test(event.previousReleaseEventId)) ||
+        !UUID.test(event.idempotencyKey) || !IDENTIFIER.test(event.actorSubjectId) ||
+        typeof event.reason !== "string" || event.reason.trim().length < 5 || event.reason.length > 2000 ||
+        !(event.occurredAt instanceof Date) || !Number.isFinite(event.occurredAt.getTime()) ||
+        !/^[a-f0-9]{64}$/.test(event.integrityHash)) return false;
+    const payload: CourseResultReleaseEventPayload = {
+      schemaVersion: event.schemaVersion,
+      releaseEventId: event.releaseEventId,
+      tenantId: event.tenantId,
+      courseOfferingId: event.courseOfferingId,
+      snapshotId: event.snapshotId,
+      sourceHash: event.sourceHash,
+      eventType: event.eventType,
+      ...(event.previousReleaseEventId ? { previousReleaseEventId: event.previousReleaseEventId } : {}),
+      idempotencyKey: event.idempotencyKey,
+      actorSubjectId: event.actorSubjectId,
+      reason: event.reason,
+      occurredAt: event.occurredAt
+    };
+    const expected = Buffer.from(createReleaseEventIntegrityHash(payload), "hex");
+    const actual = Buffer.from(event.integrityHash, "hex");
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
+  } catch {
+    return false;
+  }
+}
 
 @Injectable()
 export class GradebookService {
@@ -53,6 +124,22 @@ export class GradebookService {
 
   private get resultSnapshots(): TenantMongoCollection<AcademicResultSnapshotDocument> {
     return this.collections.forCollection<AcademicResultSnapshotDocument>("academic_gradebook_result_snapshots");
+  }
+
+  private get resultReleaseEvents(): TenantMongoCollection<CourseResultReleaseEvent> {
+    return this.collections.forCollection<CourseResultReleaseEvent>("tenant_course_result_release_events");
+  }
+
+  private get resultReleaseStates(): TenantMongoCollection<CourseResultReleaseState> {
+    return this.collections.forCollection<CourseResultReleaseState>("tenant_course_result_release_state");
+  }
+
+  private get studentIdentityLinks(): TenantMongoCollection<StudentIdentityLinkDocument> {
+    return this.collections.forCollection<StudentIdentityLinkDocument>("tenant_student_identity_links");
+  }
+
+  private get tenantMemberships(): TenantMongoCollection<TenantMembershipDocument> {
+    return this.collections.forCollection<TenantMembershipDocument>("tenant_memberships");
   }
 
   private async assertOfferingAccess(courseOfferingId: string, permission: string, session?: ClientSession): Promise<AcademicCourseOfferingReference> {
@@ -1089,6 +1176,616 @@ export class GradebookService {
       return {
         items: page.map(snapshot => this.publicSnapshot(snapshot)),
         limit: 50 as const,
+        hasMore,
+        nextCursor: hasMore ? page[page.length - 1].snapshotId : null
+      };
+    });
+  }
+
+
+
+  async transitionCourseResultRelease(
+    courseOfferingId: string,
+    snapshotId: string,
+    decision: CourseResultReleaseDecision,
+    input: { reason?: unknown; idempotencyKey?: unknown }
+  ): Promise<CourseResultReleaseEventResponse> {
+    this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
+    if (!UUID.test(snapshotId)) throw new BadRequestException("A valid immutable result snapshot identifier is required.");
+    if (!["RELEASE", "SUPERSEDE", "REVOKE"].includes(decision)) {
+      throw new BadRequestException("A RELEASE, SUPERSEDE or REVOKE decision is required.");
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+        Object.keys(input).some(key => !["reason", "idempotencyKey"].includes(key))) {
+      throw new BadRequestException("Release decisions contain unsupported properties.");
+    }
+    const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+    const idempotencyKey = typeof input.idempotencyKey === "string" ? input.idempotencyKey : "";
+    if (reason.length < 5 || reason.length > 2000 || !UUID.test(idempotencyKey)) {
+      throw new BadRequestException("A decision reason between 5 and 2000 characters and a UUID idempotency key are required.");
+    }
+    const permission = decision === "RELEASE"
+      ? "academic.gradebook.course-results.release"
+      : decision === "SUPERSEDE"
+        ? "academic.gradebook.course-results.supersede"
+        : "academic.gradebook.course-results.revoke";
+    const context = this.tenantContext.require();
+
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    const preflightSnapshot = await this.resultSnapshots.findOne({ snapshotId, courseOfferingId });
+    if (!preflightSnapshot) throw new NotFoundException("The immutable result snapshot was not found.");
+    this.verifySnapshotIntegrity(preflightSnapshot);
+    if (preflightSnapshot.createdBy === context.subjectId) {
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "academic.gradebook.course-results.release.self-approval.denied",
+          schemaVersion: 1,
+          aggregateType: "course-result-snapshot",
+          aggregateId: snapshotId,
+          payload: { courseOfferingId, snapshotId, decision, actorSubjectId: context.subjectId }
+        }, session);
+      });
+      throw new ForbiddenException("The snapshot creator cannot approve their own institutional result release.");
+    }
+
+    return this.mongo.withTransaction(async session => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const snapshot = await this.resultSnapshots.findOne({ snapshotId, courseOfferingId }, session);
+      if (!snapshot) throw new NotFoundException("The immutable result snapshot was not found.");
+      this.verifySnapshotIntegrity(snapshot);
+      if (snapshot.sourceHash !== preflightSnapshot.sourceHash) {
+        throw new ConflictException("The immutable result snapshot changed during the release decision.");
+      }
+
+      const existing = await this.resultReleaseEvents.findOne({ courseOfferingId, idempotencyKey }, session);
+      if (existing) {
+        if (!verifyReleaseEventIntegrity(existing)) {
+          throw new ServiceUnavailableException("The existing idempotent release event failed integrity verification.");
+        }
+        const sameRequest = existing.eventType === decision && existing.snapshotId === snapshotId &&
+          existing.sourceHash === snapshot.sourceHash && existing.actorSubjectId === context.subjectId &&
+          existing.reason === reason;
+        if (!sameRequest) throw new ConflictException("This idempotency key was already used for a different release decision.");
+        return publicReleaseEvent(existing);
+      }
+
+      if (decision !== "REVOKE") {
+        const roster = await this.institutionalResources.find({
+          resourceType: "enrollment",
+          status: "active",
+          parentResourceType: "course_offering",
+          parentResourceId: courseOfferingId
+        }, session).sort({ resourceId: 1 }).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+        if (roster.length === 0 || roster.length > MAX_ROSTER_ENROLLMENTS || roster.length !== snapshot.items.length) {
+          throw new ConflictException("The active enrollment roster no longer matches the immutable result snapshot.");
+        }
+        const snapshotEnrollmentIds = new Set(snapshot.items.map(item => item.enrollmentId));
+        if (roster.some(row => !snapshotEnrollmentIds.has(row.resourceId)) ||
+            snapshot.items.some(item => !roster.some(row => row.resourceId === item.enrollmentId))) {
+          throw new ConflictException("The immutable result snapshot does not match the current active enrollment roster.");
+        }
+        const studentIds = roster.map(row => row.studentResourceId).filter((id): id is string => typeof id === "string");
+        if (studentIds.length !== roster.length || studentIds.some(id => !IDENTIFIER.test(id)) ||
+            new Set(studentIds).size !== studentIds.length) {
+          throw new ConflictException("Every active enrollment must have one unique, explicit student-resource link before results can be released.");
+        }
+        const students = await this.institutionalResources.find({
+          resourceType: "student", status: "active", resourceId: { $in: studentIds }
+        }, session).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+        if (students.length !== studentIds.length ||
+            new Set(students.map(student => student.resourceId)).size !== studentIds.length) {
+          throw new ConflictException("Every active enrollment must resolve to an active student record in this tenant.");
+        }
+        const identityLinks = await this.studentIdentityLinks.find({
+          studentResourceId: { $in: studentIds },
+          status: "ACTIVE"
+        }, session).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+        if (identityLinks.length !== studentIds.length ||
+            new Set(identityLinks.map(link => link.studentResourceId)).size !== studentIds.length ||
+            new Set(identityLinks.map(link => link.subjectId)).size !== studentIds.length ||
+            identityLinks.some(link => link.tenantId !== context.tenantId ||
+              !IDENTIFIER.test(link.subjectId) || !IDENTIFIER.test(link.studentResourceId) ||
+              !(link.linkedAt instanceof Date) || !Number.isFinite(link.linkedAt.getTime()) ||
+              !IDENTIFIER.test(link.linkedBy))) {
+          throw new ConflictException("Every active enrollment must have exactly one valid authenticated student-account identity link before institutional results can be released.");
+        }
+        const linkedSubjects = identityLinks.map(link => link.subjectId);
+        const memberships = await this.tenantMemberships.find({
+          subjectId: { $in: linkedSubjects },
+          status: "active"
+        }, session).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+        if (memberships.length !== studentIds.length ||
+            new Set(memberships.map(membership => membership.subjectId)).size !== studentIds.length ||
+            memberships.some(membership => membership.tenantId !== context.tenantId ||
+              !Array.isArray(membership.roles) || !membership.roles.includes("student"))) {
+          throw new ConflictException("Every linked student account must retain an active student membership in this tenant before results can be released.");
+        }
+      }
+
+      const state = await this.resultReleaseStates.findOne({ courseOfferingId }, session);
+      if (state && (state.tenantId !== context.tenantId ||
+          !Number.isSafeInteger(state.version) || state.version < 1 ||
+          !UUID.test(state.latestEventId) || !UUID.test(state.snapshotId) ||
+          !/^[a-f0-9]{64}$/.test(state.sourceHash) ||
+          !(state.updatedAt instanceof Date) || !Number.isFinite(state.updatedAt.getTime()))) {
+        throw new ServiceUnavailableException("The current course-result release state is invalid.");
+      }
+      if (decision === "RELEASE" && state?.status === "RELEASED") {
+        throw new ConflictException("A course-result release is already active; use supersede or revoke.");
+      }
+      if (decision === "SUPERSEDE" &&
+          (!state || state.status !== "RELEASED" || state.snapshotId === snapshotId)) {
+        throw new ConflictException("Supersede requires a different snapshot and an active current release.");
+      }
+      if (decision === "REVOKE" &&
+          (!state || state.status !== "RELEASED" || state.snapshotId !== snapshotId)) {
+        throw new ConflictException("Revoke must target the exact currently released snapshot.");
+      }
+
+      const now = new Date();
+      const occurredAt = state
+        ? new Date(Math.max(now.getTime(), state.updatedAt.getTime() + 1))
+        : now;
+      const eventPayload: CourseResultReleaseEventPayload = {
+        tenantId: context.tenantId,
+        schemaVersion: 1,
+        releaseEventId: randomUUID(),
+        courseOfferingId,
+        snapshotId,
+        sourceHash: snapshot.sourceHash,
+        eventType: decision,
+        ...(state ? { previousReleaseEventId: state.latestEventId } : {}),
+        idempotencyKey,
+        actorSubjectId: context.subjectId,
+        reason,
+        occurredAt
+      };
+      const event: CourseResultReleaseEvent = {
+        ...eventPayload,
+        integrityHash: createReleaseEventIntegrityHash(eventPayload)
+      };
+      const nextState: CourseResultReleaseState = {
+        tenantId: context.tenantId,
+        courseOfferingId,
+        status: decision === "REVOKE" ? "REVOKED" : "RELEASED",
+        latestEventId: event.releaseEventId,
+        snapshotId,
+        sourceHash: snapshot.sourceHash,
+        version: (state?.version ?? 0) + 1,
+        updatedAt: occurredAt
+      };
+      if (state) {
+        const changed = await this.resultReleaseStates.updateOne(
+          { courseOfferingId, version: state.version, latestEventId: state.latestEventId },
+          { $set: {
+            status: nextState.status,
+            latestEventId: nextState.latestEventId,
+            snapshotId: nextState.snapshotId,
+            sourceHash: nextState.sourceHash,
+            version: nextState.version,
+            updatedAt: nextState.updatedAt
+          } },
+          session
+        );
+        if (changed.modifiedCount !== 1) {
+          throw new ConflictException("A competing result-release decision was committed; reload the release state.");
+        }
+      } else {
+        await this.resultReleaseStates.insertOne(nextState, session);
+      }
+      await this.resultReleaseEvents.insertOne(event, session);
+      await this.outbox.append({
+        eventType: "academic.gradebook.course-results.release.transitioned",
+        schemaVersion: 1,
+        aggregateType: "course-result-release",
+        aggregateId: event.releaseEventId,
+        payload: {
+          releaseEventId: event.releaseEventId,
+          courseOfferingId,
+          snapshotId,
+          sourceHash: snapshot.sourceHash,
+          decision,
+          previousReleaseEventId: event.previousReleaseEventId ?? null,
+          releaseVersion: nextState.version,
+          actorSubjectId: context.subjectId,
+          reason,
+          integrityHash: event.integrityHash
+        }
+      }, session);
+      return publicReleaseEvent(event);
+    });
+  }
+
+  async getReleasedCourseResults(courseOfferingId: string): Promise<Record<string, unknown>> {
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async session => {
+      await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.course-results.released.read", session);
+      const state = await this.resultReleaseStates.findOne({ courseOfferingId }, session);
+      if (!state) {
+        await this.outbox.append({
+          eventType: "academic.gradebook.course-results.released.read",
+          schemaVersion: 1,
+          aggregateType: "course-offering",
+          aggregateId: courseOfferingId,
+          payload: { status: "NOT_RELEASED", actorSubjectId: context.subjectId }
+        }, session);
+        return { status: "NOT_RELEASED", courseOfferingId, releaseEventId: null, snapshot: null };
+      }
+      if (state.tenantId !== context.tenantId || !Number.isSafeInteger(state.version) || state.version < 1 ||
+          !UUID.test(state.latestEventId) || !UUID.test(state.snapshotId) || !/^[a-f0-9]{64}$/.test(state.sourceHash)) {
+        throw new ServiceUnavailableException("The course-result release state failed tenant or provenance validation.");
+      }
+      const event = await this.resultReleaseEvents.findOne({
+        releaseEventId: state.latestEventId, courseOfferingId
+      }, session);
+      if (!event || event.tenantId !== context.tenantId || event.snapshotId !== state.snapshotId ||
+          event.sourceHash !== state.sourceHash || !verifyReleaseEventIntegrity(event)) {
+        throw new ServiceUnavailableException("The current result-release state references invalid decision evidence.");
+      }
+      if (state.status === "REVOKED") {
+        if (event.eventType !== "REVOKE") throw new ServiceUnavailableException("The revoked release state does not reference a revocation event.");
+        await this.outbox.append({
+          eventType: "academic.gradebook.course-results.released.read",
+          schemaVersion: 1,
+          aggregateType: "course-offering",
+          aggregateId: courseOfferingId,
+          payload: { status: "REVOKED", releaseEventId: event.releaseEventId, actorSubjectId: context.subjectId }
+        }, session);
+        return { status: "REVOKED", courseOfferingId, releaseEventId: event.releaseEventId, snapshot: null };
+      }
+      if (state.status !== "RELEASED" || !["RELEASE", "SUPERSEDE"].includes(event.eventType)) {
+        throw new ServiceUnavailableException("The current result-release state has an unsupported status or event.");
+      }
+      const snapshot = await this.resultSnapshots.findOne({ snapshotId: state.snapshotId, courseOfferingId }, session);
+      if (!snapshot) throw new ServiceUnavailableException("The effective course-result release references a missing snapshot.");
+      this.verifySnapshotIntegrity(snapshot);
+      if (snapshot.sourceHash !== state.sourceHash) {
+        throw new ServiceUnavailableException("The effective course-result release does not match its immutable snapshot.");
+      }
+      await this.outbox.append({
+        eventType: "academic.gradebook.course-results.released.read",
+        schemaVersion: 1,
+        aggregateType: "course-offering",
+        aggregateId: courseOfferingId,
+        payload: { status: "RELEASED", releaseEventId: event.releaseEventId, actorSubjectId: context.subjectId }
+      }, session);
+      return {
+        status: "RELEASED",
+        courseOfferingId,
+        releaseEventId: event.releaseEventId,
+        releaseVersion: state.version,
+        releasedAt: event.occurredAt,
+        releasedBy: event.actorSubjectId,
+        snapshot: this.publicSnapshot(snapshot)
+      };
+    });
+  }
+
+  async listCourseResultReleaseHistory(courseOfferingId: string, cursor?: string): Promise<{
+    items: Array<Record<string, unknown>>;
+    limit: 50;
+    hasMore: boolean;
+    nextCursor: string | null;
+  }> {
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async session => {
+      await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.course-results.released.read", session);
+      const filter: Filter<CourseResultReleaseEvent> = { courseOfferingId };
+      let anchor: CourseResultReleaseEvent | null = null;
+      if (cursor !== undefined) {
+        if (!UUID.test(cursor)) throw new BadRequestException("A valid result-release history cursor is required.");
+        anchor = await this.resultReleaseEvents.findOne({ releaseEventId: cursor, courseOfferingId }, session);
+        if (!anchor) throw new BadRequestException("The result-release history cursor is invalid or expired.");
+        if (!verifyReleaseEventIntegrity(anchor)) {
+          throw new ServiceUnavailableException("The result-release history cursor anchor failed integrity verification.");
+        }
+        filter.$or = [
+          { occurredAt: { $lt: anchor.occurredAt } },
+          { occurredAt: anchor.occurredAt, releaseEventId: { $lt: cursor } }
+        ];
+      }
+      const events = await this.resultReleaseEvents.find(filter, session)
+        .sort({ occurredAt: -1, releaseEventId: -1 }).limit(51).toArray();
+      for (const event of events) {
+        if (event.tenantId !== context.tenantId || event.courseOfferingId !== courseOfferingId ||
+            !verifyReleaseEventIntegrity(event)) {
+          throw new ServiceUnavailableException("Result-release history contains an event that failed provenance or integrity verification.");
+        }
+      }
+      if (anchor && anchor.previousReleaseEventId !== events[0]?.releaseEventId) {
+        throw new ServiceUnavailableException("Result-release history does not continue the cursor event chain.");
+      }
+      for (let index = 0; index < events.length - 1; index += 1) {
+        if (events[index].previousReleaseEventId !== events[index + 1].releaseEventId) {
+          throw new ServiceUnavailableException("Result-release history contains a broken or reordered event chain.");
+        }
+      }
+      if (events.length <= 50 && events[events.length - 1]?.previousReleaseEventId) {
+        throw new ServiceUnavailableException("Result-release history ends before its linked predecessor event.");
+      }
+      const hasMore = events.length > 50;
+      const page = events.slice(0, 50);
+      await this.outbox.append({
+        eventType: "academic.gradebook.course-results.release-history.read",
+        schemaVersion: 1,
+        aggregateType: "course-offering",
+        aggregateId: courseOfferingId,
+        payload: { releaseEventCount: page.length, actorSubjectId: context.subjectId }
+      }, session);
+      return {
+        items: page.map(event => ({
+          releaseEventId: event.releaseEventId,
+          courseOfferingId: event.courseOfferingId,
+          snapshotId: event.snapshotId,
+          sourceHash: event.sourceHash,
+          eventType: event.eventType,
+          ...(event.previousReleaseEventId ? { previousReleaseEventId: event.previousReleaseEventId } : {}),
+          idempotencyKey: event.idempotencyKey,
+          actorSubjectId: event.actorSubjectId,
+          reason: event.reason,
+          occurredAt: event.occurredAt,
+          integrityHash: event.integrityHash
+        })),
+        limit: 50 as const,
+        hasMore,
+        nextCursor: hasMore ? page[page.length - 1].releaseEventId : null
+      };
+    });
+  }
+
+  async createStudentIdentityLink(studentResourceId: string, input: { subjectId?: unknown }): Promise<Record<string, unknown>> {
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+        Object.keys(input).some(key => key !== "subjectId")) {
+      throw new BadRequestException("Student identity-link requests contain unsupported properties.");
+    }
+    const subjectId = typeof input.subjectId === "string" ? input.subjectId.trim() : "";
+    if (!IDENTIFIER.test(subjectId)) throw new BadRequestException("A valid target account subject is required.");
+    const student = await this.assertStudentResourceAccess(studentResourceId, "academic.records.student-identity.link");
+    const context = this.tenantContext.require();
+    const linkedAt = new Date();
+    try {
+      return await this.mongo.withTransaction(async session => {
+        const membership = await this.tenantMemberships.findOne({ subjectId, status: "active" }, session);
+        if (!membership || membership.tenantId !== context.tenantId ||
+            !Array.isArray(membership.roles) || !membership.roles.includes("student")) {
+          throw new NotFoundException("An active student tenant membership was not found.");
+        }
+        const existing = await this.studentIdentityLinks.find({
+          $or: [{ subjectId, status: "ACTIVE" }, { studentResourceId: student.resourceId, status: "ACTIVE" }]
+        }, session).limit(2).toArray();
+        if (existing.length) throw new ConflictException("The account or student record already has an active identity link.");
+        const link: StudentIdentityLinkDocument = {
+          tenantId: context.tenantId,
+          subjectId,
+          studentResourceId: student.resourceId,
+          status: "ACTIVE",
+          linkedAt,
+          linkedBy: context.subjectId
+        };
+        await this.studentIdentityLinks.insertOne(link, session);
+        await this.outbox.append({
+          eventType: "academic.records.student-identity.linked",
+          schemaVersion: 1,
+          aggregateType: "student-identity-link",
+          aggregateId: student.resourceId,
+          payload: { studentResourceId: student.resourceId, subjectId, actorSubjectId: context.subjectId }
+        }, session);
+        return { studentResourceId: student.resourceId, subjectId, status: "ACTIVE", linkedAt };
+      });
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && (error as { code?: unknown }).code === 11000) {
+        throw new ConflictException("The account or student record already has an active identity link.");
+      }
+      throw error;
+    }
+  }
+
+  async revokeStudentIdentityLink(studentResourceId: string, input: { subjectId?: unknown; reason?: unknown }): Promise<Record<string, unknown>> {
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+        Object.keys(input).some(key => !["subjectId", "reason"].includes(key))) {
+      throw new BadRequestException("Student identity-link revocation requests contain unsupported properties.");
+    }
+    const subjectId = typeof input.subjectId === "string" ? input.subjectId.trim() : "";
+    const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+    if (!IDENTIFIER.test(subjectId) || reason.length < 5 || reason.length > 500) {
+      throw new BadRequestException("A valid target account subject and bounded revocation reason are required.");
+    }
+    const student = await this.assertStudentResourceAccess(studentResourceId, "academic.records.student-identity.revoke");
+    const context = this.tenantContext.require();
+    const revokedAt = new Date();
+    return this.mongo.withTransaction(async session => {
+      const result = await this.studentIdentityLinks.updateOne(
+        { subjectId, studentResourceId: student.resourceId, status: "ACTIVE" },
+        { $set: {
+          status: "REVOKED",
+          revokedAt,
+          revokedBy: context.subjectId,
+          revocationReason: reason
+        } },
+        session
+      );
+      if (result.modifiedCount !== 1) throw new NotFoundException("The active student identity link was not found.");
+      await this.outbox.append({
+        eventType: "academic.records.student-identity.revoked",
+        schemaVersion: 1,
+        aggregateType: "student-identity-link",
+        aggregateId: student.resourceId,
+        payload: { studentResourceId: student.resourceId, subjectId, actorSubjectId: context.subjectId, reason }
+      }, session);
+      return { studentResourceId: student.resourceId, subjectId, status: "REVOKED", revokedAt, revokedBy: context.subjectId };
+    });
+  }
+
+  async listMyStudentReleasedResultHistory(cursor?: string): Promise<Record<string, unknown>> {
+    const context = this.tenantContext.require();
+    if (!context.principal?.roles?.includes("student")) {
+      throw new ForbiddenException("An active student tenant membership is required.");
+    }
+    return this.readStudentResultHistory(null, cursor, true, undefined, context.subjectId);
+  }
+
+  async listStudentResultHistory(studentResourceId: string, cursor?: string): Promise<Record<string, unknown>> {
+    return this.readStudentResultHistory(
+      studentResourceId, cursor, false, "academic.records.student-result-history.read"
+    );
+  }
+
+  async listStudentReleasedResultHistory(studentResourceId: string, cursor?: string): Promise<Record<string, unknown>> {
+    return this.readStudentResultHistory(
+      studentResourceId, cursor, true, "academic.records.student-released-results.read"
+    );
+  }
+
+  private async assertStudentResourceAccess(studentResourceId: string, permission: string, session?: ClientSession): Promise<InstitutionalResourceDocument> {
+    if (!IDENTIFIER.test(studentResourceId)) throw new BadRequestException("A valid student resource identifier is required.");
+    const student = await this.institutionalResources.findOne({
+      resourceType: "student", resourceId: studentResourceId, status: "active"
+    }, session);
+    if (!student) throw new NotFoundException("An active student record was not found in this tenant.");
+    this.authorization.assertCurrentAllowed(
+      { type: "student", id: student.resourceId, tenantId: student.tenantId, attributes: { status: student.status } },
+      permission,
+      { requiredPermissions: [permission], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+    );
+    return student;
+  }
+
+  private async readStudentResultHistory(
+    studentResourceId: string | null,
+    cursor: string | undefined,
+    releasedOnly: boolean,
+    permission?: string,
+    selfSubjectId?: string
+  ): Promise<Record<string, unknown>> {
+    const context = this.tenantContext.require();
+    if (cursor !== undefined && !UUID.test(cursor)) throw new BadRequestException("A valid student academic-history cursor is required.");
+    return this.mongo.withTransaction(async session => {
+      let targetStudentResourceId = studentResourceId;
+      if (selfSubjectId) {
+        const membership = await this.tenantMemberships.findOne({
+          subjectId: selfSubjectId, status: "active"
+        }, session);
+        if (!membership || membership.tenantId !== context.tenantId ||
+            !Array.isArray(membership.roles) || !membership.roles.includes("student")) {
+          throw new ForbiddenException("The authenticated account does not have an active student membership in this tenant.");
+        }
+        const links = await this.studentIdentityLinks.find({
+          subjectId: selfSubjectId, status: "ACTIVE"
+        }, session).limit(2).toArray();
+        if (links.length === 0) throw new NotFoundException("No active student identity is linked to this tenant membership.");
+        if (links.length !== 1 || links[0].tenantId !== context.tenantId ||
+            links[0].subjectId !== selfSubjectId || !UUID.test(links[0].studentResourceId) ||
+            !(links[0].linkedAt instanceof Date) || !Number.isFinite(links[0].linkedAt.getTime()) ||
+            !IDENTIFIER.test(links[0].linkedBy)) {
+          throw new ServiceUnavailableException("The active student identity link is ambiguous or invalid.");
+        }
+        targetStudentResourceId = links[0].studentResourceId;
+        permission = "academic.records.student-released-results.self.read";
+      }
+      if (!targetStudentResourceId || !permission) {
+        throw new BadRequestException("A verified student record and academic-history permission are required.");
+      }
+      await this.assertStudentResourceAccess(targetStudentResourceId, permission, session);
+
+      const enrollments = await this.institutionalResources.find({
+        resourceType: "enrollment", studentResourceId: targetStudentResourceId
+      }, session).sort({ resourceId: 1 }).limit(2000).toArray();
+      const enrollmentIds = [...new Set(enrollments.map(enrollment => enrollment.resourceId))];
+      if (enrollmentIds.length === 0) {
+        await this.outbox.append({
+          eventType: releasedOnly ? "academic.records.student-released-results.read" : "academic.records.student-result-history.read",
+          schemaVersion: 1,
+          aggregateType: "student-record",
+          aggregateId: targetStudentResourceId,
+          payload: { resultCount: 0, actorSubjectId: context.subjectId }
+        }, session);
+        return { items: [], limit: 100, hasMore: false, nextCursor: null };
+      }
+
+      const filter: Filter<AcademicResultSnapshotDocument> = { "items.enrollmentId": { $in: enrollmentIds } };
+      if (cursor !== undefined) {
+        const anchor = await this.resultSnapshots.findOne({
+          snapshotId: cursor, "items.enrollmentId": { $in: enrollmentIds }
+        }, session);
+        if (!anchor) throw new BadRequestException("The student academic-history cursor is invalid or expired.");
+        this.verifySnapshotIntegrity(anchor);
+        filter.$or = [
+          { createdAt: { $lt: anchor.createdAt } },
+          { createdAt: anchor.createdAt, snapshotId: { $lt: cursor } }
+        ];
+      }
+      const rows = await this.resultSnapshots.find(filter, session)
+        .sort({ createdAt: -1, snapshotId: -1 }).limit(101).toArray();
+      const page = rows.slice(0, 100);
+      const releaseStates = new Map<string, CourseResultReleaseState>();
+      const releaseEvents = new Map<string, CourseResultReleaseEvent>();
+      if (releasedOnly && page.length) {
+        const offeringIds = [...new Set(page.map(row => row.courseOfferingId))];
+        const states = await this.resultReleaseStates.find({ courseOfferingId: { $in: offeringIds } }, session)
+          .limit(2000).toArray();
+        for (const state of states) releaseStates.set(state.courseOfferingId, state);
+        const eventIds = [...new Set(states.filter(state => state.status === "RELEASED").map(state => state.latestEventId))];
+        if (eventIds.length) {
+          const events = await this.resultReleaseEvents.find({ releaseEventId: { $in: eventIds } }, session)
+            .limit(2000).toArray();
+          for (const event of events) releaseEvents.set(event.releaseEventId, event);
+        }
+      }
+
+      const items: Array<Record<string, unknown>> = [];
+      for (const snapshot of page) {
+        this.verifySnapshotIntegrity(snapshot);
+        const ownResults = snapshot.items.filter(item => enrollmentIds.includes(item.enrollmentId)).map(item => {
+          const safe = { ...item } as Record<string, unknown>;
+          delete safe.studentResourceId;
+          return safe;
+        });
+        if (ownResults.length === 0) continue;
+        let release: Record<string, unknown> | undefined;
+        if (releasedOnly) {
+          const state = releaseStates.get(snapshot.courseOfferingId);
+          if (!state || state.status === "REVOKED" || state.snapshotId !== snapshot.snapshotId ||
+              state.sourceHash !== snapshot.sourceHash) continue;
+          if (state.tenantId !== context.tenantId || !Number.isSafeInteger(state.version) || state.version < 1 ||
+              !UUID.test(state.latestEventId) || !(state.updatedAt instanceof Date) ||
+              !Number.isFinite(state.updatedAt.getTime())) {
+            throw new ServiceUnavailableException("The student result-release state failed provenance validation.");
+          }
+          const event = releaseEvents.get(state.latestEventId);
+          if (!event || event.tenantId !== context.tenantId || event.courseOfferingId !== snapshot.courseOfferingId ||
+              event.snapshotId !== snapshot.snapshotId || event.sourceHash !== snapshot.sourceHash ||
+              !["RELEASE", "SUPERSEDE"].includes(event.eventType) || !verifyReleaseEventIntegrity(event)) {
+            throw new ServiceUnavailableException("The student result release failed its decision-evidence integrity check.");
+          }
+          release = {
+            releaseEventId: event.releaseEventId,
+            releaseVersion: state.version,
+            releasedAt: event.occurredAt
+          };
+        }
+        items.push({
+          snapshotId: snapshot.snapshotId,
+          courseOfferingId: snapshot.courseOfferingId,
+          assessmentIds: snapshot.assessmentIds,
+          assessmentCount: snapshot.assessmentCount,
+          gradingScheme: snapshot.gradingScheme,
+          items: ownResults,
+          createdAt: snapshot.createdAt,
+          sourceHash: snapshot.sourceHash,
+          ...(release ? { release } : {})
+        });
+      }
+      const hasMore = rows.length > 100;
+      await this.outbox.append({
+        eventType: releasedOnly ? "academic.records.student-released-results.read" : "academic.records.student-result-history.read",
+        schemaVersion: 1,
+        aggregateType: "student-record",
+        aggregateId: targetStudentResourceId,
+        payload: { resultCount: items.length, hasMore, actorSubjectId: context.subjectId }
+      }, session);
+      return {
+        items,
+        limit: 100,
         hasMore,
         nextCursor: hasMore ? page[page.length - 1].snapshotId : null
       };

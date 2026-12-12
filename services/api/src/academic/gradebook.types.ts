@@ -141,3 +141,66 @@ export interface AcademicResultSnapshotDocument extends TenantOwnedDocument {
   createdAt: Date;
   sourceHash: string;
 }
+
+export type CourseResultReleaseDecision = "RELEASE" | "SUPERSEDE" | "REVOKE";
+
+export interface CourseResultReleaseEventPayload {
+  tenantId: string;
+  schemaVersion: 1;
+  releaseEventId: string;
+  courseOfferingId: string;
+  snapshotId: string;
+  sourceHash: string;
+  eventType: CourseResultReleaseDecision;
+  previousReleaseEventId?: string;
+  idempotencyKey: string;
+  actorSubjectId: string;
+  reason: string;
+  occurredAt: Date;
+}
+
+export interface CourseResultReleaseEvent extends TenantOwnedDocument, CourseResultReleaseEventPayload {
+  integrityHash: string;
+}
+
+export interface CourseResultReleaseEventResponse {
+  releaseEventId: string;
+  courseOfferingId: string;
+  snapshotId: string;
+  sourceHash: string;
+  eventType: CourseResultReleaseDecision;
+  previousReleaseEventId?: string;
+  idempotencyKey: string;
+  actorSubjectId: string;
+  reason: string;
+  occurredAt: Date;
+  integrityHash: string;
+}
+
+export interface CourseResultReleaseState extends TenantOwnedDocument {
+  courseOfferingId: string;
+  status: "RELEASED" | "REVOKED";
+  latestEventId: string;
+  snapshotId: string;
+  sourceHash: string;
+  version: number;
+  updatedAt: Date;
+}
+
+export interface StudentIdentityLinkDocument extends TenantOwnedDocument {
+  subjectId: string;
+  studentResourceId: string;
+  status: "ACTIVE" | "REVOKED";
+  linkedAt: Date;
+  linkedBy: string;
+  revokedAt?: Date;
+  revokedBy?: string;
+  revocationReason?: string;
+}
+
+export interface TenantMembershipDocument extends TenantOwnedDocument {
+  subjectId: string;
+  status: "active" | "suspended" | "revoked";
+  roles: string[];
+  permissions: string[];
+}

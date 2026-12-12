@@ -404,3 +404,14 @@ This increment does not complete registration/examination scheduling integration
 - Gradebook Results UI now creates snapshots, loads and pages verified history, displays provenance/source hash and captured enrollment result rows, and clears stale state on offering changes. No edit/delete controls or inferred student identity.
 - Replica-set HTTP acceptance covers snapshot creation, two-item history, cross-tenant isolation, no tenant ID disclosure and tamper detection. Migration and frontend contract tests cover strict schema, hashes, cursor shape and UI state.
 - Institutional release/supersession/revocation, student-facing result history and transcript issuance remain outstanding. The 91-module catalogue and module completion counts are unchanged.
+
+
+## Institutional student result release lifecycle — Phase 154 candidate
+
+- Implemented API service/controller paths for idempotent RELEASE, SUPERSEDE and REVOKE events, current-state reads, linked history reads and explicit student account identity-link creation/revocation.
+- Release validates the immutable snapshot, blocks creator self-approval, rechecks the active roster, verifies active student records and requires one unique active identity link plus active student membership for each enrollment.
+- Release event, optimistic current-state projection and transactional outbox entry are written in one MongoDB transaction. Event integrity hashes cover canonical fields and predecessor links; student history fails closed on invalid evidence.
+- Student self-service resolves the student through a verified active tenant membership and exactly one active identity link, and returns only that student's rows from currently released snapshots.
+- Gradebook UI now loads the effective release state and append-only history, exposes idempotent reasoned release/supersede/revoke actions and paginates history. The existing Student Workspace self-service remains separate.
+- Migration 0026 defines strict event, state and identity-link validators with unique tenant/idempotency/active-link indexes.
+- Pending exact-head CI, CodeQL, Dependency Review, repository governance and replica-set HTTP acceptance. Student identity-link administration UI, transcript issuance, appeals/resits, GPA/CGPA and broader student lifecycle remain outstanding; the 91-module catalogue and module completion counts are unchanged.

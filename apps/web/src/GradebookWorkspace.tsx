@@ -6,6 +6,7 @@ import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from ".
 import { isCourseResults, type CourseResults } from "./gradebook-results-contract.mjs";
 import { isGradingScheme, isGradingSchemeList, type GradeScheme } from "./gradebook-schemes-contract.mjs";
 import { isCourseResultSnapshot, isCourseResultSnapshotList, type CourseResultSnapshot } from "./gradebook-snapshots-contract.mjs";
+import { isCourseResultReleaseEvent, isCourseResultReleaseHistory, isReleasedCourseResults, type CourseResultReleaseEvent, type CourseResultReleaseDecision, type ReleasedCourseResults } from "./gradebook-releases-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -20,6 +21,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const schemeMutationSequence = useRef(0);
   const snapshotLoadSequence = useRef(0);
   const snapshotMutationSequence = useRef(0);
+  const releaseLoadSequence = useRef(0);
+  const releaseHistoryLoadSequence = useRef(0);
+  const releaseMutationSequence = useRef(0);
+  const pendingReleaseIntentRef = useRef<{ courseOfferingId: string; snapshotId: string; decision: CourseResultReleaseDecision; reason: string; idempotencyKey: string } | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -78,6 +83,17 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [snapshotsMessage, setSnapshotsMessage] = useState("");
   const [snapshotsHasMore, setSnapshotsHasMore] = useState(false);
   const [snapshotsNextCursor, setSnapshotsNextCursor] = useState<string | null>(null);
+  const [releasedCourseResults, setReleasedCourseResults] = useState<ReleasedCourseResults | null>(null);
+  const [releaseStateLoadedOffering, setReleaseStateLoadedOffering] = useState("");
+  const [releaseHistory, setReleaseHistory] = useState<CourseResultReleaseEvent[]>([]);
+  const [releaseHistoryLoadedOffering, setReleaseHistoryLoadedOffering] = useState("");
+  const [releaseHistoryHasMore, setReleaseHistoryHasMore] = useState(false);
+  const [releaseHistoryNextCursor, setReleaseHistoryNextCursor] = useState<string | null>(null);
+  const [releaseLoading, setReleaseLoading] = useState(false);
+  const [releaseSaving, setReleaseSaving] = useState(false);
+  const [releaseMessage, setReleaseMessage] = useState("");
+  const [releaseAction, setReleaseAction] = useState<{ snapshot: CourseResultSnapshot; decision: CourseResultReleaseDecision } | null>(null);
+  const [releaseReason, setReleaseReason] = useState("");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -113,7 +129,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; releaseLoadSequence.current += 1; releaseHistoryLoadSequence.current += 1; releaseMutationSequence.current += 1; pendingReleaseIntentRef.current = null; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
@@ -137,6 +153,21 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       schemeMutationSequence.current += 1;
       snapshotLoadSequence.current += 1;
       snapshotMutationSequence.current += 1;
+      releaseLoadSequence.current += 1;
+      releaseHistoryLoadSequence.current += 1;
+      releaseMutationSequence.current += 1;
+      pendingReleaseIntentRef.current = null;
+      setReleasedCourseResults(null);
+      setReleaseStateLoadedOffering("");
+      setReleaseHistory([]);
+      setReleaseHistoryLoadedOffering("");
+      setReleaseHistoryHasMore(false);
+      setReleaseHistoryNextCursor(null);
+      setReleaseLoading(false);
+      setReleaseSaving(false);
+      setReleaseMessage("");
+      setReleaseAction(null);
+      setReleaseReason("");
       setResultSnapshots([]);
       setSnapshotsLoadedOffering("");
       setSnapshotsLoading(false);
@@ -319,6 +350,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         : result.items;
       setResultSnapshots(merged);
       setSnapshotsLoadedOffering(normalized);
+      void loadCourseResultReleases(normalized);
       setSnapshotsHasMore(result.hasMore);
       setSnapshotsNextCursor(result.nextCursor);
       setSnapshotsMessage("Loaded " + merged.length + " integrity-verified immutable snapshot(s).");
@@ -372,6 +404,145 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           : "The result snapshot could not be created. Confirm published assessments, active roster and result permissions.");
     } finally {
       if (mutation === snapshotMutationSequence.current) setSnapshotSaving(false);
+    }
+  }
+
+
+  function createReleaseIdempotencyKey(): string {
+    if (!globalThis.crypto?.randomUUID) throw new Error("SECURE_RANDOM_UNAVAILABLE");
+    return globalThis.crypto.randomUUID();
+  }
+
+  async function loadCourseResultReleases(id = loadedOffering, cursor?: string, append = false): Promise<boolean> {
+    const normalized = id.trim();
+    if (!normalized) {
+      setReleaseMessage("Load an active course offering before viewing institutional result releases.");
+      return false;
+    }
+    const sequence = ++releaseLoadSequence.current;
+    setReleaseLoading(true);
+    setReleaseMessage("");
+    try {
+      const [stateResult, historyResult] = await Promise.all([
+        request<unknown>("/academic/gradebook/offerings/" + encodeURIComponent(normalized) + "/results/released"),
+        request<unknown>("/academic/gradebook/offerings/" + encodeURIComponent(normalized) +
+          "/results/release-history" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""))
+      ]);
+      if (sequence !== releaseLoadSequence.current) return false;
+      if (!isReleasedCourseResults(stateResult, normalized) ||
+          !isCourseResultReleaseHistory(historyResult, normalized)) throw new Error("INVALID_RESPONSE");
+      setReleasedCourseResults(stateResult);
+      setReleaseStateLoadedOffering(normalized);
+      const merged = append && releaseHistoryLoadedOffering === normalized
+        ? [...releaseHistory, ...historyResult.items.filter(item => !releaseHistory.some(existing => existing.releaseEventId === item.releaseEventId))]
+        : historyResult.items;
+      setReleaseHistory(merged);
+      setReleaseHistoryLoadedOffering(normalized);
+      setReleaseHistoryHasMore(historyResult.hasMore);
+      setReleaseHistoryNextCursor(historyResult.nextCursor);
+      setReleaseMessage("Verified current release state and " + merged.length + " append-only release decision event(s).");
+      return true;
+    } catch (error) {
+      if (sequence !== releaseLoadSequence.current) return false;
+      if (!append) {
+        setReleasedCourseResults(null);
+        setReleaseStateLoadedOffering("");
+        setReleaseHistory([]);
+        setReleaseHistoryLoadedOffering("");
+        setReleaseHistoryHasMore(false);
+        setReleaseHistoryNextCursor(null);
+      }
+      setReleaseMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account does not have permission to review institutional result releases."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The release state or event history failed response-integrity validation."
+          : error instanceof Error ? error.message : "Institutional result release history could not be loaded.");
+      return false;
+    } finally {
+      if (sequence === releaseLoadSequence.current) setReleaseLoading(false);
+    }
+  }
+
+  async function submitReleaseAction(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!releaseAction || !loadedOffering || releaseReason.trim().length < 5 || releaseReason.trim().length > 2000) return;
+    const mutation = ++releaseMutationSequence.current;
+    const targetOffering = loadedOffering;
+    const intent = pendingReleaseIntentRef.current;
+    if (!intent || intent.courseOfferingId !== targetOffering ||
+        intent.snapshotId !== releaseAction.snapshot.snapshotId || intent.decision !== releaseAction.decision) {
+      setReleaseMessage("The release confirmation expired. Reopen the action and confirm again.");
+      return;
+    }
+    setReleaseSaving(true);
+    setReleaseMessage("");
+    try {
+      const suffix = releaseAction.decision === "RELEASE" ? "release"
+        : releaseAction.decision === "SUPERSEDE" ? "supersede" : "revoke";
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
+        "/results/snapshots/" + encodeURIComponent(releaseAction.snapshot.snapshotId) + "/" + suffix,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ reason: releaseReason.trim(), idempotencyKey: intent.idempotencyKey })
+        }
+      );
+      if (mutation !== releaseMutationSequence.current) return;
+      if (!isCourseResultReleaseEvent(result, targetOffering, releaseAction.snapshot.snapshotId) ||
+          result.eventType !== releaseAction.decision) throw new Error("INVALID_RESPONSE");
+      setReleaseAction(null);
+      setReleaseReason("");
+      pendingReleaseIntentRef.current = null;
+      const loaded = await loadCourseResultReleases(targetOffering);
+      if (mutation !== releaseMutationSequence.current) return;
+      setReleaseMessage(loaded
+        ? "Institutional result " + releaseAction.decision.toLowerCase() + " decision committed and verified in the append-only history."
+        : "The release decision was accepted, but current state/history could not be refreshed. Reload before taking another action.");
+    } catch (error) {
+      if (mutation !== releaseMutationSequence.current) return;
+      setReleaseMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account does not have permission to make this institutional result-release decision."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The release decision response failed integrity validation. Reload state before retrying."
+          : error instanceof Error ? error.message : "The result-release decision failed. Retry with the same idempotency key.");
+    } finally {
+      if (mutation === releaseMutationSequence.current) setReleaseSaving(false);
+    }
+  }
+
+  function beginReleaseAction(snapshot: CourseResultSnapshot, decision: CourseResultReleaseDecision) {
+    if (!loadedOffering || releaseStateLoadedOffering !== loadedOffering) {
+      setReleaseMessage("Load and verify the current release state before changing institutional results.");
+      return;
+    }
+    if (releasedCourseResults?.status === "RELEASED" && decision === "RELEASE") {
+      setReleaseMessage("An official release already exists. Use Supersede to publish a corrected snapshot.");
+      return;
+    }
+    if (decision === "SUPERSEDE" && releasedCourseResults?.status !== "RELEASED") {
+      setReleaseMessage("Supersede is available only while an official release is active.");
+      return;
+    }
+    if (decision === "REVOKE" &&
+        (releasedCourseResults?.status !== "RELEASED" ||
+         releasedCourseResults.snapshot?.snapshotId !== snapshot.snapshotId)) {
+      setReleaseMessage("Revocation must target the exact currently released snapshot.");
+      return;
+    }
+    try {
+      pendingReleaseIntentRef.current = {
+        courseOfferingId: loadedOffering,
+        snapshotId: snapshot.snapshotId,
+        decision,
+        reason: "",
+        idempotencyKey: createReleaseIdempotencyKey()
+      };
+      setReleaseAction({ snapshot, decision });
+      setReleaseReason("");
+      setReleaseMessage("");
+    } catch {
+      setReleaseMessage("This browser cannot generate a secure idempotency key. Update the browser before making release decisions.");
     }
   }
 
@@ -1159,7 +1330,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               </tr>)}</tbody>
             </table>
           </div>}
-          <div className="inline-note">This calculation is a live preview, not an immutable official result. When a course-offering scheme is ACTIVE, each percentage is mapped to the highest threshold not exceeding that percentage and the exact scheme version is identified. Without an active scheme, only percentages are returned. No student name, student number or inferred identity is returned. Official institutional release and student result history remain separate pending workflows; no default grading scale is assumed.</div>
+          <div className="inline-note">This calculation is a live preview, not an immutable official result. When a course-offering scheme is ACTIVE, each percentage is mapped to the highest threshold not exceeding that percentage and the exact scheme version is identified. Without an active scheme, only percentages are returned. No student name, student number or inferred identity is returned. Institutional result release is a separate governed action; no default grading scale is assumed.</div>
           <div className="panel">
             <div className="panel-head"><div><h3>Immutable result snapshots</h3><p>Freeze the exact published assessment set, roster result rows and grading-scheme version with a SHA-256 source hash.</p></div><span className="pill green"><i/>Append-only API</span></div>
             <div className="row-actions">
@@ -1168,13 +1339,22 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               {loadedOffering && snapshotsLoadedOffering === loadedOffering && <span className="muted">{resultSnapshots.length} verified snapshots</span>}
             </div>
             {snapshotsMessage && <div className="alert" role="status">{snapshotsMessage}</div>}
+            {releaseMessage && <div className="alert" role="status">{releaseMessage}</div>}
+            {releaseAction && <form className="form-panel" onSubmit={submitReleaseAction}>
+              <div className="panel-head"><div><h3>{releaseAction.decision === "RELEASE" ? "Release official results" : releaseAction.decision === "SUPERSEDE" ? "Supersede official results" : "Revoke official result release"}</h3><p>{releaseAction.decision === "REVOKE" ? "Revocation hides this exact current release from student self-service while preserving its integrity-checked decision history." : releaseAction.decision === "SUPERSEDE" ? "This verified snapshot will replace the currently active institutional release. The prior event remains linked in the append-only history." : "This verified snapshot will be released only after the server confirms current active enrollments and their explicit student identity links."}</p></div><button type="button" className="close" disabled={releaseSaving} onClick={() => {setReleaseAction(null);setReleaseReason("");pendingReleaseIntentRef.current = null;}}>×</button></div>
+              <label>{releaseAction.decision === "REVOKE" ? "Revocation reason" : releaseAction.decision === "SUPERSEDE" ? "Supersession reason" : "Release approval reason"} (5–2000 characters)<textarea required minLength={5} maxLength={2000} rows={3} value={releaseReason} onChange={event => {setReleaseReason(event.target.value); if (pendingReleaseIntentRef.current) { try { pendingReleaseIntentRef.current = {...pendingReleaseIntentRef.current, reason: event.target.value, idempotencyKey: createReleaseIdempotencyKey()}; } catch { setReleaseMessage("Secure idempotency key generation is unavailable in this browser."); } }}} placeholder="Record the institutional approval, correction, or revocation reason."/></label>
+              <div className="form-actions"><button type="button" className="btn secondary" disabled={releaseSaving} onClick={() => {setReleaseAction(null);setReleaseReason("");pendingReleaseIntentRef.current = null;}}>Cancel</button><button type="submit" className="btn primary" disabled={releaseSaving || releaseReason.trim().length < 5}>{releaseSaving ? "Saving…" : releaseAction.decision === "RELEASE" ? "Confirm release" : releaseAction.decision === "SUPERSEDE" ? "Confirm supersession" : "Confirm revocation"}</button></div>
+            </form>}
             {loadedOffering && snapshotsLoadedOffering === loadedOffering && <div className="table-scroll">
               <table className="data-table">
                 <caption>Integrity-verified result snapshots for course offering {loadedOffering}</caption>
-                <thead><tr><th scope="col">Snapshot</th><th scope="col">Created</th><th scope="col">Creator</th><th scope="col">Source</th><th scope="col">Captured rows</th><th scope="col">SHA-256 source hash</th></tr></thead>
+                <thead><tr><th scope="col">Snapshot</th><th scope="col">Created</th><th scope="col">Creator</th><th scope="col">Source</th><th scope="col">Captured rows</th><th scope="col">SHA-256 source hash</th><th scope="col">Official release</th></tr></thead>
                 <tbody>{resultSnapshots.length === 0
-                  ? <tr><td colSpan={6}>No immutable snapshots are recorded for this course offering.</td></tr>
-                  : resultSnapshots.map(snapshot => <tr key={snapshot.snapshotId}>
+                  ? <tr><td colSpan={7}>No immutable snapshots are recorded for this course offering.</td></tr>
+                  : resultSnapshots.map(snapshot => {
+                    const activeRelease = releasedCourseResults?.status === "RELEASED" &&
+                      releasedCourseResults.snapshot?.snapshotId === snapshot.snapshotId;
+                    return <tr key={snapshot.snapshotId}>
                     <td><code>{snapshot.snapshotId}</code></td>
                     <td>{new Date(snapshot.createdAt).toLocaleString()}</td>
                     <td>{snapshot.createdBy}</td>
@@ -1184,12 +1364,30 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                         <tbody>{snapshot.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td>{snapshot.gradingScheme && <><td>{item.grade}</td><td>{item.gradePoint?.toFixed(2)}</td></>}</tr>)}</tbody>
                       </table>
                     </details></td>
-                    <td><code >{snapshot.sourceHash}</code></td>
-                  </tr>)}</tbody>
+                    <td><code>{snapshot.sourceHash}</code></td>
+                    <td>{activeRelease ? <><span className="pill green">Currently released</span><button type="button" className="text-button" disabled={releaseSaving} onClick={() => beginReleaseAction(snapshot, "REVOKE")}>Revoke</button></> :
+                      releasedCourseResults?.status === "RELEASED" && releaseStateLoadedOffering === loadedOffering
+                        ? <button type="button" className="text-button" disabled={releaseSaving || releaseStateLoadedOffering !== loadedOffering} onClick={() => beginReleaseAction(snapshot, "SUPERSEDE")}>Supersede with this snapshot</button>
+                        : <button type="button" className="text-button" disabled={releaseSaving || releaseStateLoadedOffering !== loadedOffering} onClick={() => beginReleaseAction(snapshot, "RELEASE")}>Release to students</button>}</td>
+                  </tr>;})}</tbody>
               </table>
             </div>}
             {snapshotsHasMore && snapshotsNextCursor && <div className="form-actions"><button type="button" className="btn secondary" disabled={snapshotsLoading} onClick={() => void loadResultSnapshots(loadedOffering, snapshotsNextCursor, true)}>{snapshotsLoading ? "Loading…" : "Load older snapshots"}</button></div>}
-            <div className="inline-note">Snapshots are append-only and cannot be edited or deleted. History is returned only after the server verifies every SHA-256 source hash. Snapshot creator attribution is shown to authorized academic staff; student identity is not inferred.</div>
+            <section className="panel">
+              <div className="panel-head"><div><h3>Institutional release state</h3><p>The effective release is derived from the latest verified event and immutable snapshot.</p></div><button type="button" className="btn secondary" disabled={!loadedOffering || releaseLoading} onClick={() => void loadCourseResultReleases()}>{releaseLoading ? "Verifying…" : "Verify release state & history"}</button></div>
+              {releaseStateLoadedOffering === loadedOffering && releasedCourseResults && <p className="inline-note">Current state: <strong>{releasedCourseResults.status.replaceAll("_", " ")}</strong>{releasedCourseResults.releaseVersion ? " · release version " + releasedCourseResults.releaseVersion : ""}{releasedCourseResults.releasedAt ? " · " + new Date(releasedCourseResults.releasedAt).toLocaleString() : ""}</p>}
+              {releaseHistoryLoadedOffering === loadedOffering && <div className="table-scroll"><table className="data-table">
+                <caption>Append-only result-release decisions for {loadedOffering}</caption>
+                <thead><tr><th scope="col">Decision event</th><th scope="col">Snapshot</th><th scope="col">Decision</th><th scope="col">Actor</th><th scope="col">Recorded</th><th scope="col">Reason</th><th scope="col">Integrity hash</th></tr></thead>
+                <tbody>{releaseHistory.length === 0 ? <tr><td colSpan={7}>No institutional release decisions have been recorded.</td></tr> : releaseHistory.map(item => <tr key={item.releaseEventId}>
+                  <td><code>{item.releaseEventId}</code></td><td><code>{item.snapshotId}</code></td>
+                  <td><span className={"pill " + (item.eventType === "RELEASE" ? "green" : item.eventType === "REVOKE" ? "amber" : "")}>{item.eventType}</span></td>
+                  <td>{item.actorSubjectId}</td><td>{new Date(item.occurredAt).toLocaleString()}</td><td>{item.reason}</td><td><code>{item.integrityHash}</code></td>
+                </tr>)}</tbody>
+              </table></div>}
+              {releaseHistoryHasMore && releaseHistoryNextCursor && <div className="form-actions"><button type="button" className="btn secondary" disabled={releaseLoading} onClick={() => void loadCourseResultReleases(loadedOffering, releaseHistoryNextCursor, true)}>{releaseLoading ? "Loading…" : "Load older release decisions"}</button></div>}
+            </section>
+            <div className="inline-note">Snapshots are append-only and cannot be edited or deleted. Decision history is append-only. Every event is linked to its predecessor and protected by an integrity hash. A supersession points to a new immutable snapshot; revocation targets the exact current release. Student visibility is derived from the effective release state, never from draft or superseded snapshots.</div>
           </div>
         </section>
       </>}

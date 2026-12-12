@@ -1,4 +1,5 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
 export function isReleasedHistory(value) {
   if (!value || typeof value !== "object") return false;
@@ -12,7 +13,7 @@ export function isReleasedHistory(value) {
     if (!raw || typeof raw !== "object") return false;
     const item = raw;
     if (typeof item.snapshotId !== "string" || !UUID.test(item.snapshotId) ||
-        typeof item.courseOfferingId !== "string" || !UUID.test(item.courseOfferingId) ||
+        typeof item.courseOfferingId !== "string" || !IDENTIFIER.test(item.courseOfferingId) ||
         !Array.isArray(item.assessmentIds) || item.assessmentIds.length < 1 ||
         item.assessmentIds.length > 200 ||
         !item.assessmentIds.every(id => typeof id === "string" && UUID.test(id)) ||
@@ -37,7 +38,7 @@ export function isReleasedHistory(value) {
     return item.items.every(rawResult => {
       if (!rawResult || typeof rawResult !== "object") return false;
       const result = rawResult;
-      return typeof result.enrollmentId === "string" && UUID.test(result.enrollmentId) &&
+      return typeof result.enrollmentId === "string" && IDENTIFIER.test(result.enrollmentId) &&
         typeof result.weightedPercentage === "number" && Number.isFinite(result.weightedPercentage) &&
         result.weightedPercentage >= 0 && result.weightedPercentage <= 100 &&
         (result.grade === undefined || (typeof result.grade === "string" &&
