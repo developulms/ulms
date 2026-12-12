@@ -123,8 +123,8 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     const normalized = query.trim().toLocaleLowerCase();
     return offerings.filter(offering => (offeringStatus === "all" || offering.status === offeringStatus) &&
       [offering.code, offering.title, offering.academicTermId, offering._id,
-        courseById.get(offering.courseId)?.code ?? "",
-        organizationById.get(offering.organizationId)?.name ?? ""].join(" ").toLocaleLowerCase().includes(normalized));
+        courseById.get(offering.courseId ?? "")?.code ?? "",
+        organizationById.get(offering.organizationId ?? "")?.name ?? ""].join(" ").toLocaleLowerCase().includes(normalized));
   }, [offerings, offeringStatus, query, courseById, organizationById]);
 
   function resetCourseForm() {
@@ -314,7 +314,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
       {visibleOfferings.length === 0 ? <div className="empty"><h3>No matching course offerings</h3><p>Create an offering from an active course, a published calendar term and an active academic organization.</p></div> :
         <div className="table-scroll"><table><thead><tr><th>Offering</th><th>Course</th><th>Academic term</th><th>Organization</th><th>Status</th><th>Actions</th></tr></thead><tbody>
           {visibleOfferings.map(offering => {
-            const [calendarId, termCode] = offering.academicTermId.split(":");
+            const [calendarId, termCode] = (offering.academicTermId ?? "").split(":");
             const calendar = calendars.find(item => item._id === calendarId);
             const term = calendar?.terms.find(item => item.code === termCode);
             return <tr key={offering._id}>
