@@ -22,6 +22,7 @@ import { enrollmentStudentIdentityLinkMigration } from "./0021-enrollment-studen
 import { academicGradebookDraftScoreEntriesMigration } from "./0022-gradebook-draft-score-entries";
 import { academicGradebookModerationHistoryMigration } from "./0023-gradebook-moderation-history";
 import { academicGradebookGradingSchemesMigration } from "./0024-gradebook-grading-schemes";
+import { academicGradebookResultSnapshotsMigration } from "./0025-gradebook-result-snapshots";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -48,5 +49,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   enrollmentStudentIdentityLinkMigration,
   academicGradebookDraftScoreEntriesMigration,
   academicGradebookModerationHistoryMigration,
-  academicGradebookGradingSchemesMigration
+  academicGradebookGradingSchemesMigration,
+  academicGradebookResultSnapshotsMigration
 ];
