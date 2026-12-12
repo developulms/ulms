@@ -1,6 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import type { Filter } from "mongodb";
+import type { ClientSession, Filter } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
@@ -8,6 +8,7 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCourseOfferingDocument } from "./course-offering.types";
+import { AcademicCurriculumDocument } from "./curriculum.types";
 
 export const INSTITUTIONAL_RESOURCE_TYPES = [
   "student", "enrollment", "staff", "course_offering",
@@ -40,6 +41,25 @@ export interface CreateInstitutionalResourceInput {
   studentResourceId?: string;
 }
 
+interface TenantStudentIdentityLink extends TenantOwnedDocument {
+  subjectId: string;
+  studentResourceId: string;
+  status: "ACTIVE" | "REVOKED";
+  linkedAt: Date;
+  linkedBy: string;
+}
+
+interface TenantStudentMembership extends TenantOwnedDocument {
+  subjectId: string;
+  status: "active" | "suspended" | "revoked";
+  roles: string[];
+  permissions: string[];
+}
+
+export interface CreateSelfEnrollmentInput {
+  courseOfferingId: string;
+}
+
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const PARENT_TYPES: Readonly<Record<InstitutionalResourceType, readonly InstitutionalResourceType[]>> = {
   student: ["academic_program", "organization", "faculty"],
@@ -68,6 +88,18 @@ export class InstitutionalResourceService {
 
   private get offerings(): TenantMongoCollection<AcademicCourseOfferingDocument> {
     return this.collections.forCollection<AcademicCourseOfferingDocument>("academic_course_offerings");
+  }
+
+  private get curricula(): TenantMongoCollection<AcademicCurriculumDocument> {
+    return this.collections.forCollection<AcademicCurriculumDocument>("academic_curricula");
+  }
+
+  private get studentIdentityLinks(): TenantMongoCollection<TenantStudentIdentityLink> {
+    return this.collections.forCollection<TenantStudentIdentityLink>("tenant_student_identity_links");
+  }
+
+  private get tenantMemberships(): TenantMongoCollection<TenantStudentMembership> {
+    return this.collections.forCollection<TenantStudentMembership>("tenant_memberships");
   }
 
   private assertIdentifier(value: unknown, label: string): asserts value is string {
@@ -257,6 +289,203 @@ export class InstitutionalResourceService {
       return safeResource;
     });
     return created;
+  }
+
+  private async resolveAuthenticatedStudent(session: ClientSession): Promise<InstitutionalResourceDocument> {
+    const context = this.tenantContext.require();
+    const membership = await this.tenantMemberships.findOne({
+      subjectId: context.subjectId, status: "active"
+    }, session);
+    if (!membership || membership.tenantId !== context.tenantId ||
+        !Array.isArray(membership.roles) || !membership.roles.includes("student")) {
+      throw new ForbiddenException("An active student tenant membership is required for self-service enrolment.");
+    }
+    const links = await this.studentIdentityLinks.find({
+      subjectId: context.subjectId, status: "ACTIVE"
+    }, session).limit(2).toArray();
+    if (links.length === 0) throw new NotFoundException("No active student record is linked to this tenant account.");
+    if (links.length !== 1 || links[0].tenantId !== context.tenantId ||
+        links[0].subjectId !== context.subjectId || !IDENTIFIER.test(links[0].studentResourceId) ||
+        !(links[0].linkedAt instanceof Date) || !Number.isFinite(links[0].linkedAt.getTime()) ||
+        !IDENTIFIER.test(links[0].linkedBy)) {
+      throw new ServiceUnavailableException("The active student identity link is ambiguous or invalid.");
+    }
+    const student = await this.resources.findOne({
+      resourceType: "student", resourceId: links[0].studentResourceId, status: "active"
+    }, session);
+    if (!student) throw new NotFoundException("The linked active student record was not found in this tenant.");
+    return student;
+  }
+
+  private async eligibleCourseIdsForStudent(student: InstitutionalResourceDocument, session: ClientSession): Promise<Set<string>> {
+    if (student.parentResourceType !== "academic_program" || !student.parentResourceId) {
+      throw new ForbiddenException("The student record must be assigned to an active academic programme before self-service registration.");
+    }
+    const program = await this.resources.findOne({
+      resourceType: "academic_program", resourceId: student.parentResourceId, status: "active"
+    }, session);
+    if (!program) throw new ConflictException("The student's academic programme is not active in this tenant.");
+    const versions = await this.curricula.find({
+      programId: student.parentResourceId, status: "published"
+    }, session).sort({ version: -1 }).limit(2).toArray();
+    const today = new Date().toISOString().slice(0, 10);
+    const effective = versions.filter(version =>
+      version.effectiveFrom <= today && (!version.effectiveTo || version.effectiveTo >= today)
+    );
+    if (effective.length !== 1) {
+      throw new ConflictException("Exactly one published curriculum version must be effective for the student's academic programme.");
+    }
+    return new Set(effective[0].requirements.map(requirement => requirement.courseId));
+  }
+
+  async listMyAvailableOfferings() {
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async session => {
+      const student = await this.resolveAuthenticatedStudent(session);
+      this.authorization.assertCurrentAllowed(
+        { type: "student", id: student.resourceId, tenantId: context.tenantId, attributes: { status: student.status } },
+        "academic.enrollment.self.read",
+        { requiredPermissions: ["academic.enrollment.self.read"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+      );
+      const eligibleCourseIds = await this.eligibleCourseIdsForStudent(student, session);
+      const offerings = await this.offerings.find({ status: "active" }, session)
+        .sort({ code: 1, _id: 1 }).limit(100).toArray();
+      const items = offerings.filter(offering => eligibleCourseIds.has(offering.courseId));
+      await this.outbox.append({
+        eventType: "academic.enrollment.self.offerings.listed",
+        schemaVersion: 1,
+        aggregateType: "student-record",
+        aggregateId: student.resourceId,
+        payload: { offeringCount: items.length, actorSubjectId: context.subjectId }
+      }, session);
+      return {
+        items: items.map(offering => ({
+          _id: offering._id, tenantId: offering.tenantId, code: offering.code, title: offering.title,
+          courseId: offering.courseId, academicTermId: offering.academicTermId,
+          organizationId: offering.organizationId, status: offering.status,
+          gradebookGuardRevision: offering.gradebookGuardRevision,
+          createdAt: offering.createdAt.toISOString(), updatedAt: offering.updatedAt.toISOString()
+        })),
+        limit: 100
+      };
+    });
+  }
+
+  private studentEnrollmentProjection(item: InstitutionalResourceDocument) {
+    return {
+      resourceId: item.resourceId,
+      displayName: item.displayName,
+      parentResourceType: item.parentResourceType,
+      parentResourceId: item.parentResourceId,
+      status: item.status,
+      createdAt: item.createdAt.toISOString(),
+      updatedAt: item.updatedAt.toISOString()
+    };
+  }
+
+  async listMyEnrollments() {
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async session => {
+      const student = await this.resolveAuthenticatedStudent(session);
+      this.authorization.assertCurrentAllowed(
+        { type: "student", id: student.resourceId, tenantId: context.tenantId, attributes: { status: student.status } },
+        "academic.enrollment.self.read",
+        { requiredPermissions: ["academic.enrollment.self.read"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+      );
+      const items = await this.resources.find({
+        resourceType: "enrollment", studentResourceId: student.resourceId
+      }, session).sort({ createdAt: -1, resourceId: 1 }).limit(100).toArray();
+      await this.outbox.append({
+        eventType: "academic.enrollment.self.listed",
+        schemaVersion: 1,
+        aggregateType: "student-record",
+        aggregateId: student.resourceId,
+        payload: { resultCount: items.length, actorSubjectId: context.subjectId }
+      }, session);
+      return { items: items.map(item => this.studentEnrollmentProjection(item)), limit: 100 };
+    });
+  }
+
+  async createMyEnrollment(input: CreateSelfEnrollmentInput) {
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+        Object.keys(input).some(key => key !== "courseOfferingId")) {
+      throw new BadRequestException("A course offering identifier is required for self-service enrolment.");
+    }
+    this.assertIdentifier(input.courseOfferingId, "course offering identifier");
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async session => {
+      const student = await this.resolveAuthenticatedStudent(session);
+      this.authorization.assertCurrentAllowed(
+        { type: "student", id: student.resourceId, tenantId: context.tenantId, attributes: { status: student.status } },
+        "academic.enrollment.self.register",
+        { requiredPermissions: ["academic.enrollment.self.register"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+      );
+      const eligibleCourseIds = await this.eligibleCourseIdsForStudent(student, session);
+      const offering = await this.offerings.findOne({ _id: input.courseOfferingId, status: "active" }, session);
+      if (!offering) throw new ConflictException("Self-service enrolment is available only for an active course offering.");
+      if (!eligibleCourseIds.has(offering.courseId)) {
+        throw new ForbiddenException("The selected course is not part of the student's currently effective published programme curriculum.");
+      }
+      const parent = await this.resources.findOne({
+        resourceType: "course_offering", resourceId: offering._id, status: "active"
+      }, session);
+      if (!parent) throw new ConflictException("The active course offering is not registered in the institutional resource registry.");
+      const duplicate = await this.resources.findOne({
+        resourceType: "enrollment",
+        parentResourceType: "course_offering",
+        parentResourceId: offering._id,
+        studentResourceId: student.resourceId,
+        status: "active"
+      }, session);
+      if (duplicate) throw new ConflictException("You are already actively enrolled in this course offering.");
+      const parentTouch = await this.resources.updateOne(
+        { _id: parent._id, status: "active", updatedAt: parent.updatedAt },
+        { $set: { updatedAt: new Date(Math.max(Date.now(), parent.updatedAt.getTime() + 1)) } },
+        session
+      );
+      if (parentTouch.modifiedCount !== 1) throw new ConflictException("The course offering changed; reload and retry.");
+      const studentTouch = await this.resources.updateOne(
+        { _id: student._id, status: "active", updatedAt: student.updatedAt },
+        { $set: { updatedAt: new Date(Math.max(Date.now(), student.updatedAt.getTime() + 1)) } },
+        session
+      );
+      if (studentTouch.modifiedCount !== 1) throw new ConflictException("The student record changed; reload and retry.");
+      const now = new Date();
+      const enrollment: InstitutionalResourceDocument = {
+        _id: randomUUID(),
+        tenantId: context.tenantId,
+        resourceType: "enrollment",
+        resourceId: randomUUID(),
+        displayName: student.displayName + " — " + (offering.code || offering._id),
+        parentResourceType: "course_offering",
+        parentResourceId: offering._id,
+        studentResourceId: student.resourceId,
+        status: "active",
+        createdBy: context.subjectId,
+        createdAt: now,
+        updatedAt: now
+      };
+      try {
+        await this.resources.insertOne(enrollment, session);
+      } catch (error) {
+        if ((error as { code?: number }).code === 11000) {
+          throw new ConflictException("You are already actively enrolled in this course offering.");
+        }
+        throw error;
+      }
+      await this.outbox.append({
+        eventType: "academic.enrollment.self.registered",
+        schemaVersion: 1,
+        aggregateType: "student-enrollment",
+        aggregateId: enrollment._id,
+        payload: {
+          courseOfferingId: offering._id,
+          enrollmentId: enrollment.resourceId,
+          actorSubjectId: context.subjectId
+        }
+      }, session);
+      return this.studentEnrollmentProjection(enrollment);
+    });
   }
 
   async archive(resourceType: string, resourceId: string, input?: { reason?: string; expectedUpdatedAt?: string }): Promise<{ resourceType: InstitutionalResourceType; resourceId: string; status: "archived"; updatedAt: string }> {

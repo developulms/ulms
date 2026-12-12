@@ -1,0 +1,33 @@
+# Student self-service course registration — Phase 160 candidate
+
+## Scope
+
+This phase adds authenticated student self-service course registration to the existing Student Portal. It is a bounded registration workflow and does not claim to implement the entire enrolment, progression or student lifecycle.
+
+## Identity and authorization
+
+- The API resolves the student resource only from the authenticated tenant subject, an active tenant membership with the student role and exactly one valid active student identity link.
+- No student resource identifier is accepted from the browser. The create request contains only the active course-offering identifier.
+- The student record must be assigned to an active academic programme with exactly one effective published curriculum version.
+- Available offerings are filtered to courses present in that programme curriculum; registration rejects offerings outside the student's current curriculum.
+- The API checks student-level ABAC against the resolved active student resource and uses separate self-read and self-register permissions.
+- Missing membership, missing identity links, ambiguous identity links, inactive student records, inactive programmes and missing/ambiguous curriculum versions fail closed.
+
+## Registration lifecycle
+
+- Students can list only active course offerings whose course appears in their effective published programme curriculum, plus their own enrolment history.
+- Registration requires an active course-offering document, its active institutional-resource registry record and curriculum membership.
+- A unique tenant/offering/student partial index prevents duplicate active registrations. Existing withdrawn/archived enrolments do not prevent a later registration.
+- Parent offering and student registry records are version-touched in the same transaction to serialize registration against parent/student archival.
+- Enrolment creation and self-history reads write transactional outbox events.
+- The response projection omits studentResourceId, tenantId and creator internals.
+
+## Frontend
+
+The Student Portal now includes a Course Registration workspace alongside released results. It lists active offerings, filters by course/term, prevents duplicate registration controls for currently enrolled offerings and displays the authenticated student's own active and archived registration history.
+
+## Verification boundary
+
+Frontend response-contract/workspace tests, service tests and a MongoDB replica-set HTTP test cover trusted identity resolution, active membership, ambiguous identity links, ABAC, active offering checks, forged student-ID rejection, duplicate prevention, tenant isolation, safe projections and outbox provenance.
+
+Registration windows, prerequisites, programme rules, capacity, waitlists, fee/finance holds, timetable collision checks, academic advising, student-initiated withdrawal and admission-to-student provisioning remain incomplete. ACA-006 remains In Progress; no full-module completion is claimed.

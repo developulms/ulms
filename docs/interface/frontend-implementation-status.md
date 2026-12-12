@@ -462,3 +462,13 @@ This increment does not complete registration/examination scheduling integration
 - Added frontend response contracts, workspace tests, service tests, migration tests and a MongoDB replica-set HTTP test covering tenant isolation and lifecycle.
 - Open-source research reviewed Open edX MFE architecture (AGPL-3.0; reference only), Refine, TanStack Query and Radix Primitives (MIT candidates for selective reuse). No third-party admissions source code was copied.
 - Exact-head typecheck, build, frontend/backend tests, replica-set HTTP integration, CodeQL, dependency review and repository governance are pending. Applicant document verification, configurable complex eligibility, interviews/committee scoring, appeals, offer acceptance, admission-to-student provisioning, capacity/waitlists and fee/timetable checks remain incomplete; ACA-006 remains In Progress.
+
+## Authenticated student self-service course registration — Phase 160 candidate
+
+- Student Portal now includes an embedded Course Registration workspace alongside released-results history.
+- Added authenticated API routes for self-history and registration. The service derives the student record from the trusted tenant subject, active student membership and exactly one active student identity link; client-supplied student IDs are rejected.
+- Registration checks active student state, active programme assignment, exactly one effective published curriculum, course membership in that curriculum, active course-offering state and the active offering resource registry record; it rejects duplicate active enrolments and writes the registration/outbox event in one MongoDB transaction.
+- Parent offering and student resource records are version-touched within the same transaction. Self-read and self-register are separately permissioned and ABAC-checked against the resolved student resource.
+- The student history response omits studentResourceId, tenantId and creator internals. Read events and registration changes are audited through the transactional outbox.
+- Added frontend contract/workspace tests, service tests and a MongoDB replica-set HTTP test for tenant isolation, trusted identity, permissions, forged identifier rejection and duplicate protection.
+- Exact-head CI, CodeQL, dependency review and repository governance are pending before merge. Registration windows, prerequisites, capacity/waitlists, fee holds, timetable checks, progression and student-initiated withdrawal remain incomplete; ACA-006 remains In Progress.

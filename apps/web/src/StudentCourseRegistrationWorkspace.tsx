@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isMyEnrollmentList, isStudentOfferingList, type StudentEnrollment } from "./student-enrollment-contract.mjs";
+
+type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+
+export default function StudentCourseRegistrationWorkspace({ request }: { request: ApiRequest }) {
+  const sequence = useRef(0);
+  const [offerings, setOfferings] = useState<Array<{_id:string;code?:string;title?:string;academicTermId?:string;status:string}>>([]);
+  const [enrollments, setEnrollments] = useState<StudentEnrollment[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [savingOffering, setSavingOffering] = useState("");
+  const [message, setMessage] = useState("");
+  const [query, setQuery] = useState("");
+  const [showHistory, setShowHistory] = useState(false);
+
+  const load = useCallback(async () => {
+    const current = ++sequence.current;
+    setLoading(true); setMessage("");
+    const [offeringResult, enrollmentResult] = await Promise.allSettled([
+      request<unknown>("/academic/enrollments/me/available-offerings"),
+      request<unknown>("/academic/enrollments/me")
+    ]);
+    if (current !== sequence.current) return;
+    let validOfferings = false;
+    if (offeringResult.status === "fulfilled" && isStudentOfferingList(offeringResult.value)) {
+      validOfferings = true;
+      setOfferings(offeringResult.value.items);
+    } else {
+      setOfferings([]);
+    }
+    let validEnrollments = false;
+    if (enrollmentResult.status === "fulfilled" && isMyEnrollmentList(enrollmentResult.value)) {
+      validEnrollments = true;
+      setEnrollments(enrollmentResult.value.items);
+    } else {
+      setEnrollments([]);
+    }
+    if (!validOfferings || !validEnrollments) {
+      setMessage("Course registration is unavailable or the API response failed validation. Confirm active student membership, programme assignment, curriculum, identity linking and the required self-service permissions.");
+    }
+    setLoading(false);
+  }, [request]);
+
+  useEffect(() => { void load(); return () => { sequence.current += 1; }; }, [load]);
+
+  const activeEnrollmentIds = useMemo(() => new Set(enrollments.filter(item => item.status === "active").map(item => item.parentResourceId)), [enrollments]);
+  const visibleOfferings = useMemo(() => offerings.filter(item => {
+    const text = [item.code, item.title, item.academicTermId, item._id].filter(Boolean).join(" ").toLowerCase();
+    return text.includes(query.trim().toLowerCase());
+  }), [offerings, query]);
+  const visibleHistory = enrollments.filter(item => showHistory || item.status === "active");
+
+  async function register(offeringId: string) {
+    setSavingOffering(offeringId); setMessage("");
+    try {
+      await request("/academic/enrollments/me", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ courseOfferingId: offeringId })
+      });
+      await load();
+      setMessage("You are now enrolled in the selected active course offering.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The registration could not be completed.");
+    } finally { setSavingOffering(""); }
+  }
+
+  return <section className="panel student-course-registration">
+    <div className="panel-head"><div><p className="eyebrow">STUDENT SELF-SERVICE</p><h2>Course registration</h2>
+      <p>Discover active course offerings and register using your verified student account. Your student record identifier is resolved by the server.</p></div>
+      <button type="button" className="btn secondary" disabled={loading || Boolean(savingOffering)} onClick={() => void load()}>Refresh</button></div>
+    {message && <div className="alert" role="status">{message}</div>}
+    <div className="gradebook-metrics">
+      <article className="panel metric-card"><span>ELIGIBLE OFFERINGS</span><strong>{offerings.length}</strong><small>In your published programme curriculum</small></article>
+      <article className="panel metric-card"><span>MY ACTIVE ENROLMENTS</span><strong>{enrollments.filter(item => item.status === "active").length}</strong><small>Current registrations</small></article>
+      <article className="panel metric-card"><span>REGISTRATION HISTORY</span><strong>{enrollments.length}</strong><small>Active and withdrawn records</small></article>
+    </div>
+    <div className="result-history-filters">
+      <label>Find a course offering<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Course code, title or academic term…"/></label>
+      <label className="inline-checkbox"><input type="checkbox" checked={showHistory} onChange={event => setShowHistory(event.target.checked)}/> Show withdrawn registration history</label>
+    </div>
+    <div className="table-scroll"><table className="data-table">
+      <caption>Active course offerings available for registration</caption>
+      <thead><tr><th>Course</th><th>Academic term</th><th>Offering</th><th>Registration</th></tr></thead>
+      <tbody>{visibleOfferings.map(item => <tr key={item._id}><td><strong>{item.code ?? item._id}</strong><br/>{item.title ?? "Course offering"}</td>
+        <td>{item.academicTermId ?? "—"}</td><td><code>{item._id}</code></td>
+        <td>{activeEnrollmentIds.has(item._id) ? <span className="pill green">Enrolled</span> :
+          <button type="button" className="text-button" disabled={Boolean(savingOffering)} onClick={() => void register(item._id)}>{savingOffering === item._id ? "Registering…" : "Register"}</button>}</td></tr>)}
+        {visibleOfferings.length === 0 && <tr><td colSpan={4}>No active course offerings match this search.</td></tr>}</tbody>
+    </table></div>
+    <div className="panel-head"><div><h3>My enrolment history</h3><p>Only records linked to your verified active student identity are returned.</p></div></div>
+    <div className="table-scroll"><table className="data-table">
+      <thead><tr><th>Enrolment reference</th><th>Course offering</th><th>Registered</th><th>Status</th></tr></thead>
+      <tbody>{visibleHistory.map(item => <tr key={item.resourceId}><td><code>{item.resourceId}</code></td><td>{offerings.find(offering => offering._id === item.parentResourceId)?.code ?? item.parentResourceId}<br/><small>{offerings.find(offering => offering._id === item.parentResourceId)?.title ?? "Course offering"}</small></td>
+        <td>{new Date(item.createdAt).toLocaleString()}</td><td><span className={"pill " + (item.status === "active" ? "green" : "amber")}>{item.status.toUpperCase()}</span></td></tr>)}
+        {visibleHistory.length === 0 && <tr><td colSpan={4}>No enrolment records are linked to your student account.</td></tr>}</tbody>
+    </table></div>
+    {loading && <p className="form-hint" role="status">Loading active offerings and your enrolment history…</p>}
+    <p className="inline-note">This registration slice checks active student membership, an unambiguous active identity link, active student and course-offering records, and duplicate active enrolments. Prerequisites, programme capacity, waitlists, registration windows, fee holds and timetable collision checks are not yet integrated.</p>
+  </section>;
+}
