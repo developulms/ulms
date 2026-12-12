@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { isMyEnrollmentList, isStudentOfferingList, type StudentEnrollment } from "./student-enrollment-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -11,7 +11,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
   const [savingOffering, setSavingOffering] = useState("");
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
-  const [showHistory, setShowHistory] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);\n  const [withdrawTarget, setWithdrawTarget] = useState<StudentEnrollment | null>(null);\n  const [withdrawReason, setWithdrawReason] = useState("");
 
   const load = useCallback(async () => {
     const current = ++sequence.current;
@@ -64,6 +64,23 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     } finally { setSavingOffering(""); }
   }
 
+  async function submitWithdrawal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!withdrawTarget || withdrawReason.trim().length < 5) return;
+    setSavingOffering(withdrawTarget.parentResourceId); setMessage("");
+    try {
+      await request("/academic/enrollments/me/" + encodeURIComponent(withdrawTarget.resourceId) + "/withdraw", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ expectedUpdatedAt: withdrawTarget.updatedAt, reason: withdrawReason.trim() })
+      });
+      setWithdrawTarget(null); setWithdrawReason("");
+      await load();
+      setMessage("Your enrolment was withdrawn. The archived record remains in your history.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The enrolment could not be withdrawn.");
+    } finally { setSavingOffering(""); }
+  }
+
   return <section className="panel student-course-registration">
     <div className="panel-head"><div><p className="eyebrow">STUDENT SELF-SERVICE</p><h2>Course registration</h2>
       <p>Discover active course offerings and register using your verified student account. Your student record identifier is resolved by the server.</p></div>
@@ -89,11 +106,18 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     </table></div>
     <div className="panel-head"><div><h3>My enrolment history</h3><p>Only records linked to your verified active student identity are returned.</p></div></div>
     <div className="table-scroll"><table className="data-table">
-      <thead><tr><th>Enrolment reference</th><th>Course offering</th><th>Registered</th><th>Status</th></tr></thead>
+      <thead><tr><th>Enrolment reference</th><th>Course offering</th><th>Registered</th><th>Status</th><th>Action</th></tr></thead>
       <tbody>{visibleHistory.map(item => <tr key={item.resourceId}><td><code>{item.resourceId}</code></td><td>{offerings.find(offering => offering._id === item.parentResourceId)?.code ?? item.parentResourceId}<br/><small>{offerings.find(offering => offering._id === item.parentResourceId)?.title ?? "Course offering"}</small></td>
-        <td>{new Date(item.createdAt).toLocaleString()}</td><td><span className={"pill " + (item.status === "active" ? "green" : "amber")}>{item.status.toUpperCase()}</span></td></tr>)}
-        {visibleHistory.length === 0 && <tr><td colSpan={4}>No enrolment records are linked to your student account.</td></tr>}</tbody>
+        <td>{new Date(item.createdAt).toLocaleString()}</td><td><span className={"pill " + (item.status === "active" ? "green" : "amber")}>{item.status.toUpperCase()}</span></td>
+        <td>{item.status === "active" ? <button type="button" className="text-button" disabled={Boolean(savingOffering)} onClick={() => {setWithdrawTarget(item);setWithdrawReason("");}}>Withdraw</button> : <span className="muted">Archived</span>}</td></tr>)}
+        {visibleHistory.length === 0 && <tr><td colSpan={5}>No enrolment records are linked to your student account.</td></tr>}</tbody>
     </table></div>
+    {withdrawTarget && <form className="form-panel" onSubmit={submitWithdrawal}>
+      <div className="panel-head"><div><h3>Withdraw course enrolment</h3><p>This action archives the current registration and retains its audit history.</p></div>
+        <button type="button" className="close" disabled={Boolean(savingOffering)} onClick={() => setWithdrawTarget(null)}>×</button></div>
+      <label>Withdrawal reason (5–500 characters)<textarea required minLength={5} maxLength={500} rows={3} value={withdrawReason} onChange={event => setWithdrawReason(event.target.value)} placeholder="Explain why you are withdrawing from this course."/></label>
+      <div className="form-actions"><button type="button" className="btn secondary" onClick={() => setWithdrawTarget(null)}>Cancel</button><button type="submit" className="btn primary" disabled={Boolean(savingOffering) || withdrawReason.trim().length < 5}>Confirm withdrawal</button></div>
+    </form>}
     {loading && <p className="form-hint" role="status">Loading active offerings and your enrolment history…</p>}
     <p className="inline-note">This registration slice checks active student membership, an unambiguous active identity link, active student and course-offering records, and duplicate active enrolments. Prerequisites, programme capacity, waitlists, registration windows, fee holds and timetable collision checks are not yet integrated.</p>
   </section>;
