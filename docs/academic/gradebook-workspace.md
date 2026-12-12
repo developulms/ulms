@@ -1,6 +1,6 @@
 # Gradebook assessment workspace
 
-**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history and controlled returned-work reopening are connected; grading and results remain incomplete.
+**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history, controlled returned-work reopening, assessment publication and weighted course-result calculation are connected; grading-scheme mapping, snapshots, institutional release and student history remain incomplete.
 
 ## Workspace capabilities
 
@@ -24,7 +24,7 @@
 - `GET /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/open`
-- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/submit`
+- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/submit`\n- `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/publish`\n- `GET /academic/gradebook/offerings/:courseOfferingId/results`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/moderate`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/reopen`
 - `GET /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/moderation-history`
@@ -33,4 +33,4 @@ The workspace does not administer course-offering lifecycle. The selector only d
 
 ## Explicitly outstanding
 
-Grading schemes, result calculations, immutable result snapshots, controlled publication/release history, student self-service results and full recovered Gradebook workspace parity remain outstanding. Approval and return are now available; they do not publish student results.
+Course-result calculation now uses only published assessments with exact 100% published weight coverage and complete score coverage for the trusted active roster. It returns enrollment IDs and weighted percentages only. No grade band is inferred. Course-offering-bound grading schemes and result mapping, immutable snapshots, institutional release/supersession/revocation, student history and full recovered Gradebook parity remain outstanding. Assessment publication is distinct from institutional result release.
