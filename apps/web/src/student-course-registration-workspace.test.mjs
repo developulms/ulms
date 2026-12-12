@@ -26,7 +26,7 @@ test("student portal exposes reasoned withdrawal and keeps the archived enrolmen
   assert.ok(workspace.includes('"/academic/enrollments/me/" + encodeURIComponent(withdrawTarget.resourceId) + "/withdraw"'));
   assert.ok(workspace.includes("expectedUpdatedAt: withdrawTarget.updatedAt"));
   assert.ok(workspace.includes("reason: withdrawReason.trim()"));
-  assert.ok(workspace.includes("withdrawal reason (5–500 characters)"));
+  assert.ok(workspace.includes("Withdrawal reason (5–500 characters)"));
   assert.ok(workspace.includes("The archived record remains in your history."));
 });
 
