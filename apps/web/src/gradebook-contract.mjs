@@ -61,3 +61,29 @@ export function isEnrollmentRoster(value) {
     return true;
   });
 }
+
+export function isStudentIdentityProjection(value, expectedEnrollmentIds) {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      !Array.isArray(expectedEnrollmentIds) || expectedEnrollmentIds.length > 200) return false;
+  const page = value;
+  if (!Array.isArray(page.items) || page.items.length !== expectedEnrollmentIds.length ||
+      page.items.length > 200 || page.limit !== 200) return false;
+  const expected = new Set(expectedEnrollmentIds);
+  if (expected.size !== expectedEnrollmentIds.length) return false;
+  const seen = new Set();
+  return page.items.every(raw => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) ||
+        typeof raw.enrollmentId !== "string" || !expected.has(raw.enrollmentId) ||
+        seen.has(raw.enrollmentId) ||
+        !Object.prototype.hasOwnProperty.call(raw, "student")) return false;
+    seen.add(raw.enrollmentId);
+    if (raw.student === null) return Object.keys(raw).every(key => key === "enrollmentId" || key === "student");
+    if (!raw.student || typeof raw.student !== "object" || Array.isArray(raw.student)) return false;
+    const student = raw.student;
+    if (Object.keys(student).some(key => key !== "displayName" && key !== "studentNumber") ||
+        typeof student.displayName !== "string" || !student.displayName.trim() || student.displayName.length > 200 ||
+        (student.studentNumber !== undefined &&
+          (typeof student.studentNumber !== "string" || !student.studentNumber.trim() || student.studentNumber.length > 64))) return false;
+    return Object.keys(raw).every(key => key === "enrollmentId" || key === "student");
+  }) && seen.size === expected.size;
+}
