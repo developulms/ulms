@@ -33,7 +33,7 @@ function canonicalReleaseEvent(payload: CourseResultReleaseEventPayload): string
   });
 }
 
-function createReleaseEventIntegrityHash(payload: Omit<CourseResultReleaseEvent, "integrityHash">): string {
+function createReleaseEventIntegrityHash(payload: CourseResultReleaseEventPayload): string {
   return createHash("sha256").update(canonicalReleaseEvent(payload), "utf8").digest("hex");
 }
 
@@ -48,7 +48,7 @@ function verifyReleaseEventIntegrity(event: CourseResultReleaseEvent): boolean {
         typeof event.reason !== "string" || event.reason.trim().length < 5 || event.reason.length > 2000 ||
         !(event.occurredAt instanceof Date) || !Number.isFinite(event.occurredAt.getTime()) ||
         !/^[a-f0-9]{64}$/.test(event.integrityHash)) return false;
-    const payload: Omit<CourseResultReleaseEvent, "integrityHash"> = {
+    const payload: CourseResultReleaseEventPayload = {
       schemaVersion: event.schemaVersion,
       releaseEventId: event.releaseEventId,
       tenantId: event.tenantId,
@@ -1310,7 +1310,7 @@ export class GradebookService {
       const occurredAt = state
         ? new Date(Math.max(now.getTime(), state.updatedAt.getTime() + 1))
         : now;
-      const eventPayload: Omit<CourseResultReleaseEvent, "integrityHash"> = {
+      const eventPayload: CourseResultReleaseEventPayload = {
         tenantId: context.tenantId,
         schemaVersion: 1,
         releaseEventId: randomUUID(),
