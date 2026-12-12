@@ -314,23 +314,22 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       const result: unknown = await request<unknown>(path);
       if (sequence !== snapshotLoadSequence.current) return false;
       if (!isCourseResultSnapshotList(result, normalized)) throw new Error("INVALID_RESPONSE");
-      if (append && snapshotsLoadedOffering === normalized) {
-        const known = new Set(resultSnapshots.map(item => item.snapshotId));
-        setResultSnapshots([...resultSnapshots, ...result.items.filter(item => !known.has(item.snapshotId))]);
-      } else {
-        setResultSnapshots(result.items);
-      }
+      const merged = append && snapshotsLoadedOffering === normalized
+        ? [...resultSnapshots, ...result.items.filter(item => !resultSnapshots.some(existing => existing.snapshotId === item.snapshotId))]
+        : result.items;
+      setResultSnapshots(merged);
       setSnapshotsLoadedOffering(normalized);
       setSnapshotsHasMore(result.hasMore);
       setSnapshotsNextCursor(result.nextCursor);
-      setSnapshotsMessage("Loaded " + (append ? resultSnapshots.length + result.items.length : result.items.length) +
-        " integrity-verified immutable snapshot(s).");
+      setSnapshotsMessage("Loaded " + merged.length + " integrity-verified immutable snapshot(s).");
       return true;
     } catch (error) {
       if (sequence !== snapshotLoadSequence.current) return false;
       if (!append) {
         setResultSnapshots([]);
         setSnapshotsLoadedOffering("");
+        setSnapshotsHasMore(false);
+        setSnapshotsNextCursor(null);
       }
       setSnapshotsMessage(error instanceof Error && error.message === "AUTH"
         ? "Your account does not have permission to read result snapshots."
@@ -1166,10 +1165,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             <div className="row-actions">
               <button type="button" className="btn primary" disabled={!loadedOffering || snapshotSaving} onClick={() => void createResultSnapshot()}>{snapshotSaving ? "Creating…" : "Create immutable snapshot"}</button>
               <button type="button" className="btn secondary" disabled={!loadedOffering || snapshotsLoading} onClick={() => void loadResultSnapshots()}>{snapshotsLoading ? "Loading…" : "Load snapshot history"}</button>
-              {snapshotsLoadedOffering === loadedOffering && <span className="muted">{resultSnapshots.length} verified snapshots</span>}
+              {loadedOffering && snapshotsLoadedOffering === loadedOffering && <span className="muted">{resultSnapshots.length} verified snapshots</span>}
             </div>
             {snapshotsMessage && <div className="alert" role="status">{snapshotsMessage}</div>}
-            {snapshotsLoadedOffering === loadedOffering && <div className="table-scroll">
+            {loadedOffering && snapshotsLoadedOffering === loadedOffering && <div className="table-scroll">
               <table className="data-table">
                 <caption>Integrity-verified result snapshots for course offering {loadedOffering}</caption>
                 <thead><tr><th scope="col">Snapshot</th><th scope="col">Created</th><th scope="col">Creator</th><th scope="col">Source</th><th scope="col">Captured rows</th><th scope="col">SHA-256 source hash</th></tr></thead>
