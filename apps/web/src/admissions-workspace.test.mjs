@@ -65,3 +65,11 @@ test("admissions mutations verify the relevant refreshed API view before reporti
   assert.match(workspace, /could not be verified\. Refresh before retrying/);
   assert.match(workspace, /if \(current !== sequence\.current\) return \{ intakes: false, applications: false, myApplications: false \}/);
 });
+
+test("applicant self-service displays the recorded admission decision and lifecycle reason", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /item\.decisionReason/);
+  assert.match(workspace, /item\.decidedAt/);
+  assert.match(workspace, /item\.withdrawalReason/);
+  assert.match(workspace, /Decision recorded/);
+});
