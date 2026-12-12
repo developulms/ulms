@@ -13,6 +13,8 @@ import { InstitutionalResourceController } from "./institutional-resource.contro
 import { InstitutionalResourceService } from "./institutional-resource.service";
 import { AcademicCourseController, AcademicCourseOfferingController } from "./course-offering.controller";
 import { CourseOfferingService } from "./course-offering.service";
+import { ProgramCurriculumController } from "./program-curriculum.controller";
+import { ProgramCurriculumService } from "./program-curriculum.service";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
@@ -22,7 +24,8 @@ import { CourseOfferingService } from "./course-offering.service";
     AcademicCourseOfferingController,
     AcademicCalendarPolicyController,
     GradebookController,
-    InstitutionalResourceController
+    InstitutionalResourceController,
+    ProgramCurriculumController
   ],
   providers: [
     AcademicCalendarService,
@@ -30,7 +33,8 @@ import { CourseOfferingService } from "./course-offering.service";
     AcademicCalendarPolicyService,
     AcademicTermDependencyService,
     GradebookService,
-    InstitutionalResourceService
+    InstitutionalResourceService,
+    ProgramCurriculumService
   ]
 })
 export class AcademicModule {}
