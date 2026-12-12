@@ -111,6 +111,18 @@ test("available course offerings are limited to the student's effective publishe
   assert.equal(calls.events[0].eventType, "academic.enrollment.self.offerings.listed");
 });
 
+test("students can withdraw only their own active enrolment with a reason and optimistic version", async () => {
+  const { service, calls, enrollment } = harness({ duplicate: true });
+  const result = await service.withdrawMyEnrollment("enrollment-1", {
+    expectedUpdatedAt: enrollment.updatedAt.toISOString(),
+    reason: "Student requested course withdrawal."
+  });
+  assert.equal(result.status, "archived");
+  assert.equal(calls.updates.length, 1);
+  assert.equal(calls.events[0].eventType, "academic.enrollment.self.withdrawn");
+  assert.equal(calls.events[0].payload.reason, "Student requested course withdrawal.");
+});
+
 test("student self-history returns only the authenticated student's safe enrolment projection", async () => {
   const { service, calls } = harness();
   const result = await service.listMyEnrollments();
