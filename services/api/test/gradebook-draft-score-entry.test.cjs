@@ -17,7 +17,7 @@ function matches(document, filter) {
   });
 }
 
-function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit"] } = {}) {
+function setup({ assessmentStatus = "open", enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate"] } = {}) {
   const tenant = new TenantContextService();
   const session = { id: "score-session" };
   const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
@@ -33,7 +33,7 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
     { _id: "registry-2", tenantId: "tenant-a", resourceType: "enrollment", resourceId: "enroll-2", status: "active", parentResourceType: "course_offering", parentResourceId: "offering-1" }
   ];
   const entries = existingEntries.map(entry => ({ tenantId: "tenant-a", ...entry }));
-  const events = [];
+  const events = [];\n  const moderationHistory = [];
   const collections = {
     academic_course_offerings: {
       findOne: async filter => offerings.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
@@ -73,6 +73,22 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
         toArray: async function() { return roster.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, this.max ?? Infinity); }
       })
     },
+    academic_grade_assessment_moderation_history: {
+      find: (filter = {}) => {
+        let limit = Infinity;
+        const cursor = {
+          sort() { return cursor; },
+          limit(value) { limit = value; return cursor; },
+          toArray: async () => moderationHistory.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, limit)
+        };
+        return cursor;
+      },
+      insertOne: async (document, activeSession) => {
+        assert.equal(activeSession, session);
+        moderationHistory.push({ ...document, tenantId: "tenant-a" });
+        return { acknowledged: true };
+      }
+    },
     academic_grade_assessment_entries: {
       findOne: async filter => {
         const row = entries.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
@@ -105,10 +121,10 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
   } };
   const mongo = {
     withTransaction: async callback => {
-      const backups = [offerings, assessments, entries, events].map(rows => structuredClone(rows));
+      const backups = [offerings, assessments, entries, events, moderationHistory].map(rows => structuredClone(rows));
       try { return await callback(session); }
       catch (error) {
-        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]]]) {
+        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]], [moderationHistory, backups[4]]]) {
           target.splice(0, target.length, ...backup);
         }
         throw error;
@@ -299,4 +315,60 @@ test("assessment submission rolls back when the transactional outbox fails and r
 
   const denied = setup({ permissions: ["academic.gradebook.score.read"] });
   await assert.rejects(denied.run(() => denied.service.submitAssessment("offering-1", "assessment-1")), ForbiddenException);
+});
+
+
+test("moderation requires a different reviewer, a current submitted revision and a reason when returning", async () => {
+  const { service, run, runAs, assessments, events, moderationHistory } = setup({ assessmentStatus: "submitted" });
+  const expectedUpdatedAt = assessments[0].updatedAt.toISOString();
+  await assert.rejects(run(() => service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "approve", expectedUpdatedAt
+  })), ConflictException);
+  await assert.rejects(runAs("lecturer-2", () => service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "return", note: "Fix this", expectedUpdatedAt
+  })), BadRequestException);
+  const result = await runAs("moderator-1", () => service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "return", note: "Please correct the missing evidence.", expectedUpdatedAt
+  }));
+  assert.equal(result.status, "rejected");
+  assert.equal(assessments[0].moderatedBy, "moderator-1");
+  assert.equal(moderationHistory.length, 1);
+  assert.equal(moderationHistory[0].decision, "returned");
+  assert.equal(moderationHistory[0].submittedBy, "lecturer-2");
+  assert.equal(events.at(-1).eventType, "academic.gradebook.assessment.moderation.returned");
+});
+
+test("moderation approval writes immutable history and outbox atomically and rejects stale revisions", async () => {
+  const { service, runAs, assessments, events, moderationHistory } = setup({ assessmentStatus: "submitted" });
+  const expectedUpdatedAt = assessments[0].updatedAt.toISOString();
+  await assert.rejects(runAs("moderator-1", () => service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "approve", expectedUpdatedAt: "2026-12-01T00:00:00.000Z"
+  })), ConflictException);
+  const result = await runAs("moderator-1", () => service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "approve", expectedUpdatedAt
+  }));
+  assert.equal(result.status, "approved");
+  assert.equal(moderationHistory[0].decision, "approved");
+  assert.equal(events.at(-1).eventType, "academic.gradebook.assessment.moderation.approved");
+  const failed = setup({ assessmentStatus: "submitted", outboxFailure: true });
+  const failedVersion = failed.assessments[0].updatedAt.toISOString();
+  await assert.rejects(failed.runAs("moderator-1", () => failed.service.moderateAssessment("offering-1", "assessment-1", {
+    decision: "approve", expectedUpdatedAt: failedVersion
+  })), /outbox failure/);
+  assert.equal(failed.assessments[0].status, "submitted");
+  assert.equal(failed.moderationHistory.length, 0);
+});
+
+test("moderation history is tenant-scoped, bounded and permission-controlled", async () => {
+  const { service, runAs, assessments, moderationHistory } = setup({ assessmentStatus: "submitted" });
+  moderationHistory.push({
+    _id: "history-1", tenantId: "tenant-a", courseOfferingId: "offering-1", assessmentId: "assessment-1",
+    decision: "approved", fromStatus: "submitted", toStatus: "approved", actorSubjectId: "moderator-1",
+    submittedBy: "lecturer-2", createdAt: new Date()
+  });
+  const history = await runAs("moderator-1", () => service.listModerationHistory("offering-1", "assessment-1"));
+  assert.equal(history.items.length, 1);
+  assert.equal(history.items[0].tenantId, undefined);
+  const denied = setup({ assessmentStatus: "submitted", permissions: ["academic.gradebook.read"] });
+  await assert.rejects(denied.runAs("moderator-1", () => denied.service.listModerationHistory("offering-1", "assessment-1")), ForbiddenException);
 });
