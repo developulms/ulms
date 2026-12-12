@@ -95,6 +95,15 @@ export class ProgramCurriculumService {
     return value;
   }
 
+  private async conflictOnDuplicateKey<T>(operation: Promise<T>, message: string): Promise<T> {
+    try {
+      return await operation;
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) throw new ConflictException(message);
+      throw error;
+    }
+  }
+
   private async activeDepartment(departmentId: string, session: ClientSession): Promise<void> {
     const department = await this.organizations.findOne({ _id: departmentId, status: "active" }, session);
     if (!department || department.type !== "department") {
@@ -228,7 +237,7 @@ export class ProgramCurriculumService {
     validateUpdateAcademicProgram(input);
     this.authorize("academic.program.update", { type: "academic-program", id: programId });
     const context = this.tenantContext.require();
-    return this.mongo.withTransaction(async session => {
+    return this.conflictOnDuplicateKey(this.mongo.withTransaction(async session => {
       const current = await this.programs.findOne({ _id: programId }, session);
       if (!current) throw new NotFoundException("Academic program was not found.");
       if (current.status !== "draft") throw new ConflictException("Only draft academic programs can be edited.");
@@ -263,7 +272,7 @@ export class ProgramCurriculumService {
         updatedBy: context.subjectId,
         updatedAt
       };
-    });
+    }), "An academic program with this tenant code already exists.");
   }
 
   async activateProgram(programId: string, input: CurriculumLifecycleInput): Promise<AcademicProgramDocument> {
@@ -342,7 +351,7 @@ export class ProgramCurriculumService {
     validateCreateAcademicCurriculum(input);
     this.authorize("academic.curriculum.create", { type: "academic-program", id: programId });
     const context = this.tenantContext.require();
-    return this.mongo.withTransaction(async session => {
+    return this.conflictOnDuplicateKey(this.mongo.withTransaction(async session => {
       const program = await this.activeProgram(programId, session);
       const { effectiveTermId } = await this.effectiveTerm(input.calendarId, input.termCode, session);
       const resolved = await this.resolveRequirements(program, input, session);
@@ -375,7 +384,7 @@ export class ProgramCurriculumService {
         payload: { programId, curriculumId: curriculum._id, version, requirementCount: curriculum.requirements.length, totalCredits: curriculum.totalCredits, actorSubjectId: context.subjectId }
       }, session);
       return curriculum;
-    });
+    }), "A curriculum version was created concurrently; reload the latest version and retry.");
   }
 
   async updateCurriculum(programId: string, curriculumId: string, input: UpdateAcademicCurriculumInput): Promise<AcademicCurriculumDocument> {
@@ -420,7 +429,7 @@ export class ProgramCurriculumService {
     validateCurriculumLifecycle(input);
     this.authorize("academic.curriculum.publish", { type: "academic-curriculum", id: curriculumId });
     const context = this.tenantContext.require();
-    return this.mongo.withTransaction(async session => {
+    return this.conflictOnDuplicateKey(this.mongo.withTransaction(async session => {
       const program = await this.activeProgram(programId, session);
       const current = await this.curricula.findOne({ _id: curriculumId, programId }, session);
       if (!current) throw new NotFoundException("Academic curriculum version was not found.");
@@ -458,7 +467,7 @@ export class ProgramCurriculumService {
         totalCredits: resolved.totalCredits, publishedAt: now, publishedBy: context.subjectId,
         updatedBy: context.subjectId, updatedAt: now
       };
-    });
+    }), "Another curriculum version was published concurrently; reload and retire the current version before retrying.");
   }
 
   async retireCurriculum(programId: string, curriculumId: string, input: RetireAcademicCurriculumInput): Promise<AcademicCurriculumDocument> {
