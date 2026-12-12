@@ -330,3 +330,21 @@ This increment does not complete registration/examination scheduling integration
 - PR #286 also adds actual three-member MongoDB replica-set HTTP concurrency coverage and updates the Gradebook parity/91-module coverage documentation. All five exact-head CI, CodeQL, TypeScript, dependency-review and governance checks passed before squash merge as `1c3fc04406f54e5aab14d9c396bf1d1dc43384a6`.
 - Remaining Gradebook frontend/backend parity includes assessment submission, independent moderation/reopen/publish, grading-scheme lifecycle, results calculation and immutable snapshots, controlled release/supersede/revoke and release history, plus adapted browser/component acceptance for the recovered workflows. Enrollment lifecycle coordination and production replica-set failover/load acceptance also remain open.
 - This increment does not change module completion accounting: LRN-005 remains in progress until its complete acceptance criteria are implemented and verified.
+
+
+## Academic calendar scheduled-term cancellation — Phase 142
+
+- Added a reasoned Cancel term action for scheduled terms in published calendars, with a 10–500 character reason and explicit calendar/term context.
+- The frontend submits the current server-issued `updatedAt` token and does not send tenant identity. It clears the pending cancellation form when the active institution changes.
+- The API remains authoritative for `academic.calendar.term.cancel`, published/scheduled lifecycle eligibility, optimistic concurrency, active downstream dependency checks, immutable revision history and transactional outbox publication.
+- Added dependency-free frontend contract tests for action eligibility, request endpoint/payload, reason bounds, dependency-conflict messaging and tenant-switch clearing.
+- This slice does not implement downstream timetable/course/enrolment/attendance/assessment/finance integrations and does not complete ACA-001.
+
+## Academic calendar historical revision restore — Phase 143
+
+- Added a guarded Restore this draft snapshot action in immutable version history. It is offered only for a draft current calendar whose terms remain scheduled and a same-calendar historical draft snapshot whose terms remain scheduled.
+- Added required 10–500 character restore reason and explicit confirmation before replacing current draft metadata/terms.
+- Submits source revision ID, current server-issued `updatedAt` token and reason to the existing revision restore API; no tenant ID is supplied by the UI.
+- On success reloads the calendar register and immutable revision history. Conflicts/authorization/dependency failures do not mutate local state optimistically.
+- Pending restore state is cleared on tenant switch and history close. Added dependency-free contract tests and Phase 143 documentation.
+- The API remains authoritative for permission, tenant context, revision ownership, draft lifecycle, active dependency checks, policy validation, immutable history and transactional outbox. Downstream calendar consumers remain separate unfinished integrations.
