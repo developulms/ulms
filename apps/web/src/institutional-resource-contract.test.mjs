@@ -62,3 +62,14 @@ test("generic registry responses never disclose enrollment-to-student identity l
   assert.equal(isInstitutionalResource({ ...valid, resourceType: "enrollment", resourceId: "enroll-1", studentResourceId: "student-1" }), false);
   assert.equal(isInstitutionalResource({ ...valid, studentResourceId: "student-1" }), false);
 });
+
+
+test("resource registration and archive report verified success only after registry refresh", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const workspace = await readFile(new URL("./InstitutionalResourceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const load = useCallback\(async \(\): Promise<boolean> =>/);
+  assert.match(workspace, /Resource registration was accepted, but the registry could not be refreshed/);
+  assert.match(workspace, /Archive was accepted, but the registry could not be refreshed/);
+  assert.ok(workspace.indexOf("const refreshed = await load()") < workspace.indexOf("Resource registration saved."));
+  assert.ok(workspace.lastIndexOf("const refreshed = await load()") < workspace.indexOf("Registry reference archived."));
+});
