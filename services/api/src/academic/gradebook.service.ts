@@ -1221,6 +1221,18 @@ export class GradebookService {
         throw new ConflictException("The immutable result snapshot changed during the release decision.");
       }
 
+      const existing = await this.resultReleaseEvents.findOne({ courseOfferingId, idempotencyKey }, session);
+      if (existing) {
+        if (!verifyReleaseEventIntegrity(existing)) {
+          throw new ServiceUnavailableException("The existing idempotent release event failed integrity verification.");
+        }
+        const sameRequest = existing.eventType === decision && existing.snapshotId === snapshotId &&
+          existing.sourceHash === snapshot.sourceHash && existing.actorSubjectId === context.subjectId &&
+          existing.reason === reason;
+        if (!sameRequest) throw new ConflictException("This idempotency key was already used for a different release decision.");
+        return existing;
+      }
+
       if (decision !== "REVOKE") {
         const roster = await this.institutionalResources.find({
           resourceType: "enrollment",
@@ -1272,18 +1284,6 @@ export class GradebookService {
               !Array.isArray(membership.roles) || !membership.roles.includes("student"))) {
           throw new ConflictException("Every linked student account must retain an active student membership in this tenant before results can be released.");
         }
-      }
-
-      const existing = await this.resultReleaseEvents.findOne({ courseOfferingId, idempotencyKey }, session);
-      if (existing) {
-        if (!verifyReleaseEventIntegrity(existing)) {
-          throw new ServiceUnavailableException("The existing idempotent release event failed integrity verification.");
-        }
-        const sameRequest = existing.eventType === decision && existing.snapshotId === snapshotId &&
-          existing.sourceHash === snapshot.sourceHash && existing.actorSubjectId === context.subjectId &&
-          existing.reason === reason;
-        if (!sameRequest) throw new ConflictException("This idempotency key was already used for a different release decision.");
-        return existing;
       }
 
       const state = await this.resultReleaseStates.findOne({ courseOfferingId }, session);
