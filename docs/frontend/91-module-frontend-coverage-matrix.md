@@ -395,3 +395,14 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Reviewer and applicant actions use separate permissions and trusted subject context. Applicants cannot review or decide their own applications; state changes use optimistic concurrency and transactional outbox events.
 - Added frontend contract, service, migration and real MongoDB replica-set HTTP coverage. Exact-head CI, CodeQL, dependency review and repository governance must pass before merge.
 - Applicant document upload/verification, complex eligibility policies, interview/committee scoring, appeals, offer acceptance, admissions-to-student-record provisioning and broader student lifecycle remain incomplete. ACA-006 remains In Progress.
+
+## Authenticated student self-service course registration — Phase 160 candidate
+
+- Student Portal now embeds a Course Registration workspace beside released-results history.
+- The API resolves student identity only from the active tenant membership and exactly one valid active student identity link; no student record identifier is accepted from the client.
+- Students can list their own enrolments and register only against an active course offering with an active institutional-resource record.
+- Duplicate active registrations are rejected by the tenant/offering/student partial unique index. Parent offering and student registry records are version-touched within the same MongoDB transaction.
+- Self-read and self-register permissions are separate; student-level ABAC is evaluated against the resolved active student resource.
+- Responses omit studentResourceId, tenantId and creator internals. Self-history reads and registration changes write transactional outbox events.
+- Frontend contract/workspace tests, service tests and a MongoDB replica-set HTTP test cover identity, tenant isolation, permission boundaries, duplicate registration and safe projections.
+- Registration periods, prerequisites, capacity/waitlists, fee holds, timetable conflict checks, academic progression and student-initiated withdrawal remain incomplete. ACA-006 remains In Progress.
