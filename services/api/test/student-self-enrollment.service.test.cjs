@@ -151,6 +151,15 @@ test("available course offerings are limited to the student's effective publishe
   assert.equal(calls.events[0].eventType, "academic.enrollment.self.offerings.listed");
 });
 
+test("available offerings omit terms whose registration windows have closed", async () => {
+  const { service } = harness({
+    registrationStartDate: "2000-01-01T00:00:00.000Z",
+    registrationEndDate: "2000-01-31T00:00:00.000Z"
+  });
+  const result = await service.listMyAvailableOfferings();
+  assert.deepEqual(result.items, []);
+});
+
 test("students can withdraw only their own active enrolment with a reason and optimistic version", async () => {
   const { service, calls, enrollment } = harness({ duplicate: true });
   const result = await service.withdrawMyEnrollment("enrollment-1", {
