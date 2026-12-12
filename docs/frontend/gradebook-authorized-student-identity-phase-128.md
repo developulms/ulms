@@ -3,7 +3,7 @@
 ## Delivered scope
 
 - Added migration `0021` to extend the strict tenant resource registry with an optional `studentResourceId` field and a partial tenant-scoped enrollment identity lookup index.
-- Enrollment registration may now include an explicit student resource reference. The API accepts that field only for enrollment records and verifies that the referenced student is active in the same trusted tenant context inside the registration transaction.
+- Enrollment registration must reference its course offering and may include an explicit student resource reference. The Institutional Resource Registry workspace requires the course-offering parent when registering an enrollment. The API accepts that field only for enrollment records and verifies that the referenced student is active in the same trusted tenant context inside the registration transaction.
 - The Institutional Resource Registry workspace exposes this optional link only when registering an enrollment and validates the student resource identifier before submission. The link does not itself grant identity disclosure.
 - Student resource archival is blocked while an active enrollment explicitly links that student.
 - Added `GET /academic/gradebook/offerings/:courseOfferingId/enrollment-identities`, guarded by the separate `academic.gradebook.identity.read` permission.
