@@ -27,6 +27,7 @@ const permissions = [
   "academic.gradebook.course-results.release",
   "academic.gradebook.course-results.supersede",
   "academic.gradebook.course-results.released.read",
+  "academic.records.student-identity.read",
   "academic.records.student-identity.link",
   "academic.records.student-identity.revoke",
   "academic.records.student-released-results.read",
@@ -358,6 +359,20 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     assert.notEqual(snapshotTwo.json().snapshotId, snapshotOne.json().snapshotId);
 
     const identityLinkPath = "/academic/gradebook/students/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/identity-links";
+    const accountLinksPath = "/academic/gradebook/offerings/" + offeringA + "/student-account-links";
+    const unlinkedAccounts = await inject("GET", accountLinksPath, tenantIds[0]);
+    assert.equal(unlinkedAccounts.statusCode, 200);
+    assert.equal(unlinkedAccounts.json().courseOfferingId, offeringA);
+    assert.deepEqual(unlinkedAccounts.json().items, [{
+      enrollmentId: "enrollment-2026-a",
+      studentResourceId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      subjectId: null,
+      status: "UNLINKED"
+    }]);
+    const deniedAccountLinks = await inject("GET", accountLinksPath, tenantIds[0], undefined, "gradebook-student-user");
+    assert.equal(deniedAccountLinks.statusCode, 403);
+    const crossTenantAccountLinks = await inject("GET", accountLinksPath, tenantIds[1]);
+    assert.equal(crossTenantAccountLinks.statusCode, 404);
     const releaseBeforeIdentityLink = await inject("POST", snapshotsPath + "/" + snapshotOne.json().snapshotId + "/release",
       tenantIds[0], {
         reason: "Registrar attempted release before identity linking.",
@@ -369,6 +384,10 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     }, "gradebook-independent-moderator");
     assert.equal(linkedIdentity.statusCode, 201);
     assert.equal(linkedIdentity.json().status, "ACTIVE");
+    const activeAccounts = await inject("GET", accountLinksPath, tenantIds[0]);
+    assert.equal(activeAccounts.statusCode, 200);
+    assert.equal(activeAccounts.json().items[0].status, "ACTIVE");
+    assert.equal(activeAccounts.json().items[0].subjectId, "gradebook-student-subject");
 
     const releaseOnePath = snapshotsPath + "/" + snapshotOne.json().snapshotId + "/release";
     const releaseOneBody = {
