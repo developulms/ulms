@@ -348,3 +348,12 @@ This increment does not complete registration/examination scheduling integration
 - On success reloads the calendar register and immutable revision history. Conflicts/authorization/dependency failures do not mutate local state optimistically.
 - Pending restore state is cleared on tenant switch and history close. Added dependency-free contract tests and Phase 143 documentation.
 - The API remains authoritative for permission, tenant context, revision ownership, draft lifecycle, active dependency checks, policy validation, immutable history and transactional outbox. Downstream calendar consumers remain separate unfinished integrations.
+
+
+## Gradebook guarded assessment submission — Phase 144
+
+- Connected the existing Gradebook moderation workspace to a real assessment submission API. Open assessments expose a confirmed Submit for moderation action; submitted assessments are shown as awaiting independent moderation.
+- Submission is rejected unless the tenant-scoped offering has 1–200 active enrollments and every active enrollment has exactly one valid saved draft score.
+- The API performs the open → submitted transition and transactional outbox append together, using the assessment document as the serialization guard against concurrent score writes. Further draft score writes are rejected after submission.
+- Added service tests for complete/incomplete/empty/oversized rosters, permission separation, outbox rollback and score locking; replica-set HTTP coverage for submission and post-submit rejection; and frontend contract tests.
+- This is a functional submission slice only. Independent moderation, rejected-work reopening, grading schemes, results calculation, immutable snapshots, controlled release/revocation and student result history remain unfinished.
