@@ -45,3 +45,19 @@ export function isCourseOfferingList(value) {
     return true;
   });
 }
+
+export function isEnrollmentRoster(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const page = value;
+  if (!Array.isArray(page.items) || page.items.length > 200 ||
+      !Number.isInteger(page.limit) || page.limit !== 200) return false;
+  const ids = new Set();
+  return page.items.every(raw => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+    const id = raw.enrollmentId;
+    if (typeof id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id) || ids.has(id) ||
+        Object.keys(raw).some(key => key !== "enrollmentId")) return false;
+    ids.add(id);
+    return true;
+  });
+}

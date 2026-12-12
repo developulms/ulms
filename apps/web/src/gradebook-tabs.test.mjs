@@ -8,7 +8,8 @@ test("covers every recovered Gradebook workflow in a stable tab order", () => {
     "assessments", "roster", "moderation", "grading", "results"
   ]);
   assert.equal(GRADEBOOK_TABS[0].available, true);
-  assert.equal(GRADEBOOK_TABS.slice(1).every(tab => tab.available === false), true);
+  assert.equal(GRADEBOOK_TABS[1].available, true);
+  assert.equal(GRADEBOOK_TABS.slice(2).every(tab => tab.available === false), true);
 });
 test("moves focus forward and backward with wraparound", () => {
   assert.equal(getNextGradebookTabIndex(0, "ArrowRight"), 1);
@@ -49,12 +50,13 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
 
 test("offering discovery is available without prematurely enabling pending Gradebook workflows", async () => {
   const controller = await readFile(new URL("../../../services/api/src/academic/gradebook.controller.ts", import.meta.url), "utf8").catch(() => "");
-  assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments");
-  assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "roster,moderation,grading,results");
+  assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster");
+  assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).map(tab => tab.id).join(","), "moderation,grading,results");
   if (controller) {
-    assert.equal((controller.match(/@Get\(/g) || []).length, 2);
+    assert.equal((controller.match(/@Get\(/g) || []).length, 3);
     assert.equal((controller.match(/@Post\(/g) || []).length, 2);
     assert.ok(controller.includes('@Get("offerings")'));
     assert.ok(controller.includes('@Get("offerings/:courseOfferingId/assessments")'));
+    assert.ok(controller.includes('@Get("offerings/:courseOfferingId/enrollments")'));
   }
 });

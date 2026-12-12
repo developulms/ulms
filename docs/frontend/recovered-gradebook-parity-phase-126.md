@@ -6,13 +6,15 @@ This audit compares the recovered `helloinnovators4/ulms` Gradebook frontend wit
 
 ## Current development repository: verified API surface
 
-The current API controller at `services/api/src/academic/gradebook.controller.ts` exposes only:
+The current API controller at `services/api/src/academic/gradebook.controller.ts` exposes:
 
+- `GET /academic/gradebook/offerings`
 - `GET /academic/gradebook/offerings/:courseOfferingId/assessments`
+- `GET /academic/gradebook/offerings/:courseOfferingId/enrollments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments`
 - `POST /academic/gradebook/offerings/:courseOfferingId/assessments/:assessmentId/open`
 
-The corresponding service validates active tenant-scoped course-offering access, assessment values, assessment count and weight budget, locks definitions after opening, and writes outbox events transactionally. The current Gradebook UI is aligned to these three supported operations and clearly marks roster, moderation, grading and results tabs as API pending.
+The current API now includes the Phase 127 trusted active-enrollment roster read. It requires the separate `academic.gradebook.roster.read` permission, derives tenant scope from the trusted tenant context, returns only enrollment identifiers, rejects rosters above 200 rather than truncating, and records an actor-attributed outbox read event transactionally. The frontend connects the roster tab with explicit loading, empty, denied and error states. Student identity projection and score entry remain pending; moderation, grading schemes and results remain API pending.
 
 ## Recovered original frontend capabilities to preserve
 
@@ -55,4 +57,4 @@ These route references document intended frontend/backend contracts only. The cu
 
 ## Status
 
-This is a repository-parity and dependency audit only. It adds no API, does not enable any additional Gradebook action, and does not change the 91-module completion counts.
+Phase 127 adds a trusted enrollment-roster read and connects the roster tab only. It does not complete identity projection, score entry, moderation, grading, results or the Gradebook module. Canonical 91-module completion counts remain unchanged.

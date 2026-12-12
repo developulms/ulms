@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { isAssessmentList, isCourseOfferingList, type Assessment, type CourseOfferingOption } from "./gradebook-contract.mjs";
+import { isAssessmentList, isCourseOfferingList, isEnrollmentRoster, type Assessment, type CourseOfferingOption, type EnrollmentRosterEntry } from "./gradebook-contract.mjs";
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
@@ -8,6 +8,7 @@ type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
   const offeringLoadSequence = useRef(0);
+  const rosterLoadSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -26,6 +27,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [dueAt, setDueAt] = useState("");
   const [assessmentQuery, setAssessmentQuery] = useState("");
   const [assessmentStatus, setAssessmentStatus] = useState<AssessmentStatusFilter>("all");
+  const [rosterItems, setRosterItems] = useState<EnrollmentRosterEntry[]>([]);
+  const [rosterLoadedOffering, setRosterLoadedOffering] = useState("");
+  const [rosterLoading, setRosterLoading] = useState(false);
+  const [rosterMessage, setRosterMessage] = useState("");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -69,6 +74,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       loadSequence.current += 1;
       setLoading(false);
       setItems([]);
+      rosterLoadSequence.current += 1;
+      setRosterItems([]);
+      setRosterLoadedOffering("");
+      setRosterLoading(false);
+      setRosterMessage("");
       setActiveTab("assessments");
       setLoadedOffering("");
       setName("");
@@ -122,6 +132,37 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       return false;
     } finally {
       if (sequence === loadSequence.current) setLoading(false);
+    }
+  }
+
+  async function loadRoster() {
+    const targetOffering = loadedOffering;
+    if (!targetOffering) {
+      setRosterMessage("Load the selected active course offering before requesting its roster.");
+      return;
+    }
+    const sequence = ++rosterLoadSequence.current;
+    setRosterLoading(true);
+    setRosterMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/enrollments"
+      );
+      if (sequence !== rosterLoadSequence.current) return;
+      if (!isEnrollmentRoster(result)) throw new Error("INVALID_RESPONSE");
+      setRosterItems(result.items);
+      setRosterLoadedOffering(targetOffering);
+    } catch (error) {
+      if (sequence !== rosterLoadSequence.current) return;
+      setRosterItems([]);
+      setRosterLoadedOffering("");
+      setRosterMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your session or academic.gradebook.roster.read permission is missing. No enrollment data was displayed."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The roster service returned malformed, duplicate or identity-bearing data. The response was rejected."
+          : "The active enrollment roster could not be loaded. Confirm the selected offering, tenant and API availability.");
+    } finally {
+      if (sequence === rosterLoadSequence.current) setRosterLoading(false);
     }
   }
 
@@ -323,13 +364,25 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         <div className="inline-note"><b>Connected API boundary:</b> assessment listing, draft creation and opening are available. Other Gradebook workflows are explicitly marked as pending until their tenant-scoped API contracts and authorization rules are implemented.</div>
         </div>
         <section id="gradebook-panel-roster" role="tabpanel" aria-labelledby="gradebook-tab-roster" tabIndex={0} className="panel" hidden={activeTab !== "roster"}>
-          <div className="panel-head"><div><h2>Active course roster & score entry</h2><p>Enrollment membership and student identity are separate permission-checked projections.</p></div><span className="pill amber"><i/>API pending</span></div>
-          <ul className="workflow-steps">
-            <li><span>1</span><div><b>Load active enrolments</b><small>Tenant-scoped roster for the selected course offering.</small></div></li>
-            <li><span>2</span><div><b>Resolve student identity</b><small>Separate authorized identity projection; no student identity is inferred from enrolment IDs.</small></div></li>
-            <li><span>3</span><div><b>Enter and save draft scores</b><small>Assessment- and enrolment-bound score validation with an audited draft save.</small></div></li>
-          </ul>
-          <div className="inline-note">The current API does not expose roster, identity-projection or score-entry endpoints. No student records are loaded and no score actions are simulated.</div>
+          <div className="panel-head">
+            <div><h2>Active course roster & score entry</h2><p>Verified active enrollment references for {loadedOffering || "the selected course offering"}. Student identity and score entry remain separately authorized workflows.</p></div>
+            <span className="pill green"><i/>Roster read available</span>
+          </div>
+          <div className="row-actions">
+            <button type="button" className="btn primary" onClick={() => void loadRoster()} disabled={!loadedOffering || rosterLoading || saving}>
+              {rosterLoading ? "Loading roster…" : rosterLoadedOffering === loadedOffering ? "Refresh roster" : "Load active roster"}
+            </button>
+            {rosterLoadedOffering === loadedOffering && <span className="form-hint">{rosterItems.length} active enrollment reference(s) · maximum 200</span>}
+          </div>
+          {!loadedOffering ? <div className="empty"><h3>Load a course offering first</h3><p>Select an active offering and load its assessment register before requesting the roster.</p></div>
+            : rosterLoading ? <div className="loading" role="status">Loading active enrollment references…</div>
+            : rosterMessage ? <div className="alert" role="alert">{rosterMessage}</div>
+            : rosterLoadedOffering !== loadedOffering ? <div className="empty"><h3>Roster not loaded</h3><p>Roster access is separately permission-checked. Select Load active roster to retrieve verified enrollment references.</p></div>
+            : rosterItems.length === 0 ? <div className="empty"><h3>No active enrollments found</h3><p>No active enrollment references are registered for this course offering in the current tenant.</p></div>
+            : <div className="table-scroll"><table><thead><tr><th>Enrollment identifier</th><th>Student identity</th><th>Score entry</th></tr></thead><tbody>
+              {rosterItems.map(item => <tr key={item.enrollmentId}><td><code>{item.enrollmentId}</code></td><td><span className="pill amber">Separate permission required</span></td><td><span className="pill amber">API pending</span></td></tr>)}
+            </tbody></table></div>}
+          <div className="inline-note">The roster returns enrollment identifiers only. No student names, numbers, contact details or identity links are inferred or displayed. No student records are loaded and no score actions are simulated. The separate identity-projection and draft-score APIs remain pending.</div>
         </section>
         <section id="gradebook-panel-moderation" role="tabpanel" aria-labelledby="gradebook-tab-moderation" tabIndex={0} className="panel" hidden={activeTab !== "moderation"}>
           <div className="panel-head"><div><h2>Independent assessment moderation</h2><p>Submission, independent review and publication must remain distinct lifecycle decisions.</p></div><span className="pill amber"><i/>API pending</span></div>

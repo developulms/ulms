@@ -49,3 +49,20 @@ test("rejects malformed, duplicate or unsafe offering projections", () => {
     { items: [{ courseOfferingId: "x", code: "x".repeat(65) }], limit: 100 }
   ]) assert.equal(isCourseOfferingList(page), false);
 });
+
+import { isEnrollmentRoster } from "./gradebook-contract.mjs";
+
+test("accepts bounded privacy-minimized enrollment roster identifiers", () => {
+  assert.equal(isEnrollmentRoster({ items: [{ enrollmentId: "enrollment-1" }], limit: 200 }), true);
+  assert.equal(isEnrollmentRoster({ items: [], limit: 200 }), true);
+});
+
+test("rejects roster responses that expose identity metadata or malformed/duplicate identifiers", () => {
+  for (const page of [
+    null, {}, { items: [], limit: 201 },
+    { items: [{ enrollmentId: "enrollment-1", displayName: "Student Name" }], limit: 200 },
+    { items: [{ enrollmentId: " " }], limit: 200 },
+    { items: [{ enrollmentId: "enrollment-1" }, { enrollmentId: "enrollment-1" }], limit: 200 },
+    { items: Array.from({ length: 201 }, (_, index) => ({ enrollmentId: "e-" + index })), limit: 200 }
+  ]) assert.equal(isEnrollmentRoster(page), false);
+});

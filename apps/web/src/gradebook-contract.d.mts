@@ -18,3 +18,6 @@ export type CourseOfferingOption = {
   title?: string;
 };
 export function isCourseOfferingList(value: unknown): value is { items: CourseOfferingOption[]; limit: number };
+
+export type EnrollmentRosterEntry = { enrollmentId: string };
+export function isEnrollmentRoster(value: unknown): value is { items: EnrollmentRosterEntry[]; limit: 200 };
