@@ -105,6 +105,7 @@ export class ProgramCurriculumService {
   private async activeProgram(programId: string, session: ClientSession): Promise<AcademicProgramDocument> {
     const program = await this.programs.findOne({ _id: programId, status: "active" }, session);
     if (!program) throw new NotFoundException("The selected active academic program was not found.");
+    await this.activeDepartment(program.departmentId, session);
     return program;
   }
 
