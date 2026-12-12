@@ -34,7 +34,7 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
   const [action, setAction] = useState<{ kind: "publish" | "retire"; record: Curriculum } | null>(null);
   const [reason, setReason] = useState("");
 
-  const loadBase = useCallback(async () => {
+  const loadBase = useCallback(async (): Promise<boolean> => {
     const current = ++sequence.current;
     setLoading(true); setMessage("");
     try {
@@ -43,36 +43,40 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
         request<unknown>("/academic/courses?status=active&limit=100"),
         request<unknown>("/academic/resources?resourceType=faculty&status=active&limit=100")
       ]);
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       if (!isAcademicProgramList(programResult) || !isAcademicCourseCatalog(courseResult) || !isFacultyResourceList(facultyResult)) throw new Error("INVALID_RESPONSE");
       setPrograms(programResult.items);
       setCourses(courseResult.items);
       setFaculties(facultyResult.items);
       setProgramId(currentProgramId => currentProgramId && !programResult.items.some(item => item.resourceId === currentProgramId) ? "" : currentProgramId);
+      return true;
     } catch (error) {
       if (current !== sequence.current) return;
       setPrograms([]); setCourses([]); setFaculties([]);
       setMessage(error instanceof Error && error.message === "AUTH" ? "Your tenant session or academic programme/course read permission is missing." :
         error instanceof Error && error.message === "INVALID_RESPONSE" ? "The academic programme or course catalogue returned an invalid response." :
         error instanceof Error ? error.message : "Academic curriculum prerequisites could not be loaded.");
+      return false;
     } finally { if (current === sequence.current) setLoading(false); }
   }, [request]);
 
-  const loadCurricula = useCallback(async (id: string) => {
-    if (!id) { setCurricula([]); return; }
+  const loadCurricula = useCallback(async (id: string): Promise<boolean> => {
+    if (!id) { setCurricula([]); return true; }
     const current = ++sequence.current;
     setLoading(true); setMessage("");
     try {
       const result: unknown = await request<unknown>("/academic/programs/" + encodeURIComponent(id) + "/curricula");
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       if (!isCurriculumList(result, id)) throw new Error("INVALID_RESPONSE");
       setCurricula(result.items);
+      return true;
     } catch (error) {
       if (current !== sequence.current) return;
       setCurricula([]);
       setMessage(error instanceof Error && error.message === "AUTH" ? "You do not have permission to review this programme's curriculum." :
         error instanceof Error && error.message === "INVALID_RESPONSE" ? "Curriculum history failed validation and was not displayed." :
         error instanceof Error ? error.message : "Curriculum versions could not be loaded.");
+      return false;
     } finally { if (current === sequence.current) setLoading(false); }
   }, [request]);
 
@@ -120,9 +124,11 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
       await request("/academic/resources", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ resourceType: "academic_program", resourceId: id, displayName: programName.trim(),
           parentResourceType: "faculty", parentResourceId: facultyId }) });
+      const refreshed = await loadBase();
       setProgramId(id); setShowProgramForm(false); setProgramCode(""); setProgramName(""); setFacultyId("");
-      setMessage("Academic programme registered. Create its first curriculum version.");
-      await loadBase();
+      setMessage(refreshed
+        ? "Academic programme registered. Create its first curriculum version."
+        : "The programme registration was accepted, but the programme and course registries could not be refreshed. Reload before continuing.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Academic programme could not be registered."); }
     finally { setSaving(false); }
   }
@@ -148,8 +154,11 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
         : "/academic/programs/" + encodeURIComponent(programId) + "/curricula",
       { method: editing ? "PATCH" : "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(editing ? { ...body, expectedUpdatedAt: editing.updatedAt } : body) });
-      resetCurriculumForm(); setMessage(editing ? "Draft curriculum version updated." : "Draft curriculum version created.");
-      await loadCurricula(programId);
+      resetCurriculumForm();
+      const refreshed = await loadCurricula(programId);
+      setMessage(refreshed
+        ? editing ? "Draft curriculum version updated." : "Draft curriculum version created."
+        : "The curriculum save was accepted, but the programme's curriculum register could not be refreshed. Reload before continuing.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Curriculum version could not be saved."); }
     finally { setSaving(false); }
   }
@@ -162,8 +171,11 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
       await request("/academic/programs/" + encodeURIComponent(programId) + "/curricula/" + encodeURIComponent(action.record._id) + "/" + action.kind,
         { method: "POST", headers: { "content-type": "application/json" },
           body: JSON.stringify({ expectedUpdatedAt: action.record.updatedAt, ...(action.kind === "retire" ? { reason: reason.trim() } : {}) }) });
-      setAction(null); setReason(""); setMessage(action.kind === "publish" ? "Curriculum version published." : "Curriculum version retired.");
-      await loadCurricula(programId);
+      setAction(null); setReason("");
+      const refreshed = await loadCurricula(programId);
+      setMessage(refreshed
+        ? action.kind === "publish" ? "Curriculum version published." : "Curriculum version retired."
+        : "The curriculum lifecycle request was accepted, but the programme's curriculum register could not be refreshed. Reload before taking another action.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Curriculum lifecycle action failed."); }
     finally { setSaving(false); }
   }
