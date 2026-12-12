@@ -15,8 +15,8 @@ const validator = {
       version: { bsonType: ["int", "long"], minimum: 1 },
       title: { bsonType: "string", minLength: 2, maxLength: 160 },
       description: { bsonType: "string", maxLength: 2000 },
-      effectiveFrom: { bsonType: "string", pattern: "^\\\\d{4}-\\\\d{2}-\\\\d{2}$" },
-      effectiveTo: { bsonType: ["string", "null"], pattern: "^\\\\d{4}-\\\\d{2}-\\\\d{2}$" },
+      effectiveFrom: { bsonType: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+      effectiveTo: { bsonType: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
       requirements: {
         bsonType: "array", minItems: 1, maxItems: 500,
         items: {
