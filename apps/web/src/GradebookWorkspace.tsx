@@ -4,15 +4,9 @@ import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 import { isCourseResults, type CourseResults } from "./gradebook-results-contract.mjs";
-import { isGradingScheme, isGradingSchemeList } from "./gradebook-schemes-contract.mjs";
+import { isGradingScheme, isGradingSchemeList, type GradeScheme } from "./gradebook-schemes-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
-type GradeScheme = {
-  gradingSchemeId: string; courseOfferingId: string; version: number; name: string;
-  bands: Array<{ grade: string; minimumPercentage: number; gradePoint: number }>;
-  status: "draft" | "active" | "retired"; createdAt: string; updatedAt: string;
-  activatedAt?: string; retiredAt?: string;
-};
 
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
