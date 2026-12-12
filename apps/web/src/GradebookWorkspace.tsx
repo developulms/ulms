@@ -7,6 +7,7 @@ import { isCourseResults, type CourseResults } from "./gradebook-results-contrac
 import { isGradingScheme, isGradingSchemeList, type GradeScheme } from "./gradebook-schemes-contract.mjs";
 import { isCourseResultSnapshot, isCourseResultSnapshotList, type CourseResultSnapshot } from "./gradebook-snapshots-contract.mjs";
 import { isCourseResultReleaseEvent, isCourseResultReleaseHistory, isReleasedCourseResults, type CourseResultReleaseEvent, type CourseResultReleaseDecision, type ReleasedCourseResults } from "./gradebook-releases-contract.mjs";
+import { isOfferingStudentAccountLinkList, isStudentIdentityLinkMutation, type OfferingStudentAccountLink } from "./student-identity-link-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -24,6 +25,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const releaseLoadSequence = useRef(0);
   const releaseHistoryLoadSequence = useRef(0);
   const releaseMutationSequence = useRef(0);
+  const accountLinkLoadSequence = useRef(0);
+  const accountLinkMutationSequence = useRef(0);
   const pendingReleaseIntentRef = useRef<{ courseOfferingId: string; snapshotId: string; decision: CourseResultReleaseDecision; reason: string; idempotencyKey: string } | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
@@ -51,6 +54,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [identityLoadedOffering, setIdentityLoadedOffering] = useState("");
   const [identityLoading, setIdentityLoading] = useState(false);
   const [identityMessage, setIdentityMessage] = useState("");
+  const [accountLinkItems, setAccountLinkItems] = useState<OfferingStudentAccountLink[]>([]);
+  const [accountLinksLoadedOffering, setAccountLinksLoadedOffering] = useState("");
+  const [accountLinksLoading, setAccountLinksLoading] = useState(false);
+  const [accountLinksMessage, setAccountLinksMessage] = useState("");
+  const [identityLinkAction, setIdentityLinkAction] = useState<{ kind: "link" | "revoke"; studentResourceId: string; displayName: string; subjectId: string } | null>(null);
+  const [identityLinkSubjectId, setIdentityLinkSubjectId] = useState("");
+  const [identityLinkReason, setIdentityLinkReason] = useState("");
+  const [identityLinkSaving, setIdentityLinkSaving] = useState(false);
   const [selectedScoreAssessmentId, setSelectedScoreAssessmentId] = useState("");
   const [scoreItems, setScoreItems] = useState<GradebookScoreEntry[]>([]);
   const [scoreMaxScore, setScoreMaxScore] = useState(0);
