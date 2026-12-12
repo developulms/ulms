@@ -33,7 +33,11 @@ const permissions = [
   "academic.curriculum.create",
   "academic.curriculum.update",
   "academic.curriculum.publish",
-  "academic.curriculum.retire"
+  "academic.curriculum.retire",
+  "academic.course-offering.create",
+  "academic.course-offering.activate",
+  "academic.course-offering.close",
+  "academic.resource.archive"
 ];
 
 function headers(tenantId) {
@@ -763,6 +767,95 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
       "academic.curriculum.version.retired",
       "academic.curriculum.version.updated"
     ].sort());
+
+    // Active offering registration, duplicate protection and reasoned withdrawal.
+    const enrollmentCalendarResponse = await inject("POST", "/academic/calendars", "university-a", {
+      academicYearCode: "AY-ENROLL-2027",
+      name: "Enrollment Academic Year 2027",
+      timezone: "UTC",
+      startDate: "2027-01-01T00:00:00.000Z",
+      endDate: "2027-12-31T23:59:59.999Z",
+      terms: [{
+        code: "SEM1", name: "Semester One",
+        startDate: "2027-01-15T00:00:00.000Z",
+        endDate: "2027-06-15T23:59:59.999Z"
+      }]
+    });
+    assert.equal(enrollmentCalendarResponse.statusCode, 201);
+    const enrollmentCalendar = enrollmentCalendarResponse.json();
+    const publishEnrollmentCalendar = await inject("POST", "/academic/calendars/" + enrollmentCalendar._id + "/publish", "university-a");
+    assert.equal(publishEnrollmentCalendar.statusCode, 201);
+
+    const offeringResponse = await inject("POST", "/academic/course-offerings", "university-a", {
+      code: "CURR101-ENROLL-2027",
+      courseId: activeCourse._id,
+      calendarId: enrollmentCalendar._id,
+      termCode: "SEM1",
+      organizationId: departmentA._id
+    });
+    assert.equal(offeringResponse.statusCode, 201);
+    const enrollmentOfferingDraft = offeringResponse.json();
+    const activateOffering = await inject("POST", "/academic/course-offerings/" + enrollmentOfferingDraft._id + "/activate",
+      "university-a", { expectedUpdatedAt: enrollmentOfferingDraft.updatedAt });
+    assert.equal(activateOffering.statusCode, 201);
+    const activeEnrollmentOffering = activateOffering.json();
+
+    const offeringRegistry = await inject("GET",
+      "/academic/resources?resourceType=course_offering&status=active&limit=100", "university-a");
+    assert.equal(offeringRegistry.statusCode, 200);
+    assert.ok(offeringRegistry.json().items.some(item => item.resourceId === activeEnrollmentOffering._id));
+
+    const enrollmentStudent = await inject("POST", "/academic/resources", "university-a", {
+      resourceType: "student", resourceId: "student-enroll-2027", displayName: "Enrollment Test Student"
+    });
+    assert.equal(enrollmentStudent.statusCode, 201);
+
+    const enrollmentPayload = {
+      resourceType: "enrollment",
+      resourceId: "enrollment-record-2027-1",
+      displayName: "Enrollment Test Student",
+      parentResourceType: "course_offering",
+      parentResourceId: activeEnrollmentOffering._id,
+      studentResourceId: "student-enroll-2027"
+    };
+    const enrolled = await inject("POST", "/academic/resources", "university-a", enrollmentPayload);
+    assert.equal(enrolled.statusCode, 201);
+    const duplicateEnrollment = await inject("POST", "/academic/resources", "university-a", {
+      ...enrollmentPayload, resourceId: "enrollment-record-2027-duplicate"
+    });
+    assert.equal(duplicateEnrollment.statusCode, 409);
+
+    const enrollmentListPath = "/academic/resources?resourceType=enrollment&parentResourceType=course_offering&parentResourceId=" +
+      encodeURIComponent(activeEnrollmentOffering._id) + "&status=active&limit=100";
+    const activeEnrollmentList = await inject("GET", enrollmentListPath, "university-a");
+    assert.equal(activeEnrollmentList.statusCode, 200);
+    assert.equal(activeEnrollmentList.json().items.length, 1);
+    assert.equal(activeEnrollmentList.json().items[0].studentResourceId, undefined);
+    const enrollmentRecord = activeEnrollmentList.json().items[0];
+    const crossTenantEnrollmentList = await inject("GET", enrollmentListPath, "university-b");
+    assert.equal(crossTenantEnrollmentList.statusCode, 200);
+    assert.equal(crossTenantEnrollmentList.json().items.length, 0);
+
+    const withdrawn = await inject("POST", "/academic/resources/enrollment/" + enrollmentRecord.resourceId + "/archive",
+      "university-a", {
+        reason: "Student requested withdrawal before the registration deadline.",
+        expectedUpdatedAt: enrollmentRecord.updatedAt
+      });
+    assert.equal(withdrawn.statusCode, 201);
+    assert.equal(withdrawn.json().status, "archived");
+    const activeEnrollmentListAfterWithdrawal = await inject("GET", enrollmentListPath, "university-a");
+    assert.equal(activeEnrollmentListAfterWithdrawal.json().items.length, 0);
+
+    const reEnrolled = await inject("POST", "/academic/resources", "university-a", {
+      ...enrollmentPayload, resourceId: "enrollment-record-2027-2"
+    });
+    assert.equal(reEnrolled.statusCode, 201);
+    const enrollmentEvents = await mongo.db.collection("outbox_events").find({
+      tenantId: "university-a", eventType: "academic.resource.archived",
+      "payload.resourceType": "enrollment"
+    }).toArray();
+    assert.equal(enrollmentEvents.length, 1);
+    assert.equal(enrollmentEvents[0].payload.reason, "Student requested withdrawal before the registration deadline.");
 
     const missingTenant = await inject("GET", "/academic/calendars");
     assert.equal(missingTenant.statusCode, 400);
