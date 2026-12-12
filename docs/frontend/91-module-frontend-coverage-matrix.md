@@ -293,3 +293,11 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Returned work can be reopened only by its original submitter with a separate permission and reason; the workflow returns to open for score correction and resubmission.
 - Replica-set HTTP coverage exercises return, reopen, correction, resubmission, independent approval and cross-tenant history denial. Frontend contract tests validate the immutable history projection.
 - Grading schemes, deterministic results calculation, immutable snapshots, controlled release/revocation and student result history remain outstanding. Canonical module status remains 7 in progress, 84 planned, 0 fully implemented and 0 verified; LRN-005 is not complete.
+
+
+## Gradebook versioned grading scheme evidence — Phase 146
+
+- Connected the Grading schemes tab to tenant-scoped scheme listing, draft creation, activation and reasoned retirement.
+- Added strict schema migration 0024, immutable versioned scheme definitions, integer basis-point bands covering the complete 0–100% interval, effective dates, one-active-version-per-code enforcement and transactional outbox events.
+- Added frontend validation, service/migration tests and replica-set HTTP lifecycle coverage, including tenant isolation and stale-revision rejection.
+- Results calculation, immutable snapshots, controlled publication/revocation, transcript integration and student self-service results remain outstanding. Canonical 91-module counts are unchanged; LRN-005 remains incomplete.
