@@ -139,8 +139,8 @@ test("admissions HTTP lifecycle enforces tenant isolation, eligibility, reviewer
       "admissions.intake.opened"
     ]);
   } finally {
-    if (app) await app.close();
     if (mongo) await mongo.db.dropDatabase();
+    if (app) await app.close();
     if (previousUri === undefined) delete process.env.MONGODB_URI; else process.env.MONGODB_URI = previousUri;
     if (previousDatabase === undefined) delete process.env.MONGODB_DATABASE; else process.env.MONGODB_DATABASE = previousDatabase;
   }
