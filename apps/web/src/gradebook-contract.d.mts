@@ -21,3 +21,12 @@ export function isCourseOfferingList(value: unknown): value is { items: CourseOf
 
 export type EnrollmentRosterEntry = { enrollmentId: string };
 export function isEnrollmentRoster(value: unknown): value is { items: EnrollmentRosterEntry[]; limit: 200 };
+
+export type StudentIdentityProjectionEntry = {
+  enrollmentId: string;
+  student: null | { displayName: string; studentNumber?: string };
+};
+export function isStudentIdentityProjection(
+  value: unknown,
+  expectedEnrollmentIds: string[]
+): value is { items: StudentIdentityProjectionEntry[]; limit: 200 };
