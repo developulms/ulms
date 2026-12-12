@@ -64,8 +64,8 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 
 - Canonical catalog scope: 91 modules across 16 workstreams.
 - Workspace scope coverage: 91 of 91 modules represented.
-- Catalog status baseline: 7 modules in progress, 84 planned, and 0 recorded as fully built and verified.
-- The 7 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, LRN-005 and INT-003. LRN-005 now includes tenant-scoped assessment definition/opening, bounded active-enrollment roster discovery, separately permissioned identity projection, and transactional draft-score read/write with optimistic revisions. Remaining Gradebook acceptance includes submission, independent moderation/reopen/publish, grading-scheme lifecycle, deterministic results and immutable snapshots, controlled release/history, enrollment lifecycle coordination, replica-set failover/load acceptance and browser-level workflow parity. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
+- Catalog status baseline: 9 modules in progress, 82 planned, and 0 recorded as fully built and verified.
+- The 9 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, ACA-004, ACA-005, LRN-005 and INT-003. LRN-005 now includes tenant-scoped assessment definition/opening, bounded active-enrollment roster discovery, separately permissioned identity projection, and transactional draft-score read/write with optimistic revisions. Remaining Gradebook acceptance includes submission, independent moderation/reopen/publish, grading-scheme lifecycle, deterministic results and immutable snapshots, controlled release/history, enrollment lifecycle coordination, replica-set failover/load acceptance and browser-level workflow parity. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
 - The frontend foundation, OIDC/tenant-session integration, PWA cached-shell readiness and academic organization lifecycle UI (inline edit, active-leaf archive, archived-record restore and constrained subtree Move) are merged. The complete university product, most domain APIs and all durable offline/device capabilities remain in progress.
 
 ## Verification and release gates
@@ -118,7 +118,7 @@ This increment does not complete registration/examination scheduling integration
 - MAD now has two live health checks; the remaining operational dashboard data is not connected.
 - MAC still has no integrated platform-governance backend or production control actions. The privileged platform step-up policy is a backend security foundation only, not a complete MAC console.
 - Student, faculty, finance, library, communications, records, developer, integration and offline/device workspaces remain incomplete beyond their documented shells/specifications and any separately merged domain foundations.
-- These increments do not change the canonical 91-module catalogue: 7 in progress, 84 planned, 0 fully implemented and 0 verified complete. Frontend UI improvements must not be used to inflate module completion counts.
+- These increments do not change the canonical 91-module catalogue: 9 in progress, 82 planned, 0 fully implemented and 0 verified complete. Frontend UI improvements must not be used to inflate module completion counts.
 
 
 ## Tenant-switch state isolation — merged PR #188
@@ -414,7 +414,7 @@ This increment does not complete registration/examination scheduling integration
 - Student self-service resolves the student through a verified active tenant membership and exactly one active identity link, and returns only that student's rows from currently released snapshots.
 - Gradebook UI now loads the effective release state and append-only history, exposes idempotent reasoned release/supersede/revoke actions and paginates history. The existing Student Workspace self-service remains separate.
 - Migration 0026 defines strict event, state and identity-link validators with unique tenant/idempotency/active-link indexes.
-- PR #312 merged after exact-head typecheck, production build, tests including replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed. Student identity-link administration UI, transcript issuance, appeals/resits, GPA/CGPA and broader student lifecycle remain outstanding; the 91-module catalogue and module completion counts are unchanged.
+- PR #312 merged after exact-head typecheck, production build, tests including replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed. Student identity-link administration UI was delivered in PR #315. Transcript issuance, appeals/resits, GPA/CGPA and broader student lifecycle remain outstanding; the 91-module catalogue remains 9 in progress and 82 planned.
 ## Course catalogue and offering lifecycle — Phase 155 candidate
 
 - Replaces the Courses & Curriculum generic route with a dedicated live workspace for academic courses and course offerings.
@@ -422,7 +422,7 @@ This increment does not complete registration/examination scheduling integration
 - Adds strict tenant-scoped academic course migration 0027 and transactional term-dependency registration/release.
 - Closing an offering advances the shared Gradebook guard revision and releases the active term dependency in the same transaction, allowing governed term completion before offering completion.
 - Reuses the existing AcademicOrganizationModule for organization lookup and registers only the new course/offering controllers in AcademicModule.
-- Exact-head typecheck, production build, frontend tests, migration tests and replica-set HTTP acceptance are pending. Curriculum, prerequisites, staff assignment, capacity, timetable, enrolment, finance and broader 91-module coverage remain incomplete.
+- Exact-head typecheck, production build, frontend tests, migration tests and replica-set HTTP acceptance are pending. Programme curriculum version management was delivered in PR #316; prerequisites, staff assignment, capacity, timetable, enrolment, finance and broader 91-module coverage remain incomplete.
 
 
 ## Registrar student account identity-link administration — Phase 156 candidate
@@ -434,10 +434,19 @@ This increment does not complete registration/examination scheduling integration
 - Enrollment-to-student record association where studentResourceId is absent, admissions, broader enrollment provisioning, transcripts, appeals/resits and GPA/CGPA remain outstanding. Exact-head CI, CodeQL, dependency review and governance checks are pending before merge.
 
 
-## Programme and curriculum workspace — Phase 157 candidate
+## Programme and curriculum workspace — Phase 157 merged (PR #316)
 
 - The Academic Structure navigation route now opens a dedicated Programme & Curriculum interface with programme registration, active faculty/course discovery, curriculum version history, course requirement composition, effective dates, draft editing, publish and retire controls.
 - Added tenant-scoped curriculum API routes, strict input validation, optimistic concurrency, transactional outbox events, immutable published/retired versions and a unique one-published-version-per-programme index in migration 0028.
 - Course catalogue archival now checks draft and published curriculum dependencies to prevent breaking an active programme structure.
-- Added frontend response-contract, backend validation and migration/index tests. Exact-head CI and replica-set HTTP acceptance are not yet verified.
+- PR #316 merged as `af1cae027b72ac4bf51352c0c0f07ba63aa08313` after exact-head TypeScript, production build, frontend/backend tests, replica-set HTTP integration, CodeQL, Dependency Review and repository governance passed.
 - This is a bounded academic-structure slice, not completion of programme admissions, prerequisites, degree audits, progression, accreditation, enrolment, timetable, attendance or the 91-module frontend.
+
+
+## Student enrolment registration and withdrawal — Phase 158 candidate
+
+- The Enrolment navigation destination now opens a dedicated registrar workspace for active students and active course offerings, active enrolment register, registration and reasoned withdrawal.
+- Course-offering activation now ensures an active institutional resource record exists for its offering identifier. Enrolment creation verifies the actual active offering and active student resource, requires an explicit student link, rejects duplicate active enrolments and is protected by a tenant/offering/student unique partial index (migration 0029).
+- Withdrawal uses optimistic concurrency and a mandatory reason. The archived state and actor/reason provenance are written in the transactional outbox.
+- Added frontend response-contract tests, service tests and replica-set HTTP coverage for offering activation/resource registration, duplicate enrolment rejection, tenant-scoped listing and withdrawal.
+- Exact-head CI, TypeScript, build, tests, CodeQL, Dependency Review and governance remain pending. Registration capacity, waitlists, prerequisites, cohort/programme rules, tuition holds, timetable collision checks, admissions and student self-service course selection remain incomplete.
