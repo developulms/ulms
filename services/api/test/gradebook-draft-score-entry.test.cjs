@@ -325,7 +325,7 @@ test("assessment submission rolls back when the transactional outbox fails and r
 test("moderation requires a different reviewer, a current submitted revision and a reason when returning", async () => {
   const { service, run, runAs, assessments, events, moderationHistory } = setup({ assessmentStatus: "submitted" });
   const expectedUpdatedAt = assessments[0].updatedAt.toISOString();
-  await assert.rejects(run(() => service.moderateAssessment("offering-1", "assessment-1", {
+  await assert.rejects(runAs("lecturer-2", () => service.moderateAssessment("offering-1", "assessment-1", {
     decision: "approve", expectedUpdatedAt
   })), ConflictException);
   await assert.rejects(runAs("lecturer-2", () => service.moderateAssessment("offering-1", "assessment-1", {
