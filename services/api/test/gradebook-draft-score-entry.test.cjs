@@ -36,6 +36,7 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
   ];
   const entries = existingEntries.map(entry => ({ tenantId: "tenant-a", ...entry }));
   const events = [];
+  let shouldFailOutbox = outboxFailure;
   const moderationHistory = [];
   const gradingSchemes = [];
   const collections = {
@@ -181,7 +182,7 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
   };
   const outbox = { append: async (event, activeSession) => {
     assert.equal(activeSession, session);
-    if (outboxFailure) throw new Error("outbox failure");
+    if (shouldFailOutbox) throw new Error("outbox failure");
     events.push(event);
     return "outbox-event";
   } };
@@ -194,7 +195,7 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
     principal: { subjectId, tenantIds: ["tenant-a"], permissions }
   }, callback);
   const run = callback => runAs("lecturer-1", callback);
-  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory, gradingSchemes };
+  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory, gradingSchemes, setOutboxFailure: value => { shouldFailOutbox = value; } };
 }
 
 
@@ -248,10 +249,11 @@ test("activates a draft grading scheme atomically and retires the prior active v
 test("grading scheme activation rejects unknown drafts and rolls back if outbox append fails", async () => {
   const missing = setup();
   await assert.rejects(missing.run(() => missing.service.activateGradingScheme("offering-1", "00000000-0000-4000-8000-000000000001")), NotFoundException);
-  const failed = setup({ outboxFailure: true });
+  const failed = setup();
   const draft = await failed.run(() => failed.service.createGradingScheme("offering-1", {
     name: "Scale", bands: [{ grade: "F", minimumPercentage: 0, gradePoint: 0 }, { grade: "A", minimumPercentage: 80, gradePoint: 4 }]
   }));
+  failed.setOutboxFailure(true);
   await assert.rejects(failed.run(() => failed.service.activateGradingScheme("offering-1", draft.gradingSchemeId)), /outbox failure/);
   assert.equal(failed.gradingSchemes[0].status, "draft");
 });
