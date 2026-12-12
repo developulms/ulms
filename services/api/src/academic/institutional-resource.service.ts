@@ -23,6 +23,7 @@ export interface InstitutionalResourceDocument extends TenantOwnedDocument {
   displayName: string;
   parentResourceType?: InstitutionalResourceType;
   parentResourceId?: string;
+  studentResourceId?: string;
   status: InstitutionalResourceStatus;
   createdBy: string;
   createdAt: Date;
@@ -35,6 +36,7 @@ export interface CreateInstitutionalResourceInput {
   displayName: string;
   parentResourceType?: InstitutionalResourceType;
   parentResourceId?: string;
+  studentResourceId?: string;
 }
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -126,6 +128,13 @@ export class InstitutionalResourceService {
     if (!displayName || displayName.length > 200) {
       throw new BadRequestException("Resource display name must contain 1 to 200 characters.");
     }
+    const hasStudentLink = input.studentResourceId !== undefined;
+    if (hasStudentLink) {
+      this.assertIdentifier(input.studentResourceId, "student resource identifier");
+      if (input.resourceType !== "enrollment") {
+        throw new ConflictException("Only an enrollment can carry a student identity link.");
+      }
+    }
     const hasParentType = input.parentResourceType !== undefined;
     const hasParentId = input.parentResourceId !== undefined;
     if (hasParentType !== hasParentId) {
@@ -164,6 +173,22 @@ export class InstitutionalResourceService {
           throw new ConflictException("The parent resource changed; reload and retry.");
         }
       }
+      if (hasStudentLink) {
+        const student = await this.resources.findOne({
+          resourceType: "student",
+          resourceId: input.studentResourceId!,
+          status: "active"
+        }, session);
+        if (!student) throw new NotFoundException("An active student resource was not found in this tenant.");
+        const touched = await this.resources.updateOne(
+          { _id: student._id, status: "active", updatedAt: student.updatedAt },
+          { $set: { updatedAt: new Date(Math.max(Date.now(), student.updatedAt.getTime() + 1)) } },
+          session
+        );
+        if (touched.modifiedCount !== 1) {
+          throw new ConflictException("The student resource changed; reload and retry.");
+        }
+      }
       const now = new Date();
       const resource: InstitutionalResourceDocument = {
         _id: randomUUID(),
@@ -175,6 +200,7 @@ export class InstitutionalResourceService {
           parentResourceType: input.parentResourceType!,
           parentResourceId: input.parentResourceId!
         } : {}),
+        ...(hasStudentLink ? { studentResourceId: input.studentResourceId! } : {}),
         status: "active",
         createdBy: context.subjectId,
         createdAt: now,
@@ -198,7 +224,8 @@ export class InstitutionalResourceService {
           resourceId: resource.resourceId,
           actorSubjectId: context.subjectId,
           parentResourceType: resource.parentResourceType ?? null,
-          parentResourceId: resource.parentResourceId ?? null
+          parentResourceId: resource.parentResourceId ?? null,
+          studentResourceId: resource.studentResourceId ?? null
         }
       }, session);
       const { createdBy: _createdBy, ...safeResource } = resource;
