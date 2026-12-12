@@ -44,3 +44,12 @@ test("enrollment list is bound to the selected offering and never discloses stud
   assert.equal(isEnrollmentResourceList({ items: [{ ...enrollment, studentResourceId: "student-1" }], limit: 100 }, "offering-1"), false);
   assert.equal(isEnrollmentResourceList({ items: [{ ...enrollment, parentResourceType: "department" }], limit: 100 }, "offering-1"), false);
 });
+
+
+test("enrollment and withdrawal only report verified register state after refresh succeeds", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const loadEnrollments = useCallback\(async \(id: string\): Promise<boolean> =>/);
+  assert.match(workspace, /The enrolment request was accepted, but the active enrolment register could not be refreshed/);
+  assert.match(workspace, /The withdrawal request was accepted, but the active enrolment register could not be refreshed/);
+  assert.ok(workspace.indexOf("const refreshed = await loadEnrollments(selectedOffering._id)") < workspace.indexOf("Student enrolled."));
+});
