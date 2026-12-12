@@ -58,7 +58,7 @@ export class AcademicCurriculumService {
     return program;
   }
 
-  async list(programId: string): Promise<{ programId: string; items: AcademicCurriculumDocument[] }> {
+  async list(programId: string): Promise<{ programId: string; items: Array<Omit<AcademicCurriculumDocument, "tenantId" | "createdBy">> }> {
     this.authorize(programId, "academic.curriculum.read");
     await this.activeProgram(programId);
     const items = await this.curricula.find({ programId }).sort({ version: -1, _id: 1 }).limit(100).toArray();
@@ -80,7 +80,7 @@ export class AcademicCurriculumService {
     }
   }
 
-  async create(programId: string, input: CreateCurriculumInput): Promise<AcademicCurriculumDocument> {
+  async create(programId: string, input: CreateCurriculumInput): Promise<Omit<AcademicCurriculumDocument, "tenantId" | "createdBy">> {
     validateCreateCurriculum(input);
     this.authorize(programId, "academic.curriculum.create");
     const context = this.tenantContext.require();
@@ -115,7 +115,7 @@ export class AcademicCurriculumService {
     }
   }
 
-  async update(programId: string, curriculumId: string, input: UpdateCurriculumInput): Promise<AcademicCurriculumDocument> {
+  async update(programId: string, curriculumId: string, input: UpdateCurriculumInput): Promise<Omit<AcademicCurriculumDocument, "tenantId" | "createdBy">> {
     validateUpdateCurriculum(input);
     this.authorize(programId, "academic.curriculum.update");
     const context = this.tenantContext.require();
@@ -149,7 +149,7 @@ export class AcademicCurriculumService {
     });
   }
 
-  async publish(programId: string, curriculumId: string, input: { expectedUpdatedAt: string }): Promise<AcademicCurriculumDocument> {
+  async publish(programId: string, curriculumId: string, input: { expectedUpdatedAt: string }): Promise<Omit<AcademicCurriculumDocument, "tenantId" | "createdBy">> {
     validateCurriculumLifecycle(input);
     this.authorize(programId, "academic.curriculum.publish");
     const context = this.tenantContext.require();
@@ -174,11 +174,11 @@ export class AcademicCurriculumService {
         aggregateType: "academic-curriculum", aggregateId: curriculumId,
         payload: { programId, curriculumId, version: current.version, requirementCount: current.requirements.length }
       }, session);
-      return { ...current, status: "published", publishedAt: now, publishedBy: context.subjectId, updatedAt: now, updatedBy: context.subjectId };
+      const { tenantId: _tenantId, createdBy: _createdBy, ...safe } = current;\n      return { ...safe, status: "published", publishedAt: now, publishedBy: context.subjectId, updatedAt: now, updatedBy: context.subjectId };
     });
   }
 
-  async retire(programId: string, curriculumId: string, input: RetireCurriculumInput): Promise<AcademicCurriculumDocument> {
+  async retire(programId: string, curriculumId: string, input: RetireCurriculumInput): Promise<Omit<AcademicCurriculumDocument, "tenantId" | "createdBy">> {
     validateCurriculumLifecycle(input, true);
     this.authorize(programId, "academic.curriculum.retire");
     const context = this.tenantContext.require();
@@ -200,7 +200,7 @@ export class AcademicCurriculumService {
         aggregateType: "academic-curriculum", aggregateId: curriculumId,
         payload: { programId, curriculumId, version: current.version, reason: input.reason.trim() }
       }, session);
-      return { ...current, status: "retired", retiredAt: now, retiredBy: context.subjectId, retirementReason: input.reason.trim(), updatedAt: now, updatedBy: context.subjectId };
+      const { tenantId: _tenantId, createdBy: _createdBy, ...safe } = current;\n      return { ...safe, status: "retired", retiredAt: now, retiredBy: context.subjectId, retirementReason: input.reason.trim(), updatedAt: now, updatedBy: context.subjectId };
     });
   }
 }
