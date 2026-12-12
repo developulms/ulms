@@ -17,7 +17,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     const current = ++sequence.current;
     setLoading(true); setMessage("");
     const [offeringResult, enrollmentResult] = await Promise.allSettled([
-      request<unknown>("/academic/course-offerings?status=active&limit=100"),
+      request<unknown>("/academic/enrollments/me/available-offerings"),
       request<unknown>("/academic/enrollments/me")
     ]);
     if (current !== sequence.current) return;
