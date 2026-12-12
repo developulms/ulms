@@ -447,6 +447,7 @@ export class GradebookService {
   }
 
   async listOfferingStudentAccountLinks(courseOfferingId: string): Promise<{
+    courseOfferingId: string;
     items: Array<{
       enrollmentId: string;
       studentResourceId: string | null;
@@ -518,6 +519,7 @@ export class GradebookService {
         }
       }, session);
       return {
+        courseOfferingId,
         items: enrollments.map(enrollment => {
           const studentResourceId = typeof enrollment.studentResourceId === "string"
             ? enrollment.studentResourceId : null;
