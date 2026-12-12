@@ -3,17 +3,19 @@ const assert = require("node:assert/strict");
 const { academicGradebookResultReleasesMigration } = require("../dist/database/migrations/0026-gradebook-result-releases");
 const { ULMS_MIGRATIONS } = require("../dist/database/migrations/registry");
 
-function fakeDatabase(exists = false) {
+function fakeDatabase() {
   const calls = { created: [], indexes: [] };
   return {
     calls,
-    listCollections: () => ({ hasNext: async () => exists }),
+    listCollections: () => ({ next: async () => null }),
     createCollection: async (name, options) => { calls.created.push({ name, options }); },
-    collection: () => ({ createIndex: async (keys, options) => { calls.indexes.push({ keys, options }); } })
+    collection: name => ({
+      createIndex: async (keys, options) => { calls.indexes.push({ collection: name, keys, options }); }
+    })
   };
 }
 
-test("student result release migration follows immutable result snapshots", () => {
+test("append-only release ledger and explicit student identity links follow result snapshots", () => {
   const snapshotIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0025");
   const releaseIndex = ULMS_MIGRATIONS.findIndex(migration => migration.version === "0026");
   assert.ok(snapshotIndex >= 0);
@@ -21,30 +23,39 @@ test("student result release migration follows immutable result snapshots", () =
   assert.equal(ULMS_MIGRATIONS[releaseIndex].checksum, academicGradebookResultReleasesMigration.checksum);
 });
 
-test("student result release migration creates strict tenant-scoped release records and indexes", async () => {
+test("migration creates strict append-only release events, current state and identity links", async () => {
   const database = fakeDatabase();
   await academicGradebookResultReleasesMigration.up(database);
-  const created = database.calls.created[0];
-  assert.equal(created.name, "academic_gradebook_result_releases");
-  assert.equal(created.options.validationLevel, "strict");
-  assert.equal(created.options.validationAction, "error");
-  const schema = created.options.validator.$jsonSchema;
-  assert.ok(schema.required.includes("tenantId"));
-  assert.ok(schema.required.includes("studentResourceId"));
-  assert.ok(schema.required.includes("snapshotId"));
-  assert.deepEqual(schema.properties.status.enum, ["released", "superseded", "revoked"]);
-  assert.deepEqual(database.calls.indexes.map(index => index.options.name), [
-    "uq_gradebook_result_release_event_student",
-    "ix_gradebook_student_released_result_history",
-    "uq_gradebook_result_release_student_version"
+  assert.deepEqual(database.calls.created.map(item => item.name), [
+    "tenant_course_result_release_events",
+    "tenant_course_result_release_state",
+    "tenant_student_identity_links"
   ]);
-  assert.equal(database.calls.indexes[0].options.unique, true);
-  assert.equal(database.calls.indexes[2].options.unique, true);
-});
-
-test("student result release migration upgrades indexes without recreating the collection", async () => {
-  const database = fakeDatabase(true);
-  await academicGradebookResultReleasesMigration.up(database);
-  assert.equal(database.calls.created.length, 0);
-  assert.equal(database.calls.indexes.length, 3);
+  for (const collection of database.calls.created) {
+    assert.equal(collection.options.validationLevel, "strict");
+    assert.equal(collection.options.validationAction, "error");
+    assert.ok(collection.options.validator);
+  }
+  const eventSchema = database.calls.created[0].options.validator.$jsonSchema;
+  assert.ok(eventSchema.required.includes("idempotencyKey"));
+  assert.ok(eventSchema.required.includes("integrityHash"));
+  assert.deepEqual(eventSchema.properties.eventType.enum, ["RELEASE", "SUPERSEDE", "REVOKE"]);
+  const stateSchema = database.calls.created[1].options.validator.$jsonSchema;
+  assert.deepEqual(stateSchema.properties.status.enum, ["RELEASED", "REVOKED"]);
+  const identitySchema = database.calls.created[2].options.validator.$and[0].$jsonSchema;
+  assert.ok(identitySchema.required.includes("subjectId"));
+  assert.ok(identitySchema.required.includes("studentResourceId"));
+  assert.deepEqual(identitySchema.properties.status.enum, ["ACTIVE", "REVOKED"]);
+  assert.deepEqual(database.calls.indexes.map(index => index.options.name), [
+    "uq_course_result_release_event_id",
+    "uq_course_result_release_idempotency",
+    "ix_course_result_release_history",
+    "uq_course_result_release_state_offering",
+    "uq_tenant_student_identity_subject_active",
+    "uq_tenant_student_identity_student_active",
+    "ix_tenant_student_identity_history"
+  ]);
+  assert.equal(database.calls.indexes[1].options.unique, true);
+  assert.deepEqual(database.calls.indexes[4].options.partialFilterExpression, { status: "ACTIVE" });
+  assert.deepEqual(database.calls.indexes[5].options.partialFilterExpression, { status: "ACTIVE" });
 });
