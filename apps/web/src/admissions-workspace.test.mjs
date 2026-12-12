@@ -54,3 +54,14 @@ test("admissions workspace exposes separate applicant and reviewer actions with 
   assert.ok(workspace.includes('minimumScore'));
   assert.ok(workspace.includes("selected.eligibilityStatus !== \"eligible\""));
 });
+
+test("admissions mutations verify the relevant refreshed API view before reporting success", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /Promise<\{ intakes: boolean; applications: boolean; myApplications: boolean \}>/);
+  assert.match(workspace, /return \{ intakes: intakesValid, applications: applicationsValid, myApplications: myApplicationsValid \}/);
+  assert.match(workspace, /refreshed\.intakes \?/);
+  assert.match(workspace, /refreshed\.applications \?/);
+  assert.match(workspace, /refreshed\.myApplications \?/);
+  assert.match(workspace, /could not be verified\. Refresh before retrying/);
+  assert.match(workspace, /if \(current !== sequence\.current\) return \{ intakes: false, applications: false, myApplications: false \}/);
+});
