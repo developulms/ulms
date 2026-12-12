@@ -432,3 +432,12 @@ This increment does not complete registration/examination scheduling integration
 - API validates active student membership in the same tenant and one-to-one active link uniqueness. The frontend validates the response, clears stale state on offering/roster refresh and never trusts client-side link status.
 - Added strict response/mutation contracts, frontend workspace tests, and replica-set HTTP coverage for active/unlinked/invalid states, revocation/relinking, permission denial and tenant isolation.
 - Enrollment-to-student record association where studentResourceId is absent, admissions, broader enrollment provisioning, transcripts, appeals/resits and GPA/CGPA remain outstanding. Exact-head CI, CodeQL, dependency review and governance checks are pending before merge.
+
+
+## Programme and curriculum workspace — Phase 157 candidate
+
+- The Academic Structure navigation route now opens a dedicated Programme & Curriculum interface with programme registration, active faculty/course discovery, curriculum version history, course requirement composition, effective dates, draft editing, publish and retire controls.
+- Added tenant-scoped curriculum API routes, strict input validation, optimistic concurrency, transactional outbox events, immutable published/retired versions and a unique one-published-version-per-programme index in migration 0028.
+- Course catalogue archival now checks draft and published curriculum dependencies to prevent breaking an active programme structure.
+- Added frontend response-contract, backend validation and migration/index tests. Exact-head CI and replica-set HTTP acceptance are not yet verified.
+- This is a bounded academic-structure slice, not completion of programme admissions, prerequisites, degree audits, progression, accreditation, enrolment, timetable, attendance or the 91-module frontend.
