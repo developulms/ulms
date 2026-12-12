@@ -26,7 +26,8 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
     name: "Final", maxScore: 100, weightPercentage: 100, status: assessmentStatus,
     createdBy: "lecturer-1", updatedBy: "lecturer-1",
     createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-01T00:00:00.000Z"),
-    scoreWriteGuardRevision: 0
+    scoreWriteGuardRevision: 0,
+    ...(assessmentStatus === "submitted" ? { submittedBy: "lecturer-2", submittedAt: new Date("2026-12-02T00:00:00.000Z") } : {})
   }];
   const roster = enrollments ?? [
     { _id: "registry-1", tenantId: "tenant-a", resourceType: "enrollment", resourceId: "enroll-1", status: "active", parentResourceType: "course_offering", parentResourceId: "offering-1" },
@@ -140,12 +141,13 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
   const service = new GradebookService(
     mongo, tenant, new AuthorizationService(tenant), outbox, collectionsFactory
   );
-  const run = callback => tenant.run({
+  const runAs = (subjectId, callback) => tenant.run({
     tenantId: "tenant-a",
-    subjectId: "lecturer-1",
-    principal: { subjectId: "lecturer-1", tenantIds: ["tenant-a"], permissions }
+    subjectId,
+    principal: { subjectId, tenantIds: ["tenant-a"], permissions }
   }, callback);
-  return { service, run, offerings, assessments, entries, events };
+  const run = callback => runAs("lecturer-1", callback);
+  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory };
 }
 
 test("score register returns bounded active enrollment rows and transactionally audits its read", async () => {
