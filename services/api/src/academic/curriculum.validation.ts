@@ -26,8 +26,15 @@ export function validateCreateCurriculum(input: unknown): asserts input is Creat
     throw new BadRequestException("A curriculum version payload is required.");
   }
   const allowed = ["title", "description", "effectiveFrom", "effectiveTo", "requirements"];
-  if (Reflect.ownKeys(input).some(key => typeof key !== "string" || !allowed.includes(key))) {
+  const keys = Reflect.ownKeys(input);
+  if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) {
     throw new BadRequestException("The curriculum payload contains unsupported properties.");
+  }
+  for (const key of keys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(input, key);
+    if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new BadRequestException("Curriculum payload properties must be enumerable data values.");
+    }
   }
   const value = input as Record<string, unknown>;
   if (typeof value.title !== "string" || value.title.trim().length < 2 || value.title.trim().length > 160) {
@@ -48,10 +55,20 @@ export function validateCreateCurriculum(input: unknown): asserts input is Creat
   }
   const seen = new Set<string>();
   for (const raw of value.requirements) {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new BadRequestException("Each curriculum requirement must be an object.");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) ||
+        (Object.getPrototypeOf(raw) !== Object.prototype && Object.getPrototypeOf(raw) !== null)) {
+      throw new BadRequestException("Each curriculum requirement must be a plain object.");
+    }
     const item = raw as Record<string, unknown>;
-    if (Reflect.ownKeys(item).some(key => typeof key !== "string" || !["courseId", "requirementType", "credits", "groupCode"].includes(key))) {
+    const itemKeys = Reflect.ownKeys(item);
+    if (itemKeys.some(key => typeof key !== "string" || !["courseId", "requirementType", "credits", "groupCode"].includes(key))) {
       throw new BadRequestException("A curriculum requirement contains unsupported properties.");
+    }
+    for (const key of itemKeys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(item, key);
+      if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new BadRequestException("Curriculum requirement properties must be enumerable data values.");
+      }
     }
     if (typeof item.courseId !== "string" || !IDENTIFIER.test(item.courseId) || seen.has(item.courseId)) {
       throw new BadRequestException("Each course must appear once with a valid unique course identifier.");
@@ -75,12 +92,22 @@ export function validateCreateCurriculum(input: unknown): asserts input is Creat
 }
 
 export function validateUpdateCurriculum(input: unknown): asserts input is CreateCurriculumInput & { expectedUpdatedAt: string } {
-  if (!input || typeof input !== "object" || Array.isArray(input)) throw new BadRequestException("A curriculum update payload is required.");
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("A curriculum update payload is required.");
+  }
   const value = input as Record<string, unknown>;
   const allowed = ["title", "description", "effectiveFrom", "effectiveTo", "requirements", "expectedUpdatedAt"];
-  if (Reflect.ownKeys(value).some(key => typeof key !== "string" || !allowed.includes(key)) ||
+  const keys = Reflect.ownKeys(value);
+  if (keys.some(key => typeof key !== "string" || !allowed.includes(key)) ||
       !Object.prototype.hasOwnProperty.call(value, "expectedUpdatedAt")) {
     throw new BadRequestException("The curriculum update contains unsupported properties or is missing expectedUpdatedAt.");
+  }
+  for (const key of keys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new BadRequestException("Curriculum update properties must be enumerable data values.");
+    }
   }
   const { expectedUpdatedAt, ...content } = value;
   validateCreateCurriculum(content);
@@ -88,11 +115,21 @@ export function validateUpdateCurriculum(input: unknown): asserts input is Creat
 }
 
 export function validateCurriculumLifecycle(input: unknown, withReason = false): asserts input is CurriculumLifecycleInput | RetireCurriculumInput {
-  if (!input || typeof input !== "object" || Array.isArray(input)) throw new BadRequestException("A curriculum lifecycle payload is required.");
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
+    throw new BadRequestException("A curriculum lifecycle payload is required.");
+  }
   const value = input as Record<string, unknown>;
   const keys = withReason ? ["expectedUpdatedAt", "reason"] : ["expectedUpdatedAt"];
-  if (Reflect.ownKeys(value).length !== keys.length || Reflect.ownKeys(value).some(key => typeof key !== "string" || !keys.includes(key))) {
+  const ownKeys = Reflect.ownKeys(value);
+  if (ownKeys.length !== keys.length || ownKeys.some(key => typeof key !== "string" || !keys.includes(key))) {
     throw new BadRequestException("The curriculum lifecycle payload contains unsupported properties.");
+  }
+  for (const key of ownKeys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new BadRequestException("Curriculum lifecycle properties must be enumerable data values.");
+    }
   }
   expectedTimestamp(value.expectedUpdatedAt);
   if (withReason && (typeof value.reason !== "string" || value.reason.trim().length < 5 || value.reason.trim().length > 500)) {
