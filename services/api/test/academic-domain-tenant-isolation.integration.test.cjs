@@ -685,7 +685,7 @@ test("academic calendar and organization HTTP APIs enforce real tenant isolation
     const draftCourse = courseResponse.json();
     const activeCourseResponse = await inject("POST", "/academic/courses/" + draftCourse._id + "/activate",
       "university-a", { expectedUpdatedAt: draftCourse.updatedAt });
-    assert.equal(activeCourseResponse.statusCode, 200);
+    assert.equal(activeCourseResponse.statusCode, 201);
     const activeCourse = activeCourseResponse.json();
 
     const curriculumPath = "/academic/programs/BSC-COMPUTING/curricula";
