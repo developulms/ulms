@@ -7,7 +7,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, CreateGradebookGradingSchemeInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradebookGradingBand, GradebookGradingSchemeDocument, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, RetireGradebookGradingSchemeInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import type { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
@@ -41,7 +41,7 @@ export class GradebookService {
     return this.collections.forCollection<InstitutionalResourceDocument>("tenant_resource_registry");
   }
 
-  private get moderationHistory(): TenantMongoCollection<GradeAssessmentModerationRecord> {
+  private get gradingSchemes(): TenantMongoCollection<GradebookGradingSchemeDocument> {\n    return this.collections.forCollection<GradebookGradingSchemeDocument>("academic_gradebook_grading_schemes");\n  }\n\n  private get moderationHistory(): TenantMongoCollection<GradeAssessmentModerationRecord> {
     return this.collections.forCollection<GradeAssessmentModerationRecord>("academic_grade_assessment_moderation_history");
   }
 
