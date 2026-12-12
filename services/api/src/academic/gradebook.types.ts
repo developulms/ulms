@@ -144,7 +144,8 @@ export interface AcademicResultSnapshotDocument extends TenantOwnedDocument {
 
 export type CourseResultReleaseDecision = "RELEASE" | "SUPERSEDE" | "REVOKE";
 
-export interface CourseResultReleaseEvent extends TenantOwnedDocument {
+export interface CourseResultReleaseEventPayload {
+  tenantId: string;
   schemaVersion: 1;
   releaseEventId: string;
   courseOfferingId: string;
@@ -156,6 +157,9 @@ export interface CourseResultReleaseEvent extends TenantOwnedDocument {
   actorSubjectId: string;
   reason: string;
   occurredAt: Date;
+}
+
+export interface CourseResultReleaseEvent extends TenantOwnedDocument, CourseResultReleaseEventPayload {
   integrityHash: string;
 }
 
