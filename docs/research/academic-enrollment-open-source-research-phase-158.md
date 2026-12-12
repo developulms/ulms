@@ -15,6 +15,11 @@ Identify reusable academic registration, enrolment and student-information patte
 | CampusCore (School ERP) | Student, staff, attendance, fees, reporting and modular feature organization | AGPL-3.0 and .NET/PostgreSQL backend; architectural reference only, no source reuse absent legal approval and a compatible integration plan. |
 | Velora college application planner | Application planning, privacy-oriented UX, offline-first/local state and MIT-licensed Svelte/Tauri implementation | MIT permits reuse subject to license notice, but its localStorage-only/no-auth architecture and Svelte stack do not satisfy ULMS's tenant-scoped authoritative server workflows. Reuse only isolated generic UI patterns if separately audited; no source copied. |
 
+| Open edX frontend platform and MFEs | Independently deployable React micro-frontends, stable API boundaries, shared authentication/configuration/i18n/logging/analytics services | Strong architectural reference for separating large university workspaces while preserving a shared platform contract. The Open edX platform and frontend-platform repositories are AGPL-3.0; do not copy source or add dependencies without legal approval. Reimplement compatible patterns in ULMS-owned code. |
+| Refine | Headless React framework for CRUD-heavy admin panels, dashboards and internal tools; MIT | Candidate for selectively adopting isolated data-provider or resource patterns after dependency/API and design-system audit. Do not replace ULMS routing, tenant context, authorization or workspace shell wholesale. |
+| TanStack Query | Protocol-agnostic server-state fetching, caching, pagination, mutations and cancellation; MIT | Candidate for a measured server-state integration where it reduces duplicated request lifecycle code. First assess current query/cache utilities and package footprint; no automatic migration. |
+| Radix Primitives | Low-level accessible React UI primitives designed for incremental adoption; MIT | Candidate for accessibility-critical controls while retaining ULMS visual tokens and approved multi-card/multi-tab interface. Adopt only where existing primitives are insufficient. |
+
 ## ULMS decisions
 
 - Keep MongoDB as the authoritative academic store. Do not transplant PostgreSQL/Prisma schemas, row-locking SQL or database-specific code.
@@ -32,3 +37,8 @@ Identify reusable academic registration, enrolment and student-information patte
 - Student Application Portal: https://github.com/PixelsDuster/student-application-portal
 - CampusCore: https://github.com/campuscore-app/campuscore
 - Velora: https://github.com/get-velora/velora
+- Open edX platform architecture: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- Open edX frontend platform: https://github.com/openedx/frontend-platform
+- Refine: https://github.com/refinedev/refine
+- TanStack Query: https://github.com/TanStack/query
+- Radix Primitives: https://github.com/radix-ui/primitives
