@@ -29,12 +29,10 @@ const permissions = [
   "academic.gradebook.course-results.released.read",
   "academic.records.student-identity.link",
   "academic.records.student-identity.revoke",
-  "academic.records.student-released-results.self.read",
   "academic.records.student-released-results.read",
   "academic.records.student-result-history.read",
   "academic.gradebook.course-results.revoke",
-  "academic.records.student-released-results.self.read"
-];
+ ];
 
 function headers(tenantId, credential = "gradebook-tenant-integration-user") {
   return {
@@ -67,9 +65,8 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
             subjectId: credential === "gradebook-independent-moderator" ? "gradebook-independent-moderator-subject" : credential === "gradebook-student-user" ? "gradebook-student-subject" : "gradebook-tenant-integration-subject",
             tenantIds,
             activeTenantId: tenantHint,
-            roles: ["lecturer"],
-            permissions: credential === "gradebook-student-user" ? ["academic.gradebook.student-results.read"] : permissions,
-            ...(credential === "gradebook-student-user" ? { attributes: { studentResourceId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" } } : {}),
+            roles: credential === "gradebook-student-user" ? ["student"] : ["lecturer"],
+            permissions: credential === "gradebook-student-user" ? ["academic.records.student-released-results.self.read"] : permissions,
             mfaVerified: true
           };
         }
