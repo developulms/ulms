@@ -56,6 +56,20 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
     await app.getHttpAdapter().getInstance().ready();
     mongo = app.get(MongoService, { strict: false });
     const now = new Date();
+    const utcDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const yesterday = new Date(utcDay.getTime() - 86400000);
+    const tomorrow = new Date(utcDay.getTime() + 86400000);
+    await mongo.db.collection("academic_calendars").insertOne({
+      _id: "calendar-2027", tenantId: tenantIds[0], academicYearCode: "2027",
+      name: "Academic Year 2027", timezone: "UTC",
+      startDate: new Date("2026-01-01T00:00:00.000Z"), endDate: new Date("2027-12-31T00:00:00.000Z"),
+      status: "published",
+      terms: [
+        { code: "SEM1", name: "Semester 1", startDate: new Date("2026-01-01T00:00:00.000Z"), endDate: new Date("2027-06-30T00:00:00.000Z"), status: "active", registrationStartDate: yesterday, registrationEndDate: tomorrow },
+        { code: "SEM2", name: "Semester 2", startDate: new Date("2026-07-01T00:00:00.000Z"), endDate: new Date("2027-12-31T00:00:00.000Z"), status: "scheduled", registrationStartDate: new Date("2000-01-01T00:00:00.000Z"), registrationEndDate: new Date("2000-01-31T00:00:00.000Z") }
+      ],
+      createdBy: "registrar-1", updatedBy: "registrar-1", createdAt: now, updatedAt: now, publishedAt: now
+    });
     await mongo.db.collection("academic_course_offerings").insertMany([
       {
         _id: offeringId, tenantId: tenantIds[0], code: "CS101-2027", title: "Computing 101",
@@ -65,6 +79,11 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
       {
         _id: "offering-2027-b", tenantId: tenantIds[0], code: "MATH201-2027", title: "Mathematics 201",
         courseId: "course-999", academicTermId: "calendar-2027:SEM1", organizationId: "faculty-1",
+        status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now
+      },
+      {
+        _id: "offering-2027-closed", tenantId: tenantIds[0], code: "CS102-2027", title: "Computing 102",
+        courseId: "course-101", academicTermId: "calendar-2027:SEM2", organizationId: "faculty-1",
         status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now
       }
     ]);
@@ -83,6 +102,11 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
       {
         _id: "offering-resource-b", tenantId: tenantIds[0], resourceType: "course_offering",
         resourceId: "offering-2027-b", displayName: "Mathematics 201", status: "active",
+        createdBy: "registrar-1", createdAt: now, updatedAt: now
+      },
+      {
+        _id: "offering-resource-closed", tenantId: tenantIds[0], resourceType: "course_offering",
+        resourceId: "offering-2027-closed", displayName: "Computing 102", status: "active",
         createdBy: "registrar-1", createdAt: now, updatedAt: now
       },
       {
@@ -116,6 +140,11 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
     const activeOfferings = await inject("GET", "/academic/enrollments/me/available-offerings", tenantIds[0]);
     assert.equal(activeOfferings.statusCode, 200);
     assert.deepEqual(activeOfferings.json().items.map(item => item._id), [offeringId]);
+
+    const closedRegistration = await inject("POST", "/academic/enrollments/me", tenantIds[0], {
+      courseOfferingId: "offering-2027-closed"
+    });
+    assert.equal(closedRegistration.statusCode, 409);
 
     const outsideCurriculum = await inject("POST", "/academic/enrollments/me", tenantIds[0], {
       courseOfferingId: "offering-2027-b"
