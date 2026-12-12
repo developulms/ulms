@@ -17,6 +17,7 @@ This phase adds authenticated student self-service course registration to the ex
 
 - Students can list only active course offerings whose course appears in their effective published programme curriculum, plus their own enrolment history.
 - Registration requires an active course-offering document, its active institutional-resource registry record and curriculum membership.
+- Offerings may declare a maximum enrolment between 1 and 100000; an omitted or null value means unlimited. Student registration serializes on the offering registry record inside the same MongoDB transaction, then checks the active enrollment count before inserting. Concurrent registrations therefore cannot both consume the final available place. A full offering fails with a conflict and does not create an enrollment or outbox event.
 - A unique tenant/offering/student partial index prevents duplicate active registrations. Existing withdrawn/archived enrolments do not prevent a later registration.
 - Parent offering and student registry records are version-touched in the same transaction to serialize registration against parent/student archival.
 - Enrolment creation and self-history reads write transactional outbox events.
@@ -36,4 +37,4 @@ PR #319 merged as 5ebf8a7efc705e2e8fb9a96fefc6449a0dda57eb on 12 December 2026. 
 
 ## Remaining verification boundary
 
-Registration windows, prerequisites, programme rules, capacity, waitlists, fee/finance holds, timetable collision checks, academic advising, student-initiated withdrawal and admission-to-student provisioning remain incomplete. ACA-006 remains In Progress; no full-module completion is claimed.
+Registration windows, prerequisites, programme rules, waitlists, fee/finance holds, timetable collision checks, academic advising, student-initiated withdrawal and admission-to-student provisioning remain incomplete. Capacity is enforced when an offering configures a maximum; this does not implement waitlisting. ACA-006 remains In Progress; no full-module completion is claimed.
