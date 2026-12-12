@@ -51,7 +51,7 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
       setProgramId(currentProgramId => currentProgramId && !programResult.items.some(item => item.resourceId === currentProgramId) ? "" : currentProgramId);
       return true;
     } catch (error) {
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       setPrograms([]); setCourses([]); setFaculties([]);
       setMessage(error instanceof Error && error.message === "AUTH" ? "Your tenant session or academic programme/course read permission is missing." :
         error instanceof Error && error.message === "INVALID_RESPONSE" ? "The academic programme or course catalogue returned an invalid response." :
@@ -71,7 +71,7 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
       setCurricula(result.items);
       return true;
     } catch (error) {
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       setCurricula([]);
       setMessage(error instanceof Error && error.message === "AUTH" ? "You do not have permission to review this programme's curriculum." :
         error instanceof Error && error.message === "INVALID_RESPONSE" ? "Curriculum history failed validation and was not displayed." :
