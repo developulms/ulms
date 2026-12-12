@@ -618,6 +618,12 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     assert.equal(closedOffering.statusCode, 201);
     assert.equal(closedOffering.json().status, "closed");
     assert.equal(closedOffering.json().gradebookGuardRevision, 2);
+    const archiveBlocked = await inject("POST",
+      "/academic/courses/" + courseCreated.json()._id + "/archive", tenantIds[0], {
+        expectedUpdatedAt: courseActivated.json().updatedAt,
+        reason: "Course retired after its offerings ended."
+      });
+    assert.equal(archiveBlocked.statusCode, 409);
     const gradebookNoLongerDiscoversClosedOffering = await inject("GET", "/academic/gradebook/offerings", tenantIds[0]);
     assert.equal(gradebookNoLongerDiscoversClosedOffering.statusCode, 200);
     assert.equal(gradebookNoLongerDiscoversClosedOffering.json().items.some(item => item.courseOfferingId === offeringCreated.json()._id), false);
@@ -635,13 +641,15 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     assert.equal(completedOffering.statusCode, 201);
     assert.equal(completedOffering.json().status, "completed");
     assert.equal(completedOffering.json().gradebookGuardRevision, 3);
-
-    const archiveBlocked = await inject("POST",
+    const archivedCourse = await inject("POST",
       "/academic/courses/" + courseCreated.json()._id + "/archive", tenantIds[0], {
         expectedUpdatedAt: courseActivated.json().updatedAt,
-        reason: "Course retired after its offerings ended."
+        reason: "Course retired after all dependent offerings completed."
       });
-    assert.equal(archiveBlocked.statusCode, 409);
+    assert.equal(archivedCourse.statusCode, 201);
+    assert.equal(archivedCourse.json().status, "archived");
+
+
 
   } finally {
     if (mongo?.isConnected) {
