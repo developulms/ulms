@@ -57,3 +57,13 @@ test("enrollment identity link is rejected for other resource types or malformed
     studentResourceId: " "
   }), /RESOURCE_STUDENT_LINK_INVALID/);
 });
+
+test("registry response accepts explicit enrollment student links but rejects links on non-enrollment resources", () => {
+  assert.equal(isInstitutionalResource({
+    ...valid, resourceType: "enrollment", resourceId: "enroll-1", studentResourceId: "student-1"
+  }), true);
+  assert.equal(isInstitutionalResource({ ...valid, studentResourceId: "student-1" }), false);
+  assert.equal(isInstitutionalResource({
+    ...valid, resourceType: "enrollment", resourceId: "enroll-1", studentResourceId: " "
+  }), false);
+});
