@@ -112,7 +112,7 @@ test("enrollment identity link stores only an explicit active same-tenant studen
     studentResourceId: "student-1"
   });
   assert.equal(calls.inserts[0].studentResourceId, "student-1");
-  assert.equal(result.studentResourceId, "student-1");
+  assert.equal(Object.hasOwn(result, "studentResourceId"), false);
   assert.equal(calls.events[0].payload.studentResourceId, "student-1");
   assert.equal(calls.updates.length, 1);
 });
