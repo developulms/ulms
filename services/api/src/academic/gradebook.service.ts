@@ -1127,7 +1127,7 @@ export class GradebookService {
         parentResourceType: "course_offering",
         parentResourceId: courseOfferingId
       }, session).sort({ resourceId: 1, _id: 1 }).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
-      if (roster.length > MAX_ROSTER_ENROLLMENTS || roster.length !== snapshot.items.length) {
+      if (roster.length === 0 || roster.length > MAX_ROSTER_ENROLLMENTS || roster.length !== snapshot.items.length) {
         throw new ConflictException("The active enrollment roster no longer matches the immutable result snapshot; no results were released.");
       }
       const resultEnrollmentIds = new Set(snapshot.items.map(item => item.enrollmentId));
@@ -1152,7 +1152,10 @@ export class GradebookService {
       for (const studentResourceId of studentIds) {
         const previous = await this.resultReleases.find({
           courseOfferingId, studentResourceId, status: "released"
-        }, session).limit(10).toArray();
+        }, session).limit(2).toArray();
+        if (previous.length > 1) {
+          throw new ConflictException("Multiple current result releases exist for one student and offering; resolve the release ledger before publishing again.");
+        }
         for (const prior of previous) {
           const superseded = await this.resultReleases.updateOne(
             { _id: prior._id, status: "released" },
