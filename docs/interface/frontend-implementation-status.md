@@ -70,7 +70,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 
 ## Academic course, offering and enrolment refresh integrity
 
-- Course catalogue creation/editing, course activation/archive, course-offering creation/editing and offering lifecycle actions now distinguish a successful write response from a successfully refreshed authoritative registry. If the follow-up registry read fails, the UI reports that the write was accepted but its resulting state could not be verified and instructs the operator to reload.
+- Programme registration, curriculum draft creation/editing and curriculum publish/retire, course catalogue creation/editing, course activation/archive, course-offering creation/editing and offering lifecycle actions now distinguish a successful write response from a successfully refreshed authoritative registry. If the follow-up registry read fails, the UI reports that the write was accepted but its resulting state could not be verified and instructs the operator to reload.
 - Student enrolment and reasoned withdrawal now apply the same rule to the active offering register. A successful write followed by a failed register read is never presented as a fully verified UI success.
 - Stale or superseded reads remain guarded by request sequence checks. Backend tenant membership, permissions, eligibility, lifecycle and transactional event controls remain authoritative.
 - This is a frontend state-integrity improvement; it does not complete the course/offering or enrolment modules, nor does it substitute for browser E2E and replica-set acceptance.
