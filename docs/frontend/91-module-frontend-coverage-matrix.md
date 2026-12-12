@@ -11,6 +11,7 @@
 - Workstreams: **16**.
 - These labels are roadmap states, not proof of completed UI, API or acceptance criteria.
 - All 91 module records are available through the searchable module catalogue and are grouped into their corresponding workspace scope.
+- Module detail now resolves its canonical workstream to an existing operational workspace route. The catalogue exposes an explicit “Open workspace” action for each registered workstream; all 16 workstream-to-route mappings are covered by a Node regression test, and unknown workstreams fail closed rather than guessing a destination. This improves navigation traceability only; it does not mark a module workflow as implemented or API-connected.
 - Role-based destinations and workspace navigation are present, including Student, Faculty, Academic Administration, University Management and Platform Operations.
 - The University Overview now discovers the complete institutional workspace directory from the primary navigation registry, while keeping personal navigation, the module catalogue, MAC and MAD in their dedicated locations.
 - The overview distinguishes five API-backed functional slices (academic calendars, calendar policies, organizations, institutional resource registry and Gradebook assessment setup) from workspace foundations; MAC and MAD remain separately featured governance destinations.
