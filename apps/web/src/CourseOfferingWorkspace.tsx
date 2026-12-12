@@ -42,6 +42,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
   const [offeringCalendarId, setOfferingCalendarId] = useState("");
   const [offeringTermCode, setOfferingTermCode] = useState("");
   const [offeringOrganizationId, setOfferingOrganizationId] = useState("");
+  const [offeringMaxEnrollment, setOfferingMaxEnrollment] = useState("");
   const [actionTarget, setActionTarget] = useState<ActionTarget | null>(null);
   const [actionReason, setActionReason] = useState("");
 
@@ -192,6 +193,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     setOfferingCalendarId("");
     setOfferingTermCode("");
     setOfferingOrganizationId("");
+    setOfferingMaxEnrollment("");
   }
 
   function beginCreateOffering() {
@@ -205,6 +207,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
       return;
     }
     const [calendarId, termCode] = (offering.academicTermId ?? "").split(":");
+    setOfferingMaxEnrollment(offering.maxEnrollment == null ? "" : String(offering.maxEnrollment));
     setOfferingEditing(offering);
     setOfferingCode(offering.code);
     setOfferingOrganizationId(offering.organizationId);
@@ -224,6 +227,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         ? {
             code: offeringCode.trim().toUpperCase(),
             organizationId: offeringOrganizationId,
+            maxEnrollment: offeringMaxEnrollment.trim() === "" ? null : Number(offeringMaxEnrollment),
             expectedUpdatedAt: offeringEditing.updatedAt
           }
         : {
@@ -231,7 +235,8 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
             courseId: offeringCourseId,
             calendarId: offeringCalendarId,
             termCode: offeringTermCode,
-            organizationId: offeringOrganizationId
+            organizationId: offeringOrganizationId,
+            maxEnrollment: offeringMaxEnrollment.trim() === "" ? null : Number(offeringMaxEnrollment)
           };
       await request(
         offeringEditing ? "/academic/course-offerings/" + encodeURIComponent(offeringEditing._id) : "/academic/course-offerings",
@@ -364,6 +369,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
           <label>Published academic calendar<select required value={offeringCalendarId} onChange={event => {setOfferingCalendarId(event.target.value);setOfferingTermCode("");}}><option value="">Select calendar</option>{activeCalendars.map(calendar=><option key={calendar._id} value={calendar._id}>{calendar.academicYearCode} · {calendar.name}</option>)}</select></label>
           <label>Academic term<select required disabled={!selectedCalendar} value={offeringTermCode} onChange={event => setOfferingTermCode(event.target.value)}><option value="">Select term</option>{availableTerms.map(term=><option key={term.code} value={term.code}>{term.code} · {term.name} ({term.status})</option>)}</select></label>
         </>}
+        <label>Maximum enrolment (leave blank for unlimited)<input type="number" min="1" max="100000" step="1" value={offeringMaxEnrollment} onChange={event => setOfferingMaxEnrollment(event.target.value)} /></label>
         <label>Academic organization<select required value={offeringOrganizationId} onChange={event => setOfferingOrganizationId(event.target.value)}><option value="">Select organization</option>{activeOrganizations.map(org=><option key={org._id} value={org._id}>{org.name} · {org.code} ({org.type})</option>)}</select></label>
       </div>
       <div className="form-actions"><button type="button" className="btn secondary" onClick={resetOfferingForm} disabled={saving}>Cancel</button><button type="submit" className="btn primary" disabled={saving||!offeringCode.trim()||!offeringOrganizationId||(!offeringEditing&&(!offeringCourseId||!offeringCalendarId||!offeringTermCode))}>{saving?"Saving…":offeringEditing?"Save draft offering":"Create draft offering"}</button></div>

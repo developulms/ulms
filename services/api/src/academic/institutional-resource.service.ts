@@ -451,6 +451,15 @@ export class InstitutionalResourceService {
         session
       );
       if (parentTouch.modifiedCount !== 1) throw new ConflictException("The course offering changed; reload and retry.");
+      if (typeof offering.maxEnrollment === "number") {
+        const activeEnrollments = await this.resources.find({
+          resourceType: "enrollment", parentResourceType: "course_offering",
+          parentResourceId: offering._id, status: "active"
+        }, session).limit(offering.maxEnrollment).toArray();
+        if (activeEnrollments.length >= offering.maxEnrollment) {
+          throw new ConflictException("This course offering has reached its registration capacity.");
+        }
+      }
       const studentTouch = await this.resources.updateOne(
         { _id: student._id, status: "active", updatedAt: student.updatedAt },
         { $set: { updatedAt: new Date(Math.max(Date.now(), student.updatedAt.getTime() + 1)) } },

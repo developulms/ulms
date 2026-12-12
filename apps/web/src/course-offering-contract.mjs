@@ -38,6 +38,7 @@ export function isCourseOfferingList(value) {
         (offering.organizationId !== undefined && !ID(offering.organizationId)) ||
         !OFFERING_STATUSES.includes(offering.status) ||
         (offering.gradebookGuardRevision !== undefined && (!Number.isSafeInteger(offering.gradebookGuardRevision) || offering.gradebookGuardRevision < 0)) ||
+        (offering.maxEnrollment !== undefined && offering.maxEnrollment !== null && (!Number.isSafeInteger(offering.maxEnrollment) || offering.maxEnrollment < 1 || offering.maxEnrollment > 100000)) ||
         !ISO(offering.createdAt) || !ISO(offering.updatedAt)) return false;
     ids.add(offering._id);
     return true;

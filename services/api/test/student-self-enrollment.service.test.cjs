@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { ForbiddenException, ConflictException, ServiceUnavailableException } = require("@nestjs/common");
 const { InstitutionalResourceService } = require("../dist/academic/institutional-resource.service");
 
-function harness({ membership = true, links = 1, duplicate = false, curriculumCourseId = "course-101" } = {}) {
+function harness({ membership = true, links = 1, duplicate = false, curriculumCourseId = "course-101", maxEnrollment } = {}) {
   const calls = { inserts: [], updates: [], events: [], permissions: [], offeringFilters: [] };
   const now = new Date();
   const student = {
@@ -48,7 +48,7 @@ function harness({ membership = true, links = 1, duplicate = false, curriculumCo
     } : null
   };
   const offerings = {
-    findOne: async () => ({ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "term-1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now }),
+    findOne: async () => ({ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "term-1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, ...(maxEnrollment !== undefined ? { maxEnrollment } : {}), createdAt: now, updatedAt: now }),
     find: filter => { calls.offeringFilters.push(filter); return { sort() { return this; }, limit() { return this; }, toArray: async () => [{ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "term-1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now }] }; }
   };
   const curricula = {
@@ -96,6 +96,12 @@ test("student self-registration rejects absent membership and ambiguous active i
 test("student self-registration rejects courses outside the effective published programme curriculum", async () => {
   const { service } = harness({ curriculumCourseId: "another-course" });
   await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ForbiddenException);
+});
+
+test("student self-registration rejects capacity reached before inserting an enrollment", async () => {
+  const { service, calls } = harness({ maxEnrollment: 1 });
+  await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ConflictException);
+  assert.equal(calls.inserts.length, 0);
 });
 
 test("student self-registration rejects an existing active enrollment", async () => {
