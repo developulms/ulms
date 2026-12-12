@@ -64,14 +64,27 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
       {
         _id: "student-record-a", tenantId: tenantIds[0], resourceType: "student",
         resourceId: studentResourceId, displayName: "Ada Student", status: "active",
+        parentResourceType: "academic_program", parentResourceId: "program-2027",
         createdBy: "registrar-1", createdAt: now, updatedAt: now
       },
       {
         _id: "offering-resource-a", tenantId: tenantIds[0], resourceType: "course_offering",
         resourceId: offeringId, displayName: "Computing 101", status: "active",
         createdBy: "registrar-1", createdAt: now, updatedAt: now
+      },
+      {
+        _id: "program-resource-a", tenantId: tenantIds[0], resourceType: "academic_program",
+        resourceId: "program-2027", displayName: "Bachelor of Computing", status: "active",
+        createdBy: "registrar-1", createdAt: now, updatedAt: now
       }
     ]);
+    await mongo.db.collection("academic_curricula").insertOne({
+      _id: "curriculum-program-2027-v1", tenantId: tenantIds[0], programId: "program-2027",
+      version: 1, title: "Bachelor of Computing Curriculum", effectiveFrom: "2026-01-01",
+      requirements: [{ courseId: "course-101", requirementType: "required", credits: 3 }],
+      status: "published", createdBy: "registrar-1", updatedBy: "registrar-1",
+      createdAt: now, updatedAt: now, publishedAt: now, publishedBy: "registrar-1"
+    });
     await mongo.db.collection("tenant_memberships").insertOne({
       tenantId: tenantIds[0], subjectId: "student-subject-a", status: "active",
       roles: ["student"], permissions: studentPermissions, createdAt: now, updatedAt: now
@@ -87,7 +100,7 @@ test("student self-enrollment HTTP APIs enforce trusted identity, tenant isolati
         ...(payload === undefined ? {} : { payload })
       });
 
-    const activeOfferings = await inject("GET", "/academic/course-offerings?status=active&limit=100", tenantIds[0]);
+    const activeOfferings = await inject("GET", "/academic/enrollments/me/available-offerings", tenantIds[0]);
     assert.equal(activeOfferings.statusCode, 200);
     assert.deepEqual(activeOfferings.json().items.map(item => item._id), [offeringId]);
 
