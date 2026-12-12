@@ -695,7 +695,7 @@ export class GradebookService {
 
   async activateGradingScheme(schemeId: string, input: ActivateGradebookGradingSchemeInput): Promise<{ schemeId: string; status: "active"; effectiveFrom: string }> {
     if (!IDENTIFIER.test(schemeId)) throw new BadRequestException("A valid grading scheme identifier is required.");
-    if (typeof input?.effectiveFrom !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T/.test(input.effectiveFrom) ||
+    if (typeof input?.effectiveFrom !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(input.effectiveFrom) ||
         !Number.isFinite(Date.parse(input.effectiveFrom))) {
       throw new BadRequestException("An ISO date-time effectiveFrom value is required.");
     }
