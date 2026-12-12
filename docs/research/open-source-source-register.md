@@ -18,6 +18,9 @@
 | Project | Upstream | Verified licence / character | Recommended ULMS use | Do not do |
 |---|---|---|---|---|
 | TanStack Table | https://github.com/TanStack/table | MIT; headless TypeScript table/datagrid primitives | Evaluate for complex institutional registers: student lists, gradebook rosters, staff, finance, library and records. | Do not introduce it where current tables are adequate; do not assume accessibility is automatic in a headless table. |
+| TanStack Query | https://github.com/TanStack/query | MIT; asynchronous server-state cache, mutations, retries and synchronization | Evaluate for shared API query caching and mutation lifecycle across modules after the existing API request/session/tenant adapters are reviewed. | Never cache across tenant or authenticated-session boundaries; clear/invalidate data on tenant switch, logout, permission change and identity refresh. |
+| TanStack Form | https://github.com/TanStack/form | MIT; headless typed form state and validation workflows | Evaluate for complex admissions, finance, HR and multi-step governance forms where existing local form state becomes error-prone. | Do not replace ULMS form styling; keep authoritative validation and permission checks on the server. |
+| TanStack Virtual | https://github.com/TanStack/virtual | MIT; headless list/table virtualization for React and other frameworks | Evaluate for large roster, transaction, audit and reporting lists after measuring rendering and scroll performance. | Do not virtualize short lists or break keyboard navigation, focus restoration and screen-reader access. |
 | Radix Primitives | https://github.com/radix-ui/primitives | MIT; low-level accessible React interaction primitives | Evaluate dialogs, menus, tabs, popovers, select and focus management where current controls have gaps. | Do not replace the ULMS design system or install every primitive by default. |
 | shadcn/ui | https://github.com/shadcn-ui/ui | MIT; composable component source intended to be customized | Borrow/adapt individual components that match the approved ULMS look; retain local ownership and notices. | Do not run broad initialization/preset commands that overwrite Tailwind tokens, global CSS or the approved interface. |
 | React Hook Form | https://github.com/react-hook-form/react-hook-form | MIT; React form-state and validation library | Evaluate for complex admissions, finance, staff and multi-step administration forms. | Do not duplicate validation logic inconsistently; server-side validation remains authoritative. |
@@ -34,7 +37,7 @@
 - Frappe Education covers education-management workflows beyond course delivery: student/teacher management, admissions, fees, scheduling, attendance and student self-service. Its Frappe/ERPNext/Vue-oriented ecosystem differs from ULMS.
 - Moodle is a large, mature LMS with a GPL-3.0 repository and PHP platform architecture. It is a useful requirements and workflow reference, not a compatible replacement for the React/NestJS/MongoDB product.
 - react-admin provides reusable REST/GraphQL data-driven admin patterns and is MIT-licensed, but its Material Design ecosystem may conflict with the approved ULMS UI if adopted as a wholesale framework.
-- TanStack Table, Radix Primitives, shadcn/ui, React Hook Form and Zod all have public MIT licence evidence in their upstream repositories. Each still needs version-specific and transitive dependency review before adoption.
+- TanStack Table, Query, Form and Virtual, Radix Primitives, shadcn/ui, React Hook Form and Zod have public MIT licence evidence in their upstream repositories. Each still needs version-specific and transitive dependency review before adoption.
 
 ## Adoption scorecard (apply per candidate)
 
@@ -64,10 +67,10 @@ Before adding any package or copied source, record:
 ## Current repository delivery checkpoint — 2026-12-12
 
 - PR #291 merged: academic calendar scheduled-term cancellation and historical draft restoration (066fc1889f9ef5dd9bb30bd24ceb65b3a2468de1).
-- PR #292 merged: initial research plan and source shortlist.
+- PR #292 merged: initial research plan and source shortlist.\n- PR #294 merged: open-source acceleration research and reuse guardrails.\n- PR #295 merged: independent Gradebook moderation, immutable history and returned-work reopening.\n- PR #296 merged: Canvas workflow reference and Frappe Education licence discrepancy documented.\n- PR #297 open: versioned grading schemes; CI and security checks are running on the current head.
 - PR #293 merged: guarded Gradebook assessment submission (ab75d70fbdaf68dac2097fdda22c6de74e5199e0).
 - Gradebook submission is now real and API-backed. It requires a complete valid score register for every active enrollment, rejects empty/incomplete/oversized rosters, uses a MongoDB transaction and outbox event, and prevents further score writes after submission.
-- Independent moderation, rejected-work reopening, grading schemes, deterministic results, immutable snapshots, controlled publication/revocation and student result history remain unfinished.
+- Independent moderation and returned-work reopening are now implemented. Versioned grading schemes are under review in PR #297. Deterministic results, immutable snapshots, controlled publication/revocation and student result history remain unfinished.
 - Canonical scope remains 91 modules / 16 workstreams. Module completion accounting is not increased merely because a partial workflow has been delivered. Refer to docs/modules/README.md and docs/frontend/91-module-frontend-coverage-matrix.md for current evidence.
 
 ## Source links checked during this research
