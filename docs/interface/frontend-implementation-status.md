@@ -68,6 +68,13 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 - The 11 in-progress modules are PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-005 and INT-003. LRN-005 now includes tenant-scoped assessment definition/opening, bounded active-enrollment roster discovery, separately permissioned identity projection, and transactional draft-score read/write with optimistic revisions. Remaining Gradebook acceptance includes submission, independent moderation/reopen/publish, grading-scheme lifecycle, deterministic results and immutable snapshots, controlled release/history, enrollment lifecycle coordination, replica-set failover/load acceptance and browser-level workflow parity. The catalog defines "built" and "verified" using implementation, acceptance, test, security/tenant and documentation evidence; workspace scaffolding does not change those statuses.
 - The frontend foundation, OIDC/tenant-session integration, PWA cached-shell readiness and academic organization lifecycle UI (inline edit, active-leaf archive, archived-record restore and constrained subtree Move) are merged. The complete university product, most domain APIs and all durable offline/device capabilities remain in progress.
 
+## Academic course, offering and enrolment refresh integrity
+
+- Course catalogue creation/editing, course activation/archive, course-offering creation/editing and offering lifecycle actions now distinguish a successful write response from a successfully refreshed authoritative registry. If the follow-up registry read fails, the UI reports that the write was accepted but its resulting state could not be verified and instructs the operator to reload.
+- Student enrolment and reasoned withdrawal now apply the same rule to the active offering register. A successful write followed by a failed register read is never presented as a fully verified UI success.
+- Stale or superseded reads remain guarded by request sequence checks. Backend tenant membership, permissions, eligibility, lifecycle and transactional event controls remain authoritative.
+- This is a frontend state-integrity improvement; it does not complete the course/offering or enrolment modules, nor does it substitute for browser E2E and replica-set acceptance.
+
 ## Verification and release gates
 
 - Merged PR #89 validation: TypeScript typecheck, build, test suite, CodeQL, dependency review and repository governance all passed.
