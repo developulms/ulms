@@ -8,6 +8,7 @@ function validScheme(scheme) {
     scheme.bands.every((band, index) => band && typeof band === "object" && !Array.isArray(band) &&
       Object.keys(band).every(key => ["grade", "minimumPercentage", "gradePoint"].includes(key)) &&
       typeof band.grade === "string" && band.grade.trim() &&
+      !scheme.bands.slice(0, index).some(previous => previous.grade === band.grade) &&
       typeof band.minimumPercentage === "number" && Number.isFinite(band.minimumPercentage) &&
       band.minimumPercentage >= 0 && band.minimumPercentage <= 100 &&
       typeof band.gradePoint === "number" && Number.isFinite(band.gradePoint) &&
