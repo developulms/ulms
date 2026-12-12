@@ -401,7 +401,7 @@ test("returned assessment can be reopened only by its original submitter with a 
 test("reopening rejects stale assessment versions and rolls back when outbox append fails", async () => {
   const stale = setup({ assessmentStatus: "rejected" });
   await assert.rejects(stale.runAs("lecturer-2", () => stale.service.reopenRejectedAssessment("offering-1", "assessment-1", {
-    reason: "The requested corrections have been prepared.", expectedUpdatedAt: "2026-12-01T00:00:00.000Z"
+    reason: "The requested corrections have been prepared.", expectedUpdatedAt: "2026-11-30T00:00:00.000Z"
   })), ConflictException);
   const failed = setup({ assessmentStatus: "rejected", outboxFailure: true });
   const expectedUpdatedAt = failed.assessments[0].updatedAt.toISOString();
