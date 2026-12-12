@@ -52,7 +52,7 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
         "/academic/resources?resourceType=enrollment&status=active&parentResourceType=course_offering&parentResourceId=" +
         encodeURIComponent(id) + "&limit=100"
       );
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       if (!isEnrollmentResourceList(result, id)) throw new Error("INVALID_RESPONSE");
       setEnrollments(result.items);
       return true;
