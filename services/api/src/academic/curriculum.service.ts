@@ -107,7 +107,7 @@ export class AcademicCurriculumService {
           aggregateType: "academic-curriculum", aggregateId: curriculum._id,
           payload: { programId, curriculumId: curriculum._id, version: curriculum.version, requirementCount: curriculum.requirements.length }
         }, session);
-        return curriculum;
+        const { tenantId: _tenantId, createdBy: _createdBy, ...safe } = curriculum;\n        return safe;
       });
     } catch (error) {
       if ((error as { code?: number }).code === 11000) throw new ConflictException("A curriculum version was created concurrently. Reload and retry.");
