@@ -108,3 +108,8 @@ Decision summary:
 ### Delivery discipline
 
 For speed without rework, prioritize one complete vertical slice at a time: user journey, frontend, authenticated API, trusted tenant context, permission boundary, persistence/migration, transaction/outbox/audit where required, error states, replica-set HTTP tests, browser/accessibility tests, docs and module evidence. Parallelize independent research and non-conflicting domain slices, but do not build multiple disconnected mock screens. The catalogue's 91 modules and 16 workstreams remain the scope baseline; navigation coverage is not functional completion.
+
+
+## Additional open-source workflow reference
+
+Canvas LMS (Instructure) is added as an AGPL-3.0 learning workflow reference for course delivery, assignments, gradebook and institutional learner/teacher journeys. Its Ruby/Rails application architecture is not a drop-in replacement for ULMS. Frappe Education's repository licence file and app metadata say GNU GPL V3 while the product page badge says AGPL-3.0; treat that conflict as unresolved and do not reuse source pending upstream clarification. See [the source register](open-source-source-register.md).

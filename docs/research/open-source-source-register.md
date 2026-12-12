@@ -24,8 +24,9 @@
 | Zod | https://github.com/colinhacks/zod | MIT; TypeScript-oriented runtime schema validation | Evaluate for typed request/response boundary validation and shared schemas where it reduces duplicated hand-written guards. | Never treat client schema validation as authorization, tenant isolation or trusted business validation. |
 | react-admin | https://github.com/marmelab/react-admin | MIT; React/TypeScript REST/GraphQL admin framework; Material Design ecosystem | Use as a workflow/reference implementation for data-provider patterns, filters, forms, relationships, pagination and permission-aware admin UX. Evaluate individual patterns or narrow integration only. | Do not replace the approved multi-card/tabbed ULMS UI with a second Material Design application shell. |
 | Open edX frontend platform and MFEs | https://github.com/openedx/frontend-platform ; https://github.com/openedx/frontend-app-learning ; https://github.com/openedx/frontend-template-application | AGPL-3.0 is declared by the referenced frontend repositories; React micro-frontend ecosystem with shared authentication, logging, analytics and configuration patterns. | Use as an architecture and learning-workflow reference; independently implement compatible patterns under ULMS-owned contracts. Consider code reuse only after an explicit legal/architecture decision. | Do not copy AGPL source into ULMS or adopt the Open edX backend/platform wholesale without evaluating licence and Django integration impact. |
-| Frappe Education | https://github.com/frappe/education ; https://docs.frappe.io/education/introduction | Public education ERP workflow reference; repository/docs identify GPL-family licensing (verify exact repository LICENSE and version before any reuse). Frappe/ERPNext framework; student/teacher, admissions, courses, fees, scheduling, attendance and portal workflows. | Mine workflow coverage, roles, data lifecycle and acceptance criteria for university administration. | Do not transplant Frappe/Vue/Python components into React/NestJS/MongoDB or copy GPL code without a deliberate licence decision. |
+| Frappe Education | https://github.com/frappe/education ; https://docs.frappe.io/education/introduction | The repository license.txt says GNU GPL V3 and education/hooks.py sets app_license = "GNU GPL V3"; the Frappe product page currently displays an AGPL-3.0 badge, so the upstream public signals conflict. Treat as GPL-3.0-or-AGPL-3.0 unresolved until maintainers confirm the governing licence. Frappe/ERPNext framework; student/teacher, admissions, courses, fees, scheduling, attendance and portal workflows. | Mine workflow coverage, roles, data lifecycle and acceptance criteria for university administration. | Do not transplant Frappe/Vue/Python components into React/NestJS/MongoDB or copy GPL code without a deliberate licence decision. |
 | Moodle | https://github.com/moodle/moodle | GPL-3.0; mature PHP LMS and plugin ecosystem. | Reference learning activities, course delivery, assessment, gradebook and plugin lifecycle requirements. | Do not transplant the PHP platform or assume Moodle plugin code can be copied into ULMS's separate stack. |
+| Canvas LMS | https://github.com/instructure/canvas-lms | AGPL-3.0, confirmed in the repository README and LICENSE; large institutional LMS with mature course, assignment, gradebook and learning workflows. | Use as a requirements, workflow and edge-case reference for learning, assessment, grading and student/teacher UX. | Do not copy AGPL source into ULMS without a deliberate legal and distribution decision; its Ruby/Rails platform is not a drop-in React/NestJS/MongoDB frontend. |
 
 ## Evidence-backed findings
 
@@ -83,3 +84,24 @@ Before adding any package or copied source, record:
 - shadcn/ui MIT licence: https://github.com/shadcn-ui/ui/blob/main/LICENSE.md
 - React Hook Form MIT licence: https://github.com/react-hook-form/react-hook-form
 - Zod MIT licence: https://github.com/colinhacks/zod/blob/main/LICENSE
+
+
+## Additional licence verification — 2026-12-12
+
+### Frappe Education licence discrepancy
+
+The Frappe Education upstream repository's license.txt states "License: GNU GPL V3", and its education/hooks.py declares app_license = "GNU GPL V3". The Frappe product page currently labels Education as AGPL-3.0. These public signals do not agree. ULMS records this as unresolved rather than selecting the more permissive interpretation. Do not copy or adapt Frappe Education source until the upstream maintainers clarify the controlling licence for the exact release and files.
+
+- Repository licence file: https://github.com/frappe/education/blob/develop/license.txt
+- Application metadata: https://github.com/frappe/education/blob/develop/education/hooks.py
+- Product page: https://frappe.io/education
+
+### Canvas LMS
+
+Canvas LMS is a useful additional learning workflow reference. Its upstream README identifies AGPLv3 and its LICENSE contains the GNU Affero General Public License version 3. Treat Canvas as reference-only for course delivery, assignments, gradebook and institutional learning workflows unless a separate legal review approves reuse.
+
+- Repository: https://github.com/instructure/canvas-lms
+- README: https://github.com/instructure/canvas-lms/blob/master/README.md
+- Licence: https://github.com/instructure/canvas-lms/blob/master/LICENSE
+
+The additional research does not authorize wholesale framework adoption or source copying. The existing per-dependency adoption scorecard and ULMS security/design guardrails continue to apply.
