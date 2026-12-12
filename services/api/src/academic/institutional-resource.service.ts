@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import type { ClientSession, Filter } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
@@ -87,7 +87,7 @@ export class InstitutionalResourceService {
     private readonly authorization: AuthorizationService,
     private readonly outbox: OutboxWriter,
     private readonly collections: TenantMongoCollectionFactory,
-    private readonly termDependencies: AcademicTermDependencyService
+    @Optional() private readonly termDependencies?: AcademicTermDependencyService
   ) {}
 
   private get resources(): TenantMongoCollection<InstitutionalResourceDocument> {
@@ -124,6 +124,7 @@ export class InstitutionalResourceService {
     const offering = await this.offerings.findOne({ _id: enrollment.parentResourceId }, session);
     if (!offering) throw new ConflictException("The enrolment's course offering could not be found.");
     const reference = this.termDependencyReference(offering.academicTermId);
+    if (!this.termDependencies) throw new ServiceUnavailableException("Academic term dependency integration is unavailable.");
     await this.termDependencies.releaseIfRegistered({
       ...reference,
       dependencyType: "enrolment",
@@ -574,6 +575,7 @@ export class InstitutionalResourceService {
         throw error;
       }
       const termReference = this.termDependencyReference(offering.academicTermId);
+      if (!this.termDependencies) throw new ServiceUnavailableException("Academic term dependency integration is unavailable.");
       await this.termDependencies.register({
         ...termReference,
         dependencyType: "enrolment",
