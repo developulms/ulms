@@ -7,7 +7,7 @@
 
 ## Inventory result
 
-The development repository currently has 100 entries directly under `apps/web/src`; the recovered repository has 23. Thirteen names are shared. The current development frontend is therefore not a simple subset of the recovered frontend: it has a substantially expanded application shell, module catalogue, role workspaces, preferences, device/offline workspace, MAC environment console, domain contracts and pure-function regression tests.
+The development repository currently has 124 entries directly under `apps/web/src`; the recovered repository has 23. Thirteen names are shared. The current development frontend is therefore not a simple subset of the recovered frontend: it has a substantially expanded application shell, module catalogue, role workspaces, preferences, device/offline workspace, MAC environment console, domain contracts and pure-function regression tests.
 
 Shared source files include the application shell, Gradebook, MAC authorization/demo-data/audit consoles, MAD operations overview, PWA update prompt, student released-results workspace, tenant demo-fixture consumer, shared UI primitives, styles and entry point. Shared filenames do not prove behavioral parity; the implementation and tests must still be compared.
 
@@ -54,7 +54,7 @@ The development source inventory adds a wider set of components and utilities, i
 - Domain navigation, search/filter, released-results pagination/export/summary and test-fixture contracts.
 - Broad pure Node regression tests for workspace navigation, role discovery, policy contracts, audit events, session contracts, result contracts and PWA/workspace coverage.
 
-These additions are evidence of expanded frontend foundations, not proof that all 91 domain workflows are implemented. The current coverage matrix remains the authoritative boundary for API-backed functionality and planned work.
+These additions are evidence of expanded frontend foundations, not proof that all 91 domain workflows are implemented. Phases 151–152 also connect all 16 canonical module workstreams and their selected module details to explicit operational workspace routes; route coverage is not domain workflow completion. The current 91-module coverage matrix remains the authoritative boundary for API-backed functionality and planned work.
 
 ## Required next steps
 
@@ -72,3 +72,13 @@ These additions are evidence of expanded frontend foundations, not proof that al
 ## Recovered navigation destination parity
 
 The recovered original frontend defined 38 primary workspace identifiers. The current application retains every destination through an explicit route mapping, including renamed identifiers: `tenant-management` and `tenant-lifecycle` map to `tenantLifecycle`; `identity-access` to `identityAccess`; `student-results` to `studentPortal`; `student-records` to `students`; `academic-structure` to `academicStructure`; `learning-content` to `learningContent`; `assessments` to `assessment`; `transcripts` to `records`; `timetable-attendance` to `timetableAttendance`; `student-services` to `studentServices`; `records-management` to `recordsManagement`; and `ai-gateway` to `aiGateway`. All 38 mappings are guarded by a frontend regression test against the current application view, navigation registry and page metadata. These route mappings preserve destination coverage, not completion of the underlying workflows.
+
+
+## Current development checkpoint — 2026-12-12
+
+- Current development main: `e6f1a7b4d85131b2ec5e7e9d5dbdff02cf352efe`.
+- The current `apps/web/src` inventory is 124 direct entries; the original recovered inventory remains 23 direct entries. The current tree is a broader implementation and should not be replaced by copying the smaller original tree.
+- Merged PR #305 connects the module catalogue's 16 workstreams to operational workspace routes; merged PR #306 connects module details in domain workspaces to the same canonical route registry. The 91-module catalogue remains a scope register, not a completion count.
+- Merged Gradebook PRs #304 and #307 add versioned offering grading schemes and active-scheme mapping in weighted results. Immutable result snapshots, controlled official release and student history are still missing from the current API.
+- The recovered Vitest/Testing Library component suites remain valuable acceptance requirements, but they are not currently executed by the development web package. A supported React component/browser test harness and adapted scenarios remain open.
+- The `StudentReleasedResultsWorkspace` frontend calls `/academic/gradebook/me/released-result-history`; the current API controller does not yet expose that endpoint. The screen must remain classified as a frontend foundation until snapshot persistence and the authenticated student-history API are implemented and accepted.
