@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import type { ClientSession, Filter } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
@@ -7,7 +7,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradeSchemeDocument, GradeBand, GradeSchemeStatus, CreateGradeSchemeInput, AcademicResultSnapshotDocument, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
+import { AcademicCourseOfferingReference, CreateGradeAssessmentInput, GradeAssessmentDocument, GradeAssessmentEntryDocument, GradeAssessmentModerationRecord, GradeSchemeDocument, GradeBand, GradeSchemeStatus, CreateGradeSchemeInput, AcademicResultSnapshotDocument, AcademicResultReleaseDocument, ModerateGradeAssessmentInput, ReopenGradeAssessmentInput, SaveDraftGradeScoreInput } from "./gradebook.types";
 import type { InstitutionalResourceDocument } from "./institutional-resource.service";
 
 const MAX_ASSESSMENTS = 100;
@@ -53,6 +53,10 @@ export class GradebookService {
 
   private get resultSnapshots(): TenantMongoCollection<AcademicResultSnapshotDocument> {
     return this.collections.forCollection<AcademicResultSnapshotDocument>("academic_gradebook_result_snapshots");
+  }
+
+  private get resultReleases(): TenantMongoCollection<AcademicResultReleaseDocument> {
+    return this.collections.forCollection<AcademicResultReleaseDocument>("academic_gradebook_result_releases");
   }
 
   private async assertOfferingAccess(courseOfferingId: string, permission: string, session?: ClientSession): Promise<AcademicCourseOfferingReference> {
@@ -1091,6 +1095,240 @@ export class GradebookService {
         limit: 50 as const,
         hasMore,
         nextCursor: hasMore ? page[page.length - 1].snapshotId : null
+      };
+    });
+  }
+
+
+  async releaseCourseResultsSnapshot(
+    courseOfferingId: string,
+    snapshotId: string,
+    input: { reason?: unknown }
+  ): Promise<{ releaseEventId: string; snapshotId: string; courseOfferingId: string; studentCount: number; releasedAt: Date }> {
+    const permission = "academic.gradebook.course-results.release";
+    this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
+    this.assertGradebookIdentifier(snapshotId, "result snapshot identifier");
+    const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
+    if (reason.length < 10 || reason.length > 500) {
+      throw new BadRequestException("A result release reason from 10 to 500 characters is required.");
+    }
+    const context = this.tenantContext.require();
+    const releaseEventId = randomUUID();
+    const releasedAt = new Date();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const snapshot = await this.resultSnapshots.findOne({ snapshotId, courseOfferingId }, session);
+      if (!snapshot) throw new NotFoundException("The result snapshot was not found for this course offering.");
+      this.verifySnapshotIntegrity(snapshot);
+
+      const roster = await this.institutionalResources.find({
+        resourceType: "enrollment",
+        status: "active",
+        parentResourceType: "course_offering",
+        parentResourceId: courseOfferingId
+      }, session).sort({ resourceId: 1, _id: 1 }).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+      if (roster.length > MAX_ROSTER_ENROLLMENTS || roster.length !== snapshot.items.length) {
+        throw new ConflictException("The active enrollment roster no longer matches the immutable result snapshot; no results were released.");
+      }
+      const resultEnrollmentIds = new Set(snapshot.items.map(item => item.enrollmentId));
+      if (roster.some(row => !resultEnrollmentIds.has(row.resourceId)) ||
+          snapshot.items.some(item => !roster.some(row => row.resourceId === item.enrollmentId))) {
+        throw new ConflictException("The immutable result snapshot does not match the current active enrollment roster.");
+      }
+      const studentIds = roster.map(row => row.studentResourceId);
+      if (studentIds.some(id => typeof id !== "string" || !IDENTIFIER.test(id)) ||
+          new Set(studentIds).size !== studentIds.length) {
+        throw new ConflictException("Every active enrollment must have one unique, explicitly linked student identity before results can be released.");
+      }
+      const students = await this.institutionalResources.find({
+        resourceType: "student",
+        status: "active",
+        resourceId: { $in: studentIds }
+      }, session).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+      if (students.length !== studentIds.length || new Set(students.map(student => student.resourceId)).size !== studentIds.length) {
+        throw new ConflictException("Every enrollment must resolve to an active student resource in this tenant before results can be released.");
+      }
+
+      for (const studentResourceId of studentIds) {
+        const previous = await this.resultReleases.find({
+          courseOfferingId, studentResourceId, status: "released"
+        }, session).limit(10).toArray();
+        for (const prior of previous) {
+          const superseded = await this.resultReleases.updateOne(
+            { _id: prior._id, status: "released" },
+            { $set: {
+              status: "superseded",
+              supersededAt: releasedAt,
+              supersededByReleaseEventId: releaseEventId,
+              updatedAt: releasedAt
+            } },
+            session
+          );
+          if (superseded.modifiedCount !== 1) {
+            throw new ConflictException("A previous student result release changed concurrently; reload and retry.");
+          }
+        }
+        const latest = await this.resultReleases.find({ courseOfferingId, studentResourceId }, session)
+          .sort({ releaseVersion: -1, _id: -1 }).limit(1).toArray();
+        const release: AcademicResultReleaseDocument = {
+          _id: randomUUID(),
+          tenantId: context.tenantId,
+          releaseEventId,
+          releaseVersion: (latest[0]?.releaseVersion ?? 0) + 1,
+          snapshotId,
+          courseOfferingId,
+          enrollmentId: roster.find(row => row.studentResourceId === studentResourceId)!.resourceId,
+          studentResourceId,
+          status: "released",
+          releasedBy: context.subjectId,
+          releasedAt,
+          reason,
+          createdAt: releasedAt,
+          updatedAt: releasedAt
+        };
+        await this.resultReleases.insertOne(release, session);
+      }
+
+      await this.outbox.append({
+        eventType: "academic.gradebook.course-results.released",
+        schemaVersion: 1,
+        aggregateType: "course-result-release",
+        aggregateId: releaseEventId,
+        payload: {
+          releaseEventId, snapshotId, courseOfferingId, studentCount: roster.length,
+          actorSubjectId: context.subjectId, reason
+        }
+      }, session);
+      return { releaseEventId, snapshotId, courseOfferingId, studentCount: roster.length, releasedAt };
+    });
+  }
+
+  async revokeCourseResultsRelease(
+    courseOfferingId: string,
+    releaseEventId: string,
+    input: { reason?: unknown }
+  ): Promise<{ releaseEventId: string; courseOfferingId: string; revokedCount: number; revokedAt: Date }> {
+    const permission = "academic.gradebook.course-results.revoke";
+    this.assertGradebookIdentifier(courseOfferingId, "course offering identifier");
+    this.assertGradebookIdentifier(releaseEventId, "release event identifier");
+    const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
+    if (reason.length < 10 || reason.length > 500) {
+      throw new BadRequestException("A result revocation reason from 10 to 500 characters is required.");
+    }
+    const context = this.tenantContext.require();
+    const revokedAt = new Date();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const rows = await this.resultReleases.find({
+        releaseEventId, courseOfferingId, status: "released"
+      }, session).limit(MAX_ROSTER_ENROLLMENTS + 1).toArray();
+      if (rows.length === 0) throw new NotFoundException("An active result release event was not found.");
+      if (rows.length > MAX_ROSTER_ENROLLMENTS) throw new ConflictException("The result release exceeds the supported student batch size.");
+      for (const row of rows) {
+        const revoked = await this.resultReleases.updateOne(
+          { _id: row._id, status: "released" },
+          { $set: {
+            status: "revoked",
+            revokedAt,
+            revokedBy: context.subjectId,
+            revocationReason: reason,
+            updatedAt: revokedAt
+          } },
+          session
+        );
+        if (revoked.modifiedCount !== 1) throw new ConflictException("The result release changed concurrently; reload and retry.");
+      }
+      await this.outbox.append({
+        eventType: "academic.gradebook.course-results.release.revoked",
+        schemaVersion: 1,
+        aggregateType: "course-result-release",
+        aggregateId: releaseEventId,
+        payload: { releaseEventId, courseOfferingId, revokedCount: rows.length, actorSubjectId: context.subjectId, reason }
+      }, session);
+      return { releaseEventId, courseOfferingId, revokedCount: rows.length, revokedAt };
+    });
+  }
+
+  async listMyReleasedResultHistory(cursor?: string): Promise<{
+    items: Array<Record<string, unknown>>;
+    limit: 100;
+    hasMore: boolean;
+    nextCursor: string | null;
+  }> {
+    const context = this.tenantContext.require();
+    const permission = "academic.gradebook.student-results.read";
+    this.authorization.assertCurrentAllowed(
+      { type: "student-result-history", tenantId: context.tenantId },
+      permission,
+      { requiredPermissions: [permission] }
+    );
+    const studentResourceId = context.principal?.attributes?.studentResourceId;
+    if (typeof studentResourceId !== "string" || !IDENTIFIER.test(studentResourceId)) {
+      throw new ForbiddenException("The authenticated tenant membership is not linked to a student record.");
+    }
+    if (cursor !== undefined && (typeof cursor !== "string" || !IDENTIFIER.test(cursor))) {
+      throw new BadRequestException("A valid released-result continuation cursor is required.");
+    }
+    return this.mongo.withTransaction(async (session) => {
+      const student = await this.institutionalResources.findOne({
+        resourceType: "student", resourceId: studentResourceId, status: "active"
+      }, session);
+      if (!student) throw new NotFoundException("The authenticated student's active institutional record was not found.");
+      let cursorFilter: Filter<AcademicResultReleaseDocument> = {};
+      if (cursor !== undefined) {
+        const anchor = await this.resultReleases.findOne({
+          releaseEventId: cursor, studentResourceId, status: "released"
+        }, session);
+        if (!anchor) throw new BadRequestException("The released-result continuation cursor is invalid or expired.");
+        cursorFilter = {
+          $or: [
+            { releasedAt: { $lt: anchor.releasedAt } },
+            { releasedAt: anchor.releasedAt, releaseEventId: { $lt: cursor } }
+          ]
+        };
+      }
+      const rows = await this.resultReleases.find({
+        studentResourceId, status: "released", ...cursorFilter
+      }, session).sort({ releasedAt: -1, releaseEventId: -1 }).limit(101).toArray();
+      const page = rows.slice(0, 100);
+      const items: Array<Record<string, unknown>> = [];
+      for (const release of page) {
+        const snapshot = await this.resultSnapshots.findOne({
+          snapshotId: release.snapshotId, courseOfferingId: release.courseOfferingId
+        }, session);
+        if (!snapshot) throw new ServiceUnavailableException("A released academic result snapshot could not be resolved.");
+        this.verifySnapshotIntegrity(snapshot);
+        const resultItem = snapshot.items.find(item => item.enrollmentId === release.enrollmentId);
+        if (!resultItem) throw new ServiceUnavailableException("A released academic result no longer matches its immutable snapshot.");
+        items.push({
+          snapshotId: snapshot.snapshotId,
+          courseOfferingId: snapshot.courseOfferingId,
+          assessmentIds: snapshot.assessmentIds,
+          assessmentCount: snapshot.assessmentCount,
+          gradingScheme: snapshot.gradingScheme,
+          items: [resultItem],
+          createdAt: snapshot.createdAt,
+          sourceHash: snapshot.sourceHash,
+          release: {
+            releaseEventId: release.releaseEventId,
+            releaseVersion: release.releaseVersion,
+            releasedAt: release.releasedAt
+          }
+        });
+      }
+      const hasMore = rows.length > 100;
+      await this.outbox.append({
+        eventType: "academic.gradebook.student-results.history.read",
+        schemaVersion: 1,
+        aggregateType: "student-result-history",
+        aggregateId: studentResourceId,
+        payload: { snapshotCount: page.length, hasMore, actorSubjectId: context.subjectId }
+      }, session);
+      return {
+        items,
+        limit: 100 as const,
+        hasMore,
+        nextCursor: hasMore ? page[page.length - 1].releaseEventId : null
       };
     });
   }
