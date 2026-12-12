@@ -145,7 +145,7 @@ This increment does not complete registration/examination scheduling integration
 - MAC privileged governance operations are not yet integrated; the backend step-up foundation does not make the MAC console complete.
 - Gradebook now integrates active-offering discovery, assessment setup/opening, trusted enrollment roster, separately permissioned student identity projection and transactional draft-score register/save. Assessment submission, independent moderation/reopen/publish, grading schemes, results calculation/snapshots, controlled staff release/history and full browser-level parity remain outstanding; the student released-results self-service view/export/print is a separate existing slice.
 - Course/curriculum, enrolment, learning delivery, student/faculty lifecycle, transcripts, finance, library, communications, records, developer/integration and offline/device workspaces remain incomplete.
-- The canonical module catalogue remains 91 total: 7 in progress, 84 planned, 0 fully implemented, 0 verified complete. No module is marked complete by these UI/accessibility increments.
+- Current canonical module accounting remains 91 total: 11 in progress, 80 planned, 0 fully implemented, 0 verified complete. Historical references to 7 in progress / 84 planned describe the earlier baseline and are superseded by the current catalogue.
 
 
 ## Student released-results workspace — frontend slice in PR
