@@ -86,3 +86,35 @@ export interface ReopenGradeAssessmentInput {
   reason: unknown;
   expectedUpdatedAt: unknown;
 }
+
+
+export type GradebookGradingSchemeStatus = "draft" | "active" | "retired";
+export interface GradebookGradingBand {
+  grade: string;
+  minimumPercentage: number;
+  gradePoint: number;
+}
+export interface GradebookGradingSchemeDocument extends TenantOwnedDocument {
+  _id: string;
+  courseOfferingId: string;
+  version: number;
+  name: string;
+  bands: GradebookGradingBand[];
+  status: GradebookGradingSchemeStatus;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+  activatedBy?: string;
+  activatedAt?: Date;
+  retiredBy?: string;
+  retiredAt?: Date;
+  retirementReason?: string;
+}
+export interface CreateGradebookGradingSchemeInput {
+  name: unknown;
+  bands: unknown;
+}
+export interface RetireGradebookGradingSchemeInput {
+  reason: unknown;
+  expectedUpdatedAt: unknown;
+}
