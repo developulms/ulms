@@ -146,7 +146,8 @@ export class AcademicCurriculumService {
         aggregateType: "academic-curriculum", aggregateId: curriculumId,
         payload: { programId, curriculumId, version: current.version }
       }, session);
-      return updated;
+      const { tenantId: _tenantId, createdBy: _createdBy, ...safe } = updated;
+      return safe;
     });
   }
 
