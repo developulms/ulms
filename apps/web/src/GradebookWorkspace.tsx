@@ -1302,23 +1302,47 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             <button type="button" className="btn secondary" onClick={() => void loadEnrollmentIdentities()} disabled={!loadedOffering || identityLoading || saving}>
               {identityLoading ? "Loading identities…" : identityLoadedOffering === loadedOffering ? "Refresh student identities" : "Load student identities"}
             </button>
+            <button type="button" className="btn secondary" onClick={() => void loadOfferingStudentAccountLinks()} disabled={!loadedOffering || accountLinksLoading || identityLinkSaving}>
+              {accountLinksLoading ? "Loading account links…" : accountLinksLoadedOffering === loadedOffering ? "Refresh student account links" : "Manage student account links"}
+            </button>
             {rosterLoadedOffering === loadedOffering && <span className="form-hint">{rosterItems.length} active enrollment reference(s) · maximum 200</span>}
           </div>
           {!loadedOffering ? <div className="empty"><h3>Load a course offering first</h3><p>Select an active offering and load its assessment register before requesting the roster.</p></div>
-            : rosterLoading || identityLoading ? <div className="loading" role="status">Loading authorized roster information…</div>
+            : rosterLoading || identityLoading || accountLinksLoading ? <div className="loading" role="status">Loading authorized roster and identity information…</div>
             : rosterMessage ? <div className="alert" role="alert">{rosterMessage}</div>
-            : rosterLoadedOffering !== loadedOffering && identityLoadedOffering !== loadedOffering ? <div className="empty"><h3>Roster not loaded</h3><p>Roster access is separately permission-checked. Select Load active roster to retrieve verified enrollment references.</p></div>
-            : (identityLoadedOffering === loadedOffering ? identityItems.length : rosterItems.length) === 0 ? <div className="empty"><h3>No active enrollments found</h3><p>No active enrollment references are registered for this course offering in the current tenant.</p></div>
-            : <div className="table-scroll"><table><thead><tr><th>Enrollment identifier</th><th>Student identity</th><th>Score entry</th></tr></thead><tbody>
-              {(identityLoadedOffering === loadedOffering ? identityItems : rosterItems.map(item => ({ enrollmentId: item.enrollmentId, student: null }))).map(item => <tr key={item.enrollmentId}>
-                <td><code>{item.enrollmentId}</code></td>
-                <td>{identityLoadedOffering === loadedOffering
-                  ? item.student ? <span>{item.student.displayName} <small>({item.student.studentResourceId})</small></span> : <span className="pill amber">Identity link not registered</span>
-                  : <span className="pill amber">Separate permission required</span>}</td>
-                <td><span className="pill neutral">Use draft score register below</span></td>
-              </tr>)}
+            : rosterLoadedOffering !== loadedOffering && identityLoadedOffering !== loadedOffering && accountLinksLoadedOffering !== loadedOffering ? <div className="empty"><h3>Roster not loaded</h3><p>Roster access is separately permission-checked. Load the active roster to retrieve verified enrollment references.</p></div>
+            : (identityLoadedOffering === loadedOffering ? identityItems.length : rosterItems.length) === 0 && (identityLoadedOffering === loadedOffering || rosterLoadedOffering === loadedOffering) ? <div className="empty"><h3>No active enrollments found</h3><p>No active enrollment references are registered for this course offering in the current tenant.</p></div>
+            : <div className="table-scroll"><table><thead><tr><th>Enrollment identifier</th><th>Student identity</th><th>Student account</th><th>Score entry</th></tr></thead><tbody>
+              {(identityLoadedOffering === loadedOffering ? identityItems : rosterItems.map(item => ({ enrollmentId: item.enrollmentId, student: null }))).map(item => {
+                const accountLink = accountLinksLoadedOffering === loadedOffering
+                  ? accountLinkItems.find(link => link.enrollmentId === item.enrollmentId)
+                  : undefined;
+                const studentResourceId = accountLink?.studentResourceId || item.student?.studentResourceId || "";
+                const displayName = item.student?.displayName || studentResourceId || "Student record";
+                return <tr key={item.enrollmentId}>
+                  <td><code>{item.enrollmentId}</code></td>
+                  <td>{identityLoadedOffering === loadedOffering
+                    ? item.student ? <span>{item.student.displayName} <small>({item.student.studentResourceId})</small></span> : <span className="pill amber">Student record not linked</span>
+                    : <span className="pill amber">Separate identity permission required</span>}</td>
+                  <td>{accountLinksLoadedOffering !== loadedOffering
+                    ? <span className="pill neutral">Load account-link status</span>
+                    : !accountLink ? <span className="pill amber">No account-link record</span>
+                    : accountLink.status === "STUDENT_RECORD_MISSING" ? <span className="pill amber">Student record link required first</span>
+                    : accountLink.status === "UNLINKED" ? <button type="button" className="text-button" disabled={!studentResourceId || identityLinkSaving} onClick={() => beginStudentIdentityLinkAction(accountLink, displayName)}>Link student account</button>
+                    : <><span className={"pill " + (accountLink.status === "ACTIVE" ? "green" : "amber")}>{accountLink.status === "ACTIVE" ? "Account linked" : "Membership inactive"}</span><small>{accountLink.subjectId}</small><button type="button" className="text-button" disabled={identityLinkSaving} onClick={() => beginStudentIdentityLinkAction(accountLink, displayName)}>Revoke link</button></>}</td>
+                  <td><span className="pill neutral">Use draft score register below</span></td>
+                </tr>;
+              })}
             </tbody></table></div>}
           {identityMessage && <div className="alert" role="alert">{identityMessage}</div>}
+          {accountLinksMessage && <div className="alert" role="alert">{accountLinksMessage}</div>}
+          {identityLinkAction && <form className="form-panel" onSubmit={submitStudentIdentityLink}>
+            <div className="panel-head"><div><h3>{identityLinkAction.kind === "link" ? "Link a student account" : "Revoke a student account link"}</h3><p>{identityLinkAction.displayName} · student record <code>{identityLinkAction.studentResourceId}</code></p></div><button type="button" className="close" disabled={identityLinkSaving} onClick={() => setIdentityLinkAction(null)}>×</button></div>
+            {identityLinkAction.kind === "link"
+              ? <label>Exact identity-provider subject ID<input required maxLength={128} pattern="[A-Za-z0-9][A-Za-z0-9._:-]{0,127}" value={identityLinkSubjectId} onChange={event => setIdentityLinkSubjectId(event.target.value)} placeholder="Enter the verified student account subject ID"/><small>The server verifies that this exact account has an active student membership in this tenant and is not already linked to another student record.</small></label>
+              : <><label>Linked account subject ID<input readOnly value={identityLinkAction.subjectId}/></label><label>Revocation reason (5–500 characters)<textarea required minLength={5} maxLength={500} rows={3} value={identityLinkReason} onChange={event => setIdentityLinkReason(event.target.value)} placeholder="Record the reason for revoking this account-to-student link."/></label></>}
+            <div className="form-actions"><button type="button" className="btn secondary" disabled={identityLinkSaving} onClick={() => setIdentityLinkAction(null)}>Cancel</button><button type="submit" className="btn primary" disabled={identityLinkSaving || (identityLinkAction.kind === "link" ? !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(identityLinkSubjectId.trim()) : identityLinkReason.trim().length < 5)}>{identityLinkSaving ? "Saving…" : identityLinkAction.kind === "link" ? "Link account" : "Confirm revocation"}</button></div>
+          </form>}
           <div className="form-panel">
             <div className="panel-head"><div><h3>Draft score entry</h3><p>Scores can be saved only against an open assessment and an active enrollment in this course offering.</p></div><span className="pill green"><i/>Draft save available</span></div>
             <div className="row-actions">
