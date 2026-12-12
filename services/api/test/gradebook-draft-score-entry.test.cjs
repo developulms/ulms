@@ -36,7 +36,7 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
   const events = [];
   const collections = {
     academic_course_offerings: {
-      findOne: async filter => offerings.find(row => matches(row, filter)) ?? null,
+      findOne: async filter => offerings.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
       updateOne: async (filter, update, activeSession) => {
         assert.equal(activeSession, session);
         const row = offerings.find(item => matches(item, filter));
@@ -46,19 +46,19 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
       }
     },
     academic_grade_assessments: {
-      findOne: async (filter) => assessments.find(row => matches(row, filter)) ?? null,
+      findOne: async (filter) => assessments.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
       find: (filter = {}) => {
         let limit = Infinity;
         const cursor = {
           sort() { return cursor; },
           limit(value) { limit = value; return cursor; },
-          toArray: async () => assessments.filter(row => matches(row, filter)).slice(0, limit)
+          toArray: async () => assessments.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, limit)
         };
         return cursor;
       },
       updateOne: async (filter, update, activeSession) => {
         assert.equal(activeSession, session);
-        const row = assessments.find(item => matches(item, filter));
+        const row = assessments.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
         if (!row) return { matchedCount: 0, modifiedCount: 0 };
         for (const [key, value] of Object.entries(update.$inc ?? {})) row[key] = (row[key] ?? 0) + value;
         Object.assign(row, update.$set ?? {});
@@ -66,17 +66,17 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
       }
     },
     tenant_resource_registry: {
-      findOne: async filter => roster.find(row => matches(row, filter)) ?? null,
+      findOne: async filter => roster.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
       find: (filter = {}) => ({
         sort() { return this; },
         limit(value) { this.max = value; return this; },
-        toArray: async function() { return roster.filter(row => matches(row, filter)).slice(0, this.max ?? Infinity); }
+        toArray: async function() { return roster.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, this.max ?? Infinity); }
       })
     },
     academic_grade_assessment_entries: {
-      findOne: async filter => entries.find(row => matches(row, filter)) ?? null,
+      findOne: async filter => entries.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
       find: (filter = {}) => ({
-        toArray: async () => entries.filter(row => matches(row, filter))
+        toArray: async () => entries.filter(row => row.tenantId === tenant.tenantId && matches(row, filter))
       }),
       insertOne: async (document, activeSession) => {
         assert.equal(activeSession, session);
@@ -88,7 +88,7 @@ function setup({ assessmentStatus = "open", enrollments, existingEntries = [], o
       },
       updateOne: async (filter, update, activeSession) => {
         assert.equal(activeSession, session);
-        const row = entries.find(item => matches(item, filter));
+        const row = entries.find(item => item.tenantId === tenant.tenantId && matches(item, filter));
         if (!row) return { matchedCount: 0, modifiedCount: 0 };
         Object.assign(row, update.$set ?? {});
         for (const [key, value] of Object.entries(update.$inc ?? {})) row[key] = (row[key] ?? 0) + value;
