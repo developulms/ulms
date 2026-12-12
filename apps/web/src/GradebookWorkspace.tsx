@@ -172,6 +172,41 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     tabRefs.current[nextIndex]?.focus();
   }
 
+
+  async function loadCourseResults(id = loadedOffering): Promise<boolean> {
+    const normalized = id.trim();
+    if (!normalized) {
+      setResultsMessage("Load an active course offering before calculating results.");
+      return false;
+    }
+    const sequence = ++resultsLoadSequence.current;
+    setResultsLoading(true);
+    setResultsMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(normalized) + "/results"
+      );
+      if (sequence !== resultsLoadSequence.current) return false;
+      if (!isCourseResults(result, normalized)) throw new Error("INVALID_RESPONSE");
+      setCourseResults(result);
+      setResultsLoadedOffering(normalized);
+      setResultsMessage("Weighted results calculated from published assessments and the current active enrollment roster.");
+      return true;
+    } catch (error) {
+      if (sequence !== resultsLoadSequence.current) return false;
+      setCourseResults(null);
+      setResultsLoadedOffering("");
+      setResultsMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account does not have permission to calculate course results."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The results service returned an invalid response. No result rows were displayed."
+          : "Course results are not available. Verify that published assessment weights total 100% and every active enrollment has a valid published score.");
+      return false;
+    } finally {
+      if (sequence === resultsLoadSequence.current) setResultsLoading(false);
+    }
+  }
+
   async function loadAssessments(id = offeringId): Promise<boolean> {
     const normalized = id.trim();
     if (!normalized) {
