@@ -357,3 +357,12 @@ This increment does not complete registration/examination scheduling integration
 - The API performs the open → submitted transition and transactional outbox append together, using the assessment document as the serialization guard against concurrent score writes. Further draft score writes are rejected after submission.
 - Added service tests for complete/incomplete/empty/oversized rosters, permission separation, outbox rollback and score locking; replica-set HTTP coverage for submission and post-submit rejection; and frontend contract tests.
 - This is a functional submission slice only. Independent moderation, rejected-work reopening, grading schemes, results calculation, immutable snapshots, controlled release/revocation and student result history remain unfinished.
+
+
+## Gradebook independent moderation and returned-work lifecycle — Phase 145
+
+- Connected the Moderation tab to the tenant-scoped API. Authorized independent reviewers can approve or return submitted assessments; the submitter is explicitly prohibited from reviewing their own submission.
+- Return decisions require a 10–2000 character reason. All decisions use the server-issued assessment updatedAt token and are recorded as append-only tenant-scoped history plus transactional outbox events.
+- Added immutable moderation history viewing and controlled returned-work reopening. Only the original submitter with a separate permission may reopen rejected work, with a 10–2000 character reason; the assessment returns to open for score correction and a new submission cycle.
+- Added strict MongoDB history migration 0023, service tests, migration tests, replica-set HTTP coverage for return → reopen → score correction → resubmit → independent approval, and frontend contract/workspace tests.
+- Gradebook grading schemes, deterministic results calculation, immutable result snapshots, controlled publication/revocation and student result history remain unfinished. LRN-005 remains in progress; this increment does not change module completion accounting.
