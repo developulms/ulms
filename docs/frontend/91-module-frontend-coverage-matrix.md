@@ -386,3 +386,12 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Withdrawal requires a bounded reason and the current resource timestamp; the state change and actor/reason event are committed through the existing transactional outbox.
 - Frontend response contracts ensure enrolment lists are offering-bound and do not expose student resource identifiers. PR #317 merged as `15d038fa219eda5a3ea713356819a4b2dca72c3b` after exact-head TypeScript, build, frontend/backend tests, replica-set HTTP integration, CodeQL, dependency review and repository governance passed.
 - Registration capacity, waitlists, prerequisites, student self-service course selection, cohort/programme rules, tuition/finance holds, timetable collision checks and full admissions remain incomplete. The canonical module labels now reflect partial delivery: 11 in progress and 80 planned. ACA-003 and ACA-006 are marked in progress; neither is marked complete.
+
+## Admissions intake and applicant decision lifecycle — Phase 159 candidate
+
+- Replaced the Admissions & Applicants generic route with a dedicated API-backed workspace for intake configuration, opening/closing, applicant submission, authenticated self-history, reviewer queue and reasoned decisions.
+- Added tenant-scoped admissions intake/application collections with strict validators, unique intake and applicant/intake constraints, and review/self-history indexes in migration 0030.
+- Eligibility is evaluated server-side against the configured accepted qualification codes and minimum score. Ineligible applications are retained with reasons but cannot be accepted.
+- Reviewer and applicant actions use separate permissions and trusted subject context. Applicants cannot review or decide their own applications; state changes use optimistic concurrency and transactional outbox events.
+- Added frontend contract, service, migration and real MongoDB replica-set HTTP coverage. Exact-head CI, CodeQL, dependency review and repository governance must pass before merge.
+- Applicant document upload/verification, complex eligibility policies, interview/committee scoring, appeals, offer acceptance, admissions-to-student-record provisioning and broader student lifecycle remain incomplete. ACA-006 remains In Progress.
