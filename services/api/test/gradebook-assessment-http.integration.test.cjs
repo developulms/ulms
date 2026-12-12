@@ -548,6 +548,10 @@ test("gradebook assessment HTTP APIs enforce tenant isolation and transactionall
     const crossTenantScores = await inject("GET", scoreEntriesPath, tenantIds[1]);
     assert.equal(crossTenantScores.statusCode, 404);
 
+    const organizationsAvailable = await inject("GET", "/academic/organizations?status=active", tenantIds[0]);
+    assert.equal(organizationsAvailable.statusCode, 200);
+    assert.ok(organizationsAvailable.json().some(item => item._id === "department-course-offering-a"));
+
     const courseCreated = await inject("POST", "/academic/courses", tenantIds[0], {
       code: "CS101",
       title: "Introduction to Computing",
