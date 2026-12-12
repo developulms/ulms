@@ -15,6 +15,13 @@ export class StudentEnrollmentController {
     return this.enrollments.listMyEnrollments();
   }
 
+  @Get("me/available-offerings")
+  @RequireAccess({ permissions: ["academic.enrollment.self.read"] })
+  @ApiOperation({ summary: "List active offerings in the student's effective published programme curriculum" })
+  listMyAvailableOfferings() {
+    return this.enrollments.listMyAvailableOfferings();
+  }
+
   @Post("me")
   @RequireAccess({ permissions: ["academic.enrollment.self.register"] })
   @ApiOperation({ summary: "Register the authenticated student in an active course offering" })
