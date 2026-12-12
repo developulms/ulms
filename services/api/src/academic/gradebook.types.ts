@@ -86,3 +86,33 @@ export interface ReopenGradeAssessmentInput {
   reason: unknown;
   expectedUpdatedAt: unknown;
 }
+
+export const GRADE_SCHEME_STATUSES = ["draft", "active", "retired"] as const;
+export type GradeSchemeStatus = (typeof GRADE_SCHEME_STATUSES)[number];
+
+export interface GradeBand {
+  grade: string;
+  minimumPercentage: number;
+  gradePoint: number;
+}
+
+export interface GradeSchemeDocument extends TenantOwnedDocument {
+  _id: string;
+  courseOfferingId: string;
+  version: number;
+  name: string;
+  bands: GradeBand[];
+  status: GradeSchemeStatus;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+  activatedBy?: string;
+  activatedAt?: Date;
+  retiredBy?: string;
+  retiredAt?: Date;
+}
+
+export interface CreateGradeSchemeInput {
+  name: unknown;
+  bands: unknown;
+}
