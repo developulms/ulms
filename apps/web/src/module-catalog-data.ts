@@ -157,7 +157,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-005"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Academic organizational units have valid ownership, hierarchy and lifecycle."
   },
   {
@@ -167,7 +167,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "ACA-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Programs, curriculum versions, requirements and credit rules are maintained."
   },
   {
