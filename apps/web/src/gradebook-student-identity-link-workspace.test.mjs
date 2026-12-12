@@ -16,7 +16,8 @@ test("Gradebook exposes permissioned student account-link status and management 
   assert.ok(source.includes("Revoke link"));
   assert.ok(source.includes("Exact identity-provider subject ID"));
   assert.ok(source.includes("A revocation reason of at least five characters is required."));
-  assert.ok(source.includes("clear student account-link state") === false);
+  assert.ok(source.includes("accountLinkLoadSequence.current += 1;"));
+  assert.ok(source.includes("setAccountLinkItems([]);"));
 });
 
 test("student account-link contract validates offering-bound status without leaking unrelated fields", () => {
