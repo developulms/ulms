@@ -8,7 +8,7 @@ function harness({ membership = true, links = 1, duplicate = false } = {}) {
   const now = new Date();
   const student = {
     _id: "student-registry-id", tenantId: "tenant-1", resourceType: "student",
-    resourceId: "student-uuid-1", displayName: "Ada Student", status: "active",
+    resourceId: "student-uuid-1", displayName: "Ada Student", status: "active",\n    parentResourceType: "academic_program", parentResourceId: "program-1",
     createdBy: "registrar-1", createdAt: now, updatedAt: now
   };
   const parent = {
@@ -26,7 +26,7 @@ function harness({ membership = true, links = 1, duplicate = false } = {}) {
   const resources = {
     findOne: async filter => {
       if (filter.resourceType === "student") return student;
-      if (filter.resourceType === "course_offering") return parent;
+      if (filter.resourceType === "course_offering") return parent;\n      if (filter.resourceType === "academic_program") return { _id: "program-resource", tenantId: "tenant-1", resourceType: "academic_program", resourceId: "program-1", displayName: "Computing", status: "active", createdAt: now, updatedAt: now };
       if (filter.resourceType === "enrollment") return duplicate ? enrollment : null;
       return null;
     },
@@ -83,6 +83,13 @@ test("student self-registration rejects absent membership and ambiguous active i
 test("student self-registration rejects an existing active enrollment", async () => {
   const { service } = harness({ duplicate: true });
   await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ConflictException);
+});
+
+test("available course offerings are limited to the student's effective published programme curriculum", async () => {
+  const { service } = harness();
+  const result = await service.listMyAvailableOfferings();
+  assert.deepEqual(result.items.map(item => item._id), ["offering-1"]);
+  assert.equal(result.items[0].status, "active");
 });
 
 test("student self-history returns only the authenticated student's safe enrolment projection", async () => {
