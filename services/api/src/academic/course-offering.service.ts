@@ -411,6 +411,7 @@ export class CourseOfferingService {
           organizationId: input.organizationId,
           status: "draft",
           gradebookGuardRevision: 0,
+          ...(input.maxEnrollment !== undefined ? { maxEnrollment: input.maxEnrollment } : {}),
           createdAt: now,
           updatedAt: now
         };
@@ -457,7 +458,7 @@ export class CourseOfferingService {
         const updatedAt = new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1));
         const result = await this.offerings.updateOne(
           { _id: offeringId, status: "draft", updatedAt: current.updatedAt },
-          { $set: { code: input.code, organizationId: input.organizationId, updatedAt }, $inc: { gradebookGuardRevision: 1 } },
+          { $set: { code: input.code, organizationId: input.organizationId, updatedAt, ...(input.maxEnrollment !== undefined ? { maxEnrollment: input.maxEnrollment } : {}) }, $inc: { gradebookGuardRevision: 1 } },
           session
         );
         if (result.modifiedCount !== 1) throw new ConflictException("The course offering changed concurrently; reload and retry.");
@@ -466,9 +467,9 @@ export class CourseOfferingService {
           schemaVersion: 1,
           aggregateType: "course-offering",
           aggregateId: offeringId,
-          payload: { courseOfferingId: offeringId, code: input.code, organizationId: input.organizationId, actorSubjectId: context.subjectId }
+          payload: { courseOfferingId: offeringId, code: input.code, organizationId: input.organizationId, ...(input.maxEnrollment !== undefined ? { maxEnrollment: input.maxEnrollment } : {}), actorSubjectId: context.subjectId }
         }, session);
-        return { ...current, code: input.code, organizationId: input.organizationId, updatedAt, gradebookGuardRevision: current.gradebookGuardRevision + 1 };
+        return { ...current, code: input.code, organizationId: input.organizationId, ...(input.maxEnrollment !== undefined ? { maxEnrollment: input.maxEnrollment } : {}), updatedAt, gradebookGuardRevision: current.gradebookGuardRevision + 1 };
       });
     } catch (error) {
       if ((error as { code?: number }).code === 11000) throw new ConflictException("A course offering with this tenant code already exists.");
