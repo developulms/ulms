@@ -61,7 +61,7 @@ test("every recovered Gradebook workflow remains visible with explicit API avail
   assert.ok(docs.includes("must not be presented as operational or enabled against fabricated data"));
 });
 
-test("assessment publication, weighted results and versioned grading schemes are connected while result mapping remains pending", async () => {
+test("assessment publication, weighted results and versioned grading scheme mapping are connected while snapshots and release remain pending", async () => {
   const controller = await readFile(new URL("../../../services/api/src/academic/gradebook.controller.ts", import.meta.url), "utf8").catch(() => "");
   assert.equal(GRADEBOOK_TABS.filter(tab => tab.available).map(tab => tab.id).join(","), "assessments,roster,moderation,grading,results");
   assert.equal(GRADEBOOK_TABS.filter(tab => !tab.available).length, 0);
