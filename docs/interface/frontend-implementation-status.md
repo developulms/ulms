@@ -366,3 +366,10 @@ This increment does not complete registration/examination scheduling integration
 - Added immutable moderation history viewing and controlled returned-work reopening. Only the original submitter with a separate permission may reopen rejected work, with a 10–2000 character reason; the assessment returns to open for score correction and a new submission cycle.
 - Added strict MongoDB history migration 0023, service tests, migration tests, replica-set HTTP coverage for return → reopen → score correction → resubmit → independent approval, and frontend contract/workspace tests.
 - Gradebook grading schemes, deterministic results calculation, immutable result snapshots, controlled publication/revocation and student result history remain unfinished. LRN-005 remains in progress; this increment does not change module completion accounting.
+
+
+## Gradebook versioned grading schemes — Phase 146
+
+- Connected the Grading schemes workspace to list/create/activate/retire APIs. Scheme versions are immutable and tenant-scoped; grade bands use contiguous integer basis points and institution-defined grade points.
+- Activation requires a selected effective date and no other active version for the scheme code. Retirement requires a reason and expected revision. MongoDB migration 0024 adds strict validation and unique/partial indexes; each lifecycle transition emits a transactional outbox event.
+- Results calculation, immutable snapshots, publication/revocation and student result history remain unfinished. This increment does not change module completion accounting.
