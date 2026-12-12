@@ -1,6 +1,6 @@
 # Gradebook assessment workspace
 
-**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history, controlled returned-work reopening, assessment publication, weighted course-result calculation, course-offering-bound versioned grading-scheme management and active-scheme grade mapping are connected. Immutable result snapshots, institutional release and student history remain incomplete.
+**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history, controlled returned-work reopening, assessment publication, weighted course-result calculation, course-offering-bound versioned grading-scheme management and live active-scheme grade mapping are connected. Immutable result snapshots, institutional release and full transcript/history lifecycle remain incomplete.
 
 ## Workspace capabilities
 
@@ -33,7 +33,7 @@ The workspace does not administer course-offering lifecycle. The selector only d
 
 ## Explicitly outstanding
 
-Course-result calculation now uses only published assessments with exact 100% published weight coverage and complete score coverage for the trusted active roster. It returns enrollment IDs and weighted percentages only. No grade band is inferred. Result mapping to the active course-offering-bound grading scheme, immutable snapshots, institutional release/supersession/revocation, student history and full recovered Gradebook parity remain outstanding. Assessment publication is distinct from institutional result release.
+Course-result calculation now uses only published assessments with exact 100% published weight coverage and complete score coverage for the trusted active roster. It returns privacy-minimized enrollment IDs and weighted percentages. When an explicitly configured active course-offering grading scheme exists, the same transactional calculation validates its bands and maps each percentage to the matching grade and grade point. With no active scheme, results remain percentage-only; no institutional default is inferred. The response includes the active scheme's ID, version, name and bands, and the calculation outbox event records scheme ID/version provenance. Immutable result snapshots, institutional release/supersession/revocation, transcript-grade history and full recovered Gradebook parity remain outstanding. Assessment publication is distinct from institutional result release.
 
 
 ## Course-offering-bound grading scheme registry
@@ -45,11 +45,4 @@ Course-result calculation now uses only published assessments with exact 100% pu
 
 The registry stores immutable versions with 2–20 grade bands, unique labels and thresholds, first threshold at 0%, percentage boundaries within 0–100 and grade points within 0–10. Version allocation is protected by a tenant/course/version unique index. A partial unique index allows at most one active scheme per tenant and offering. Activation atomically retires the previous active version and activates a draft; retired versions cannot be edited or reactivated. Reads and writes require separate permissions and append transactional outbox events. The workspace clears scheme state on offering changes and validates every response before rendering.
 
-The API does not silently apply an active scheme to the live percentage preview yet. Effective academic-period rules, result mapping and immutable source-bound snapshots remain separate follow-up work.
-
-
-## Active grading-scheme result mapping — Phase 151
-
-Weighted result calculation now resolves the single ACTIVE grading-scheme version scoped to the current tenant and course offering. It validates stored bands before mapping, chooses the highest `minimumPercentage` threshold not exceeding each rounded weighted percentage, and returns the exact scheme ID/version/name and mapped grade/grade-point for each enrollment. If no active scheme exists, the API continues to return percentages only with `gradingScheme: null`; no institutional scale is inferred.
-
-The Gradebook Results table validates and displays optional grade and grade-point columns only when the active scheme is present. Response validation checks that every displayed mapping agrees with the exact returned band thresholds and provenance. This remains a live preview, not an immutable official result.
+The live weighted-results calculation applies only the explicitly active scheme for the selected course offering. The UI displays the returned grade and grade point beside the percentage and validates that each grade matches the returned threshold bands. Effective academic-period rules and immutable source-bound result snapshots remain separate follow-up work.
