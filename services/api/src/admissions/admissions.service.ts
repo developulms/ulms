@@ -68,7 +68,7 @@ export class AdmissionsService {
     }
     if (input.status !== undefined) {
       if (!["draft", "open", "closed"].includes(input.status)) throw new BadRequestException("Invalid intake status.");
-      filter.status = input.status;
+      filter.status = input.status as AdmissionsIntakeDocument["status"];
     }
     const limit = input.limit === undefined ? 50 : Number(input.limit);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException("Limit must be from 1 to 100.");
@@ -197,7 +197,7 @@ export class AdmissionsService {
     }
     if (input.status !== undefined) {
       if (!["submitted", "under_review", "accepted", "rejected", "withdrawn"].includes(input.status)) throw new BadRequestException("Invalid application status.");
-      filter.status = input.status;
+      filter.status = input.status as AdmissionApplicationDocument["status"];
     }
     const limit = input.limit === undefined ? 50 : Number(input.limit);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException("Limit must be from 1 to 100.");
