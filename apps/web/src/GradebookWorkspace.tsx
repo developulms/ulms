@@ -6,6 +6,7 @@ import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from ".
 import { isCourseResults, type CourseResults } from "./gradebook-results-contract.mjs";
 import { isGradingScheme, isGradingSchemeList, type GradeScheme } from "./gradebook-schemes-contract.mjs";
 import { isCourseResultSnapshot, isCourseResultSnapshotList, type CourseResultSnapshot } from "./gradebook-snapshots-contract.mjs";
+import { isCourseResultReleaseList, type CourseResultRelease } from "./gradebook-releases-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -20,6 +21,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const schemeMutationSequence = useRef(0);
   const snapshotLoadSequence = useRef(0);
   const snapshotMutationSequence = useRef(0);
+  const releaseLoadSequence = useRef(0);
+  const releaseMutationSequence = useRef(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<GradebookTabId>("assessments");
   const [offeringId, setOfferingId] = useState("");
@@ -78,6 +81,13 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [snapshotsMessage, setSnapshotsMessage] = useState("");
   const [snapshotsHasMore, setSnapshotsHasMore] = useState(false);
   const [snapshotsNextCursor, setSnapshotsNextCursor] = useState<string | null>(null);
+  const [resultReleases, setResultReleases] = useState<CourseResultRelease[]>([]);
+  const [releasesLoadedOffering, setReleasesLoadedOffering] = useState("");
+  const [releasesLoading, setReleasesLoading] = useState(false);
+  const [releaseSaving, setReleaseSaving] = useState(false);
+  const [releaseMessage, setReleaseMessage] = useState("");
+  const [releaseAction, setReleaseAction] = useState<{ kind: "release"; snapshotId: string } | { kind: "revoke"; releaseEventId: string } | null>(null);
+  const [releaseReason, setReleaseReason] = useState("");
 
   const totalWeight = items.reduce((sum, item) => sum + item.weightPercentage, 0);
   const remainingWeight = Math.max(0, 100 - totalWeight);
@@ -113,7 +123,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; releaseLoadSequence.current += 1; releaseMutationSequence.current += 1; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
@@ -372,6 +382,81 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           : "The result snapshot could not be created. Confirm published assessments, active roster and result permissions.");
     } finally {
       if (mutation === snapshotMutationSequence.current) setSnapshotSaving(false);
+    }
+  }
+
+
+  async function loadCourseResultReleases(id = loadedOffering): Promise<boolean> {
+    const normalized = id.trim();
+    if (!normalized) {
+      setReleaseMessage("Load an active course offering before viewing release history.");
+      return false;
+    }
+    const sequence = ++releaseLoadSequence.current;
+    setReleasesLoading(true);
+    setReleaseMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(normalized) + "/results/releases"
+      );
+      if (sequence !== releaseLoadSequence.current) return false;
+      if (!isCourseResultReleaseList(result, normalized)) throw new Error("INVALID_RESPONSE");
+      setResultReleases(result.items);
+      setReleasesLoadedOffering(normalized);
+      setReleaseMessage("Loaded " + result.items.length + " result release batch(es).");
+      return true;
+    } catch (error) {
+      if (sequence !== releaseLoadSequence.current) return false;
+      setResultReleases([]);
+      setReleasesLoadedOffering("");
+      setReleaseMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account does not have permission to review result release history."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The release history service returned an invalid response."
+          : "Result release history could not be loaded.");
+      return false;
+    } finally {
+      if (sequence === releaseLoadSequence.current) setReleasesLoading(false);
+    }
+  }
+
+  async function submitReleaseAction(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!releaseAction || !loadedOffering || releaseReason.trim().length < 10 || releaseReason.trim().length > 500) return;
+    const mutation = ++releaseMutationSequence.current;
+    const targetOffering = loadedOffering;
+    setReleaseSaving(true);
+    setReleaseMessage("");
+    try {
+      const path = releaseAction.kind === "release"
+        ? "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
+          "/results/snapshots/" + encodeURIComponent(releaseAction.snapshotId) + "/release"
+        : "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
+          "/results/releases/" + encodeURIComponent(releaseAction.releaseEventId) + "/revoke";
+      const result: unknown = await request<unknown>(path, {
+        method: releaseAction.kind === "release" ? "POST" : "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reason: releaseReason.trim() })
+      });
+      if (mutation !== releaseMutationSequence.current) return;
+      setReleaseAction(null);
+      setReleaseReason("");
+      const loaded = await loadCourseResultReleases(targetOffering);
+      if (mutation !== releaseMutationSequence.current) return;
+      setReleaseMessage(loaded
+        ? releaseAction.kind === "release"
+          ? "Official result snapshot released to " + String((result as { studentCount?: number }).studentCount ?? "the") + " linked student(s). Previous releases for this offering were superseded."
+          : "The official result release was revoked. Students can no longer see that release."
+        : "The release operation completed, but release history could not be refreshed.");
+    } catch (error) {
+      if (mutation !== releaseMutationSequence.current) return;
+      setReleaseMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your account does not have permission to release or revoke official results."
+        : error instanceof Error && error.message === "INVALID_RESPONSE"
+          ? "The result release operation returned an invalid response."
+          : error instanceof Error ? error.message : "The result release operation failed.");
+    } finally {
+      if (mutation === releaseMutationSequence.current) setReleaseSaving(false);
     }
   }
 
