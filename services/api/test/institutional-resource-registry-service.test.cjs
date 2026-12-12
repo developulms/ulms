@@ -1,0 +1,90 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { BadRequestException, ConflictException } = require("@nestjs/common");
+const { InstitutionalResourceService } = require("../dist/academic/institutional-resource.service");
+
+function harness({ parent = null, child = null } = {}) {
+  const calls = { queries: [], inserts: [], updates: [], events: [] };
+  const collection = {
+    findOne: async (filter) => {
+      calls.queries.push(filter);
+      if (filter.parentResourceType !== undefined) return child;
+      if (filter.resourceType === "faculty") return parent;
+      return null;
+    },
+    updateOne: async (filter, update) => { calls.updates.push({ filter, update }); return { modifiedCount: 1 }; },
+    insertOne: async (document) => { calls.inserts.push(document); return { acknowledged: true }; }
+  };
+  const service = new InstitutionalResourceService(
+    { withTransaction: async operation => operation({}) },
+    { require: () => ({ tenantId: "tenant-1", subjectId: "operator-1" }) },
+    { assertCurrentAllowed: () => undefined },
+    { append: async event => { calls.events.push(event); return "event-1"; } },
+    { forCollection: () => collection }
+  );
+  return { service, calls };
+}
+
+test("institutional resource creation validates payloads before starting persistence", async () => {
+  const { service, calls } = harness();
+  await assert.rejects(service.create({ resourceType: "unknown", resourceId: "r1", displayName: "Resource" }), BadRequestException);
+  await assert.rejects(service.create({ resourceType: "student", resourceId: "r1", displayName: "Resource", parentResourceType: "faculty" }), BadRequestException);
+  assert.equal(calls.inserts.length, 0);
+});
+
+test("institutional resource registration is tenant-context scoped and emits actor-attributed outbox event", async () => {
+  const parent = {
+    _id: "parent-record", tenantId: "tenant-1", resourceType: "faculty", resourceId: "faculty-1",
+    displayName: "Faculty", status: "active", updatedAt: new Date("2026-12-01T00:00:00.000Z")
+  };
+  const { service, calls } = harness({ parent });
+  const result = await service.create({
+    resourceType: "student", resourceId: "student-1", displayName: "Student One",
+    parentResourceType: "faculty", parentResourceId: "faculty-1"
+  });
+  assert.equal(result.tenantId, "tenant-1");
+  assert.equal(result.resourceId, "student-1");
+  assert.equal(Object.hasOwn(result, "createdBy"), false);
+  assert.equal(calls.inserts[0].createdBy, "operator-1");
+  assert.equal(calls.events[0].eventType, "academic.resource.registered");
+  assert.equal(calls.events[0].payload.actorSubjectId, "operator-1");
+  assert.equal(calls.queries[0].resourceId, "faculty-1");
+  assert.equal(calls.updates.length, 1);
+});
+
+test("institutional resource archive blocks active children and records successful leaf archival", async () => {
+  const active = {
+    _id: "registry-student-1", tenantId: "tenant-1", resourceType: "student", resourceId: "student-1",
+    displayName: "Student One", status: "active", createdBy: "operator-1",
+    createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-01T00:00:00.000Z")
+  };
+  const blocked = harness({ child: { _id: "child-1" } });
+  // Supply the current row through the mock collection before its child lookup.
+  const original = blocked.service;
+  assert.ok(original);
+  const serviceWithChild = new InstitutionalResourceService(
+    { withTransaction: async operation => operation({}) },
+    { require: () => ({ tenantId: "tenant-1", subjectId: "operator-1" }) },
+    { assertCurrentAllowed: () => undefined },
+    { append: async () => "event-1" },
+    { forCollection: () => ({ findOne: async filter => filter.parentResourceType ? { _id: "child-1" } : active, updateOne: async () => ({ modifiedCount: 1 }) }) }
+  );
+  await assert.rejects(serviceWithChild.archive("student", "student-1"), ConflictException);
+
+  const calls = { events: [] };
+  const serviceLeaf = new InstitutionalResourceService(
+    { withTransaction: async operation => operation({}) },
+    { require: () => ({ tenantId: "tenant-1", subjectId: "operator-1" }) },
+    { assertCurrentAllowed: () => undefined },
+    { append: async event => { calls.events.push(event); return "event-1"; } },
+    { forCollection: () => ({
+      findOne: async filter => filter.parentResourceType ? null : active,
+      updateOne: async () => ({ modifiedCount: 1 })
+    }) }
+  );
+  assert.deepEqual(await serviceLeaf.archive("student", "student-1"), {
+    resourceType: "student", resourceId: "student-1", status: "archived"
+  });
+  assert.equal(calls.events[0].eventType, "academic.resource.archived");
+  assert.equal(calls.events[0].payload.actorSubjectId, "operator-1");
+});
