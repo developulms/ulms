@@ -8,6 +8,7 @@ type Enrollment = { resourceId: string; displayName: string; parentResourceId: s
 
 export default function EnrollmentWorkspace({ request }: { request: ApiRequest }) {
   const sequence = useRef(0);
+  const mutationSequence = useRef(0);
   const [students, setStudents] = useState<Student[]>([]);
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
@@ -66,7 +67,7 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
     } finally { if (current === sequence.current) setLoading(false); }
   }, [request]);
 
-  useEffect(() => { void loadBase(); return () => { sequence.current += 1; }; }, [loadBase]);
+  useEffect(() => { void loadBase(); return () => { sequence.current += 1; mutationSequence.current += 1; }; }, [loadBase]);
   useEffect(() => { void loadEnrollments(offeringId); }, [offeringId, loadEnrollments]);
 
   const selectedOffering = offerings.find(item => item._id === offeringId);
@@ -79,6 +80,8 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
   async function submitEnrollment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedOffering || !selectedStudent) return;
+    const mutation = ++mutationSequence.current;
+    const targetOfferingId = selectedOffering._id;
     setSaving(true); setMessage("");
     try {
       await request("/academic/resources", {
@@ -88,37 +91,46 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
           resourceId: crypto.randomUUID(),
           displayName: selectedStudent.displayName,
           parentResourceType: "course_offering",
-          parentResourceId: selectedOffering._id,
+          parentResourceId: targetOfferingId,
           studentResourceId: selectedStudent.resourceId
         })
       });
+      if (mutation !== mutationSequence.current) return;
       setStudentId("");
-      const refreshed = await loadEnrollments(selectedOffering._id);
+      const refreshed = await loadEnrollments(targetOfferingId);
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
         ? "Student enrolled. The server confirmed the student, active offering and duplicate-enrollment checks."
         : "The enrolment request was accepted, but the active enrolment register could not be refreshed. Reload before relying on the displayed count.");
     } catch (error) {
+      if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error ? error.message : "The student could not be enrolled.");
-    } finally { setSaving(false); }
+    } finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   async function withdrawEnrollment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!withdrawal || withdrawalReason.trim().length < 5) return;
+    const mutation = ++mutationSequence.current;
+    const targetOfferingId = selectedOffering?._id ?? "";
+    const targetEnrollmentId = withdrawal.resourceId;
     setSaving(true); setMessage("");
     try {
-      await request("/academic/resources/enrollment/" + encodeURIComponent(withdrawal.resourceId) + "/archive", {
+      await request("/academic/resources/enrollment/" + encodeURIComponent(targetEnrollmentId) + "/archive", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ reason: withdrawalReason.trim(), expectedUpdatedAt: withdrawal.updatedAt })
       });
+      if (mutation !== mutationSequence.current) return;
       setWithdrawal(null); setWithdrawalReason("");
-      const refreshed = selectedOffering ? await loadEnrollments(selectedOffering._id) : true;
+      const refreshed = targetOfferingId ? await loadEnrollments(targetOfferingId) : true;
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
         ? "Enrolment withdrawn. The reason and actor were written to the transactional event log."
         : "The withdrawal request was accepted, but the active enrolment register could not be refreshed. Reload before relying on the displayed count.");
     } catch (error) {
+      if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error ? error.message : "The enrolment could not be withdrawn.");
-    } finally { setSaving(false); }
+    } finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   return <div className="workspace-stack">
@@ -127,7 +139,7 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
         <p>Register students into active course offerings and process reasoned withdrawals.</p></div>
         <button type="button" className="btn secondary" disabled={loading} onClick={() => void loadBase()}>Refresh</button></div>
       <div className="form-grid">
-        <label>Active course offering<select value={offeringId} onChange={event => setOfferingId(event.target.value)}>
+        <label>Active course offering<select value={offeringId} onChange={event => { mutationSequence.current += 1; setSaving(false); setWithdrawal(null); setWithdrawalReason(""); setOfferingId(event.target.value); }}>
           <option value="">Select an active course offering</option>
           {offerings.map(item => <option key={item._id} value={item._id}>{item.code} · {item.title} · {item.academicTermId}</option>)}
         </select></label>
