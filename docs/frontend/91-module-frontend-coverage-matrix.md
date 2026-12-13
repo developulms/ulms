@@ -436,3 +436,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Assessment submission captures the selected course offering and guards its asynchronous response, register refresh and feedback with a mutation sequence.
 - Changing the selected offering invalidates an in-flight submission response and clears its saving state; unmount also invalidates the response. A completion from an earlier offering can no longer update the newly selected offering's screen.
 - Regression coverage verifies offering capture, invalidation and guarded completion. This is a frontend race-condition correction; it does not change assessment authorization or claim additional Gradebook workflow completion.
+
+
+## Assessment destination integration — Phase 168 candidate
+
+- The primary Assessment navigation destination now opens the existing API-backed Gradebook assessment lifecycle workspace instead of the generic API-pending domain shell.
+- The sidebar marks Assessment as an API-backed entry point. The Gradebook and Assessment destinations share the same tenant-scoped implementation, preventing duplicate disconnected assessment interfaces.
+- Added a route regression test. This integrates existing assessment definitions, submissions, marking, moderation and result lifecycle entry points; it does not claim that separate learning-content or full transcript domains are implemented.
