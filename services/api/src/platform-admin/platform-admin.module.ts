@@ -6,10 +6,24 @@ import { PlatformAdminGrantInventoryService } from "./platform-admin-grant-inven
 import { PlatformAuditReadController } from "./platform-audit-read.controller";
 import { PlatformAuditReadRepository } from "./platform-audit-read.repository";
 import { PlatformAuditReadService } from "./platform-audit-read.service";
+import { PlatformDemoDataInventoryController } from "./platform-demo-data-inventory.controller";
+import { PlatformDemoDataInventoryService } from "./platform-demo-data-inventory.service";
+import { PlatformDemoDatasetRepository } from "./platform-demo-dataset.repository";
 
 @Module({
   imports: [MongoModule],
-  controllers: [PlatformAdminGrantInventoryController, PlatformAuditReadController],
-  providers: [PlatformAdminGrantInventoryRepository, PlatformAdminGrantInventoryService, PlatformAuditReadRepository, PlatformAuditReadService]
+  controllers: [
+    PlatformAdminGrantInventoryController,
+    PlatformAuditReadController,
+    PlatformDemoDataInventoryController
+  ],
+  providers: [
+    PlatformAdminGrantInventoryRepository,
+    PlatformAdminGrantInventoryService,
+    PlatformAuditReadRepository,
+    PlatformAuditReadService,
+    PlatformDemoDatasetRepository,
+    PlatformDemoDataInventoryService
+  ]
 })
 export class PlatformAdminModule {}
