@@ -96,7 +96,38 @@ test("shared ULMS primitives render semantic, accessible server markup", async (
     assert.match(academicMarkup, /Admissions intake register/);
     assert.match(academicMarkup, /Submit an application/);
     assert.match(academicMarkup, /Student enrolment/);
+
     assert.match(academicMarkup, /Course registration/);
+
+    const [courses, curriculum, faculty, resources, gradebook, device, calendarPolicy, macEnvironment] = await Promise.all([
+      vite.ssrLoadModule("/src/CourseOfferingWorkspace.tsx"),
+      vite.ssrLoadModule("/src/CurriculumWorkspace.tsx"),
+      vite.ssrLoadModule("/src/FacultyWorkspace.tsx"),
+      vite.ssrLoadModule("/src/InstitutionalResourceWorkspace.tsx"),
+      vite.ssrLoadModule("/src/GradebookWorkspace.tsx"),
+      vite.ssrLoadModule("/src/DeviceWorkspace.tsx"),
+      vite.ssrLoadModule("/src/AcademicCalendarPolicyWorkspace.tsx"),
+      vite.ssrLoadModule("/src/MacEnvironmentConsole.tsx"),
+    ]);
+    const broadWorkspaceMarkup = renderToStaticMarkup(React.createElement(React.Fragment, null,
+      React.createElement(courses.default, { request }),
+      React.createElement(curriculum.default, { request }),
+      React.createElement(faculty.default, { onNavigate: () => {} }),
+      React.createElement(resources.default, { request }),
+      React.createElement(gradebook.default, { request }),
+      React.createElement(device.default),
+      React.createElement(calendarPolicy.default, { request }),
+      React.createElement(macEnvironment.MacEnvironmentConsole),
+    ));
+    assert.match(broadWorkspaceMarkup, /Courses and course offerings/);
+    assert.match(broadWorkspaceMarkup, /Programmes &amp; curriculum/);
+    assert.match(broadWorkspaceMarkup, /Faculty workspace/);
+    assert.match(broadWorkspaceMarkup, /Institutional resource register/);
+    assert.match(broadWorkspaceMarkup, /Gradebook workflows/);
+    assert.match(broadWorkspaceMarkup, /Device readiness/);
+    assert.match(broadWorkspaceMarkup, /Academic calendar policies/);
+    assert.match(broadWorkspaceMarkup, /Environment configuration control/);
+
 
 
   } finally {
