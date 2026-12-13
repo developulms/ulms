@@ -14,6 +14,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
   const [applications, setApplications] = useState<AdmissionApplication[]>([]);
   const [myApplications, setMyApplications] = useState<AdmissionApplication[]>([]);
   const [loading, setLoading] = useState(false);
+  const [availability, setAvailability] = useState({ programs: false, intakes: false, applications: false, myApplications: false });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [programId, setProgramId] = useState("");
@@ -55,6 +56,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     const applicationsValid = applicationResult.status === "fulfilled" && isAdmissionApplicationList(applicationResult.value);
     const myApplicationsValid = selfResult.status === "fulfilled" && isAdmissionApplicationList(selfResult.value);
     if (current !== sequence.current) return { intakes: false, applications: false, myApplications: false };
+    setAvailability({ programs: programsValid, intakes: intakesValid, applications: applicationsValid, myApplications: myApplicationsValid });
     setPrograms(programs);
     setIntakes(intakes);
     setApplications(applications);
@@ -224,9 +226,9 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
         <p>Configure programme intakes, accept applications, verify eligibility and record reasoned admission decisions.</p></div>
         <button type="button" className="btn secondary" disabled={loading || saving} onClick={() => void load()}>Refresh</button></div>
       <div className="gradebook-metrics">
-        <article className="panel metric-card"><span>OPEN INTAKES</span><strong>{openIntakes.length}</strong><small>Application windows</small></article>
-        <article className="panel metric-card"><span>APPLICATIONS IN REVIEW</span><strong>{applications.filter(item => item.status === "under_review").length}</strong><small>Reviewer queue</small></article>
-        <article className="panel metric-card"><span>MY APPLICATIONS</span><strong>{myApplications.length}</strong><small>Authenticated account only</small></article>
+        <article className="panel metric-card"><span>OPEN INTAKES</span><strong>{availability.intakes ? openIntakes.length : "—"}</strong><small>Application windows</small></article>
+        <article className="panel metric-card"><span>APPLICATIONS IN REVIEW</span><strong>{availability.applications ? applications.filter(item => item.status === "under_review").length : "—"}</strong><small>Reviewer queue</small></article>
+        <article className="panel metric-card"><span>MY APPLICATIONS</span><strong>{availability.myApplications ? myApplications.length : "—"}</strong><small>Authenticated account only</small></article>
       </div>
     </section>
     {message && <div className="alert" role="status">{message}</div>}
@@ -250,7 +252,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
           <td><strong>{item.code}</strong><br/>{item.name}</td><td>{new Date(item.opensAt).toLocaleString()} – {new Date(item.closesAt).toLocaleString()}</td>
           <td>{item.acceptedQualificationCodes.join(", ")} · minimum {item.minimumQualificationScore}</td><td><span className={"pill " + (item.status === "open" ? "green" : item.status === "closed" ? "amber" : "")}>{item.status.toUpperCase()}</span></td>
           <td>{item.status === "draft" ? <button type="button" className="text-button" disabled={saving} onClick={() => void intakeAction(item, "open")}>Open intake</button> : item.status === "open" ? <button type="button" className="text-button" disabled={saving} onClick={() => void intakeAction(item, "close")}>Close intake</button> : <span className="muted">Closed</span>}</td></tr>)}
-          {intakes.length === 0 && <tr><td colSpan={6}>No admissions intakes are available to this account.</td></tr>}</tbody></table></div>
+          {intakes.length === 0 && <tr><td colSpan={6}>{availability.intakes ? "No admissions intakes are available to this account." : "Intake records are unavailable or could not be verified. Refresh before relying on this list."}</td></tr>}</tbody></table></div>
     </section>
     <section className="panel">
       <div className="panel-head"><div><h3>Submit an application</h3><p>Applicant submission is bound to the authenticated tenant account.</p></div></div>
@@ -272,7 +274,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
           <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
           <td><strong>{item.status.toUpperCase()}</strong>{item.decisionReason && <small className="decision-reason">Decision: {item.decisionReason}</small>}{item.withdrawalReason && <small className="decision-reason">Withdrawal: {item.withdrawalReason}</small>}{item.decidedAt && <small>Decision recorded {new Date(item.decidedAt).toLocaleString()}</small>}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
           <td>{["submitted", "under_review"].includes(item.status) ? <button type="button" className="text-button" disabled={saving} onClick={() => { setWithdrawalTarget(item); setWithdrawalReason(""); }}>Withdraw</button> : <span className="muted">No action</span>}</td></tr>)}
-          {myApplications.length === 0 && <tr><td colSpan={6}>No applications are linked to the authenticated account.</td></tr>}</tbody></table></div>
+          {myApplications.length === 0 && <tr><td colSpan={6}>{availability.myApplications ? "No applications are linked to the authenticated account." : "Your application list is unavailable or could not be verified. Refresh before relying on this list."}</td></tr>}</tbody></table></div>
     </section>
     {withdrawalTarget && <form className="form-panel" onSubmit={withdraw}>
       <div className="panel-head"><div><h3>Withdraw application</h3><p>{programLabel(withdrawalTarget.programId)} · {intakeLabel(withdrawalTarget.intakeId)}</p></div>
@@ -282,14 +284,14 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     </form>}
     <section className="panel">
       <div className="panel-head"><div><h3>Admissions review queue</h3><p>Reviewer access is separately permissioned from applicant self-service.</p></div>
-        <div className="form-grid"><label>Search reviewer queue<input type="search" value={applicationQuery} onChange={event => setApplicationQuery(event.target.value)} placeholder="Applicant, email, qualification or ID"/></label><label>Intake filter<select value={filterIntake} onChange={event => setFilterIntake(event.target.value)}><option value="">All intakes</option>{intakes.map(item => <option key={item._id} value={item._id}>{item.code}</option>)}</select></label><label>Application status<select value={filterStatus} onChange={event => setFilterStatus(event.target.value)}><option value="all">All statuses</option><option value="submitted">Submitted</option><option value="under_review">Under review</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select></label><p className="inline-note" role="status" aria-live="polite">Showing {visibleApplications.length} of {applications.length} applications</p></div></div>
+        <div className="form-grid"><label>Search reviewer queue<input type="search" value={applicationQuery} onChange={event => setApplicationQuery(event.target.value)} placeholder="Applicant, email, qualification or ID"/></label><label>Intake filter<select value={filterIntake} onChange={event => setFilterIntake(event.target.value)}><option value="">All intakes</option>{intakes.map(item => <option key={item._id} value={item._id}>{item.code}</option>)}</select></label><label>Application status<select value={filterStatus} onChange={event => setFilterStatus(event.target.value)}><option value="all">All statuses</option><option value="submitted">Submitted</option><option value="under_review">Under review</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select></label><p className="inline-note" role="status" aria-live="polite">{availability.applications ? `Showing ${visibleApplications.length} of ${applications.length} applications` : "Reviewer queue unavailable or response could not be verified. Refresh before relying on this list."}</p></div></div>
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Applicant</th><th>Programme / intake</th><th>Qualification</th><th>Eligibility</th><th>Status</th><th>Submitted</th><th>Review action</th></tr></thead>
         <tbody>{visibleApplications.map(item => <tr key={item._id}><td>{item.applicantName}<br/><small>{item.contactEmail}</small></td><td>{programLabel(item.programId)}<br/><small>{intakeLabel(item.intakeId)}</small></td><td>{item.qualificationCode} · {item.qualificationScore}</td>
           <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
           <td>{item.status.toUpperCase()}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
           <td>{item.status === "submitted" ? <button type="button" className="text-button" disabled={saving} onClick={() => void startReview(item)}>Start review</button> :
             item.status === "under_review" ? <button type="button" className="text-button" disabled={saving} onClick={() => {setSelected(item);setDecision("accepted");setDecisionReason("");}}>Record decision</button> : <span className="muted">Final</span>}</td></tr>)}
-          {visibleApplications.length === 0 && <tr><td colSpan={7}>No applications are available in the reviewer queue.</td></tr>}</tbody></table></div>
+          {visibleApplications.length === 0 && <tr><td colSpan={7}>{availability.applications ? "No applications are available in the reviewer queue." : "Reviewer queue records are unavailable or could not be verified."}</td></tr>}</tbody></table></div>
     </section>
     {selected && <form className="form-panel" onSubmit={submitDecision}>
       <div className="panel-head"><div><h3>Record admission decision</h3><p>{selected.applicantName} · {selected.eligibilityStatus.toUpperCase()}</p></div>
