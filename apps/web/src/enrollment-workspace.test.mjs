@@ -117,3 +117,11 @@ test("registrar workspace hides previous offering rows until the selected regist
   assert.match(workspace, /selectedRegisterReady && visible\.map\(item =>/);
   assert.match(workspace, /selectedRegisterReady \? enrollments\.length : "—"/);
 });
+
+test("registrar refresh invalidates prior register state and reloads the currently selected offering", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /offeringIdRef\.current = nextOfferingId/);
+  assert.match(workspace, /enrollments: selectedOfferingId \? \(!studentsValid \|\| !offeringsValid \? "unavailable" : "loading"\) : "idle"/);
+  assert.match(workspace, /if \(valid\) await loadEnrollments\(offeringIdRef\.current\)/);
+  assert.match(workspace, /offeringIdRef\.current = event\.target\.value; setOfferingId\(event\.target\.value\)/);
+});
