@@ -28,3 +28,11 @@ test("MAD clears prior administrator data and ignores stale asynchronous respons
   assert.match(source, /cache: 'no-store'/);
   assert.match(source, /response.status === 503/);
 });
+
+test("MAD refreshes the aggregate view every minute only while the dashboard tab is visible", () => {
+  assert.match(source, /window\.setInterval/);
+  assert.match(source, /document\.visibilityState === ['"]visible['"]/);
+  assert.match(source, /refresh\(true\)/);
+  assert.match(source, /window\.clearInterval/);
+  assert.match(source, /60_000/);
+});
