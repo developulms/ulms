@@ -45,9 +45,13 @@ export class LearningService {
   }
   async listMyAssignments(){
     const c=this.tenant.require();
-    this.authorize("student-learning-list",c.subjectId,"learning.assignment.self.read");
     return this.mongo.withTransaction(async s=>{
       const student=await this.student(s);
+      this.auth.assertCurrentAllowed(
+        {type:"student",id:student.resourceId,tenantId:c.tenantId,attributes:{status:student.status}},
+        "learning.assignment.self.read",
+        {requiredPermissions:["learning.assignment.self.read"],conditions:[{path:"resource.attributes.status",operator:"equals",value:"active"}]}
+      );
       const enrollments=await this.resources.find({resourceType:"enrollment",studentResourceId:student.resourceId,status:"active"},s).limit(200).toArray();
       const offeringIds=[...new Set(enrollments.map(x=>x.parentResourceId).filter((x):x is string=>typeof x==="string"))];
       if(!offeringIds.length)return {items:[],limit:200};
@@ -58,7 +62,15 @@ export class LearningService {
     });
   }
   async listAssignments(courseOfferingId:string){
-    this.assertId(courseOfferingId,"course offering identifier");this.authorize("learning-assignment-list",courseOfferingId,"learning.assignment.read");
+    this.assertId(courseOfferingId,"course offering identifier");
+    const context=this.tenant.require();
+    const offering=await this.resources.findOne({resourceType:"course_offering",resourceId:courseOfferingId,status:"active"});
+    if(!offering)throw new NotFoundException("An active course offering in this tenant is required.");
+    this.auth.assertCurrentAllowed(
+      {type:"course-offering",id:courseOfferingId,tenantId:context.tenantId,attributes:{status:offering.status}},
+      "learning.assignment.read",
+      {requiredPermissions:["learning.assignment.read"],conditions:[{path:"resource.attributes.status",operator:"equals",value:"active"}]}
+    );
     const items=await this.assignments.find({courseOfferingId}).sort({createdAt:-1,_id:1}).limit(100).toArray();
     return {items:items.map(x=>this.assignmentProjection(x)),limit:100};
   }
@@ -79,7 +91,10 @@ export class LearningService {
     });
   }
   async publishAssignment(id:string){
-    this.assertId(id,"assignment identifier");this.authorize("learning-assignment",id,"learning.assignment.manage");const c=this.tenant.require();
+    this.assertId(id,"assignment identifier");const c=this.tenant.require();
+    const existing=await this.assignments.findOne({_id:id});
+    if(!existing)throw new NotFoundException("Assignment not found.");
+    this.authorize("learning-assignment",existing._id,"learning.assignment.manage");
     return this.mongo.withTransaction(async s=>{
       const current=await this.assignments.findOne({_id:id},s);if(!current)throw new NotFoundException("Assignment not found.");
       if(current.status!=="draft")throw new ConflictException("Only a draft assignment can be published.");
@@ -114,8 +129,9 @@ export class LearningService {
     });
   }
   async listSubmissions(id:string){
-    this.assertId(id,"assignment identifier");this.authorize("learning-assignment",id,"learning.submission.review");
+    this.assertId(id,"assignment identifier");
     const assignment=await this.assignments.findOne({_id:id});if(!assignment)throw new NotFoundException("Assignment not found.");
+    this.authorize("learning-assignment",assignment._id,"learning.submission.review");
     if(assignment.createdBy!==this.tenant.require().subjectId)throw new ForbiddenException("Only the assignment creator may review its submissions.");
     const items=await this.submissions.find({assignmentId:id}).sort({createdAt:1,_id:1}).limit(200).toArray();
     return {items:items.map(x=>this.submissionProjection(x)),limit:200};
