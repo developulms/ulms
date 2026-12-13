@@ -26,3 +26,14 @@ test("calendar policy mutations cannot publish stale results after the workspace
     assert.match(action, /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
   }
 });
+
+test("calendar policy mutations report accepted changes separately when the policy register refresh fails", async () => {
+  const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /const loadPolicies = useCallback\(async \(\): Promise<boolean> =>/);
+  assert.match(source, /const refreshed = await loadPolicies\(\)/);
+  assert.match(source, /The policy save was accepted, but the policy register could not be refreshed/);
+  assert.match(source, /Policy publication was accepted, but the policy register could not be refreshed/);
+  assert.match(source, /Policy retirement was accepted, but the policy register could not be refreshed/);
+  assert.match(source, /return false;/);
+  assert.match(source, /return true;/);
+});
