@@ -5,6 +5,7 @@ import { MongoService } from "../database/mongo.service";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { evaluatePlatformAdminStepUp } from "./platform-admin-step-up";
 import { PlatformAuditReadRepository } from "./platform-audit-read.repository";
+import { PlatformDemoDataApprovalRepository } from "./platform-demo-data-approval.repository";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ACTIONS = new Set(["create", "enable", "disable", "hide", "unhide", "remove"]);
@@ -90,7 +91,8 @@ function validateDataset(value: unknown): DemoDataset {
 export class PlatformDemoDataApprovalService {
   constructor(
     private readonly mongo: MongoService,
-    private readonly audit: PlatformAuditReadRepository
+    private readonly audit: PlatformAuditReadRepository,
+    private readonly approvals: PlatformDemoDataApprovalRepository
   ) {}
 
   async listPending(input: {
@@ -110,15 +112,7 @@ export class PlatformDemoDataApprovalService {
     try {
       result = await this.mongo.withTransaction(async (session) => {
         const authorized = stepUp && await this.audit.hasGrant(actorId, "platform.action.approve", now, session);
-        const items = authorized ? await this.mongo.db.collection("platform_demo_data_approvals").find({
-          status: "PENDING", expiresAt: { $gt: now }, requestedBy: { $ne: actorId }
-        }, {
-          session,
-          projection: { _id: 0, approvalId: 1, action: 1, datasetId: 1, requestedBy: 1, requestedAt: 1, expiresAt: 1 },
-          sort: { requestedAt: 1 },
-          limit: 100,
-          maxTimeMS: 5000
-        }).toArray() : [];
+        const items = authorized ? await this.approvals.listPending(now, actorId, session) : [];
         await this.appendAudit({
           actorId, outcome: authorized ? "SUCCESS" : "DENIED",
           operation: "platform.demo_data.approval.queue.read",
@@ -170,8 +164,7 @@ export class PlatformDemoDataApprovalService {
           }, now, session);
           return;
         }
-        const datasets = this.mongo.db.collection("platform_demo_datasets");
-        const existing = await datasets.findOne({ datasetId: input.datasetId }, { session, projection: { enabled: 1, hidden: 1 } });
+        const existing = await this.approvals.findDatasetState(input.datasetId as string, session);
         if (action === "create" ? existing !== null :
             !existing || (action === "enable" && existing.enabled !== false) ||
             (action === "disable" && existing.enabled !== true) ||
@@ -190,7 +183,7 @@ export class PlatformDemoDataApprovalService {
           requestedAt: now,
           expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000)
         };
-        await this.mongo.db.collection("platform_demo_data_approvals").insertOne(approval, { session });
+        await this.approvals.insertApproval(approval, session);
         await this.appendAudit({
           actorId, outcome: "SUCCESS", operation: "platform.demo_data.approval.request",
           resourceId: approvalId, requestId: input.requestId
@@ -224,18 +217,10 @@ export class PlatformDemoDataApprovalService {
     try {
       result = await this.mongo.withTransaction(async (session) => {
         const authorized = stepUp && await this.audit.hasGrant(actorId, "platform.demo_data.manage", now, session);
-        const approvals = this.mongo.db.collection("platform_demo_data_approvals");
-        const item = authorized ? await approvals.findOne({
-          approvalId: input.approvalId, requestedBy: actorId
-        }, {
-          session,
-          projection: { _id: 0, approvalId: 1, action: 1, datasetId: 1, status: 1, requestedAt: 1, expiresAt: 1, decidedAt: 1, decidedBy: 1, decision: 1 }
-        }) : null;
+        const item = authorized ? await this.approvals.findOwnApproval(input.approvalId, actorId, session) : null;
         let current = item;
         if (item && item.status === "PENDING" && item.expiresAt instanceof Date && item.expiresAt <= now) {
-          await approvals.updateOne({ approvalId: input.approvalId, requestedBy: actorId, status: "PENDING", expiresAt: { $lte: now } }, {
-            $set: { status: "EXPIRED" }
-          }, { session });
+          await this.approvals.expireOwnApproval(input.approvalId, actorId, now, session);
           current = { ...item, status: "EXPIRED" };
         }
         await this.appendAudit({
@@ -278,11 +263,7 @@ export class PlatformDemoDataApprovalService {
           }, now, session);
           return { authorized: false, changed: false };
         }
-        const approvals = this.mongo.db.collection("platform_demo_data_approvals");
-        const approval = await approvals.findOne({
-          approvalId: input.approvalId, status: "PENDING", expiresAt: { $gt: now },
-          requestedBy: { $ne: actorId }
-        }, { session, projection: { _id: 1 } });
+        const approval = await this.approvals.findDecidableApproval(input.approvalId, actorId, now, session);
         if (!approval) {
           await this.appendAudit({
             actorId, outcome: "DENIED", operation: "platform.demo_data.approval.decision",
@@ -290,12 +271,8 @@ export class PlatformDemoDataApprovalService {
           }, now, session);
           return { authorized: true, changed: false };
         }
-        const updated = await approvals.updateOne({
-          _id: approval._id, status: "PENDING", expiresAt: { $gt: now }, requestedBy: { $ne: actorId }
-        }, {
-          $set: { status: decision, decision, decidedBy: actorId, decidedAt: now }
-        }, { session });
-        if (updated.modifiedCount !== 1) {
+        const updated = await this.approvals.recordDecision(input.approvalId, actorId, decision, now, session);
+        if (!updated) {
           await this.appendAudit({
             actorId, outcome: "DENIED", operation: "platform.demo_data.approval.decision",
             resourceId: input.approvalId, requestId: input.requestId
