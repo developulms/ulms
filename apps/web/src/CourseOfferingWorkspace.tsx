@@ -357,7 +357,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         {tab === "courses"
           ? <label>Status<select value={courseStatus} onChange={event => setCourseStatus(event.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="active">Active</option><option value="archived">Archived</option></select></label>
           : <label>Status<select value={offeringStatus} onChange={event => setOfferingStatus(event.target.value)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="active">Active</option><option value="closed">Closed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>}
-        <button type="button" className="btn secondary" onClick={tab === "courses" ? beginCreateCourse : beginCreateOffering} disabled={saving || (tab === "courses" ? supportAvailability.organizations !== "ready" : supportAvailability.calendars !== "ready" || supportAvailability.organizations !== "ready")}>{tab === "courses" ? "Create course" : "Create offering"}</button>
+        <button type="button" className="btn secondary" onClick={tab === "courses" ? beginCreateCourse : beginCreateOffering} disabled={saving || (tab === "courses" ? registryAvailability.courses !== "ready" || supportAvailability.organizations !== "ready" : registryAvailability.offerings !== "ready" || registryAvailability.courses !== "ready" || supportAvailability.calendars !== "ready" || supportAvailability.organizations !== "ready")}>{tab === "courses" ? "Create course" : "Create offering"}</button>
       </div>
     </div>
 
