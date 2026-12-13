@@ -148,7 +148,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; assessmentSubmissionSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; releaseLoadSequence.current += 1; releaseHistoryLoadSequence.current += 1; releaseMutationSequence.current += 1; pendingReleaseIntentRef.current = null; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; assessmentSubmissionSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; releaseLoadSequence.current += 1; releaseHistoryLoadSequence.current += 1; releaseMutationSequence.current += 1; accountLinkLoadSequence.current += 1; accountLinkMutationSequence.current += 1; pendingReleaseIntentRef.current = null; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
