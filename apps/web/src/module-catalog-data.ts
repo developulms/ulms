@@ -655,7 +655,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001",
       "IAM-005"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Synthetic demo data can be enabled/disabled, hidden/unhidden and removed; production seeding is prohibited."
   },
   {
