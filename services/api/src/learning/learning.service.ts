@@ -45,7 +45,7 @@ export class LearningService {
       if(!offeringIds.length)return {items:[],limit:200};
       const items=await this.assignments.find({courseOfferingId:{$in:offeringIds},status:{$in:["published","closed"]}},s).sort({createdAt:-1,_id:1}).limit(200).toArray();
       const own=await this.submissions.find({studentResourceId:student.resourceId,assignmentId:{$in:items.map(x=>x._id)}},s).limit(500).toArray();
-      const byAssignment=new Map(own.map(x=>[x.assignmentId,this.submissionProjection(x)]));
+      const byAssignment=new Map(own.map(x=>[x.assignmentId,this.submissionProjection(x)] as const));
       return {items:items.map(x=>({...this.assignmentProjection(x),submission:byAssignment.get(x._id)??null})),limit:200};
     });
   }
@@ -116,6 +116,7 @@ export class LearningService {
     const c=this.tenant.require();this.authorize("learning-submission",id,"learning.submission.review");
     return this.mongo.withTransaction(async s=>{
       const current=await this.submissions.findOne({_id:id},s);if(!current)throw new NotFoundException("Submission not found.");
+      if(current.status==="reviewed")throw new ConflictException("A reviewed submission is immutable.");
       if(current.updatedAt.toISOString()!==input.expectedUpdatedAt)throw new ConflictException("The submission changed; reload before reviewing.");
       const now=new Date();const result=await this.submissions.updateOne({_id:id,updatedAt:current.updatedAt},{$set:{feedback:input.feedback.trim(),status:input.decision,reviewedBy:c.subjectId,reviewedAt:now,updatedAt:now}},s);
       if(result.modifiedCount!==1)throw new ConflictException("The submission changed concurrently.");
