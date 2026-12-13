@@ -5,6 +5,7 @@
 - Added migration 0035 for a strict platform-owned approval collection with unique approval IDs, bounded expiry, request/decision identities and a bounded synthetic dataset manifest for create requests.
 - Added approval request API: `POST /platform/mac/demo-data/approvals`.
 - Added metadata-only independent approval queue: `GET /platform/mac/demo-data/approvals`.
+- Added requester-only status read: `GET /platform/mac/demo-data/approvals/:approvalId`; it never returns the stored dataset manifest.
 - Added decision API: `POST /platform/mac/demo-data/approvals/:approvalId/decision`.
 - Request creation requires a trusted platform administrator, signed recent MFA step-up and active `platform.demo_data.manage` grant.
 - Decisions and queue reads require a separate `platform.action.approve` grant and signed recent MFA step-up.
@@ -12,7 +13,7 @@
 - Approval requests expire after 24 hours. Decisions are single-use and compare-and-set within a MongoDB transaction.
 - Every successful or denied request, queue read and decision writes an integrity-hashed platform audit event in the same transaction.
 - Create manifests are constrained to TEST/SANDBOX, at most 500 records, explicit `demoOnly: true`, known entity types and bounded scalar attributes. Sensitive attribute names are rejected.
-- The MAC console now reads a separate approver queue and no longer presents self-approval controls. The queue response omits dataset contents.
+- The MAC console now reads a separate approver queue, no longer presents self-approval controls, and lets the original requester refresh their own decision status. The queue response omits dataset contents.
 
 ## Explicit non-delivery boundary
 
