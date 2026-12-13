@@ -135,6 +135,6 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       <div className="form-actions"><button type="button" className="btn secondary" onClick={() => setWithdrawTarget(null)}>Cancel</button><button type="submit" className="btn primary" disabled={Boolean(savingOffering) || withdrawReason.trim().length < 5}>Confirm withdrawal</button></div>
     </form>}
     {loading && <p className="form-hint" role="status">Loading active offerings and your enrolment history…</p>}
-    <p className="inline-note">This registration slice checks active student membership, an unambiguous active identity link, active student and course-offering records, and duplicate active enrolments. Prerequisites, programme capacity, waitlists, registration windows, fee holds and timetable collision checks are not yet integrated.</p>
+    <p className="inline-note">Registration eligibility is enforced by the institution API: active student membership and an unambiguous student identity link; an active student and course offering; inclusion in the effective published programme curriculum; an active, published academic calendar and eligible term; the configured registration window; available offering capacity; and duplicate active-enrolment prevention. The current workflow does not yet expose waitlist management, prerequisite-rule evaluation, fee-hold clearance or timetable-collision checks. Those checks must be implemented and enforced by the authoritative registration service before they can be treated as operational.</p>
   </section>;
 }
