@@ -9,7 +9,7 @@ import { PlatformAuditReadRepository } from "./platform-audit-read.repository";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ACTIONS = new Set(["create", "enable", "disable", "hide", "unhide", "remove"]);
 const ENTITIES = new Set(["institution", "student", "course", "enrolment"]);
-const SENSITIVE_KEYS = /password|secret|token|ssn|social.?security|national.?id|passport|phone|mobile|birth.?date|date.?of.?birth|home.?address|bank.?account/i;
+const SENSITIVE_KEYS = /password|secret|token|ssn|social.?security|national.?id|passport|phone|mobile|birth.?date|date.?of.?birth|home.?address|bank.?account/i;\nconst ALLOWED_ATTRIBUTE_KEYS = new Set(["studentNumber", "email", "courseCode", "institutionCode", "programmeCode", "faculty", "department", "campus", "academicYear", "semester", "term", "level", "credits", "grade", "score", "status", "enrolmentStatus", "deliveryMode"]);\nconst SAFE_SYNTHETIC_LABEL = /^(example|demo|synthetic|test)\\b/i;\nconst PHONE_LIKE_VALUE = /(?:\\+?\\d[\\d ().-]{7,}\\d)/;
 
 type DemoRecord = {
   fixtureId: string;
@@ -46,7 +46,7 @@ function validateDataset(value: unknown): DemoDataset {
         !/^demo-[a-z0-9-]{2,59}$/.test(record.fixtureId) || fixtureIds.has(record.fixtureId) ||
         typeof record.entityType !== "string" || !ENTITIES.has(record.entityType) ||
         record.demoOnly !== true || typeof record.displayName !== "string" ||
-        record.displayName.trim().length < 1 || record.displayName.length > 160 ||
+        !SAFE_SYNTHETIC_LABEL.test(record.displayName.trim()) || record.displayName.length > 160 ||
         !isPlainObject(record.attributes) || Object.keys(record.attributes).length > 100) {
       throw new BadRequestException("A demo fixture record is invalid or not explicitly synthetic.");
     }
@@ -56,7 +56,7 @@ function validateDataset(value: unknown): DemoDataset {
       const reservedEmail = typeof attribute === "string" &&
         (key.toLowerCase().includes("email") || attribute.includes("@")) &&
         /^[^@\s]+@example\.invalid$/i.test(attribute);
-      if (!key || key.length > 80 || SENSITIVE_KEYS.test(key) ||
+      if (!key || !ALLOWED_ATTRIBUTE_KEYS.has(key) || SENSITIVE_KEYS.test(key) ||\n          (typeof attribute === "string" && PHONE_LIKE_VALUE.test(attribute)) ||
           !(typeof attribute === "boolean" ||
             (typeof attribute === "string" && attribute.length <= 1000 &&
               (!key.toLowerCase().includes("email") && !attribute.includes("@") || reservedEmail)) ||
