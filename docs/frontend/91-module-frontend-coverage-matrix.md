@@ -422,3 +422,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - The authenticated applicant's own application list displays the recorded acceptance/rejection reason and decision timestamp, plus the recorded withdrawal reason where present. Withdrawal is a reasoned form requiring 5–500 characters, passed to the existing optimistic-concurrency-protected API.
 - This is a read-only projection of the existing subject-scoped `GET /admissions/me/applications` response; it does not expose reviewer queue data or alter decision authority.
 - Offer acceptance, admission-to-student provisioning, programme assignment, enrolment hand-off, document verification and broader admissions capabilities remain incomplete. No catalogue module completion status changes.
+
+
+## Admissions programme and intake context — Phase 164 candidate
+
+- Applicant self-service records and reasoned withdrawal confirmation now resolve programme and intake references to the human-readable programme name and intake code/name already loaded by the workspace. The reviewer queue also displays this context, and the withdrawal confirmation panel no longer presents opaque resource identifiers as the primary description.
+- Unknown or not-loaded references remain visibly labelled as references rather than being silently mapped to another record. No additional applicant data is fetched and no backend authorization or tenancy behavior changes.
+- Regression coverage verifies programme/intake resolution in applicant, reviewer and withdrawal views, including the expanded reviewer-table empty-state column span. This is a frontend usability correction only; it does not mark Admissions or the admissions-to-student hand-off complete.
