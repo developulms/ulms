@@ -28,6 +28,15 @@ test("every specialized tenant API workspace is imported and mounted on its cano
   }
 });
 
+test("nested student registration workflow is composed through the student enrollment adapter", async () => {
+  const adapter = await readFile(new URL("./StudentEnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  const registration = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(adapter, /import StudentCourseRegistrationWorkspace from "\.\/StudentCourseRegistrationWorkspace"/);
+  assert.match(adapter, /<StudentCourseRegistrationWorkspace request=\{request\} \/>/);
+  assert.match(registration, /"\/academic\/enrollments\/me\/available-offerings"/);
+  assert.match(registration, /"\/academic\/enrollments\/me"/);
+});
+
 test("calendar dependency workspace remains bound to its selected calendar and term", () => {
   assert.match(app, /<AcademicTermDependenciesWorkspace key=\{termDependencyTarget\.calendarId\+":"\+termDependencyTarget\.termCode\} request=\{request\}/);
 });
