@@ -40,53 +40,60 @@ export class PlatformAdminGrantInventoryService {
 
     const limit = pageNumber(input.limit, 50, MAX_PAGE_SIZE);
     const offset = pageNumber(input.offset, 0, MAX_OFFSET);
+    if (limit < 1) throw new ForbiddenException("Grant inventory page size must be at least one.");
     const now = new Date();
-    const policy = {
-      requiredAcr: process.env.OIDC_PLATFORM_ADMIN_ACR,
-      maxAgeSeconds: Number(process.env.PLATFORM_ADMIN_STEP_UP_MAX_AGE_SECONDS ?? 300)
-    };
     const stepUp = evaluatePlatformAdminStepUp({
       principal: input.principal,
-      requiredAcr: policy.requiredAcr,
-      maxAgeSeconds: policy.maxAgeSeconds,
+      requiredAcr: process.env.OIDC_PLATFORM_ADMIN_ACR,
+      maxAgeSeconds: Number(process.env.PLATFORM_ADMIN_STEP_UP_MAX_AGE_SECONDS ?? 300),
       now
     });
 
+    let result: { hasGrant: boolean; items: PlatformAdminGrantInventoryRecord[] };
     try {
-      return await this.mongo.withTransaction(async (session) => {
+      result = await this.mongo.withTransaction(async (session) => {
         const hasGrant = stepUp.allowed &&
           await this.repository.hasActiveGrant(actorId, now, session);
         const items = hasGrant ? await this.repository.list(offset, limit, session) : [];
         const requestId = typeof input.requestId === "string" &&
           input.requestId.length > 0 && input.requestId.length <= 128 &&
           input.requestId === input.requestId.trim() ? input.requestId : undefined;
-        const event = {
+        const payload = {
           schemaVersion: 1 as const,
           eventId: randomUUID(),
           occurredAt: now,
+          action: "platform.admin_action" as const,
+          outcome: hasGrant ? "SUCCESS" as const : "DENIED" as const,
           actorId,
           operation: "platform.grant.read" as const,
           targetType: "identity" as const,
           targetId: "platform-admin-grant-inventory" as const,
-          outcome: hasGrant ? "SUCCESS" as const : "DENIED" as const,
           ...(requestId ? { requestId } : {})
         };
-        const integrityHash = createHash("sha256")
-          .update(JSON.stringify({
-            ...event,
-            occurredAt: now.toISOString()
-          }), "utf8")
-          .digest("hex");
-        await this.repository.appendAudit({ ...event, integrityHash }, session);
-        if (!hasGrant) {
-          throw new ForbiddenException("Platform grant inventory access is not authorized.");
-        }
-        return { items, limit, offset };
+        const canonical = JSON.stringify({
+          schemaVersion: payload.schemaVersion,
+          eventId: payload.eventId,
+          occurredAt: now.toISOString(),
+          action: payload.action,
+          outcome: payload.outcome,
+          actorId: payload.actorId,
+          operation: payload.operation,
+          targetType: payload.targetType,
+          targetId: payload.targetId,
+          ...(requestId ? { requestId } : {})
+        });
+        const integrityHash = createHash("sha256").update(canonical, "utf8").digest("hex");
+        await this.repository.appendAudit({ ...payload, integrityHash }, session);
+        return { hasGrant, items };
       });
-    } catch (error) {
-      if (error instanceof ForbiddenException) throw error;
+    } catch {
       throw new ServiceUnavailableException("Platform grant inventory or audit evidence is unavailable.");
     }
+
+    if (!result.hasGrant) {
+      throw new ForbiddenException("Platform grant inventory access is not authorized.");
+    }
+    return { items: result.items, limit, offset };
   }
 }
 
