@@ -1,16 +1,16 @@
 # Phase 168 — student self-service course registration frontend
 
-**Status:** implementation candidate; required CI validation pending.
+**Status:** merged to `main` and CI-verified on 2026-12-13 (PR #382; merge commit `bb71234f70100f7a420b8281f8afc2957e68f9be`).
 
 ## Scope delivered
 
-- Adds a student-facing course registration panel to the existing Student Workspace alongside released-results functionality.
+- Integrates a student-facing course registration workspace into the existing Student Portal alongside released-results functionality.
 - Loads the authenticated student's eligible active offerings from `GET /academic/enrollments/me/available-offerings`.
 - Loads only the authenticated student's enrolment projection from `GET /academic/enrollments/me`.
 - Registers through `POST /academic/enrollments/me` using only the selected `courseOfferingId`; the browser never supplies a student identity or student resource identifier.
 - Withdraws through `POST /academic/enrollments/me/:enrollmentId/withdraw` with the server-issued `updatedAt` and a reason.
-- Reuses the existing strict response contracts and type declarations; does not introduce a duplicate contract owner.
-- Adds frontend tests for the API projection boundary and Student Workspace integration.
+- Reuses the established lifecycle workspace as the single UI owner, preserving offering search, active enrolment status, withdrawn-history visibility, optimistic concurrency and stale-mutation suppression.
+- Reuses strict response contracts and adds regression tests for privacy boundaries, composition, history, and lifecycle behavior.
 
 ## Server-enforced guarantees retained
 
@@ -18,6 +18,10 @@ The existing service resolves the authenticated student's active tenant membersh
 
 The frontend does not duplicate or weaken those rules. It sends no client-selected student ID and treats the server as authoritative.
 
+## Explicit remaining registration capabilities
+
+The current registration workflow does not yet expose waitlist management, prerequisite-rule evaluation, fee-hold clearance or timetable-collision checks. Those are not represented as implemented in the UI or roadmap acceptance evidence and must be implemented and enforced by the authoritative registration service before they can be treated as operational.
+
 ## Verification
 
-The exact PR commit must pass the repository's required frontend tests, TypeScript/typecheck, production build, PWA verification, dependency review, governance and CodeQL before merge. This UI addition does not imply completion of the wider student lifecycle or all 91 modules.
+PR #382 passed all four associated GitHub Actions workflows: ULMS continuous integration (including frozen-lockfile install, typecheck, workspace build and tests), repository governance, dependency review and CodeQL. The merge does not imply completion of the wider student lifecycle or all 91 modules.
