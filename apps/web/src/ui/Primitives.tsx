@@ -1,4 +1,5 @@
 import { cloneElement, useId, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { getNextWorkspaceTabId } from "../workspace-tab-navigation.mjs";
 
 export type StatusVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
@@ -126,15 +127,13 @@ export function WorkspaceTabs({ tabs, label = 'Workspace sections', defaultTabId
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const availableTabs = tabs.filter(tab => !tab.disabled);
   const activeId = availableTabs.some(tab => tab.id === selectedId) ? selectedId : availableTabs[0]?.id ?? '';
-  const activeIndex = availableTabs.findIndex(tab => tab.id === activeId);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || availableTabs.length === 0) return;
+    const nextId = getNextWorkspaceTabId(availableTabs.map(tab => tab.id), activeId, event.key);
+    if (!nextId) return;
     event.preventDefault();
-    const nextIndex = event.key === 'Home' ? 0
-      : event.key === 'End' ? availableTabs.length - 1
-      : (activeIndex + (event.key === 'ArrowRight' ? 1 : -1) + availableTabs.length) % availableTabs.length;
-    const next = availableTabs[nextIndex];
+    const next = availableTabs.find(tab => tab.id === nextId);
+    if (!next) return;
     setSelectedId(next.id);
     tabRefs.current[tabs.findIndex(tab => tab.id === next.id)]?.focus();
   };
