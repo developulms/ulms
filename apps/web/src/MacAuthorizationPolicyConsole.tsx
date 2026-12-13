@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { isMacApprovalId, isMacApprovalReference, normalizeMacPolicyDraft } from './mac-authorization-policy-contract.mjs';
 import { isMacSessionCurrent } from './mac-session-contract.mjs';
+import { MacGrantInventoryPanel } from './MacGrantInventoryPanel';
 
 type Effect = 'ALLOW' | 'DENY';
 type Decision = 'APPROVED' | 'REJECTED';
@@ -145,6 +146,7 @@ export function MacAuthorizationPolicyConsole({ accessToken }: { accessToken?: s
         setNotice('Approved policy applied and audited successfully. The approval has been consumed.');
       })}>Apply exact approved policy</button>
     </section>
+    <MacGrantInventoryPanel accessToken={accessToken} />
     <p className="mac-footnote">Control-plane only: no tenant-facing policy mutation endpoint is exposed. Never share access tokens. Approval references are not credentials. The API remains authoritative for separation of duties, MFA, grants, expiry, exact-target matching and audit.</p>
   </main>;
 }
