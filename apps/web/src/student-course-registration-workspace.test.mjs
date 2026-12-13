@@ -95,3 +95,15 @@ test("student withdrawal requires a verified active enrolment and rejects stale 
   assert.match(workspace, /disabled=\{loading \|\| availability\.enrollments !== "ready" \|\| Boolean\(savingOffering\)\} onClick=\{\(\) => \{setWithdrawTarget\(item\);/);
   assert.match(workspace, /disabled=\{loading \|\| availability\.enrollments !== "ready" \|\| Boolean\(savingOffering\) \|\| withdrawReason\.trim\(\)\.length < 5\}/);
 });
+
+test("student registration distinguishes authorization denial from unavailable API responses", async () => {
+  const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /"unauthorized" \| "unavailable"/);
+  assert.match(workspace, /offeringResult\.status === "rejected" && offeringResult\.reason instanceof Error && offeringResult\.reason\.message === "AUTH" \? "unauthorized" : "unavailable"/);
+  assert.match(workspace, /enrollmentResult\.status === "rejected" && enrollmentResult\.reason instanceof Error && enrollmentResult\.reason\.message === "AUTH" \? "unauthorized" : "unavailable"/);
+  assert.match(workspace, /Access to eligible course offerings is denied/);
+  assert.match(workspace, /Access to your enrolment history is denied/);
+  assert.match(workspace, /eligible course offerings access denied/);
+  assert.match(workspace, /your enrolment history access denied/);
+  assert.match(workspace, /No empty result is assumed/);
+});
