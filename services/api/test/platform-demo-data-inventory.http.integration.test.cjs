@@ -6,6 +6,7 @@ const { AppModule } = require("../dist/app.module");
 const { MongoService } = require("../dist/database/mongo.service");
 const { TRUSTED_CREDENTIAL_RESOLVER } = require("../dist/authentication/credential-resolver");
 const { platformAdminGrantInventoryMigration } = require("../dist/database/migrations/0032-platform-admin-grants-and-audit");
+const { platformDemoDatasetsMigration } = require("../dist/database/migrations/0034-platform-demo-datasets");
 
 test("MAC demo-data inventory returns metadata only and requires a fresh platform grant", {
   skip: !process.env.MONGODB_REPLICA_SET_TEST_URI && "MongoDB replica-set test URI is not configured.",
@@ -51,7 +52,7 @@ test("MAC demo-data inventory returns metadata only and requires a fresh platfor
     await app.getHttpAdapter().getInstance().ready();
     const mongo = app.get(MongoService, { strict: false });
     await platformAdminGrantInventoryMigration.up(mongo.db);
-    await mongo.db.createCollection("platform_demo_datasets");
+    await platformDemoDatasetsMigration.up(mongo.db);
     const now = new Date();
     await mongo.db.collection("platform_admin_grants").insertOne({
       actorId: "mac-platform-admin",
