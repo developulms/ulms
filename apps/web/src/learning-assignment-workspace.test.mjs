@@ -7,13 +7,13 @@ const now="2026-12-14T00:00:00.000Z";
 const submission={_id:"submission-1",assignmentId:"assignment-1",courseOfferingId:"offering-1",responseText:"My answer",status:"submitted",attempt:1,feedback:null,reviewedAt:null,createdAt:now,updatedAt:now};
 const assignment={_id:"assignment-1",courseOfferingId:"offering-1",title:"Research task",instructions:"Submit a short response.",dueAt:null,status:"published",createdAt:now,updatedAt:now,submission};
 
-test("learning contracts validate assignment and submission data without tenant or private identity fields",()=>{
+test("learning contracts reject invalid lifecycle values and unexpected identity fields",()=>{
  assert.equal(isLearningAssignment(assignment),true);
  assert.equal(isLearningSubmission(submission),true);
- assert.equal(isLearningAssignment({...assignment,tenantId:"tenant-a"}),true);
+ assert.equal(isLearningAssignment({...assignment,tenantId:"tenant-a"}),false);
  assert.equal(isLearningAssignment({...assignment,status:"invented"}),false);
  assert.equal(isLearningAssignment({...assignment,submission:{...submission,attempt:0}}),false);
- assert.equal(isLearningSubmission({...submission,reviewedBy:"private-user"}),true);
+ assert.equal(isLearningSubmission({...submission,reviewedBy:"private-user"}),false);
  assert.equal(isLearningAssignmentList({items:[assignment],limit:200}),true);
  assert.equal(isLearningSubmissionList({items:[submission],limit:200}),true);
  assert.equal(isLearningAssignmentList({items:[{...assignment,dueAt:"not-a-date"}],limit:200}),false);
