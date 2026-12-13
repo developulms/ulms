@@ -471,3 +471,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Course creation/update, course-offering creation/update and lifecycle actions now capture a mutation sequence and guard success feedback, post-mutation refresh, error feedback and saving-state cleanup against stale completion.
 - Workspace unmount invalidates both registry reads and mutations. Late responses from a prior tenant/workspace instance cannot update the newly active interface.
 - Regression coverage verifies all three mutation paths. Server-side tenant authorization and optimistic concurrency remain authoritative; this change does not broaden permissions or alter domain lifecycle rules.
+
+
+## Student course registration mutation context isolation — Phase 175 candidate
+
+- Student course registration and withdrawal now capture a mutation sequence and guard success feedback, refreshed student enrolment state, errors and per-offering saving indicators against stale completion.
+- Unmounting the tenant-keyed student registration workspace invalidates outstanding mutations as well as list reads, preventing late responses from updating a closed student session.
+- Regression coverage verifies both mutation paths. Student identity resolution, eligibility, tenant authorization and withdrawal reason/audit requirements remain server-enforced.
