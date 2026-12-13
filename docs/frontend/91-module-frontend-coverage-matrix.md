@@ -1,6 +1,6 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** Student self-service registration and withdrawal phase 168 (PR #382) merged and CI-verified (2026-12-13); phase 160 registration, registrar enrolment and admissions workflows are also merged and CI-verified.  
+**Baseline:** Student course-registration availability correction phase 182 is under verification; Student self-service registration and withdrawal phase 168 (PR #382) merged and CI-verified (2026-12-13); phase 160 registration, registrar enrolment and admissions workflows are also merged and CI-verified.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
@@ -507,3 +507,13 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Gradebook workspace unmount now invalidates both student-account-link reads and mutations in addition to the existing offering, roster, assessment, score, scheme, snapshot and release sequences.
 - This closes a lifecycle gap where an identity-link response could complete after leaving Gradebook; offering changes already invalidated these sequences.
 - Added a regression test for cleanup coverage. Server-side identity-link authorization and audit semantics are unchanged.
+
+
+## Student course registration independent API availability — Phase 182 candidate
+
+- Eligible course offerings and the current student enrolment history now maintain independent API availability states.
+- A valid resource remains visible when the other resource is unavailable; the workspace no longer clears both datasets because one endpoint failed.
+- Summary counts are shown only for verified resources. Unavailable offerings or enrolment history are explicitly identified rather than presented as empty results.
+- Registration remains disabled until both API projections are validated, preserving the verified enrolment history needed for safe duplicate-registration context.
+- Regression coverage verifies independent availability, truthful empty states and the registration readiness guard.
+- This is a frontend reliability improvement only. Waitlists, prerequisite evaluation, fee-hold clearance, timetable-collision checks and broader authoritative registration rules remain incomplete; no module completion status or canonical catalogue count changes.

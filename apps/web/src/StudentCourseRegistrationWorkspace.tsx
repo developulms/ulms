@@ -9,6 +9,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
   const [offerings, setOfferings] = useState<Array<{_id:string;code?:string;title?:string;academicTermId?:string;status:string}>>([]);
   const [enrollments, setEnrollments] = useState<StudentEnrollment[]>([]);
   const [loading, setLoading] = useState(false);
+  const [availability, setAvailability] = useState({ offerings: "idle" as "idle" | "loading" | "ready" | "unavailable", enrollments: "idle" as "idle" | "loading" | "ready" | "unavailable" });
   const [savingOffering, setSavingOffering] = useState("");
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
@@ -19,6 +20,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
   const load = useCallback(async (): Promise<boolean> => {
     const current = ++sequence.current;
     setLoading(true); setMessage("");
+    setAvailability({ offerings: "loading", enrollments: "loading" });
     const [offeringResult, enrollmentResult] = await Promise.allSettled([
       request<unknown>("/academic/enrollments/me/available-offerings"),
       request<unknown>("/academic/enrollments/me")
@@ -28,18 +30,23 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     if (offeringResult.status === "fulfilled" && isStudentOfferingList(offeringResult.value)) {
       validOfferings = true;
       setOfferings(offeringResult.value.items);
+      setAvailability(current => ({ ...current, offerings: "ready" }));
     } else {
       setOfferings([]);
+      setAvailability(current => ({ ...current, offerings: "unavailable" }));
     }
     let validEnrollments = false;
     if (enrollmentResult.status === "fulfilled" && isMyEnrollmentList(enrollmentResult.value)) {
       validEnrollments = true;
       setEnrollments(enrollmentResult.value.items);
+      setAvailability(current => ({ ...current, enrollments: "ready" }));
     } else {
       setEnrollments([]);
+      setAvailability(current => ({ ...current, enrollments: "unavailable" }));
     }
     if (!validOfferings || !validEnrollments) {
-      setMessage("Course registration is unavailable or the API response failed validation. Confirm active student membership, programme assignment, curriculum, identity linking and the required self-service permissions.");
+      const unavailable = [!validOfferings ? "eligible course offerings" : "", !validEnrollments ? "your enrolment history" : ""].filter(Boolean).join(" and ");
+      setMessage(`${unavailable} could not be verified. Available data remains visible, but registration and withdrawal are disabled until both API responses are valid. Confirm active student membership, programme assignment, curriculum, identity linking and the required self-service permissions.`);
     }
     setLoading(false);
     return validOfferings && validEnrollments;
@@ -53,6 +60,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     return text.includes(query.trim().toLowerCase());
   }), [offerings, query]);
   const visibleHistory = enrollments.filter(item => showHistory || item.status === "active");
+  const registrationReady = availability.offerings === "ready" && availability.enrollments === "ready";
 
   async function register(offeringId: string) {
     const mutation = ++mutationSequence.current;
@@ -109,9 +117,9 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       <button type="button" className="btn secondary" disabled={loading || Boolean(savingOffering)} onClick={() => void load()}>Refresh</button></div>
     {message && <div className="alert" role="status">{message}</div>}
     <div className="gradebook-metrics">
-      <article className="panel metric-card"><span>ELIGIBLE OFFERINGS</span><strong>{offerings.length}</strong><small>In your published programme curriculum</small></article>
-      <article className="panel metric-card"><span>MY ACTIVE ENROLMENTS</span><strong>{enrollments.filter(item => item.status === "active").length}</strong><small>Current registrations</small></article>
-      <article className="panel metric-card"><span>REGISTRATION HISTORY</span><strong>{enrollments.length}</strong><small>Active and withdrawn records</small></article>
+      <article className="panel metric-card"><span>ELIGIBLE OFFERINGS</span><strong>{availability.offerings === "ready" ? offerings.length : "—"}</strong><small>{availability.offerings === "ready" ? "In your published programme curriculum" : "Not verified"}</small></article>
+      <article className="panel metric-card"><span>MY ACTIVE ENROLMENTS</span><strong>{availability.enrollments === "ready" ? enrollments.filter(item => item.status === "active").length : "—"}</strong><small>{availability.enrollments === "ready" ? "Current registrations" : "Not verified"}</small></article>
+      <article className="panel metric-card"><span>REGISTRATION HISTORY</span><strong>{availability.enrollments === "ready" ? enrollments.length : "—"}</strong><small>{availability.enrollments === "ready" ? "Active and withdrawn records" : "Not verified"}</small></article>
     </div>
     <div className="result-history-filters">
       <label>Find a course offering<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Course code, title or academic term…"/></label>
@@ -123,8 +131,10 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       <tbody>{visibleOfferings.map(item => <tr key={item._id}><td><strong>{item.code ?? item._id}</strong><br/>{item.title ?? "Course offering"}</td>
         <td>{item.academicTermId ?? "—"}</td><td><code>{item._id}</code></td>
         <td>{activeEnrollmentIds.has(item._id) ? <span className="pill green">Enrolled</span> :
-          <button type="button" className="text-button" disabled={loading || Boolean(savingOffering)} onClick={() => void register(item._id)}>{savingOffering === item._id ? "Registering…" : "Register"}</button>}</td></tr>)}
-        {visibleOfferings.length === 0 && <tr><td colSpan={4}>No active course offerings match this search.</td></tr>}</tbody>
+          <button type="button" className="text-button" disabled={loading || !registrationReady || Boolean(savingOffering)} onClick={() => void register(item._id)}>{savingOffering === item._id ? "Registering…" : "Register"}</button>}</td></tr>)}
+        {availability.offerings === "loading" && <tr><td colSpan={4}>Loading eligible course offerings…</td></tr>}
+        {availability.offerings === "unavailable" && <tr><td colSpan={4}>Eligible course offerings are unavailable or could not be verified. No empty result is assumed.</td></tr>}
+        {availability.offerings === "ready" && visibleOfferings.length === 0 && <tr><td colSpan={4}>No active course offerings match this search.</td></tr>}</tbody>
     </table></div>
     <div className="panel-head"><div><h3>My enrolment history</h3><p>Only records linked to your verified active student identity are returned.</p></div></div>
     <div className="table-scroll"><table className="data-table">
@@ -132,7 +142,9 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       <tbody>{visibleHistory.map(item => <tr key={item.resourceId}><td><code>{item.resourceId}</code></td><td>{offerings.find(offering => offering._id === item.parentResourceId)?.code ?? item.parentResourceId}<br/><small>{offerings.find(offering => offering._id === item.parentResourceId)?.title ?? "Course offering"}</small></td>
         <td>{new Date(item.createdAt).toLocaleString()}</td><td><span className={"pill " + (item.status === "active" ? "green" : "amber")}>{item.status.toUpperCase()}</span></td>
         <td>{item.status === "active" ? <button type="button" className="text-button" disabled={Boolean(savingOffering)} onClick={() => {setWithdrawTarget(item);setWithdrawReason("");}}>Withdraw</button> : <span className="muted">Archived</span>}</td></tr>)}
-        {visibleHistory.length === 0 && <tr><td colSpan={5}>No enrolment records are linked to your student account.</td></tr>}</tbody>
+        {availability.enrollments === "loading" && <tr><td colSpan={5}>Loading your enrolment history…</td></tr>}
+        {availability.enrollments === "unavailable" && <tr><td colSpan={5}>Your enrolment history is unavailable or could not be verified. No empty result is assumed.</td></tr>}
+        {availability.enrollments === "ready" && visibleHistory.length === 0 && <tr><td colSpan={5}>No enrolment records are linked to your student account.</td></tr>}</tbody>
     </table></div>
     {withdrawTarget && <form className="form-panel" onSubmit={submitWithdrawal}>
       <div className="panel-head"><div><h3>Withdraw course enrolment</h3><p>This action archives the current registration and retains its audit history.</p></div>

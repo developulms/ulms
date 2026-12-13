@@ -75,3 +75,13 @@ test("registration and withdrawal validate their authoritative mutation projecti
   assert.match(workspace, /registration response failed validation/);
   assert.match(workspace, /withdrawal response failed validation/);
 });
+
+test("registration workspace keeps independent API availability and never reports unavailable data as zero or empty", async () => {
+  const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /availability\.offerings === "ready" \? offerings\.length : "—"/);
+  assert.match(workspace, /availability\.enrollments === "ready" \? enrollments\.length : "—"/);
+  assert.match(workspace, /Eligible course offerings are unavailable or could not be verified\. No empty result is assumed\./);
+  assert.match(workspace, /Your enrolment history is unavailable or could not be verified\. No empty result is assumed\./);
+  assert.match(workspace, /const registrationReady = availability\.offerings === "ready" && availability\.enrollments === "ready"/);
+  assert.match(workspace, /disabled=\{loading \|\| !registrationReady \|\| Boolean\(savingOffering\)\}/);
+});
