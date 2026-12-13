@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+
+const tenantScopedApiWorkspaces = [
+  ["AcademicCalendarPolicyWorkspace", 'view==="calendarPolicies"'],
+  ["InstitutionalResourceWorkspace", 'view==="institutionalResources"'],
+  ["GradebookWorkspace", '(view==="gradebook"||view==="assessment")'],
+  ["CourseOfferingWorkspace", 'view==="courses"'],
+  ["CurriculumWorkspace", 'view==="academicStructure"'],
+  ["EnrollmentWorkspace", 'view==="enrolment"'],
+  ["AdmissionsWorkspace", 'view==="admissions"'],
+  ["StudentReleasedResultsWorkspace", 'view==="studentPortal"'],
+  ["StudentEnrollmentWorkspace", 'view==="studentPortal"']
+];
+
+test("every specialized tenant API workspace is imported and mounted on its canonical route", () => {
+  for (const [component, route] of tenantScopedApiWorkspaces) {
+    assert.ok(app.includes(component), component + " must be imported and rendered by App");
+    assert.ok(app.includes(route), component + " must have an explicit route condition");
+    const componentIndex = app.lastIndexOf("<" + component);
+    assert.ok(componentIndex >= 0, component + " must have a JSX mount point");
+    const mount = app.slice(componentIndex, componentIndex + 500);
+    assert.match(mount, /request=\{request\}/, component + " must receive the authenticated API request client");
+    assert.match(mount, /key=\{[^}]*activeTenant/, component + " must reset tenant-bound state when tenant context changes");
+  }
+});
+
+test("calendar dependency workspace remains bound to its selected calendar and term", () => {
+  assert.match(app, /<AcademicTermDependenciesWorkspace key=\{termDependencyTarget\.calendarId\+":"\+termDependencyTarget\.termCode\} request=\{request\}/);
+});
+
+test("privileged platform workspaces receive only the current authenticated access token", () => {
+  for (const [component, route] of [
+    ["MacDemoDataConsole", 'view==="mac"'],
+    ["MacEnvironmentConsole", 'view==="macEnvironment"'],
+    ["MadOperationsOverview", 'view==="mad"'],
+    ["MacAuthorizationPolicyConsole", 'view==="policies"'],
+    ["MacPlatformAuditConsole", 'view==="audit"']
+  ]) {
+    assert.ok(app.includes(component), component + " must be mounted");
+    assert.ok(app.includes(route), component + " must have an explicit route");
+    const index = app.lastIndexOf("<" + component);
+    const mount = app.slice(index, index + 350);
+    assert.match(mount, /accessToken=\{authenticated\?getAccessToken\(\)\?\?undefined:undefined\}/,
+      component + " must not receive an unauthenticated or stale token");
+  }
+});
+
+test("generic domain routes remain an explicit fallback rather than silently replacing specialized API workspaces", () => {
+  const fallback = app.lastIndexOf("<DomainWorkspace");
+  assert.ok(fallback >= 0, "generic workspace fallback must remain available for unfinished domains");
+  for (const [component] of tenantScopedApiWorkspaces) {
+    assert.ok(app.lastIndexOf("<" + component) < fallback,
+      component + " must be resolved before the generic domain fallback");
+  }
+});
