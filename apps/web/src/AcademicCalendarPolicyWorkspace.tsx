@@ -43,6 +43,7 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleRows = rows.filter(policy => [policy.policyCode, policy.name, policy.timezone, ...policy.holidays.flatMap(holiday => [holiday.code, holiday.name])].join(" ").toLocaleLowerCase().includes(normalizedQuery));
   const listSequence = useRef(0);
+  const mutationSequence = useRef(0);
   const auditSequence = useRef(0);
   const auditIds = useRef(new Set<string>());
   const auditCursorKeys = useRef(new Set<string>());
@@ -68,7 +69,7 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
     }
   }, [request, statusFilter]);
 
-  useEffect(() => { void loadPolicies(); return () => { listSequence.current++; auditSequence.current++; }; }, [loadPolicies]);
+  useEffect(() => { void loadPolicies(); return () => { listSequence.current++; auditSequence.current++; mutationSequence.current++; }; }, [loadPolicies]);
 
   function beginCreate() {
     setEditing(null); setDraft(blankDraft()); setFormOpen(true); setMessage("");
@@ -106,6 +107,7 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
     event.preventDefault();
     if (draft.effectiveTo && draft.effectiveTo <= draft.effectiveFrom) { setMessage("The policy end date must be later than its effective start date."); return; }
     if (draft.holidays.some(h => !h.startDate || !h.endDate || h.endDate < h.startDate)) { setMessage("Every holiday requires a valid start and end date."); return; }
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       if (editing) {
@@ -116,28 +118,45 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
       } else {
         await request("/academic/calendar-policies", { method: "POST", body: JSON.stringify(payload()) });
       }
+      if (mutation !== mutationSequence.current) return;
       setFormOpen(false); setEditing(null); await loadPolicies();
+      if (mutation !== mutationSequence.current) return;
       setMessage(editing ? "Draft policy updated and versioned." : "Draft policy created.");
-    } catch (error) { setMessage(errorText(error, "The policy draft could not be saved.")); }
-    finally { setSaving(false); }
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(errorText(error, "The policy draft could not be saved.")); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
   async function publish(policy: CalendarPolicy) {
     if (policy.status !== "draft" || !window.confirm("Publish " + policy.policyCode + " v" + policy.version + "? Published effective-date ranges are checked by the server.")) return;
+    const mutation = ++mutationSequence.current;
+    setSaving(true);
     setMessage("");
-    try { await request("/academic/calendar-policies/" + encodeURIComponent(policy._id) + "/publish", { method: "POST" }); await loadPolicies(); setMessage("Policy published."); }
-    catch (error) { setMessage(errorText(error, "Policy publication failed. Resolve effective-date conflicts and retry.")); }
+    try { await request("/academic/calendar-policies/" + encodeURIComponent(policy._id) + "/publish", { method: "POST" });
+      if (mutation !== mutationSequence.current) return; await loadPolicies();
+      if (mutation !== mutationSequence.current) return;
+      setMessage("Policy published."); }
+    catch (error) {
+      if (mutation !== mutationSequence.current) return; setMessage(errorText(error, "Policy publication failed. Resolve effective-date conflicts and retry.")); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
   async function retirePolicy(event: FormEvent) {
     event.preventDefault();
     if (!retiring || retirementReason.trim().length < 10 || retirementReason.trim().length > 500) return;
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request("/academic/calendar-policies/" + encodeURIComponent(retiring._id) + "/retire", {
         method: "POST", body: JSON.stringify({ reason: retirementReason.trim(), expectedUpdatedAt: retiring.updatedAt || retiring.createdAt })
       });
-      setRetiring(null); setRetirementReason(""); await loadPolicies(); setMessage("Policy retired with an audit reason.");
-    } catch (error) { setMessage(errorText(error, "Policy retirement failed. Reload the policy and retry.")); }
-    finally { setSaving(false); }
+      if (mutation !== mutationSequence.current) return;
+      setRetiring(null); setRetirementReason(""); await loadPolicies();
+      if (mutation !== mutationSequence.current) return;
+      setMessage("Policy retired with an audit reason.");
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(errorText(error, "Policy retirement failed. Reload the policy and retry.")); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   async function loadAudit(policy: CalendarPolicy, append = false) {
