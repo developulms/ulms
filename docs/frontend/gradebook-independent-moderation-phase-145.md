@@ -1,5 +1,7 @@
 # Gradebook independent moderation and returned-work lifecycle — Phase 145
 
+**Status:** merged in PR #295 (2026-12-12); API, frontend workflow, immutable history, tests and this phase record are present on `main`.
+
 ## Scope
 
 Operationalize the existing moderation workspace with real, tenant-scoped API operations for independent approval/return, immutable decision history and controlled reopening. Grading schemes, calculation and publication are deliberately separate.
@@ -31,8 +33,8 @@ Operationalize the existing moderation workspace with real, tenant-scoped API op
 - Migration tests cover strict schema, index creation and migration ordering.
 - Replica-set HTTP integration covers cross-tenant denial, self-moderation rejection, return, original-submitter reopening, score correction, resubmission, independent approval and the complete three-event history.
 - Frontend contract tests validate tenant-safe history projections and the UI workflow tests verify gating, request payloads and history display.
-- Exact-head CI, TypeScript, build, tests, CodeQL, dependency review and governance must pass before merge.
+- PR #295 was merged after its required checks. Its service, migration, replica-set HTTP integration and frontend contract tests cover the independent review lifecycle.
 
 ## Remaining Gradebook scope
 
-Versioned grading schemes, deterministic weighted calculation, immutable result snapshots, controlled result publication/revocation, student self-service result history, transcript integration, enrolment lifecycle coordination and full recovered frontend parity remain outstanding. This phase does not mark LRN-005 or Gradebook complete.
+At the time of this phase, grading schemes and result publication were separate follow-ups. They were subsequently delivered through PR #299 (assessment publication and weighted calculation), PR #307 (active grading-scheme mapping), and later immutable snapshot, institutional release and student self-service history increments documented in `docs/academic/gradebook-workspace.md`. Transcript issuance, appeals/resits, cross-offering GPA/CGPA, enrolment lifecycle coordination and full recovered frontend parity remain outstanding. This phase does not mark LRN-005 or Gradebook complete.

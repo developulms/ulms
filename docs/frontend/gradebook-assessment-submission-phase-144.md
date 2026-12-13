@@ -1,5 +1,7 @@
 # Gradebook guarded assessment submission — Phase 144
 
+**Status:** merged in PR #293 (2026-12-12); API, frontend workflow, integration coverage and this phase record are present on `main`.
+
 ## Scope
 
 Connect the existing Gradebook moderation workspace to a real server-side assessment submission operation. This increment does not implement reviewer decisions or student publication.
@@ -26,8 +28,8 @@ Connect the existing Gradebook moderation workspace to a real server-side assess
 - Service tests cover complete and incomplete rosters, empty and oversized rosters, permission separation, outbox rollback and score-write locking.
 - Replica-set HTTP integration coverage verifies incomplete submission rejection, successful submission and post-submit score-write rejection.
 - Frontend contract tests cover state gating, explicit confirmation, endpoint and response validation.
-- Full exact-head CI, TypeScript, build, tests, CodeQL, dependency review and governance remain required before merge.
+- PR #293 was merged after its required checks. The merged implementation is covered by service, replica-set HTTP integration and frontend contract tests.
 
 ## Remaining Gradebook work
 
-Independent moderation approval/rejection, reviewer separation, rejected-work reopening, grading schemes, result calculation, immutable result snapshots, controlled publication/revocation and student result history remain outstanding. This increment does not mark Gradebook or LRN-005 complete.
+At the time of this phase, independent moderation, grading schemes and result lifecycle were separate follow-ups. They were subsequently delivered in PR #295 (independent moderation), PR #299 (assessment publication and weighted calculation), PR #307 (active grading-scheme mapping), and later snapshot/release/student-history increments documented in the Gradebook workspace record. Transcript issuance, appeals/resits, cross-offering GPA/CGPA, broader enrolment lifecycle and full recovered frontend parity remain separate work. This phase does not mark Gradebook or LRN-005 complete.

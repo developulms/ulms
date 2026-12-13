@@ -1,6 +1,6 @@
 # Gradebook assessment workspace
 
-**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history, controlled returned-work reopening, assessment publication, weighted course-result calculation, course-offering-bound versioned grading-scheme management, active-scheme grade mapping and append-only integrity-verified result snapshots are connected. Institutional release and student history remain incomplete.
+**Status:** Active-offering discovery, assessment setup/opening, roster/identity projection, draft score entry, guarded submission, independent moderation, immutable moderation history, controlled returned-work reopening, assessment publication, weighted course-result calculation, course-offering-bound versioned grading-scheme management, active-scheme grade mapping, append-only integrity-verified result snapshots, institutional release/supersession/revocation and authenticated student released-result history are connected. Transcript issuance, appeals/resits, cross-offering GPA/CGPA, broader enrolment lifecycle and full recovered frontend parity remain incomplete.
 
 ## Workspace capabilities
 
@@ -33,7 +33,7 @@ The workspace does not administer course-offering lifecycle. The selector only d
 
 ## Explicitly outstanding
 
-Course-result calculation now uses only published assessments with exact 100% published weight coverage and complete score coverage for the trusted active roster. It returns enrollment IDs and weighted percentages, and maps grades/grade points only when an active course-offering scheme exists. Without an active scheme, no grade band is inferred. Immutable course-result snapshots with SHA-256 integrity verification and bounded history are connected. Institutional release/supersession/revocation, student history and full recovered Gradebook parity remain outstanding. Assessment publication is distinct from institutional result release.
+Course-result calculation now uses only published assessments with exact 100% published weight coverage and complete score coverage for the trusted active roster. It returns enrollment IDs and weighted percentages, and maps grades/grade points only when an active course-offering scheme exists. Without an active scheme, no grade band is inferred. Immutable course-result snapshots with SHA-256 integrity verification and bounded history are connected. Institutional release/supersession/revocation and student released-result history are connected through the API and frontend. Transcript issuance, appeals/resits, cross-offering GPA/CGPA and full recovered Gradebook parity remain outstanding. Assessment publication is distinct from institutional result release.
 
 
 ## Course-offering-bound grading scheme registry
@@ -45,7 +45,7 @@ Course-result calculation now uses only published assessments with exact 100% pu
 
 The registry stores immutable versions with 2–20 grade bands, unique labels and thresholds, first threshold at 0%, percentage boundaries within 0–100 and grade points within 0–10. Version allocation is protected by a tenant/course/version unique index. A partial unique index allows at most one active scheme per tenant and offering. Activation atomically retires the previous active version and activates a draft; retired versions cannot be edited or reactivated. Reads and writes require separate permissions and append transactional outbox events. The workspace clears scheme state on offering changes and validates every response before rendering.
 
-The active scheme is now applied to the live percentage preview and its exact version is retained in the result response. Immutable source-bound snapshots and governed institutional release are separate lifecycle steps.
+The active scheme is now applied to the live percentage preview and its exact version is retained in the result response. Immutable source-bound snapshots and governed institutional release are implemented as separate lifecycle steps.
 
 
 ## Active grading-scheme result mapping — Phase 151
@@ -70,7 +70,7 @@ The Results workspace now treats official publication as a separate institutiona
 
 The API requires the active offering, an integrity-verified snapshot, a complete match to the current active enrollment roster, an active student record for each enrollment, exactly one active account-to-student identity link per student, and an active student membership for each linked account. The snapshot creator cannot approve their own release. Event, optimistic current-state projection and transactional outbox event commit together. Event history validates the canonical SHA-256 integrity hash and predecessor chain.
 
-The student self-service route resolves identity only from the authenticated active tenant membership and the explicit identity-link collection inside the history-read transaction. It returns only the learner's own enrollment rows from snapshots that match the current RELEASED state. It does not accept a student identifier from the browser.
+The student self-service route resolves identity only from the authenticated active tenant membership and the explicit identity-link collection inside the history-read transaction. It returns only the learner's own enrollment rows from snapshots that match the current RELEASED state. It does not accept a student identifier from the browser. The frontend validates bounded cursor pagination, rejects duplicate snapshots and cursor loops, clears previously loaded records on authorization/transport/integrity failures, and provides search, sort, print and CSV export for loaded official releases. Printed/exported copies are explicitly not represented as certified transcripts.
 
 Student identity-link administration UI, transcript issuance, appeals/resits, cross-offering GPA/CGPA and broader student/enrollment lifecycle remain separate incomplete work. This phase does not mark Gradebook or the 91-module catalogue complete.
 
