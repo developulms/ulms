@@ -8,13 +8,13 @@ type Enrollment = { resourceId: string; displayName: string; parentResourceId: s
 
 export default function EnrollmentWorkspace({ request }: { request: ApiRequest }) {
   const sequence = useRef(0);
-  const offeringIdRef = useRef(offeringId);
-  offeringIdRef.current = offeringId;
   const mutationSequence = useRef(0);
   const [students, setStudents] = useState<Student[]>([]);
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [offeringId, setOfferingId] = useState("");
+  const offeringIdRef = useRef(offeringId);
+  offeringIdRef.current = offeringId;
   const [studentId, setStudentId] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
