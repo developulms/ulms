@@ -30,7 +30,7 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
     setLoading(true); setMessage("");
     const selectedOfferingId = offeringIdRef.current;
     if (selectedOfferingId) { setLoadedOfferingId(selectedOfferingId); setEnrollments([]); }
-    setAvailability(state => ({ ...state, students: "loading", offerings: "loading", enrollments: selectedOfferingId ? "unavailable" : "idle" }));
+    setAvailability(state => ({ ...state, students: "loading", offerings: "loading", enrollments: selectedOfferingId ? "loading" : "idle" }));
     const [studentResult, offeringResult] = await Promise.allSettled([
       request<unknown>("/academic/resources?resourceType=student&status=active&limit=100"),
       request<unknown>("/academic/course-offerings?status=active&limit=100")
@@ -60,7 +60,8 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
     setAvailability(state => ({
       ...state,
       students: studentsValid ? "ready" : "unavailable",
-      offerings: offeringsValid ? "ready" : "unavailable"
+      offerings: offeringsValid ? "ready" : "unavailable",
+      enrollments: selectedOfferingId && (!studentsValid || !offeringsValid) ? "unavailable" : state.enrollments
     }));
     setLoading(false);
     return studentsValid && offeringsValid;
