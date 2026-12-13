@@ -457,3 +457,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Student released-results requests are invalidated when the tenant-keyed workspace unmounts, so late responses cannot update state after leaving the student workspace or switching tenant context.
 - The existing sequence guard continues to protect success, error and busy-state updates; the cleanup increments the sequence and releases the in-flight lock for the next mounted instance.
 - This is a frontend lifecycle safety fix only. It does not expand result access or change server-side student identity, tenant authorization or release policy.
+
+
+## Academic calendar policy mutation context isolation — Phase 172 candidate
+
+- Policy draft save, publication and retirement now capture a mutation sequence and guard success feedback, refreshed policy state, errors and saving-state cleanup against stale completion.
+- Unmounting the policy workspace invalidates outstanding policy mutations along with list and audit reads, preventing a prior tenant/workspace response from publishing into a later view.
+- Added regression coverage. Server-side effective-date conflict validation, expected-version checks, retirement reasons and audit history remain authoritative.
