@@ -59,24 +59,34 @@ export class PlatformAdminGrantInventoryService {
           input.requestId.length > 0 && input.requestId.length <= 128 &&
           input.requestId === input.requestId.trim() ? input.requestId : undefined;
         const payload = {
+          _id: randomUUID(),
           schemaVersion: 1 as const,
           eventId: randomUUID(),
           occurredAt: now,
+          actorType: "platform-admin",
           action: "platform.admin_action" as const,
           outcome: hasGrant ? "SUCCESS" as const : "DENIED" as const,
           actorId,
+          resourceType: "platform_admin_grant_inventory",
+          resourceId: "platform-admin-grant-inventory",
+          correlationId: requestId ?? randomUUID(),
           operation: "platform.grant.read" as const,
           targetType: "identity" as const,
           targetId: "platform-admin-grant-inventory" as const,
           ...(requestId ? { requestId } : {})
         };
         const canonical = JSON.stringify({
+          _id: payload._id,
           schemaVersion: payload.schemaVersion,
           eventId: payload.eventId,
           occurredAt: now.toISOString(),
+          actorType: payload.actorType,
           action: payload.action,
           outcome: payload.outcome,
           actorId: payload.actorId,
+          resourceType: payload.resourceType,
+          resourceId: payload.resourceId,
+          correlationId: payload.correlationId,
           ...(requestId ? { requestId } : {}),
           operation: payload.operation,
           targetType: payload.targetType,
