@@ -32,18 +32,22 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
     ]);
     if (current !== sequence.current) return false;
 
-    const studentsValid = studentResult.status === "fulfilled" && isActiveStudentList(studentResult.value);
-    const offeringsValid = offeringResult.status === "fulfilled" && isActiveCourseOfferingList(offeringResult.value);
-    if (studentsValid) {
-      setStudents(studentResult.value.items);
-      setStudentId(currentId => currentId && studentResult.value.items.some(item => item.resourceId === currentId) ? currentId : "");
+    const studentItems = studentResult.status === "fulfilled" && isActiveStudentList(studentResult.value)
+      ? studentResult.value.items : null;
+    const offeringItems = offeringResult.status === "fulfilled" && isActiveCourseOfferingList(offeringResult.value)
+      ? offeringResult.value.items : null;
+    const studentsValid = studentItems !== null;
+    const offeringsValid = offeringItems !== null;
+    if (studentItems) {
+      setStudents(studentItems);
+      setStudentId(currentId => currentId && studentItems.some(item => item.resourceId === currentId) ? currentId : "");
     } else {
       setStudents([]);
       setStudentId("");
     }
-    if (offeringsValid) {
-      setOfferings(offeringResult.value.items);
-      setOfferingId(currentId => currentId && offeringResult.value.items.some(item => item._id === currentId) ? currentId : offeringResult.value.items[0]?._id ?? "");
+    if (offeringItems) {
+      setOfferings(offeringItems);
+      setOfferingId(currentId => currentId && offeringItems.some(item => item._id === currentId) ? currentId : offeringItems[0]?._id ?? "");
     } else {
       setOfferings([]);
       setOfferingId("");
