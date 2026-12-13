@@ -10,7 +10,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.repl
 type AuditEvent = {
   eventId: string; occurredAt: string; action: string; outcome: string;
   actorId?: string; operation?: string; targetType?: string; targetId?: string;
-  reasonCode?: string; requestId?: string;
+  reasonCode?: string; requestId?: string; integrityVerified: boolean;
 };
 export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string }) {
   const [from, setFrom] = useState(() => localDateTimeValue(new Date(Date.now() - 24 * 60 * 60 * 1000)));
@@ -53,7 +53,7 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
         return [...current, ...result.items.filter(event => !known.has(event.eventId))];
       });
       setCursor(result.nextCursor ?? undefined);
-      setNotice('Integrity-verified platform audit events loaded. Page size is limited to 50.');
+      setNotice('Audit events loaded. Each event displays whether its stored integrity hash could be verified.');
     } catch (cause) {
       if (sequence !== requestSequence.current) return;
       setEvents(current => afterEventId ? current : []);
@@ -86,9 +86,10 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
         <p className="mac-muted">{new Date(event.occurredAt).toLocaleString()} · {event.operation ?? event.reasonCode ?? '—'}</p>
         <p className="mac-id">Actor: {event.actorId ?? 'Unattributed'} · Target: {event.targetType ?? '—'} / {event.targetId ?? '—'}</p>
         <p className="mac-id">Event: {event.eventId}{event.requestId ? ' · Request: ' + event.requestId : ''}</p>
+        <p className="mac-muted">{event.integrityVerified ? 'Integrity hash verified' : 'Legacy or unsupported integrity record — not verified'}</p>
       </article>)}</div>
       {cursor && <button type="button" disabled={busy} onClick={() => void load(cursor)}>Load next page</button>}
     </section>
-    <p className="mac-footnote">This workspace does not export, edit or delete audit records. Raw tokens, request bodies and integrity hashes are never displayed. Audit access attempts are themselves recorded.</p>
+    <p className="mac-footnote">This workspace does not export, edit or delete audit records. Raw tokens, request bodies and integrity hashes are never displayed. Legacy events without a supported integrity hash are explicitly marked unverified. Audit access attempts are themselves recorded.</p>
   </main>;
 }
