@@ -85,6 +85,47 @@ export class PlatformDemoDataApprovalService {
     private readonly audit: PlatformAuditReadRepository
   ) {}
 
+  async listPending(input: {
+    principal: UlmsAuthenticatedPrincipal | undefined;
+    requestId?: string;
+  }): Promise<Array<{
+    approvalId: string; action: string; datasetId: string;
+    requestedBy: string; requestedAt: Date; expiresAt: Date;
+  }>> {
+    const actorId = this.requireActor(input.principal);
+    const now = new Date();
+    const stepUp = this.stepUp(input.principal, now);
+    let result: { authorized: boolean; items: Array<{
+      approvalId: string; action: string; datasetId: string;
+      requestedBy: string; requestedAt: Date; expiresAt: Date;
+    }> } = { authorized: false, items: [] };
+    try {
+      result = await this.mongo.withTransaction(async (session) => {
+        const authorized = stepUp && await this.audit.hasGrant(actorId, "platform.action.approve", now, session);
+        const items = authorized ? await this.mongo.db.collection("platform_demo_data_approvals").find({
+          status: "PENDING", expiresAt: { $gt: now }, requestedBy: { $ne: actorId }
+        }, {
+          session,
+          projection: { _id: 0, approvalId: 1, action: 1, datasetId: 1, requestedBy: 1, requestedAt: 1, expiresAt: 1 },
+          sort: { requestedAt: 1 },
+          limit: 100,
+          maxTimeMS: 5000
+        }).toArray() : [];
+        await this.appendAudit({
+          actorId, outcome: authorized ? "SUCCESS" : "DENIED",
+          operation: "platform.demo_data.approval.queue.read",
+          resourceId: "pending-approval-queue", requestId: input.requestId
+        }, now, session);
+        return { authorized, items: items as typeof result.items };
+      });
+    } catch (cause) {
+      if (cause instanceof ForbiddenException || cause instanceof ServiceUnavailableException) throw cause;
+      throw new ServiceUnavailableException("Demo-data approval queue or audit evidence is unavailable.");
+    }
+    if (!result.authorized) throw new ForbiddenException("Demo-data approval queue access is not authorized.");
+    return result.items;
+  }
+
   async request(input: {
     principal: UlmsAuthenticatedPrincipal | undefined;
     requestId?: string;
