@@ -16,7 +16,9 @@ test("academic administration exposes all currently connected academic entry poi
 test("platform operations distinguishes delivered console UI from pending platform APIs", () => {
   const groups = ROLE_WORKSPACES.platformOperations.groups;
   const consoles = groups.flatMap(g => g.items.filter(x => x.status === "console").map(x => x.id));
-  assert.deepEqual(consoles, ["mac", "macEnvironment", "policies", "audit", "mad"]);
+  assert.deepEqual(consoles, ["mac", "macEnvironment", "policies", "mad"]);
+  const connected = groups.flatMap(g => g.items.filter(x => x.status === "connected").map(x => x.id));
+  assert.deepEqual(connected, ["audit"]);
   assert.equal(groups[0].items.every(x => x.status === "console"), true);
   assert.equal(groups[1].items.every(x => x.status === "workspace"), true);
 });
@@ -34,7 +36,8 @@ test("keeps connected, console and pending capability classes distinct", () => {
   const academic = ROLE_WORKSPACES.academicAdmin.groups;
   assert.deepEqual(filterRoleWorkspaceGroups(academic, "", "connected").flatMap(g => g.items.map(x => x.id)), ["calendar", "calendarPolicies", "organizations", "institutionalResources", "academicStructure", "admissions", "courses", "enrolment", "gradebook"]);
   const platform = ROLE_WORKSPACES.platformOperations.groups;
-  assert.deepEqual(filterRoleWorkspaceGroups(platform, "", "console").flatMap(g => g.items.map(x => x.id)), ["mac", "macEnvironment", "policies", "audit", "mad"]);
+  assert.deepEqual(filterRoleWorkspaceGroups(platform, "", "console").flatMap(g => g.items.map(x => x.id)), ["mac", "macEnvironment", "policies", "mad"]);
+  assert.deepEqual(filterRoleWorkspaceGroups(platform, "", "connected").flatMap(g => g.items.map(x => x.id)), ["audit"]);
   assert.deepEqual(filterRoleWorkspaceGroups(platform, "", "workspace").flatMap(g => g.items.map(x => x.id)), ["identityAccess", "tenantLifecycle", "tenant", "integrations", "hosting", "aiGateway", "agents", "marketplace", "partners", "billing"]);
 });
 
