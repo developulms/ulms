@@ -7,6 +7,7 @@ import AcademicCalendarPolicyWorkspace from "./AcademicCalendarPolicyWorkspace";
 import AcademicTermDependenciesWorkspace from "./AcademicTermDependenciesWorkspace";
 import { isCalendarList, isOrganizationList, hasDuplicateOrganizationIds } from "./academic-admin-contract.mjs";
 import { buildOrganizationCreatePayload, normalizeOrganizationName } from "./organization-input.mjs";
+import { buildCalendarDraftPayload, buildCalendarMetadataPayload, buildCalendarTermsPayload } from "./calendar-input.mjs";
 import { isPolicyList } from "./calendar-policy-contract.mjs";
 import StudentReleasedResultsWorkspace from "./StudentReleasedResultsWorkspace";
 import StudentEnrollmentWorkspace from "./StudentEnrollmentWorkspace";
@@ -282,7 +283,29 @@ export default function App(){
    setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to restore academic calendar revisions.":error instanceof Error&&error.message==="API"?"The calendar changed, has downstream dependencies, or the selected snapshot is not restorable. Refresh history and retry.":"Calendar revision restore failed. Refresh the current draft and review its dependencies.");
   }finally{setSaving(false);}
  }
- async function saveCalendar(e:FormEvent){e.preventDefault();setSaving(true);try{const terms=termDrafts.map(({registrationStartDate,registrationEndDate,examinationStartDate,examinationEndDate,...term})=>({...term,...(registrationStartDate&&registrationEndDate?{registrationStartDate,registrationEndDate}:{}),...(examinationStartDate&&examinationEndDate?{examinationStartDate,examinationEndDate}:{})}));await request("/academic/calendars",{method:"POST",body:JSON.stringify({academicYearCode:calCode,name:calName,timezone:calendarTimezone,startDate:calStart,endDate:calEnd,terms,...(calendarPolicyId?{policyId:calendarPolicyId}:{})})});setCalendarForm(false);setCalName("");setCalCode("");setCalStart("");setCalEnd("");setCalendarPolicyId("");setCalendarTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");setTermDrafts([{code:"TERM1",name:"Term 1",startDate:"",endDate:""}]);await loadCalendars();}catch(e){setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to create academic calendars.":"Calendar creation failed. Check term dates, non-overlap, code formats, tenant context and API.");}finally{setSaving(false);}}
+ async function saveCalendar(e:FormEvent){
+  e.preventDefault();
+  let payload:ReturnType<typeof buildCalendarDraftPayload>;
+  try {
+   payload=buildCalendarDraftPayload({academicYearCode:calCode,name:calName,timezone:calendarTimezone,startDate:calStart,endDate:calEnd,terms:termDrafts,policyId:calendarPolicyId});
+  } catch(error) {
+   const code=error instanceof Error?error.message:"";
+   setMessage(code==="CALENDAR_CODE_INVALID"?"Academic year code must contain 2–32 letters, numbers, underscores or hyphens."
+    :code==="CALENDAR_NAME_INVALID"?"Academic year name must contain 2–120 characters."
+    :code==="CALENDAR_TIMEZONE_INVALID"?"Choose a valid IANA timezone."
+    :code==="CALENDAR_DATE_RANGE_INVALID"?"Enter real calendar dates and ensure the end date is not before the start date."
+    :code==="CALENDAR_TERM_OVERLAP"?"Academic term date ranges must not overlap."
+    :"Check term codes, names, date ranges and registration/examination windows.");
+   return;
+  }
+  setSaving(true);setMessage("");
+  try {
+   await request("/academic/calendars",{method:"POST",body:JSON.stringify(payload)});
+   setCalendarForm(false);setCalName("");setCalCode("");setCalStart("");setCalEnd("");setCalendarPolicyId("");setCalendarTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");setTermDrafts([{code:"TERM1",name:"Term 1",startDate:"",endDate:""}]);await loadCalendars();
+  } catch(error) {
+   setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to create academic calendars.":"Calendar creation failed. The server remains authoritative for policy, tenant and lifecycle constraints.");
+  } finally {setSaving(false);}
+ }
 
 
 
@@ -356,16 +379,48 @@ export default function App(){
  async function saveCalendarMetadata(e:FormEvent){
   e.preventDefault();
   if(!calendarEditId||!calendarEditDraft||!calendarEditExpectedUpdatedAt)return;
+  const current=calendars.find(calendar=>calendar._id===calendarEditId);
+  let payload:ReturnType<typeof buildCalendarMetadataPayload>;
+  try {
+   if(!current)throw new TypeError("CALENDAR_CONTEXT_INVALID");
+   payload=buildCalendarMetadataPayload(calendarEditDraft,(current.terms||[]).map(term=>({...term,startDate:String(term.startDate).slice(0,10),endDate:String(term.endDate).slice(0,10)})));
+  } catch(error) {
+   const code=error instanceof Error?error.message:"";
+   setMessage(code==="CALENDAR_DATE_RANGE_INVALID"?"Enter real calendar dates and ensure the end date is not before the start date or any existing term."
+    :code==="CALENDAR_TIMEZONE_INVALID"?"Choose a valid IANA timezone."
+    :"Check the academic year code, name, timezone and existing term boundaries.");
+   return;
+  }
   setSaving(true);setMessage("");
   try{
-   await request("/academic/calendars/"+encodeURIComponent(calendarEditId),{method:"PATCH",body:JSON.stringify({...calendarEditDraft,endDate:calendarEditDraft.endDate+"T23:59:59.999Z",expectedUpdatedAt:calendarEditExpectedUpdatedAt})});
-   cancelCalendarMetadataEdit();await loadCalendars();
-   setMessage("Draft calendar details updated.");
-  }catch(e){
-   setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to update academic calendar details.":e instanceof Error&&e.message==="API"?"This calendar changed after editing began, is no longer a draft, or its dates no longer contain every term. Refresh and reapply your changes.":"Calendar metadata update failed. Check the year code, timezone and date boundaries.");
+   await request("/academic/calendars/"+encodeURIComponent(calendarEditId),{method:"PATCH",body:JSON.stringify({...payload,endDate:payload.endDate+"T23:59:59.999Z",expectedUpdatedAt:calendarEditExpectedUpdatedAt})});
+   cancelCalendarMetadataEdit();await loadCalendars();setMessage("Draft calendar details updated.");
+  }catch(error){
+   setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to update academic calendar details.":error instanceof Error&&error.message==="API"?"This calendar changed after editing began, is no longer a draft, or its dates no longer contain every term. Refresh and reapply your changes.":"Calendar metadata update failed. Check the year code, timezone and date boundaries.");
   }finally{setSaving(false);}
  }
- async function saveTerms(e:FormEvent){e.preventDefault();if(!termEditId||!termEditExpectedUpdatedAt)return;setSaving(true);try{const terms=termEditDrafts.map(({registrationStartDate,registrationEndDate,examinationStartDate,examinationEndDate,...term})=>({...term,...(registrationStartDate&&registrationEndDate?{registrationStartDate,registrationEndDate}:{}),...(examinationStartDate&&examinationEndDate?{examinationStartDate,examinationEndDate}:{})}));await request("/academic/calendars/"+encodeURIComponent(termEditId)+"/terms",{method:"PATCH",body:JSON.stringify({terms,expectedUpdatedAt:termEditExpectedUpdatedAt})});setTermEditId(null);setTermEditDrafts([]);setTermEditExpectedUpdatedAt(null);await loadCalendars();}catch(e){setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to update academic calendar terms.":e instanceof Error&&e.message==="API"?"This calendar changed after the editor was opened, or is no longer a draft. Refresh the calendar and reapply your changes.":"Term update failed. Check date boundaries, non-overlap, unique codes and API.");}finally{setSaving(false);}}
+ async function saveTerms(e:FormEvent){
+  e.preventDefault();
+  if(!termEditId||!termEditExpectedUpdatedAt)return;
+  const current=calendars.find(calendar=>calendar._id===termEditId);
+  let terms:ReturnType<typeof buildCalendarTermsPayload>;
+  try {
+   terms=buildCalendarTermsPayload(termEditDrafts,current||null);
+  } catch(error) {
+   const code=error instanceof Error?error.message:"";
+   setMessage(code==="CALENDAR_TERM_OVERLAP"?"Academic term date ranges must not overlap."
+    :code==="CALENDAR_TERM_DATE_INVALID"?"Every term must use real dates contained within the academic year."
+    :"Check unique term codes, names and complete registration/examination date windows.");
+   return;
+  }
+  setSaving(true);setMessage("");
+  try{
+   await request("/academic/calendars/"+encodeURIComponent(termEditId)+"/terms",{method:"PATCH",body:JSON.stringify({terms,expectedUpdatedAt:termEditExpectedUpdatedAt})});
+   setTermEditId(null);setTermEditDrafts([]);setTermEditExpectedUpdatedAt(null);await loadCalendars();
+  }catch(error){
+   setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to update academic calendar terms.":error instanceof Error&&error.message==="API"?"This calendar changed after the editor was opened, or is no longer a draft. Refresh the calendar and reapply your changes.":"Term update failed. Check the current calendar version and term rules.");
+  }finally{setSaving(false);}
+ }
  function editTerms(calendar:Calendar){setCalendarEditId(null);setCalendarEditDraft(null);setCalendarEditExpectedUpdatedAt(null);setTermEditId(calendar._id);setTermEditExpectedUpdatedAt(calendar.updatedAt);setTermEditDrafts((calendar.terms||[]).map(term=>({code:term.code,name:term.name,startDate:String(term.startDate).slice(0,10),endDate:String(term.endDate).slice(0,10),...(term.registrationStartDate?{registrationStartDate:String(term.registrationStartDate).slice(0,10)}:{}),...(term.registrationEndDate?{registrationEndDate:String(term.registrationEndDate).slice(0,10)}:{}),...(term.examinationStartDate?{examinationStartDate:String(term.examinationStartDate).slice(0,10)}:{}),...(term.examinationEndDate?{examinationEndDate:String(term.examinationEndDate).slice(0,10)}:{})})));setCalendarForm(false);}
  async function saveOrg(e:FormEvent){
   e.preventDefault();
