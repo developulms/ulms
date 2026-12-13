@@ -8,6 +8,7 @@ import AcademicTermDependenciesWorkspace from "./AcademicTermDependenciesWorkspa
 import { isCalendarList, isOrganizationList, hasDuplicateOrganizationIds } from "./academic-admin-contract.mjs";
 import { isPolicyList } from "./calendar-policy-contract.mjs";
 import StudentReleasedResultsWorkspace from "./StudentReleasedResultsWorkspace";
+import StudentEnrollmentWorkspace from "./StudentEnrollmentWorkspace";
 import FacultyWorkspace from "./FacultyWorkspace";
 import RoleWorkspace from "./RoleWorkspace";
 import { MacDemoDataConsole } from "./MacDemoDataConsole";
@@ -450,7 +451,7 @@ export default function App(){
  view==="courses"?<CourseOfferingWorkspace key={activeTenant||"no-active-tenant"} request={request}/>:
  view==="academicStructure"?<><Heading view={view}/><CurriculumWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="enrolment"?<><Heading view={view}/><EnrollmentWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:view==="admissions"?<><Heading view={view}/><AdmissionsWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
- view==="studentPortal"?<StudentReleasedResultsWorkspace key={activeTenant||"no-active-tenant"} request={request} onNavigate={next=>go(next)}/>:
+ view==="studentPortal"?<><StudentReleasedResultsWorkspace key={activeTenant||"no-active-tenant"} request={request} onNavigate={next=>go(next)}/><StudentEnrollmentWorkspace key={(activeTenant||"no-active-tenant")+"-self-enrolment"} request={request}/></>:
  view==="facultyPortal"?<FacultyWorkspace onNavigate={next=>go(next)}/>:
  (view==="academicAdmin"||view==="universityManagement"||view==="platformOperations")?<RoleWorkspace view={view} onNavigate={next=>go(next)}/>:
  view==="settings"?<PreferencesWorkspace/>:view==="devices"?<DeviceWorkspace/>:view==="tenantFixtures"?<TenantDemoFixtureConsumer key={activeTenant??"no-active-tenant"} accessToken={authenticated?getAccessToken()??undefined:undefined} tenantId={activeTenant??undefined}/>:view==="macEnvironment"?<MacEnvironmentConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="mac"?<MacDemoDataConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="mad"?<MadOperationsOverview accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="policies"?<MacAuthorizationPolicyConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="audit"?<MacPlatformAuditConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:
