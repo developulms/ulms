@@ -79,8 +79,10 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
         body: JSON.stringify({ expectedUpdatedAt: withdrawTarget.updatedAt, reason: withdrawReason.trim() })
       });
       setWithdrawTarget(null); setWithdrawReason("");
-      await load();
-      setMessage("Your enrolment was withdrawn. The archived record remains in your history.");
+      const refreshed = await load();
+      setMessage(refreshed
+        ? "Your enrolment was withdrawn. The archived record remains in your history."
+        : "Your withdrawal request was accepted, but the refreshed course/enrolment data could not be verified. Refresh before attempting another change.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The enrolment could not be withdrawn.");
     } finally { setSavingOffering(""); }

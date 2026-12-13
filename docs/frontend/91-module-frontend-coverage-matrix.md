@@ -422,3 +422,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - The authenticated applicant's own application list displays the recorded acceptance/rejection reason and decision timestamp, plus the recorded withdrawal reason where present. Withdrawal is a reasoned form requiring 5–500 characters, passed to the existing optimistic-concurrency-protected API.
 - This is a read-only projection of the existing subject-scoped `GET /admissions/me/applications` response; it does not expose reviewer queue data or alter decision authority.
 - Offer acceptance, admission-to-student provisioning, programme assignment, enrolment hand-off, document verification and broader admissions capabilities remain incomplete. No catalogue module completion status changes.
+
+## Student withdrawal refresh-integrity correction — Phase 163
+
+- The student self-service withdrawal flow now verifies the authoritative post-mutation reload before displaying the fully successful withdrawal/history message.
+- If the withdrawal request is accepted but the refreshed offering/enrolment response is unavailable or fails contract validation, the UI reports the accepted-but-unverified state and instructs the student to refresh before attempting another change.
+- The withdrawal still uses the server-issued `expectedUpdatedAt` concurrency token and a reasoned request. Tenant scoping and authorization remain server-enforced.
+- A regression test covers the fail-closed feedback branch. This correction does not change module completion status or imply full Student Records acceptance.
