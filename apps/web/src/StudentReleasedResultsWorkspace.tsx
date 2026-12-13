@@ -4,7 +4,6 @@ import { containsDuplicateSnapshotIds } from "./released-results-pagination.mjs"
 import { releasedResultsFilename, releasedResultsToCsv } from "./released-results-export.mjs";
 import { discoverReleasedSnapshots, type ReleasedResultsSort } from "./released-results-discovery.mjs";
 import { summarizeReleasedResults } from "./released-results-summary.mjs";
-import StudentCourseRegistrationWorkspace from "./StudentCourseRegistrationWorkspace";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -120,7 +119,6 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
 
   return (
     <div className="workspace-stack">
-      <StudentCourseRegistrationWorkspace request={request}/>
       <section className="student-service-shortcuts" aria-label="Student services">
         <div className="panel-head"><div><p className="eyebrow">STUDENT SERVICES</p><h2>Your university services</h2><p>Open a functional service workspace. Each domain enforces its own access policy.</p></div></div>
         <div className="workspace-shortcut-grid">
