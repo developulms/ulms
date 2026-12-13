@@ -220,18 +220,26 @@ export class PlatformDemoDataApprovalService {
     try {
       result = await this.mongo.withTransaction(async (session) => {
         const authorized = stepUp && await this.audit.hasGrant(actorId, "platform.demo_data.manage", now, session);
-        const item = authorized ? await this.mongo.db.collection("platform_demo_data_approvals").findOne({
+        const approvals = this.mongo.db.collection("platform_demo_data_approvals");
+        const item = authorized ? await approvals.findOne({
           approvalId: input.approvalId, requestedBy: actorId
         }, {
           session,
           projection: { _id: 0, approvalId: 1, action: 1, datasetId: 1, status: 1, requestedAt: 1, expiresAt: 1, decidedAt: 1, decidedBy: 1, decision: 1 }
         }) : null;
+        let current = item;
+        if (item && item.status === "PENDING" && item.expiresAt instanceof Date && item.expiresAt <= now) {
+          await approvals.updateOne({ approvalId: input.approvalId, requestedBy: actorId, status: "PENDING", expiresAt: { $lte: now } }, {
+            $set: { status: "EXPIRED" }
+          }, { session });
+          current = { ...item, status: "EXPIRED" };
+        }
         await this.appendAudit({
           actorId, outcome: authorized && item ? "SUCCESS" : "DENIED",
           operation: "platform.demo_data.approval.status.read",
           resourceId: input.approvalId, requestId: input.requestId
         }, now, session);
-        return { authorized, item: item as typeof result.item };
+        return { authorized, item: current as typeof result.item };
       });
     } catch (cause) {
       if (cause instanceof ForbiddenException || cause instanceof ServiceUnavailableException) throw cause;
