@@ -9,5 +9,8 @@ test("MAC audit console searches only already-loaded integrity-verified events",
   assert.ok(source.includes("Showing {visibleEvents.length} of {events.length} loaded events."));
   assert.ok(source.includes("Search covers only pages already loaded from the server."));
   assert.ok(source.includes("Clear search"));
+  assert.ok(source.includes("/platform/mac/audit/events/export"));
+  assert.ok(source.includes("Export up to 500 events"));
+  assert.ok(source.includes("audit.export grant"));
   assert.ok(source.includes("{visibleEvents.map(event"));
 });
