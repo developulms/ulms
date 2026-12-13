@@ -10,5 +10,16 @@ test("MAC demo inventory supports safe metadata search and environment filtering
   assert.ok(source.includes("Showing {visibleDatasets.length} of {datasets.length} registered datasets."));
   assert.ok(source.includes("No datasets match the current filters."));
   assert.ok(source.includes("Clear filters"));
-  assert.ok(source.includes("{visibleDatasets.map(dataset"));
+  assert.ok(source.includes("{inventoryState === 'ready' && visibleDatasets.map(dataset"));
+});
+
+test("MAC demo inventory never treats an unavailable API as an empty registered dataset list", async () => {
+  const source = await readFile(new URL("./MacDemoDataConsole.tsx", import.meta.url), "utf8");
+  assert.match(source, /'idle' \| 'loading' \| 'ready' \| 'unavailable'/);
+  assert.match(source, /setInventoryState\('unavailable'\)/);
+  assert.match(source, /The MAC demo-data control-plane API is unavailable/);
+  assert.match(source, /inventoryState === 'ready' && datasets\.length === 0/);
+  assert.doesNotMatch(source, /!busy && datasets\.length === 0/);
+  assert.match(source, /inventoryState !== 'ready'\) return/);
+  assert.match(source, /disabled=\{busy \|\| inventoryState !== 'ready'\}/);
 });
