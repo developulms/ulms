@@ -98,3 +98,8 @@ The MAC environment screen explicitly remains a documented integration gap: its 
 
 
 The first CI run after expanding the SSR coverage exposed two test-harness defects rather than application typecheck/build failures: the isolated Vite server did not load the app's PWA plugin (so the virtual PWA module could not resolve), and the render assertions expected post-effect data states even though SSR intentionally renders initial loading states. The test now loads the real Vite configuration and asserts the actual initial SSR loading/entry markup. The follow-up CI run is required to verify this correction.
+
+
+## Planned-domain workspace coverage
+
+Added a separate SSR regression pass across all 22 planned-domain views in DomainWorkspace. Each view must render its API-not-connected warning, authoritative-record section, explicit API-pending state and module-scope tab. This protects the user-facing distinction between a navigable workspace foundation and a live, API-backed business workflow. It is not counted as feature completion or browser-interaction acceptance.
