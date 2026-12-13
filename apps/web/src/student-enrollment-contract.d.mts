@@ -5,3 +5,4 @@ export interface StudentEnrollment {
 }
 export function isStudentOfferingList(value: unknown): value is { items: AcademicCourseOffering[]; limit: number };
 export function isMyEnrollmentList(value: unknown): value is { items: StudentEnrollment[]; limit: 100 };
+export function isStudentEnrollment(value: unknown): value is StudentEnrollment;
