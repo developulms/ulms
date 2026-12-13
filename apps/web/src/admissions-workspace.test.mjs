@@ -135,3 +135,14 @@ test("reviewer queue supports combined applicant search, intake and lifecycle fi
   assert.match(workspace, /value="under_review">Under review/);
   assert.match(workspace, /value="withdrawn">Withdrawn/);
 });
+
+
+test("admissions intake and application forms normalize and validate every field before API submission", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(workspace.includes('import { normalizeAdmissionsApplicationInput, normalizeAdmissionsIntakeInput } from "./admissions-input.mjs"'));
+  assert.match(workspace, /payload = normalizeAdmissionsIntakeInput\(/);
+  assert.match(workspace, /payload = normalizeAdmissionsApplicationInput\(/);
+  assert.match(workspace, /body: JSON\.stringify\(payload\)/);
+  assert.match(workspace, /Check the admissions intake details/);
+  assert.match(workspace, /Check the application details/);
+});
