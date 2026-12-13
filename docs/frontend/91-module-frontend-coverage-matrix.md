@@ -499,3 +499,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Student course registration and withdrawal now capture a mutation sequence and guard success feedback, refreshed student enrolment state, errors and per-offering saving indicators against stale completion.
 - Unmounting the tenant-keyed student registration workspace invalidates outstanding mutations as well as list reads, preventing late responses from updating a closed student session.
 - Regression coverage verifies both mutation paths. Student identity resolution, eligibility, tenant authorization and withdrawal reason/audit requirements remain server-enforced.
+
+
+## Gradebook identity-link unmount invalidation — Phase 176 candidate
+
+- Gradebook workspace unmount now invalidates both student-account-link reads and mutations in addition to the existing offering, roster, assessment, score, scheme, snapshot and release sequences.
+- This closes a lifecycle gap where an identity-link response could complete after leaving Gradebook; offering changes already invalidated these sequences.
+- Added a regression test for cleanup coverage. Server-side identity-link authorization and audit semantics are unchanged.
