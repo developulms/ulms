@@ -102,3 +102,11 @@ test("registrar workspace never shows a previous offering register as the select
   assert.match(workspace, /setLoadedOfferingId\(id\)/);
   assert.match(workspace, /setLoadedOfferingId\(""/);
 });
+
+
+test("registrar prerequisite refresh invalidates previously loaded register data before revalidation", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const selectedOfferingId = offeringIdRef\.current/);
+  assert.match(workspace, /if \(selectedOfferingId\) \{ setLoadedOfferingId\(selectedOfferingId\); setEnrollments\(\[\]\); \}/);
+  assert.match(workspace, /enrollments: selectedOfferingId \? "unavailable" : "idle"/);
+});
