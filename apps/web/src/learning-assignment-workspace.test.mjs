@@ -31,3 +31,24 @@ test("learning workspace is routed in student and learning workspaces and calls 
  assert.match(workspace,/expectedUpdatedAt/);
  assert.doesNotMatch(workspace,/fixture|mockData|hardcodedAssignment/i);
 });
+
+
+test("student assignment deadlines are enforced in the workspace before submission while the API remains authoritative", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /import \{ isAssignmentPastDue \} from "\.\/learning-deadline\.mjs"/);
+ assert.match(workspace, /The submission deadline has passed\. The server will not accept a late submission\./);
+ assert.match(workspace, /Deadline passed\. Submissions are closed for this assignment\./);
+ assert.match(workspace, /isAssignmentPastDue\(assignment\.dueAt\)/);
+ assert.match(workspace, /isAssignmentPastDue\(selectedAssignment\.dueAt\)/);
+ assert.match(workspace, /assignment\.submission\?\.status !== "reviewed"/);
+});
+
+test("student deadline helper handles no deadline, exact deadline boundary, overdue and invalid dates", async () => {
+ const { isAssignmentPastDue } = await import("./learning-deadline.mjs");
+ const deadline = Date.parse("2026-12-14T12:00:00.000Z");
+ assert.equal(isAssignmentPastDue(null, deadline + 1), false);
+ assert.equal(isAssignmentPastDue(undefined, deadline + 1), false);
+ assert.equal(isAssignmentPastDue("2026-12-14T12:00:00.000Z", deadline), false);
+ assert.equal(isAssignmentPastDue("2026-12-14T12:00:00.000Z", deadline + 1), true);
+ assert.equal(isAssignmentPastDue("invalid", deadline + 1), false);
+});
