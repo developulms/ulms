@@ -253,7 +253,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
           <label className="mac-field">Environment<select aria-label="Filter demo datasets by environment" value={environmentFilter} onChange={event => setEnvironmentFilter(event.target.value as "all" | "TEST" | "SANDBOX")}><option value="all">All environments</option><option value="TEST">TEST</option><option value="SANDBOX">SANDBOX</option></select></label>
         </div>
         {(query || environmentFilter !== 'all') && <button type="button" disabled={busy} onClick={() => { setQuery(''); setEnvironmentFilter('all'); }}>Clear filters</button>}
-        <p className="mac-muted" role="status" aria-live="polite">Showing {visibleDatasets.length} of {datasets.length} registered datasets.</p>
+        <p className="mac-muted" role="status" aria-live="polite">{inventoryState === 'ready' ? `Showing {visibleDatasets.length} of {datasets.length} registered datasets.` : inventoryState === 'loading' ? "Loading demo-data inventory…" : "Dataset count unavailable until inventory access is verified."}</p>
         {inventoryState === 'loading' && <p className="mac-muted" role="status">Loading demo-data inventory…</p>}
         {inventoryState === 'unavailable' && <p className="mac-alert" role="status">The MAC demo-data control-plane API is unavailable. Inventory state is unknown; no datasets are assumed to be absent, and demo-data actions are disabled until a valid inventory response is received.</p>}
         {inventoryState === 'denied' && <p className="mac-alert" role="status">The MAC demo-data API denied this session. Inventory state is unknown; verify the platform-admin grant and recent MFA step-up. Demo-data actions remain disabled.</p>}
