@@ -18,3 +18,15 @@ test("student CSV export defers object URL revocation until after the browser co
   assert.match(source, /window\.setTimeout\(\(\) => URL\.revokeObjectURL\(url\), 0\)/);
   assert.doesNotMatch(source, /anchor\.remove\(\);\s*URL\.revokeObjectURL\(url\);/);
 });
+
+test("student portal mounts course registration exactly once beside released results", async () => {
+  const [results, app] = await Promise.all([
+    readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8"),
+    readFile(new URL("./App.tsx", import.meta.url), "utf8")
+  ]);
+  assert.doesNotMatch(results, /StudentCourseRegistrationWorkspace/);
+  const portal = app.match(/view==="studentPortal"\?<>[\s\S]*?<\/>s*:/)?.[0] ?? "";
+  assert.match(portal, /<StudentReleasedResultsWorkspace/);
+  assert.match(portal, /<StudentEnrollmentWorkspace/);
+  assert.equal((portal.match(/<StudentEnrollmentWorkspace/g) ?? []).length, 1);
+});
