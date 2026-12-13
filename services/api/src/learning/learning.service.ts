@@ -31,13 +31,14 @@ export class LearningService {
     const m=await this.memberships.findOne({subjectId:c.subjectId,status:"active"},session);
     if(!m||m.tenantId!==c.tenantId||!Array.isArray(m.roles)||!m.roles.includes("student"))throw new ForbiddenException("An active student tenant membership is required.");
     const links=await this.links.find({subjectId:c.subjectId,status:"ACTIVE"},session).limit(2).toArray();
-    if(links.length!==1||links[0].tenantId!==c.tenantId||links[0].studentResourceId.length>128)throw new ForbiddenException("Exactly one valid active student identity link is required.");
+    if(links.length!==1||links[0].tenantId!==c.tenantId||links[0].subjectId!==c.subjectId||!ID.test(links[0].studentResourceId)||!(links[0].linkedAt instanceof Date)||!Number.isFinite(links[0].linkedAt.getTime())||!ID.test(links[0].linkedBy))throw new ForbiddenException("Exactly one valid active student identity link is required.");
     const student=await this.resources.findOne({resourceType:"student",resourceId:links[0].studentResourceId,status:"active"},session);
     if(!student)throw new NotFoundException("The linked active student record was not found.");
     return student;
   }
   async listMyAssignments(){
     const c=this.tenant.require();
+    this.authorize("student-learning-list",c.subjectId,"learning.assignment.self.read");
     return this.mongo.withTransaction(async s=>{
       const student=await this.student(s);
       const enrollments=await this.resources.find({resourceType:"enrollment",studentResourceId:student.resourceId,status:"active"},s).limit(200).toArray();
@@ -75,14 +76,14 @@ export class LearningService {
     return this.mongo.withTransaction(async s=>{
       const current=await this.assignments.findOne({_id:id},s);if(!current)throw new NotFoundException("Assignment not found.");
       if(current.status!=="draft")throw new ConflictException("Only a draft assignment can be published.");
-      const now=new Date();const result=await this.assignments.updateOne({_id:id,status:"draft",updatedAt:current.updatedAt},{$set:{status:"published",updatedAt:now}},s);
+      const now=new Date(Math.max(Date.now(),current.updatedAt.getTime()+1));const result=await this.assignments.updateOne({_id:id,status:"draft",updatedAt:current.updatedAt},{$set:{status:"published",updatedAt:now}},s);
       if(result.modifiedCount!==1)throw new ConflictException("The assignment changed concurrently.");
       await this.outbox.append({eventType:"learning.assignment.published",schemaVersion:1,aggregateType:"learning-assignment",aggregateId:id,payload:{actorSubjectId:c.subjectId}},s);
       return this.assignmentProjection({...current,status:"published",updatedAt:now});
     });
   }
   async submit(id:string,input:SubmitLearningAssignmentInput){
-    this.assertId(id,"assignment identifier");if(!input||typeof input.responseText!=="string"||input.responseText.trim().length<1||input.responseText.length>50000)throw new BadRequestException("A text response of 1–50,000 characters is required.");
+    this.assertId(id,"assignment identifier");if(!input||typeof input!=="object"||Object.keys(input).some(k=>k!=="responseText")||typeof input.responseText!=="string"||input.responseText.trim().length<1||input.responseText.length>50000)throw new BadRequestException("A text response of 1–50,000 characters is required.");
     const c=this.tenant.require();this.authorize("learning-assignment",id,"learning.assignment.submit");
     return this.mongo.withTransaction(async s=>{
       const student=await this.student(s);const assignment=await this.assignments.findOne({_id:id,status:"published"},s);
@@ -90,7 +91,7 @@ export class LearningService {
       const enrollment=await this.resources.findOne({resourceType:"enrollment",studentResourceId:student.resourceId,parentResourceId:assignment.courseOfferingId,status:"active"},s);
       if(!enrollment)throw new ForbiddenException("An active enrolment in this course offering is required.");
       if(assignment.dueAt&&Date.now()>assignment.dueAt.getTime())throw new ConflictException("The assignment submission deadline has passed.");
-      const current=await this.submissions.findOne({assignmentId:id,studentResourceId:student.resourceId},s);const now=new Date();
+      const current=await this.submissions.findOne({assignmentId:id,studentResourceId:student.resourceId},s);const now=new Date(Math.max(Date.now(),(current?.updatedAt.getTime()??0)+1));
       let doc:LearningSubmissionDocument;
       if(current){
         if(current.status==="reviewed")throw new ConflictException("A reviewed submission cannot be overwritten; contact the instructor for a return.");
@@ -108,17 +109,20 @@ export class LearningService {
   async listSubmissions(id:string){
     this.assertId(id,"assignment identifier");this.authorize("learning-assignment",id,"learning.submission.review");
     const assignment=await this.assignments.findOne({_id:id});if(!assignment)throw new NotFoundException("Assignment not found.");
+    if(assignment.createdBy!==this.tenant.require().subjectId)throw new ForbiddenException("Only the assignment creator may review its submissions.");
     const items=await this.submissions.find({assignmentId:id}).sort({createdAt:1,_id:1}).limit(200).toArray();
     return {items:items.map(x=>this.submissionProjection(x)),limit:200};
   }
   async review(id:string,input:ReviewLearningSubmissionInput){
-    this.assertId(id,"submission identifier");if(!input||typeof input.feedback!=="string"||input.feedback.trim().length<1||input.feedback.length>5000||!["reviewed","returned"].includes(input.decision)||typeof input.expectedUpdatedAt!=="string"||!Number.isFinite(Date.parse(input.expectedUpdatedAt)))throw new BadRequestException("Valid feedback, decision and expectedUpdatedAt are required.");
+    this.assertId(id,"submission identifier");if(!input||typeof input!=="object"||Object.keys(input).some(k=>!["feedback","decision","expectedUpdatedAt"].includes(k))||typeof input.feedback!=="string"||input.feedback.trim().length<1||input.feedback.length>5000||!["reviewed","returned"].includes(input.decision)||typeof input.expectedUpdatedAt!=="string"||!Number.isFinite(Date.parse(input.expectedUpdatedAt))||new Date(input.expectedUpdatedAt).toISOString()!==input.expectedUpdatedAt)throw new BadRequestException("Valid feedback, decision and expectedUpdatedAt are required.");
     const c=this.tenant.require();this.authorize("learning-submission",id,"learning.submission.review");
     return this.mongo.withTransaction(async s=>{
       const current=await this.submissions.findOne({_id:id},s);if(!current)throw new NotFoundException("Submission not found.");
+      const assignment=await this.assignments.findOne({_id:current.assignmentId},s);
+      if(!assignment||assignment.createdBy!==c.subjectId)throw new ForbiddenException("Only the assignment creator may review this submission.");
       if(current.status==="reviewed")throw new ConflictException("A reviewed submission is immutable.");
       if(current.updatedAt.toISOString()!==input.expectedUpdatedAt)throw new ConflictException("The submission changed; reload before reviewing.");
-      const now=new Date();const result=await this.submissions.updateOne({_id:id,updatedAt:current.updatedAt},{$set:{feedback:input.feedback.trim(),status:input.decision,reviewedBy:c.subjectId,reviewedAt:now,updatedAt:now}},s);
+      const now=new Date(Math.max(Date.now(),current.updatedAt.getTime()+1));const result=await this.submissions.updateOne({_id:id,updatedAt:current.updatedAt},{$set:{feedback:input.feedback.trim(),status:input.decision,reviewedBy:c.subjectId,reviewedAt:now,updatedAt:now}},s);
       if(result.modifiedCount!==1)throw new ConflictException("The submission changed concurrently.");
       await this.outbox.append({eventType:"learning.submission.reviewed",schemaVersion:1,aggregateType:"learning-submission",aggregateId:id,payload:{assignmentId:current.assignmentId,decision:input.decision,actorSubjectId:c.subjectId}},s);
       return this.submissionProjection({...current,feedback:input.feedback.trim(),status:input.decision,reviewedBy:c.subjectId,reviewedAt:now,updatedAt:now});
