@@ -30,25 +30,24 @@ const dataset = {
 
 function setup({ grants = ["platform.demo_data.manage", "platform.action.approve"], existingDataset = null, approvalFound = true, updateCount = 1 } = {}) {
   const calls = { grants: [], audits: [], inserted: [], updates: [], datasetReads: 0 };
-  const collections = {
-    platform_demo_datasets: {
-      findOne: async (_filter, _options) => { calls.datasetReads += 1; return existingDataset; }
-    },
-    platform_demo_data_approvals: {
-      insertOne: async (document) => { calls.inserted.push(document); },
-      findOne: async () => approvalFound ? { _id: "approval-object-id" } : null,
-      updateOne: async (filter, update) => { calls.updates.push({ filter, update }); return { modifiedCount: updateCount }; }
+  const repository = {
+    listPending: async () => [],
+    findDatasetState: async () => { calls.datasetReads += 1; return existingDataset; },
+    insertApproval: async document => { calls.inserted.push(document); },
+    findOwnApproval: async () => approvalFound ? { approvalId: "approval-1", action: "create", datasetId, status: "PENDING", requestedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) } : null,
+    expireOwnApproval: async () => {},
+    findDecidableApproval: async () => approvalFound ? { _id: "approval-object-id" } : null,
+    recordDecision: async (approvalId, actorId, decision, now) => {
+      calls.updates.push({ filter: { approvalId, requestedBy: { $ne: actorId } }, update: { $set: { status: decision, decision, decidedBy: actorId, decidedAt: now } } });
+      return updateCount === 1;
     }
   };
-  const mongo = {
-    withTransaction: async callback => callback({}),
-    db: { collection: name => collections[name] }
-  };
+  const mongo = { withTransaction: async callback => callback({}) };
   const audit = {
     hasGrant: async (_actorId, permission) => { calls.grants.push(permission); return grants.includes(permission); },
     appendAudit: async (event) => { calls.audits.push(event); }
   };
-  return { service: new PlatformDemoDataApprovalService(mongo, audit), calls };
+  return { service: new PlatformDemoDataApprovalService(mongo, audit, repository), calls };
 }
 
 test("creates a bounded TEST-only approval request and stores it pending", async () => {
