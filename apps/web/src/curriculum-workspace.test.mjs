@@ -88,3 +88,9 @@ test("curriculum forms are gated by the specific verified faculty, course and pr
   assert.match(workspace, /availability\.curricula === "unavailable" \|\| availability\.curricula === "unauthorized"/);
   assert.match(workspace, /Curriculum history unavailable or unverified\. No empty result is assumed\./);
 });
+
+test("curriculum credit summaries are not fabricated from an unavailable course catalogue", async () => {
+  const workspace = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /availability\.courses === "ready" \? <>Required credits:/);
+  assert.match(workspace, /Credit totals unavailable until the active course catalogue is verified\./);
+});
