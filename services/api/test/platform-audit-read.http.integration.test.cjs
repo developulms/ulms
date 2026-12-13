@@ -53,30 +53,46 @@ test("MAC audit read and export enforce distinct grants and persist audit eviden
         grantedBy: "platform-root", grantReference: actorId + "-grant"
       });
     }
+    const hashEvent = event => {
+      const canonical = JSON.stringify({
+        _id: event._id, schemaVersion: event.schemaVersion, eventId: event.eventId,
+        occurredAt: event.occurredAt.toISOString(), actorType: event.actorType, action: event.action,
+        outcome: event.outcome, actorId: event.actorId, resourceType: event.resourceType,
+        resourceId: event.resourceId, correlationId: event.correlationId,
+        operation: event.operation, targetType: event.targetType, targetId: event.targetId
+      });
+      return require("node:crypto").createHash("sha256").update(canonical, "utf8").digest("hex");
+    };
     const seedEvent = {
       _id: "seed-audit-event", schemaVersion: 1, eventId: "123e4567-e89b-42d3-a456-426614174000",
-      occurredAt: now, actorType: "platform-admin", action: "platform.admin_action",
+      occurredAt: new Date(now.getTime() - 2_000), actorType: "platform-admin", action: "platform.admin_action",
       outcome: "SUCCESS", actorId: "seed-admin", resourceType: "tenant", resourceId: "tenant-a",
       correlationId: "seed-correlation", operation: "tenant.provision", targetType: "tenant", targetId: "tenant-a"
     };
-    const canonical = JSON.stringify({
-      _id: seedEvent._id, schemaVersion: seedEvent.schemaVersion, eventId: seedEvent.eventId,
-      occurredAt: now.toISOString(), actorType: seedEvent.actorType, action: seedEvent.action,
-      outcome: seedEvent.outcome, actorId: seedEvent.actorId, resourceType: seedEvent.resourceType,
-      resourceId: seedEvent.resourceId, correlationId: seedEvent.correlationId,
-      operation: seedEvent.operation, targetType: seedEvent.targetType, targetId: seedEvent.targetId
-    });
-    const integrityHash = require("node:crypto").createHash("sha256").update(canonical, "utf8").digest("hex");
-    await mongo.db.collection("platform_audit_events").insertOne({ ...seedEvent, integrityHash });
+    const olderEvent = {
+      ...seedEvent, _id: "seed-audit-event-older", eventId: "123e4567-e89b-42d3-a456-426614174001",
+      occurredAt: new Date(now.getTime() - 3_000), correlationId: "older-seed-correlation"
+    };
+    await mongo.db.collection("platform_audit_events").insertMany([
+      { ...seedEvent, integrityHash: hashEvent(seedEvent) },
+      { ...olderEvent, integrityHash: hashEvent(olderEvent) }
+    ]);
     const inject = (credential, path) => app.getHttpAdapter().getInstance().inject({
       method: "GET", url: path, headers: { authorization: "Bearer " + credential }
     });
-    const read = await inject("audit-reader", "/api/platform/mac/audit/events");
+    const from = new Date(now.getTime() - 60_000).toISOString();
+    const to = new Date(now.getTime() - 1_000).toISOString();
+    const read = await inject("audit-reader", "/api/platform/mac/audit/events?from=" + encodeURIComponent(from) + "&to=" + encodeURIComponent(to) + "&limit=1");
     assert.equal(read.statusCode, 200);
     assert.equal(read.json().items.length, 1);
     assert.equal(read.json().items[0].eventId, "123e4567-e89b-42d3-a456-426614174000");
     assert.equal(read.json().items[0].integrityVerified, true);
-    assert.equal(typeof read.json().nextCursor, "object");
+    assert.equal(typeof read.json().nextCursor, "string");
+    const nextPage = await inject("audit-reader", "/api/platform/mac/audit/events?from=" + encodeURIComponent(from) + "&to=" + encodeURIComponent(to) + "&limit=1&afterEventId=" + read.json().nextCursor);
+    assert.equal(nextPage.statusCode, 200);
+    assert.equal(nextPage.json().items.length, 1);
+    assert.equal(nextPage.json().items[0].eventId, "123e4567-e89b-42d3-a456-426614174001");
+    assert.equal(nextPage.json().items[0].integrityVerified, true);
     const wrongGrant = await inject("audit-reader", "/api/platform/mac/audit/events/export");
     assert.equal(wrongGrant.statusCode, 403);
     const export = await inject("audit-exporter", "/api/platform/mac/audit/events/export");
@@ -86,8 +102,8 @@ test("MAC audit read and export enforce distinct grants and persist audit eviden
     const evidence = await mongo.db.collection("platform_audit_events").find({
       operation: { $in: ["audit.read", "audit.export"] }
     }).toArray();
-    assert.equal(evidence.length, 4);
-    assert.equal(evidence.filter(event => event.outcome === "SUCCESS").length, 2);
+    assert.equal(evidence.length, 5);
+    assert.equal(evidence.filter(event => event.outcome === "SUCCESS").length, 3);
     assert.equal(evidence.filter(event => event.outcome === "DENIED").length, 2);
     assert.ok(evidence.every(event => /^[a-f0-9]{64}$/.test(event.integrityHash)));
   } finally {
