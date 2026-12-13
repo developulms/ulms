@@ -17,7 +17,7 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
   const [error, setError] = useState('');
   const requestSequence = useRef(0);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (preserveCurrent = false) => {
     const sequence = ++requestSequence.current;
     if (!accessToken) {
       setOverview(null);
@@ -26,7 +26,7 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
       return;
     }
     // Never leave aggregate metrics from a prior administrator session visible while a new session is being verified.
-    setOverview(null);
+    if (!preserveCurrent) setOverview(null);
     setBusy(true);
     setError('');
     try {
@@ -59,6 +59,15 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
     void refresh();
     return () => { requestSequence.current += 1; };
   }, [refresh]);
+
+  // Keep the operational overview current while the dashboard is visible, without polling background tabs.
+  useEffect(() => {
+    if (!accessToken) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh(true);
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [accessToken, refresh]);
 
   if (!accessToken) {
     return (
