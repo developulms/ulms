@@ -62,3 +62,12 @@ These checks validate the current configured pipelines; they do not close the co
 ## Completion rule
 
 This phase is a parity inventory and execution record, not a claim that the missing tests have been restored or that the frontend is complete. A replacement is accepted only after its behavior is demonstrated by automated tests and its API/security boundaries are verified.
+
+
+## Implementation progress — first executable rendering check
+
+Added `apps/web/src/ui-primitives-render.test.mjs` on this phase branch. It uses the already-installed Vite SSR transform and React DOM server renderer, so it does not introduce a second test framework or unpinned dependencies.
+
+The smoke test renders the existing shared primitives and asserts semantic headings/sections, status feedback roles, required form labels and descriptions, validation state, table captions/column scope/empty state, and tablist/tab/tabpanel relationships.
+
+**Boundary:** this is server-rendered markup coverage. It does not exercise browser interactions, focus movement, keyboard tab switching, responsive breakpoints or asynchronous state. Those still require browser/component interaction coverage and remain open. The original nine suites are not yet restored.
