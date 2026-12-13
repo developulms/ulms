@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { isAcademicCourseList, isCourseOfferingList, type AcademicCourse, type AcademicCourseOffering } from "./course-offering-contract.mjs";
 import { isCalendarList, isOrganizationList } from "./academic-admin-contract.mjs";
+import { buildCoursePayload, buildCourseOfferingPayload } from "./course-offering-input.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type CalendarTerm = { code: string; name: string; status: string; startDate: string; endDate: string };
@@ -158,19 +159,23 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
 
   async function submitCourse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!courseCode.trim() || !courseTitle.trim() || !Number.isFinite(Number(courseCredits))) return;
+    let body: ReturnType<typeof buildCoursePayload>;
+    try {
+      body = buildCoursePayload({ code: courseCode, title: courseTitle, credits: courseCredits,
+        description: courseDescription, departmentId: courseDepartmentId }, courseEditing?.updatedAt);
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      setMessage(code === "COURSE_CODE_INVALID" ? "Course code must contain 2–64 letters, numbers, underscores or hyphens."
+        : code === "COURSE_TITLE_INVALID" ? "Course title must contain 2–160 characters."
+        : code === "COURSE_DESCRIPTION_INVALID" ? "Course description must not exceed 2,000 characters."
+        : code === "COURSE_CREDITS_INVALID" ? "Course credits must be greater than zero and no more than 60."
+        : "Check the selected department and current course version.");
+      return;
+    }
     const mutation = ++mutationSequence.current;
     setSaving(true);
     setMessage("");
     try {
-      const body = {
-        code: courseCode.trim().toUpperCase(),
-        title: courseTitle.trim(),
-        credits: Number(courseCredits),
-        description: courseDescription.trim(),
-        ...(courseDepartmentId ? { departmentId: courseDepartmentId } : {}),
-        ...(courseEditing ? { expectedUpdatedAt: courseEditing.updatedAt } : {})
-      };
       await request(
         courseEditing ? "/academic/courses/" + encodeURIComponent(courseEditing._id) : "/academic/courses",
         { method: courseEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
@@ -224,26 +229,26 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
 
   async function submitOffering(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!offeringCode.trim() || !offeringOrganizationId) return;
+    let body: ReturnType<typeof buildCourseOfferingPayload>;
+    try {
+      body = offeringEditing
+        ? buildCourseOfferingPayload({ code: offeringCode, organizationId: offeringOrganizationId, maxEnrollment: offeringMaxEnrollment }, offeringEditing.updatedAt)
+        : buildCourseOfferingPayload({ code: offeringCode, organizationId: offeringOrganizationId, maxEnrollment: offeringMaxEnrollment,
+            courseId: offeringCourseId, calendarId: offeringCalendarId, termCode: offeringTermCode });
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      setMessage(code === "OFFERING_CODE_INVALID" ? "Offering code must contain 2–64 letters, numbers, underscores or hyphens."
+        : code === "OFFERING_CAPACITY_INVALID" ? "Maximum enrollment must be a whole number from 1 to 100,000, or left blank."
+        : code === "OFFERING_COURSE_INVALID" ? "Choose a valid active course."
+        : code === "OFFERING_CALENDAR_INVALID" ? "Choose a valid published academic calendar."
+        : code === "OFFERING_TERM_INVALID" ? "Choose a valid scheduled or active term."
+        : "Choose a valid organization and refresh the current offering before editing.");
+      return;
+    }
     const mutation = ++mutationSequence.current;
     setSaving(true);
     setMessage("");
     try {
-      const body = offeringEditing
-        ? {
-            code: offeringCode.trim().toUpperCase(),
-            organizationId: offeringOrganizationId,
-            maxEnrollment: offeringMaxEnrollment.trim() === "" ? null : Number(offeringMaxEnrollment),
-            expectedUpdatedAt: offeringEditing.updatedAt
-          }
-        : {
-            code: offeringCode.trim().toUpperCase(),
-            courseId: offeringCourseId,
-            calendarId: offeringCalendarId,
-            termCode: offeringTermCode,
-            organizationId: offeringOrganizationId,
-            maxEnrollment: offeringMaxEnrollment.trim() === "" ? null : Number(offeringMaxEnrollment)
-          };
       await request(
         offeringEditing ? "/academic/course-offerings/" + encodeURIComponent(offeringEditing._id) : "/academic/course-offerings",
         { method: offeringEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }

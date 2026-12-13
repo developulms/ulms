@@ -43,7 +43,8 @@ test("Courses navigation uses the dedicated live course and offering workspace",
   assert.ok(workspace.includes("Create academic course"));
   assert.ok(workspace.includes("Create course offering"));
   assert.ok(workspace.includes("Maximum enrolment (leave blank for unlimited)"));
-  assert.ok(workspace.includes("maxEnrollment: offeringMaxEnrollment.trim() === \"\" ? null : Number(offeringMaxEnrollment)"));
+  assert.ok(workspace.includes("buildCourseOfferingPayload"));
+  assert.ok(workspace.includes("maxEnrollment: offeringMaxEnrollment"));
   assert.ok(workspace.includes("Close"));
   assert.ok(workspace.includes("Complete"));
   assert.ok(workspace.includes("Legacy reference — reconcile metadata before lifecycle actions"));
