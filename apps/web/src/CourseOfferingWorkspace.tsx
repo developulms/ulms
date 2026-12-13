@@ -174,8 +174,8 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
       await request(
         courseEditing ? "/academic/courses/" + encodeURIComponent(courseEditing._id) : "/academic/courses",
         { method: courseEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
-      )
-      if (mutation !== mutationSequence.current) return;;
+      );
+      if (mutation !== mutationSequence.current) return;
       resetCourseForm();
       const refreshed = await load();
       if (mutation !== mutationSequence.current) return;
@@ -247,8 +247,8 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
       await request(
         offeringEditing ? "/academic/course-offerings/" + encodeURIComponent(offeringEditing._id) : "/academic/course-offerings",
         { method: offeringEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
-      )
-      if (mutation !== mutationSequence.current) return;;
+      );
+      if (mutation !== mutationSequence.current) return;
       resetOfferingForm();
       const refreshed = await load();
       if (mutation !== mutationSequence.current) return;
