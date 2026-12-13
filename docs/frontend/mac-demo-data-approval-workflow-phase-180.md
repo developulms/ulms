@@ -12,7 +12,7 @@
 - The requester is excluded from their own approval queue and is excluded in the server-side decision compare-and-set predicate. Expired, already-decided, missing and self-requested approvals cannot be decided.
 - Approval requests expire after 24 hours. Decisions are single-use and compare-and-set within a MongoDB transaction.
 - Every successful or denied request, queue read and decision writes an integrity-hashed platform audit event in the same transaction.
-- Create manifests are constrained to TEST/SANDBOX, at most 500 records, explicit `demoOnly: true`, known entity types and bounded scalar attributes. Sensitive attribute names are rejected.
+- Create manifests are constrained to TEST/SANDBOX, at most 500 records, explicit `demoOnly: true`, known entity types, synthetic/example labels, an allowlist of fixture attributes, bounded scalar values, reserved `.invalid` email addresses and rejection of contact-like values. Sensitive attribute names and non-synthetic display names are rejected.
 - The MAC console now reads a separate approver queue, no longer presents self-approval controls, and lets the original requester refresh their own decision status. The queue response omits dataset contents.
 
 ## Explicit non-delivery boundary
@@ -21,7 +21,7 @@ An approval decision is not an execution. Dataset creation, enable/disable, hide
 
 ## Verification
 
-This phase includes focused service tests and a real MongoDB replica-set HTTP test covering request creation, metadata-only queue visibility, requester self-approval rejection, independent approval, persisted decision identity, absence of premature dataset creation and audit integrity. Exact-head workspace typecheck, production build, full tests, CodeQL, dependency review and governance must pass before merge.
+This phase includes focused service tests and a real MongoDB replica-set HTTP test covering request creation, metadata-only queue visibility, requester self-approval rejection, independent approval, requester-only status reads, expiry, persisted decision identity, absence of premature dataset creation and audit integrity. Approval request and decision responses are also explicitly no-store. Exact-head workspace typecheck, production build, full tests, CodeQL, dependency review and governance must pass before merge.
 
 ## Catalogue accounting
 
