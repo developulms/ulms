@@ -122,7 +122,6 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         calendarState !== "ready" ? "Calendar registry unavailable; offering creation is disabled." : "",
         organizationState !== "ready" ? "Organization hierarchy unavailable; organization-dependent actions are disabled." : ""
       ].filter(Boolean).join(" "));
-      setCourses([]);
       if (!coursesValid) setCourses([]);
       if (!offeringsValid) setOfferings([]);
       return false;
@@ -343,6 +342,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         <button type="button" className={tab === "offerings" ? "btn primary" : "btn secondary"} onClick={() => {setTab("offerings");setQuery("");}}>Course offerings ({offerings.length})</button>
       </div>
       {message && <p className="inline-note" role="status">{message}</p>}
+      {(supportAvailability.calendars === "unavailable" || supportAvailability.calendars === "unauthorized" || supportAvailability.organizations === "unavailable" || supportAvailability.organizations === "unauthorized") && <div className="alert" role="status">{[supportAvailability.calendars !== "ready" ? "Calendar registry unavailable or access denied; new offering creation is disabled." : "", supportAvailability.organizations !== "ready" ? "Organization hierarchy unavailable or access denied; course/offering create and edit actions are disabled." : ""].filter(Boolean).join(" ")} Course and offering records remain available where their own APIs were verified.</div>}
       <div className="calendar-register-filters">
         <label>Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search code, title, organization or term…"/></label>
         {tab === "courses"
@@ -386,7 +386,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
               <td><span className={"pill " + (offering.status === "active" ? "green" : offering.status === "cancelled" ? "amber" : "")}>{offeringStatusLabel[offering.status]}</span></td>
               <td>
                 {offering.code && offering.courseId && offering.academicTermId && offering.organizationId && offering.gradebookGuardRevision !== undefined
-                  ? <>{offering.status === "draft" && <><button type="button" className="text-button" disabled={saving || supportAvailability.calendars !== "ready" || supportAvailability.organizations !== "ready"} onClick={() => beginEditOffering(offering)}>Edit</button><button type="button" className="text-button" disabled={saving} onClick={() => setActionTarget({kind:"offering-activate",record:offering})}>Activate</button><button type="button" className="text-button muted-action" disabled={saving} onClick={() => {setActionTarget({kind:"offering-cancel",record:offering});setActionReason("");}}>Cancel</button></>}
+                  ? <>{offering.status === "draft" && <><button type="button" className="text-button" disabled={saving || supportAvailability.organizations !== "ready"} onClick={() => beginEditOffering(offering)}>Edit</button><button type="button" className="text-button" disabled={saving} onClick={() => setActionTarget({kind:"offering-activate",record:offering})}>Activate</button><button type="button" className="text-button muted-action" disabled={saving} onClick={() => {setActionTarget({kind:"offering-cancel",record:offering});setActionReason("");}}>Cancel</button></>}
                     {offering.status === "active" && <button type="button" className="text-button" disabled={saving} onClick={() => setActionTarget({kind:"offering-close",record:offering})}>Close</button>}
                     {offering.status === "closed" && <button type="button" className="text-button" disabled={saving} onClick={() => setActionTarget({kind:"offering-complete",record:offering})}>Complete</button>}</>
                   : <span className="muted">Legacy reference — reconcile metadata before lifecycle actions</span>}
@@ -405,7 +405,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         <label>Department / faculty<select disabled={supportAvailability.organizations !== "ready"} value={courseDepartmentId} onChange={event => setCourseDepartmentId(event.target.value)}><option value="">No department link</option>{activeOrganizations.filter(org => ["department","school","faculty"].includes(org.type)).map(org=><option key={org._id} value={org._id}>{org.name} · {org.code}</option>)}</select></label>
         <label className="span-2">Description<textarea rows={3} maxLength={2000} value={courseDescription} onChange={event => setCourseDescription(event.target.value)}/></label>
       </div>
-      <div className="form-actions"><button type="button" className="btn secondary" onClick={resetCourseForm} disabled={saving}>Cancel</button><button type="submit" className="btn primary" disabled={saving||courseTitle.trim().length<2||courseCode.trim().length<2}>{saving?"Saving…":courseEditing?"Save draft course":"Create draft course"}</button></div>
+      <div className="form-actions"><button type="button" className="btn secondary" onClick={resetCourseForm} disabled={saving}>Cancel</button><button type="submit" className="btn primary" disabled={saving||supportAvailability.organizations!=="ready"||courseTitle.trim().length<2||courseCode.trim().length<2}>{saving?"Saving…":courseEditing?"Save draft course":"Create draft course"}</button></div>
     </form>}
 
     {offeringFormOpen && <form className="panel form-panel" onSubmit={submitOffering}>
@@ -420,7 +420,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         <label>Maximum enrolment (leave blank for unlimited)<input type="number" min="1" max="100000" step="1" value={offeringMaxEnrollment} onChange={event => setOfferingMaxEnrollment(event.target.value)} /></label>
         <label>Academic organization<select required disabled={supportAvailability.organizations !== "ready"} value={offeringOrganizationId} onChange={event => setOfferingOrganizationId(event.target.value)}><option value="">Select organization</option>{activeOrganizations.map(org=><option key={org._id} value={org._id}>{org.name} · {org.code} ({org.type})</option>)}</select></label>
       </div>
-      <div className="form-actions"><button type="button" className="btn secondary" onClick={resetOfferingForm} disabled={saving}>Cancel</button><button type="submit" className="btn primary" disabled={saving||!offeringCode.trim()||!offeringOrganizationId||(!offeringEditing&&(!offeringCourseId||!offeringCalendarId||!offeringTermCode))}>{saving?"Saving…":offeringEditing?"Save draft offering":"Create draft offering"}</button></div>
+      <div className="form-actions"><button type="button" className="btn secondary" onClick={resetOfferingForm} disabled={saving}>Cancel</button><button type="submit" className="btn primary" disabled={saving||supportAvailability.organizations!=="ready"||(!offeringEditing&&supportAvailability.calendars!=="ready")||!offeringCode.trim()||!offeringOrganizationId||(!offeringEditing&&(!offeringCourseId||!offeringCalendarId||!offeringTermCode))}>{saving?"Saving…":offeringEditing?"Save draft offering":"Create draft offering"}</button></div>
     </form>}
 
     {actionTarget && <form className="panel form-panel" onSubmit={event => {event.preventDefault();void runAction(actionTarget,actionReason);}}>
