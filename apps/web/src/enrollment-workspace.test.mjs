@@ -53,3 +53,21 @@ test("enrollment and withdrawal only report verified register state after refres
   assert.match(workspace, /The withdrawal request was accepted, but the active enrolment register could not be refreshed/);
   assert.ok(workspace.indexOf("const refreshed = await loadEnrollments(selectedOffering._id)") < workspace.indexOf("Student enrolled."));
 });
+
+
+test("enrollment and withdrawal mutations cannot publish stale feedback after changing offerings", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const mutationSequence = useRef\(0\)/);
+  assert.match(workspace, /mutationSequence\.current \+= 1; setSaving\(false\); setWithdrawal\(null\)/);
+  assert.match(workspace, /mutationSequence\.current \+= 1; \}; \}, \[loadBase\]\)/);
+  for (const name of ["submitEnrollment", "withdrawEnrollment"]) {
+    const start = workspace.indexOf("async function " + name);
+    const end = workspace.indexOf("\n  }", start);
+    const action = workspace.slice(start, end);
+    assert.match(action, /const mutation = \+\+mutationSequence\.current/);
+    assert.match(action, /if \(mutation !== mutationSequence\.current\) return;/);
+    assert.match(action, /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
+  }
+  assert.match(workspace, /const targetOfferingId = selectedOffering\._id/);
+  assert.match(workspace, /const targetOfferingId = selectedOffering\?\._id \?\? ""/);
+});
