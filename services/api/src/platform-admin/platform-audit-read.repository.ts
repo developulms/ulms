@@ -26,7 +26,7 @@ export interface PlatformAuditReadRecord extends Document {
 export class PlatformAuditReadRepository {
   constructor(private readonly mongo: MongoService) {}
 
-  async hasGrant(actorId: string, permission: "audit.read" | "audit.export", now: Date, session: ClientSession): Promise<boolean> {
+  async hasGrant(actorId: string, permission: string, now: Date, session: ClientSession): Promise<boolean> {
     return (await this.mongo.db.collection("platform_admin_grants").findOne({
       actorId, permission, status: "ACTIVE", validFrom: { $lte: now }, validUntil: { $gt: now }
     }, { session, projection: { _id: 1 } })) !== null;
