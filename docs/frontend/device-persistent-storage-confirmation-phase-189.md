@@ -1,6 +1,6 @@
 # Device persistent-storage confirmation — phase 189
 
-**Status:** implementation prepared on `fix/device-persistence-confirmation`; awaiting pull-request verification.  
+**Status:** merged in PR #423 (2026-12-13); implementation, regression coverage and this phase record are present on `main`.  
 **Date:** 2026-12-13.
 
 ## Delivered
@@ -18,7 +18,7 @@ This phase improves the accuracy of browser capability reporting. It does not im
 
 ## Verification
 
-Run the full web test suite, workspace typecheck, production build, PWA verification, API tests, CodeQL, dependency review and repository-governance checks on the exact PR head before merge.
+PR #423 was merged after its required checks. The merged regression coverage verifies confirmed persistence reporting and prevents an unconfirmed browser response from being represented as a grant. This does not establish trusted-device enrollment or offline synchronization.
 
 ## Catalogue accounting
 
