@@ -134,3 +134,31 @@ test("shared ULMS primitives render semantic, accessible server markup", async (
     await vite.close();
   }
 });
+
+
+test("all planned domain workspaces render honest API-pending states and navigable module scope", async () => {
+  const vite = await createServer({
+    configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
+    root,
+    appType: "custom",
+    server: { middlewareMode: true },
+  });
+  try {
+    const domain = await vite.ssrLoadModule("/src/DomainWorkspace.tsx");
+    const views = [
+      "policies", "audit", "identityAccess", "tenantLifecycle", "admissions",
+      "academicStructure", "learningContent", "timetableAttendance", "notifications",
+      "research", "quality", "facilities", "reporting", "search", "recordsManagement",
+      "hosting", "aiGateway", "agents", "marketplace", "partners", "billing", "studentServices",
+    ];
+    for (const view of views) {
+      const markup = renderToStaticMarkup(React.createElement(domain.default, { view, onNavigate: () => {} }));
+      assert.match(markup, /Domain APIs not yet connected/, `${view} must disclose its API integration state`);
+      assert.match(markup, /Workspace records/, `${view} must identify its authoritative record area`);
+      assert.match(markup, /API pending/, `${view} must not imply that planned records are live`);
+      assert.match(markup, /Module scope/, `${view} must expose its catalogue scope`);
+    }
+  } finally {
+    await vite.close();
+  }
+});
