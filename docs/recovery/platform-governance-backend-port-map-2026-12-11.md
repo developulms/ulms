@@ -21,7 +21,7 @@ This is an architectural port, not a safe file-copy operation. The recovered API
 | Tenant context | `TenantRequestContext`, `TenantContextGuard`, recovered membership services | `TenantContextModule`, immutable principal snapshot, tenant-context guard/interceptor and tenant collection boundary | Use target tenant-context services and enforce platform-vs-tenant scope explicitly |
 | Persistence | `MongoDatabaseService` methods and recovered migrations | `MongoModule`, native Mongo service, migration runner and target migration history | Reimplement persistence using target Mongo service, collection conventions, transactions and migrations |
 | Authorization | Recovered platform-admin grants, approvals, operation policies and audit | Target authorization and system-worker foundations; the feature branch now registers a first platform-admin grant-inventory slice | Map actions to target authorization policy and trusted actor contracts |
-| Web integration | Recovered MAC/MAD components call `/api/platform/mac/*` and `/api/platform/mad/overview` | Target web currently renders a governance capability placeholder marked “Not connected” | Mount UI only after corresponding target endpoints and authorization are live |
+| Web integration | Recovered MAC/MAD components call `/api/platform/mac/*` and `/api/platform/mad/overview` | Target `App.tsx` already mounts dedicated MAC demo-data, authorization-policy, platform-audit, environment and MAD operations components using the shared authenticated session | Complete and verify the corresponding target API endpoints; the UI components alone do not prove backend integration |
 
 ## Recovered backend capability inventory
 
@@ -93,11 +93,11 @@ Each slice must include controller/service/persistence tests, tenant/platform sc
 
 ## Current acceptance status
 
-- MAC/MAD navigation destinations exist in the target web app, but both still render the shared governance placeholder and show all domains as not connected.
+- The target web app already mounts dedicated MAC demo-data, authorization-policy, audit and MAD operations components. These call `/platform/mac/demo-data`, `/platform/mac/authorization-policies`, `/platform/mac/audit/events` and `/platform/mad/overview`; the corresponding backend APIs remain unimplemented in the target except for the grant-inventory slice in this PR. The MAC environment screen explicitly remains a non-operational workflow placeholder until its control-plane and Vercel APIs exist.
 - Target API `AppModule` registers the tenant demo-fixture module merged in PR #348; the endpoint requires `demo_data.consume`, uses immutable verified tenant context, reads only enabled/visible TEST/SANDBOX manifests, rejects production consumption, validates synthetic-only attributes and appends success/denial evidence to the transactional outbox. CI, CodeQL, governance, dependency review, build and test workflow passed before merge.
 - The current feature branch adds a read-only MAC grant inventory endpoint that requires signed recent MFA step-up and an active `platform.grant.manage` grant; successful and denied authorization outcomes are coupled to platform audit writes in a MongoDB transaction. It is not yet merged or CI-verified.
 - MAC dataset administration and grant/approval lifecycle mutations, independent platform-admin approvals, platform audit read/export and MAD telemetry remain unimplemented in the target API.
-- Recovered MAC/MAD frontend components are not yet integrated into the target.
+- MAC/MAD frontend components are already present and routed in the target web app; complete API integration, backend response contracts and end-to-end acceptance remain outstanding.
 - Recovered backend services/controllers/migrations are not yet ported wholesale; only the tenant fixture consumer is being adapted as a target-native slice.
 - The canonical 91-module catalogue currently records 11 In progress, 80 Planned, 0 fully implemented and 0 verified. Earlier 7/84 figures are historical and superseded.
 
