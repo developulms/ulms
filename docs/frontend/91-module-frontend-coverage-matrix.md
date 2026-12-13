@@ -443,3 +443,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Student enrolment and withdrawal actions capture their target offering before the request and guard asynchronous completion, register refresh, user feedback and saving-state cleanup with a dedicated mutation sequence.
 - Changing the selected offering invalidates pending mutation feedback, clears the withdrawal dialog and prevents an earlier offering's action from changing the newly selected offering's screen. Unmount invalidates pending mutation work.
 - Regression coverage verifies both mutation paths and invalidation. The server remains authoritative for enrolment, withdrawal, tenant scope and audit behavior; this is a frontend race-safety improvement and does not change module completion status.
+
+
+## Institutional registry mutation context isolation — Phase 167 candidate
+
+- Registry-reference creation and archival now capture a dedicated mutation sequence and guard success, refresh, error feedback and saving-state cleanup against stale completion.
+- A registry filter/request-context change or workspace unmount invalidates pending mutation feedback, preventing an earlier operation from publishing state into a later view.
+- Added a regression test for both mutation paths and lifecycle invalidation. The registry remains reference metadata only; this does not create or mutate owning student, staff, course or other domain records and does not change module completion status.
