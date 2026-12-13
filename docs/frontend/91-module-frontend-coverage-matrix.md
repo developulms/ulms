@@ -457,3 +457,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Student released-results requests are invalidated when the tenant-keyed workspace unmounts, so late responses cannot update state after leaving the student workspace or switching tenant context.
 - The existing sequence guard continues to protect success, error and busy-state updates; the cleanup increments the sequence and releases the in-flight lock for the next mounted instance.
 - This is a frontend lifecycle safety fix only. It does not expand result access or change server-side student identity, tenant authorization or release policy.
+
+
+## Course and offering mutation context isolation — Phase 170 candidate
+
+- Course creation/update, course-offering creation/update and lifecycle actions now capture a mutation sequence and guard success feedback, post-mutation refresh, error feedback and saving-state cleanup against stale completion.
+- Workspace unmount invalidates both registry reads and mutations. Late responses from a prior tenant/workspace instance cannot update the newly active interface.
+- Regression coverage verifies all three mutation paths. Server-side tenant authorization and optimistic concurrency remain authoritative; this change does not broaden permissions or alter domain lifecycle rules.
