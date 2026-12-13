@@ -53,9 +53,18 @@ export class LearningService {
         {requiredPermissions:["learning.assignment.self.read"],conditions:[{path:"resource.attributes.status",operator:"equals",value:"active"}]}
       );
       const enrollments=await this.resources.find({resourceType:"enrollment",studentResourceId:student.resourceId,status:"active"},s).limit(200).toArray();
-      const offeringIds=[...new Set(enrollments.map(x=>x.parentResourceId).filter((x):x is string=>typeof x==="string"))];
-      if(!offeringIds.length)return {items:[],limit:200};
-      const items=await this.assignments.find({courseOfferingId:{$in:offeringIds},status:{$in:["published","closed"]}},s).sort({createdAt:-1,_id:1}).limit(200).toArray();
+      const enrolledOfferingIds=[...new Set(enrollments.map(x=>x.parentResourceId).filter((x):x is string=>typeof x==="string"))];
+      if(!enrolledOfferingIds.length)return {items:[],limit:200};
+      // An active enrolment does not make an archived/cancelled offering current.
+      // Resolve the authoritative tenant registry before exposing its assignments.
+      const activeOfferings=await this.resources.find({
+        resourceType:"course_offering",resourceId:{$in:enrolledOfferingIds},status:"active"
+      },s).limit(200).toArray();
+      const activeOfferingIds=activeOfferings
+        .filter(x=>x.status==="active"&&enrolledOfferingIds.includes(x.resourceId))
+        .map(x=>x.resourceId);
+      if(!activeOfferingIds.length)return {items:[],limit:200};
+      const items=await this.assignments.find({courseOfferingId:{$in:activeOfferingIds},status:{$in:["published","closed"]}},s).sort({createdAt:-1,_id:1}).limit(200).toArray();
       const own=await this.submissions.find({studentResourceId:student.resourceId,assignmentId:{$in:items.map(x=>x._id)}},s).limit(500).toArray();
       const byAssignment=new Map(own.map(x=>[x.assignmentId,this.submissionProjection(x)] as const));
       return {items:items.map(x=>({...this.assignmentProjection(x),submission:byAssignment.get(x._id)??null})),limit:200};
