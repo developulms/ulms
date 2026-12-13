@@ -16,8 +16,8 @@ export class PlatformAuditReadController {
   @ApiOperation({ summary: "Read a bounded platform audit event page", description: "Requires signed recent MFA step-up and an active audit.read platform grant. Access decisions are transactionally audited." })
   async list(@Req() request: { user?: UlmsAuthenticatedPrincipal; id?: string },
     @Query("from") from?: string, @Query("to") to?: string,
-    @Query("limit") limit?: string, @Query("offset") offset?: string) {
-    return this.audit.list({ principal: request.user, requestId: request.id, from, to, limit, offset });
+    @Query("limit") limit?: string, @Query("afterEventId") afterEventId?: string) {
+    return this.audit.list({ principal: request.user, requestId: request.id, from, to, limit, afterEventId });
   }
 
   @Get("events/export")
