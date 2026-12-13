@@ -60,10 +60,10 @@ test("student assessment shortcut cannot open the staff Gradebook while student 
 
 test("student service shortcuts with pending APIs are disabled and cannot navigate to generic workspaces", async () => {
   const component = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
-  const shortcuts = [...component.matchAll(/<button\\b[\\s\\S]*?className="workspace-shortcut"[\\s\\S]*?>[\\s\\S]*?<\\/button>/g)].map(match => match[0]);
+  const shortcuts = [...component.matchAll(/<button\b[\s\S]*?className="workspace-shortcut"[\s\S]*?>[\s\S]*?<\/button>/g)].map(match => match[0]);
   assert.equal(shortcuts.length, 6, "all six student service shortcuts must remain visible");
-  assert.equal(shortcuts.filter(shortcut => /\\sdisabled(?:\\s|>)/.test(shortcut)).length, 6, "all destinations without dedicated student APIs must be disabled");
-  assert.ok(shortcuts.every(shortcut => !/onClick=|onNavigate\\(/.test(shortcut)), "pending student services must not route into generic or staff workspaces");
+  assert.equal(shortcuts.filter(shortcut => /\sdisabled(?:\s|>)/.test(shortcut)).length, 6, "all destinations without dedicated student APIs must be disabled");
+  assert.ok(shortcuts.every(shortcut => !/onClick=|onNavigate\(/.test(shortcut)), "pending student services must not route into generic or staff workspaces");
   for (const label of ["Student learning API pending", "Student submission and feedback API pending", "Transcript and progression API pending", "Student finance API pending", "Library services API pending", "Student communications API pending"]) {
     assert.ok(shortcuts.some(shortcut => shortcut.includes(label)), label + " must remain disclosed");
   }
