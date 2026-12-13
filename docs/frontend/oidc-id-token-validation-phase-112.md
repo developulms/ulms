@@ -29,3 +29,13 @@ Require exact-head frontend typecheck, production build/PWA verification, tests,
 ## Authorization callback state regression
 
 The callback validation tests cover the pending authorization transaction's state, issuer, age, PKCE verifier and nonce bounds. A production-wiring regression test additionally verifies that `completeSignIn` invokes the validator before handling an identity-provider error response and removes the pending transaction from session storage as a single-use value. Provider-error query parameters therefore cannot bypass browser-initiated state validation.
+
+
+## Issuer, redirect-origin and scope hardening — 2026-12-13
+
+- Extracted OIDC configuration validation into a dependency-free module with explicit regression tests.
+- Issuer URLs must use HTTPS (HTTP is limited to localhost development), and reject URL credentials, query strings and fragments.
+- Authorization redirect URIs must resolve to the current application origin, use HTTPS except for localhost development, and reject credentials and fragments. This prevents a misconfigured build-time redirect from sending an authorization code to an external origin.
+- Scope configuration must contain the `openid` scope and valid RFC-style scope tokens separated only by ASCII spaces. Tabs, newlines and invalid token characters are rejected; repeated ordinary spaces are normalized.
+- The API remains responsible for authorization-code redemption, token validation and all server-side identity and permission enforcement. Client configuration checks do not replace provider-side redirect URI registration.
+- Exact-head CI caught and drove correction of a newline-separator acceptance defect and then a whitespace-normalization regression. Merge only after the final exact-head test, typecheck/build, CodeQL, dependency review and governance checks pass.
