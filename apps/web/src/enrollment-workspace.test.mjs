@@ -92,3 +92,13 @@ test("registrar workspace never presents an unavailable register as an empty off
   assert.match(workspace, /availability\.offerings === "unavailable" \? "Active course offerings unavailable"/);
   assert.match(workspace, /No unavailable response is treated as an empty result/);
 });
+
+
+test("registrar workspace never shows a previous offering register as the selected offering's verified register", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const \[loadedOfferingId, setLoadedOfferingId\] = useState\(""/);
+  assert.match(workspace, /const selectedRegisterReady = availability\.enrollments === "ready" && loadedOfferingId === offeringId/);
+  assert.match(workspace, /const selectedRegisterUnavailable = availability\.enrollments === "unavailable" && loadedOfferingId === offeringId/);
+  assert.match(workspace, /setLoadedOfferingId\(id\)/);
+  assert.match(workspace, /setLoadedOfferingId\(""/);
+});
