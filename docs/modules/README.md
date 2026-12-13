@@ -73,4 +73,4 @@ See [the proposed 91-module to workspace crosswalk](repository-workspace-crosswa
 
 - The LRN-005 in-progress module now has API-backed assessment submission, independent moderation approval/return, immutable moderation history, and controlled returned-work reopening.
 - These increments do not satisfy the full module acceptance criteria. Grading schemes, deterministic weighted results, immutable result snapshots, controlled publication/revocation, student result history, transcript integration and full lifecycle acceptance remain outstanding.
-- The canonical accounting remains unchanged: 91 total; 7 in progress; 84 planned; 0 fully implemented; 0 verified; 91 remaining including in-progress work.
+- The canonical accounting remains unchanged: 91 total; 11 in progress; 80 planned; 0 fully implemented; 0 verified; 91 remaining including in-progress work (current catalog baseline 2026-12-12).
