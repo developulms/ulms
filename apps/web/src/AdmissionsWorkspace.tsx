@@ -33,6 +33,8 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
   const [withdrawalTarget, setWithdrawalTarget] = useState<AdmissionApplication | null>(null);
   const [withdrawalReason, setWithdrawalReason] = useState("");
   const [filterIntake, setFilterIntake] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [applicationQuery, setApplicationQuery] = useState("");
 
   const load = useCallback(async (): Promise<{ intakes: boolean; applications: boolean; myApplications: boolean }> => {
     const current = ++sequence.current;
@@ -65,7 +67,14 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
   useEffect(() => { void load(); return () => { sequence.current += 1; mutationSequence.current += 1; }; }, [load]);
 
   const selectedProgram = programs.find(program => program.resourceId === programId);
-  const visibleApplications = useMemo(() => applications.filter(item => !filterIntake || item.intakeId === filterIntake), [applications, filterIntake]);
+  const visibleApplications = useMemo(() => {
+    const query = applicationQuery.trim().toLocaleLowerCase();
+    return applications.filter(item =>
+      (!filterIntake || item.intakeId === filterIntake) &&
+      (filterStatus === "all" || item.status === filterStatus) &&
+      (!query || [item.applicantName, item.contactEmail, item.qualificationCode, item._id].some(value => value.toLocaleLowerCase().includes(query)))
+    );
+  }, [applications, filterIntake, filterStatus, applicationQuery]);
   const openIntakes = intakes.filter(item => item.status === "open");
   const programLabel = (id: string) => programs.find(program => program.resourceId === id)?.displayName ?? `Programme reference ${id}`;
   const intakeLabel = (id: string) => { const intake = intakes.find(item => item._id === id); return intake ? `${intake.code} · ${intake.name}` : `Intake reference ${id}`; };
@@ -263,7 +272,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     </form>}
     <section className="panel">
       <div className="panel-head"><div><h3>Admissions review queue</h3><p>Reviewer access is separately permissioned from applicant self-service.</p></div>
-        <label>Intake filter<select value={filterIntake} onChange={event => setFilterIntake(event.target.value)}><option value="">All intakes</option>{intakes.map(item => <option key={item._id} value={item._id}>{item.code}</option>)}</select></label></div>
+        <div className="form-grid"><label>Search reviewer queue<input type="search" value={applicationQuery} onChange={event => setApplicationQuery(event.target.value)} placeholder="Applicant, email, qualification or ID"/></label><label>Intake filter<select value={filterIntake} onChange={event => setFilterIntake(event.target.value)}><option value="">All intakes</option>{intakes.map(item => <option key={item._id} value={item._id}>{item.code}</option>)}</select></label><label>Application status<select value={filterStatus} onChange={event => setFilterStatus(event.target.value)}><option value="all">All statuses</option><option value="submitted">Submitted</option><option value="under_review">Under review</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select></label><p className="inline-note" role="status" aria-live="polite">Showing {visibleApplications.length} of {applications.length} applications</p></div></div>
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Applicant</th><th>Programme / intake</th><th>Qualification</th><th>Eligibility</th><th>Status</th><th>Submitted</th><th>Review action</th></tr></thead>
         <tbody>{visibleApplications.map(item => <tr key={item._id}><td>{item.applicantName}<br/><small>{item.contactEmail}</small></td><td>{programLabel(item.programId)}<br/><small>{intakeLabel(item.intakeId)}</small></td><td>{item.qualificationCode} · {item.qualificationScore}</td>
           <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
