@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { isMyEnrollmentList, isStudentOfferingList, type StudentEnrollment } from "./student-enrollment-contract.mjs";
+import { isMyEnrollmentList, isStudentEnrollment, isStudentOfferingList, type StudentEnrollment } from "./student-enrollment-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -58,10 +58,13 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     const mutation = ++mutationSequence.current;
     setSavingOffering(offeringId); setMessage("");
     try {
-      await request("/academic/enrollments/me", {
+      const result: unknown = await request<unknown>("/academic/enrollments/me", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ courseOfferingId: offeringId })
       });
+      if (!isStudentEnrollment(result) || result.status !== "active" || result.parentResourceId !== offeringId) {
+        throw new Error("The registration response failed validation. Refresh your enrolment history before attempting another registration.");
+      }
       if (mutation !== mutationSequence.current) return;
       const refreshed = await load();
       if (mutation !== mutationSequence.current) return;
@@ -80,10 +83,13 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     const mutation = ++mutationSequence.current;
     setSavingOffering(withdrawTarget.parentResourceId); setMessage("");
     try {
-      await request("/academic/enrollments/me/" + encodeURIComponent(withdrawTarget.resourceId) + "/withdraw", {
+      const result: unknown = await request<unknown>("/academic/enrollments/me/" + encodeURIComponent(withdrawTarget.resourceId) + "/withdraw", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: withdrawTarget.updatedAt, reason: withdrawReason.trim() })
       });
+      if (!isStudentEnrollment(result) || result.status !== "archived" || result.resourceId !== withdrawTarget.resourceId) {
+        throw new Error("The withdrawal response failed validation. Refresh your enrolment history before attempting another change.");
+      }
       if (mutation !== mutationSequence.current) return;
       setWithdrawTarget(null); setWithdrawReason("");
       const refreshed = await load();

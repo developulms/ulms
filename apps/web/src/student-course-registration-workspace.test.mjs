@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { isStudentOfferingList, isMyEnrollmentList } from "./student-enrollment-contract.mjs";
+import { isStudentOfferingList, isMyEnrollmentList, isStudentEnrollment } from "./student-enrollment-contract.mjs";
 
 const offering = {
   _id: "offering-1", tenantId: "tenant-1", code: "CS101", title: "Computing",
@@ -21,6 +21,12 @@ test("student self-service contracts accept only documented API projections", ()
   assert.equal(isMyEnrollmentList({ items: [enrollment], limit: 100 }), true);
   assert.equal(isMyEnrollmentList({ items: [{ ...enrollment, studentResourceId: "private" }], limit: 100 }), false);
   assert.equal(isMyEnrollmentList({ items: [{ ...enrollment, tenantId: "tenant-1" }], limit: 100 }), false);
+  assert.equal(isStudentEnrollment(enrollment), true);
+  assert.equal(isStudentEnrollment({ ...enrollment, status: "archived" }), true);
+  assert.equal(isStudentEnrollment({ ...enrollment, status: "pending" }), false);
+  assert.equal(isStudentEnrollment({ ...enrollment, studentResourceId: "private" }), false);
+  assert.equal(isStudentEnrollment({ ...enrollment, tenantId: "tenant-1" }), false);
+  assert.equal(isStudentEnrollment({ ...enrollment, resourceId: "bad id" }), false);
 });
 
 test("student portal adapter reuses the established complete registration lifecycle workspace", async () => {
@@ -58,4 +64,14 @@ test("registration and withdrawal use optimistic concurrency and suppress stale 
 test("registration eligibility limitations remain explicit instead of being presented as implemented", async () => {
   const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
   assert.match(workspace, /does not yet expose waitlist management, prerequisite-rule evaluation, fee-hold clearance or timetable-collision checks/);
+});
+
+test("registration and withdrawal validate their authoritative mutation projections before reporting success", async () => {
+  const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const result: unknown = await request<unknown>\("\/academic\/enrollments\/me"/);
+  assert.match(workspace, /!isStudentEnrollment\(result\) \|\| result\.status !== "active" \|\| result\.parentResourceId !== offeringId/);
+  assert.match(workspace, /const result: unknown = await request<unknown>\("\/academic\/enrollments\/me\//);
+  assert.match(workspace, /!isStudentEnrollment\(result\) \|\| result\.status !== "archived" \|\| result\.resourceId !== withdrawTarget\.resourceId/);
+  assert.match(workspace, /registration response failed validation/);
+  assert.match(workspace, /withdrawal response failed validation/);
 });
