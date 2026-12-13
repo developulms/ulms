@@ -33,7 +33,7 @@ export class PlatformAuditReadRepository {
   }
 
   async list(input: {
-    from: Date; to: Date; cursor?: { occurredAt: Date; id: string }; limit: number;
+    from: Date; to: Date; cursor?: { occurredAt: Date; id: string }; limit: number; offset?: number;
   }, session: ClientSession): Promise<PlatformAuditReadRecord[]> {
     const dateFilter = { occurredAt: { $gte: input.from, $lte: input.to } };
     const filter = input.cursor ? {
@@ -52,7 +52,7 @@ export class PlatformAuditReadRepository {
         action: 1, outcome: 1, resourceType: 1, resourceId: 1, correlationId: 1,
         operation: 1, targetType: 1, targetId: 1, requestId: 1, reasonCode: 1, integrityHash: 1
       }
-    }).sort({ occurredAt: -1, _id: -1 }).limit(input.limit + 1).toArray();
+    }).sort({ occurredAt: -1, _id: -1 }).skip(input.offset ?? 0).limit(input.limit + 1).toArray();
   }
 
   async appendAudit(event: Document, session: ClientSession): Promise<void> {
