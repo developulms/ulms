@@ -17,8 +17,12 @@ export class PlatformDemoDataApprovalRepository {
   }
 
   async findDatasetState(datasetId: string, session: ClientSession): Promise<Document | null> {
+    // Match the supplied identifier as a literal scalar value, never as a MongoDB query fragment.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(datasetId)) {
+      return null;
+    }
     return this.mongo.db.collection("platform_demo_datasets").findOne(
-      { datasetId }, { session, projection: { enabled: 1, hidden: 1 } }
+      { datasetId: { $eq: datasetId } }, { session, projection: { enabled: 1, hidden: 1 } }
     );
   }
 
