@@ -6,6 +6,7 @@ const { AppModule } = require("../dist/app.module");
 const { MongoService } = require("../dist/database/mongo.service");
 const { TRUSTED_CREDENTIAL_RESOLVER } = require("../dist/authentication/credential-resolver");
 const { platformAdminGrantInventoryMigration } = require("../dist/database/migrations/0032-platform-admin-grants-and-audit");
+const { platformAuditReadCursorIndexMigration } = require("../dist/database/migrations/0033-platform-audit-read-cursor-index");
 
 test("MAC audit read and export enforce distinct grants and persist audit evidence", {
   skip: !process.env.MONGODB_REPLICA_SET_TEST_URI && "MongoDB replica-set test URI is not configured.",
@@ -41,6 +42,7 @@ test("MAC audit read and export enforce distinct grants and persist audit eviden
     await app.getHttpAdapter().getInstance().ready();
     const mongo = app.get(MongoService, { strict: false });
     await platformAdminGrantInventoryMigration.up(mongo.db);
+    await platformAuditReadCursorIndexMigration.up(mongo.db);
     const now = new Date();
     for (const [actorId, permission] of [
       ["audit-reader-1", "audit.read"], ["audit-exporter-1", "audit.export"]
