@@ -9,7 +9,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
   const [offerings, setOfferings] = useState<Array<{_id:string;code?:string;title?:string;academicTermId?:string;status:string}>>([]);
   const [enrollments, setEnrollments] = useState<StudentEnrollment[]>([]);
   const [loading, setLoading] = useState(false);
-  const [availability, setAvailability] = useState({ offerings: "idle" as "idle" | "loading" | "ready" | "unavailable", enrollments: "idle" as "idle" | "loading" | "ready" | "unavailable" });
+  const [availability, setAvailability] = useState({ offerings: "idle" as "idle" | "loading" | "ready" | "unauthorized" | "unavailable", enrollments: "idle" as "idle" | "loading" | "ready" | "unauthorized" | "unavailable" });
   const [savingOffering, setSavingOffering] = useState("");
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
@@ -33,7 +33,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       setAvailability(current => ({ ...current, offerings: "ready" }));
     } else {
       setOfferings([]);
-      setAvailability(current => ({ ...current, offerings: "unavailable" }));
+      setAvailability(current => ({ ...current, offerings: offeringResult.status === "rejected" && offeringResult.reason instanceof Error && offeringResult.reason.message === "AUTH" ? "unauthorized" : "unavailable" }));
     }
     let validEnrollments = false;
     if (enrollmentResult.status === "fulfilled" && isMyEnrollmentList(enrollmentResult.value)) {
@@ -42,11 +42,14 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       setAvailability(current => ({ ...current, enrollments: "ready" }));
     } else {
       setEnrollments([]);
-      setAvailability(current => ({ ...current, enrollments: "unavailable" }));
+      setAvailability(current => ({ ...current, enrollments: enrollmentResult.status === "rejected" && enrollmentResult.reason instanceof Error && enrollmentResult.reason.message === "AUTH" ? "unauthorized" : "unavailable" }));
     }
     if (!validOfferings || !validEnrollments) {
-      const unavailable = [!validOfferings ? "eligible course offerings" : "", !validEnrollments ? "your enrolment history" : ""].filter(Boolean).join(" and ");
-      setMessage(`${unavailable} could not be verified. Available data remains visible, but registration and withdrawal are disabled until both API responses are valid. Confirm active student membership, programme assignment, curriculum, identity linking and the required self-service permissions.`);
+      const offeringsDenied = !validOfferings && offeringResult.status === "rejected" && offeringResult.reason instanceof Error && offeringResult.reason.message === "AUTH";
+      const enrollmentsDenied = !validEnrollments && enrollmentResult.status === "rejected" && enrollmentResult.reason instanceof Error && enrollmentResult.reason.message === "AUTH";
+      const denied = [offeringsDenied ? "eligible course offerings access denied" : "", enrollmentsDenied ? "enrolment history access denied" : ""].filter(Boolean).join(" and ");
+      const unavailable = [!validOfferings && !offeringsDenied ? "eligible course offerings unavailable" : "", !validEnrollments && !enrollmentsDenied ? "your enrolment history unavailable" : ""].filter(Boolean).join(" and ");
+      setMessage([denied, unavailable].filter(Boolean).join("; ") + ". Available verified data remains visible, but registration and withdrawal are disabled until both API responses are valid. Confirm active student membership, programme assignment, curriculum, identity linking and the required self-service permissions.");
     }
     setLoading(false);
     return validOfferings && validEnrollments;
@@ -139,6 +142,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
         <td>{activeEnrollmentIds.has(item._id) ? <span className="pill green">Enrolled</span> :
           <button type="button" className="text-button" disabled={loading || !registrationReady || Boolean(savingOffering)} onClick={() => void register(item._id)}>{savingOffering === item._id ? "Registering…" : "Register"}</button>}</td></tr>)}
         {availability.offerings === "loading" && <tr><td colSpan={4}>Loading eligible course offerings…</td></tr>}
+        {availability.offerings === "unauthorized" && <tr><td colSpan={4}>Access to eligible course offerings is denied. Verify your active student membership and self-service permissions.</td></tr>}
         {availability.offerings === "unavailable" && <tr><td colSpan={4}>Eligible course offerings are unavailable or could not be verified. No empty result is assumed.</td></tr>}
         {availability.offerings === "ready" && visibleOfferings.length === 0 && <tr><td colSpan={4}>No active course offerings match this search.</td></tr>}</tbody>
     </table></div>
@@ -149,6 +153,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
         <td>{new Date(item.createdAt).toLocaleString()}</td><td><span className={"pill " + (item.status === "active" ? "green" : "amber")}>{item.status.toUpperCase()}</span></td>
         <td>{item.status === "active" ? <button type="button" className="text-button" disabled={loading || availability.enrollments !== "ready" || Boolean(savingOffering)} onClick={() => {setWithdrawTarget(item);setWithdrawReason("");}}>Withdraw</button> : <span className="muted">Archived</span>}</td></tr>)}
         {availability.enrollments === "loading" && <tr><td colSpan={5}>Loading your enrolment history…</td></tr>}
+        {availability.enrollments === "unauthorized" && <tr><td colSpan={5}>Access to your enrolment history is denied. Verify your signed-in student identity and self-service permissions.</td></tr>}
         {availability.enrollments === "unavailable" && <tr><td colSpan={5}>Your enrolment history is unavailable or could not be verified. No empty result is assumed.</td></tr>}
         {availability.enrollments === "ready" && visibleHistory.length === 0 && <tr><td colSpan={5}>No enrolment records are linked to your student account.</td></tr>}</tbody>
     </table></div>
