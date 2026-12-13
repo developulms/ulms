@@ -5,7 +5,7 @@ export const FACULTY_WORKSPACE_GROUPS = Object.freeze([
     description: "Course delivery and assessment activities.",
     items: Object.freeze([
       Object.freeze({ id: "learning", label: "Learning spaces", description: "Course spaces and learning activities.", status: "workspace" }),
-      Object.freeze({ id: "assessment", label: "Assessment", description: "Assessment tasks, submissions, marking and feedback through Gradebook.", status: "connected" }),
+      Object.freeze({ id: "assessment", label: "Assessment", description: "Gradebook marking, moderation and result publication are API-backed; student submission and feedback APIs remain pending.", status: "partial" }),
       Object.freeze({ id: "gradebook", label: "Gradebook", description: "Assessment definitions and controlled opening.", status: "connected" })
     ])
   }),
@@ -30,7 +30,7 @@ export function getFacultyWorkspaceRoutes(groups = FACULTY_WORKSPACE_GROUPS) {
 
 export function filterFacultyWorkspaceGroups(groups = FACULTY_WORKSPACE_GROUPS, query = "", status = "all") {
   const normalized = typeof query === "string" ? query.trim().toLocaleLowerCase() : "";
-  const allowedStatus = status === "connected" || status === "workspace" ? status : "all";
+  const allowedStatus = status === "connected" || status === "partial" || status === "workspace" ? status : "all";
   return groups.map(group => {
     const groupMatches = normalized && [group.title, group.description, group.id].some(value => value.toLocaleLowerCase().includes(normalized));
     const items = group.items.filter(item => {

@@ -13,12 +13,12 @@ export const ROLE_WORKSPACES = Object.freeze({
       { id: "calendarPolicies", label: "Calendar policies", description: "Versioned academic-year, term and holiday rules.", status: "connected" },
       { id: "organizations", label: "Academic organizations", description: "Campuses, faculties, schools and departments.", status: "connected" },
       { id: "institutionalResources", label: "Institutional resource registry", description: "Tenant-scoped references to existing student, enrollment, staff and academic resources.", status: "connected" },
-      { id: "academicStructure", label: "Academic structure & curriculum", description: "Programmes, curricula and course catalogue.", status: "workspace" }
+      { id: "academicStructure", label: "Academic structure & curriculum", description: "Programme and versioned curriculum workflows through the academic API.", status: "connected" }
     ]},
     { id: "delivery", title: "Academic delivery", description: "Admissions, enrolment, teaching and records.", items: [
-      { id: "admissions", label: "Admissions", description: "Applicant intake and admission decisions.", status: "workspace" },
-      { id: "courses", label: "Courses & curriculum", description: "Course and programme workspace.", status: "workspace" },
-      { id: "enrolment", label: "Enrolment", description: "Registration and course selection.", status: "workspace" },
+      { id: "admissions", label: "Admissions", description: "Applicant intake, application review and reasoned decisions through the admissions API.", status: "connected" },
+      { id: "courses", label: "Courses & curriculum", description: "Tenant-scoped course and course-offering lifecycle through the academic API.", status: "connected" },
+      { id: "enrolment", label: "Enrolment", description: "Staff-managed enrolment and student self-registration through academic enrolment APIs.", status: "connected" },
       { id: "gradebook", label: "Gradebook", description: "Assessment definitions and controlled opening.", status: "connected" },
       { id: "records", label: "Grades & transcripts", description: "Academic records and transcript services.", status: "workspace" },
       { id: "timetableAttendance", label: "Timetabling & attendance", description: "Class schedules, rooms and attendance.", status: "workspace" }
@@ -43,7 +43,7 @@ export const ROLE_WORKSPACES = Object.freeze({
       { id: "mac", label: "MAC · Demo data", description: "Governed non-production demo-data controls.", status: "console" },
       { id: "macEnvironment", label: "MAC · Environment", description: "Environment inventory and deployment synchronization.", status: "console" },
       { id: "policies", label: "Authorization policies", description: "Privileged policy review and change controls.", status: "console" },
-      { id: "audit", label: "Platform audit", description: "Read-only platform audit and integrity review.", status: "console" },
+      { id: "audit", label: "Platform audit", description: "Read-only integrity-verified audit events and bounded export through the platform audit API.", status: "connected" },
       { id: "mad", label: "MAD · Operations", description: "Platform health and operational overview.", status: "console" }
     ]},
     { id: "ecosystem", title: "Platform ecosystem", description: "Tenant lifecycle, integrations and platform services.", items: [
@@ -68,7 +68,7 @@ export function getRoleWorkspaceRoutes(view) {
 
 export function filterRoleWorkspaceGroups(groups = [], query = "", status = "all") {
   const normalized = typeof query === "string" ? query.trim().toLocaleLowerCase() : "";
-  const allowedStatus = ["connected", "console", "workspace"].includes(status) ? status : "all";
+  const allowedStatus = ["connected", "partial", "console", "workspace"].includes(status) ? status : "all";
   return groups.map(group => {
     const groupMatches = normalized && [group.title, group.description, group.id].some(value => value.toLocaleLowerCase().includes(normalized));
     const items = group.items.filter(item => {

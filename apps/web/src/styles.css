@@ -301,3 +301,5 @@
 .gradebook-moderation-label{display:block;font-size:9px;font-weight:700;color:#5a687c;margin:12px 0 6px}
 .gradebook-moderation-note{display:block;width:100%;min-height:76px;resize:vertical;border:1px solid #dfe5ed;border-radius:6px;padding:9px;color:#314158;background:#fff;font:inherit;font-size:10px;line-height:1.55}
 .gradebook-moderation-note:focus-visible{outline:3px solid #8db8ef;outline-offset:2px}
+
+.faculty-capability.partial{background:#fff5e8;color:#82511a}
