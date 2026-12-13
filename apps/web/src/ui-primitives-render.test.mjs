@@ -68,7 +68,20 @@ test("shared ULMS primitives render semantic, accessible server markup", async (
     assert.match(markup, /No active courses are available\./);
     assert.match(markup, /role="tablist" aria-label="Course sections"/);
     assert.match(markup, /role="tab"[^>]*aria-selected="true"/);
+
     assert.match(markup, /role="tabpanel"/);
+
+    const macPolicy = await vite.ssrLoadModule("/src/MacAuthorizationPolicyConsole.tsx");
+    const madOverview = await vite.ssrLoadModule("/src/MadOperationsOverview.tsx");
+    const privilegedMarkup = renderToStaticMarkup(React.createElement(React.Fragment, null,
+      React.createElement(macPolicy.MacAuthorizationPolicyConsole),
+      React.createElement(madOverview.MadOperationsOverview),
+    ));
+    assert.match(privilegedMarkup, /Authorization policy management/);
+    assert.match(privilegedMarkup, /verified platform administrator OIDC session/);
+    assert.match(privilegedMarkup, /Platform operations overview/);
+    assert.match(privilegedMarkup, /Administrator session required/);
+
   } finally {
     await vite.close();
   }
