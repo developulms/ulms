@@ -18,6 +18,7 @@ test("MAC demo inventory never treats an unavailable API as an empty registered 
   assert.match(source, /'idle' \| 'loading' \| 'ready' \| 'unavailable'/);
   assert.match(source, /setInventoryState\('unavailable'\)/);
   assert.match(source, /The MAC demo-data control-plane API is unavailable/);
+  assert.match(source, /The MAC demo-data API denied this session/);
   assert.match(source, /inventoryState === 'ready' && datasets\.length === 0/);
   assert.doesNotMatch(source, /!busy && datasets\.length === 0/);
   assert.match(source, /inventoryState !== 'ready'\) return/);
