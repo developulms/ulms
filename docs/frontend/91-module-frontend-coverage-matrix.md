@@ -450,3 +450,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Registry-reference creation and archival now capture a dedicated mutation sequence and guard success, refresh, error feedback and saving-state cleanup against stale completion.
 - A registry filter/request-context change or workspace unmount invalidates pending mutation feedback, preventing an earlier operation from publishing state into a later view.
 - Added a regression test for both mutation paths and lifecycle invalidation. The registry remains reference metadata only; this does not create or mutate owning student, staff, course or other domain records and does not change module completion status.
+
+
+## Released-results read lifecycle — Phase 169 candidate
+
+- Student released-results requests are invalidated when the tenant-keyed workspace unmounts, so late responses cannot update state after leaving the student workspace or switching tenant context.
+- The existing sequence guard continues to protect success, error and busy-state updates; the cleanup increments the sequence and releases the in-flight lock for the next mounted instance.
+- This is a frontend lifecycle safety fix only. It does not expand result access or change server-side student identity, tenant authorization or release policy.
