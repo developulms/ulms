@@ -27,6 +27,7 @@ const labels: Record<string, string> = {
 
 export default function InstitutionalResourceWorkspace({ request }: { request: ApiRequest }) {
   const sequence = useRef(0);
+  const mutationSequence = useRef(0);
   const [rows, setRows] = useState<Resource[]>([]);
   const [state, setState] = useState<LoadState>("idle");
   const [status, setStatus] = useState("active");
@@ -68,7 +69,7 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     }
   }, [request, status, type]);
 
-  useEffect(() => { void load(); return () => { sequence.current += 1; }; }, [load]);
+  useEffect(() => { void load(); return () => { sequence.current += 1; mutationSequence.current += 1; }; }, [load]);
 
   const visibleRows = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
@@ -93,37 +94,45 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
         : "Check the parent resource values.");
       return;
     }
+    const mutation = ++mutationSequence.current;
     setSaving(true);
     setMessage("");
     try {
       await request<Resource>("/academic/resources", { method: "POST", body: JSON.stringify(payload) });
+      if (mutation !== mutationSequence.current) return;
       setFormOpen(false);
       setResourceId(""); setDisplayName(""); setParentResourceType(""); setParentResourceId(""); setStudentResourceId("");
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
         ? "Resource registration saved. The owning domain record was not created or changed."
         : "Resource registration was accepted, but the registry could not be refreshed. Reload before relying on the displayed list.");
     } catch (error) {
+      if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "You are not authorized to register institutional resources."
         : "Resource registration failed. Verify the parent exists in this tenant and retry.");
-    } finally { setSaving(false); }
+    } finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   async function archive(row: Resource) {
     if (row.status !== "active" || !window.confirm("Archive the registry reference for " + row.displayName + "? This does not archive the owning domain record.")) return;
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request("/academic/resources/" + encodeURIComponent(row.resourceType) + "/" + encodeURIComponent(row.resourceId) + "/archive", { method: "POST" });
+      if (mutation !== mutationSequence.current) return;
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
         ? "Registry reference archived. The owning domain record remains unchanged."
         : "Archive was accepted, but the registry could not be refreshed. Reload before relying on the displayed lifecycle status.");
     } catch (error) {
+      if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "You are not authorized to archive institutional resources."
         : "Archive was blocked. The resource may have active children or may have changed; refresh and review the hierarchy.");
-    } finally { setSaving(false); }
+    } finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   if (state === "loading" || state === "idle") return <div className="panel loading">Loading tenant resource registry…</div>;
