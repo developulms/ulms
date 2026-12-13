@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { MongoService } from "../database/mongo.service";
+import type { ClientSession } from "mongodb";
 import { OutboxWriter } from "../events/outbox-writer";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { TenantContextService } from "../tenancy/tenant-context.service";
@@ -25,7 +26,7 @@ export class LearningService {
   private get memberships(){return this.collections.forCollection<Membership>("tenant_memberships");}
   private assertId(value:string,label:string){if(typeof value!=="string"||!ID.test(value))throw new BadRequestException(`A valid ${label} is required.`);}
   private authorize(type:string,id:string,permission:string){const c=this.tenant.require();this.auth.assertCurrentAllowed({type,id,tenantId:c.tenantId},permission,{requiredPermissions:[permission]});}
-  private async student(session:any){
+  private async student(session:ClientSession){
     const c=this.tenant.require();
     const m=await this.memberships.findOne({subjectId:c.subjectId,status:"active"},session);
     if(!m||m.tenantId!==c.tenantId||!Array.isArray(m.roles)||!m.roles.includes("student"))throw new ForbiddenException("An active student tenant membership is required.");
