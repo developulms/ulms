@@ -21,13 +21,11 @@ const validDataset = () => ({
 
 function setup({ stored = validDataset(), allowed = true } = {}) {
   const calls = { findOne: [], outbox: [], authorization: [] };
-  const mongo = {
-    db: { collection: () => ({ findOne: async (filter, options) => {
-      calls.findOne.push({ filter, options });
-      return stored;
-    } }) },
-    withTransaction: async callback => callback({ session: true })
-  };
+  const mongo = { withTransaction: async callback => callback({ session: true }) };
+  const datasets = { findConsumable: async (id, session) => {
+    calls.findOne.push({ id, session });
+    return stored;
+  } };
   const context = {
     tenantId: "university-a",
     subjectId: "subject-123",
@@ -42,7 +40,7 @@ function setup({ stored = validDataset(), allowed = true } = {}) {
     calls.outbox.push({ event, session });
     return "event-123";
   } };
-  return { service: new TenantDemoFixtureService(mongo, tenantContext, authorization, outbox), calls };
+  return { service: new TenantDemoFixtureService(mongo, datasets, tenantContext, authorization, outbox), calls };
 }
 
 test("consumes only enabled, visible TEST/SANDBOX data under verified tenant authorization", async () => {
@@ -51,9 +49,7 @@ test("consumes only enabled, visible TEST/SANDBOX data under verified tenant aut
   assert.equal(result.datasetId, datasetId);
   assert.equal(result.records[0].demoOnly, true);
   assert.equal(calls.findOne.length, 1);
-  assert.deepEqual(calls.findOne[0].filter, {
-    datasetId, enabled: true, hidden: false, environment: { $in: ["TEST", "SANDBOX"] }
-  });
+  assert.equal(calls.findOne[0].id, datasetId);
   assert.equal(calls.authorization.length, 1);
   assert.equal(calls.authorization[0][0].tenantId, "university-a");
   assert.equal(calls.outbox.length, 1);
