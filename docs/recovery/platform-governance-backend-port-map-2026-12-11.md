@@ -3,11 +3,11 @@
 **Date:** 2026-12-11  
 **Target:** `developulms/ulms`  
 **Source:** recovered `helloinnovators4/ulms` default-branch source tree  
-**Status:** evidence-led migration plan; no recovered backend code is declared integrated by this document.
+**Status:** evidence-led migration plan; the tenant demo-fixture consumer has now been implemented as a target-native API slice on feature branch `feat/tenant-demo-fixture-api-20261213`, pending CI and review. No recovered backend code is declared directly integrated.
 
 ## Executive finding
 
-The recovered repository contains a substantial MAC/MAD backend implementation, but it lives under `apps/api/src` and is wired through a monolithic NestJS `AppModule`. The current target API lives under `services/api/src` and is organized into separate authentication, tenancy, authorization, database, events, academic and system-worker domains. The target's current `AppModule` does not register MAC/MAD controllers or platform-governance providers.
+The recovered repository contains a substantial MAC/MAD backend implementation, but it lives under `apps/api/src` and is wired through a monolithic NestJS `AppModule`. The current target API lives under `services/api/src` and is organized into separate authentication, tenancy, authorization, database, events, academic and system-worker domains. The target's current `AppModule` now registers a target-native tenant demo-fixture consumer module on the feature branch; MAC/MAD administrator APIs and dashboard controllers remain unregistered.
 
 This is an architectural port, not a safe file-copy operation. The recovered API imports its own OIDC guard, tenant request context, Mongo database service and audit/authorization services. The target has different authentication, tenant-context and Mongo abstractions. Porting recovered controllers before adapting those trust boundaries would create a second identity/session owner and risk bypassing the target's immutable tenant context.
 
@@ -52,7 +52,7 @@ The recovered Phase 17 specification and service/controller implementation estab
 9. Fixture manifests use synthetic identifiers and restricted attributes; approval binds the complete manifest digest.
 10. No automatic startup seeding or production demo-data seeding is permitted.
 
-These invariants are port acceptance criteria, not evidence that the target currently implements them.
+These invariants are port acceptance criteria, not evidence that the target currently implements them. The new target-native tenant fixture consumer enforces TEST/SANDBOX-only retrieval, enabled-and-visible filtering, safe synthetic manifest validation, tenant-context authorization and transactional outbox evidence; it does not yet implement MAC dataset administration or the full recovered platform-admin approval lifecycle.
 
 ## Ordered implementation gates
 
@@ -74,6 +74,7 @@ These invariants are port acceptance criteria, not evidence that the target curr
 4. Demo-data approval request/decision.
 5. Approved create, enable/disable, hide/unhide and guarded removal.
 6. Bounded audit read/export with correlation and redaction.
+7. Tenant fixture consumption endpoint (target-native slice added on feature branch; pending CI and review).
 
 Each slice must include controller/service/persistence tests, tenant/platform scope tests, authorization-denial tests, transaction rollback tests and API documentation.
 
@@ -92,11 +93,12 @@ Each slice must include controller/service/persistence tests, tenant/platform sc
 ## Current acceptance status
 
 - MAC/MAD navigation destinations exist in the target web app, but both still render the shared governance placeholder and show all domains as not connected.
-- Target API `AppModule` currently imports no platform-governance module and registers no MAC/MAD controllers.
+- Target API `AppModule` registers a tenant demo-fixture module on the feature branch; the endpoint requires `demo_data.consume`, uses the immutable verified tenant context, reads only enabled/visible TEST/SANDBOX manifests, rejects production consumption, validates synthetic-only attributes and appends success/denial evidence to the transactional outbox. Unit tests cover the access boundary; CI is pending.
+- MAC dataset administration, independent platform-admin approvals/grants, platform audit read/export and MAD telemetry remain unimplemented in the target API.
 - Recovered MAC/MAD frontend components are not yet integrated into the target.
-- Recovered backend services/controllers/migrations are not yet ported to the target's `services/api` architecture.
-- The target's 91-module catalogue remains 7 In progress, 84 Planned, 0 fully implemented, 0 verified. This port map does not change module accounting.
+- Recovered backend services/controllers/migrations are not yet ported wholesale; only the tenant fixture consumer is being adapted as a target-native slice.
+- The canonical 91-module catalogue currently records 11 In progress, 80 Planned, 0 fully implemented and 0 verified. Earlier 7/84 figures are historical and superseded.
 
 ## Verification boundary
 
-This document records repository-tree and source-file inspection. It does not claim successful compilation, test execution, runtime integration, production readiness, or completion of MAC/MAD. Each implementation gate must be verified independently before its status is advanced.
+This document records repository-tree and source-file inspection plus the target-native implementation status on the named feature branch. The tenant fixture endpoint is not considered accepted until CI, HTTP integration tests against MongoDB replica set, and API authorization tests pass. It does not claim production readiness or completion of MAC/MAD. Each implementation gate must be verified independently before its status is advanced.

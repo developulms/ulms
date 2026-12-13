@@ -8,9 +8,10 @@ import { OutboxModule } from "./events/outbox.module";
 import { AcademicModule } from "./academic/academic.module";
 import { AcademicOrganizationModule } from "./academic/academic-organization.module";
 import { AdmissionsModule } from "./admissions/admissions.module";
+import { TenantDemoFixtureModule } from "./tenant-demo-fixtures/tenant-demo-fixture.module";
 
 @Module({
-  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule],
+  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule],
   controllers: [HealthController]
 })
 export class AppModule {}
