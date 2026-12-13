@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { isSelfEnrollmentList, isSelfOfferingList, type SelfEnrollment, type SelfOffering } from "./student-enrollment-contract.mjs";
+import { isStudentOfferingList, isMyEnrollmentList, type StudentEnrollment } from "./student-enrollment-contract.mjs";
+import type { AcademicCourseOffering } from "./course-offering-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 export default function StudentEnrollmentWorkspace({ request }: { request: ApiRequest }) {
-  const [offerings, setOfferings] = useState<SelfOffering[]>([]);
-  const [enrollments, setEnrollments] = useState<SelfEnrollment[]>([]);
+  const [offerings, setOfferings] = useState<AcademicCourseOffering[]>([]);
+  const [enrollments, setEnrollments] = useState<StudentEnrollment[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedOffering, setSelectedOffering] = useState("");
-  const [withdrawal, setWithdrawal] = useState<SelfEnrollment | null>(null);
+  const [withdrawal, setWithdrawal] = useState<StudentEnrollment | null>(null);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -21,7 +22,7 @@ export default function StudentEnrollmentWorkspace({ request }: { request: ApiRe
         request<unknown>("/academic/enrollments/me/available-offerings"),
         request<unknown>("/academic/enrollments/me")
       ]);
-      if (!isSelfOfferingList(available) || !isSelfEnrollmentList(mine)) {
+      if (!isStudentOfferingList(available) || !isMyEnrollmentList(mine)) {
         throw new Error("The self-service enrolment response failed validation. No unverified records were displayed.");
       }
       setOfferings(available.items);
