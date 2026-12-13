@@ -27,6 +27,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [message, setMessage] = useState("");
   const [supportAvailability, setSupportAvailability] = useState({ calendars: "idle" as "idle" | "loading" | "ready" | "unauthorized" | "unavailable", organizations: "idle" as "idle" | "loading" | "ready" | "unauthorized" | "unavailable" });
+  const [registryAvailability, setRegistryAvailability] = useState({ courses: "idle" as LoadState, offerings: "idle" as LoadState });
   const [query, setQuery] = useState("");
   const [courseStatus, setCourseStatus] = useState("all");
   const [offeringStatus, setOfferingStatus] = useState("all");
@@ -54,6 +55,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     setState("loading");
     setMessage("");
     setSupportAvailability({ calendars: "loading", organizations: "loading" });
+    setRegistryAvailability({ courses: "loading", offerings: "loading" });
     const [courseResult, offeringResult, calendarResult, rootOrganizationResult] = await Promise.allSettled([
       request<unknown>("/academic/courses?status=all&limit=100"),
       request<unknown>("/academic/course-offerings?status=all&limit=100"),
@@ -67,6 +69,9 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     const rootOrganizationsValid = rootOrganizationResult.status === "fulfilled" && isOrganizationList(rootOrganizationResult.value);
     const failureState = (result: PromiseSettledResult<unknown>, valid: boolean) =>
       valid ? "ready" as const : result.status === "rejected" && result.reason instanceof Error && result.reason.message === "AUTH" ? "unauthorized" as const : "unavailable" as const;
+    const courseState = failureState(courseResult, coursesValid);
+    const offeringState = failureState(offeringResult, offeringsValid);
+    setRegistryAvailability({ courses: courseState, offerings: offeringState });
 
     if (courseResult.status === "fulfilled" && isAcademicCourseList(courseResult.value)) setCourses(courseResult.value.items);
     else setCourses([]);
@@ -116,8 +121,11 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
       !offeringsValid ? "The course-offering register is unavailable or could not be verified." : ""
     ].filter(Boolean);
     if (!coursesValid || !offeringsValid) {
-      const unauthorized = [failureState(courseResult, coursesValid), failureState(offeringResult, offeringsValid)].includes("unauthorized");
-      setState(unauthorized ? "unauthorized" : "unavailable");
+      const unauthorized = [courseState, offeringState].includes("unauthorized");
+      // Keep the workspace usable when either primary registry is verified.
+      // The unavailable registry is isolated to its own tab instead of blocking
+      // the independently verified catalogue/register.
+      setState(coursesValid || offeringsValid ? "ready" : unauthorized ? "unauthorized" : "unavailable");
       setMessage([...coreFailures,
         calendarState !== "ready" ? "Calendar registry unavailable; offering creation is disabled." : "",
         organizationState !== "ready" ? "Organization hierarchy unavailable; organization-dependent actions are disabled." : ""
@@ -338,10 +346,11 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     <div className="panel">
       <div className="panel-head"><div><h2>Courses and course offerings</h2><p>Manage the tenant course catalogue, academic-term placement and offering lifecycle. No sample records are fabricated.</p></div><button type="button" className="btn secondary" disabled={saving} onClick={() => void load()}>Refresh</button></div>
       <div className="row-actions">
-        <button type="button" className={tab === "courses" ? "btn primary" : "btn secondary"} onClick={() => {setTab("courses");setQuery("");}}>Course catalogue ({courses.length})</button>
-        <button type="button" className={tab === "offerings" ? "btn primary" : "btn secondary"} onClick={() => {setTab("offerings");setQuery("");}}>Course offerings ({offerings.length})</button>
+        <button type="button" className={tab === "courses" ? "btn primary" : "btn secondary"} onClick={() => {setTab("courses");setQuery("");}}>Course catalogue ({registryAvailability.courses === "ready" ? courses.length : "—"})</button>
+        <button type="button" className={tab === "offerings" ? "btn primary" : "btn secondary"} onClick={() => {setTab("offerings");setQuery("");}}>Course offerings ({registryAvailability.offerings === "ready" ? offerings.length : "—"})</button>
       </div>
       {message && <p className="inline-note" role="status">{message}</p>}
+      {(registryAvailability.courses === "unavailable" || registryAvailability.courses === "unauthorized" || registryAvailability.offerings === "unavailable" || registryAvailability.offerings === "unauthorized") && <div className="alert" role="status">{[registryAvailability.courses === "unauthorized" ? "Course catalogue access denied." : registryAvailability.courses === "unavailable" ? "Course catalogue unavailable or unverified." : "", registryAvailability.offerings === "unauthorized" ? "Course-offering register access denied." : registryAvailability.offerings === "unavailable" ? "Course-offering register unavailable or unverified." : ""].filter(Boolean).join(" ")} The other registry remains accessible when its own response is verified.</div>}
       {(supportAvailability.calendars === "unavailable" || supportAvailability.calendars === "unauthorized" || supportAvailability.organizations === "unavailable" || supportAvailability.organizations === "unauthorized") && <div className="alert" role="status">{[supportAvailability.calendars !== "ready" ? "Calendar registry unavailable or access denied; new offering creation is disabled." : "", supportAvailability.organizations !== "ready" ? "Organization hierarchy unavailable or access denied; course/offering create and edit actions are disabled." : ""].filter(Boolean).join(" ")} Course and offering records remain available where their own APIs were verified.</div>}
       <div className="calendar-register-filters">
         <label>Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search code, title, organization or term…"/></label>
@@ -353,8 +362,8 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     </div>
 
     {tab === "courses" && <section className="panel">
-      <div className="panel-head"><div><h3>Academic course catalogue</h3><p>{visibleCourses.length} of {courses.length} tenant courses</p></div></div>
-      {visibleCourses.length === 0 ? <div className="empty"><h3>No matching courses</h3><p>Create a draft course, validate its department and activate it before scheduling an offering.</p></div> :
+      <div className="panel-head"><div><h3>Academic course catalogue</h3><p>{registryAvailability.courses === "ready" ? `${visibleCourses.length} of ${courses.length} tenant courses` : "Course catalogue not verified"}</p></div></div>
+      {registryAvailability.courses !== "ready" ? <div className="empty"><h3>{registryAvailability.courses === "loading" || registryAvailability.courses === "idle" ? "Loading course catalogue" : registryAvailability.courses === "unauthorized" ? "Course catalogue access denied" : "Course catalogue unavailable"}</h3><p>The course API has not returned a verified response. Refresh or check tenant permissions; no empty catalogue is assumed.</p></div> : visibleCourses.length === 0 ? <div className="empty"><h3>No matching courses</h3><p>Create a draft course, validate its department and activate it before scheduling an offering.</p></div> :
         <div className="table-scroll"><table><thead><tr><th>Course</th><th>Credits</th><th>Department</th><th>Status</th><th>Version</th><th>Actions</th></tr></thead><tbody>
           {visibleCourses.map(course => <tr key={course._id}>
             <td><strong>{course.title}</strong><small>{course.code}</small>{course.description && <small>{course.description}</small>}</td>
@@ -371,8 +380,8 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     </section>}
 
     {tab === "offerings" && <section className="panel">
-      <div className="panel-head"><div><h3>Course offering register</h3><p>{visibleOfferings.length} of {offerings.length} tenant offerings</p></div></div>
-      {visibleOfferings.length === 0 ? <div className="empty"><h3>No matching course offerings</h3><p>Create an offering from an active course, a published calendar term and an active academic organization.</p></div> :
+      <div className="panel-head"><div><h3>Course offering register</h3><p>{registryAvailability.offerings === "ready" ? `${visibleOfferings.length} of ${offerings.length} tenant offerings` : "Course-offering register not verified"}</p></div></div>
+      {registryAvailability.offerings !== "ready" ? <div className="empty"><h3>{registryAvailability.offerings === "loading" || registryAvailability.offerings === "idle" ? "Loading course offerings" : registryAvailability.offerings === "unauthorized" ? "Course-offering register access denied" : "Course-offering register unavailable"}</h3><p>The offering API has not returned a verified response. Refresh or check tenant permissions; no empty register is assumed.</p></div> : visibleOfferings.length === 0 ? <div className="empty"><h3>No matching course offerings</h3><p>Create an offering from an active course, a published calendar term and an active academic organization.</p></div> :
         <div className="table-scroll"><table><thead><tr><th>Offering</th><th>Course</th><th>Academic term</th><th>Organization</th><th>Status</th><th>Actions</th></tr></thead><tbody>
           {visibleOfferings.map(offering => {
             const [calendarId, termCode] = (offering.academicTermId ?? "").split(":");
