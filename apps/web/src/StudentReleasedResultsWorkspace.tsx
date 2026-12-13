@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isReleasedHistory, type ReleasedSnapshot } from "./released-results-contract.mjs";
 import { containsDuplicateSnapshotIds } from "./released-results-pagination.mjs";
 import { releasedResultsFilename, releasedResultsToCsv } from "./released-results-export.mjs";
@@ -26,6 +26,12 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
   const requestInFlight = useRef(false);
   const consumedCursors = useRef(new Set<string>());
   const loadedSnapshotIds = useRef(new Set<string>());
+
+  useEffect(() => () => {
+    // Invalidate outstanding tenant-scoped reads before the workspace unmounts.
+    loadSequence.current += 1;
+    requestInFlight.current = false;
+  }, []);
 
   function exportResults() {
     if (visibleSnapshots.length === 0) return;
