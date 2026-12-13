@@ -9,7 +9,8 @@ test("the app shell owns the native PWA install prompt and shares state with Dev
   assert.match(app, /beforeinstallprompt/);
   assert.match(app, /appinstalled/);
   assert.match(app, /promptEvent\.prompt\(\)/);
-  assert.match(app, /installAvailable=\{Boolean\(installPrompt\)\}/);\n  assert.match(app, /view!=="devices"&&installPrompt/);
+  assert.match(app, /installAvailable=\{Boolean\(installPrompt\)\}/);
+  assert.match(app, /view!=="devices"&&installPrompt/);
   assert.match(device, /onInstall/);
   assert.doesNotMatch(device, /beforeinstallprompt/);
   assert.doesNotMatch(device, /appinstalled/);
