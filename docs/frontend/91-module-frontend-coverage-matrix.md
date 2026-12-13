@@ -443,3 +443,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Student enrolment and withdrawal actions capture their target offering before the request and guard asynchronous completion, register refresh, user feedback and saving-state cleanup with a dedicated mutation sequence.
 - Changing the selected offering invalidates pending mutation feedback, clears the withdrawal dialog and prevents an earlier offering's action from changing the newly selected offering's screen. Unmount invalidates pending mutation work.
 - Regression coverage verifies both mutation paths and invalidation. The server remains authoritative for enrolment, withdrawal, tenant scope and audit behavior; this is a frontend race-safety improvement and does not change module completion status.
+
+
+## Assessment destination integration — Phase 168 candidate
+
+- The primary Assessment navigation destination now opens the existing API-backed Gradebook assessment lifecycle workspace instead of the generic API-pending domain shell.
+- The sidebar and Faculty workspace capability catalogue mark Assessment as an API-backed entry point. The Gradebook and Assessment destinations share the same tenant-scoped implementation, preventing duplicate disconnected assessment interfaces.
+- Added route and faculty-capability regression tests. This integrates existing assessment definitions, submissions, marking, moderation and result lifecycle entry points; it does not claim that separate learning-content or full transcript domains are implemented.
