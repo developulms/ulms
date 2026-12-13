@@ -40,7 +40,7 @@ test("student enrollment contract rejects over-disclosing, cross-offering and ma
 
 test("registration and withdrawal report refresh failure honestly", async () => {
   const workspace = await readFile(new URL("./StudentEnrollmentWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(workspace, /const load = useCallback\\(async \\(\\): Promise<boolean> =>/);
+  assert.ok(workspace.includes("const load = useCallback(async (): Promise<boolean> =>"));
   assert.match(workspace, /The registration request was accepted, but your enrolment register could not be refreshed/);
   assert.match(workspace, /The withdrawal request was accepted, but your enrolment register could not be refreshed/);
 });
