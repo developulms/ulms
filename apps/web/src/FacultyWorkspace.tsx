@@ -3,7 +3,7 @@ import { FACULTY_WORKSPACE_GROUPS, filterFacultyWorkspaceGroups, type FacultyWor
 
 export default function FacultyWorkspace({ onNavigate }: { onNavigate: (view: FacultyWorkspaceRoute) => void }) {
   const [query, setQuery] = useState("");
-  const [capability, setCapability] = useState<"all" | "connected" | "workspace">("all");
+  const [capability, setCapability] = useState<"all" | "connected" | "partial" | "workspace">("all");
   const filteredGroups = useMemo(() => filterFacultyWorkspaceGroups(FACULTY_WORKSPACE_GROUPS, query, capability), [query, capability]);
   const visibleCount = filteredGroups.reduce((total, group) => total + group.items.length, 0);
   return (
@@ -19,7 +19,7 @@ export default function FacultyWorkspace({ onNavigate }: { onNavigate: (view: Fa
       <section className="panel faculty-discovery" aria-label="Find faculty workspace destinations">
         <div className="faculty-discovery-controls">
           <label>Search destinations<input type="search" aria-label="Search faculty workspace destinations" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search teaching, Gradebook, records…" aria-controls="faculty-workspace-results" /></label>
-          <label>Capability<select aria-label="Filter faculty destinations by capability" value={capability} onChange={event => setCapability(event.target.value as "all" | "connected" | "workspace")}><option value="all">All destinations</option><option value="connected">API-backed entry points</option><option value="workspace">API pending</option></select></label>
+          <label>Capability<select aria-label="Filter faculty destinations by capability" value={capability} onChange={event => setCapability(event.target.value as "all" | "connected" | "partial" | "workspace")}><option value="all">All destinations</option><option value="connected">API-backed entry points</option><option value="partial">Partially connected</option><option value="workspace">API pending</option></select></label>
           <span className="faculty-result-count" role="status" aria-live="polite">{visibleCount} of {FACULTY_WORKSPACE_GROUPS.reduce((total, group) => total + group.items.length, 0)} destinations</span>
           {(query || capability !== "all") && <button type="button" className="btn secondary" onClick={() => { setQuery(""); setCapability("all"); }}>Clear filters</button>}
         </div>
@@ -33,8 +33,8 @@ export default function FacultyWorkspace({ onNavigate }: { onNavigate: (view: Fa
               <button type="button" className="workspace-shortcut" key={item.id} onClick={() => onNavigate(item.id)}>
                 <span>{item.label}</span>
                 <small>{item.description}</small>
-                <small className={item.status === "connected" ? "faculty-capability connected" : "faculty-capability"}>
-                  {item.status === "connected" ? "API-backed entry point" : "Workspace foundation · domain API pending"}
+                <small className={"faculty-capability " + (item.status === "connected" ? "connected" : item.status === "partial" ? "partial" : "")}>
+                  {item.status === "connected" ? "API-backed entry point" : item.status === "partial" ? "Partially connected · student submission API pending" : "Workspace foundation · domain API pending"}
                 </small>
                 <b aria-hidden="true">→</b>
               </button>
