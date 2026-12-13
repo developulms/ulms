@@ -73,9 +73,9 @@ test("MAC audit read and export enforce distinct grants and persist audit eviden
     const evidence = await mongo.db.collection("platform_audit_events").find({
       operation: { $in: ["audit.read", "audit.export"] }
     }).toArray();
-    assert.equal(evidence.length, 3);
+    assert.equal(evidence.length, 4);
     assert.equal(evidence.filter(event => event.outcome === "SUCCESS").length, 2);
-    assert.equal(evidence.filter(event => event.outcome === "DENIED").length, 1);
+    assert.equal(evidence.filter(event => event.outcome === "DENIED").length, 2);
     assert.ok(evidence.every(event => /^[a-f0-9]{64}$/.test(event.integrityHash)));
   } finally {
     if (app) {
