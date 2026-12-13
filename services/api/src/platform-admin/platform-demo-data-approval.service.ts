@@ -9,7 +9,7 @@ import { PlatformAuditReadRepository } from "./platform-audit-read.repository";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ACTIONS = new Set(["create", "enable", "disable", "hide", "unhide", "remove"]);
 const ENTITIES = new Set(["institution", "student", "course", "enrolment"]);
-const SENSITIVE_KEYS = /password|secret|token|ssn|social.?security|national.?id|passport|phone|mobile|birth.?date|date.?of.?birth|home.?address|bank.?account/i;\nconst ALLOWED_ATTRIBUTE_KEYS = new Set(["studentNumber", "email", "courseCode", "institutionCode", "programmeCode", "faculty", "department", "campus", "academicYear", "semester", "term", "level", "credits", "grade", "score", "status", "enrolmentStatus", "deliveryMode"]);\nconst SAFE_SYNTHETIC_LABEL = /^(example|demo|synthetic|test)\\b/i;\nconst PHONE_LIKE_VALUE = /(?:\\+?\\d[\\d ().-]{7,}\\d)/;
+const SENSITIVE_KEYS = /password|secret|token|ssn|social.?security|national.?id|passport|phone|mobile|birth.?date|date.?of.?birth|home.?address|bank.?account/i;\nconst ALLOWED_ATTRIBUTE_KEYS = new Set(["studentNumber", "email", "courseCode", "institutionCode", "programmeCode", "faculty", "department", "campus", "campusCount", "academicYear", "semester", "term", "level", "studyLevel", "credits", "grade", "score", "status", "enrolmentStatus", "enrolmentReference", "deliveryMode"]);\nconst SAFE_SYNTHETIC_LABEL = /\\b(example|demo|synthetic|test)\\b/i;\nconst PHONE_LIKE_VALUE = /(?:\\+?\\d[\\d ().-]{7,}\\d)/;
 
 type DemoRecord = {
   fixtureId: string;
