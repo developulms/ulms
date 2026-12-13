@@ -127,6 +127,14 @@ test("rejects sensitive fixture attributes and invalid production environments",
       principal: principal("requester-2"), action: "create", datasetId,
       dataset: { ...dataset, records: [{ ...dataset.records[0], attributes: { email: "real.person@example.com" } }] }
     }), error => error.status === 400);
+    await assert.rejects(service.request({
+      principal: principal("requester-2"), action: "create", datasetId,
+      dataset: { ...dataset, records: [{ ...dataset.records[0], displayName: "Jordan Smith" }] }
+    }), error => error.status === 400);
+    await assert.rejects(service.request({
+      principal: principal("requester-2"), action: "create", datasetId,
+      dataset: { ...dataset, records: [{ ...dataset.records[0], attributes: { studentNumber: "+1 (555) 123-4567" } }] }
+    }), error => error.status === 400);
   } finally {
     if (oldAcr === undefined) delete process.env.OIDC_PLATFORM_ADMIN_ACR; else process.env.OIDC_PLATFORM_ADMIN_ACR = oldAcr;
   }
