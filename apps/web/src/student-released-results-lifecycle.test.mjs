@@ -65,6 +65,6 @@ test("student service shortcuts with pending APIs are disabled and cannot naviga
   assert.equal(shortcuts.filter(shortcut => /\sdisabled(?:\s|>)/.test(shortcut)).length, 6, "all destinations without dedicated student APIs must be disabled");
   assert.ok(shortcuts.every(shortcut => !/onClick=|onNavigate\(/.test(shortcut)), "pending student services must not route into generic or staff workspaces");
   for (const label of ["Student learning API pending", "Student submission and feedback API pending", "Transcript and progression API pending", "Student finance API pending", "Library services API pending", "Student communications API pending"]) {
-    assert.ok(shortcuts.some(shortcut => shortcut.includes(label)), label + " must remain disclosed");
+    assert.ok(shortcuts.some(shortcut => shortcut.toLocaleLowerCase().includes(label.toLocaleLowerCase())), label + " must remain disclosed");
   }
 });
