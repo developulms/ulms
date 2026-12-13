@@ -46,7 +46,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   const [template, setTemplate] = useState<DemoDatasetInput | null>(null);
   const [approval, setApproval] = useState<ApprovalTask | null>(null);
   const [busy, setBusy] = useState(false);
-  const [inventoryState, setInventoryState] = useState<'idle' | 'loading' | 'ready' | 'unavailable'>('loading');
+  const [inventoryState, setInventoryState] = useState<'idle' | 'loading' | 'ready' | 'unavailable' | 'denied'>('loading');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
@@ -114,7 +114,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     } catch (cause) {
       if (sequence !== inventorySequence.current) return;
       setDatasets([]);
-      setInventoryState('unavailable');
+      setInventoryState(cause instanceof Error && cause.message.startsWith('Access denied.') ? 'denied' : 'unavailable');
       setApproval(null);
       setError(cause instanceof Error ? cause.message : 'Unable to load demo-data inventory.');
     } finally {
@@ -238,7 +238,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
       <header className="mac-header">
         <div><p className="eyebrow">ULMS · Master Admin Console</p><h1 id="mac-title">Demo data governance</h1>
           <p className="mac-muted">Manage synthetic test fixtures separately from institutional records.</p></div>
-        <span className="mac-status-pill">{inventoryState === 'ready' ? 'API CONNECTED' : inventoryState === 'loading' ? 'CHECKING API' : 'API UNAVAILABLE'}</span>
+        <span className="mac-status-pill">{inventoryState === 'ready' ? 'API CONNECTED' : inventoryState === 'loading' ? 'CHECKING API' : inventoryState === 'denied' ? 'ACCESS DENIED' : 'API UNAVAILABLE'}</span>
         <button type="button" onClick={() => void refresh()} disabled={busy}>Refresh inventory</button>
       </header>
 
@@ -256,6 +256,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
         <p className="mac-muted" role="status" aria-live="polite">Showing {visibleDatasets.length} of {datasets.length} registered datasets.</p>
         {inventoryState === 'loading' && <p className="mac-muted" role="status">Loading demo-data inventory…</p>}
         {inventoryState === 'unavailable' && <p className="mac-alert" role="status">The MAC demo-data control-plane API is unavailable. Inventory state is unknown; no datasets are assumed to be absent, and demo-data actions are disabled until a valid inventory response is received.</p>}
+        {inventoryState === 'denied' && <p className="mac-alert" role="status">The MAC demo-data API denied this session. Inventory state is unknown; verify the platform-admin grant and recent MFA step-up. Demo-data actions remain disabled.</p>}
         {inventoryState === 'ready' && datasets.length === 0 && <p className="mac-muted">No demo datasets are currently registered.</p>}
         {inventoryState === 'ready' && datasets.length > 0 && visibleDatasets.length === 0 && <p className="mac-muted">No datasets match the current filters.</p>}
         <div className="mac-dataset-list">
