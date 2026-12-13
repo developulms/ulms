@@ -1,4 +1,4 @@
-import { Controller, ForbiddenException, Get, Param, Req } from "@nestjs/common";
+import { Controller, ForbiddenException, Get, Header, Param, Req } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { TenantDemoFixtureService } from "./tenant-demo-fixture.service";
@@ -9,6 +9,8 @@ export class TenantDemoFixtureController {
   constructor(private readonly fixtures: TenantDemoFixtureService) {}
 
   @Get(":datasetId")
+  @Header("Cache-Control", "no-store, private")
+  @Header("Pragma", "no-cache")
   @RequireAccess({ permissions: ["demo_data.consume"] })
   @ApiOperation({ summary: "Consume a MAC-approved synthetic dataset within the verified active tenant" })
   async consume(
