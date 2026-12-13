@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { isTenantDemoFixture, type TenantDemoFixture } from "./tenant-demo-fixture-contract.mjs";
+import { isCurrentTenantFixtureRequest } from "./tenant-demo-fixture-context.mjs";
 
 export interface TenantDemoFixtureConsumerProps {
   accessToken?: string;
@@ -16,10 +17,22 @@ export function TenantDemoFixtureConsumer({ accessToken, tenantId: activeTenantI
   const [notice, setNotice] = useState("");
   const activeRequest = useRef<AbortController | null>(null);
 
-  useEffect(() => () => {
+  // Clear tenant-scoped data synchronously before paint whenever the authenticated
+  // session or active tenant changes; never leave a previous tenant's fixture visible.
+  useLayoutEffect(() => {
     activeRequest.current?.abort();
     activeRequest.current = null;
-  }, []);
+    setTenantId(activeTenantId ?? "");
+    setDatasetId("");
+    setDataset(undefined);
+    setBusy(false);
+    setError("");
+    setNotice("");
+    return () => {
+      activeRequest.current?.abort();
+      activeRequest.current = null;
+    };
+  }, [activeTenantId, accessToken]);
 
   const consume = async () => {
     setBusy(true);
@@ -54,7 +67,9 @@ export function TenantDemoFixtureConsumer({ accessToken, tenantId: activeTenantI
         if (response.status === 404) throw new Error("The tenant demo-fixture API is not available in this deployment.");
         throw new Error(`Tenant fixture request failed (${response.status}).`);
       }
+      if (!isCurrentTenantFixtureRequest(activeRequest.current, controller)) return;
       const result: unknown = await response.json();
+      if (!isCurrentTenantFixtureRequest(activeRequest.current, controller)) return;
       if (!isTenantDemoFixture(result, selectedDataset)) {
         throw new Error("The API returned an invalid or non-demo fixture manifest. No data was displayed.");
       }
