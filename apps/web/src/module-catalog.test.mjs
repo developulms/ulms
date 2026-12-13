@@ -69,3 +69,9 @@ test("domain workspace module details also navigate to the owning workspace", as
   assert.match(domainWorkspace, /Open \{selected\.workstream\} workspace/);
   assert.match(domainWorkspace, /onNavigate\?\.\(route\)/);
 });
+
+test("catalogue dependency references are actionable and open the referenced module detail", () => {
+  assert.match(component, /className="dependency-link"/);
+  assert.match(component, /onClick=\{\(\) => setSelectedId\(dep\)\}/);
+  assert.match(component, /aria-label=\{"View dependency " \+ dep\}/);
+});
