@@ -87,7 +87,7 @@ test("course and offering core registries remain available when calendar or orga
 
 test("course and offering creation and editing are gated by verified calendar and organization support", async () => {
   const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(workspace, /tab === "courses" \\? registryAvailability\\.courses !== "ready" \\|\\| supportAvailability\\.organizations !== "ready" : registryAvailability\\.offerings !== "ready" \\|\\| registryAvailability\\.courses !== "ready" \\|\\| supportAvailability\\.calendars !== "ready" \\|\\| supportAvailability\\.organizations !== "ready"/);
+  assert.ok(workspace.includes('tab === "courses" ? registryAvailability.courses !== "ready" || supportAvailability.organizations !== "ready" : registryAvailability.offerings !== "ready" || registryAvailability.courses !== "ready" || supportAvailability.calendars !== "ready" || supportAvailability.organizations !== "ready"'));
   assert.match(workspace, /supportAvailability\.organizations!=="ready"\|\|\(!offeringEditing&&supportAvailability\.calendars!=="ready"\)/);
   assert.match(workspace, /supportAvailability\.organizations === "ready" \? organizationById\.get\(course\.departmentId\)/);
 });
