@@ -13,6 +13,7 @@ type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
+  const assessmentSubmissionSequence = useRef(0);
   const offeringLoadSequence = useRef(0);
   const rosterLoadSequence = useRef(0);
   const identityLoadSequence = useRef(0);
@@ -147,12 +148,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; releaseLoadSequence.current += 1; releaseHistoryLoadSequence.current += 1; releaseMutationSequence.current += 1; pendingReleaseIntentRef.current = null; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; assessmentSubmissionSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; releaseLoadSequence.current += 1; releaseHistoryLoadSequence.current += 1; releaseMutationSequence.current += 1; pendingReleaseIntentRef.current = null; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
     if (nextOfferingId !== offeringId) {
       loadSequence.current += 1;
+      assessmentSubmissionSequence.current += 1;
+      setSaving(false);
       setLoading(false);
       setItems([]);
       rosterLoadSequence.current += 1;
@@ -1003,14 +1006,17 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   async function submitAssessment(assessment: Assessment) {
     if (!loadedOffering || assessment.status !== "open") return;
     if (!window.confirm("Submit " + assessment.name + " for independent moderation? The saved scores will be locked.")) return;
+    const mutation = ++assessmentSubmissionSequence.current;
+    const targetOffering = loadedOffering;
     setSaving(true);
     setMessage("");
     try {
       const result: unknown = await request<unknown>(
-        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
           "/assessments/" + encodeURIComponent(assessment._id) + "/submit",
         { method: "POST" }
       );
+      if (mutation !== assessmentSubmissionSequence.current) return;
       if (!result || typeof result !== "object" ||
           (result as { assessmentId?: unknown }).assessmentId !== assessment._id ||
           (result as { status?: unknown }).status !== "submitted" ||
@@ -1018,18 +1024,20 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           typeof (result as { submittedAt?: unknown }).submittedAt !== "string") {
         throw new Error("INVALID_RESPONSE");
       }
-      const refreshed = await loadAssessments(loadedOffering);
+      const refreshed = await loadAssessments(targetOffering);
+      if (mutation !== assessmentSubmissionSequence.current) return;
       setMessage(refreshed
         ? "Assessment submitted for independent moderation. Saved scores are now locked."
         : "Assessment was submitted, but the register could not be refreshed. Use Refresh before continuing.");
     } catch (error) {
+      if (mutation !== assessmentSubmissionSequence.current) return;
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "You do not have permission to submit this assessment for moderation."
         : error instanceof Error && error.message === "INVALID_RESPONSE"
           ? "The submission service returned an invalid response. Refresh the assessment register."
           : "Assessment submission was rejected. Confirm every active enrollment has a saved score, then refresh and retry.");
     } finally {
-      setSaving(false);
+      if (mutation === assessmentSubmissionSequence.current) setSaving(false);
     }
   }
 
