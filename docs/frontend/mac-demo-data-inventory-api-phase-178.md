@@ -11,6 +11,8 @@
 - Caps inventory review at 500 manifests and rejects malformed metadata rather than silently displaying incomplete inventory.
 - Added a replica-set HTTP integration test covering authorized inventory, metadata-only response, cache headers, denied access and audit evidence.
 
+- Added migration `0034` to create or harden the platform dataset catalogue with strict synthetic-record validation and unique/inventory indexes; registered it in the canonical migration sequence.
+
 ## Remaining MAC lifecycle work
 
 This phase implements inventory read only. It does not claim that create, approve, enable, disable, hide, unhide or remove APIs exist. Those controls remain unavailable until each operation has its own server-side approval lifecycle, independent approver enforcement, transactional audit/outbox evidence, production-environment denial and integration tests.
