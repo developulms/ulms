@@ -47,8 +47,8 @@ test("migration creates strict grant and platform audit collections with bounded
   assert.equal(auditSchema.properties.eventId.pattern, "^[0-9a-fA-F-]{36}$");
   assert.equal(auditSchema.properties.integrityHash.pattern, "^[a-f0-9]{64}$");
   assert.deepEqual(database.calls.indexes.map(entry => entry.options.name), [
-    "uq_platform_admin_grant_reference",
-    "ix_platform_admin_active_grant_lookup",
+    "platform_admin_one_active_grant_per_permission",
+    "platform_admin_grant_lookup",
     "uq_platform_audit_event_id",
     "ix_platform_audit_event_timeline"
   ]);
