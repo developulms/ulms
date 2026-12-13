@@ -39,6 +39,22 @@ export class PlatformDemoDataApprovalController {
     });
   }
 
+  @Get("approvals/:approvalId")
+  @Header("Cache-Control", "no-store, private")
+  @Header("Pragma", "no-cache")
+  @ApiOperation({
+    summary: "Read the requesting administrator's own approval status",
+    description: "Returns status metadata only to the original requester with platform.demo_data.manage and recent signed MFA step-up. Dataset contents are never returned."
+  })
+  async getOwnStatus(
+    @Req() request: { user?: UlmsAuthenticatedPrincipal; id?: string },
+    @Param("approvalId") approvalId: string
+  ) {
+    return this.approvals.getOwnStatus({
+      principal: request.user, requestId: request.id, approvalId
+    });
+  }
+
   @Post("approvals/:approvalId/decision")
   @ApiOperation({
     summary: "Record an independent platform-admin approval decision",
