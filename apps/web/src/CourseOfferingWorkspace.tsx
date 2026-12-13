@@ -17,6 +17,7 @@ const offeringStatusLabel: Record<string, string> = { draft: "Draft", active: "A
 
 export default function CourseOfferingWorkspace({ request }: { request: ApiRequest }) {
   const sequence = useRef(0);
+  const mutationSequence = useRef(0);
   const [state, setState] = useState<LoadState>("idle");
   const [tab, setTab] = useState<Tab>("courses");
   const [courses, setCourses] = useState<AcademicCourse[]>([]);
@@ -105,7 +106,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
 
   useEffect(() => {
     void load();
-    return () => { sequence.current += 1; };
+    return () => { sequence.current += 1; mutationSequence.current += 1; };
   }, [load]);
 
   const activeCourses = useMemo(() => courses.filter(course => course.status === "active"), [courses]);
@@ -158,6 +159,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
   async function submitCourse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!courseCode.trim() || !courseTitle.trim() || !Number.isFinite(Number(courseCredits))) return;
+    const mutation = ++mutationSequence.current;
     setSaving(true);
     setMessage("");
     try {
@@ -173,15 +175,18 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         courseEditing ? "/academic/courses/" + encodeURIComponent(courseEditing._id) : "/academic/courses",
         { method: courseEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
       );
+      if (mutation !== mutationSequence.current) return;
       resetCourseForm();
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
         ? courseEditing ? "Draft course updated." : "Draft course created. Activate it before creating offerings."
         : "Course save was accepted, but the course and offering registries could not be refreshed. Reload before continuing.");
     } catch (error) {
+      if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error ? error.message : "The course could not be saved.");
     } finally {
-      setSaving(false);
+      if (mutation === mutationSequence.current) setSaving(false);
     }
   }
 
@@ -220,6 +225,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
   async function submitOffering(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!offeringCode.trim() || !offeringOrganizationId) return;
+    const mutation = ++mutationSequence.current;
     setSaving(true);
     setMessage("");
     try {
@@ -242,15 +248,18 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         offeringEditing ? "/academic/course-offerings/" + encodeURIComponent(offeringEditing._id) : "/academic/course-offerings",
         { method: offeringEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
       );
+      if (mutation !== mutationSequence.current) return;
       resetOfferingForm();
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
         ? offeringEditing ? "Draft course offering updated." : "Draft course offering created and linked to its academic term."
         : "Course-offering save was accepted, but the academic registries could not be refreshed. Reload before continuing.");
     } catch (error) {
+      if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error ? error.message : "The course offering could not be saved.");
     } finally {
-      setSaving(false);
+      if (mutation === mutationSequence.current) setSaving(false);
     }
   }
 
@@ -264,21 +273,25 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     const path = (isCourse ? "/academic/courses/" : "/academic/course-offerings/") + encodeURIComponent(id) + "/" + suffix;
     const body: Record<string, unknown> = { expectedUpdatedAt: target.record.updatedAt };
     if (target.kind === "course-archive" || target.kind === "offering-cancel") body.reason = reason.trim();
+    const mutation = ++mutationSequence.current;
     setSaving(true);
     setMessage("");
     try {
       await request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      if (mutation !== mutationSequence.current) return;
       setActionTarget(null);
       setActionReason("");
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
         ? suffix === "activate" ? "Record activated." : suffix === "close" ? "Course offering closed." :
           suffix === "complete" ? "Course offering completed." : suffix === "archive" ? "Course archived." : "Course offering cancelled."
         : "The lifecycle request was accepted, but the academic registries could not be refreshed. Reload before taking another action.");
     } catch (error) {
+      if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error ? error.message : "The academic lifecycle action could not be completed.");
     } finally {
-      setSaving(false);
+      if (mutation === mutationSequence.current) setSaving(false);
     }
   }
 
