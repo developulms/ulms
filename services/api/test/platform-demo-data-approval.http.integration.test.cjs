@@ -40,7 +40,7 @@ test("MAC demo-data approvals enforce two-person control, expiry-bound queue and
           if (!subjectId) return null;
           return {
             subjectId,
-            tenantIds: [],
+            tenantIds: ["tenant-a"],
             roles: [],
             permissions: [],
             authenticationContext: {
