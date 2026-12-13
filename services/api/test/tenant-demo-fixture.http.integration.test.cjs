@@ -25,13 +25,13 @@ test("tenant demo fixture HTTP API enforces verified membership and writes tenan
       .useValue({
         isConfigured: () => true,
         resolve: async (credential, tenantHint) => {
-          if (credential !== "demo-fixture-integration-user") return null;
+          if (!["demo-fixture-integration-user", "demo-fixture-no-permission"].includes(credential)) return null;
           return {
             subjectId: "demo-fixture-integration-subject",
             tenantIds: ["university-demo-a"],
             ...(tenantHint === "university-demo-a" ? { activeTenantId: tenantHint } : {}),
             roles: ["student"],
-            permissions: ["demo_data.consume"]
+            permissions: credential === "demo-fixture-integration-user" ? ["demo_data.consume"] : []
           };
         }
       })
@@ -85,6 +85,16 @@ test("tenant demo fixture HTTP API enforces verified membership and writes tenan
 
     const wrongTenant = await inject("university-demo-b");
     assert.equal(wrongTenant.statusCode, 403);
+
+    const noPermission = await app.getHttpAdapter().getInstance().inject({
+      method: "GET",
+      url: "/tenant/demo-fixtures/" + datasetId,
+      headers: {
+        authorization: "Bearer demo-fixture-no-permission",
+        "x-tenant-id": "university-demo-a"
+      }
+    });
+    assert.equal(noPermission.statusCode, 403);
 
     const noCredential = await app.getHttpAdapter().getInstance().inject({
       method: "GET",
