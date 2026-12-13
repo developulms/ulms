@@ -3,4 +3,4 @@ export interface CalendarDraftInput { academicYearCode: string; name: string; ti
 export interface CalendarMetadataInput { academicYearCode: string; name: string; timezone: string; startDate: string; endDate: string }
 export function buildCalendarDraftPayload(input: CalendarDraftInput): CalendarDraftInput;
 export function buildCalendarMetadataPayload(input: CalendarMetadataInput, existingTerms?: CalendarTermDraft[]): CalendarMetadataInput;
-export function buildCalendarTermsPayload(terms: CalendarTermDraft[], calendar: CalendarMetadataInput): CalendarTermDraft[];
+export function buildCalendarTermsPayload(terms: CalendarTermDraft[], calendar: CalendarMetadataInput | null): CalendarTermDraft[];
