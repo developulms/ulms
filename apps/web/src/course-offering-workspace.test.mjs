@@ -59,3 +59,17 @@ test("course and offering mutations only report verified success after the autho
   assert.match(workspace, /The lifecycle request was accepted, but the academic registries could not be refreshed/);
   assert.ok(workspace.indexOf("const refreshed = await load()") < workspace.indexOf("Draft course updated."));
 });
+
+test("course and offering mutations cannot publish stale feedback after the workspace unmounts", async () => {
+  const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const mutationSequence = useRef\(0\)/);
+  assert.match(workspace, /sequence\.current \+= 1; mutationSequence\.current \+= 1/);
+  for (const name of ["async function submitCourse", "async function submitOffering", "async function runAction"]) {
+    const start = workspace.indexOf(name);
+    const end = workspace.indexOf(name === "submitCourse" ? "function resetOfferingForm" : name === "submitOffering" ? "async function runAction" : "const actionNeedsReason", start);
+    const action = workspace.slice(start, end);
+    assert.match(action, /const mutation = \+\+mutationSequence\.current/);
+    assert.match(action, /if \(mutation !== mutationSequence\.current\) return;/);
+    assert.match(action, /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
+  }
+});
