@@ -8,7 +8,7 @@ The MAC demo-data frontend calls the `/platform/mac/demo-data` control-plane rou
 
 - Track inventory as `idle`, `loading`, `ready` or `unavailable`.
 - Display an empty inventory only after a valid successful inventory response confirms that no datasets are registered.
-- On request failure or invalid response, clear unverified inventory and show an explicit unavailable state.
+- On request failure or invalid response, clear unverified inventory and show an explicit unavailable state; distinguish an authorization denial from an unavailable control-plane API.
 - Hide unverified dataset rows and disable fixture creation, approval and dataset mutations until a valid inventory response is received.
 - Keep refresh available so the console can recover when the backend control-plane API is delivered.
 
