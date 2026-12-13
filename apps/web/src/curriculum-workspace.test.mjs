@@ -68,3 +68,29 @@ test("curriculum mutations cannot publish stale results after programme change o
     assert.match(action, /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
   }
 });
+
+test("curriculum prerequisites retain independent verified registries when another request fails", async () => {
+  const workspace = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /Promise\.allSettled\(/);
+  assert.match(workspace, /programs: programsState, courses: coursesState, faculties: facultiesState/);
+  assert.match(workspace, /if \(programItems\) \{/);
+  assert.match(workspace, /if \(courseItems\) setCourses\(courseItems\); else setCourses\(\[\]\)/);
+  assert.match(workspace, /if \(facultyItems\) setFaculties\(facultyItems\); else setFaculties\(\[\]\)/);
+  assert.match(workspace, /availability\.courses === "ready" \? courses\.length : "—"/);
+  assert.match(workspace, /availability\.curricula === "ready" \? curricula\.length : "—"/);
+});
+
+test("curriculum forms are gated by the specific verified faculty, course and programme resources", async () => {
+  const workspace = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /disabled=\{availability\.faculties !== "ready"\}/);
+  assert.match(workspace, /disabled=\{availability\.programs !== "ready"\}/);
+  assert.match(workspace, /disabled=\{availability\.courses !== "ready" \|\| courses\.length === 0\}/);
+  assert.match(workspace, /availability\.curricula === "unavailable" \|\| availability\.curricula === "unauthorized"/);
+  assert.match(workspace, /Curriculum history unavailable or unverified\. No empty result is assumed\./);
+});
+
+test("curriculum credit summaries are not fabricated from an unavailable course catalogue", async () => {
+  const workspace = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /availability\.courses === "ready" \? <>Required credits:/);
+  assert.match(workspace, /Credit totals unavailable until the active course catalogue is verified\./);
+});
