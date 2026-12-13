@@ -94,3 +94,14 @@ test("applicant withdrawal requires and submits an explicit reason", async () =>
   assert.match(workspace, /withdrawalReason\.trim\(\)\.length > 500/);
   assert.doesNotMatch(workspace, /reason: "Applicant requested withdrawal\."/);
 });
+
+
+test("applicant and reviewer records resolve programme and intake references to readable labels", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const programLabel = \(id: string\) => programs\.find\(program => program\.resourceId === id\)\?\.displayName/);
+  assert.match(workspace, /const intakeLabel = \(id: string\) => \{ const intake = intakes\.find\(item => item\._id === id\)/);
+  assert.match(workspace, /programLabel\(item\.programId\).*intakeLabel\(item\.intakeId\)/s);
+  assert.match(workspace, /programLabel\(withdrawalTarget\.programId\).*intakeLabel\(withdrawalTarget\.intakeId\)/s);
+  assert.match(workspace, /<th>Programme \/ intake<\/th>/);
+  assert.match(workspace, /colSpan=\{7\}>No applications are available in the reviewer queue/);
+});
