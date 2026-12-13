@@ -29,6 +29,7 @@ import { academicCurriculaMigration } from "./0028-academic-curricula";
 import { activeEnrollmentUniquenessMigration } from "./0029-active-enrollment-uniqueness";
 import { admissionsApplicationsMigration } from "./0030-admissions-applications";
 import { academicCourseOfferingCapacityMigration } from "./0031-academic-course-offering-capacity";
+import { platformAdminGrantInventoryMigration } from "./0032-platform-admin-grants-and-audit";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -62,5 +63,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   academicCurriculaMigration,
   activeEnrollmentUniquenessMigration,
   admissionsApplicationsMigration,
-  academicCourseOfferingCapacityMigration
+  academicCourseOfferingCapacityMigration,
+  platformAdminGrantInventoryMigration
 ];
