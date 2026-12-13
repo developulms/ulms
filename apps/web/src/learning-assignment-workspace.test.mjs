@@ -52,3 +52,13 @@ test("student deadline helper handles no deadline, exact deadline boundary, over
  assert.equal(isAssignmentPastDue("2026-12-14T12:00:00.000Z", deadline + 1), true);
  assert.equal(isAssignmentPastDue("invalid", deadline + 1), false);
 });
+
+ 
+test("learning instructor workspace exposes close only for published assignments and refreshes verified state", async()=>{
+ const workspace=await readFile(new URL("./LearningWorkspace.tsx",import.meta.url),"utf8");
+ assert.match(workspace,/async function closeAssignment\(assignment: LearningAssignment\)/);
+ assert.match(workspace,/\/learning\/assignments\/\" \+ encodeURIComponent\(assignment\._id\) \+ \"\/close/);
+ assert.match(workspace,/assignment\.status === "published" && <button[^]*?Close assignment/s);
+ assert.match(workspace,/result\.status !== "closed"/);
+ assert.match(workspace,/The assignment was closed, but the refreshed offering list could not be verified\./);
+});
