@@ -450,3 +450,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - The primary Assessment navigation destination now opens the existing API-backed Gradebook assessment lifecycle workspace instead of the generic API-pending domain shell.
 - The sidebar and Faculty workspace capability catalogue mark Assessment as an API-backed entry point. The Gradebook and Assessment destinations share the same tenant-scoped implementation, preventing duplicate disconnected assessment interfaces.
 - Added route and faculty-capability regression tests. This integrates existing assessment definitions, submissions, marking, moderation and result lifecycle entry points; it does not claim that separate learning-content or full transcript domains are implemented.
+
+
+## Course and offering mutation context isolation — Phase 170 candidate
+
+- Course creation/update, course-offering creation/update and lifecycle actions now capture a mutation sequence and guard success feedback, post-mutation refresh, error feedback and saving-state cleanup against stale completion.
+- Workspace unmount invalidates both registry reads and mutations. Late responses from a prior tenant/workspace instance cannot update the newly active interface.
+- Regression coverage verifies all three mutation paths. Server-side tenant authorization and optimistic concurrency remain authoritative; this change does not broaden permissions or alter domain lifecycle rules.
