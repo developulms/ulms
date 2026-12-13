@@ -137,6 +137,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     } catch (error) {
       if (sequence !== offeringLoadSequence.current) return;
       setOfferings([]);
+      // A failed refresh cannot leave a previously selected offering's gradebook actionable.
+      if (offeringId) selectOffering("");
       setOfferingsMessage(error instanceof Error && error.message === "AUTH"
         ? "You do not have permission to view active course offerings."
         : error instanceof Error && error.message === "INVALID_RESPONSE"
