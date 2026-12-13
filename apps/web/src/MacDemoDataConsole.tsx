@@ -46,6 +46,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   const [template, setTemplate] = useState<DemoDatasetInput | null>(null);
   const [approval, setApproval] = useState<ApprovalTask | null>(null);
   const [busy, setBusy] = useState(false);
+  const [inventoryState, setInventoryState] = useState<'idle' | 'loading' | 'ready' | 'unavailable'>('loading');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
@@ -64,6 +65,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     setError('');
     setNotice('');
     setBusy(false);
+    setInventoryState(accessToken ? 'loading' : 'idle');
     return () => {
       if (sessionToken.current === accessToken) sessionToken.current = undefined;
       inventorySequence.current += 1;
@@ -96,18 +98,24 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     const sequence = ++inventorySequence.current;
     if (!accessToken) {
       setDatasets([]);
+      setInventoryState('idle');
       setBusy(false);
       return;
     }
     setBusy(true);
+    setInventoryState('loading');
     setError('');
     try {
       const inventory: unknown = await request<unknown>('');
       if (sequence !== inventorySequence.current) return;
       if (!isDemoDatasetInventory(inventory)) throw new Error('The MAC demo-data inventory failed response validation.');
       setDatasets(inventory);
+      setInventoryState('ready');
     } catch (cause) {
       if (sequence !== inventorySequence.current) return;
+      setDatasets([]);
+      setInventoryState('unavailable');
+      setApproval(null);
       setError(cause instanceof Error ? cause.message : 'Unable to load demo-data inventory.');
     } finally {
       if (sequence === inventorySequence.current) setBusy(false);
@@ -120,6 +128,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   }, [refresh]);
 
   const beginApproval = async (action: DemoOperation, datasetId: string, dataset?: DemoDatasetInput) => {
+    if (inventoryState !== 'ready') return;
     const expectedSession = accessToken;
     setBusy(true);
     setError('');
@@ -140,6 +149,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   };
 
   const loadStandardFixture = async () => {
+    if (inventoryState !== 'ready') return;
     const expectedSession = accessToken;
     setBusy(true);
     setError('');
@@ -158,7 +168,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   };
 
   const decideApproval = async (decision: 'APPROVED' | 'REJECTED') => {
-    if (!approval) return;
+    if (!approval || inventoryState !== 'ready') return;
     const expectedSession = accessToken;
     setBusy(true);
     setError('');
@@ -179,7 +189,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   };
 
   const executeApproved = async () => {
-    if (!approval || approval.decision !== 'APPROVED') return;
+    if (!approval || approval.decision !== 'APPROVED' || inventoryState !== 'ready') return;
     const expectedSession = accessToken;
     setBusy(true);
     setError('');
@@ -228,6 +238,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
       <header className="mac-header">
         <div><p className="eyebrow">ULMS · Master Admin Console</p><h1 id="mac-title">Demo data governance</h1>
           <p className="mac-muted">Manage synthetic test fixtures separately from institutional records.</p></div>
+        <span className="mac-status-pill">{inventoryState === 'ready' ? 'API CONNECTED' : inventoryState === 'loading' ? 'CHECKING API' : 'API UNAVAILABLE'}</span>
         <button type="button" onClick={() => void refresh()} disabled={busy}>Refresh inventory</button>
       </header>
 
@@ -236,25 +247,26 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
 
       <section className="mac-panel" aria-labelledby="inventory-title">
         <div className="mac-section-heading"><div><h2 id="inventory-title">Dataset inventory</h2><p className="mac-muted">Only metadata is displayed. Dataset contents remain isolated.</p></div>
-          <span className="mac-count">{visibleDatasets.length} of {datasets.length} datasets</span></div>
+          <span className="mac-count">{inventoryState === 'ready' ? `${visibleDatasets.length} of ${datasets.length} datasets` : 'Inventory not verified'}</span></div>
         <div className="mac-policy-grid">
           <label className="mac-field">Search datasets<input type="search" aria-label="Search demo datasets" placeholder="Search dataset name, ID or environment…" value={query} onChange={event => setQuery(event.target.value)}/></label>
           <label className="mac-field">Environment<select aria-label="Filter demo datasets by environment" value={environmentFilter} onChange={event => setEnvironmentFilter(event.target.value as "all" | "TEST" | "SANDBOX")}><option value="all">All environments</option><option value="TEST">TEST</option><option value="SANDBOX">SANDBOX</option></select></label>
         </div>
         {(query || environmentFilter !== 'all') && <button type="button" disabled={busy} onClick={() => { setQuery(''); setEnvironmentFilter('all'); }}>Clear filters</button>}
         <p className="mac-muted" role="status" aria-live="polite">Showing {visibleDatasets.length} of {datasets.length} registered datasets.</p>
-        {busy && <p className="mac-muted" role="status">Working…</p>}
-        {!busy && datasets.length === 0 && <p className="mac-muted">No demo datasets are currently registered.</p>}
-        {datasets.length > 0 && visibleDatasets.length === 0 && <p className="mac-muted">No datasets match the current filters.</p>}
+        {inventoryState === 'loading' && <p className="mac-muted" role="status">Loading demo-data inventory…</p>}
+        {inventoryState === 'unavailable' && <p className="mac-alert" role="status">The MAC demo-data control-plane API is unavailable. Inventory state is unknown; no datasets are assumed to be absent, and demo-data actions are disabled until a valid inventory response is received.</p>}
+        {inventoryState === 'ready' && datasets.length === 0 && <p className="mac-muted">No demo datasets are currently registered.</p>}
+        {inventoryState === 'ready' && datasets.length > 0 && visibleDatasets.length === 0 && <p className="mac-muted">No datasets match the current filters.</p>}
         <div className="mac-dataset-list">
-          {visibleDatasets.map(dataset => <article className="mac-dataset" key={dataset.datasetId}>
+          {inventoryState === 'ready' && visibleDatasets.map(dataset => <article className="mac-dataset" key={dataset.datasetId}>
             <div className="mac-dataset-top"><div><h3>{dataset.name}</h3><p className="mac-muted">{dataset.environment} · {dataset.recordCount} records</p></div>
               <div className="mac-statuses"><span>{dataset.enabled ? 'Enabled' : 'Disabled'}</span><span>{dataset.hidden ? 'Hidden' : 'Visible'}</span></div></div>
             <p className="mac-id">ID: {dataset.datasetId}</p>
             <div className="mac-actions">
-              <button type="button" disabled={busy} onClick={() => void beginApproval(dataset.enabled ? 'disable' : 'enable', dataset.datasetId)}>{dataset.enabled ? 'Turn off' : 'Turn on'}</button>
-              <button type="button" disabled={busy} onClick={() => void beginApproval(dataset.hidden ? 'unhide' : 'hide', dataset.datasetId)}>{dataset.hidden ? 'Unhide' : 'Hide'}</button>
-              <button type="button" className="mac-danger" disabled={busy} onClick={() => void beginApproval('remove', dataset.datasetId)}>Remove</button>
+              <button type="button" disabled={busy || inventoryState !== 'ready'} onClick={() => void beginApproval(dataset.enabled ? 'disable' : 'enable', dataset.datasetId)}>{dataset.enabled ? 'Turn off' : 'Turn on'}</button>
+              <button type="button" disabled={busy || inventoryState !== 'ready'} onClick={() => void beginApproval(dataset.hidden ? 'unhide' : 'hide', dataset.datasetId)}>{dataset.hidden ? 'Unhide' : 'Hide'}</button>
+              <button type="button" className="mac-danger" disabled={busy || inventoryState !== 'ready'} onClick={() => void beginApproval('remove', dataset.datasetId)}>Remove</button>
             </div>
           </article>)}
         </div>
@@ -262,11 +274,11 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
 
       <section className="mac-panel" aria-labelledby="fixtures-title">
         <div className="mac-section-heading"><div><h2 id="fixtures-title">Standard test fixtures</h2><p className="mac-muted">Fictional institution, student, course and enrolment records.</p></div>
-          <button type="button" disabled={busy} onClick={() => void loadStandardFixture()}>Load fixture template</button></div>
+          <button type="button" disabled={busy || inventoryState !== 'ready'} onClick={() => void loadStandardFixture()}>Load fixture template</button></div>
         {template && <div className="mac-fixture">
           <h3>{template.name}</h3><p className="mac-muted">{template.description} · {template.records.length} records · TEST</p>
           <ul>{template.records.map(record => <li key={record.fixtureId}><strong>{record.entityType}</strong> — {record.displayName} <span className="mac-demo-tag">DEMO ONLY</span></li>)}</ul>
-          <button type="button" disabled={busy} onClick={() => void beginApproval('create', template.datasetId, template)}>Request approval to create dataset</button>
+          <button type="button" disabled={busy || inventoryState !== 'ready'} onClick={() => void beginApproval('create', template.datasetId, template)}>Request approval to create dataset</button>
         </div>}
       </section>
 
@@ -276,11 +288,11 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
         <p className="mac-id">Approval reference: {approval.approvalId}</p>
         {!approval.decision ? <>
           <p className="mac-muted">An independent administrator with the approval permission must approve or reject this exact operation.</p>
-          <div className="mac-actions"><button type="button" disabled={busy} onClick={() => void decideApproval('APPROVED')}>Approve as second administrator</button>
-            <button type="button" className="mac-danger" disabled={busy} onClick={() => void decideApproval('REJECTED')}>Reject</button></div>
+          <div className="mac-actions"><button type="button" disabled={busy || inventoryState !== 'ready'} onClick={() => void decideApproval('APPROVED')}>Approve as second administrator</button>
+            <button type="button" className="mac-danger" disabled={busy || inventoryState !== 'ready'} onClick={() => void decideApproval('REJECTED')}>Reject</button></div>
         </> : approval.decision === 'APPROVED' ? <>
           <p className="mac-muted">Approved. Execute only after the independent decision is recorded.</p>
-          <button type="button" disabled={busy} onClick={() => void executeApproved()}>Execute approved operation</button>
+          <button type="button" disabled={busy || inventoryState !== 'ready'} onClick={() => void executeApproved()}>Execute approved operation</button>
         </> : <p className="mac-muted">Rejected. No operation was executed.</p>}
       </section>}
       <p className="mac-footnote">All changes require separate approval and are audited. New datasets start disabled and hidden. Production demo-data operations are blocked.</p>
