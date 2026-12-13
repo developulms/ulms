@@ -9,7 +9,7 @@ const principal = {
   authenticationContext: {
     acr: "urn:ulms:platform-admin:mfa",
     amr: ["pwd", "otp"],
-    authTime: Math.floor(now.getTime() / 1000)
+    authTime: Math.floor(Date.now() / 1000)
   }
 };
 
