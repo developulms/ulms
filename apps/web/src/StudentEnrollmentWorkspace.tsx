@@ -15,7 +15,7 @@ export default function StudentEnrollmentWorkspace({ request }: { request: ApiRe
   const [message, setMessage] = useState("");
   const [loadError, setLoadError] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     setLoading(true); setLoadError(""); setMessage("");
     try {
       const [available, mine] = await Promise.all([
@@ -28,9 +28,11 @@ export default function StudentEnrollmentWorkspace({ request }: { request: ApiRe
       setOfferings(available.items);
       setEnrollments(mine.items);
       setSelectedOffering(current => current && available.items.some(item => item._id === current) ? current : available.items[0]?._id ?? "");
+      return true;
     } catch (error) {
       setOfferings([]); setEnrollments([]);
       setLoadError(error instanceof Error ? error.message : "Your enrolment information could not be loaded.");
+      return false;
     } finally { setLoading(false); }
   }, [request]);
 
@@ -47,8 +49,8 @@ export default function StudentEnrollmentWorkspace({ request }: { request: ApiRe
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ courseOfferingId: selectedOffering })
       });
-      await load();
-      setMessage("Your registration request was accepted. The refreshed register is shown above.");
+      const refreshed = await load();
+      setMessage(refreshed ? "Your registration request was accepted. The refreshed register is shown above." : "The registration request was accepted, but your enrolment register could not be refreshed. Reload before relying on the displayed state.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The course registration could not be completed.");
     } finally { setSaving(false); }
@@ -64,8 +66,8 @@ export default function StudentEnrollmentWorkspace({ request }: { request: ApiRe
         body: JSON.stringify({ expectedUpdatedAt: withdrawal.updatedAt, reason: reason.trim() })
       });
       setWithdrawal(null); setReason("");
-      await load();
-      setMessage("Your withdrawal request was accepted. The refreshed enrolment register is shown above.");
+      const refreshed = await load();
+      setMessage(refreshed ? "Your withdrawal request was accepted. The refreshed enrolment register is shown above." : "The withdrawal request was accepted, but your enrolment register could not be refreshed. Reload before relying on the displayed state.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The enrolment could not be withdrawn.");
     } finally { setSaving(false); }
