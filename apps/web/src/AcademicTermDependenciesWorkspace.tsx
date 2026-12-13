@@ -17,6 +17,7 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
 }) {
   const [rows, setRows] = useState<AcademicTermDependency[]>([]);
   const [loading, setLoading] = useState(true);
+  const [availability, setAvailability] = useState<"loading" | "ready" | "unauthorized" | "unavailable">("loading");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [type, setType] = useState<AcademicTermDependencyType>("course-offering");
@@ -26,17 +27,22 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
   const sequence = useRef(0);
   const mutationSequence = useRef(0);
   const path = "/academic/calendars/" + encodeURIComponent(calendarId) + "/terms/" + encodeURIComponent(termCode) + "/dependencies";
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     const current = ++sequence.current;
-    setLoading(true); setError("");
+    setLoading(true); setAvailability("loading"); setError("");
     try {
       const result: unknown = await request<unknown>(path);
-      if (current !== sequence.current) return;
+      if (current !== sequence.current) return false;
       if (!isTermDependencyList(result, calendarId, termCode)) throw new Error("The dependency response failed validation.");
       setRows(result);
+      setAvailability("ready");
+      return true;
     } catch (cause) {
-      if (current !== sequence.current) return;
-      setRows([]); setError(errorMessage(cause, "Academic term dependencies could not be loaded."));
+      if (current !== sequence.current) return false;
+      setRows([]);
+      setAvailability(cause instanceof Error && cause.message === "AUTH" ? "unauthorized" : "unavailable");
+      setError(errorMessage(cause, "Academic term dependencies could not be loaded."));
+      return false;
     } finally { if (current === sequence.current) setLoading(false); }
   }, [request, path, calendarId, termCode]);
   useEffect(() => { void load(); return () => { sequence.current++; mutationSequence.current++; }; }, [load]);
@@ -50,9 +56,10 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
     try {
       await request(path, { method: "POST", body: JSON.stringify({ dependencyType: type, dependencyId: id }) });
       if (mutation !== mutationSequence.current) return;
-      setDependencyId(""); await load();
+      setDependencyId("");
+      const refreshed = await load();
       if (mutation !== mutationSequence.current) return;
-      setNotice("Dependency registered against this published term.");
+      setNotice(refreshed ? "Dependency registered against this published term." : "Dependency registration was accepted, but the register could not be refreshed. Reload before continuing.");
     } catch (cause) {
       if (mutation !== mutationSequence.current) return;
       setError(errorMessage(cause, "The dependency could not be registered."));
@@ -67,9 +74,10 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
     try {
       await request(path + "/" + encodeURIComponent(item._id) + "/release", { method: "PATCH", body: JSON.stringify({ reason }) });
       if (mutation !== mutationSequence.current) return;
-      setReasonById(current => ({ ...current, [item._id]: "" })); await load();
+      setReasonById(current => ({ ...current, [item._id]: "" }));
+      const refreshed = await load();
       if (mutation !== mutationSequence.current) return;
-      setNotice("Dependency released and recorded.");
+      setNotice(refreshed ? "Dependency released and recorded." : "Dependency release was accepted, but the register could not be refreshed. Reload before continuing.");
     } catch (cause) {
       if (mutation !== mutationSequence.current) return;
       setError(errorMessage(cause, "The dependency could not be released."));
@@ -83,9 +91,9 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
     {["scheduled", "active"].includes(termStatus) ? <form className="form-grid dependency-register" onSubmit={register}>
       <label>Dependency domain<select value={type} onChange={event => setType(event.target.value as AcademicTermDependencyType)}>{dependencyTypes.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
       <label>Existing domain record ID<input required maxLength={160} value={dependencyId} onChange={event => setDependencyId(event.target.value)} placeholder="Paste an existing record identifier"/></label>
-      <div className="form-actions"><button type="submit" className="btn primary" disabled={busy || !dependencyId.trim()}>{busy ? "Working…" : "Register dependency"}</button><button type="button" className="btn secondary" onClick={() => void load()} disabled={busy}>Refresh</button></div>
+      <div className="form-actions"><button type="submit" className="btn primary" disabled={busy || availability !== "ready" || !dependencyId.trim()}>{busy ? "Working…" : "Register dependency"}</button><button type="button" className="btn secondary" onClick={() => void load()} disabled={busy}>Refresh</button></div>
     </form> : <div className="inline-note">This term is {termStatus}. New dependencies cannot be registered after a term is completed or cancelled; existing links remain visible for controlled release.</div>}
-    {loading ? <p className="loading">Loading tenant-scoped dependencies…</p> : rows.length === 0 ? <div className="empty"><h3>No dependencies registered</h3><p>This term currently has no linked domain records.</p></div> :
+    {loading || availability === "loading" ? <p className="loading">Loading tenant-scoped dependencies…</p> : availability !== "ready" ? <div className="empty"><h3>{availability === "unauthorized" ? "Dependency register access denied" : "Dependency register unavailable"}</h3><p>The dependency API did not return a verified response. Refresh or check tenant permissions; no empty register is assumed.</p><button type="button" className="btn secondary" onClick={() => void load()} disabled={busy}>Retry</button></div> : rows.length === 0 ? <div className="empty"><h3>No dependencies registered</h3><p>This term currently has no linked domain records.</p></div> :
       <div className="table-scroll"><table><thead><tr><th>Domain</th><th>Record ID</th><th>Lifecycle</th><th>Registered</th><th>Release action</th></tr></thead><tbody>
         {rows.map(item => <tr key={item._id}><td>{dependencyTypes.find(option => option.value === item.dependencyType)?.label || item.dependencyType}</td><td><code>{item.dependencyId}</code><small>{item._id}</small></td>
           <td><span className={"pill " + (item.status === "active" ? "green" : "neutral")}><i/>{item.status}</span>{item.releasedAt && <small>Released {new Date(item.releasedAt).toLocaleString()}</small>}</td>
