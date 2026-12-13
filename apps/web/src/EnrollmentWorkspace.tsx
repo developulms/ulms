@@ -21,6 +21,7 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
   const [availability, setAvailability] = useState({ students: "idle" as "idle" | "loading" | "ready" | "unavailable", offerings: "idle" as "idle" | "loading" | "ready" | "unavailable", enrollments: "idle" as "idle" | "loading" | "ready" | "unavailable" });
   const [withdrawal, setWithdrawal] = useState<Enrollment | null>(null);
   const [withdrawalReason, setWithdrawalReason] = useState("");
+  const [loadedOfferingId, setLoadedOfferingId] = useState("");
 
   const loadBase = useCallback(async (): Promise<boolean> => {
     const current = ++sequence.current;
@@ -63,11 +64,13 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
 
   const loadEnrollments = useCallback(async (id: string): Promise<boolean> => {
     if (!id) {
+      setLoadedOfferingId("");
       setEnrollments([]);
       setAvailability(state => ({ ...state, enrollments: "idle" }));
       return true;
     }
     const current = ++sequence.current;
+    setLoadedOfferingId(id);
     setLoading(true);
     setAvailability(state => ({ ...state, enrollments: "loading" }));
     try {
@@ -93,7 +96,9 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
 
   const selectedOffering = offerings.find(item => item._id === offeringId);
   const selectedStudent = students.find(item => item.resourceId === studentId);
-  const registrationReady = availability.students === "ready" && availability.offerings === "ready" && availability.enrollments === "ready";
+  const selectedRegisterReady = availability.enrollments === "ready" && loadedOfferingId === offeringId;
+  const selectedRegisterUnavailable = availability.enrollments === "unavailable" && loadedOfferingId === offeringId;
+  const registrationReady = availability.students === "ready" && availability.offerings === "ready" && selectedRegisterReady;
   const visible = useMemo(() => {
     const q = search.trim().toLocaleLowerCase();
     return enrollments.filter(item => !q || [item.displayName, item.resourceId].join(" ").toLocaleLowerCase().includes(q));
@@ -169,11 +174,11 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
       </div>
     </section>
     {message && <div className="alert" role="status">{message}</div>}
-    {(availability.students === "unavailable" || availability.offerings === "unavailable" || availability.enrollments === "unavailable") && <div className="alert" role="status">{[availability.students === "unavailable" ? "Active student records are unavailable or could not be verified." : "", availability.offerings === "unavailable" ? "Active course offerings are unavailable or could not be verified." : "", availability.enrollments === "unavailable" ? "The selected offering enrolment register is unavailable or could not be verified." : ""].filter(Boolean).join(" ")} No unavailable response is treated as an empty result.</div>}
+    {(availability.students === "unavailable" || availability.offerings === "unavailable" || availability.enrollments === "unavailable") && <div className="alert" role="status">{[availability.students === "unavailable" ? "Active student records are unavailable or could not be verified." : "", availability.offerings === "unavailable" ? "Active course offerings are unavailable or could not be verified." : "", selectedRegisterUnavailable ? "The selected offering enrolment register is unavailable or could not be verified." : ""].filter(Boolean).join(" ")} No unavailable response is treated as an empty result.</div>}
     {!selectedOffering && <section className="panel"><div className="empty"><h3>{availability.offerings === "loading" ? "Loading active course offerings" : availability.offerings === "unavailable" ? "Active course offerings unavailable" : offerings.length === 0 && availability.offerings === "ready" ? "No active course offerings available" : "No active course offering selected"}</h3><p>{availability.offerings === "unavailable" ? "The course-offering service did not return a verified response. Refresh or check tenant permissions before proceeding." : availability.offerings === "loading" ? "The workspace is retrieving active offerings." : "Activate a course offering before registering students. Draft, closed, completed and cancelled offerings are not eligible for new enrolments."}</p></div></section>}
     {selectedOffering && <>
       <section className="gradebook-metrics">
-        <article className="panel metric-card"><span>ACTIVE ENROLMENTS</span><strong>{availability.enrollments === "ready" ? enrollments.length : "—"}</strong><small>{availability.enrollments === "ready" ? selectedOffering.code : "Register not verified"}</small></article>
+        <article className="panel metric-card"><span>ACTIVE ENROLMENTS</span><strong>{selectedRegisterReady ? enrollments.length : "—"}</strong><small>{selectedRegisterReady ? selectedOffering.code : "Register not verified"}</small></article>
         <article className="panel metric-card"><span>AVAILABLE STUDENT RECORDS</span><strong>{availability.students === "ready" ? students.length : "—"}</strong><small>{availability.students === "ready" ? "Active tenant student resources" : "Not verified"}</small></article>
         <article className="panel metric-card"><span>OFFERING STATUS</span><strong>ACTIVE</strong><small>{selectedOffering.academicTermId}</small></article>
       </section>
@@ -195,15 +200,15 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
           <button type="button" className="btn secondary" onClick={() => {setWithdrawal(null);setWithdrawalReason("");}}>Cancel</button></div>
       </form>}
       <section className="panel">
-        <div className="panel-head"><div><h3>Active enrolment register</h3><p>{availability.enrollments === "ready" ? `${visible.length} active record(s) for ${selectedOffering.code}` : `Register unavailable or unverified for ${selectedOffering.code}`}</p></div>
+        <div className="panel-head"><div><h3>Active enrolment register</h3><p>{selectedRegisterReady ? `${visible.length} active record(s) for ${selectedOffering.code}` : `Register unavailable or unverified for ${selectedOffering.code}`}</p></div>
           <button type="button" className="btn secondary" disabled={loading} onClick={() => void loadEnrollments(selectedOffering._id)}>Refresh register</button></div>
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Student</th><th>Enrolment reference</th><th>Registered</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>{visible.map(item => <tr key={item.resourceId}><td>{item.displayName}</td><td><code>{item.resourceId}</code></td>
             <td>{new Date(item.updatedAt).toLocaleString()}</td><td><span className="pill green">ACTIVE</span></td>
             <td><button type="button" className="text-button" disabled={saving} onClick={() => {setWithdrawal(item);setWithdrawalReason("");}}>Withdraw</button></td></tr>)}
-            {availability.enrollments === "loading" && <tr><td colSpan={5}>Loading active enrolments…</td></tr>}
-            {availability.enrollments === "unavailable" && <tr><td colSpan={5}>The active enrolment register is unavailable or could not be verified. No empty result is assumed.</td></tr>}
-            {availability.enrollments === "ready" && visible.length === 0 && <tr><td colSpan={5}>No active enrolments are registered for this offering.</td></tr>}</tbody></table></div>
+            {!selectedRegisterReady && !selectedRegisterUnavailable && <tr><td colSpan={5}>Loading active enrolments…</td></tr>}
+            {selectedRegisterUnavailable && <tr><td colSpan={5}>The active enrolment register is unavailable or could not be verified. No empty result is assumed.</td></tr>}
+            {selectedRegisterReady && visible.length === 0 && <tr><td colSpan={5}>No active enrolments are registered for this offering.</td></tr>}</tbody></table></div>
       </section>
     </>}
     {loading && <div className="panel loading" role="status">Loading students, active offerings and enrolment records…</div>}
