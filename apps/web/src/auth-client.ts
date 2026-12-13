@@ -1,6 +1,6 @@
 import { verifyIdToken } from "./oidc-id-token.mjs";
 import { validatePendingAuthorization } from "./oidc-callback-validation.mjs";
-import { validateIssuerUrl, validateRedirectUri } from "./oidc-configuration.mjs";
+import { validateIssuerUrl, validateRedirectUri, validateOidcScope } from "./oidc-configuration.mjs";
 
 type DiscoveryDocument = {
   issuer?: string;
@@ -156,11 +156,7 @@ export async function beginSignIn(): Promise<void> {
   authorization.searchParams.set("client_id", id);
   authorization.searchParams.set("redirect_uri", redirectUri());
   authorization.searchParams.set("response_type", "code");
-  const requestedScope = (import.meta.env.VITE_OIDC_SCOPE as string | undefined)?.trim() || "openid profile email";
-  if (!requestedScope.split(/\s+/).includes("openid")) {
-    sessionStorage.removeItem(PENDING_KEY);
-    throw new Error("The OIDC scope must include openid.");
-  }
+  const requestedScope = validateOidcScope((import.meta.env.VITE_OIDC_SCOPE as string | undefined)?.trim() || "openid profile email");
   authorization.searchParams.set("scope", requestedScope);
   authorization.searchParams.set("state", state);
   authorization.searchParams.set("nonce", nonce);
