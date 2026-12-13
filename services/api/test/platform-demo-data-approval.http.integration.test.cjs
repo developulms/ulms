@@ -132,7 +132,7 @@ test("MAC demo-data approvals enforce two-person control, expiry-bound queue and
     assert.equal(requesterStatus.headers["cache-control"], "no-store, private");
 
     const otherStatus = await inject("GET", "/platform/mac/demo-data/approvals/" + approvalId, "mac-demo-approver");
-    assert.equal(otherStatus.statusCode, 404);
+    assert.equal(otherStatus.statusCode, 403);
 
     const emptyQueue = await inject("GET", "/platform/mac/demo-data/approvals", "mac-demo-approver");
     assert.equal(emptyQueue.statusCode, 200);
