@@ -78,7 +78,7 @@ test("registrar workspace tracks student, offering and register API availability
   assert.match(workspace, /Promise\.allSettled\(/);
   assert.match(workspace, /students: studentsValid \? "ready" : "unavailable"/);
   assert.match(workspace, /offerings: offeringsValid \? "ready" : "unavailable"/);
-  assert.match(workspace, /enrollments: "unavailable"/);
+  assert.match(workspace, /enrollments: selectedOfferingId && \(!studentsValid \|\| !offeringsValid\) \? "unavailable" : state\.enrollments/);
   assert.match(workspace, /availability\.students === "ready" \? students\.length : "—"/);
   assert.match(workspace, /selectedRegisterReady \? enrollments\.length : "—"/);
   assert.match(workspace, /const registrationReady = availability\.students === "ready" && availability\.offerings === "ready" && availability\.enrollments === "ready"/);
@@ -108,7 +108,7 @@ test("registrar prerequisite refresh invalidates previously loaded register data
   const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
   assert.match(workspace, /const selectedOfferingId = offeringIdRef\.current/);
   assert.match(workspace, /if \(selectedOfferingId\) \{ setLoadedOfferingId\(selectedOfferingId\); setEnrollments\(\[\]\); \}/);
-  assert.match(workspace, /enrollments: selectedOfferingId \? "unavailable" : "idle"/);
+  assert.match(workspace, /enrollments: selectedOfferingId \? "loading" : "idle"/);
 });
 
 
