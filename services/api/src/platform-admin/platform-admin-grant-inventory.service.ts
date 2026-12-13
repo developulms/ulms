@@ -77,10 +77,10 @@ export class PlatformAdminGrantInventoryService {
           action: payload.action,
           outcome: payload.outcome,
           actorId: payload.actorId,
+          ...(requestId ? { requestId } : {}),
           operation: payload.operation,
           targetType: payload.targetType,
-          targetId: payload.targetId,
-          ...(requestId ? { requestId } : {})
+          targetId: payload.targetId
         });
         const integrityHash = createHash("sha256").update(canonical, "utf8").digest("hex");
         await this.repository.appendAudit({ ...payload, integrityHash }, session);
