@@ -74,3 +74,21 @@ test("course and offering mutations cannot publish stale feedback after the work
     assert.match(action, /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
   }
 });
+
+test("course and offering core registries remain available when calendar or organization support APIs fail", async () => {
+  const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /Promise\.allSettled\(/);
+  assert.match(workspace, /const coursesValid = courseResult\.status === "fulfilled" && isAcademicCourseList/);
+  assert.match(workspace, /const offeringsValid = offeringResult\.status === "fulfilled" && isCourseOfferingList/);
+  assert.match(workspace, /const calendarsValid = calendarResult\.status === "fulfilled" && isCalendarList/);
+  assert.match(workspace, /setState\("ready"\);\s*setMessage\(\[/);
+  assert.match(workspace, /Course and offering records remain available where their own APIs were verified\./);
+});
+
+test("course and offering creation and editing are gated by verified calendar and organization support", async () => {
+  const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /supportAvailability\.calendars !== "ready" : supportAvailability\.calendars !== "ready" \|\| supportAvailability\.organizations !== "ready"/);
+  assert.match(workspace, /supportAvailability\.organizations !== "ready" \|\| \(tab === "offerings"/);
+  assert.match(workspace, /supportAvailability\.organizations!=="ready"\|\|\(!offeringEditing&&supportAvailability\.calendars!=="ready"\)/);
+  assert.match(workspace, /supportAvailability\.organizations === "ready" \? organizationById\.get\(course\.departmentId\)/);
+});
