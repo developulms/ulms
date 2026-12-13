@@ -31,6 +31,11 @@ export class LearningController {
   @ApiOperation({ summary: "Publish a draft assignment" })
   publishAssignment(@Param("assignmentId") id: string) { return this.learning.publishAssignment(id); }
 
+  @Post("assignments/:assignmentId/close")
+  @RequireAccess({ permissions: ["learning.assignment.manage"] })
+  @ApiOperation({ summary: "Close a published assignment and stop further submissions" })
+  closeAssignment(@Param("assignmentId") id: string) { return this.learning.closeAssignment(id); }
+
   @Post("assignments/:assignmentId/submissions")
   @RequireAccess({ permissions: ["learning.assignment.submit"] })
   @ApiOperation({ summary: "Submit or resubmit text for an assignment" })
