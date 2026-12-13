@@ -436,3 +436,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Assessment submission captures the selected course offering and guards its asynchronous response, register refresh and feedback with a mutation sequence.
 - Changing the selected offering invalidates an in-flight submission response and clears its saving state; unmount also invalidates the response. A completion from an earlier offering can no longer update the newly selected offering's screen.
 - Regression coverage verifies offering capture, invalidation and guarded completion. This is a frontend race-condition correction; it does not change assessment authorization or claim additional Gradebook workflow completion.
+
+
+## Institutional registry mutation context isolation — Phase 167 candidate
+
+- Registry-reference creation and archival now capture a dedicated mutation sequence and guard success, refresh, error feedback and saving-state cleanup against stale completion.
+- A registry filter/request-context change or workspace unmount invalidates pending mutation feedback, preventing an earlier operation from publishing state into a later view.
+- Added a regression test for both mutation paths and lifecycle invalidation. The registry remains reference metadata only; this does not create or mutate owning student, staff, course or other domain records and does not change module completion status.
