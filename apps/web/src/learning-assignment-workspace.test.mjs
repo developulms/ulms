@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { isLearningAssignment, isLearningAssignmentList, isLearningSubmission, isLearningSubmissionList } from "./learning-contract.ts";
+import { isLearningAssignment, isLearningAssignmentList, isLearningSubmission, isLearningSubmissionList } from "./learning-contract.mjs";
 
 const now="2026-12-14T00:00:00.000Z";
 const submission={_id:"submission-1",assignmentId:"assignment-1",courseOfferingId:"offering-1",responseText:"My answer",status:"submitted",attempt:1,feedback:null,reviewedAt:null,createdAt:now,updatedAt:now};
