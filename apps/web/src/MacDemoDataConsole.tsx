@@ -242,7 +242,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     setError('');
     setNotice('');
     try {
-      const result: unknown = await request<{ approvalId: string; status: string }>(
+      const result = await request<{ approvalId: string; status: string }>(
         '/approvals/' + encodeURIComponent(approval.approvalId) + '/execute',
         { method: 'POST' },
       );
