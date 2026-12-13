@@ -45,4 +45,6 @@ test("organization create form validates normalized payload before API mutation"
   assert.match(app, /body: JSON\.stringify\(payload\)/);
   assert.match(app, /ORGANIZATION_PARENT_INVALID/);
   assert.match(app, /ORGANIZATION_CODE_DUPLICATE/);
+  assert.match(app, /name=normalizeOrganizationName\(orgEditName\)/);
+  assert.match(app, /expectedUpdatedAt:org\.updatedAt/);
 });
