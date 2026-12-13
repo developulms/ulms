@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { isPolicyList, isPolicyAuditPage, policyAuditCursor, policyAuditHasDuplicateIds, type CalendarPolicy, type CalendarPolicyAudit } from "./calendar-policy-contract.mjs";
+import { buildCalendarPolicyPayload } from "./calendar-policy-input.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type HolidayDraft = { code: string; name: string; startDate: string; endDate: string };
@@ -15,7 +16,6 @@ const blankDraft = (): PolicyDraft => ({
   minimumTerms: "2", maximumTerms: "4", minimumDurationDays: "30", maximumDurationDays: "180",
   minimumGapDays: "0", maximumGapDays: "30", registrationWindowDays: "30", examinationWindowDays: "30", holidays: []
 });
-const dateValue = (value: string) => new Date(value + "T00:00:00.000Z").toISOString();
 const isoDate = (value: string) => String(value).slice(0, 10);
 const errorText = (error: unknown, fallback: string) =>
   error instanceof Error && error.message === "AUTH" ? "Your institutional session does not have permission for this policy operation."
@@ -90,33 +90,32 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
     setFormOpen(true); setMessage("");
   }
   function payload() {
-    return {
-      policyCode: draft.policyCode.trim().toUpperCase(), name: draft.name.trim(), timezone: draft.timezone.trim(),
-      effectiveFrom: dateValue(draft.effectiveFrom), effectiveTo: draft.effectiveTo ? dateValue(draft.effectiveTo) : null,
-      academicYearBoundary: { month: Number(draft.month), day: Number(draft.day) },
-      termRules: {
-        minimumTerms: Number(draft.minimumTerms), maximumTerms: Number(draft.maximumTerms),
-        minimumDurationDays: Number(draft.minimumDurationDays), maximumDurationDays: Number(draft.maximumDurationDays),
-        minimumGapDays: Number(draft.minimumGapDays), maximumGapDays: Number(draft.maximumGapDays)
-      },
-      registrationWindowDays: Number(draft.registrationWindowDays), examinationWindowDays: Number(draft.examinationWindowDays),
-      holidays: draft.holidays.map(h => ({ code: h.code.trim().toUpperCase(), name: h.name.trim(), startDate: dateValue(h.startDate), endDate: dateValue(h.endDate) }))
-    };
+    return buildCalendarPolicyPayload(draft);
   }
   async function saveDraft(event: FormEvent) {
     event.preventDefault();
-    if (draft.effectiveTo && draft.effectiveTo <= draft.effectiveFrom) { setMessage("The policy end date must be later than its effective start date."); return; }
-    if (draft.holidays.some(h => !h.startDate || !h.endDate || h.endDate < h.startDate)) { setMessage("Every holiday requires a valid start and end date."); return; }
+    let policyPayload: ReturnType<typeof buildCalendarPolicyPayload>;
+    try { policyPayload = payload(); }
+    catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      setMessage(code === "POLICY_EFFECTIVE_RANGE_INVALID" ? "Enter real effective dates and ensure the end is later than the start."
+        : code === "POLICY_TIMEZONE_INVALID" ? "Choose a valid IANA timezone."
+        : code === "POLICY_BOUNDARY_INVALID" ? "Choose a real month and day for the academic-year boundary."
+        : code === "POLICY_TERM_RULES_INVALID" ? "Term counts, durations and gaps must be valid ordered whole-number ranges."
+        : code === "POLICY_HOLIDAY_DATE_INVALID" ? "Every holiday requires real dates with an end date on or after its start."
+        : "Check the policy code, name, date range, term rules, windows and unique holiday entries.");
+      return;
+    }
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       if (editing) {
         const expectedUpdatedAt = editing.updatedAt || editing.createdAt;
         await request("/academic/calendar-policies/" + encodeURIComponent(editing._id), {
-          method: "PATCH", body: JSON.stringify({ policy: payload(), expectedUpdatedAt })
+          method: "PATCH", body: JSON.stringify({ policy: policyPayload, expectedUpdatedAt })
         });
       } else {
-        await request("/academic/calendar-policies", { method: "POST", body: JSON.stringify(payload()) });
+        await request("/academic/calendar-policies", { method: "POST", body: JSON.stringify(policyPayload) });
       }
       if (mutation !== mutationSequence.current) return;
       setFormOpen(false); setEditing(null); await loadPolicies();
