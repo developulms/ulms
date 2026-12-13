@@ -31,7 +31,7 @@ type ApprovalTask = {
   action: DemoOperation;
   datasetId: string;
   dataset?: DemoDatasetInput;
-  decision?: 'APPROVED' | 'REJECTED';
+  decision?: 'APPROVED' | 'REJECTED';\n  status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED' | 'EXECUTED';
 };
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
@@ -198,10 +198,36 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
       });
       if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
       if (!isApprovalReference(result)) throw new Error('The approval service returned an invalid approval reference.');
-      setApproval({ approvalId: result.approvalId, action, datasetId, ...(dataset ? { dataset } : {}) });
+      setApproval({ approvalId: result.approvalId, action, datasetId, status: 'PENDING', ...(dataset ? { dataset } : {}) });
       setNotice('Approval requested. A different authorized platform administrator must decide it.');
     } catch (cause) {
       if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approval request failed.');
+    } finally {
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
+    }
+  };
+
+  const refreshOwnApprovalStatus = async () => {
+    if (!approval || busy) return;
+    const expectedSession = accessToken;
+    setBusy(true);
+    setError('');
+    try {
+      const result: unknown = await request<unknown>(`/approvals/${encodeURIComponent(approval.approvalId)}`);
+      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
+      if (!result || typeof result !== 'object' ||
+          !['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED', 'EXECUTED'].includes(String((result as { status?: unknown }).status))) {
+        throw new Error('The approval status response failed validation.');
+      }
+      const status = (result as { status: ApprovalTask['status'] }).status;
+      setApproval({ ...approval, status, decision: status === 'APPROVED' || status === 'REJECTED' ? status : undefined });
+      setNotice(status === 'APPROVED'
+        ? 'The independent administrator approved this request. Execution is not yet available; no dataset change has been made.'
+        : status === 'REJECTED' ? 'The independent administrator rejected this request.'
+        : status === 'EXPIRED' ? 'This approval request expired without execution.'
+        : status === 'EXECUTED' ? 'This approved operation has been executed.' : 'The request remains pending independent review.');
+    } catch (cause) {
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approval status unavailable.');
     } finally {
       if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
     }
@@ -306,7 +332,11 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
         <h2 id="approval-title">Your approval request</h2>
         <p>Operation: <strong>{approval.action}</strong> · Dataset: <code>{approval.datasetId}</code></p>
         <p className="mac-id">Approval reference: {approval.approvalId}</p>
-        <p className="mac-muted">Pending independent review. This session cannot approve its own request. A second authorized platform administrator must decide it in the approval queue.</p>
+        <p className="mac-muted">Status: <strong>{approval.status ?? 'PENDING'}</strong>. This session cannot approve its own request. A second authorized platform administrator must decide it in the approval queue.</p>
+        <button type="button" disabled={busy} onClick={() => void refreshOwnApprovalStatus()}>Refresh my approval status</button>
+        {approval.status === 'APPROVED' && <p className="mac-muted">Approved, but no dataset operation has been executed. Lifecycle execution remains unavailable until its protected API is delivered.</p>}
+        {approval.status === 'REJECTED' && <p className="mac-muted">Rejected. No dataset change was made.</p>}
+        {approval.status === 'EXPIRED' && <p className="mac-muted">Expired. Submit a new request if the operation is still required.</p>}
       </section>}
       <p className="mac-footnote">All changes require separate approval and are audited. New datasets start disabled and hidden. Production demo-data operations are blocked.</p>
     </main>
