@@ -36,3 +36,8 @@ This is a first operational slice, not the entire Learning & Teaching workstream
 Student assignment discovery resolves the active course-offering registry entries for the student's active enrolments before querying published or closed assignments. An active enrolment record alone is not treated as proof that its parent course offering remains active. If the offering is archived, cancelled or otherwise inactive, its assignments are excluded. Regression coverage verifies both the inactive-offering exclusion and the active-offering query boundary.
 
 This does not change the workflow's stated limits: submissions remain text-only; instructor ownership remains creator-restricted; teaching-assignment delegation, file uploads, rubrics, gradebook hand-off, late-work policy and offline synchronization remain outstanding.
+
+
+## Student deadline awareness
+
+The student assignment list marks assignments whose server-provided due date has passed and suppresses their submission/resubmission form. The submit handler rechecks the currently loaded assignment before issuing a request, while the API remains authoritative and rejects late submissions independently. The UI and server use the same strict-after-deadline boundary. No late-work exception, extension, grace period or penalty is implied; those policies remain future work.
