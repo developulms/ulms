@@ -77,6 +77,24 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     }
   }
 
+  async function closeAssignment(assignment: LearningAssignment) {
+    if (busy || assignment.status !== "published") return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const result: unknown = await request("/learning/assignments/" + encodeURIComponent(assignment._id) + "/close", { method: "POST" });
+      if (!isLearningAssignment(result) || result.status !== "closed") throw new Error("The assignment close response failed validation.");
+      const refreshed: unknown = await request("/learning/assignments?courseOfferingId=" + encodeURIComponent(assignment.courseOfferingId));
+      if (!isLearningAssignmentList(refreshed)) throw new Error("The assignment was closed, but the refreshed offering list could not be verified.");
+      setInstructorAssignments(refreshed.items);
+      setMessage("Assignment closed. New submissions are no longer accepted.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The assignment could not be closed. Refresh and retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!selected || !response.trim()) return;
@@ -174,8 +192,9 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
         {instructorAssignments.length > 0 && <div className="table-scroll"><table className="data-table">
           <thead><tr><th>Assignment</th><th>Status</th><th>Identifier</th><th>Review</th></tr></thead>
           <tbody>{instructorAssignments.map(assignment => <tr key={assignment._id}><td>{assignment.title}</td><td>{assignment.status}</td>
-            <td><code>{assignment._id}</code></td><td><button type="button" className="btn secondary" disabled={busy}
-              onClick={() => void openSubmissions(assignment._id)}>Review submissions</button></td></tr>)}</tbody>
+            <td><code>{assignment._id}</code></td><td><div className="form-actions"><button type="button" className="btn secondary" disabled={busy}
+              onClick={() => void openSubmissions(assignment._id)}>Review submissions</button>{assignment.status === "published" && <button type="button" className="btn secondary" disabled={busy}
+              onClick={() => void closeAssignment(assignment)}>Close assignment</button>}</div></td></tr>)}</tbody>
         </table></div>}
       </section>
       <section className="form-panel">
