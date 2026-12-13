@@ -168,7 +168,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   }, [loadApprovals]);
 
   const decideQueuedApproval = async (item: PendingApproval, decision: 'APPROVED' | 'REJECTED') => {
-    if (inventoryState !== 'ready' || busy) return;
+    if (busy) return;
     const expectedSession = accessToken;
     setBusy(true);
     setError('');
@@ -298,7 +298,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
           <h3>{item.action} dataset</h3><p className="mac-id">Dataset: {item.datasetId}</p>
           <p className="mac-muted">Requested by {item.requestedBy} · Expires {new Date(item.expiresAt).toLocaleString()}</p>
           <p className="mac-id">Approval reference: {item.approvalId}</p>
-          <div className="mac-actions"><button type="button" disabled={busy || inventoryState !== 'ready'} onClick={() => void decideQueuedApproval(item, 'APPROVED')}>Approve</button>
+          <div className="mac-actions"><button type="button" disabled={busy} onClick={() => void decideQueuedApproval(item, 'APPROVED')}>Approve</button>
             <button type="button" className="mac-danger" disabled={busy || inventoryState !== 'ready'} onClick={() => void decideQueuedApproval(item, 'REJECTED')}>Reject</button></div>
         </article>)}
       </section>
