@@ -38,6 +38,7 @@ test("MAC audit read and export enforce distinct grants and persist audit eviden
         }
       }).compile();
     app = testingModule.createNestApplication(new FastifyAdapter());
+    app.setGlobalPrefix("api");
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
     const mongo = app.get(MongoService, { strict: false });
