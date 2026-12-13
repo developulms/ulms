@@ -127,7 +127,6 @@ export function WorkspaceTabs({ tabs, label = 'Workspace sections', defaultTabId
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const availableTabs = tabs.filter(tab => !tab.disabled);
   const activeId = availableTabs.some(tab => tab.id === selectedId) ? selectedId : availableTabs[0]?.id ?? '';
-  const activeIndex = availableTabs.findIndex(tab => tab.id === activeId);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const nextId = getNextWorkspaceTabId(availableTabs.map(tab => tab.id), activeId, event.key);
