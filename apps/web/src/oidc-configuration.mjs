@@ -7,7 +7,7 @@ export function validateIssuerUrl(value) {
       url.username || url.password || url.search || url.hash) {
     throw new Error("Untrusted OIDC issuer URL.");
   }
-  return url.toString().replace(/\\/$/, "");
+  return url.toString();
 }
 
 export function validateRedirectUri(value, applicationOrigin) {
