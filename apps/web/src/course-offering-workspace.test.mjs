@@ -91,3 +91,23 @@ test("course and offering creation and editing are gated by verified calendar an
   assert.match(workspace, /supportAvailability\.organizations!=="ready"\|\|\(!offeringEditing&&supportAvailability\.calendars!=="ready"\)/);
   assert.match(workspace, /supportAvailability\.organizations === "ready" \? organizationById\.get\(course\.departmentId\)/);
 });
+
+test("course and offering registries remain independently usable when the other primary API is unavailable", async () => {
+  const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const \[registryAvailability, setRegistryAvailability\] = useState\(\{ courses: "idle" as LoadState, offerings: "idle" as LoadState \}\)/);
+  assert.match(workspace, /setRegistryAvailability\(\{ courses: courseState, offerings: offeringState \}\)/);
+  assert.match(workspace, /setState\(coursesValid \|\| offeringsValid \? "ready" : unauthorized \? "unauthorized" : "unavailable"\)/);
+  assert.match(workspace, /registryAvailability\.courses === "ready" \? courses\.length : "—"/);
+  assert.match(workspace, /registryAvailability\.offerings === "ready" \? offerings\.length : "—"/);
+  assert.match(workspace, /The other registry remains accessible when its own response is verified\./);
+});
+
+test("course and offering empty states distinguish unavailable APIs from verified empty registries", async () => {
+  const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /registryAvailability\.courses !== "ready" \? <div className="empty">/);
+  assert.match(workspace, /registryAvailability\.offerings !== "ready" \? <div className="empty">/);
+  assert.match(workspace, /no empty catalogue is assumed/i);
+  assert.match(workspace, /no empty register is assumed/i);
+  assert.match(workspace, /registryAvailability\.courses !== "ready" \|\| supportAvailability\.organizations !== "ready"/);
+  assert.match(workspace, /registryAvailability\.offerings !== "ready" \|\| registryAvailability\.courses !== "ready"/);
+});
