@@ -115,10 +115,10 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
         await request("/academic/calendar-policies/" + encodeURIComponent(editing._id), {
           method: "PATCH", body: JSON.stringify({ policy: payload(), expectedUpdatedAt })
         });
-      if (mutation !== mutationSequence.current) return;
       } else {
         await request("/academic/calendar-policies", { method: "POST", body: JSON.stringify(payload()) });
       }
+      if (mutation !== mutationSequence.current) return;
       setFormOpen(false); setEditing(null); await loadPolicies();
       if (mutation !== mutationSequence.current) return;
       setMessage(editing ? "Draft policy updated and versioned." : "Draft policy created.");
