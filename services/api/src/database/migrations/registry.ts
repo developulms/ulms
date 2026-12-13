@@ -33,6 +33,7 @@ import { platformAdminGrantInventoryMigration } from "./0032-platform-admin-gran
 import { platformAuditReadCursorIndexMigration } from "./0033-platform-audit-read-cursor-index";
 import { platformDemoDatasetsMigration } from "./0034-platform-demo-datasets";
 import { platformDemoDataApprovalsMigration } from "./0035-platform-demo-data-approvals";
+import { learningAssignmentsMigration } from "./0036-learning-assignments";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -70,5 +71,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   platformAdminGrantInventoryMigration,
   platformAuditReadCursorIndexMigration,
   platformDemoDatasetsMigration,
-  platformDemoDataApprovalsMigration
+  platformDemoDataApprovalsMigration,
+  learningAssignmentsMigration
 ];
