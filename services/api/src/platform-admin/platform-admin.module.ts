@@ -11,6 +11,8 @@ import { PlatformDemoDataInventoryService } from "./platform-demo-data-inventory
 import { PlatformDemoDatasetRepository } from "./platform-demo-dataset.repository";
 import { PlatformDemoDataFixtureTemplateController } from "./platform-demo-data-fixture-template.controller";
 import { PlatformDemoDataFixtureTemplateService } from "./platform-demo-data-fixture-template.service";
+import { PlatformDemoDataApprovalController } from "./platform-demo-data-approval.controller";
+import { PlatformDemoDataApprovalService } from "./platform-demo-data-approval.service";
 
 @Module({
   imports: [MongoModule],
@@ -18,7 +20,8 @@ import { PlatformDemoDataFixtureTemplateService } from "./platform-demo-data-fix
     PlatformAdminGrantInventoryController,
     PlatformAuditReadController,
     PlatformDemoDataInventoryController,
-    PlatformDemoDataFixtureTemplateController
+    PlatformDemoDataFixtureTemplateController,
+    PlatformDemoDataApprovalController
   ],
   providers: [
     PlatformAdminGrantInventoryRepository,
@@ -27,7 +30,8 @@ import { PlatformDemoDataFixtureTemplateService } from "./platform-demo-data-fix
     PlatformAuditReadService,
     PlatformDemoDatasetRepository,
     PlatformDemoDataInventoryService,
-    PlatformDemoDataFixtureTemplateService
+    PlatformDemoDataFixtureTemplateService,
+    PlatformDemoDataApprovalService
   ]
 })
 export class PlatformAdminModule {}
