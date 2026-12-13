@@ -20,9 +20,9 @@ test("enforces valid parent type for faculties, schools and departments", () => 
   assert.deepEqual(buildOrganizationCreatePayload({ code: "CS", name: "Computer Science", type: "department", parentId: "faculty-1" }, active),
     { code: "CS", name: "Computer Science", type: "department", parentId: "faculty-1" });
   assert.deepEqual(buildOrganizationCreatePayload({ code: "MATH", name: "Mathematics", type: "department", parentId: "school-1" }, active).parentId, "school-1");
-  assert.throws(() => buildOrganizationCreatePayload({ code: "ENG", name: "Engineering", type: "faculty", parentId: "faculty-1" }, active), { message: "ORGANIZATION_PARENT_INVALID" });
-  assert.throws(() => buildOrganizationCreatePayload({ code: "CS", name: "Computing", type: "department", parentId: "campus-1" }, active), { message: "ORGANIZATION_PARENT_INVALID" });
-  assert.throws(() => buildOrganizationCreatePayload({ code: "X", name: "Invalid", type: "campus", parentId: "campus-1" }, active), { message: "ORGANIZATION_PARENT_INVALID" });
+  assert.throws(() => buildOrganizationCreatePayload({ code: "ENGX", name: "Engineering", type: "faculty", parentId: "faculty-1" }, active), { message: "ORGANIZATION_PARENT_INVALID" });
+  assert.throws(() => buildOrganizationCreatePayload({ code: "CSX", name: "Computing", type: "department", parentId: "campus-1" }, active), { message: "ORGANIZATION_PARENT_INVALID" });
+  assert.throws(() => buildOrganizationCreatePayload({ code: "XX", name: "Invalid", type: "campus", parentId: "campus-1" }, active), { message: "ORGANIZATION_PARENT_INVALID" });
 });
 
 test("rejects archived, missing and malformed parents plus duplicate sibling codes", () => {
@@ -41,8 +41,8 @@ test("rejects invalid names, codes and unsupported organization types", () => {
 test("organization create form validates normalized payload before API mutation", async () => {
   const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
   assert.ok(app.includes('import { buildOrganizationCreatePayload, normalizeOrganizationName } from "./organization-input.mjs"'));
-  assert.match(app, /payload = buildOrganizationCreatePayload\(/);
-  assert.match(app, /body: JSON\.stringify\(payload\)/);
+  assert.match(app, /payload\s*=\s*buildOrganizationCreatePayload\(/);
+  assert.match(app, /body:\s*JSON\.stringify\(payload\)/);
   assert.match(app, /ORGANIZATION_PARENT_INVALID/);
   assert.match(app, /ORGANIZATION_CODE_DUPLICATE/);
   assert.match(app, /name=normalizeOrganizationName\(orgEditName\)/);
