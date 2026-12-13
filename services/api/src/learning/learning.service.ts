@@ -5,7 +5,7 @@ import type { ClientSession } from "mongodb";
 import { OutboxWriter } from "../events/outbox-writer";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { TenantContextService } from "../tenancy/tenant-context.service";
-import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
+import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { CreateLearningAssignmentInput, LearningAssignmentDocument, LearningSubmissionDocument, ReviewLearningSubmissionInput, SubmitLearningAssignmentInput } from "./learning.types";
 
@@ -25,7 +25,14 @@ export class LearningService {
   private get links(){return this.collections.forCollection<IdentityLink>("tenant_student_identity_links");}
   private get memberships(){return this.collections.forCollection<Membership>("tenant_memberships");}
   private assertId(value:string,label:string){if(typeof value!=="string"||!ID.test(value))throw new BadRequestException(`A valid ${label} is required.`);}
-  private authorize(type:string,id:string,permission:string){const c=this.tenant.require();this.auth.assertCurrentAllowed({type,id,tenantId:c.tenantId},permission,{requiredPermissions:[permission]});}
+  private authorize(type:string,id:string,permission:string){
+    const c=this.tenant.require();
+    this.auth.assertCurrentAllowed(
+      {type,id,tenantId:c.tenantId},
+      permission,
+      {requiredPermissions:[permission]}
+    );
+  }
   private async student(session:ClientSession){
     const c=this.tenant.require();
     const m=await this.memberships.findOne({subjectId:c.subjectId,status:"active"},session);
