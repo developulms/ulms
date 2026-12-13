@@ -51,7 +51,7 @@ test("student registration does not report success until refreshed API state is 
 
 test("student withdrawal does not claim refreshed history is verified when the post-mutation reload fails", async () => {
   const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(workspace, /const refreshed = await load\(\);\s*setMessage\(refreshed\s*\? "Your enrolment was withdrawn\. The archived record remains in your history\."\s*: "Your withdrawal request was accepted, but the refreshed course\/enrolment data could not be verified\. Refresh before attempting another change\."\);/);
+  assert.match(workspace, /const refreshed = await load\(\);\s*if \(mutation !== mutationSequence\.current\) return;\s*setMessage\(refreshed\s*\? "Your enrolment was withdrawn\. The archived record remains in your history\."\s*: "Your withdrawal request was accepted, but the refreshed course\/enrolment data could not be verified\. Refresh before attempting another change\."\);/);
 });
 
 test("student registration and withdrawal cannot publish stale results after workspace unmount", async () => {
