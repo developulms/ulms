@@ -61,7 +61,7 @@ test("student service shortcuts keep all destinations visible and disable only u
   assert.equal(links.length + pending.length, 6, "all six student service destinations must remain visible");
   assert.equal(links.length, 2, "learning and assessment must be operational shortcuts");
   assert.equal(pending.length, 4, "only unimplemented student domains remain disabled");
-  assert.equal(pending.filter(shortcut => /\sdisabled(?:\\s|>)/.test(shortcut)).length, 4);
+  assert.equal(pending.filter(shortcut => /\sdisabled(?:\s|>)/.test(shortcut)).length, 4);
   assert.ok(pending.every(shortcut => !/onClick=|onNavigate\(/.test(shortcut)));
   for (const label of ["Transcript and progression API pending", "Student finance API pending", "Library services API pending", "Student communications API pending"]) {
     assert.ok(pending.some(shortcut => shortcut.toLocaleLowerCase().includes(label.toLocaleLowerCase())), label + " must remain disclosed");
