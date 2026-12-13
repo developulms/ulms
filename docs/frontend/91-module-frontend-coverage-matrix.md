@@ -436,3 +436,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Assessment submission captures the selected course offering and guards its asynchronous response, register refresh and feedback with a mutation sequence.
 - Changing the selected offering invalidates an in-flight submission response and clears its saving state; unmount also invalidates the response. A completion from an earlier offering can no longer update the newly selected offering's screen.
 - Regression coverage verifies offering capture, invalidation and guarded completion. This is a frontend race-condition correction; it does not change assessment authorization or claim additional Gradebook workflow completion.
+
+
+## Enrollment mutation context isolation — Phase 166 candidate
+
+- Student enrolment and withdrawal actions capture their target offering before the request and guard asynchronous completion, register refresh, user feedback and saving-state cleanup with a dedicated mutation sequence.
+- Changing the selected offering invalidates pending mutation feedback, clears the withdrawal dialog and prevents an earlier offering's action from changing the newly selected offering's screen. Unmount invalidates pending mutation work.
+- Regression coverage verifies both mutation paths and invalidation. The server remains authoritative for enrolment, withdrawal, tenant scope and audit behavior; this is a frontend race-safety improvement and does not change module completion status.
