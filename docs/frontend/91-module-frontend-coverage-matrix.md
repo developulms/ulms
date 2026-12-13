@@ -450,3 +450,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - The primary Assessment navigation destination now opens the existing API-backed Gradebook assessment lifecycle workspace instead of the generic API-pending domain shell.
 - The sidebar and Faculty workspace capability catalogue mark Assessment as an API-backed entry point. The Gradebook and Assessment destinations share the same tenant-scoped implementation, preventing duplicate disconnected assessment interfaces.
 - Added route and faculty-capability regression tests. This integrates existing assessment definitions, submissions, marking, moderation and result lifecycle entry points; it does not claim that separate learning-content or full transcript domains are implemented.
+
+
+## Released-results read lifecycle — Phase 169 candidate
+
+- Student released-results requests are invalidated when the tenant-keyed workspace unmounts, so late responses cannot update state after leaving the student workspace or switching tenant context.
+- The existing sequence guard continues to protect success, error and busy-state updates; the cleanup increments the sequence and releases the in-flight lock for the next mounted instance.
+- This is a frontend lifecycle safety fix only. It does not expand result access or change server-side student identity, tenant authorization or release policy.
