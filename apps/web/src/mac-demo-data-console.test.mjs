@@ -35,3 +35,11 @@ test("MAC demo-data console uses a separate approver queue and prevents local se
   assert.ok(!source.includes("Approve as second administrator"));
   assert.ok(source.includes("Approval queue is unavailable; no pending state is assumed."));
 });
+
+test("requesters can refresh their own approval status without exposing dataset contents", async () => {
+  const source = await readFile(new URL("./MacDemoDataConsole.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes("const refreshOwnApprovalStatus = async"));
+  assert.ok(source.includes("Refresh my approval status"));
+  assert.ok(source.includes("Execution is not yet available; no dataset change has been made."));
+  assert.ok(source.includes("approval.status === 'REJECTED'"));
+});
