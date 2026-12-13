@@ -17,7 +17,7 @@ test("Gradebook clears the selected offering and all dependent records when an o
   const end = source.indexOf("useEffect(() => {", start);
   const loader = source.slice(start, end);
   assert.match(loader, /catch \(error\) \{/);
-  assert.match(loader, /setOfferings\(\[\]\);[\s\S]*if \(offeringId\) selectOffering\(" "\)/);
+  assert.match(loader, /setOfferings\(\[\]\);[\s\S]*if \(offeringId\) selectOffering\(""\)/);
   assert.match(source, /function selectOffering\(nextOfferingId: string\)/);
   assert.match(source, /setLoadedOffering\("\ "\)/);
   assert.match(source, /setResultSnapshots\(\[\]\)/);
