@@ -31,3 +31,13 @@ test("learning workspace is routed in student and learning workspaces and calls 
  assert.match(workspace,/expectedUpdatedAt/);
  assert.doesNotMatch(workspace,/fixture|mockData|hardcodedAssignment/i);
 });
+
+
+test("learning instructor workspace exposes close only for published assignments and refreshes verified state", async()=>{
+ const workspace=await readFile(new URL("./LearningWorkspace.tsx",import.meta.url),"utf8");
+ assert.match(workspace,/async function closeAssignment\(assignment: LearningAssignment\)/);
+ assert.match(workspace,/\/learning\/assignments\/\" \+ encodeURIComponent\(assignment\._id\) \+ \"\/close/);
+ assert.match(workspace,/assignment\.status === "published" && <button[^]*?Close assignment/s);
+ assert.match(workspace,/result\.status !== "closed"/);
+ assert.match(workspace,/The assignment was closed, but the refreshed offering list could not be verified\./);
+});
