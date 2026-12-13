@@ -19,7 +19,7 @@ test("platform operations distinguishes delivered console UI from pending platfo
   assert.deepEqual(consoles, ["mac", "macEnvironment", "policies", "mad"]);
   const connected = groups.flatMap(g => g.items.filter(x => x.status === "connected").map(x => x.id));
   assert.deepEqual(connected, ["audit"]);
-  assert.equal(groups[0].items.filter(x => x.status === "console").length, 3);
+  assert.equal(groups[0].items.filter(x => x.status === "console").length, 4);
   assert.equal(groups[0].items.find(x => x.id === "audit")?.status, "connected");
   assert.equal(groups[1].items.every(x => x.status === "workspace"), true);
 });
