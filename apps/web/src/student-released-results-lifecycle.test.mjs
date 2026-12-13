@@ -11,3 +11,10 @@ test("student released-results workspace invalidates outstanding reads on unmoun
   assert.match(source, /if \(sequence !== loadSequence\.current\) return;/);
   assert.match(source, /if \(sequence === loadSequence\.current\) \{/);
 });
+
+
+test("student CSV export defers object URL revocation until after the browser consumes the download", async () => {
+  const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /window\.setTimeout\(\(\) => URL\.revokeObjectURL\(url\), 0\)/);
+  assert.doesNotMatch(source, /anchor\.remove\(\);\s*URL\.revokeObjectURL\(url\);/);
+});
