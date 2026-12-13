@@ -13,6 +13,7 @@ The programme and curriculum workspace retrieves three distinct prerequisites: a
 - Programme creation requires verified faculty records; curriculum creation and course selection require a verified active course catalogue.
 - Programme curriculum history has its own availability state. Failed or unauthorized history is not displayed as a valid empty version list.
 - Summary counts display only after their corresponding API response has passed validation.
+- Required and total curriculum credit summaries are withheld until the active course catalogue is verified; missing course data is not silently converted to zero credits.
 - Existing server-side tenant, permission, versioning and lifecycle rules remain authoritative.
 
 ## Scope boundary
