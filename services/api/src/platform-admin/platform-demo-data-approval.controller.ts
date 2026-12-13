@@ -76,4 +76,18 @@ export class PlatformDemoDataApprovalController {
       decision: body?.decision
     });
   }
+  @Post("approvals/:approvalId/execute")
+  @Header("Cache-Control", "no-store, private")
+  @Header("Pragma", "no-cache")
+  @ApiOperation({
+    summary: "Execute an independently approved synthetic demo-data operation",
+    description: "Only the original requester may execute their own unexpired approval, after a different administrator has approved it. Requires recent signed MFA step-up and platform.demo_data.manage. Dataset mutation and approval consumption are committed with audit evidence in one MongoDB transaction. New datasets are created disabled and hidden; removal requires the dataset to already be disabled and hidden."
+  })
+  async execute(
+    @Req() request: { user?: UlmsAuthenticatedPrincipal; id?: string },
+    @Param("approvalId") approvalId: string
+  ) {
+    return this.approvals.execute({ principal: request.user, requestId: request.id, approvalId });
+  }
+
 }
