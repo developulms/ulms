@@ -207,7 +207,7 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
         <div className="panel-head"><div><h3>Active enrolment register</h3><p>{selectedRegisterReady ? `${visible.length} active record(s) for ${selectedOffering.code}` : `Register unavailable or unverified for ${selectedOffering.code}`}</p></div>
           <button type="button" className="btn secondary" disabled={loading} onClick={() => void loadEnrollments(selectedOffering._id)}>Refresh register</button></div>
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Student</th><th>Enrolment reference</th><th>Registered</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody>{visible.map(item => <tr key={item.resourceId}><td>{item.displayName}</td><td><code>{item.resourceId}</code></td>
+          <tbody>{selectedRegisterReady && visible.map(item => <tr key={item.resourceId}><td>{item.displayName}</td><td><code>{item.resourceId}</code></td>
             <td>{new Date(item.updatedAt).toLocaleString()}</td><td><span className="pill green">ACTIVE</span></td>
             <td><button type="button" className="text-button" disabled={saving} onClick={() => {setWithdrawal(item);setWithdrawalReason("");}}>Withdraw</button></td></tr>)}
             {!selectedRegisterReady && !selectedRegisterUnavailable && <tr><td colSpan={5}>Loading active enrolments…</td></tr>}
