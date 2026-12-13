@@ -31,7 +31,8 @@ type ApprovalTask = {
   action: DemoOperation;
   datasetId: string;
   dataset?: DemoDatasetInput;
-  decision?: 'APPROVED' | 'REJECTED';\n  status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED' | 'EXECUTED';
+  decision?: 'APPROVED' | 'REJECTED';
+  status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED' | 'EXECUTED';
 };
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
