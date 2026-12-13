@@ -51,12 +51,21 @@ test("MAC audit read and export enforce distinct grants and persist audit eviden
         grantedBy: "platform-root", grantReference: actorId + "-grant"
       });
     }
-    await mongo.db.collection("platform_audit_events").insertOne({
-      _id: "seed-audit-event", eventId: "123e4567-e89b-42d3-a456-426614174000",
-      occurredAt: now, actorType: "platform-admin", actorId: "seed-admin",
-      action: "platform.admin_action", outcome: "SUCCESS", resourceType: "tenant",
-      resourceId: "tenant-a", correlationId: "seed-correlation"
+    const seedEvent = {
+      _id: "seed-audit-event", schemaVersion: 1, eventId: "123e4567-e89b-42d3-a456-426614174000",
+      occurredAt: now, actorType: "platform-admin", action: "platform.admin_action",
+      outcome: "SUCCESS", actorId: "seed-admin", resourceType: "tenant", resourceId: "tenant-a",
+      correlationId: "seed-correlation", operation: "tenant.provision", targetType: "tenant", targetId: "tenant-a"
+    };
+    const canonical = JSON.stringify({
+      _id: seedEvent._id, schemaVersion: seedEvent.schemaVersion, eventId: seedEvent.eventId,
+      occurredAt: now.toISOString(), actorType: seedEvent.actorType, action: seedEvent.action,
+      outcome: seedEvent.outcome, actorId: seedEvent.actorId, resourceType: seedEvent.resourceType,
+      resourceId: seedEvent.resourceId, correlationId: seedEvent.correlationId,
+      operation: seedEvent.operation, targetType: seedEvent.targetType, targetId: seedEvent.targetId
     });
+    const integrityHash = require("node:crypto").createHash("sha256").update(canonical, "utf8").digest("hex");
+    await mongo.db.collection("platform_audit_events").insertOne({ ...seedEvent, integrityHash });
     const inject = (credential, path) => app.getHttpAdapter().getInstance().inject({
       method: "GET", url: path, headers: { authorization: "Bearer " + credential }
     });
@@ -64,6 +73,8 @@ test("MAC audit read and export enforce distinct grants and persist audit eviden
     assert.equal(read.statusCode, 200);
     assert.equal(read.json().items.length, 1);
     assert.equal(read.json().items[0].eventId, "123e4567-e89b-42d3-a456-426614174000");
+    assert.equal(read.json().items[0].integrityVerified, true);
+    assert.equal(typeof read.json().nextCursor, "object");
     const wrongGrant = await inject("audit-reader", "/api/platform/mac/audit/events/export");
     assert.equal(wrongGrant.statusCode, 403);
     const export = await inject("audit-exporter", "/api/platform/mac/audit/events/export");
