@@ -899,7 +899,6 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setScoreMessage("Enter a valid numeric score from 0 to " + scoreMaxScore + " and refresh the enrollment revision before saving.");
       return;
     }
-    const score = payload.score;
     const sequence = scoreLoadSequence.current;
     setScoreSavingEnrollmentId(entry.enrollmentId);
     setScoreMessage("");
