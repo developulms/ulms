@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("institutional registry mutations cannot publish stale results after filter changes or unmount", async () => {
+  const workspace = await readFile(new URL("./InstitutionalResourceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const mutationSequence = useRef\(0\)/);
+  assert.match(workspace, /sequence\.current \+= 1; mutationSequence\.current \+= 1/);
+  for (const name of ["async function create", "async function archive"]) {
+    const start = workspace.indexOf(name);
+    const end = workspace.indexOf("\n  }", start);
+    const action = workspace.slice(start, end);
+    assert.match(action, /const mutation = \+\+mutationSequence\.current/);
+    assert.match(action, /if \(mutation !== mutationSequence\.current\) return;/);
+    assert.match(action, /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
+  }
+  assert.equal((workspace.match(/if \(mutation !== mutationSequence\.current\) return;/g) || []).length, 6);
+});
