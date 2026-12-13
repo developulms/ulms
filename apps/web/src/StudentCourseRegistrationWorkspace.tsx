@@ -87,7 +87,13 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
 
   async function submitWithdrawal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!withdrawTarget || withdrawReason.trim().length < 5) return;
+    if (!withdrawTarget || availability.enrollments !== "ready" || loading || savingOffering || withdrawReason.trim().length < 5) return;
+    const currentTarget = enrollments.find(item => item.resourceId === withdrawTarget.resourceId);
+    if (!currentTarget || currentTarget.status !== "active" || currentTarget.updatedAt !== withdrawTarget.updatedAt) {
+      setWithdrawTarget(null);
+      setMessage("This enrolment is no longer the verified active version. Refresh your history before attempting a withdrawal.");
+      return;
+    }
     const mutation = ++mutationSequence.current;
     setSavingOffering(withdrawTarget.parentResourceId); setMessage("");
     try {
@@ -141,7 +147,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       <thead><tr><th>Enrolment reference</th><th>Course offering</th><th>Registered</th><th>Status</th><th>Action</th></tr></thead>
       <tbody>{visibleHistory.map(item => <tr key={item.resourceId}><td><code>{item.resourceId}</code></td><td>{offerings.find(offering => offering._id === item.parentResourceId)?.code ?? item.parentResourceId}<br/><small>{offerings.find(offering => offering._id === item.parentResourceId)?.title ?? "Course offering"}</small></td>
         <td>{new Date(item.createdAt).toLocaleString()}</td><td><span className={"pill " + (item.status === "active" ? "green" : "amber")}>{item.status.toUpperCase()}</span></td>
-        <td>{item.status === "active" ? <button type="button" className="text-button" disabled={Boolean(savingOffering)} onClick={() => {setWithdrawTarget(item);setWithdrawReason("");}}>Withdraw</button> : <span className="muted">Archived</span>}</td></tr>)}
+        <td>{item.status === "active" ? <button type="button" className="text-button" disabled={loading || availability.enrollments !== "ready" || Boolean(savingOffering)} onClick={() => {setWithdrawTarget(item);setWithdrawReason("");}}>Withdraw</button> : <span className="muted">Archived</span>}</td></tr>)}
         {availability.enrollments === "loading" && <tr><td colSpan={5}>Loading your enrolment history…</td></tr>}
         {availability.enrollments === "unavailable" && <tr><td colSpan={5}>Your enrolment history is unavailable or could not be verified. No empty result is assumed.</td></tr>}
         {availability.enrollments === "ready" && visibleHistory.length === 0 && <tr><td colSpan={5}>No enrolment records are linked to your student account.</td></tr>}</tbody>
@@ -150,7 +156,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
       <div className="panel-head"><div><h3>Withdraw course enrolment</h3><p>This action archives the current registration and retains its audit history.</p></div>
         <button type="button" className="close" disabled={Boolean(savingOffering)} onClick={() => setWithdrawTarget(null)}>×</button></div>
       <label>Withdrawal reason (5–500 characters)<textarea required minLength={5} maxLength={500} rows={3} value={withdrawReason} onChange={event => setWithdrawReason(event.target.value)} placeholder="Explain why you are withdrawing from this course."/></label>
-      <div className="form-actions"><button type="button" className="btn secondary" onClick={() => setWithdrawTarget(null)}>Cancel</button><button type="submit" className="btn primary" disabled={Boolean(savingOffering) || withdrawReason.trim().length < 5}>Confirm withdrawal</button></div>
+      <div className="form-actions"><button type="button" className="btn secondary" onClick={() => setWithdrawTarget(null)}>Cancel</button><button type="submit" className="btn primary" disabled={loading || availability.enrollments !== "ready" || Boolean(savingOffering) || withdrawReason.trim().length < 5}>Confirm withdrawal</button></div>
     </form>}
     {loading && <p className="form-hint" role="status">Loading active offerings and your enrolment history…</p>}
     <p className="inline-note">Registration eligibility is enforced by the institution API: active student membership and an unambiguous student identity link; an active student and course offering; inclusion in the effective published programme curriculum; an active, published academic calendar and eligible term; the configured registration window; available offering capacity; and duplicate active-enrolment prevention. The current workflow does not yet expose waitlist management, prerequisite-rule evaluation, fee-hold clearance or timetable-collision checks. Those checks must be implemented and enforced by the authoritative registration service before they can be treated as operational.</p>

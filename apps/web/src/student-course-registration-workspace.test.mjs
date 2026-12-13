@@ -85,3 +85,13 @@ test("registration workspace keeps independent API availability and never report
   assert.match(workspace, /const registrationReady = availability\.offerings === "ready" && availability\.enrollments === "ready"/);
   assert.match(workspace, /disabled=\{loading \|\| !registrationReady \|\| Boolean\(savingOffering\)\}/);
 });
+
+test("student withdrawal requires a verified active enrolment and rejects stale modal snapshots", async () => {
+  const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /availability\.enrollments !== "ready" \|\| loading \|\| savingOffering/);
+  assert.match(workspace, /const currentTarget = enrollments\.find\(item => item\.resourceId === withdrawTarget\.resourceId\)/);
+  assert.match(workspace, /currentTarget\.status !== "active" \|\| currentTarget\.updatedAt !== withdrawTarget\.updatedAt/);
+  assert.match(workspace, /This enrolment is no longer the verified active version\. Refresh your history before attempting a withdrawal\./);
+  assert.match(workspace, /disabled=\{loading \|\| availability\.enrollments !== "ready" \|\| Boolean\(savingOffering\)\} onClick=\{\(\) => \{setWithdrawTarget\(item\);/);
+  assert.match(workspace, /disabled=\{loading \|\| availability\.enrollments !== "ready" \|\| Boolean\(savingOffering\) \|\| withdrawReason\.trim\(\)\.length < 5\}/);
+});
