@@ -88,3 +88,10 @@ These are source-contract regression checks, not React DOM interaction tests. Th
 Extended the existing Vite SSR test to render the current Admissions, institutional Enrolment, and Student Course Registration workspaces with a non-networking request stub. This verifies that the primary academic journey screens can be imported and produce their expected headings and core workflow panels during server rendering.
 
 This remains a render smoke test only. React effects are not run by server rendering; it does not prove browser event behavior, API authorization, applicant-to-student provisioning, tenant membership creation, or end-to-end enrollment acceptance. In particular, accepted-admission-to-student provisioning still needs a backend-owned atomic workflow and a corresponding frontend integration; the current frontend must not simulate this by chaining non-atomic resource creation and identity-link calls.
+
+
+## Expanded workspace render smoke coverage
+
+Extended the Vite SSR suite to import and render the course/offering register, curriculum, faculty navigation, institutional resource register, Gradebook, device-readiness workspace, academic calendar policy workspace and MAC environment configuration screen. Assertions verify that each produces its expected primary workspace heading in a server-rendered pass.
+
+The MAC environment screen explicitly remains a documented integration gap: its own UI states that the backend has no environment control-plane or Vercel synchronization API. No browser-side environment storage, secret exposure, or simulated synchronization has been introduced. Completing that capability requires a secured backend control plane and an authorized secret-management/Vercel provider integration.
