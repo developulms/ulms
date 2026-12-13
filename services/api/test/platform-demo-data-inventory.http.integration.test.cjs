@@ -71,7 +71,7 @@ test("MAC demo-data inventory returns metadata only and requires a fresh platfor
       enabled: false,
       hidden: true,
       records: [
-        { fixtureId: "demo-student-01", displayName: "Sample Student", demoOnly: true }
+        { fixtureId: "demo-student-01", entityType: "student", displayName: "Sample Student", demoOnly: true, attributes: { level: 1 } }
       ]
     });
 
