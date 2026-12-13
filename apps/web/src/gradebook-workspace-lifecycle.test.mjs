@@ -19,7 +19,7 @@ test("Gradebook clears the selected offering and all dependent records when an o
   assert.match(loader, /catch \(error\) \{/);
   assert.match(loader, /setOfferings\(\[\]\);[\s\S]*if \(offeringId\) selectOffering\(""\)/);
   assert.match(source, /function selectOffering\(nextOfferingId: string\)/);
-  assert.match(source, /setLoadedOffering\("\ "\)/);
+  assert.match(source, /setLoadedOffering\("".*\)/);
   assert.match(source, /setResultSnapshots\(\[\]\)/);
   assert.match(source, /setReleasedCourseResults\(null\)/);
 });
