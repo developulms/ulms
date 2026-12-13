@@ -29,3 +29,10 @@ Assignments are created as drafts and explicitly published. Only published assig
 ## Explicitly not claimed complete
 
 This is a first operational slice, not the entire Learning & Teaching workstream. File attachments, plagiarism/originality integrations, rubrics, marking criteria, grading/gradebook hand-off, peer review, group work, quizzes, learning content delivery, discussion forums, attendance, due-date extension/late-penalty policy, accessibility/SCORM/LTI integrations, notifications, and richer course-space navigation remain separate deliverables. The API permission names must be provisioned by the institution's trusted identity/entitlement source before users can invoke the routes. Replica-set HTTP integration tests and exact-head CI must pass before this increment is merged.
+
+
+## Active-offering visibility hardening
+
+Student assignment discovery resolves the active course-offering registry entries for the student's active enrolments before querying published or closed assignments. An active enrolment record alone is not treated as proof that its parent course offering remains active. If the offering is archived, cancelled or otherwise inactive, its assignments are excluded. Regression coverage verifies both the inactive-offering exclusion and the active-offering query boundary.
+
+This does not change the workflow's stated limits: submissions remain text-only; instructor ownership remains creator-restricted; teaching-assignment delegation, file uploads, rubrics, gradebook hand-off, late-work policy and offline synchronization remain outstanding.
