@@ -450,3 +450,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Registry-reference creation and archival now capture a dedicated mutation sequence and guard success, refresh, error feedback and saving-state cleanup against stale completion.
 - A registry filter/request-context change or workspace unmount invalidates pending mutation feedback, preventing an earlier operation from publishing state into a later view.
 - Added a regression test for both mutation paths and lifecycle invalidation. The registry remains reference metadata only; this does not create or mutate owning student, staff, course or other domain records and does not change module completion status.
+
+
+## Course and offering mutation context isolation — Phase 170 candidate
+
+- Course creation/update, course-offering creation/update and lifecycle actions now capture a mutation sequence and guard success feedback, post-mutation refresh, error feedback and saving-state cleanup against stale completion.
+- Workspace unmount invalidates both registry reads and mutations. Late responses from a prior tenant/workspace instance cannot update the newly active interface.
+- Regression coverage verifies all three mutation paths. Server-side tenant authorization and optimistic concurrency remain authoritative; this change does not broaden permissions or alter domain lifecycle rules.
