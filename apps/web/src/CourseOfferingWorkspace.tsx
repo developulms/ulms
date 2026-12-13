@@ -79,7 +79,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     let organizationFailure: "unauthorized" | "unavailable" | null = null;
     const allOrganizations: Organization[] = rootOrganizationsValid && rootOrganizationResult.status === "fulfilled"
       ? [...(rootOrganizationResult.value as Organization[])] : [];
-    if (!rootOrganizationsValid) organizationFailure = failureState(rootOrganizationResult, false);
+    if (!rootOrganizationsValid) organizationFailure = failureState(rootOrganizationResult, false) === "unauthorized" ? "unauthorized" : "unavailable";
     let parents = [...allOrganizations];
     if (organizationsValid) {
       for (let depth = 0; depth < 3 && parents.length; depth += 1) {
