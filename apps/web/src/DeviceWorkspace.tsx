@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 
-type PWAInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
-
 type DeviceReadiness = {
   online: boolean;
   installed: boolean;
