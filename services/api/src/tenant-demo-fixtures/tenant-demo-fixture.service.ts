@@ -1,5 +1,6 @@
 import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { MongoService } from "../database/mongo.service";
+import { PlatformDemoDatasetRepository } from "../platform-admin/platform-demo-dataset.repository";
 import { OutboxWriter } from "../events/outbox-writer";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { TenantContextService } from "../tenancy/tenant-context.service";
@@ -66,6 +67,7 @@ function validateDataset(value: unknown, expectedId: string): ConsumedDemoFixtur
 export class TenantDemoFixtureService {
   constructor(
     private readonly mongo: MongoService,
+    private readonly datasets: PlatformDemoDatasetRepository,
     private readonly tenantContext: TenantContextService,
     private readonly authorization: AuthorizationService,
     private readonly outbox: OutboxWriter
@@ -81,15 +83,7 @@ export class TenantDemoFixtureService {
       return await this.mongo.withTransaction(async (session) => {
         let dataset: ConsumedDemoFixtureDataset | null = null;
         if (process.env.NODE_ENV !== "production" && validId) {
-          const stored = await this.mongo.db.collection("platform_demo_datasets").findOne({
-            datasetId,
-            enabled: true,
-            hidden: false,
-            environment: { $in: ["TEST", "SANDBOX"] }
-          }, {
-            session,
-            projection: { _id: 0, datasetId: 1, name: 1, description: 1, environment: 1, records: 1 }
-          });
+          const stored = await this.datasets.findConsumable(datasetId, session);
           const candidate = validateDataset(stored, datasetId);
           if (candidate) {
             try {
