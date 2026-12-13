@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { isAssessmentList, isCourseOfferingList, isEnrollmentRoster, isEnrollmentIdentityProjection, isAssessmentEntryList, isSavedScoreEntry, isModerationHistoryList, type Assessment, type CourseOfferingOption, type EnrollmentRosterEntry, type EnrollmentIdentityEntry, type GradebookScoreEntry, type GradebookModerationHistoryEntry } from "./gradebook-contract.mjs";
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
+import { buildGradebookScorePayload } from "./gradebook-score-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 import { isCourseResults, type CourseResults } from "./gradebook-results-contract.mjs";
@@ -891,11 +892,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       return;
     }
     const raw = scoreDrafts[entry.enrollmentId] ?? "";
-    const score = raw.trim() === "" ? Number.NaN : Number(raw);
-    if (!Number.isFinite(score) || score < 0 || score > scoreMaxScore) {
-      setScoreMessage("Enter a finite score from 0 to " + scoreMaxScore + " for " + entry.enrollmentId + ".");
+    let payload: ReturnType<typeof buildGradebookScorePayload>;
+    try {
+      payload = buildGradebookScorePayload(raw, scoreMaxScore, entry.enrollmentId, entry.revision);
+    } catch {
+      setScoreMessage("Enter a valid numeric score from 0 to " + scoreMaxScore + " and refresh the enrollment revision before saving.");
       return;
     }
+    const score = payload.score;
     const sequence = scoreLoadSequence.current;
     setScoreSavingEnrollmentId(entry.enrollmentId);
     setScoreMessage("");
@@ -904,7 +908,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
         "/assessments/" + encodeURIComponent(targetAssessment) +
         "/entries/" + encodeURIComponent(entry.enrollmentId),
-        { method: "PUT", body: JSON.stringify({ score, expectedRevision: entry.revision }) }
+        { method: "PUT", body: JSON.stringify(payload) }
       );
       if (sequence !== scoreLoadSequence.current) return;
       if (!isSavedScoreEntry(result, targetOffering, targetAssessment, entry.enrollmentId, scoreMaxScore)) {
