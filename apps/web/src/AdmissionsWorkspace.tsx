@@ -7,6 +7,7 @@ type Program = { resourceId: string; displayName: string };
 
 export default function AdmissionsWorkspace({ request }: { request: ApiRequest }) {
   const sequence = useRef(0);
+  const mutationSequence = useRef(0);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [intakes, setIntakes] = useState<AdmissionsIntake[]>([]);
   const [applications, setApplications] = useState<AdmissionApplication[]>([]);
@@ -61,7 +62,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     return { intakes: intakesValid, applications: applicationsValid, myApplications: myApplicationsValid };
   }, [request]);
 
-  useEffect(() => { void load(); return () => { sequence.current += 1; }; }, [load]);
+  useEffect(() => { void load(); return () => { sequence.current += 1; mutationSequence.current += 1; }; }, [load]);
 
   const selectedProgram = programs.find(program => program.resourceId === programId);
   const visibleApplications = useMemo(() => applications.filter(item => !filterIntake || item.intakeId === filterIntake), [applications, filterIntake]);
@@ -72,6 +73,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
   async function createIntake(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedProgram || !opensAt || !closesAt) return;
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request("/admissions/intakes", {
@@ -83,29 +85,39 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
           acceptedQualificationCodes: [...new Set(acceptedCodes.split(",").map(value => value.trim().toUpperCase()).filter(Boolean))]
         })
       });
+      if (mutation !== mutationSequence.current) return;
       setIntakeCode(""); setIntakeName("");
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed.intakes ? "Draft admissions intake created. Open it only after confirming the published application window." : "The intake was created, but the refreshed intake list could not be verified. Refresh before retrying.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "The intake could not be created."); }
-    finally { setSaving(false); }
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(error instanceof Error ? error.message : "The intake could not be created."); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   async function intakeAction(item: AdmissionsIntake, action: "open" | "close") {
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request("/admissions/intakes/" + encodeURIComponent(item._id) + "/" + action, {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: item.updatedAt })
       });
+      if (mutation !== mutationSequence.current) return;
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed.intakes ? (action === "open" ? "Admissions intake opened." : "Admissions intake closed.") : "The intake action was accepted, but the refreshed intake state could not be verified. Refresh before retrying.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "The intake could not be updated."); }
-    finally { setSaving(false); }
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(error instanceof Error ? error.message : "The intake could not be updated."); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   async function submitApplication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!intakeId) return;
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request("/admissions/applications", {
@@ -115,57 +127,76 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
           qualificationCode: qualificationCode.trim().toUpperCase(), qualificationScore: Number(qualificationScore)
         })
       });
+      if (mutation !== mutationSequence.current) return;
       setApplicantName(""); setContactEmail(""); setQualificationCode(""); setQualificationScore("0");
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed.myApplications ? "Application submitted. The server evaluated the configured qualification criteria." : "The application was submitted, but your refreshed application list could not be verified. Refresh before retrying.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "The application could not be submitted."); }
-    finally { setSaving(false); }
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(error instanceof Error ? error.message : "The application could not be submitted."); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   async function startReview(item: AdmissionApplication) {
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request("/admissions/applications/" + encodeURIComponent(item._id) + "/review", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: item.updatedAt })
       });
+      if (mutation !== mutationSequence.current) return;
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed.applications ? "Application moved into review." : "The review request was accepted, but the refreshed reviewer queue could not be verified. Refresh before retrying.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Review could not be started."); }
-    finally { setSaving(false); }
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(error instanceof Error ? error.message : "Review could not be started."); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   async function submitDecision(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected || decisionReason.trim().length < 5) return;
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request("/admissions/applications/" + encodeURIComponent(selected._id) + "/decision", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: selected.updatedAt, decision, reason: decisionReason.trim() })
       });
+      if (mutation !== mutationSequence.current) return;
       setSelected(null); setDecisionReason("");
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed.applications ? "Admission decision recorded with a reason and audit event." : "The decision was accepted, but the refreshed reviewer queue could not be verified. Refresh before retrying.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "The admission decision could not be recorded."); }
-    finally { setSaving(false); }
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(error instanceof Error ? error.message : "The admission decision could not be recorded."); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   async function withdraw(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!withdrawalTarget || withdrawalReason.trim().length < 5 || withdrawalReason.trim().length > 500) return;
     const item = withdrawalTarget;
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request("/admissions/applications/" + encodeURIComponent(item._id) + "/withdraw", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: item.updatedAt, reason: withdrawalReason.trim() })
       });
+      if (mutation !== mutationSequence.current) return;
       setWithdrawalTarget(null); setWithdrawalReason("");
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed.myApplications ? "Application withdrawn with your reason recorded." : "The withdrawal was accepted, but the refreshed application list could not be verified. Refresh before retrying.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "The application could not be withdrawn."); }
-    finally { setSaving(false); }
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(error instanceof Error ? error.message : "The application could not be withdrawn."); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   return <div className="workspace-stack">
