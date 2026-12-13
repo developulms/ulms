@@ -450,3 +450,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - The primary Assessment navigation destination now opens the existing API-backed Gradebook assessment lifecycle workspace instead of the generic API-pending domain shell.
 - The sidebar and Faculty workspace capability catalogue mark Assessment as an API-backed entry point. The Gradebook and Assessment destinations share the same tenant-scoped implementation, preventing duplicate disconnected assessment interfaces.
 - Added route and faculty-capability regression tests. This integrates existing assessment definitions, submissions, marking, moderation and result lifecycle entry points; it does not claim that separate learning-content or full transcript domains are implemented.
+
+
+## Academic term dependency mutation context isolation — Phase 171 candidate
+
+- Dependency registration and release now use a dedicated mutation sequence and guard success feedback, refreshed dependency rows, error feedback and busy-state cleanup against stale completion.
+- Unmounting the term-scoped dependency panel invalidates outstanding mutations as well as list reads, preventing late responses from publishing into a closed or replaced term context.
+- Added regression coverage for registration and release. Existing reason requirements, server authorization and immutable release audit semantics are unchanged.
