@@ -120,7 +120,7 @@ export default function StudentReleasedResultsWorkspace({ request }: { request: 
   return (
     <div className="workspace-stack">
       <section className="student-service-shortcuts" aria-label="Student services">
-        <div className="panel-head"><div><p className="eyebrow">STUDENT SERVICES</p><h2>Your university services</h2><p>Find each service and see its current integration state. A destination link does not mean its student workflow is operational.</p></div></div>
+        <div className="panel-head"><div><p className="eyebrow">STUDENT SERVICES</p><h2>Your university services</h2><p>My learning and assessments open your assignment and feedback workspace. Other services show their current integration state.</p></div></div>
         <div className="workspace-shortcut-grid">
           <a className="workspace-shortcut" href="?workspace=learning" aria-label="Open My learning"><span>My learning</span><small>Published assignments, submissions and feedback</small><b aria-hidden="true">→</b></a>
           <a className="workspace-shortcut" href="?workspace=learning" aria-label="Open assessments"><span>Assessments</span><small>Assignments, submissions and instructor feedback</small><b aria-hidden="true">→</b></a>
