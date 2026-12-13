@@ -55,7 +55,7 @@ function validateDataset(value: unknown): DemoDataset {
     for (const [key, attribute] of Object.entries(record.attributes)) {
       const reservedEmail = typeof attribute === "string" &&
         (key.toLowerCase().includes("email") || attribute.includes("@")) &&
-        /^[^@\\s]+@example\\.invalid$/i.test(attribute);
+        /^[^@\s]+@example\.invalid$/i.test(attribute);
       if (!key || key.length > 80 || SENSITIVE_KEYS.test(key) ||
           !(typeof attribute === "boolean" ||
             (typeof attribute === "string" && attribute.length <= 1000 &&
