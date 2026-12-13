@@ -7,6 +7,7 @@
 - Preserve valid records independently and display an explicit unavailable/unverified state for failed or malformed responses.
 - Show summary counts only when their corresponding API response has passed contract validation.
 - Disable registrar enrolment until student records, active offerings and the selected offering's active enrolment register are all verified.
+- Bind verified register state to the currently selected offering so a previous offering's enrolments are not briefly displayed as belonging to a newly selected offering.
 - Distinguish a verified empty register from a failed, unauthorized or malformed response; never present an unavailable register as zero active enrolments.
 - Keep existing server-side tenant, active-student, active-offering, duplicate-enrolment, optimistic-concurrency and audit enforcement unchanged.
 - Add regression coverage for independent resource availability and truthful empty states.
