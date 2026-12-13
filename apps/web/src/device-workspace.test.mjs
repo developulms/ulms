@@ -50,3 +50,14 @@ test("device workspace does not claim persistent storage without a confirmed per
   assert.match(component, /persisted === true \? "granted" : persisted === false \? "denied" : "unavailable"/);
   assert.match(component, /will not report storage as persistent without confirmation/);
 });
+
+test("device workspace exposes the native PWA install prompt without overstating offline data support", async () => {
+  const component = await readFile(new URL("./DeviceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(component, /beforeinstallprompt/);
+  assert.match(component, /appinstalled/);
+  assert.match(component, /promptEvent\.prompt\(\)/);
+  assert.match(component, /promptEvent\.userChoice/);
+  assert.match(component, /Installation was dismissed/);
+  assert.match(component, /browser confirmed that ULMS was installed/);
+  assert.match(component, /does not enable offline access to protected academic records or synchronize data/);
+});
