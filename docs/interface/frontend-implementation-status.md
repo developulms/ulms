@@ -40,6 +40,7 @@ Preserve the approved clean, professional, modular, multi-card and multi-tabbed 
 
 ## MAD administrator-session display isolation
 
+- The MAD overview automatically refreshes its authorized aggregate snapshot every 60 seconds while its browser tab is visible; background tabs do not poll, the previous same-session snapshot remains visible during a periodic refresh, and manual refresh/session changes retain the existing clear-before-load behavior. This is periodic polling, not a streaming telemetry feed; the API remains the source of truth.
 - The MAD overview clears previously displayed aggregate metrics before requesting data for the current administrator session. A session switch or explicit refresh therefore cannot leave the prior session's aggregate snapshot visible while the next request is pending.
 - Existing request-sequence guards continue to discard stale responses; authenticated requests omit ambient browser credentials and disable caching.
 - This is a frontend display-isolation safeguard. Platform-admin authorization, recent MFA, tenant/platform scopes and data aggregation remain backend responsibilities.
