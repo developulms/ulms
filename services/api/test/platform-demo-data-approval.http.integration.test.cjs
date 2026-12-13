@@ -148,7 +148,7 @@ test("MAC demo-data approvals enforce two-person control, expiry-bound queue and
     assert.equal(executedStatus.json().executedBy, subjects["mac-demo-requester"]);
 
     const otherStatus = await inject("GET", "/platform/mac/demo-data/approvals/" + approvalId, "mac-demo-approver");
-    assert.equal(otherStatus.statusCode, 403);
+    assert.equal(otherStatus.statusCode, 404);
 
     const expiredApprovalId = "123e4567-e89b-42d3-a456-426614174041";
     await mongo.db.collection("platform_demo_data_approvals").insertOne({
