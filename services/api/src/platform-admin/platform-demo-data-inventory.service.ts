@@ -96,7 +96,7 @@ export class PlatformDemoDataInventoryService {
         };
         const canonical = JSON.stringify({ ...payload, occurredAt: now.toISOString() });
         const integrityHash = createHash("sha256").update(canonical, "utf8").digest("hex");
-        await this.mongo.db.collection<{ _id: string }>("platform_audit_events").insertOne({
+        await this.mongo.db.collection<{ [key: string]: unknown; _id: string }>("platform_audit_events").insertOne({
           ...payload,
           integrityHash
         }, { session });
