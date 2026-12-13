@@ -4,6 +4,7 @@ import { MongoService } from "../database/mongo.service";
 
 export interface PlatformAuditReadRecord extends Document {
   readonly _id: string;
+  readonly schemaVersion?: number;
   readonly eventId?: string;
   readonly occurredAt: Date;
   readonly actorType: string;
@@ -17,6 +18,7 @@ export interface PlatformAuditReadRecord extends Document {
   readonly targetType?: string;
   readonly targetId?: string;
   readonly requestId?: string;
+  readonly reasonCode?: string;
   readonly integrityHash?: string;
 }
 
@@ -30,17 +32,27 @@ export class PlatformAuditReadRepository {
     }, { session, projection: { _id: 1 } })) !== null;
   }
 
-  async list(input: { from: Date; to: Date; offset: number; limit: number }, session: ClientSession): Promise<PlatformAuditReadRecord[]> {
-    return this.mongo.db.collection<PlatformAuditReadRecord>("platform_audit_events").find({
-      occurredAt: { $gte: input.from, $lte: input.to }
-    }, {
+  async list(input: {
+    from: Date; to: Date; cursor?: { occurredAt: Date; id: string }; limit: number;
+  }, session: ClientSession): Promise<PlatformAuditReadRecord[]> {
+    const dateFilter = { occurredAt: { $gte: input.from, $lte: input.to } };
+    const filter = input.cursor ? {
+      $and: [
+        dateFilter,
+        { $or: [
+          { occurredAt: { $lt: input.cursor.occurredAt } },
+          { occurredAt: input.cursor.occurredAt, _id: { $lt: input.cursor.id } }
+        ] }
+      ]
+    } : dateFilter;
+    return this.mongo.db.collection<PlatformAuditReadRecord>("platform_audit_events").find(filter, {
       session,
       projection: {
-        _id: 1, eventId: 1, occurredAt: 1, actorType: 1, actorId: 1, action: 1,
-        outcome: 1, resourceType: 1, resourceId: 1, correlationId: 1,
-        operation: 1, targetType: 1, targetId: 1, requestId: 1, integrityHash: 1
+        _id: 1, schemaVersion: 1, eventId: 1, occurredAt: 1, actorType: 1, actorId: 1,
+        action: 1, outcome: 1, resourceType: 1, resourceId: 1, correlationId: 1,
+        operation: 1, targetType: 1, targetId: 1, requestId: 1, reasonCode: 1, integrityHash: 1
       }
-    }).sort({ occurredAt: -1, eventId: -1 }).skip(input.offset).limit(input.limit).toArray();
+    }).sort({ occurredAt: -1, _id: -1 }).limit(input.limit + 1).toArray();
   }
 
   async appendAudit(event: Document, session: ClientSession): Promise<void> {
