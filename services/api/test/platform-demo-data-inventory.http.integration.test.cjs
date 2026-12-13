@@ -75,6 +75,16 @@ test("MAC demo-data inventory returns metadata only and requires a fresh platfor
       ]
     });
 
+    await assert.rejects(() => mongo.db.collection("platform_demo_datasets").insertOne({
+      datasetId: "123e4567-e89b-42d3-a456-426614174021",
+      name: "Invalid production fixture",
+      description: "Must be rejected",
+      environment: "PRODUCTION",
+      enabled: false,
+      hidden: true,
+      records: [{ fixtureId: "demo-student-02", entityType: "student", displayName: "Invalid", demoOnly: true, attributes: {} }]
+    }));
+
     const inject = credential => app.getHttpAdapter().getInstance().inject({
       method: "GET",
       url: "/platform/mac/demo-data",
