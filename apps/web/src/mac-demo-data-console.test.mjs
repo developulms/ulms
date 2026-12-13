@@ -43,3 +43,10 @@ test("requesters can refresh their own approval status without exposing dataset 
   assert.ok(source.includes("Execution is not yet available; no dataset change has been made."));
   assert.ok(source.includes("approval.status === 'REJECTED'"));
 });
+
+
+test("independent approval rejection remains available when dataset inventory is unavailable", async () => {
+  const source = await readFile(new URL("./MacDemoDataConsole.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes("disabled={busy} onClick={() => void decideQueuedApproval(item, 'REJECTED')}"));
+  assert.ok(!source.includes("disabled={busy || inventoryState !== 'ready'} onClick={() => void decideQueuedApproval(item, 'REJECTED')}"));
+});

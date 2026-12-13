@@ -326,7 +326,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
           <p className="mac-muted">Requested by {item.requestedBy} · Expires {new Date(item.expiresAt).toLocaleString()}</p>
           <p className="mac-id">Approval reference: {item.approvalId}</p>
           <div className="mac-actions"><button type="button" disabled={busy} onClick={() => void decideQueuedApproval(item, 'APPROVED')}>Approve</button>
-            <button type="button" className="mac-danger" disabled={busy || inventoryState !== 'ready'} onClick={() => void decideQueuedApproval(item, 'REJECTED')}>Reject</button></div>
+            <button type="button" className="mac-danger" disabled={busy} onClick={() => void decideQueuedApproval(item, 'REJECTED')}>Reject</button></div>
         </article>)}
       </section>
       {approval && <section className="mac-panel" aria-labelledby="approval-title">
