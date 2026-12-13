@@ -18,8 +18,9 @@ export class PlatformDemoDataApprovalRepository {
 
   async findDatasetState(datasetId: string, session: ClientSession): Promise<Document | null> {
     // Match the supplied identifier as a literal scalar value, never as a MongoDB query fragment.
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(datasetId)) {
-      return null;
+    if (typeof datasetId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(datasetId)) {
+      throw new TypeError("A validated demo dataset UUID is required.");
     }
     return this.mongo.db.collection("platform_demo_datasets").findOne(
       { datasetId: { $eq: datasetId } }, { session, projection: { enabled: 1, hidden: 1 } }
