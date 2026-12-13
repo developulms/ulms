@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateIssuerUrl, validateRedirectUri } from "./oidc-configuration.mjs";
+import { validateIssuerUrl, validateRedirectUri, validateOidcScope } from "./oidc-configuration.mjs";
 
 test("accepts HTTPS issuer URLs and localhost development issuers", () => {
   assert.equal(validateIssuerUrl("https://identity.example.test/realms/university"), "https://identity.example.test/realms/university");
@@ -41,4 +41,22 @@ test("rejects cross-origin, insecure, credential-bearing and fragment redirect U
 test("rejects invalid application origins and malformed URLs", () => {
   assert.throws(() => validateRedirectUri("not-a-url", "https://ulms.example.test"));
   assert.throws(() => validateRedirectUri("https://ulms.example.test/callback", "not-a-url"));
+});
+
+test("normalizes valid OIDC scope lists and requires the openid scope", () => {
+  assert.equal(validateOidcScope("openid   profile email"), "openid profile email");
+  assert.equal(validateOidcScope("profile openid"), "profile openid");
+});
+
+test("rejects OIDC scope lists without openid or with invalid tokens", () => {
+  for (const scope of ["profile email", "", "openid bad\nvalue", "openid invalid\\token"]) {
+    assert.throws(() => validateOidcScope(scope));
+  }
+});
+
+test("production sign-in validates the redirect origin and scope before navigating", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./auth-client.ts", import.meta.url), "utf8");
+  assert.ok(source.includes("validateRedirectUri(url.toString(), window.location.origin)"));
+  assert.ok(source.includes("validateOidcScope("));
 });
