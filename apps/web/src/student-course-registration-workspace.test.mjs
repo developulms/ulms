@@ -64,6 +64,6 @@ test("student registration and withdrawal cannot publish stale results after wor
     const action = source.slice(start, end);
     assert.match(action, /const mutation = \+\+mutationSequence\.current/);
     assert.match(action, /if \(mutation !== mutationSequence\.current\) return;/);
-    assert.match(action, /if \(mutation === mutationSequence\.current\) setSavingOffering\(" "\)/);
+    assert.match(action, /if \(mutation === mutationSequence\.current\) setSavingOffering\(""\)/);
   }
 });
