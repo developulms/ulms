@@ -234,6 +234,28 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     }
   };
 
+  const executeApprovedOperation = async () => {
+    if (!approval || approval.status !== "APPROVED" || busy || inventoryState !== "ready") return;
+    const expectedSession = accessToken;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result: unknown = await request<unknown>(`/approvals/${encodeURIComponent(approval.approvalId)}/execute`, { method: "POST" });
+      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
+      if (!result || typeof result !== "object" || (result as { status?: unknown }).status !== "EXECUTED") {
+        throw new Error("The execution service did not confirm the approved operation.");
+      }
+      setApproval({ ...approval, status: "EXECUTED" });
+      setNotice("The approved demo-data operation was executed and audited.");
+      await refresh();
+    } catch (cause) {
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : "Approved demo-data execution failed.");
+    } finally {
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
+    }
+  };
+
   const loadStandardFixture = async () => {
     if (inventoryState !== 'ready') return;
     const expectedSession = accessToken;
@@ -335,11 +357,14 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
         <p className="mac-id">Approval reference: {approval.approvalId}</p>
         <p className="mac-muted">Status: <strong>{approval.status ?? 'PENDING'}</strong>. This session cannot approve its own request. A second authorized platform administrator must decide it in the approval queue.</p>
         <button type="button" disabled={busy} onClick={() => void refreshOwnApprovalStatus()}>Refresh my approval status</button>
-        {approval.status === 'APPROVED' && <p className="mac-muted">Approved, but no dataset operation has been executed. Lifecycle execution remains unavailable until its protected API is delivered.</p>}
+        {approval.status === 'APPROVED' && <div className="mac-actions">
+          <p className="mac-muted">A different administrator approved this request. Execution is limited to the original requester and rechecks the dataset state on the server.</p>
+          <button type="button" disabled={busy || inventoryState !== "ready"} onClick={() => void executeApprovedOperation()}>Execute approved operation</button>
+        </div>}
         {approval.status === 'REJECTED' && <p className="mac-muted">Rejected. No dataset change was made.</p>}
         {approval.status === 'EXPIRED' && <p className="mac-muted">Expired. Submit a new request if the operation is still required.</p>}
       </section>}
-      <p className="mac-footnote">All changes require separate approval and are audited. New datasets start disabled and hidden. Production demo-data operations are blocked.</p>
+      <p className="mac-footnote">All changes require independent approval and are audited transactionally. New datasets are created disabled and hidden; removal is allowed only after a dataset is both disabled and hidden. Production demo-data operations are blocked.</p>
     </main>
   );
 }
