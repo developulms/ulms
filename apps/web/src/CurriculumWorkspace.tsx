@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { isAcademicCourseCatalog, isAcademicProgramList, isCurriculumList, isFacultyResourceList } from "./curriculum-contract.mjs";
+import { buildCurriculumDraftPayload } from "./curriculum-input.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type Program = { resourceId: string; displayName: string; parentResourceId?: string };
@@ -141,18 +142,21 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
 
   async function submitCurriculum(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!programId || !title.trim() || !effectiveFrom || requirements.length < 1) return;
-    const selected = requirements.map(item => ({ ...item, course: courseById.get(item.courseId) })).filter(item => item.course);
-    if (selected.length !== requirements.length || new Set(selected.map(item => item.courseId)).size !== selected.length) {
-      setMessage("Choose a different active course for every curriculum requirement."); return;
+    if (!programId) return;
+    let body: ReturnType<typeof buildCurriculumDraftPayload>;
+    try {
+      body = buildCurriculumDraftPayload({ title, description, effectiveFrom, effectiveTo,
+        requirements: requirements.map(item => ({ courseId: item.courseId, requirementType: item.requirementType, groupCode: item.groupCode })) }, courses);
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      setMessage(code === "CURRICULUM_TITLE_INVALID" ? "Curriculum title must contain 2–160 characters."
+        : code === "CURRICULUM_DESCRIPTION_INVALID" ? "Curriculum description must not exceed 2,000 characters."
+        : code === "CURRICULUM_DATE_RANGE_INVALID" ? "Enter real calendar dates and ensure the effective end is not before the start."
+        : code === "CURRICULUM_COURSE_SELECTION_INVALID" ? "Choose a different active course for every curriculum requirement."
+        : code === "CURRICULUM_ELECTIVE_GROUP_INVALID" ? "Every elective must belong to a 2–32 character group code."
+        : "Check the curriculum requirements and active course catalogue.");
+      return;
     }
-    if (requirements.some(item => item.requirementType === "elective" && !/^[A-Z0-9_-]{2,32}$/.test(item.groupCode))) {
-      setMessage("Every elective must belong to a valid uppercase elective group."); return;
-    }
-    const body = { title: title.trim(), description: description.trim(), effectiveFrom,
-      effectiveTo: effectiveTo || null,
-      requirements: selected.map(item => ({ courseId: item.courseId, requirementType: item.requirementType,
-        credits: item.course!.credits, ...(item.requirementType === "elective" ? { groupCode: item.groupCode } : {}) })) };
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
