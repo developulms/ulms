@@ -48,24 +48,26 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
   const auditIds = useRef(new Set<string>());
   const auditCursorKeys = useRef(new Set<string>());
 
-  const loadPolicies = useCallback(async () => {
+  const loadPolicies = useCallback(async (): Promise<boolean> => {
     const sequence = ++listSequence.current;
     setState("loading");
     setMessage("");
     try {
       const suffix = statusFilter === "all" ? "" : "&status=" + encodeURIComponent(statusFilter);
       const result: unknown = await request<unknown>("/academic/calendar-policies?limit=100" + suffix);
-      if (sequence !== listSequence.current) return;
+      if (sequence !== listSequence.current) return false;
       if (!isPolicyList(result)) throw new Error("The calendar policy list failed response validation.");
       const ids = new Set<string>();
       if (result.some(policy => ids.has(policy._id) || (ids.add(policy._id), false))) throw new Error("The policy list contained duplicate identifiers.");
       setRows(result);
       setState("ready");
+      return true;
     } catch (error) {
-      if (sequence !== listSequence.current) return;
+      if (sequence !== listSequence.current) return false;
       setRows([]);
       setState(error instanceof Error && error.message === "AUTH" ? "unauthorized" : "unavailable");
       setMessage(errorText(error, "Calendar policies could not be loaded."));
+      return false;
     }
   }, [request, statusFilter]);
 
@@ -118,9 +120,10 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
         await request("/academic/calendar-policies", { method: "POST", body: JSON.stringify(policyPayload) });
       }
       if (mutation !== mutationSequence.current) return;
-      setFormOpen(false); setEditing(null); await loadPolicies();
+      setFormOpen(false); setEditing(null);
+      const refreshed = await loadPolicies();
       if (mutation !== mutationSequence.current) return;
-      setMessage(editing ? "Draft policy updated and versioned." : "Draft policy created.");
+      setMessage(refreshed ? editing ? "Draft policy updated and versioned." : "Draft policy created." : "The policy save was accepted, but the policy register could not be refreshed. Reload before continuing.");
     } catch (error) {
       if (mutation !== mutationSequence.current) return;
       setMessage(errorText(error, "The policy draft could not be saved.")); }
@@ -132,9 +135,10 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
     setSaving(true);
     setMessage("");
     try { await request("/academic/calendar-policies/" + encodeURIComponent(policy._id) + "/publish", { method: "POST" });
-      if (mutation !== mutationSequence.current) return; await loadPolicies();
       if (mutation !== mutationSequence.current) return;
-      setMessage("Policy published."); }
+      const refreshed = await loadPolicies();
+      if (mutation !== mutationSequence.current) return;
+      setMessage(refreshed ? "Policy published." : "Policy publication was accepted, but the policy register could not be refreshed. Reload before continuing."); }
     catch (error) {
       if (mutation !== mutationSequence.current) return; setMessage(errorText(error, "Policy publication failed. Resolve effective-date conflicts and retry.")); }
     finally { if (mutation === mutationSequence.current) setSaving(false); }
@@ -149,9 +153,10 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
         method: "POST", body: JSON.stringify({ reason: retirementReason.trim(), expectedUpdatedAt: retiring.updatedAt || retiring.createdAt })
       });
       if (mutation !== mutationSequence.current) return;
-      setRetiring(null); setRetirementReason(""); await loadPolicies();
+      setRetiring(null); setRetirementReason("");
+      const refreshed = await loadPolicies();
       if (mutation !== mutationSequence.current) return;
-      setMessage("Policy retired with an audit reason.");
+      setMessage(refreshed ? "Policy retired with an audit reason." : "Policy retirement was accepted, but the policy register could not be refreshed. Reload before continuing.");
     } catch (error) {
       if (mutation !== mutationSequence.current) return;
       setMessage(errorText(error, "Policy retirement failed. Reload the policy and retry.")); }
