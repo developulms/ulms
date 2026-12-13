@@ -27,6 +27,10 @@
 
 The active frontend package uses Node's built-in `node:test` runner and Vite SSR for primitive rendering. Its active source inventory contains focused `.test.mjs` suites for the areas above; it does not currently declare the recovered Vitest / Testing Library component-test stack in `apps/web/package.json`. Therefore the recovered `.tsx` tests must not simply be copied into the active tree: first establish a deliberate supported component-test harness, or port assertions into the existing Node/Vite SSR and contract suites without pretending SSR covers interactive behavior.
 
+## Student Portal integration-state disclosure — 2026-12-13
+
+The Student Portal service directory in `StudentReleasedResultsWorkspace.tsx` now labels the six linked-but-not-yet-operational student service areas explicitly: learning, student assessment submission/feedback, transcripts/progression, student finance, library services and student communications. These labels describe API integration gaps; they do not count as delivered module workflows. The released-results history and course-registration workspaces remain separate API-backed capabilities. The lifecycle test suite asserts all six disclosures so future UI changes cannot silently imply that navigation equals implementation.
+
 ## Closure protocol
 
 1. Preserve each recovered file's unique intent; do not restore duplicate session, router or navigation owners.
