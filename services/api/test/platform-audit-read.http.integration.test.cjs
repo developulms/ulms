@@ -95,8 +95,8 @@ test("MAC audit read and export enforce distinct grants and persist audit eviden
     assert.equal(nextPage.json().items[0].integrityVerified, true);
     const wrongGrant = await inject("audit-reader", "/api/platform/mac/audit/events/export");
     assert.equal(wrongGrant.statusCode, 403);
-    const export = await inject("audit-exporter", "/api/platform/mac/audit/events/export");
-    assert.equal(export.statusCode, 200);
+    const exportResponse = await inject("audit-exporter", "/api/platform/mac/audit/events/export");
+    assert.equal(exportResponse.statusCode, 200);
     const denied = await inject("audit-unprivileged", "/api/platform/mac/audit/events");
     assert.equal(denied.statusCode, 403);
     const evidence = await mongo.db.collection("platform_audit_events").find({
