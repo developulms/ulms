@@ -31,7 +31,7 @@ function normalizeTerms(terms, startDate, endDate) {
     ]) {
       const from = term[fromKey] == null || term[fromKey] === "" ? null : String(term[fromKey]).slice(0, 10);
       const to = term[toKey] == null || term[toKey] === "" ? null : String(term[toKey]).slice(0, 10);
-      if ((from === null) !== (to === null) || (from !== null && (!dateOnly(from) || !dateOnly(to) || from > to || from < start || to > end))) fail(codeKey);
+      if ((from === null) !== (to === null) || (from !== null && (!dateOnly(from) || !dateOnly(to) || from > to))) fail(codeKey);
       if (from !== null) { result[fromKey] = from; result[toKey] = to; }
     }
     return result;
