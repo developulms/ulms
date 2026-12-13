@@ -5,6 +5,7 @@ type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 export default function StudentCourseRegistrationWorkspace({ request }: { request: ApiRequest }) {
   const sequence = useRef(0);
+  const mutationSequence = useRef(0);
   const [offerings, setOfferings] = useState<Array<{_id:string;code?:string;title?:string;academicTermId?:string;status:string}>>([]);
   const [enrollments, setEnrollments] = useState<StudentEnrollment[]>([]);
   const [loading, setLoading] = useState(false);
@@ -44,7 +45,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     return validOfferings && validEnrollments;
   }, [request]);
 
-  useEffect(() => { void load(); return () => { sequence.current += 1; }; }, [load]);
+  useEffect(() => { void load(); return () => { sequence.current += 1; mutationSequence.current += 1; }; }, [load]);
 
   const activeEnrollmentIds = useMemo(() => new Set(enrollments.filter(item => item.status === "active").map(item => item.parentResourceId)), [enrollments]);
   const visibleOfferings = useMemo(() => offerings.filter(item => {
@@ -54,38 +55,46 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
   const visibleHistory = enrollments.filter(item => showHistory || item.status === "active");
 
   async function register(offeringId: string) {
+    const mutation = ++mutationSequence.current;
     setSavingOffering(offeringId); setMessage("");
     try {
       await request("/academic/enrollments/me", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ courseOfferingId: offeringId })
       });
+      if (mutation !== mutationSequence.current) return;
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
         ? "You are now enrolled in the selected active course offering."
         : "Your registration request was accepted, but the refreshed course/enrolment data could not be verified. Refresh before attempting another registration.");
     } catch (error) {
+      if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error ? error.message : "The registration could not be completed.");
-    } finally { setSavingOffering(""); }
+    } finally { if (mutation === mutationSequence.current) setSavingOffering(""); }
   }
 
   async function submitWithdrawal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!withdrawTarget || withdrawReason.trim().length < 5) return;
+    const mutation = ++mutationSequence.current;
     setSavingOffering(withdrawTarget.parentResourceId); setMessage("");
     try {
       await request("/academic/enrollments/me/" + encodeURIComponent(withdrawTarget.resourceId) + "/withdraw", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: withdrawTarget.updatedAt, reason: withdrawReason.trim() })
       });
+      if (mutation !== mutationSequence.current) return;
       setWithdrawTarget(null); setWithdrawReason("");
       const refreshed = await load();
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
         ? "Your enrolment was withdrawn. The archived record remains in your history."
         : "Your withdrawal request was accepted, but the refreshed course/enrolment data could not be verified. Refresh before attempting another change.");
     } catch (error) {
+      if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error ? error.message : "The enrolment could not be withdrawn.");
-    } finally { setSavingOffering(""); }
+    } finally { if (mutation === mutationSequence.current) setSavingOffering(""); }
   }
 
   return <section className="panel student-course-registration">
