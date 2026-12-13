@@ -40,3 +40,13 @@ test("device workspace guards browser-only capability checks during server rende
   assert.match(component, /typeof navigator === "undefined" \|\| !navigator\.storage\?\.persist/);
   assert.match(component, /typeof navigator === "undefined" \? false : navigator\.onLine/);
 });
+
+test("device workspace does not claim persistent storage without a confirmed persisted state", async () => {
+  const component = await readFile(new URL("./DeviceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(component, /await navigator\.storage\.persist\(\)/);
+  assert.match(component, /typeof navigator\.storage\.persisted === "function"/);
+  assert.match(component, /navigator\.storage\.persisted\(\)\.catch\(\(\) => null\)/);
+  assert.match(component, /setState\(current => \(\{ \.\.\.current, persistent: persisted \}\)\)/);
+  assert.match(component, /persisted === true \? "granted" : persisted === false \? "denied" : "unavailable"/);
+  assert.match(component, /will not report storage as persistent without confirmation/);
+});
