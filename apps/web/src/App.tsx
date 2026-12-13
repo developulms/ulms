@@ -6,6 +6,7 @@ import GradebookWorkspace from "./GradebookWorkspace";
 import AcademicCalendarPolicyWorkspace from "./AcademicCalendarPolicyWorkspace";
 import AcademicTermDependenciesWorkspace from "./AcademicTermDependenciesWorkspace";
 import { isCalendarList, isOrganizationList, hasDuplicateOrganizationIds } from "./academic-admin-contract.mjs";
+import { buildOrganizationCreatePayload, normalizeOrganizationName } from "./organization-input.mjs";
 import { isPolicyList } from "./calendar-policy-contract.mjs";
 import StudentReleasedResultsWorkspace from "./StudentReleasedResultsWorkspace";
 import StudentEnrollmentWorkspace from "./StudentEnrollmentWorkspace";
@@ -366,16 +367,41 @@ export default function App(){
  }
  async function saveTerms(e:FormEvent){e.preventDefault();if(!termEditId||!termEditExpectedUpdatedAt)return;setSaving(true);try{const terms=termEditDrafts.map(({registrationStartDate,registrationEndDate,examinationStartDate,examinationEndDate,...term})=>({...term,...(registrationStartDate&&registrationEndDate?{registrationStartDate,registrationEndDate}:{}),...(examinationStartDate&&examinationEndDate?{examinationStartDate,examinationEndDate}:{})}));await request("/academic/calendars/"+encodeURIComponent(termEditId)+"/terms",{method:"PATCH",body:JSON.stringify({terms,expectedUpdatedAt:termEditExpectedUpdatedAt})});setTermEditId(null);setTermEditDrafts([]);setTermEditExpectedUpdatedAt(null);await loadCalendars();}catch(e){setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to update academic calendar terms.":e instanceof Error&&e.message==="API"?"This calendar changed after the editor was opened, or is no longer a draft. Refresh the calendar and reapply your changes.":"Term update failed. Check date boundaries, non-overlap, unique codes and API.");}finally{setSaving(false);}}
  function editTerms(calendar:Calendar){setCalendarEditId(null);setCalendarEditDraft(null);setCalendarEditExpectedUpdatedAt(null);setTermEditId(calendar._id);setTermEditExpectedUpdatedAt(calendar.updatedAt);setTermEditDrafts((calendar.terms||[]).map(term=>({code:term.code,name:term.name,startDate:String(term.startDate).slice(0,10),endDate:String(term.endDate).slice(0,10),...(term.registrationStartDate?{registrationStartDate:String(term.registrationStartDate).slice(0,10)}:{}),...(term.registrationEndDate?{registrationEndDate:String(term.registrationEndDate).slice(0,10)}:{}),...(term.examinationStartDate?{examinationStartDate:String(term.examinationStartDate).slice(0,10)}:{}),...(term.examinationEndDate?{examinationEndDate:String(term.examinationEndDate).slice(0,10)}:{})})));setCalendarForm(false);}
- async function saveOrg(e:FormEvent){e.preventDefault();setSaving(true);try{await request("/academic/organizations",{method:"POST",body:JSON.stringify({code:orgCode,name:orgName,type:orgType,parentId:orgParentId||null})});setOrgForm(false);setOrgName("");setOrgCode("");setOrgParentId("");await loadOrgs();}catch(e){setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to create academic organizations.":"Organization creation failed. Check organization type, parent hierarchy, tenant context and API.");}finally{setSaving(false);}}
+ async function saveOrg(e:FormEvent){
+  e.preventDefault();
+  let payload:ReturnType<typeof buildOrganizationCreatePayload>;
+  try{
+   payload=buildOrganizationCreatePayload({code:orgCode,name:orgName,type:orgType,parentId:orgParentId},orgs);
+  }catch(error){
+   const code=error instanceof Error?error.message:"";
+   setMessage(code==="ORGANIZATION_NAME_INVALID"?"Organization name must contain 2–120 characters."
+    :code==="ORGANIZATION_CODE_INVALID"?"Organization code must contain 2–32 letters, numbers, underscores or hyphens."
+    :code==="ORGANIZATION_TYPE_INVALID"?"Choose a supported organization type."
+    :code==="ORGANIZATION_PARENT_INVALID"?"Choose an active parent of the required type before creating this organization."
+    :code==="ORGANIZATION_CODE_DUPLICATE"?"An active sibling organization already uses this code."
+    :"Check the organization details and active hierarchy.");
+   return;
+  }
+  setSaving(true);setMessage("");
+  try{
+   await request("/academic/organizations",{method:"POST",body:JSON.stringify(payload)});
+   setOrgForm(false);setOrgName("");setOrgCode("");setOrgParentId("");await loadOrgs();
+  }catch(error){
+   setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to create academic organizations.":"Organization creation failed. The server remains authoritative for tenant scope and hierarchy rules.");
+  }finally{setSaving(false);}
+ }
  function editOrg(org:Organization){setOrgMoveId(null);setOrgMoveParentId("");setOrgEditId(org._id);setOrgEditName(org.name);setMessage("");}
  function cancelOrgEdit(){setOrgEditId(null);setOrgEditName("");}
  function moveOrg(org:Organization){if(org.status!=="active"||org.type==="campus")return;setOrgForm(false);setOrgEditId(null);setOrgEditName("");setOrgMoveId(org._id);setOrgMoveParentId(org.parentId||"");setMessage("");}
  function cancelOrgMove(){setOrgMoveId(null);setOrgMoveParentId("");}
  async function saveOrgUpdate(org:Organization){
   if(orgEditId!==org._id)return;
+  let name:string;
+  try{name=normalizeOrganizationName(orgEditName);}
+  catch{setMessage("Organization name must contain 2–120 characters.");return;}
   setSaving(true);setMessage("");
   try{
-   await request("/academic/organizations/"+encodeURIComponent(org._id),{method:"PATCH",body:JSON.stringify({name:orgEditName,expectedUpdatedAt:org.updatedAt})});
+   await request("/academic/organizations/"+encodeURIComponent(org._id),{method:"PATCH",body:JSON.stringify({name,expectedUpdatedAt:org.updatedAt})});
    cancelOrgEdit();await loadOrgs();
   }catch(e){
    setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to update this academic organization.":e instanceof Error&&e.message==="API"?"The organization changed or could not be saved. Refresh the hierarchy and retry.":"Organization update failed. Check the name and latest record version.");
