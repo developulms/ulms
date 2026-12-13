@@ -105,3 +105,21 @@ test("applicant and reviewer records resolve programme and intake references to 
   assert.match(workspace, /<th>Programme \/ intake<\/th>/);
   assert.match(workspace, /colSpan=\{7\}>No applications are available in the reviewer queue/);
 });
+
+test("admissions mutations cannot publish stale results after workspace unmount", async () => {
+  const source = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /const mutationSequence = useRef\(0\)/);
+  assert.match(source, /sequence\.current \+= 1; mutationSequence\.current \+= 1/);
+  for (const name of ["async function createIntake", "async function intakeAction", "async function submitApplication", "async function startReview", "async function submitDecision", "async function withdraw"]) {
+    const start = source.indexOf(name);
+    const end = source.indexOf(name === "async function createIntake" ? "async function intakeAction" :
+      name === "async function intakeAction" ? "async function submitApplication" :
+      name === "async function submitApplication" ? "async function startReview" :
+      name === "async function startReview" ? "async function submitDecision" :
+      name === "async function submitDecision" ? "async function withdraw" : "return <div", start);
+    const action = source.slice(start, end);
+    assert.match(action, /const mutation = \+\+mutationSequence\.current/);
+    assert.match(action, /if \(mutation !== mutationSequence\.current\) return;/);
+    assert.match(action, /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
+  }
+});
