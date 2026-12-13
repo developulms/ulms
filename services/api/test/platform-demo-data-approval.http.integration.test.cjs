@@ -133,6 +133,17 @@ test("MAC demo-data approvals enforce two-person control, expiry-bound queue and
 
     const otherStatus = await inject("GET", "/platform/mac/demo-data/approvals/" + approvalId, "mac-demo-approver");
     assert.equal(otherStatus.statusCode, 403);
+    const executed = await inject("POST", "/platform/mac/demo-data/approvals/" + approvalId + "/execute", "mac-demo-requester");
+    assert.equal(executed.statusCode, 201);
+    assert.equal(executed.json().status, "EXECUTED");
+    assert.equal(executed.json().action, "create");
+    const createdDataset = await mongo.db.collection("platform_demo_datasets").findOne({ datasetId });
+    assert.equal(createdDataset.enabled, false);
+    assert.equal(createdDataset.hidden, true);
+    assert.equal(createdDataset.createdBy, subjects["mac-demo-requester"]);
+    const executedStatus = await inject("GET", "/platform/mac/demo-data/approvals/" + approvalId, "mac-demo-requester");
+    assert.equal(executedStatus.statusCode, 200);
+    assert.equal(executedStatus.json().status, "EXECUTED");
 
     const expiredApprovalId = "123e4567-e89b-42d3-a456-426614174041";
     await mongo.db.collection("platform_demo_data_approvals").insertOne({
@@ -153,17 +164,18 @@ test("MAC demo-data approvals enforce two-person control, expiry-bound queue and
     assert.deepEqual(emptyQueue.json(), []);
 
     const stored = await mongo.db.collection("platform_demo_data_approvals").findOne({ approvalId });
-    assert.equal(stored.status, "APPROVED");
+    assert.equal(stored.status, "EXECUTED");
     assert.equal(stored.requestedBy, subjects["mac-demo-requester"]);
     assert.equal(stored.decidedBy, subjects["mac-demo-approver"]);
-    assert.equal(await mongo.db.collection("platform_demo_datasets").countDocuments({ datasetId }), 0);
+    assert.equal(await mongo.db.collection("platform_demo_datasets").countDocuments({ datasetId }), 1);
 
     const audit = await mongo.db.collection("platform_audit_events").find({
       resourceType: "platform_demo_data_approval"
     }).toArray();
-    assert.ok(audit.length >= 6);
+    assert.ok(audit.length >= 7);
     assert.ok(audit.some(event => event.outcome === "DENIED"));
     assert.ok(audit.some(event => event.operation === "platform.demo_data.approval.decision" && event.outcome === "SUCCESS"));
+    assert.ok(audit.some(event => event.operation === "platform.demo_data.approval.execute" && event.outcome === "SUCCESS"));
     assert.ok(audit.every(event => /^[a-f0-9]{64}$/.test(event.integrityHash)));
   } finally {
     if (app) {
