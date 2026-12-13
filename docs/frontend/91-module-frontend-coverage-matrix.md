@@ -443,3 +443,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Student enrolment and withdrawal actions capture their target offering before the request and guard asynchronous completion, register refresh, user feedback and saving-state cleanup with a dedicated mutation sequence.
 - Changing the selected offering invalidates pending mutation feedback, clears the withdrawal dialog and prevents an earlier offering's action from changing the newly selected offering's screen. Unmount invalidates pending mutation work.
 - Regression coverage verifies both mutation paths and invalidation. The server remains authoritative for enrolment, withdrawal, tenant scope and audit behavior; this is a frontend race-safety improvement and does not change module completion status.
+
+
+## Released-results read lifecycle — Phase 169 candidate
+
+- Student released-results requests are invalidated when the tenant-keyed workspace unmounts, so late responses cannot update state after leaving the student workspace or switching tenant context.
+- The existing sequence guard continues to protect success, error and busy-state updates; the cleanup increments the sequence and releases the in-flight lock for the next mounted instance.
+- This is a frontend lifecycle safety fix only. It does not expand result access or change server-side student identity, tenant authorization or release policy.
