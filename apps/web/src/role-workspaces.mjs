@@ -43,7 +43,7 @@ export const ROLE_WORKSPACES = Object.freeze({
       { id: "mac", label: "MAC · Demo data", description: "Governed non-production demo-data controls.", status: "console" },
       { id: "macEnvironment", label: "MAC · Environment", description: "Environment inventory and deployment synchronization.", status: "console" },
       { id: "policies", label: "Authorization policies", description: "Privileged policy review and change controls.", status: "console" },
-      { id: "audit", label: "Platform audit", description: "Read-only platform audit and integrity review.", status: "console" },
+      { id: "audit", label: "Platform audit", description: "Read-only integrity-verified audit events and bounded export through the platform audit API.", status: "connected" },
       { id: "mad", label: "MAD · Operations", description: "Platform health and operational overview.", status: "console" }
     ]},
     { id: "ecosystem", title: "Platform ecosystem", description: "Tenant lifecycle, integrations and platform services.", items: [
