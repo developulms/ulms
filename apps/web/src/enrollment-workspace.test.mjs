@@ -71,3 +71,24 @@ test("enrollment and withdrawal mutations cannot publish stale feedback after ch
   assert.match(workspace, /const targetOfferingId = selectedOffering\._id/);
   assert.match(workspace, /const targetOfferingId = selectedOffering\?\._id \?\? ""/);
 });
+
+
+test("registrar workspace tracks student, offering and register API availability independently", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /Promise\.allSettled\(/);
+  assert.match(workspace, /students: studentsValid \? "ready" : "unavailable"/);
+  assert.match(workspace, /offerings: offeringsValid \? "ready" : "unavailable"/);
+  assert.match(workspace, /enrollments: "unavailable"/);
+  assert.match(workspace, /availability\.students === "ready" \? students\.length : "—"/);
+  assert.match(workspace, /availability\.enrollments === "ready" \? enrollments\.length : "—"/);
+  assert.match(workspace, /const registrationReady = availability\.students === "ready" && availability\.offerings === "ready" && availability\.enrollments === "ready"/);
+  assert.match(workspace, /disabled=\{saving \|\| !selectedStudent \|\| !registrationReady\}/);
+});
+
+test("registrar workspace never presents an unavailable register as an empty offering", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /The active enrolment register is unavailable or could not be verified\. No empty result is assumed\./);
+  assert.match(workspace, /availability\.enrollments === "ready" && visible\.length === 0/);
+  assert.match(workspace, /availability\.offerings === "unavailable" \? "Active course offerings unavailable"/);
+  assert.match(workspace, /No unavailable response is treated as an empty result/);
+});
