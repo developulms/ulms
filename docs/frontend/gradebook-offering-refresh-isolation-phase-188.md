@@ -1,6 +1,6 @@
 # Gradebook offering refresh failure isolation — phase 188
 
-**Status:** implementation prepared on `fix/gradebook-clear-selection-on-offering-load-failure`; awaiting pull-request verification.  
+**Status:** merged in PR #418 (2026-12-13); the Gradebook workspace, regression test and this phase record are present on `main`.  
 **Date:** 2026-12-13.
 
 ## Delivered
@@ -17,7 +17,7 @@ This phase protects Gradebook against stale client-side selection after an offer
 
 ## Verification
 
-Run the full web test suite, workspace typecheck, production build, PWA verification, API tests, CodeQL, dependency review and repository-governance checks on the exact PR head before merge.
+PR #418 was merged after its required exact-head checks. The merged regression test verifies the failure branch clears the selected offering and dependent records. This phase is a frontend safety correction, not evidence that the broader Grades and Academic Records workstream is complete.
 
 ## Catalogue accounting
 
