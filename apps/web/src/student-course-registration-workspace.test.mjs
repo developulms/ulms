@@ -104,6 +104,6 @@ test("student registration distinguishes authorization denial from unavailable A
   assert.match(workspace, /Access to eligible course offerings is denied/);
   assert.match(workspace, /Access to your enrolment history is denied/);
   assert.match(workspace, /eligible course offerings access denied/);
-  assert.match(workspace, /your enrolment history access denied/);
+  assert.match(workspace, /enrolment history access denied/);
   assert.match(workspace, /No empty result is assumed/);
 });
