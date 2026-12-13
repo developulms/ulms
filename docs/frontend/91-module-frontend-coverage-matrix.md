@@ -423,9 +423,9 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - This is a read-only projection of the existing subject-scoped `GET /admissions/me/applications` response; it does not expose reviewer queue data or alter decision authority.
 - Offer acceptance, admission-to-student provisioning, programme assignment, enrolment hand-off, document verification and broader admissions capabilities remain incomplete. No catalogue module completion status changes.
 
-## Student withdrawal refresh-integrity correction — Phase 163
 
-- The student self-service withdrawal flow now verifies the authoritative post-mutation reload before displaying the fully successful withdrawal/history message.
-- If the withdrawal request is accepted but the refreshed offering/enrolment response is unavailable or fails contract validation, the UI reports the accepted-but-unverified state and instructs the student to refresh before attempting another change.
-- The withdrawal still uses the server-issued `expectedUpdatedAt` concurrency token and a reasoned request. Tenant scoping and authorization remain server-enforced.
-- A regression test covers the fail-closed feedback branch. This correction does not change module completion status or imply full Student Records acceptance.
+## Admissions programme and intake context — Phase 164 candidate
+
+- Applicant self-service records and reasoned withdrawal confirmation now resolve programme and intake references to the human-readable programme name and intake code/name already loaded by the workspace. The reviewer queue also displays this context, and the withdrawal confirmation panel no longer presents opaque resource identifiers as the primary description.
+- Unknown or not-loaded references remain visibly labelled as references rather than being silently mapped to another record. No additional applicant data is fetched and no backend authorization or tenancy behavior changes.
+- Regression coverage verifies programme/intake resolution in applicant, reviewer and withdrawal views, including the expanded reviewer-table empty-state column span. This is a frontend usability correction only; it does not mark Admissions or the admissions-to-student hand-off complete.

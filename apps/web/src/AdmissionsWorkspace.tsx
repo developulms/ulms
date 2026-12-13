@@ -66,6 +66,8 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
   const selectedProgram = programs.find(program => program.resourceId === programId);
   const visibleApplications = useMemo(() => applications.filter(item => !filterIntake || item.intakeId === filterIntake), [applications, filterIntake]);
   const openIntakes = intakes.filter(item => item.status === "open");
+  const programLabel = (id: string) => programs.find(program => program.resourceId === id)?.displayName ?? `Programme reference ${id}`;
+  const intakeLabel = (id: string) => { const intake = intakes.find(item => item._id === id); return intake ? `${intake.code} · ${intake.name}` : `Intake reference ${id}`; };
 
   async function createIntake(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -216,14 +218,14 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     <section className="panel">
       <div className="panel-head"><div><h3>My applications</h3><p>Only applications belonging to the authenticated subject are returned.</p></div></div>
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Applicant</th><th>Programme / intake</th><th>Eligibility</th><th>Status</th><th>Submitted</th><th>Action</th></tr></thead>
-        <tbody>{myApplications.map(item => <tr key={item._id}><td>{item.applicantName}<br/><small>{item.contactEmail}</small></td><td>{item.programId}<br/><small>{item.intakeId}</small></td>
+        <tbody>{myApplications.map(item => <tr key={item._id}><td>{item.applicantName}<br/><small>{item.contactEmail}</small></td><td>{programLabel(item.programId)}<br/><small>{intakeLabel(item.intakeId)}</small></td>
           <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
           <td><strong>{item.status.toUpperCase()}</strong>{item.decisionReason && <small className="decision-reason">Decision: {item.decisionReason}</small>}{item.withdrawalReason && <small className="decision-reason">Withdrawal: {item.withdrawalReason}</small>}{item.decidedAt && <small>Decision recorded {new Date(item.decidedAt).toLocaleString()}</small>}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
           <td>{["submitted", "under_review"].includes(item.status) ? <button type="button" className="text-button" disabled={saving} onClick={() => { setWithdrawalTarget(item); setWithdrawalReason(""); }}>Withdraw</button> : <span className="muted">No action</span>}</td></tr>)}
           {myApplications.length === 0 && <tr><td colSpan={6}>No applications are linked to the authenticated account.</td></tr>}</tbody></table></div>
     </section>
     {withdrawalTarget && <form className="form-panel" onSubmit={withdraw}>
-      <div className="panel-head"><div><h3>Withdraw application</h3><p>{withdrawalTarget.programId} · {withdrawalTarget.intakeId}</p></div>
+      <div className="panel-head"><div><h3>Withdraw application</h3><p>{programLabel(withdrawalTarget.programId)} · {intakeLabel(withdrawalTarget.intakeId)}</p></div>
         <button type="button" className="close" disabled={saving} onClick={() => setWithdrawalTarget(null)}>×</button></div>
       <label>Reason for withdrawal (5–500 characters)<textarea required minLength={5} maxLength={500} rows={3} value={withdrawalReason} onChange={event => setWithdrawalReason(event.target.value)}/></label>
       <div className="form-actions"><button type="button" className="btn secondary" disabled={saving} onClick={() => setWithdrawalTarget(null)}>Cancel</button><button type="submit" className="btn primary" disabled={saving || withdrawalReason.trim().length < 5 || withdrawalReason.trim().length > 500}>Confirm withdrawal</button></div>
@@ -231,13 +233,13 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     <section className="panel">
       <div className="panel-head"><div><h3>Admissions review queue</h3><p>Reviewer access is separately permissioned from applicant self-service.</p></div>
         <label>Intake filter<select value={filterIntake} onChange={event => setFilterIntake(event.target.value)}><option value="">All intakes</option>{intakes.map(item => <option key={item._id} value={item._id}>{item.code}</option>)}</select></label></div>
-      <div className="table-scroll"><table className="data-table"><thead><tr><th>Applicant</th><th>Qualification</th><th>Eligibility</th><th>Status</th><th>Submitted</th><th>Review action</th></tr></thead>
-        <tbody>{visibleApplications.map(item => <tr key={item._id}><td>{item.applicantName}<br/><small>{item.contactEmail}</small></td><td>{item.qualificationCode} · {item.qualificationScore}</td>
+      <div className="table-scroll"><table className="data-table"><thead><tr><th>Applicant</th><th>Programme / intake</th><th>Qualification</th><th>Eligibility</th><th>Status</th><th>Submitted</th><th>Review action</th></tr></thead>
+        <tbody>{visibleApplications.map(item => <tr key={item._id}><td>{item.applicantName}<br/><small>{item.contactEmail}</small></td><td>{programLabel(item.programId)}<br/><small>{intakeLabel(item.intakeId)}</small></td><td>{item.qualificationCode} · {item.qualificationScore}</td>
           <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
           <td>{item.status.toUpperCase()}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
           <td>{item.status === "submitted" ? <button type="button" className="text-button" disabled={saving} onClick={() => void startReview(item)}>Start review</button> :
             item.status === "under_review" ? <button type="button" className="text-button" disabled={saving} onClick={() => {setSelected(item);setDecision("accepted");setDecisionReason("");}}>Record decision</button> : <span className="muted">Final</span>}</td></tr>)}
-          {visibleApplications.length === 0 && <tr><td colSpan={6}>No applications are available in the reviewer queue.</td></tr>}</tbody></table></div>
+          {visibleApplications.length === 0 && <tr><td colSpan={7}>No applications are available in the reviewer queue.</td></tr>}</tbody></table></div>
     </section>
     {selected && <form className="form-panel" onSubmit={submitDecision}>
       <div className="panel-head"><div><h3>Record admission decision</h3><p>{selected.applicantName} · {selected.eligibilityStatus.toUpperCase()}</p></div>
