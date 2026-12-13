@@ -51,8 +51,8 @@ test("student service shortcuts disclose pending student-domain APIs instead of 
 
 test("student assessment shortcut cannot open the staff Gradebook while student submission APIs are pending", async () => {
   const component = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
-  const assessmentShortcut = component.match(/<button[^>]*disabled[^>]*aria-label="Assessments unavailable: student submission and feedback API pending"[\\s\\S]*?<\\/button>/)?.[0] ?? "";
+  const assessmentShortcut = component.match(/<button[^>]*disabled[^>]*aria-label="Assessments unavailable: student submission and feedback API pending"[\s\S]*?<\/button>/)?.[0] ?? "";
   assert.ok(assessmentShortcut, "student assessment destination must remain visibly unavailable until its own workflow is integrated");
-  assert.doesNotMatch(assessmentShortcut, /onClick=|onNavigate\\("assessment"\\)/);
+  assert.doesNotMatch(assessmentShortcut, /onClick=|onNavigate\("assessment"\)/);
   assert.doesNotMatch(assessmentShortcut, /aria-hidden="true">→/);
 });
