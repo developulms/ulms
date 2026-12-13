@@ -52,3 +52,15 @@ The Student Portal service directory in `StudentReleasedResultsWorkspace.tsx` no
 ## Student assessment role-boundary guard — 2026-12-13
 
 The Student Portal's assessment shortcut is visibly disabled while the student submission/feedback API remains pending. The generic `assessment` route currently mounts the staff-facing `GradebookWorkspace`; allowing the student shortcut to navigate there would cross role-workspace boundaries and expose a faculty-oriented interface to a student entry point. The shortcut therefore remains discoverable with its pending integration state, but it does not navigate until a dedicated student assessment workflow is implemented. A regression test asserts the disabled state and absence of the staff Gradebook navigation handler.
+
+
+## Role-workspace capability inventory reconciliation — 2026-12-13
+
+The academic-administration role catalogue previously labelled four API-backed destinations as pending. The capability metadata now identifies `academicStructure`, `admissions`, `courses` and `enrolment` as API-backed entry points, based on the active frontend route components and registered NestJS modules/controllers:
+
+- Academic structure/curriculum: `CurriculumWorkspace` and `AcademicCurriculumController` (`services/api/src/academic/curriculum.controller.ts`), registered in `AcademicModule`.
+- Admissions: `AdmissionsWorkspace` and `AdmissionsController` (`services/api/src/admissions/admissions.controller.ts`), registered in `AdmissionsModule`.
+- Courses and offerings: `CourseOfferingWorkspace` and `AcademicCourseController` / `AcademicCourseOfferingController` (`services/api/src/academic/course-offering.controller.ts`), registered in `AcademicModule`.
+- Staff-managed and student self-service enrolment: `EnrollmentWorkspace`, `StudentCourseRegistrationWorkspace`, and `StudentEnrollmentController` (`services/api/src/academic/student-enrollment.controller.ts`), registered in `AcademicModule`.
+
+Faculty assessment is now classified as **partially connected**, not fully connected: Gradebook provides assessment definition, marking, moderation and result publication APIs, but student-facing submission and feedback APIs remain pending. The Faculty Workspace and Role Workspace filters now expose this partial state separately. These capability labels indicate an API-backed entry point only; they do not declare a whole module complete or replace end-to-end acceptance.
