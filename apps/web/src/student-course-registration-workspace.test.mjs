@@ -13,7 +13,7 @@ test("student self-registration uses authenticated endpoints and is embedded in 
   const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
   const student = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
   const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
-  assert.ok(app.includes('view==="studentPortal"?<StudentReleasedResultsWorkspace'));
+  assert.match(app, /view==="studentPortal"\?<><StudentReleasedResultsWorkspace[\s\S]*?<StudentEnrollmentWorkspace/);
   assert.ok(student.includes("<StudentCourseRegistrationWorkspace request={request}/>"));
   assert.ok(workspace.includes('"/academic/enrollments/me"'));
   assert.ok(workspace.includes('"/academic/enrollments/me/available-offerings"'));
