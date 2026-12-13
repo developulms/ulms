@@ -519,3 +519,36 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Registration remains disabled until both API projections are validated, preserving the verified enrolment history needed for safe duplicate-registration context.
 - Regression coverage verifies independent availability, truthful empty states and the registration readiness guard.
 - This is a frontend reliability improvement only. Waitlists, prerequisite evaluation, fee-hold clearance, timetable-collision checks and broader authoritative registration rules remain incomplete; no module completion status or canonical catalogue count changes.
+
+## Registrar enrolment independent availability and refresh integrity — Phase 183
+
+- Registrar student records, active course offerings and the selected-offering enrolment register are tracked independently.
+- Refresh invalidates the previously displayed register and reloads the currently selected offering; switching offerings cannot leave a previous register presented as belonging to the new selection.
+- Registration remains gated on verified prerequisite resources and the selected offering's verified register.
+- Unavailable API responses are not represented as empty lists or zero counts.
+
+## Programme and curriculum independent registry availability — Phase 184
+
+- Programme, course and faculty prerequisite registries load independently; a failure in one does not erase the other validated registries.
+- Programme creation and curriculum version actions are gated on the specific validated registries they require.
+- Curriculum history has its own loading, ready, unauthorized and unavailable state; only a validated response can produce a verified empty-history message.
+
+## Course catalogue and offering independent availability — Phase 185
+
+- The course catalogue and course-offering register remain independently viewable when one primary endpoint fails.
+- Counts and empty states are only displayed as verified when the corresponding API response passes contract validation.
+- Course and offering creation remain gated on their respective primary and supporting registry prerequisites.
+
+## Academic term dependency verified empty state — Phase 186
+
+- A term dependency register is empty only when a validated calendar- and term-bound response contains no dependencies.
+- Unavailable, unauthorized and malformed responses have distinct states; dependency registration is disabled until the register is verified.
+- Post-mutation refresh failure is reported separately from successful mutation acceptance.
+
+## Student withdrawal verified-state guard — Phase 187 candidate
+
+- Withdrawal is disabled while enrolment history is loading or unverified.
+- The selected withdrawal target is reconciled with the latest verified active record and optimistic-concurrency timestamp before submission.
+- Stale or no-longer-active modal snapshots are rejected in the frontend; server-side expected-version, identity, tenant and audit checks remain authoritative.
+
+**Catalogue accounting:** Phases 183–187 are frontend reliability and stale-state safety improvements to existing slices. They do not add new domain capabilities, change the canonical 91-module scope or imply any module is complete. The current module catalogue remains 11 In progress and 80 Planned; those are roadmap statuses, not acceptance/completion counts.
