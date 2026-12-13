@@ -25,12 +25,14 @@ type DatasetSummary = {
   hidden: boolean;
   recordCount: number;
 };
+type PendingApproval = { approvalId: string; action: DemoOperation; datasetId: string; requestedBy: string; requestedAt: string; expiresAt: string };
 type ApprovalTask = {
   approvalId: string;
   action: DemoOperation;
   datasetId: string;
   dataset?: DemoDatasetInput;
   decision?: 'APPROVED' | 'REJECTED';
+  status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED' | 'EXECUTED';
 };
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
@@ -45,6 +47,8 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   const [datasets, setDatasets] = useState<DatasetSummary[]>([]);
   const [template, setTemplate] = useState<DemoDatasetInput | null>(null);
   const [approval, setApproval] = useState<ApprovalTask | null>(null);
+  const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);
+  const [approvalQueueState, setApprovalQueueState] = useState<'idle' | 'loading' | 'ready' | 'unavailable' | 'denied'>('idle');
   const [busy, setBusy] = useState(false);
   const [inventoryState, setInventoryState] = useState<'idle' | 'loading' | 'ready' | 'unavailable' | 'denied'>('loading');
   const [error, setError] = useState('');
@@ -54,6 +58,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleDatasets = datasets.filter(dataset => (environmentFilter === 'all' || dataset.environment === environmentFilter) && [dataset.datasetId, dataset.name, dataset.environment].join(' ').toLocaleLowerCase().includes(normalizedQuery));
   const inventorySequence = useRef(0);
+  const approvalSequence = useRef(0);
   const sessionToken = useRef(accessToken);
   sessionToken.current = accessToken;
 
@@ -62,6 +67,8 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     setDatasets([]);
     setTemplate(null);
     setApproval(null);
+    setPendingApprovals([]);
+    setApprovalQueueState(accessToken ? 'loading' : 'idle');
     setError('');
     setNotice('');
     setBusy(false);
@@ -127,6 +134,59 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     return () => { inventorySequence.current += 1; };
   }, [refresh]);
 
+  const loadApprovals = useCallback(async () => {
+    const sequence = ++approvalSequence.current;
+    if (!accessToken) {
+      setPendingApprovals([]);
+      setApprovalQueueState('idle');
+      return;
+    }
+    setApprovalQueueState('loading');
+    try {
+      const result: unknown = await request<unknown>('/approvals');
+      if (sequence !== approvalSequence.current) return;
+      if (!Array.isArray(result) || result.length > 100 || !result.every(item =>
+        item && typeof item === 'object' &&
+        typeof (item as PendingApproval).approvalId === 'string' &&
+        typeof (item as PendingApproval).datasetId === 'string' &&
+        ['create', 'enable', 'disable', 'hide', 'unhide', 'remove'].includes((item as PendingApproval).action) &&
+        typeof (item as PendingApproval).requestedBy === 'string' &&
+        typeof (item as PendingApproval).requestedAt === 'string' &&
+        typeof (item as PendingApproval).expiresAt === 'string'
+      )) throw new Error('The approval queue returned an invalid response.');
+      setPendingApprovals(result as PendingApproval[]);
+      setApprovalQueueState('ready');
+    } catch (cause) {
+      if (sequence !== approvalSequence.current) return;
+      setPendingApprovals([]);
+      setApprovalQueueState(cause instanceof Error && cause.message.startsWith('Access denied.') ? 'denied' : 'unavailable');
+    }
+  }, [accessToken, request]);
+
+  useEffect(() => {
+    void loadApprovals();
+    return () => { approvalSequence.current += 1; };
+  }, [loadApprovals]);
+
+  const decideQueuedApproval = async (item: PendingApproval, decision: 'APPROVED' | 'REJECTED') => {
+    if (busy) return;
+    const expectedSession = accessToken;
+    setBusy(true);
+    setError('');
+    try {
+      await request(`/approvals/${encodeURIComponent(item.approvalId)}/decision`, {
+        method: 'POST', body: JSON.stringify({ decision }),
+      });
+      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
+      setNotice(decision === 'APPROVED' ? 'Independent approval recorded. Dataset execution remains a separate protected step.' : 'Approval rejected. No dataset change was made.');
+      await loadApprovals();
+    } catch (cause) {
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approval decision failed.');
+    } finally {
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
+    }
+  };
+
   const beginApproval = async (action: DemoOperation, datasetId: string, dataset?: DemoDatasetInput) => {
     if (inventoryState !== 'ready') return;
     const expectedSession = accessToken;
@@ -139,10 +199,36 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
       });
       if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
       if (!isApprovalReference(result)) throw new Error('The approval service returned an invalid approval reference.');
-      setApproval({ approvalId: result.approvalId, action, datasetId, ...(dataset ? { dataset } : {}) });
+      setApproval({ approvalId: result.approvalId, action, datasetId, status: 'PENDING', ...(dataset ? { dataset } : {}) });
       setNotice('Approval requested. A different authorized platform administrator must decide it.');
     } catch (cause) {
       if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approval request failed.');
+    } finally {
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
+    }
+  };
+
+  const refreshOwnApprovalStatus = async () => {
+    if (!approval || busy) return;
+    const expectedSession = accessToken;
+    setBusy(true);
+    setError('');
+    try {
+      const result: unknown = await request<unknown>(`/approvals/${encodeURIComponent(approval.approvalId)}`);
+      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
+      if (!result || typeof result !== 'object' ||
+          !['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED', 'EXECUTED'].includes(String((result as { status?: unknown }).status))) {
+        throw new Error('The approval status response failed validation.');
+      }
+      const status = (result as { status: ApprovalTask['status'] }).status;
+      setApproval({ ...approval, status, decision: status === 'APPROVED' || status === 'REJECTED' ? status : undefined });
+      setNotice(status === 'APPROVED'
+        ? 'The independent administrator approved this request. Execution is not yet available; no dataset change has been made.'
+        : status === 'REJECTED' ? 'The independent administrator rejected this request.'
+        : status === 'EXPIRED' ? 'This approval request expired without execution.'
+        : status === 'EXECUTED' ? 'This approved operation has been executed.' : 'The request remains pending independent review.');
+    } catch (cause) {
+      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approval status unavailable.');
     } finally {
       if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
     }
@@ -162,61 +248,6 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
       setNotice('Synthetic fixture template loaded. Nothing has been saved or activated.');
     } catch (cause) {
       if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Fixture template unavailable.');
-    } finally {
-      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
-    }
-  };
-
-  const decideApproval = async (decision: 'APPROVED' | 'REJECTED') => {
-    if (!approval || inventoryState !== 'ready') return;
-    const expectedSession = accessToken;
-    setBusy(true);
-    setError('');
-    try {
-      await request(`/approvals/${encodeURIComponent(approval.approvalId)}/decision`, {
-        method: 'POST', body: JSON.stringify({ decision }),
-      });
-      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
-      setApproval({ ...approval, decision });
-      setNotice(decision === 'APPROVED'
-        ? 'Approval granted by the second administrator. The requested operation is not yet executed.'
-        : 'Approval rejected. No dataset change was made.');
-    } catch (cause) {
-      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approval decision failed.');
-    } finally {
-      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
-    }
-  };
-
-  const executeApproved = async () => {
-    if (!approval || approval.decision !== 'APPROVED' || inventoryState !== 'ready') return;
-    const expectedSession = accessToken;
-    setBusy(true);
-    setError('');
-    try {
-      const { action, datasetId, approvalId, dataset } = approval;
-      if (action === 'create') {
-        await request('/datasets', { method: 'POST', body: JSON.stringify({ dataset, approvalId }) });
-      } else if (action === 'enable' || action === 'disable') {
-        await request(`/datasets/${encodeURIComponent(datasetId)}/enabled`, {
-          method: 'PATCH', body: JSON.stringify({ enabled: action === 'enable', approvalId }),
-        });
-      } else if (action === 'hide' || action === 'unhide') {
-        await request(`/datasets/${encodeURIComponent(datasetId)}/visibility`, {
-          method: 'PATCH', body: JSON.stringify({ hidden: action === 'hide', approvalId }),
-        });
-      } else {
-        await request(`/datasets/${encodeURIComponent(datasetId)}`, {
-          method: 'DELETE', body: JSON.stringify({ approvalId }),
-        });
-      }
-      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
-      setApproval(null);
-      setTemplate(null);
-      setNotice('Approved operation completed and audited.');
-      await refresh();
-    } catch (cause) {
-      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approved operation failed.');
     } finally {
       if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
     }
@@ -283,18 +314,30 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
         </div>}
       </section>
 
+      <section className="mac-panel" aria-labelledby="approval-queue-title">
+        <div className="mac-section-heading"><div><h2 id="approval-queue-title">Independent approval queue</h2><p className="mac-muted">Only requests made by a different administrator are shown. Decisions require the separate platform approval grant.</p></div>
+          <button type="button" disabled={busy} onClick={() => void loadApprovals()}>Refresh approvals</button></div>
+        {approvalQueueState === 'loading' && <p className="mac-muted" role="status">Loading approval queue…</p>}
+        {approvalQueueState === 'denied' && <p className="mac-muted" role="status">This session does not have permission to review platform approvals.</p>}
+        {approvalQueueState === 'unavailable' && <p className="mac-muted" role="status">Approval queue is unavailable; no pending state is assumed.</p>}
+        {approvalQueueState === 'ready' && pendingApprovals.length === 0 && <p className="mac-muted">No pending requests from other administrators.</p>}
+        {approvalQueueState === 'ready' && pendingApprovals.map(item => <article className="mac-dataset" key={item.approvalId}>
+          <h3>{item.action} dataset</h3><p className="mac-id">Dataset: {item.datasetId}</p>
+          <p className="mac-muted">Requested by {item.requestedBy} · Expires {new Date(item.expiresAt).toLocaleString()}</p>
+          <p className="mac-id">Approval reference: {item.approvalId}</p>
+          <div className="mac-actions"><button type="button" disabled={busy} onClick={() => void decideQueuedApproval(item, 'APPROVED')}>Approve</button>
+            <button type="button" className="mac-danger" disabled={busy || inventoryState !== 'ready'} onClick={() => void decideQueuedApproval(item, 'REJECTED')}>Reject</button></div>
+        </article>)}
+      </section>
       {approval && <section className="mac-panel" aria-labelledby="approval-title">
-        <h2 id="approval-title">Approval workflow</h2>
+        <h2 id="approval-title">Your approval request</h2>
         <p>Operation: <strong>{approval.action}</strong> · Dataset: <code>{approval.datasetId}</code></p>
         <p className="mac-id">Approval reference: {approval.approvalId}</p>
-        {!approval.decision ? <>
-          <p className="mac-muted">An independent administrator with the approval permission must approve or reject this exact operation.</p>
-          <div className="mac-actions"><button type="button" disabled={busy || inventoryState !== 'ready'} onClick={() => void decideApproval('APPROVED')}>Approve as second administrator</button>
-            <button type="button" className="mac-danger" disabled={busy || inventoryState !== 'ready'} onClick={() => void decideApproval('REJECTED')}>Reject</button></div>
-        </> : approval.decision === 'APPROVED' ? <>
-          <p className="mac-muted">Approved. Execute only after the independent decision is recorded.</p>
-          <button type="button" disabled={busy || inventoryState !== 'ready'} onClick={() => void executeApproved()}>Execute approved operation</button>
-        </> : <p className="mac-muted">Rejected. No operation was executed.</p>}
+        <p className="mac-muted">Status: <strong>{approval.status ?? 'PENDING'}</strong>. This session cannot approve its own request. A second authorized platform administrator must decide it in the approval queue.</p>
+        <button type="button" disabled={busy} onClick={() => void refreshOwnApprovalStatus()}>Refresh my approval status</button>
+        {approval.status === 'APPROVED' && <p className="mac-muted">Approved, but no dataset operation has been executed. Lifecycle execution remains unavailable until its protected API is delivered.</p>}
+        {approval.status === 'REJECTED' && <p className="mac-muted">Rejected. No dataset change was made.</p>}
+        {approval.status === 'EXPIRED' && <p className="mac-muted">Expired. Submit a new request if the operation is still required.</p>}
       </section>}
       <p className="mac-footnote">All changes require separate approval and are audited. New datasets start disabled and hidden. Production demo-data operations are blocked.</p>
     </main>

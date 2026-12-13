@@ -25,3 +25,21 @@ test("MAC demo inventory never treats an unavailable API as an empty registered 
   assert.ok(source.includes("inventoryState !== 'ready') return"));
   assert.ok(source.includes("disabled={busy || inventoryState !== 'ready'}"));
 });
+
+test("MAC demo-data console uses a separate approver queue and prevents local self-approval", async () => {
+  const source = await readFile(new URL("./MacDemoDataConsole.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes("Independent approval queue"));
+  assert.ok(source.includes("const loadApprovals = useCallback"));
+  assert.ok(source.includes("decideQueuedApproval"));
+  assert.ok(source.includes("This session cannot approve its own request."));
+  assert.ok(!source.includes("Approve as second administrator"));
+  assert.ok(source.includes("Approval queue is unavailable; no pending state is assumed."));
+});
+
+test("requesters can refresh their own approval status without exposing dataset contents", async () => {
+  const source = await readFile(new URL("./MacDemoDataConsole.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes("const refreshOwnApprovalStatus = async"));
+  assert.ok(source.includes("Refresh my approval status"));
+  assert.ok(source.includes("Execution is not yet available; no dataset change has been made."));
+  assert.ok(source.includes("approval.status === 'REJECTED'"));
+});

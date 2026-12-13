@@ -13,6 +13,7 @@ const explicitlyPrivilegedPaths = [
   "system-workers/system-worker-audit.service.ts",
   "system-workers/mongo-system-worker-credential-verifier.ts",
   "platform-admin/platform-demo-dataset.repository.ts",
+  "platform-admin/platform-demo-data-approval.repository.ts",
   "platform-admin/platform-admin-grant-inventory.repository.ts",
   "platform-admin/platform-audit-read.repository.ts"
 ];
