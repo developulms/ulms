@@ -134,6 +134,20 @@ test("MAC demo-data approvals enforce two-person control, expiry-bound queue and
     const otherStatus = await inject("GET", "/platform/mac/demo-data/approvals/" + approvalId, "mac-demo-approver");
     assert.equal(otherStatus.statusCode, 403);
 
+    const expiredApprovalId = "123e4567-e89b-42d3-a456-426614174041";
+    await mongo.db.collection("platform_demo_data_approvals").insertOne({
+      approvalId: expiredApprovalId, action: "enable",
+      datasetId: "123e4567-e89b-42d3-a456-426614174042",
+      status: "PENDING", requestedBy: subjects["mac-demo-requester"],
+      requestedAt: new Date(Date.now() - 48 * 60 * 60_000),
+      expiresAt: new Date(Date.now() - 24 * 60 * 60_000)
+    });
+    const expiredStatus = await inject("GET", "/platform/mac/demo-data/approvals/" + expiredApprovalId, "mac-demo-requester");
+    assert.equal(expiredStatus.statusCode, 200);
+    assert.equal(expiredStatus.json().status, "EXPIRED");
+    const expiredStored = await mongo.db.collection("platform_demo_data_approvals").findOne({ approvalId: expiredApprovalId });
+    assert.equal(expiredStored.status, "EXPIRED");
+
     const emptyQueue = await inject("GET", "/platform/mac/demo-data/approvals", "mac-demo-approver");
     assert.equal(emptyQueue.statusCode, 200);
     assert.deepEqual(emptyQueue.json(), []);
