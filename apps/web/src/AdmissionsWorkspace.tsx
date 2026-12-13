@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { isAcademicProgramList } from "./curriculum-contract.mjs";
 import { isAdmissionApplicationList, isAdmissionsIntakeList, type AdmissionApplication, type AdmissionsIntake } from "./admissions-contract.mjs";
+import { normalizeAdmissionsApplicationInput, normalizeAdmissionsIntakeInput } from "./admissions-input.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type Program = { resourceId: string; displayName: string };
@@ -81,18 +82,22 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
 
   async function createIntake(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedProgram || !opensAt || !closesAt) return;
+    let payload: ReturnType<typeof normalizeAdmissionsIntakeInput>;
+    try {
+      payload = normalizeAdmissionsIntakeInput({
+        programId, code: intakeCode, name: intakeName, opensAt, closesAt,
+        minimumQualificationScore: minimumScore, acceptedQualificationCodes: acceptedCodes
+      });
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Check the admissions intake details.");
+      return;
+    }
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request("/admissions/intakes", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          programId, code: intakeCode.trim().toUpperCase(), name: intakeName.trim(),
-          opensAt: new Date(opensAt).toISOString(), closesAt: new Date(closesAt).toISOString(),
-          minimumQualificationScore: Number(minimumScore),
-          acceptedQualificationCodes: [...new Set(acceptedCodes.split(",").map(value => value.trim().toUpperCase()).filter(Boolean))]
-        })
+        body: JSON.stringify(payload)
       });
       if (mutation !== mutationSequence.current) return;
       setIntakeCode(""); setIntakeName("");
@@ -125,16 +130,21 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
 
   async function submitApplication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!intakeId) return;
+    let payload: ReturnType<typeof normalizeAdmissionsApplicationInput>;
+    try {
+      payload = normalizeAdmissionsApplicationInput({
+        intakeId, applicantName, contactEmail, qualificationCode, qualificationScore
+      });
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Check the application details.");
+      return;
+    }
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request("/admissions/applications", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          intakeId, applicantName: applicantName.trim(), contactEmail: contactEmail.trim(),
-          qualificationCode: qualificationCode.trim().toUpperCase(), qualificationScore: Number(qualificationScore)
-        })
+        body: JSON.stringify(payload)
       });
       if (mutation !== mutationSequence.current) return;
       setApplicantName(""); setContactEmail(""); setQualificationCode(""); setQualificationScore("0");
