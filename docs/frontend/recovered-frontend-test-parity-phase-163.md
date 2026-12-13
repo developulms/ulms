@@ -81,3 +81,10 @@ Added two dependency-free Node source-contract suites to the phase branch:
 - `mad-operations-overview.test.mjs`: checks administrator-session gating, validated aggregate-only read access, read-only behavior, prior-session data clearing, stale-response rejection and unavailable-service handling.
 
 These are source-contract regression checks, not React DOM interaction tests. They strengthen CI coverage of the existing MAC/MAD boundaries without claiming to replace the recovered TSX suites. Browser interaction, focus/keyboard behavior, and live API acceptance remain outstanding.
+
+
+## Domain-workspace server-render smoke coverage
+
+Extended the existing Vite SSR test to render the current Admissions, institutional Enrolment, and Student Course Registration workspaces with a non-networking request stub. This verifies that the primary academic journey screens can be imported and produce their expected headings and core workflow panels during server rendering.
+
+This remains a render smoke test only. React effects are not run by server rendering; it does not prove browser event behavior, API authorization, applicant-to-student provisioning, tenant membership creation, or end-to-end enrollment acceptance. In particular, accepted-admission-to-student provisioning still needs a backend-owned atomic workflow and a corresponding frontend integration; the current frontend must not simulate this by chaining non-atomic resource creation and identity-link calls.
