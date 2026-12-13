@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, Req } from "@nestjs/common";
+import { Body, Controller, Get, Header, Param, Post, Req } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AllowWithoutTenant } from "../tenancy/allow-without-tenant.decorator";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
@@ -9,6 +9,17 @@ import { PlatformDemoDataApprovalService } from "./platform-demo-data-approval.s
 @AllowWithoutTenant()
 export class PlatformDemoDataApprovalController {
   constructor(private readonly approvals: PlatformDemoDataApprovalService) {}
+
+  @Get("approvals")
+  @Header("Cache-Control", "no-store, private")
+  @Header("Pragma", "no-cache")
+  @ApiOperation({
+    summary: "Read the pending independent demo-data approval queue",
+    description: "Returns bounded approval metadata only to an authorized second administrator with recent signed MFA step-up and platform.action.approve. The requester cannot see their own request in this decision queue."
+  })
+  async listPending(@Req() request: { user?: UlmsAuthenticatedPrincipal; id?: string }) {
+    return this.approvals.listPending({ principal: request.user, requestId: request.id });
+  }
 
   @Post("approvals")
   @ApiOperation({
