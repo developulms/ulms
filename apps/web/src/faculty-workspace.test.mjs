@@ -9,7 +9,7 @@ test("provides unique faculty navigation across teaching and academic responsibi
 });
 test("marks only API-backed academic calendar, organization and Gradebook entry points as connected", () => {
   const connected = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items.filter(item => item.status === "connected").map(item => item.id));
-  assert.deepEqual(connected, ["gradebook", "calendar", "organizations"]);
+  assert.deepEqual(connected, ["assessment", "gradebook", "calendar", "organizations"]);
 });
 
 test("filters faculty destinations by case-insensitive text across labels, descriptions and routes", () => {
@@ -19,8 +19,8 @@ test("filters faculty destinations by case-insensitive text across labels, descr
 });
 
 test("filters connected and pending destinations without relabeling their capabilities", () => {
-  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "connected").flatMap(group => group.items.map(item => item.id)), ["gradebook", "calendar", "organizations"]);
-  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "workspace").flatMap(group => group.items.map(item => item.id)), ["learning", "assessment", "courses", "students", "records", "communications"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "connected").flatMap(group => group.items.map(item => item.id)), ["assessment", "gradebook", "calendar", "organizations"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "workspace").flatMap(group => group.items.map(item => item.id)), ["learning", "courses", "students", "records", "communications"]);
 });
 
 test("returns no empty groups and does not mutate the source catalogue", () => {
