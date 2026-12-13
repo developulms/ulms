@@ -52,7 +52,9 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
     }
     if (offeringItems) {
       setOfferings(offeringItems);
-      setOfferingId(currentId => currentId && offeringItems.some(item => item._id === currentId) ? currentId : offeringItems[0]?._id ?? "");
+      const nextOfferingId = offeringItems.some(item => item._id === selectedOfferingId) ? selectedOfferingId : offeringItems[0]?._id ?? "";
+      offeringIdRef.current = nextOfferingId;
+      setOfferingId(nextOfferingId);
     } else {
       setOfferings([]);
       setOfferingId("");
@@ -61,7 +63,7 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
       ...state,
       students: studentsValid ? "ready" : "unavailable",
       offerings: offeringsValid ? "ready" : "unavailable",
-      enrollments: selectedOfferingId && (!studentsValid || !offeringsValid) ? "unavailable" : state.enrollments
+      enrollments: selectedOfferingId ? (!studentsValid || !offeringsValid ? "unavailable" : "loading") : "idle"
     }));
     setLoading(false);
     return studentsValid && offeringsValid;
@@ -169,9 +171,9 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
     <section className="panel">
       <div className="panel-head"><div><p className="eyebrow">ACADEMIC OPERATIONS</p><h2>Student enrolment</h2>
         <p>Register students into active course offerings and process reasoned withdrawals.</p></div>
-        <button type="button" className="btn secondary" disabled={loading} onClick={() => void (async () => { const valid = await loadBase(); if (valid && offeringId) await loadEnrollments(offeringId); })()}>Refresh</button></div>
+        <button type="button" className="btn secondary" disabled={loading} onClick={() => void (async () => { const valid = await loadBase(); if (valid) await loadEnrollments(offeringIdRef.current); })()}>Refresh</button></div>
       <div className="form-grid">
-        <label>Active course offering<select value={offeringId} onChange={event => { mutationSequence.current += 1; setSaving(false); setWithdrawal(null); setWithdrawalReason(""); setOfferingId(event.target.value); }}>
+        <label>Active course offering<select value={offeringId} onChange={event => { mutationSequence.current += 1; setSaving(false); setWithdrawal(null); setWithdrawalReason(""); offeringIdRef.current = event.target.value; setOfferingId(event.target.value); }}>
           <option value="">Select an active course offering</option>
           {offerings.map(item => <option key={item._id} value={item._id}>{item.code} · {item.title} · {item.academicTermId}</option>)}
         </select></label>
