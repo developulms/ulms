@@ -150,6 +150,30 @@ test("MAC demo-data approvals enforce two-person control, expiry-bound queue and
     const otherStatus = await inject("GET", "/platform/mac/demo-data/approvals/" + approvalId, "mac-demo-approver");
     assert.equal(otherStatus.statusCode, 404);
 
+    const executeTransition = async (action) => {
+      const transitionRequest = await inject("POST", "/platform/mac/demo-data/approvals", "mac-demo-requester", { action, datasetId });
+      assert.equal(transitionRequest.statusCode, 201);
+      const transitionApprovalId = transitionRequest.json().approvalId;
+      const decision = await inject("POST", "/platform/mac/demo-data/approvals/" + transitionApprovalId + "/decision", "mac-demo-approver", { decision: "APPROVED" });
+      assert.equal(decision.statusCode, 201);
+      assert.equal(decision.json().status, "APPROVED");
+      const execution = await inject("POST", "/platform/mac/demo-data/approvals/" + transitionApprovalId + "/execute", "mac-demo-requester");
+      assert.equal(execution.statusCode, 201);
+      assert.deepEqual(execution.json(), { approvalId: transitionApprovalId, status: "EXECUTED" });
+      return transitionApprovalId;
+    };
+
+    await executeTransition("enable");
+    assert.equal((await mongo.db.collection("platform_demo_datasets").findOne({ datasetId })).enabled, true);
+    await executeTransition("disable");
+    assert.equal((await mongo.db.collection("platform_demo_datasets").findOne({ datasetId })).enabled, false);
+    await executeTransition("hide");
+    assert.equal((await mongo.db.collection("platform_demo_datasets").findOne({ datasetId })).hidden, true);
+    await executeTransition("unhide");
+    assert.equal((await mongo.db.collection("platform_demo_datasets").findOne({ datasetId })).hidden, false);
+    await executeTransition("remove");
+    assert.equal(await mongo.db.collection("platform_demo_datasets").countDocuments({ datasetId }), 0);
+
     const expiredApprovalId = "123e4567-e89b-42d3-a456-426614174041";
     await mongo.db.collection("platform_demo_data_approvals").insertOne({
       approvalId: expiredApprovalId, action: "enable",
@@ -173,7 +197,7 @@ test("MAC demo-data approvals enforce two-person control, expiry-bound queue and
     assert.equal(stored.executedBy, subjects["mac-demo-requester"]);
     assert.equal(stored.requestedBy, subjects["mac-demo-requester"]);
     assert.equal(stored.decidedBy, subjects["mac-demo-approver"]);
-    assert.equal(await mongo.db.collection("platform_demo_datasets").countDocuments({ datasetId }), 1);
+    assert.equal(await mongo.db.collection("platform_demo_datasets").countDocuments({ datasetId }), 0);
 
     const audit = await mongo.db.collection("platform_audit_events").find({
       resourceType: "platform_demo_data_approval"
