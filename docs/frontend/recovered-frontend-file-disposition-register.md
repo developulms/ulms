@@ -47,3 +47,8 @@ The Student Portal service directory in `StudentReleasedResultsWorkspace.tsx` no
 - UI visibility is not authorization. Server-side tenant scope, RBAC/ABAC, MFA, privileged access and audit remain authoritative.
 - Do not use mock success, fabricated institutional records or local-only state to imply a persisted business transaction.
 - Do not mark a module complete based on navigation, component presence or source-level assertions alone.
+
+
+## Student assessment role-boundary guard — 2026-12-13
+
+The Student Portal's assessment shortcut is visibly disabled while the student submission/feedback API remains pending. The generic `assessment` route currently mounts the staff-facing `GradebookWorkspace`; allowing the student shortcut to navigate there would cross role-workspace boundaries and expose a faculty-oriented interface to a student entry point. The shortcut therefore remains discoverable with its pending integration state, but it does not navigate until a dedicated student assessment workflow is implemented. A regression test asserts the disabled state and absence of the staff Gradebook navigation handler.
