@@ -11,8 +11,8 @@ const ACTIONS = new Set(["create", "enable", "disable", "hide", "unhide", "remov
 const ENTITIES = new Set(["institution", "student", "course", "enrolment"]);
 const SENSITIVE_KEYS = /password|secret|token|ssn|social.?security|national.?id|passport|phone|mobile|birth.?date|date.?of.?birth|home.?address|bank.?account/i;
 const ALLOWED_ATTRIBUTE_KEYS = new Set(["studentNumber", "email", "courseCode", "institutionCode", "programmeCode", "faculty", "department", "campus", "campusCount", "academicYear", "semester", "term", "level", "studyLevel", "credits", "grade", "score", "status", "enrolmentStatus", "enrolmentReference", "deliveryMode"]);
-const SAFE_SYNTHETIC_LABEL = /\\b(example|demo|synthetic|test)\\b/i;
-const PHONE_LIKE_VALUE = /(?:\\+?\\d[\\d ().-]{7,}\\d)/;
+const SAFE_SYNTHETIC_LABEL = /\b(example|demo|synthetic|test)\b/i;
+const PHONE_LIKE_VALUE = /(?:\+?\d[\d ().-]{7,}\d)/;
 
 type DemoRecord = {
   fixtureId: string;
