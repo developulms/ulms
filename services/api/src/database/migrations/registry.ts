@@ -31,6 +31,7 @@ import { admissionsApplicationsMigration } from "./0030-admissions-applications"
 import { academicCourseOfferingCapacityMigration } from "./0031-academic-course-offering-capacity";
 import { platformAdminGrantInventoryMigration } from "./0032-platform-admin-grants-and-audit";
 import { platformAuditReadCursorIndexMigration } from "./0033-platform-audit-read-cursor-index";
+import { platformDemoDatasetsMigration } from "./0034-platform-demo-datasets";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -66,5 +67,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   admissionsApplicationsMigration,
   academicCourseOfferingCapacityMigration,
   platformAdminGrantInventoryMigration,
-  platformAuditReadCursorIndexMigration
+  platformAuditReadCursorIndexMigration,
+  platformDemoDatasetsMigration
 ];
