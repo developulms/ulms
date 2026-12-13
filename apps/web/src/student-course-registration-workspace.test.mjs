@@ -67,3 +67,15 @@ test("student registration and withdrawal cannot publish stale results after wor
     assert.match(action, /if \(mutation === mutationSequence\.current\) setSavingOffering\(""\)/);
   }
 });
+
+
+test("student registration guidance matches the authoritative API's implemented eligibility checks", async () => {
+  const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /effective published programme curriculum/);
+  assert.match(workspace, /eligible term/);
+  assert.match(workspace, /configured registration window/);
+  assert.match(workspace, /offering capacity/);
+  assert.match(workspace, /duplicate active-enrolment prevention/);
+  assert.match(workspace, /does not yet expose waitlist management, prerequisite-rule evaluation, fee-hold clearance or timetable-collision checks/);
+  assert.doesNotMatch(workspace, /Prerequisites, programme capacity, waitlists, registration windows, fee holds and timetable collision checks are not yet integrated/);
+});
