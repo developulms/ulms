@@ -8,7 +8,7 @@ const device = await readFile(new URL("./DeviceWorkspace.tsx", import.meta.url),
 test("the app shell owns the native PWA install prompt and shares state with Devices", () => {
   assert.match(app, /beforeinstallprompt/);
   assert.match(app, /appinstalled/);
-  assert.match(app, /promptEvent/);
+  assert.match(app, /promptEvent\.prompt\(\)/);
   assert.match(app, /installAvailable=\{Boolean\(installPrompt\)\}/);
   assert.match(device, /onInstall/);
   assert.doesNotMatch(device, /beforeinstallprompt/);
