@@ -1,0 +1,127 @@
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
+import { MongoService } from "../database/mongo.service";
+import { OutboxWriter } from "../events/outbox-writer";
+import { AuthorizationService } from "../authorization/authorization.service";
+import { TenantContextService } from "../tenancy/tenant-context.service";
+import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
+import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
+import { CreateLearningAssignmentInput, LearningAssignmentDocument, LearningSubmissionDocument, ReviewLearningSubmissionInput, SubmitLearningAssignmentInput } from "./learning.types";
+
+interface Resource extends TenantOwnedDocument { _id:string; resourceType:string; resourceId:string; status:string; parentResourceId?:string; studentResourceId?:string; }
+interface IdentityLink extends TenantOwnedDocument { subjectId:string; studentResourceId:string; status:string; linkedAt:Date; linkedBy:string; }
+interface Membership extends TenantOwnedDocument { subjectId:string; status:string; roles:string[]; }
+
+const ID=/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+@Injectable()
+export class LearningService {
+  constructor(private readonly mongo:MongoService, private readonly tenant:TenantContextService,
+    private readonly auth:AuthorizationService, private readonly outbox:OutboxWriter,
+    private readonly collections:TenantMongoCollectionFactory) {}
+  private get assignments(){return this.collections.forCollection<LearningAssignmentDocument>("learning_assignments");}
+  private get submissions(){return this.collections.forCollection<LearningSubmissionDocument>("learning_submissions");}
+  private get resources(){return this.collections.forCollection<Resource>("tenant_resource_registry");}
+  private get links(){return this.collections.forCollection<IdentityLink>("tenant_student_identity_links");}
+  private get memberships(){return this.collections.forCollection<Membership>("tenant_memberships");}
+  private assertId(value:string,label:string){if(typeof value!=="string"||!ID.test(value))throw new BadRequestException(`A valid ${label} is required.`);}
+  private authorize(type:string,id:string,permission:string){const c=this.tenant.require();this.auth.assertCurrentAllowed({type,id,tenantId:c.tenantId},permission,{requiredPermissions:[permission]});}
+  private async student(session:any){
+    const c=this.tenant.require();
+    const m=await this.memberships.findOne({subjectId:c.subjectId,status:"active"},session);
+    if(!m||m.tenantId!==c.tenantId||!Array.isArray(m.roles)||!m.roles.includes("student"))throw new ForbiddenException("An active student tenant membership is required.");
+    const links=await this.links.find({subjectId:c.subjectId,status:"ACTIVE"},session).limit(2).toArray();
+    if(links.length!==1||links[0].tenantId!==c.tenantId||links[0].studentResourceId.length>128)throw new ForbiddenException("Exactly one valid active student identity link is required.");
+    const student=await this.resources.findOne({resourceType:"student",resourceId:links[0].studentResourceId,status:"active"},session);
+    if(!student)throw new NotFoundException("The linked active student record was not found.");
+    return student;
+  }
+  async listMyAssignments(){
+    const c=this.tenant.require();
+    return this.mongo.withTransaction(async s=>{
+      const student=await this.student(s);
+      const enrollments=await this.resources.find({resourceType:"enrollment",studentResourceId:student.resourceId,status:"active"},s).limit(200).toArray();
+      const offeringIds=[...new Set(enrollments.map(x=>x.parentResourceId).filter((x):x is string=>typeof x==="string"))];
+      if(!offeringIds.length)return {items:[],limit:200};
+      const items=await this.assignments.find({courseOfferingId:{$in:offeringIds},status:{$in:["published","closed"]}},s).sort({createdAt:-1,_id:1}).limit(200).toArray();
+      const own=await this.submissions.find({studentResourceId:student.resourceId,assignmentId:{$in:items.map(x=>x._id)}},s).limit(500).toArray();
+      const byAssignment=new Map(own.map(x=>[x.assignmentId,this.submissionProjection(x)]));
+      return {items:items.map(x=>({...this.assignmentProjection(x),submission:byAssignment.get(x._id)??null})),limit:200};
+    });
+  }
+  async listAssignments(courseOfferingId:string){
+    this.assertId(courseOfferingId,"course offering identifier");this.authorize("learning-assignment-list",courseOfferingId,"learning.assignment.read");
+    const items=await this.assignments.find({courseOfferingId}).sort({createdAt:-1,_id:1}).limit(100).toArray();
+    return {items:items.map(x=>this.assignmentProjection(x)),limit:100};
+  }
+  async createAssignment(input:CreateLearningAssignmentInput){
+    if(!input||typeof input!=="object"||Object.keys(input).some(k=>!["courseOfferingId","title","instructions","dueAt"].includes(k))||
+      typeof input.title!=="string"||input.title.trim().length<3||input.title.trim().length>160||
+      typeof input.instructions!=="string"||input.instructions.trim().length<1||input.instructions.trim().length>10000||
+      (input.dueAt!==undefined&&(typeof input.dueAt!=="string"||!Number.isFinite(Date.parse(input.dueAt)))))throw new BadRequestException("Provide a course offering, title, instructions and a valid optional due date.");
+    this.assertId(input.courseOfferingId,"course offering identifier");const c=this.tenant.require();
+    this.authorize("learning-assignment",input.courseOfferingId,"learning.assignment.manage");
+    return this.mongo.withTransaction(async s=>{
+      const offering=await this.resources.findOne({resourceType:"course_offering",resourceId:input.courseOfferingId,status:"active"},s);
+      if(!offering)throw new NotFoundException("An active course offering in this tenant is required.");
+      const now=new Date();const doc:LearningAssignmentDocument={_id:randomUUID(),tenantId:c.tenantId,courseOfferingId:input.courseOfferingId,title:input.title.trim(),instructions:input.instructions.trim(),...(input.dueAt?{dueAt:new Date(input.dueAt)}:{}),status:"draft",createdBy:c.subjectId,createdAt:now,updatedAt:now};
+      await this.assignments.insertOne(doc,s);
+      await this.outbox.append({eventType:"learning.assignment.created",schemaVersion:1,aggregateType:"learning-assignment",aggregateId:doc._id,payload:{courseOfferingId:doc.courseOfferingId,actorSubjectId:c.subjectId}},s);
+      return this.assignmentProjection(doc);
+    });
+  }
+  async publishAssignment(id:string){
+    this.assertId(id,"assignment identifier");this.authorize("learning-assignment",id,"learning.assignment.manage");const c=this.tenant.require();
+    return this.mongo.withTransaction(async s=>{
+      const current=await this.assignments.findOne({_id:id},s);if(!current)throw new NotFoundException("Assignment not found.");
+      if(current.status!=="draft")throw new ConflictException("Only a draft assignment can be published.");
+      const now=new Date();const result=await this.assignments.updateOne({_id:id,status:"draft",updatedAt:current.updatedAt},{$set:{status:"published",updatedAt:now}},s);
+      if(result.modifiedCount!==1)throw new ConflictException("The assignment changed concurrently.");
+      await this.outbox.append({eventType:"learning.assignment.published",schemaVersion:1,aggregateType:"learning-assignment",aggregateId:id,payload:{actorSubjectId:c.subjectId}},s);
+      return this.assignmentProjection({...current,status:"published",updatedAt:now});
+    });
+  }
+  async submit(id:string,input:SubmitLearningAssignmentInput){
+    this.assertId(id,"assignment identifier");if(!input||typeof input.responseText!=="string"||input.responseText.trim().length<1||input.responseText.length>50000)throw new BadRequestException("A text response of 1–50,000 characters is required.");
+    const c=this.tenant.require();this.authorize("learning-assignment",id,"learning.assignment.submit");
+    return this.mongo.withTransaction(async s=>{
+      const student=await this.student(s);const assignment=await this.assignments.findOne({_id:id,status:"published"},s);
+      if(!assignment)throw new ConflictException("Only published assignments accept submissions.");
+      const enrollment=await this.resources.findOne({resourceType:"enrollment",studentResourceId:student.resourceId,parentResourceId:assignment.courseOfferingId,status:"active"},s);
+      if(!enrollment)throw new ForbiddenException("An active enrolment in this course offering is required.");
+      if(assignment.dueAt&&Date.now()>assignment.dueAt.getTime())throw new ConflictException("The assignment submission deadline has passed.");
+      const current=await this.submissions.findOne({assignmentId:id,studentResourceId:student.resourceId},s);const now=new Date();
+      let doc:LearningSubmissionDocument;
+      if(current){
+        if(current.status==="reviewed")throw new ConflictException("A reviewed submission cannot be overwritten; contact the instructor for a return.");
+        const updated=await this.submissions.updateOne({_id:current._id,updatedAt:current.updatedAt},{$set:{responseText:input.responseText.trim(),status:"submitted",updatedAt:now},$inc:{attempt:1}},s);
+        if(updated.modifiedCount!==1)throw new ConflictException("The submission changed concurrently.");
+        doc={...current,responseText:input.responseText.trim(),status:"submitted",attempt:current.attempt+1,updatedAt:now};
+      }else{
+        doc={_id:randomUUID(),tenantId:c.tenantId,assignmentId:id,courseOfferingId:assignment.courseOfferingId,studentResourceId:student.resourceId,studentSubjectId:c.subjectId,responseText:input.responseText.trim(),status:"submitted",attempt:1,createdAt:now,updatedAt:now};
+        await this.submissions.insertOne(doc,s);
+      }
+      await this.outbox.append({eventType:"learning.assignment.submitted",schemaVersion:1,aggregateType:"learning-submission",aggregateId:doc._id,payload:{assignmentId:id,studentResourceId:student.resourceId,attempt:doc.attempt,actorSubjectId:c.subjectId}},s);
+      return this.submissionProjection(doc);
+    });
+  }
+  async listSubmissions(id:string){
+    this.assertId(id,"assignment identifier");this.authorize("learning-assignment",id,"learning.submission.review");
+    const assignment=await this.assignments.findOne({_id:id});if(!assignment)throw new NotFoundException("Assignment not found.");
+    const items=await this.submissions.find({assignmentId:id}).sort({createdAt:1,_id:1}).limit(200).toArray();
+    return {items:items.map(x=>this.submissionProjection(x)),limit:200};
+  }
+  async review(id:string,input:ReviewLearningSubmissionInput){
+    this.assertId(id,"submission identifier");if(!input||typeof input.feedback!=="string"||input.feedback.trim().length<1||input.feedback.length>5000||!["reviewed","returned"].includes(input.decision)||typeof input.expectedUpdatedAt!=="string"||!Number.isFinite(Date.parse(input.expectedUpdatedAt)))throw new BadRequestException("Valid feedback, decision and expectedUpdatedAt are required.");
+    const c=this.tenant.require();this.authorize("learning-submission",id,"learning.submission.review");
+    return this.mongo.withTransaction(async s=>{
+      const current=await this.submissions.findOne({_id:id},s);if(!current)throw new NotFoundException("Submission not found.");
+      if(current.updatedAt.toISOString()!==input.expectedUpdatedAt)throw new ConflictException("The submission changed; reload before reviewing.");
+      const now=new Date();const result=await this.submissions.updateOne({_id:id,updatedAt:current.updatedAt},{$set:{feedback:input.feedback.trim(),status:input.decision,reviewedBy:c.subjectId,reviewedAt:now,updatedAt:now}},s);
+      if(result.modifiedCount!==1)throw new ConflictException("The submission changed concurrently.");
+      await this.outbox.append({eventType:"learning.submission.reviewed",schemaVersion:1,aggregateType:"learning-submission",aggregateId:id,payload:{assignmentId:current.assignmentId,decision:input.decision,actorSubjectId:c.subjectId}},s);
+      return this.submissionProjection({...current,feedback:input.feedback.trim(),status:input.decision,reviewedBy:c.subjectId,reviewedAt:now,updatedAt:now});
+    });
+  }
+  private assignmentProjection(x:LearningAssignmentDocument){return {_id:x._id,courseOfferingId:x.courseOfferingId,title:x.title,instructions:x.instructions,dueAt:x.dueAt?.toISOString()??null,status:x.status,createdAt:x.createdAt.toISOString(),updatedAt:x.updatedAt.toISOString()};}
+  private submissionProjection(x:LearningSubmissionDocument){return {_id:x._id,assignmentId:x.assignmentId,courseOfferingId:x.courseOfferingId,responseText:x.responseText,status:x.status,attempt:x.attempt,feedback:x.feedback??null,reviewedAt:x.reviewedAt?.toISOString()??null,createdAt:x.createdAt.toISOString(),updatedAt:x.updatedAt.toISOString()};}
+}
