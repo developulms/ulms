@@ -40,6 +40,18 @@ test("requesters can refresh their own approval status without exposing dataset 
   const source = await readFile(new URL("./MacDemoDataConsole.tsx", import.meta.url), "utf8");
   assert.ok(source.includes("const refreshOwnApprovalStatus = async"));
   assert.ok(source.includes("Refresh my approval status"));
-  assert.ok(source.includes("Execution is not yet available; no dataset change has been made."));
+  assert.ok(source.includes("Execution is limited to the original requester and rechecks the dataset state on the server."));
+  assert.ok(source.includes("const executeApprovedOperation = async"));
+  assert.ok(source.includes("/execute`"));
+  assert.ok(source.includes("approval.status === 'EXECUTED'"));
   assert.ok(source.includes("approval.status === 'REJECTED'"));
+});
+
+test("approved demo-data operations execute only through the protected API and refresh verified inventory", async () => {
+  const source = await readFile(new URL("./MacDemoDataConsole.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes("approval.status !== \"APPROVED\""));
+  assert.ok(source.includes("inventoryState !== \"ready\""));
+  assert.ok(source.includes("Execute approved operation"));
+  assert.ok(source.includes("setApproval({ ...approval, status: \"EXECUTED\" })"));
+  assert.ok(source.includes("await refresh();"));
 });
