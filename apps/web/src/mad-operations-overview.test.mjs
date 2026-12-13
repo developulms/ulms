@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("./MadOperationsOverview.tsx", import.meta.url), "utf8");
+
+test("MAD overview requires a verified platform administrator session", () => {
+  assert.match(source, /if \(!accessToken\)/);
+  assert.match(source, /verified platform administrator OIDC session/);
+  assert.match(source, /active grant and recent MFA/);
+});
+
+test("MAD overview is read-only and retrieves validated aggregate metrics", () => {
+  assert.match(source, /\/platform\/mad\/overview/);
+  assert.match(source, /isDashboardOverview\(result\)/);
+  assert.match(source, /Aggregate, read-only operational visibility/);
+  assert.match(source, /MAD is read-only/);
+  assert.match(source, /does not create, enable, disable, hide, unhide or remove demo data/);
+  assert.doesNotMatch(source, /method:\s*['"]POST['"]/);
+  assert.doesNotMatch(source, /method:\s*['"]DELETE['"]/);
+});
+
+test("MAD clears prior administrator data and ignores stale asynchronous responses", () => {
+  assert.match(source, /requestSequence/);
+  assert.match(source, /setOverview\(null\)/);
+  assert.match(source, /sequence !== requestSequence\.current/);
+  assert.match(source, /credentials: 'omit'/);
+  assert.match(source, /cache: 'no-store'/);
+  assert.match(source, /response.status === 503/);
+});
