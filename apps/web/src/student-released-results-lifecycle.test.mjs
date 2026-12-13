@@ -30,3 +30,20 @@ test("student portal mounts course registration exactly once beside released res
   assert.match(portal, /<StudentEnrollmentWorkspace/);
   assert.equal((portal.match(/<StudentEnrollmentWorkspace/g) ?? []).length, 1);
 });
+
+
+test("student service shortcuts disclose pending student-domain APIs instead of implying operational workflows", async () => {
+  const component = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(component, /A destination link does not mean its student workflow is operational/);
+  for (const label of [
+    "Student learning API pending",
+    "Student submission and feedback API pending",
+    "Transcript and progression API pending",
+    "Student finance API pending",
+    "Library services API pending",
+    "Student communications API pending"
+  ]) {
+    assert.ok(component.includes(label), "missing capability disclosure: " + label);
+  }
+  assert.equal((component.match(/className="faculty-capability"/g) ?? []).length, 6);
+});
