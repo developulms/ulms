@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { ClientSession } from "mongodb";
+import { ClientSession, Document } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 
-export interface PlatformAdminGrantRecord {
+export interface PlatformAdminGrantRecord extends Document {
   readonly actorId: string;
   readonly permission: string;
   readonly status: "ACTIVE" | "SUSPENDED" | "REVOKED";
@@ -12,7 +12,7 @@ export interface PlatformAdminGrantRecord {
   readonly grantReference: string;
 }
 
-export interface PlatformAdminAuditRecord {
+export interface PlatformAdminAuditRecord extends Document {
   readonly schemaVersion: 1;
   readonly eventId: string;
   readonly occurredAt: Date;
