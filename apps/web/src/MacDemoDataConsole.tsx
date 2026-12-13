@@ -220,61 +220,6 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     }
   };
 
-  const decideApproval = async (decision: 'APPROVED' | 'REJECTED') => {
-    if (!approval || inventoryState !== 'ready') return;
-    const expectedSession = accessToken;
-    setBusy(true);
-    setError('');
-    try {
-      await request(`/approvals/${encodeURIComponent(approval.approvalId)}/decision`, {
-        method: 'POST', body: JSON.stringify({ decision }),
-      });
-      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
-      setApproval({ ...approval, decision });
-      setNotice(decision === 'APPROVED'
-        ? 'Approval granted by the second administrator. The requested operation is not yet executed.'
-        : 'Approval rejected. No dataset change was made.');
-    } catch (cause) {
-      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approval decision failed.');
-    } finally {
-      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
-    }
-  };
-
-  const executeApproved = async () => {
-    if (!approval || approval.decision !== 'APPROVED' || inventoryState !== 'ready') return;
-    const expectedSession = accessToken;
-    setBusy(true);
-    setError('');
-    try {
-      const { action, datasetId, approvalId, dataset } = approval;
-      if (action === 'create') {
-        await request('/datasets', { method: 'POST', body: JSON.stringify({ dataset, approvalId }) });
-      } else if (action === 'enable' || action === 'disable') {
-        await request(`/datasets/${encodeURIComponent(datasetId)}/enabled`, {
-          method: 'PATCH', body: JSON.stringify({ enabled: action === 'enable', approvalId }),
-        });
-      } else if (action === 'hide' || action === 'unhide') {
-        await request(`/datasets/${encodeURIComponent(datasetId)}/visibility`, {
-          method: 'PATCH', body: JSON.stringify({ hidden: action === 'hide', approvalId }),
-        });
-      } else {
-        await request(`/datasets/${encodeURIComponent(datasetId)}`, {
-          method: 'DELETE', body: JSON.stringify({ approvalId }),
-        });
-      }
-      if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
-      setApproval(null);
-      setTemplate(null);
-      setNotice('Approved operation completed and audited.');
-      await refresh();
-    } catch (cause) {
-      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setError(cause instanceof Error ? cause.message : 'Approved operation failed.');
-    } finally {
-      if (isMacSessionCurrent(expectedSession, sessionToken.current)) setBusy(false);
-    }
-  };
-
   if (!accessToken) {
     return (
       <section className="mac-panel" aria-labelledby="mac-title">
