@@ -9,7 +9,7 @@ type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 
 
-export default function StudentReleasedResultsWorkspace({ request, onNavigate }: { request: ApiRequest; onNavigate: (view: "learning" | "assessment" | "records" | "finance" | "library" | "communications") => void }) {
+export default function StudentReleasedResultsWorkspace({ request }: { request: ApiRequest }) {
   const [items, setItems] = useState<ReleasedSnapshot[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
