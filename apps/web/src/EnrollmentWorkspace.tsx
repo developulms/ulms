@@ -26,7 +26,8 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
   const loadBase = useCallback(async (): Promise<boolean> => {
     const current = ++sequence.current;
     setLoading(true); setMessage("");
-    setAvailability(state => ({ ...state, students: "loading", offerings: "loading" }));
+    if (offeringId) { setLoadedOfferingId(offeringId); setEnrollments([]); }
+    setAvailability(state => ({ ...state, students: "loading", offerings: "loading", enrollments: offeringId ? "unavailable" : "idle" }));
     const [studentResult, offeringResult] = await Promise.allSettled([
       request<unknown>("/academic/resources?resourceType=student&status=active&limit=100"),
       request<unknown>("/academic/course-offerings?status=active&limit=100")
