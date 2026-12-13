@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { isLearningAssignment, isLearningAssignmentList, isLearningSubmissionList, type LearningAssignment, type LearningSubmission } from "./learning-contract.mjs";
+import { isAssignmentPastDue } from "./learning-deadline.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -80,6 +81,11 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!selected || !response.trim()) return;
+    const selectedAssignment = items.find(item => item._id === selected);
+    if (selectedAssignment && isAssignmentPastDue(selectedAssignment.dueAt)) {
+      setMessage("The submission deadline has passed. The server will not accept a late submission.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -143,18 +149,19 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
             <div className="table-scroll"><table className="data-table"><thead><tr><th>Assignment</th><th>Due</th><th>Status</th><th>Your work</th></tr></thead>
               <tbody>{items.map(assignment => <tr key={assignment._id}>
                 <td><strong>{assignment.title}</strong><p>{assignment.instructions}</p></td>
-                <td>{assignment.dueAt ? new Date(assignment.dueAt).toLocaleString() : "No deadline"}</td>
+                <td>{assignment.dueAt ? <>{new Date(assignment.dueAt).toLocaleString()}{isAssignmentPastDue(assignment.dueAt) && <p className="form-hint" role="status">Deadline passed</p>}</> : "No deadline"}</td>
                 <td>{assignment.status}</td>
                 <td>{assignment.submission ? <>Attempt {assignment.submission.attempt} · {assignment.submission.status}
                   {assignment.submission.feedback && <p>Feedback: {assignment.submission.feedback}</p>}</> : "Not submitted"}
                   {assignment.status === "published" && assignment.submission?.status !== "reviewed" &&
+                    (isAssignmentPastDue(assignment.dueAt) ? <p className="form-hint" role="status">Deadline passed. Submissions are closed for this assignment.</p> :
                     <form onSubmit={submit}><label>Text response<textarea required maxLength={50000}
                       value={selected === assignment._id ? response : ""}
                       onFocus={() => setSelected(assignment._id)}
                       onChange={event => { setSelected(assignment._id); setResponse(event.target.value); }}/></label>
                       <button className="btn primary" disabled={busy || selected !== assignment._id || !response.trim()}>
                         {assignment.submission ? "Resubmit" : "Submit"}
-                      </button></form>}
+                      </button></form>)}
                 </td>
               </tr>)}{items.length === 0 && <tr><td colSpan={4}>No published assignments are currently available for your active course enrolments.</td></tr>}</tbody>
             </table></div>}
