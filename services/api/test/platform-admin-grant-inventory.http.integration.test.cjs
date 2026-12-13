@@ -5,6 +5,7 @@ const { FastifyAdapter } = require("@nestjs/platform-fastify");
 const { AppModule } = require("../dist/app.module");
 const { MongoService } = require("../dist/database/mongo.service");
 const { TRUSTED_CREDENTIAL_RESOLVER } = require("../dist/authentication/credential-resolver");
+const { platformAdminGrantInventoryMigration } = require("../dist/database/migrations/0032-platform-admin-grants-and-audit");
 
 test("platform MAC grant inventory requires signed step-up and active grant and commits audit evidence", {
   skip: !process.env.MONGODB_REPLICA_SET_TEST_URI && "MongoDB replica-set test URI is not configured.",
@@ -57,6 +58,7 @@ test("platform MAC grant inventory requires signed step-up and active grant and 
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
     const mongo = app.get(MongoService, { strict: false });
+    await platformAdminGrantInventoryMigration.up(mongo.db);
     const now = new Date();
     await mongo.db.collection("platform_admin_grants").insertOne({
       actorId: "platform-admin-1",
