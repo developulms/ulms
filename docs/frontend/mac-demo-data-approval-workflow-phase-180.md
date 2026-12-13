@@ -15,13 +15,23 @@
 - Create manifests are constrained to TEST/SANDBOX, at most 500 records, explicit `demoOnly: true`, known entity types, synthetic/example labels, an allowlist of fixture attributes, bounded scalar values, reserved `.invalid` email addresses and rejection of contact-like values. Sensitive attribute names and non-synthetic display names are rejected.
 - The MAC console now reads a separate approver queue, no longer presents self-approval controls, and lets the original requester refresh their own decision status. The queue response omits dataset contents.
 
-## Explicit non-delivery boundary
+## Approved execution delivered
 
-An approval decision is not an execution. Dataset creation, enable/disable, hide/unhide and removal endpoints are still outstanding. The console must not present any of those operations as completed until their server-side execution endpoint consumes a valid, unexpired, independently approved record exactly once and commits the dataset state transition plus audit/outbox evidence atomically.
+- Added `POST /platform/mac/demo-data/approvals/:approvalId/execute`. Only the original requester may execute an unexpired approval after a different administrator has approved it; execution requires recent signed MFA step-up and the active `platform.demo_data.manage` grant.
+- Dataset mutation and approval consumption occur in one MongoDB transaction with integrity-hashed platform audit evidence. The approval is marked `EXECUTED` exactly once; stale, expired, self-approved, already-consumed or state-incompatible requests fail closed.
+- Create stores only the validated synthetic TEST/SANDBOX manifest and always initializes the dataset as disabled and hidden.
+- Enable, disable, hide and unhide use compare-and-set state predicates and only target TEST/SANDBOX datasets.
+- Removal is allowed only after the dataset is both disabled and hidden; both request-time and execution-time state checks enforce this requirement.
+- The MAC console now exposes execution only to the original requester after the UI has verified the approval status as `APPROVED`. It refreshes inventory after execution and reports `EXECUTED` only after the server confirms the operation.
+- The requester cannot execute another administrator’s request, and the approver cannot execute the request they approved through the requester-only execution endpoint.
+
+## Remaining boundaries
+
+This workflow does not seed or modify production data. It does not claim that demo data is automatically populated into each tenant domain; tenant-facing demo fixture consumption remains a separate integration capability. All platform demo-data operations remain restricted to synthetic TEST/SANDBOX datasets.
 
 ## Verification
 
-This phase includes focused service tests and a real MongoDB replica-set HTTP test covering request creation, metadata-only queue visibility, requester self-approval rejection, independent approval, requester-only status reads, expiry, persisted decision identity, absence of premature dataset creation and audit integrity. Approval request and decision responses are also explicitly no-store. Exact-head workspace typecheck, production build, full tests, CodeQL, dependency review and governance must pass before merge.
+This phase includes focused service tests and a real MongoDB replica-set HTTP test covering request creation, metadata-only queue visibility, requester self-approval rejection, independent approval, requester-only status reads and execution, expiry, persisted decision identity, disabled/hidden creation defaults, single-use state transitions and audit integrity. Approval request and decision responses are also explicitly no-store. Exact-head workspace typecheck, production build, full tests, CodeQL, dependency review and governance must pass before merge.
 
 ## Catalogue accounting
 
