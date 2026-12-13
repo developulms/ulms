@@ -21,3 +21,15 @@ test("device workspace does not claim to implement trusted enrollment or synchro
   assert.doesNotMatch(component, /fetch\s*\(/);
   assert.doesNotMatch(component, /localStorage/);
 });
+
+
+test("device workspace can explicitly request browser persistent storage and reports the decision", async () => {
+  const component = await readFile(new URL("./DeviceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(component, /async function requestPersistentStorage\(\)/);
+  assert.match(component, /navigator\.storage\.persist\(\)/);
+  assert.match(component, /navigator\.storage\.persisted\(\)/);
+  assert.match(component, /Request persistent storage/);
+  assert.match(component, /The browser declined persistent storage/);
+  assert.match(component, /does not authorize offline academic-data caching/);
+  assert.match(component, /disabled=\{state\.persistent === true \|\| persistenceRequest === "requesting" \|\| !navigator\.storage\?\.persist\}/);
+});
