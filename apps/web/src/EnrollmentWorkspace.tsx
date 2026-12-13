@@ -8,6 +8,8 @@ type Enrollment = { resourceId: string; displayName: string; parentResourceId: s
 
 export default function EnrollmentWorkspace({ request }: { request: ApiRequest }) {
   const sequence = useRef(0);
+  const offeringIdRef = useRef(offeringId);
+  offeringIdRef.current = offeringId;
   const mutationSequence = useRef(0);
   const [students, setStudents] = useState<Student[]>([]);
   const [offerings, setOfferings] = useState<Offering[]>([]);
@@ -26,8 +28,9 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
   const loadBase = useCallback(async (): Promise<boolean> => {
     const current = ++sequence.current;
     setLoading(true); setMessage("");
-    if (offeringId) { setLoadedOfferingId(offeringId); setEnrollments([]); }
-    setAvailability(state => ({ ...state, students: "loading", offerings: "loading", enrollments: offeringId ? "unavailable" : "idle" }));
+    const selectedOfferingId = offeringIdRef.current;
+    if (selectedOfferingId) { setLoadedOfferingId(selectedOfferingId); setEnrollments([]); }
+    setAvailability(state => ({ ...state, students: "loading", offerings: "loading", enrollments: selectedOfferingId ? "unavailable" : "idle" }));
     const [studentResult, offeringResult] = await Promise.allSettled([
       request<unknown>("/academic/resources?resourceType=student&status=active&limit=100"),
       request<unknown>("/academic/course-offerings?status=active&limit=100")
