@@ -95,8 +95,8 @@ test("shared ULMS primitives render semantic, accessible server markup", async (
     assert.match(academicMarkup, /Admissions &amp; applicants/);
     assert.match(academicMarkup, /Admissions intake register/);
     assert.match(academicMarkup, /Submit an application/);
-    assert.match(academicMarkup, /Enrollment/);
-    assert.match(academicMarkup, /Student course registration/);
+    assert.match(academicMarkup, /Student enrolment/);
+    assert.match(academicMarkup, /Course registration/);
 
 
   } finally {
