@@ -146,3 +146,17 @@ test("admissions intake and application forms normalize and validate every field
   assert.match(workspace, /Check the admissions intake details/);
   assert.match(workspace, /Check the application details/);
 });
+
+
+test("admissions panels distinguish verified empty results from unavailable or invalid API responses", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const \[availability, setAvailability\] = useState\(\{ programs: false, intakes: false, applications: false, myApplications: false \}\)/);
+  assert.match(workspace, /setAvailability\(\{ programs: programsValid, intakes: intakesValid, applications: applicationsValid, myApplications: myApplicationsValid \}\)/);
+  assert.match(workspace, /availability\.intakes \? "No admissions intakes are available to this account\." : "Intake records are unavailable/);
+  assert.match(workspace, /availability\.myApplications \? "No applications are linked to the authenticated account\." : "Your application list is unavailable/);
+  assert.match(workspace, /availability\.applications \? "No applications are available in the reviewer queue\." : "Reviewer queue records are unavailable/);
+  assert.match(workspace, /availability\.applications \? `Showing \$\{visibleApplications\.length\} of \$\{applications\.length\} applications` : "Reviewer queue unavailable/);
+  assert.match(workspace, /availability\.intakes \? openIntakes\.length : "—"/);
+  assert.match(workspace, /availability\.applications \? applications\.filter/);
+  assert.match(workspace, /availability\.myApplications \? myApplications\.length : "—"/);
+});
