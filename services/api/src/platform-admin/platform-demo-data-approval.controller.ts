@@ -76,4 +76,19 @@ export class PlatformDemoDataApprovalController {
       decision: body?.decision
     });
   }
+
+  @Post("approvals/:approvalId/execute")
+  @Header("Cache-Control", "no-store, private")
+  @Header("Pragma", "no-cache")
+  @ApiOperation({
+    summary: "Execute an independently approved synthetic demo-data operation",
+    description: "Requires a trusted platform administrator identity, recent signed MFA step-up and platform.demo_data.manage. Execution is transactional, single-use, and must be performed by an administrator other than the approver. New datasets are created disabled in TEST or SANDBOX only."
+  })
+  async execute(
+    @Req() request: { user?: UlmsAuthenticatedPrincipal; id?: string },
+    @Param("approvalId") approvalId: string
+  ) {
+    return this.approvals.execute({ principal: request.user, requestId: request.id, approvalId });
+  }
+
 }

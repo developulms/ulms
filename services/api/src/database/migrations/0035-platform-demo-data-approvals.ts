@@ -16,6 +16,8 @@ const approvalValidator = {
       decidedBy: { bsonType: "string", minLength: 1, maxLength: 256 },
       decidedAt: { bsonType: "date" },
       decision: { enum: ["APPROVED", "REJECTED"] },
+      executedBy: { bsonType: "string", minLength: 1, maxLength: 256 },
+      executedAt: { bsonType: "date" },
       dataset: {
         bsonType: "object",
         required: ["datasetId", "name", "description", "environment", "records"],

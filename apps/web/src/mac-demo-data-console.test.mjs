@@ -40,7 +40,9 @@ test("requesters can refresh their own approval status without exposing dataset 
   const source = await readFile(new URL("./MacDemoDataConsole.tsx", import.meta.url), "utf8");
   assert.ok(source.includes("const refreshOwnApprovalStatus = async"));
   assert.ok(source.includes("Refresh my approval status"));
-  assert.ok(source.includes("Execution is not yet available; no dataset change has been made."));
+  assert.ok(source.includes("const executeApprovedOperation = async () =>"));
+  assert.ok(source.includes("Execute approved operation"));
+  assert.ok(source.includes("approval.status === 'EXECUTED'"));
   assert.ok(source.includes("approval.status === 'REJECTED'"));
 });
 

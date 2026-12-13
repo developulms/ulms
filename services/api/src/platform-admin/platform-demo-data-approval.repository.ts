@@ -60,4 +60,47 @@ export class PlatformDemoDataApprovalRepository {
     );
     return result.modifiedCount === 1;
   }
+
+  async findExecutableApproval(approvalId: string, now: Date, session: ClientSession): Promise<Document | null> {
+    return this.mongo.db.collection("platform_demo_data_approvals").findOne(
+      { approvalId, status: "APPROVED", expiresAt: { $gt: now } },
+      { session, projection: { _id: 0, approvalId: 1, action: 1, datasetId: 1, dataset: 1, requestedBy: 1, decidedBy: 1 } }
+    );
+  }
+
+  async executeDatasetAction(approval: Document, actorId: string, now: Date, session: ClientSession): Promise<boolean> {
+    const datasetId = approval.datasetId;
+    if (typeof datasetId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(datasetId)) throw new TypeError("A validated demo dataset UUID is required.");
+    const datasets = this.mongo.db.collection("platform_demo_datasets");
+    if (approval.action === "create") {
+      if (!approval.dataset || typeof approval.dataset !== "object" || Array.isArray(approval.dataset) || approval.dataset.datasetId !== datasetId) return false;
+      await datasets.insertOne({ ...approval.dataset, enabled: false, hidden: false, createdAt: now, updatedAt: now, createdBy: actorId, updatedBy: actorId }, { session });
+      return true;
+    }
+    if (approval.action === "enable" || approval.action === "disable") {
+      const enabled = approval.action === "enable";
+      const result = await datasets.updateOne({ datasetId, enabled: !enabled }, { $set: { enabled, updatedAt: now, updatedBy: actorId } }, { session });
+      return result.modifiedCount === 1;
+    }
+    if (approval.action === "hide" || approval.action === "unhide") {
+      const hidden = approval.action === "hide";
+      const result = await datasets.updateOne({ datasetId, hidden: !hidden }, { $set: { hidden, updatedAt: now, updatedBy: actorId } }, { session });
+      return result.modifiedCount === 1;
+    }
+    if (approval.action === "remove") {
+      const result = await datasets.deleteOne({ datasetId }, { session });
+      return result.deletedCount === 1;
+    }
+    return false;
+  }
+
+  async markExecuted(approvalId: string, actorId: string, approverId: string, now: Date, session: ClientSession): Promise<boolean> {
+    const result = await this.mongo.db.collection("platform_demo_data_approvals").updateOne(
+      { approvalId, status: "APPROVED", expiresAt: { $gt: now }, decidedBy: approverId },
+      { $set: { status: "EXECUTED", executedBy: actorId, executedAt: now } },
+      { session }
+    );
+    return result.modifiedCount === 1;
+  }
+
 }
