@@ -36,3 +36,8 @@ This is a first operational slice, not the entire Learning & Teaching workstream
 Student assignment discovery resolves the active course-offering registry entries for the student's active enrolments before querying published or closed assignments. An active enrolment record alone is not treated as proof that its parent course offering remains active. If the offering is archived, cancelled or otherwise inactive, its assignments are excluded. Regression coverage verifies both the inactive-offering exclusion and the active-offering query boundary.
 
 This does not change the workflow's stated limits: submissions remain text-only; instructor ownership remains creator-restricted; teaching-assignment delegation, file uploads, rubrics, gradebook hand-off, late-work policy and offline synchronization remain outstanding.
+
+
+## Assignment closure lifecycle
+
+Instructors with the tenant-scoped `learning.assignment.manage` permission can close a published assignment from the offering assignment list. The API re-reads the assignment in a MongoDB transaction, permits only the published-to-closed transition, uses the current `updatedAt` value for compare-and-set concurrency protection, and appends `learning.assignment.closed` to the transactional outbox. Closed assignments remain visible to enrolled students as historical work but are not accepted by the submission endpoint. The frontend validates the close response and refreshed offering list before reporting the result. Draft deletion, reopening, scheduled closure and post-deadline exceptions remain outside this increment.
