@@ -29,10 +29,10 @@ export function validateOidcScope(value) {
   }
   // OIDC scope-token separators are literal ASCII spaces; accepting tabs or
   // newlines here would normalize malformed configuration into valid scopes.
-  if (value !== value.trim() || !/^[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*$/.test(value)) {
+  if (!/^ *[\x21\x23-\x5B\x5D-\x7E]+(?: +[\x21\x23-\x5B\x5D-\x7E]+)* *$/.test(value)) {
     throw new Error("OIDC scopes must use valid space-delimited scope tokens.");
   }
-  const scopes = value.split(" ");
+  const scopes = value.trim().split(/ +/);
   if (!scopes.includes("openid")) {
     throw new Error("OIDC scopes must contain openid and valid scope tokens.");
   }
