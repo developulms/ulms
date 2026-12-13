@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+type PWAInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
+
 type DeviceReadiness = {
   online: boolean;
   installed: boolean;
@@ -33,6 +35,8 @@ function formatBytes(value: number | null): string {
 export default function DeviceWorkspace() {
   const [state, setState] = useState<DeviceReadiness>(initialReadiness);
   const [persistenceRequest, setPersistenceRequest] = useState<"idle" | "requesting" | "granted" | "denied" | "unavailable">("idle");
+  const [installPrompt, setInstallPrompt] = useState<PWAInstallPromptEvent | null>(null);
+  const [installStatus, setInstallStatus] = useState<"idle" | "prompting" | "accepted" | "dismissed" | "unavailable">("idle");
 
   useEffect(() => {
     let cancelled = false;
@@ -43,6 +47,10 @@ export default function DeviceWorkspace() {
 
     window.addEventListener("online", updateNetwork);
     window.addEventListener("offline", updateNetwork);
+    const captureInstallPrompt = (event: Event) => { event.preventDefault(); setInstallPrompt(event as PWAInstallPromptEvent); };
+    const confirmInstalled = () => { setState(current => ({ ...current, installed: true })); setInstallPrompt(null); setInstallStatus("accepted"); };
+    window.addEventListener("beforeinstallprompt", captureInstallPrompt);
+    window.addEventListener("appinstalled", confirmInstalled);
 
     async function inspectCapabilities() {
       if (!("serviceWorker" in navigator)) {
@@ -85,8 +93,25 @@ export default function DeviceWorkspace() {
       cancelled = true;
       window.removeEventListener("online", updateNetwork);
       window.removeEventListener("offline", updateNetwork);
+      window.removeEventListener("beforeinstallprompt", captureInstallPrompt);
+      window.removeEventListener("appinstalled", confirmInstalled);
     };
   }, []);
+
+  async function installApplication() {
+    if (!installPrompt || installStatus === "prompting" || state.installed) return;
+    const promptEvent = installPrompt;
+    setInstallStatus("prompting");
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      setInstallPrompt(null);
+      setInstallStatus(choice.outcome === "accepted" ? "accepted" : "dismissed");
+    } catch {
+      setInstallPrompt(null);
+      setInstallStatus("unavailable");
+    }
+  }
 
   async function requestPersistentStorage() {
     if (!navigator.storage?.persist || persistenceRequest === "requesting" || state.persistent === true) return;
@@ -119,6 +144,12 @@ export default function DeviceWorkspace() {
         <article className="device-readiness-card"><span>SERVICE WORKER</span><strong>{state.serviceWorker === "active" ? "Active" : state.serviceWorker === "registered" ? "Registered" : state.serviceWorker === "checking" ? "Checking…" : state.serviceWorker === "unsupported" ? "Unsupported" : "Not detected"}</strong><small>Application-shell caching and update handling only; this does not confirm data synchronization.</small></article>
         <article className="device-readiness-card"><span>BROWSER STORAGE</span><strong>{state.storage === "available" ? "Available" : state.storage === "checking" ? "Checking…" : state.storage === "unsupported" ? "Unsupported" : "Unavailable"}</strong><small>{state.persistent === null ? "Persistence status not reported." : state.persistent ? "Browser granted persistent storage." : "Browser has not granted persistent storage."}</small></article>
       </div>
+    </section>
+
+    <section className="panel" aria-labelledby="device-install-title">
+      <div className="panel-head"><div><h2 id="device-install-title">Install ULMS</h2><p>Install the application when this browser supports an install prompt.</p></div><span className={"pill " + (state.installed ? "green" : "amber")}><i/>{state.installed ? "Installed" : installPrompt ? "Ready to install" : "Browser menu available"}</span></div>
+      <div className="panel-actions"><button type="button" className="btn secondary" onClick={() => void installApplication()} disabled={!installPrompt || state.installed || installStatus === "prompting"}>{installStatus === "prompting" ? "Waiting for browser…" : state.installed ? "ULMS installed" : installPrompt ? "Install ULMS app" : "Install prompt unavailable"}</button><span className="form-hint" role="status" aria-live="polite">{installStatus === "accepted" && state.installed ? "The browser confirmed that ULMS was installed." : installStatus === "accepted" ? "The install request was accepted; waiting for the browser installation confirmation." : installStatus === "dismissed" ? "Installation was dismissed. You can install ULMS later from the browser menu." : installStatus === "unavailable" ? "The browser could not complete the install prompt. Use its application menu if installation is supported." : installPrompt ? "The browser has made its native installation prompt available." : "If no install prompt appears, open the browser menu and choose Install app or Add to Home Screen when offered."}</span></div>
+      <p className="form-hint">Installation adds the web app to this device; it does not enable offline access to protected academic records or synchronize data.</p>
     </section>
 
     <section className="panel">
