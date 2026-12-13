@@ -559,3 +559,8 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 ## Learning assignment deadline interaction
 
 The student assignment workspace now derives an explicit overdue state from the server-provided assignment deadline. Once a deadline has passed, the workspace displays the deadline-passed state and removes the submission/resubmission form; the submit handler also checks the currently loaded assignment before making a request. The API remains authoritative and independently rejects submissions after the configured deadline. This is deadline awareness only: extensions, late penalties, grace periods, timezone policy configuration and instructor override workflows remain outstanding.
+
+
+## Learning assignment closure lifecycle
+
+The instructor Learning workspace now exposes a Close assignment action only for published assignments. The tenant-scoped API performs a published-to-closed transition in a MongoDB transaction with compare-and-set concurrency protection and a transactional outbox event. Closed assignments remain discoverable as historical work but cannot accept new submissions. The UI validates both the mutation response and refreshed offering list before confirming closure. This is not a full Learning & Teaching workstream completion.
