@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { ClientSession, Collection } from "mongodb";
+import { ClientSession } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 
 /**
@@ -28,5 +28,40 @@ export class PlatformDemoDatasetRepository {
         records: 1
       }
     });
+  }
+
+  /**
+   * Returns metadata only. Record payloads never leave the platform service
+   * during inventory reads; count is computed inside MongoDB.
+   */
+  async listInventory(session: ClientSession) {
+    return this.mongo.db.collection("platform_demo_datasets").aggregate<{
+      datasetId: string;
+      name: string;
+      environment: string;
+      enabled: boolean;
+      hidden: boolean;
+      recordCount: number;
+    }>([
+      { $sort: { datasetId: 1 } },
+      { $limit: 501 },
+      {
+        $project: {
+          _id: 0,
+          datasetId: 1,
+          name: 1,
+          environment: 1,
+          enabled: 1,
+          hidden: 1,
+          recordCount: {
+            $cond: [
+              { $isArray: "$records" },
+              { $size: "$records" },
+              -1
+            ]
+          }
+        }
+      }
+    ], { session, maxTimeMS: 5000 }).toArray();
   }
 }
