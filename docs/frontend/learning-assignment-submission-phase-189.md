@@ -12,7 +12,7 @@
 ## Explicit scope limits
 
 - This increment supports text responses only. Attachments are not accepted until a secure upload, malware scanning, storage isolation and retention workflow is implemented.
-- Instructor assignment creation is permission-gated and verifies the active offering, but instructor-to-course teaching assignment resolution is not yet a separate domain relationship in this slice.
+- Instructor assignment creation is permission-gated and verifies the active offering. Until teaching assignments are modelled, only the assignment creator may list and review its submissions; a co-teaching relationship is not yet supported.
 - Resubmission is permitted before review; reviewed submissions are immutable. Returning a submission allows a subsequent attempt.
 - Pagination, rubric/gradebook integration, plagiarism checks, late-work policies, rich content delivery and offline submission synchronization remain outstanding.
 - The student view requires learning.assignment.self.read and learning.assignment.submit; instructor workflows require the corresponding learning.assignment.manage, learning.assignment.read and learning.submission.review permissions. Provision these entitlements through the trusted identity/tenant membership process; the UI does not grant permissions.
