@@ -518,3 +518,11 @@ This increment does not complete registration/examination scheduling integration
 - No new endpoint, permission, client-supplied identity, or local-only transaction was introduced. Reviewer-only queue data remains separate.
 - This improves applicant visibility after a decision; offer acceptance, document verification, admissions-to-student provisioning, programme assignment and enrolment hand-off remain outstanding.
 - PR #336 is open. Exact-head frontend tests, typecheck/build, CodeQL, dependency review and governance must pass before merge.
+
+
+## MAC approval rejection during inventory outage — Phase 190 candidate
+
+- Independent approval queue decisions are served by a separate approval API and do not require the dataset inventory endpoint to be available.
+- The MAC demo-data console no longer disables rejection when inventory loading fails or is denied. Rejection remains gated by the shared in-flight action state and server-side approval permission, recent MFA, independent-approver and single-use checks.
+- Added a regression test proving rejection is not coupled to inventory readiness.
+- This is a frontend availability correction only. It does not execute dataset lifecycle operations or change the 91-module catalogue status.
