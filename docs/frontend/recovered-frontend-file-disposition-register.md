@@ -52,3 +52,8 @@ The Student Portal service directory in `StudentReleasedResultsWorkspace.tsx` no
 ## Student assessment role-boundary guard — 2026-12-13
 
 The Student Portal's assessment shortcut is visibly disabled while the student submission/feedback API remains pending. The generic `assessment` route currently mounts the staff-facing `GradebookWorkspace`; allowing the student shortcut to navigate there would cross role-workspace boundaries and expose a faculty-oriented interface to a student entry point. The shortcut therefore remains discoverable with its pending integration state, but it does not navigate until a dedicated student assessment workflow is implemented. A regression test asserts the disabled state and absence of the staff Gradebook navigation handler.
+
+
+## Student Portal pending-service navigation guard — 2026-12-13
+
+All six Student Portal service shortcuts (learning, assessment, academic records, finance, library, and communications) now remain visible but disabled while their dedicated student APIs are pending. Previously five of the six shortcuts navigated into generic domain workspaces despite explicitly disclosing that their student APIs were unavailable. This could imply an operational student workflow where only a navigation foundation existed. A regression test requires all six shortcuts to remain visible, disabled, free of navigation handlers, and labelled with their specific pending API integration. The API-backed released-results workflow remains available independently.
