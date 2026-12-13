@@ -1,6 +1,6 @@
 # ULMS 91-module frontend coverage and readiness matrix
 
-**Baseline:** Student course-registration availability correction phase 182 is under verification; Student self-service registration and withdrawal phase 168 (PR #382) merged and CI-verified (2026-12-13); phase 160 registration, registrar enrolment and admissions workflows are also merged and CI-verified.  
+**Baseline:** Student course-registration API availability correction phase 182 (PR #411) merged and CI-verified (2026-12-13); MAC demo-data approval workflow phase 180 (PR #408) merged, with its CodeQL PR check reporting one new high-severity alert despite passing post-merge build, governance and TypeScript checks; Student self-service registration and withdrawal phase 168 (PR #382) and phase 160 registration, registrar enrolment and admissions workflows are also merged and CI-verified.  
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
