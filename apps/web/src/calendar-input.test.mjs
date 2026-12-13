@@ -43,7 +43,7 @@ test("rejects duplicate, invalid, out-of-range and overlapping terms", () => {
 
 test("requires complete, valid registration and examination windows inside their term", () => {
   assert.throws(() => buildCalendarDraftPayload({ ...valid, terms: [{ ...valid.terms[0], registrationEndDate: "" }] }), { message: "CALENDAR_REGISTRATION_WINDOW_INVALID" });
-  assert.throws(() => buildCalendarDraftPayload({ ...valid, terms: [{ ...valid.terms[0], examinationStartDate: "2028-02-01" }] }), { message: "CALENDAR_EXAMINATION_WINDOW_INVALID" });
+  assert.throws(() => buildCalendarDraftPayload({ ...valid, terms: [{ ...valid.terms[0], examinationStartDate: "2028-02-30" }] }), { message: "CALENDAR_EXAMINATION_WINDOW_INVALID" });
 });
 
 test("term editor validates against the authoritative calendar boundaries", () => {
