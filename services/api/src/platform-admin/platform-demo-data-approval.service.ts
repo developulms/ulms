@@ -295,6 +295,52 @@ export class PlatformDemoDataApprovalService {
     return { approvalId: input.approvalId, status: decision };
   }
 
+
+  async execute(input: {
+    principal: UlmsAuthenticatedPrincipal | undefined;
+    requestId?: string;
+    approvalId: string;
+  }): Promise<{ approvalId: string; status: "EXECUTED" }> {
+    const actorId = this.requireActor(input.principal);
+    if (!UUID.test(input.approvalId)) throw new BadRequestException("A valid approval reference is required.");
+    const now = new Date();
+    const stepUp = this.stepUp(input.principal, now);
+    let result: { authorized: boolean; changed: boolean } = { authorized: false, changed: false };
+    try {
+      result = await this.mongo.withTransaction(async (session) => {
+        const authorized = stepUp && await this.audit.hasGrant(actorId, "platform.demo_data.manage", now, session);
+        if (!authorized) {
+          await this.appendAudit({ actorId, outcome: "DENIED", operation: "platform.demo_data.execute", resourceId: input.approvalId, requestId: input.requestId }, now, session);
+          return { authorized: false, changed: false };
+        }
+        const approval = await this.approvals.findExecutableApproval(input.approvalId, now, session);
+        if (!approval || typeof approval.decidedBy !== "string" || actorId === approval.decidedBy) {
+          await this.appendAudit({ actorId, outcome: "DENIED", operation: "platform.demo_data.execute", resourceId: input.approvalId, requestId: input.requestId }, now, session);
+          return { authorized: true, changed: false };
+        }
+        if (approval.action === "create") {
+          const dataset = validateDataset(approval.dataset);
+          if (dataset.datasetId !== approval.datasetId) throw new ConflictException("The approved dataset manifest no longer matches its reference.");
+        }
+        const applied = await this.approvals.executeDatasetAction(approval, actorId, now, session);
+        if (!applied) {
+          await this.appendAudit({ actorId, outcome: "DENIED", operation: "platform.demo_data.execute", resourceId: input.approvalId, requestId: input.requestId }, now, session);
+          return { authorized: true, changed: false };
+        }
+        const marked = await this.approvals.markExecuted(input.approvalId, actorId, approval.decidedBy, now, session);
+        if (!marked) throw new ConflictException("The approved operation was already executed or is no longer valid.");
+        await this.appendAudit({ actorId, outcome: "SUCCESS", operation: "platform.demo_data.execute", resourceId: input.approvalId, requestId: input.requestId }, now, session);
+        return { authorized: true, changed: true };
+      });
+    } catch (cause) {
+      if (cause instanceof BadRequestException || cause instanceof ConflictException || cause instanceof ForbiddenException || cause instanceof ServiceUnavailableException) throw cause;
+      throw new ServiceUnavailableException("Demo-data execution or audit evidence is unavailable.");
+    }
+    if (!result.authorized) throw new ForbiddenException("Demo-data execution is not authorized.");
+    if (!result.changed) throw new ConflictException("The operation is not independently approved, is expired, was decided by this administrator, or its dataset state has changed.");
+    return { approvalId: input.approvalId, status: "EXECUTED" };
+  }
+
   private requireActor(principal: UlmsAuthenticatedPrincipal | undefined): string {
     const actorId = principal?.subjectId;
     if (typeof actorId !== "string" || !actorId.trim() || actorId.length > 256) {
