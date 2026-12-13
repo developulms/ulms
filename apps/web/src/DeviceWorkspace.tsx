@@ -92,10 +92,14 @@ export default function DeviceWorkspace() {
     if (!navigator.storage?.persist || persistenceRequest === "requesting" || state.persistent === true) return;
     setPersistenceRequest("requesting");
     try {
-      const granted = await navigator.storage.persist();
-      const persisted = await navigator.storage.persisted().catch(() => granted);
+      await navigator.storage.persist();
+      // Some browsers expose persist() without a reliable persisted() query.
+      // Report a grant only when the resulting persistence state is confirmed.
+      const persisted = typeof navigator.storage.persisted === "function"
+        ? await navigator.storage.persisted().catch(() => null)
+        : null;
       setState(current => ({ ...current, persistent: persisted }));
-      setPersistenceRequest(granted ? "granted" : "denied");
+      setPersistenceRequest(persisted === true ? "granted" : persisted === false ? "denied" : "unavailable");
     } catch {
       setPersistenceRequest("unavailable");
     }
@@ -121,7 +125,7 @@ export default function DeviceWorkspace() {
       <div className="panel-head"><div><h2>Browser storage capacity</h2><p>Origin-wide browser estimate, not an ULMS-only data measurement.</p></div></div>
       <div className="device-storage-metrics"><div><span>Estimated usage</span><b>{formatBytes(state.usedBytes)}</b></div><div><span>Estimated quota</span><b>{formatBytes(state.quotaBytes)}</b></div><div><span>Estimated usage ratio</span><b>{usagePercent === null ? "Not reported" : usagePercent + "%"}</b></div></div>
       {usagePercent !== null && <div className="device-storage-track" role="progressbar" aria-label="Estimated browser storage usage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={usagePercent}><span style={{ width: usagePercent + "%" }}/></div>}
-      <div className="panel-actions"><button type="button" className="btn secondary" onClick={() => void requestPersistentStorage()} disabled={state.persistent === true || persistenceRequest === "requesting" || typeof navigator === "undefined" || !navigator.storage?.persist}>{persistenceRequest === "requesting" ? "Requesting…" : state.persistent === true ? "Persistent storage granted" : "Request persistent storage"}</button><span className="form-hint" role="status" aria-live="polite">{persistenceRequest === "denied" ? "The browser declined persistent storage. ULMS will continue without assuming storage is protected from eviction." : persistenceRequest === "unavailable" ? "The browser could not confirm persistent storage. Current storage status remains unchanged." : persistenceRequest === "granted" ? "The browser granted persistent storage for this origin; this does not authorize offline academic-data caching." : "This asks the browser to reduce automatic storage eviction; it does not create an offline data cache."}</span></div>
+      <div className="panel-actions"><button type="button" className="btn secondary" onClick={() => void requestPersistentStorage()} disabled={state.persistent === true || persistenceRequest === "requesting" || typeof navigator === "undefined" || !navigator.storage?.persist}>{persistenceRequest === "requesting" ? "Requesting…" : state.persistent === true ? "Persistent storage granted" : "Request persistent storage"}</button><span className="form-hint" role="status" aria-live="polite">{persistenceRequest === "denied" ? "The browser declined persistent storage. ULMS will continue without assuming storage is protected from eviction." : persistenceRequest === "unavailable" ? "The browser could not confirm whether persistent storage was granted. ULMS will not report storage as persistent without confirmation." : persistenceRequest === "granted" ? "The browser granted persistent storage for this origin; this does not authorize offline academic-data caching." : "This asks the browser to reduce automatic storage eviction; it does not create an offline data cache."}</span></div>
       <p className="form-hint">The browser controls eviction and quota. Do not store sensitive academic records offline unless an approved tenant- and user-scoped offline data policy explicitly permits it.</p>
     </section>
 
