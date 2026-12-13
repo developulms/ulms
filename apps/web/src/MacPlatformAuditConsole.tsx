@@ -10,7 +10,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.repl
 type AuditEvent = {
   eventId: string; occurredAt: string; action: string; outcome: string;
   actorId?: string; operation?: string; targetType?: string; targetId?: string;
-  reasonCode?: string; requestId?: string;
+  reasonCode?: string; requestId?: string; integrityVerified: boolean;
 };
 export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string }) {
   const [from, setFrom] = useState(() => localDateTimeValue(new Date(Date.now() - 24 * 60 * 60 * 1000)));
@@ -18,6 +18,7 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [cursor, setCursor] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
@@ -53,27 +54,64 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
         return [...current, ...result.items.filter(event => !known.has(event.eventId))];
       });
       setCursor(result.nextCursor ?? undefined);
-      setNotice('Integrity-verified platform audit events loaded. Page size is limited to 50.');
+      setNotice('Audit events loaded. Each event displays whether its stored integrity hash could be verified.');
     } catch (cause) {
       if (sequence !== requestSequence.current) return;
       setEvents(current => afterEventId ? current : []);
       setError(cause instanceof Error ? cause.message : 'Audit query failed.');
     } finally { if (sequence === requestSequence.current) setBusy(false); }
   };
+  const exportEvents = async () => {
+    if (!accessToken) { setError('A verified MAC OIDC session is required.'); return; }
+    const start = new Date(from), end = new Date(to);
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start ||
+      end.getTime() - start.getTime() > 31 * 86400000) {
+      setError('Choose a valid date range no longer than 31 days.'); return;
+    }
+    setExporting(true); setError(''); setNotice('');
+    try {
+      const params = new URLSearchParams({ from: start.toISOString(), to: end.toISOString(), limit: '500' });
+      const response = await fetch(API_BASE + '/platform/mac/audit/events/export?' + params.toString(), {
+        headers: { Authorization: 'Bearer ' + accessToken, Accept: 'application/json' },
+        credentials: 'omit', cache: 'no-store',
+      });
+      if (response.status === 401 || response.status === 403) throw new Error('Export denied. A separate platform audit-export grant and recent MFA are required.');
+      if (!response.ok) throw new Error('Platform audit export is unavailable (' + response.status + ').');
+      const result: unknown = await response.json();
+      if (!result || typeof result !== 'object' || Array.isArray(result) ||
+        !Array.isArray((result as { items?: unknown }).items) ||
+        (result as { items: unknown[] }).items.length > 500 ||
+        !(result as { items: unknown[] }).items.every(item => isMacAuditEventPage({ items: [item], nextCursor: null })) ||
+        !((result as { nextCursor?: unknown }).nextCursor === null ||
+          (typeof (result as { nextCursor?: unknown }).nextCursor === 'string'))) {
+        throw new Error('The API returned an invalid audit export page.');
+      }
+      const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ulms-platform-audit-export.json';
+      link.click(); URL.revokeObjectURL(url);
+      setNotice((result as { nextCursor: string | null }).nextCursor
+        ? 'The first 500 events were exported. More events remain; use a narrower date range for a complete export.'
+        : 'Audit export downloaded.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Audit export failed.');
+    } finally { setExporting(false); }
+  };
   return <main className="mac-shell">
     <header className="mac-header"><div><p className="eyebrow">ULMS · Master Admin Console</p>
-      <h1>Platform audit events</h1><p className="mac-muted">Read-only, integrity-verified platform security and administrator event history.</p></div>
+      <h1>Platform audit events</h1><p className="mac-muted">Read-only platform security and administrator event history with per-event integrity status.</p></div>
     </header>
     {!accessToken && <div className="mac-alert">Sign in with a verified platform administrator OIDC session. Recent MFA and the audit-read grant are required.</div>}
     {error && <div className="mac-alert mac-error" role="alert">{error}</div>}
     {notice && <div className="mac-alert" role="status">{notice}</div>}
     <section className="mac-panel"><h2>Bounded event search</h2>
-      <p className="mac-muted">UTC time range, maximum 31 days per query, 50 events per page. Event integrity is checked before records are returned.</p>
+      <p className="mac-muted">UTC time range, maximum 31 days per query, 50 events per page. Per-event integrity status is checked and displayed; legacy records may be unverified.</p>
       <div className="mac-policy-grid">
         <label className="mac-field">From (device local time; submitted as UTC)<input type="datetime-local" value={from} onChange={e => setFrom(e.target.value)} /></label>
         <label className="mac-field">To (device local time; submitted as UTC)<input type="datetime-local" value={to} onChange={e => setTo(e.target.value)} /></label>
       </div>
-      <button type="button" disabled={busy || !accessToken} onClick={() => { setEvents([]); setCursor(undefined); void load(); }}>{busy ? 'Loading…' : 'Search audit events'}</button>
+      <div className="mac-actions"><button type="button" disabled={busy || exporting || !accessToken} onClick={() => { setEvents([]); setCursor(undefined); void load(); }}>{busy ? 'Loading…' : 'Search audit events'}</button><button type="button" disabled={busy || exporting || !accessToken} onClick={() => void exportEvents()}>{exporting ? 'Exporting…' : 'Export up to 500 events'}</button></div>
     </section>
     <section className="mac-panel"><div className="mac-section-heading"><div><h2>Event results</h2><p className="mac-muted">{visibleEvents.length} of {events.length} events currently loaded</p></div></div>
       <label className="mac-field">Search loaded events<input type="search" aria-label="Search loaded platform audit events" placeholder="Search action, actor, target, request or event ID…" value={query} onChange={event => setQuery(event.target.value)}/></label>
@@ -86,9 +124,10 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
         <p className="mac-muted">{new Date(event.occurredAt).toLocaleString()} · {event.operation ?? event.reasonCode ?? '—'}</p>
         <p className="mac-id">Actor: {event.actorId ?? 'Unattributed'} · Target: {event.targetType ?? '—'} / {event.targetId ?? '—'}</p>
         <p className="mac-id">Event: {event.eventId}{event.requestId ? ' · Request: ' + event.requestId : ''}</p>
+        <p className="mac-muted">{event.integrityVerified ? 'Integrity hash verified' : 'Legacy or unsupported integrity record — not verified'}</p>
       </article>)}</div>
       {cursor && <button type="button" disabled={busy} onClick={() => void load(cursor)}>Load next page</button>}
     </section>
-    <p className="mac-footnote">This workspace does not export, edit or delete audit records. Raw tokens, request bodies and integrity hashes are never displayed. Audit access attempts are themselves recorded.</p>
+    <p className="mac-footnote">Export requires a separate audit.export grant and is limited to 500 events per request. This workspace does not edit or delete audit records. Raw tokens, request bodies and integrity hashes are never displayed. Legacy events without a supported integrity hash are explicitly marked unverified. Audit access attempts are themselves recorded.</p>
   </main>;
 }

@@ -3,11 +3,11 @@
 **Date:** 2026-12-11  
 **Target:** `developulms/ulms`  
 **Source:** recovered `helloinnovators4/ulms` default-branch source tree  
-**Status:** evidence-led migration plan with target-native slices merged or in review. Tenant demo-fixture consumption is merged in PR #348. A bounded, step-up-protected platform grant inventory read path is being implemented on `feat/platform-admin-grant-inventory-20261213`; this is not full MAC/MAD completion.
+**Status:** evidence-led migration plan with tenant fixture consumption merged in PR #348 and the audited grant inventory merged in PR #349. A bounded, step-up-protected platform audit read/export slice is under CI on `feat/mac-audit-read-20261213`; none of these slices represents full MAC/MAD completion.
 
 ## Executive finding
 
-The recovered repository contains a substantial MAC/MAD backend implementation, but it lives under `apps/api/src` and is wired through a monolithic NestJS `AppModule`. The current target API lives under `services/api/src` and is organized into separate authentication, tenancy, authorization, database, events, academic and system-worker domains. The target `AppModule` now registers the merged tenant demo-fixture consumer and the platform-admin module on the current feature branch. The latter currently exposes only the audited grant-inventory read slice; the broader MAC/MAD administrator APIs and dashboard controllers remain incomplete.
+The recovered repository contains a substantial MAC/MAD backend implementation, but it lives under `apps/api/src` and is wired through a monolithic NestJS `AppModule`. The current target API lives under `services/api/src` and is organized into separate authentication, tenancy, authorization, database, events, academic and system-worker domains. The target `AppModule` registers the merged tenant demo-fixture consumer and platform-admin module. The grant-inventory read slice is merged; the audit read/export controller and services are being added on the current feature branch. Broader MAC/MAD administrator APIs and dashboard controllers remain incomplete.
 
 This is an architectural port, not a safe file-copy operation. The recovered API imports its own OIDC guard, tenant request context, Mongo database service and audit/authorization services. The target has different authentication, tenant-context and Mongo abstractions. Porting recovered controllers before adapting those trust boundaries would create a second identity/session owner and risk bypassing the target's immutable tenant context.
 
@@ -20,7 +20,7 @@ This is an architectural port, not a safe file-copy operation. The recovered API
 | Authentication | `OidcAuthenticationGuard`, OIDC JWT verification, OIDC claim step-up | `AuthenticationGuard` resolves a trusted principal through `TRUSTED_CREDENTIAL_RESOLVER` | Extend the existing trusted principal/session model; do not install a parallel OIDC guard |
 | Tenant context | `TenantRequestContext`, `TenantContextGuard`, recovered membership services | `TenantContextModule`, immutable principal snapshot, tenant-context guard/interceptor and tenant collection boundary | Use target tenant-context services and enforce platform-vs-tenant scope explicitly |
 | Persistence | `MongoDatabaseService` methods and recovered migrations | `MongoModule`, native Mongo service, migration runner and target migration history | Reimplement persistence using target Mongo service, collection conventions, transactions and migrations |
-| Authorization | Recovered platform-admin grants, approvals, operation policies and audit | Target authorization and system-worker foundations; the feature branch now registers a first platform-admin grant-inventory slice | Map actions to target authorization policy and trusted actor contracts |
+| Authorization | Recovered platform-admin grants, approvals, operation policies and audit | Target authorization and system-worker foundations; merged platform-admin module provides audited grant inventory, with audit read/export under implementation | Map actions to target authorization policy and trusted actor contracts |
 | Web integration | Recovered MAC/MAD components call `/api/platform/mac/*` and `/api/platform/mad/overview` | Target `App.tsx` already mounts dedicated MAC demo-data, authorization-policy, platform-audit, environment and MAD operations components using the shared authenticated session | Complete and verify the corresponding target API endpoints; the UI components alone do not prove backend integration |
 
 ## Recovered backend capability inventory
@@ -75,7 +75,8 @@ These invariants are port acceptance criteria, not evidence that the target curr
 5. Approved create, enable/disable, hide/unhide and guarded removal.
 6. Bounded audit read/export with correlation and redaction.
 7. Tenant fixture consumption endpoint (merged in PR #348).
-8. Bounded grant inventory read endpoint (in progress on `feat/platform-admin-grant-inventory-20261213`; pending CI and review).
+8. Bounded grant inventory read endpoint (merged in PR #349 after typecheck, build, tests, replica-set integration, CodeQL, dependency review and governance passed).
+9. Bounded audit read/export endpoints (implemented on `feat/mac-audit-read-20261213`; pending CI and review).
 
 Each slice must include controller/service/persistence tests, tenant/platform scope tests, authorization-denial tests, transaction rollback tests and API documentation.
 
@@ -95,12 +96,13 @@ Each slice must include controller/service/persistence tests, tenant/platform sc
 
 - The target web app already mounts dedicated MAC demo-data, authorization-policy, audit and MAD operations components. These call `/platform/mac/demo-data`, `/platform/mac/authorization-policies`, `/platform/mac/audit/events` and `/platform/mad/overview`; the corresponding backend APIs remain unimplemented in the target except for the grant-inventory slice in this PR. The MAC environment screen explicitly remains a non-operational workflow placeholder until its control-plane and Vercel APIs exist.
 - Target API `AppModule` registers the tenant demo-fixture module merged in PR #348; the endpoint requires `demo_data.consume`, uses immutable verified tenant context, reads only enabled/visible TEST/SANDBOX manifests, rejects production consumption, validates synthetic-only attributes and appends success/denial evidence to the transactional outbox. CI, CodeQL, governance, dependency review, build and test workflow passed before merge.
-- The current feature branch adds a read-only MAC grant inventory endpoint that requires signed recent MFA step-up and an active `platform.grant.manage` grant; successful and denied authorization outcomes are coupled to platform audit writes in a MongoDB transaction. It is not yet merged or CI-verified.
-- MAC dataset administration and grant/approval lifecycle mutations, independent platform-admin approvals, platform audit read/export and MAD telemetry remain unimplemented in the target API.
+- The merged PR #349 adds a read-only MAC grant inventory endpoint requiring signed recent MFA step-up and an active `platform.grant.manage` grant; successful and denied authorization outcomes are coupled to platform audit writes in a MongoDB transaction. All five required checks passed on its exact head before merge.
+- The current `feat/mac-audit-read-20261213` branch adds bounded audit event read/export endpoints with separate `audit.read` and `audit.export` grants, signed recent MFA, 90-day API date-range bounds, cursor pagination, projection-based field allowlisting and transactional audit evidence for success and denial. Each returned event carries a verified/unverified integrity status; legacy events without a supported hash are not presented as verified. The mounted MAC audit console consumes the cursor response, explicitly labels legacy/unverified events and exposes a separate-grant export action capped at 500 events per request. The branch is not yet CI-verified.
+- MAC dataset administration, grant/approval lifecycle mutations, independent platform-admin approval endpoints and MAD telemetry remain unimplemented in the target API. Audit read/export is under implementation on the current feature branch.
 - MAC/MAD frontend components are already present and routed in the target web app; complete API integration, backend response contracts and end-to-end acceptance remain outstanding.
-- Recovered backend services/controllers/migrations are not yet ported wholesale; only the tenant fixture consumer is being adapted as a target-native slice.
+- Recovered backend services/controllers/migrations are not yet ported wholesale; target-native slices now include tenant fixture consumption and audited grant inventory; audit read/export is being adapted separately.
 - The canonical 91-module catalogue currently records 11 In progress, 80 Planned, 0 fully implemented and 0 verified. Earlier 7/84 figures are historical and superseded.
 
 ## Verification boundary
 
-This document records repository-tree and source-file inspection plus implementation status on the named branches. The tenant fixture endpoint passed the configured CI and replica-set workflow and was merged in PR #348. The grant inventory feature remains pending CI/review. Neither slice claims production readiness or completion of MAC/MAD. Each implementation gate must be verified independently before its status is advanced.
+This document records repository-tree and source-file inspection plus implementation status on the named branches. The tenant fixture endpoint passed CI and replica-set workflow and was merged in PR #348. Grant inventory passed typecheck, build, tests, replica-set integration, CodeQL, dependency review and governance and was merged in PR #349. The audit read/export branch remains pending CI/review. None of these slices claims production readiness or completion of MAC/MAD. Each implementation gate must be verified independently before its status is advanced.
