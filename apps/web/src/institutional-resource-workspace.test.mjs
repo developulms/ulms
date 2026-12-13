@@ -16,3 +16,11 @@ test("institutional registry mutations cannot publish stale results after filter
   }
   assert.equal((workspace.match(/if \(mutation !== mutationSequence\.current\) return;/g) || []).length, 6);
 });
+
+test("institutional resource registry discloses when its 100-record response may be truncated", async () => {
+  const workspace = await readFile(new URL("./InstitutionalResourceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /rows\.length === 100/);
+  assert.match(workspace, /This endpoint does not expose pagination/);
+  assert.match(workspace, /additional matching records may exist beyond this view/);
+  assert.match(workspace, /Showing \{visibleRows\.length\} of \{rows\.length\} loaded registry references/);
+});
