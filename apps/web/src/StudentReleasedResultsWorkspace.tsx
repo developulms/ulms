@@ -44,7 +44,8 @@ export default function StudentReleasedResultsWorkspace({ request, onNavigate }:
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    URL.revokeObjectURL(url);
+    // Let the browser finish consuming the download URL before revoking it.
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
     setNotice("Exported " + visibleSnapshots.length + " released result snapshot" + (visibleSnapshots.length === 1 ? "." : "s.") + " from the loaded history.");
   }
 
