@@ -119,6 +119,34 @@ export class LearningService {
       return this.assignmentProjection({...current,status:"published",updatedAt:now});
     });
   }
+  async closeAssignment(id:string){
+    this.assertId(id,"assignment identifier");
+    const context=this.tenant.require();
+    const existing=await this.assignments.findOne({_id:id});
+    if(!existing)throw new NotFoundException("Assignment not found.");
+    this.auth.assertCurrentAllowed(
+      {type:"learning-assignment",id:existing._id,tenantId:context.tenantId},
+      "learning.assignment.manage",
+      {requiredPermissions:["learning.assignment.manage"]}
+    );
+    return this.mongo.withTransaction(async session=>{
+      const current=await this.assignments.findOne({_id:id},session);
+      if(!current)throw new NotFoundException("Assignment not found.");
+      if(current.status!=="published")throw new ConflictException("Only a published assignment can be closed.");
+      const now=new Date(Math.max(Date.now(),current.updatedAt.getTime()+1));
+      const result=await this.assignments.updateOne(
+        {_id:id,status:"published",updatedAt:current.updatedAt},
+        {$set:{status:"closed",updatedAt:now}},
+        session
+      );
+      if(result.modifiedCount!==1)throw new ConflictException("The assignment changed concurrently.");
+      await this.outbox.append({
+        eventType:"learning.assignment.closed",schemaVersion:1,aggregateType:"learning-assignment",
+        aggregateId:id,payload:{courseOfferingId:current.courseOfferingId,actorSubjectId:context.subjectId}
+      },session);
+      return this.assignmentProjection({...current,status:"closed",updatedAt:now});
+    });
+  }
   async submit(id:string,input:SubmitLearningAssignmentInput){
     this.assertId(id,"assignment identifier");if(!input||typeof input!=="object"||Object.keys(input).some(k=>k!=="responseText")||typeof input.responseText!=="string"||input.responseText.trim().length<1||input.responseText.length>50000)throw new BadRequestException("A text response of 1–50,000 characters is required.");
     const c=this.tenant.require();this.authorize("learning-assignment",id,"learning.assignment.submit");
