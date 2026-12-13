@@ -81,7 +81,7 @@ test("registrar workspace tracks student, offering and register API availability
   assert.match(workspace, /enrollments: selectedOfferingId \? \(!studentsValid \|\| !offeringsValid \? "unavailable" : "loading"\) : "idle"/);
   assert.match(workspace, /availability\.students === "ready" \? students\.length : "—"/);
   assert.match(workspace, /selectedRegisterReady \? enrollments\.length : "—"/);
-  assert.match(workspace, /const registrationReady = availability\.students === "ready" && availability\.offerings === "ready" && availability\.enrollments === "ready"/);
+  assert.match(workspace, /const registrationReady = availability\.students === "ready" && availability\.offerings === "ready" && selectedRegisterReady/);
   assert.match(workspace, /disabled=\{saving \|\| !selectedStudent \|\| !registrationReady\}/);
 });
 
