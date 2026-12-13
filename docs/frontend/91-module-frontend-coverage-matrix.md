@@ -445,8 +445,8 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Regression coverage verifies both mutation paths and invalidation. The server remains authoritative for enrolment, withdrawal, tenant scope and audit behavior; this is a frontend race-safety improvement and does not change module completion status.
 
 
-## Institutional registry mutation context isolation — Phase 167 candidate
+## Assessment destination integration — Phase 168 candidate
 
-- Registry-reference creation and archival now capture a dedicated mutation sequence and guard success, refresh, error feedback and saving-state cleanup against stale completion.
-- A registry filter/request-context change or workspace unmount invalidates pending mutation feedback, preventing an earlier operation from publishing state into a later view.
-- Added a regression test for both mutation paths and lifecycle invalidation. The registry remains reference metadata only; this does not create or mutate owning student, staff, course or other domain records and does not change module completion status.
+- The primary Assessment navigation destination now opens the existing API-backed Gradebook assessment lifecycle workspace instead of the generic API-pending domain shell.
+- The sidebar and Faculty workspace capability catalogue mark Assessment as an API-backed entry point. The Gradebook and Assessment destinations share the same tenant-scoped implementation, preventing duplicate disconnected assessment interfaces.
+- Added route and faculty-capability regression tests. This integrates existing assessment definitions, submissions, marking, moderation and result lifecycle entry points; it does not claim that separate learning-content or full transcript domains are implemented.

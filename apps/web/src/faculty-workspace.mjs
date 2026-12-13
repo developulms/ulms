@@ -5,7 +5,7 @@ export const FACULTY_WORKSPACE_GROUPS = Object.freeze([
     description: "Course delivery and assessment activities.",
     items: Object.freeze([
       Object.freeze({ id: "learning", label: "Learning spaces", description: "Course spaces and learning activities.", status: "workspace" }),
-      Object.freeze({ id: "assessment", label: "Assessment", description: "Assessment tasks, submissions and feedback.", status: "workspace" }),
+      Object.freeze({ id: "assessment", label: "Assessment", description: "Assessment tasks, submissions, marking and feedback through Gradebook.", status: "connected" }),
       Object.freeze({ id: "gradebook", label: "Gradebook", description: "Assessment definitions and controlled opening.", status: "connected" })
     ])
   }),
