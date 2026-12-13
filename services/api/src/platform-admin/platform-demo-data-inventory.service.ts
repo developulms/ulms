@@ -4,6 +4,7 @@ import { MongoService } from "../database/mongo.service";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { evaluatePlatformAdminStepUp } from "./platform-admin-step-up";
 import { PlatformDemoDatasetRepository } from "./platform-demo-dataset.repository";
+import { PlatformAuditReadRepository } from "./platform-audit-read.repository";
 
 const DATASET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -20,7 +21,8 @@ export interface PlatformDemoDatasetSummary {
 export class PlatformDemoDataInventoryService {
   constructor(
     private readonly mongo: MongoService,
-    private readonly datasets: PlatformDemoDatasetRepository
+    private readonly datasets: PlatformDemoDatasetRepository,
+    private readonly audit: PlatformAuditReadRepository
   ) {}
 
   async list(input: {
@@ -43,14 +45,7 @@ export class PlatformDemoDataInventoryService {
     let result: { authorized: boolean; items: PlatformDemoDatasetSummary[] };
     try {
       result = await this.mongo.withTransaction(async (session) => {
-        const grant = stepUp.allowed ? await this.mongo.db.collection("platform_admin_grants").findOne({
-          actorId,
-          permission: "platform.demo_data.manage",
-          status: "ACTIVE",
-          validFrom: { $lte: now },
-          validUntil: { $gt: now }
-        }, { session, projection: { _id: 1 } }) : null;
-        const authorized = grant !== null;
+        const authorized = stepUp.allowed && await this.audit.hasGrant(actorId, "platform.demo_data.manage", now, session);
         const rows = authorized ? await this.datasets.listInventory(session) : [];
         if (rows.length > 500) {
           throw new ServiceUnavailableException("Demo-data inventory exceeds the supported review limit.");
@@ -96,10 +91,7 @@ export class PlatformDemoDataInventoryService {
         };
         const canonical = JSON.stringify({ ...payload, occurredAt: now.toISOString() });
         const integrityHash = createHash("sha256").update(canonical, "utf8").digest("hex");
-        await this.mongo.db.collection<{ [key: string]: unknown; _id: string }>("platform_audit_events").insertOne({
-          ...payload,
-          integrityHash
-        }, { session });
+        await this.audit.appendAudit({ ...payload, integrityHash }, session);
         return { authorized, items };
       });
     } catch (cause) {
