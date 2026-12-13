@@ -103,7 +103,7 @@ test("applicant and reviewer records resolve programme and intake references to 
   assert.match(workspace, /programLabel\(item\.programId\).*intakeLabel\(item\.intakeId\)/s);
   assert.match(workspace, /programLabel\(withdrawalTarget\.programId\).*intakeLabel\(withdrawalTarget\.intakeId\)/s);
   assert.match(workspace, /<th>Programme \/ intake<\/th>/);
-  assert.match(workspace, /colSpan=\{7\}>No applications are available in the reviewer queue/);
+  assert.match(workspace, /colSpan=\{7\}>\{availability\.applications \? "No applications are available in the reviewer queue\." : "Reviewer queue records are unavailable or could not be verified\."\}/);
 });
 
 test("admissions mutations cannot publish stale results after workspace unmount", async () => {
@@ -131,7 +131,7 @@ test("reviewer queue supports combined applicant search, intake and lifecycle fi
   assert.match(workspace, /Application status/);
   assert.match(workspace, /filterStatus === "all" \|\| item\.status === filterStatus/);
   assert.match(workspace, /item\.applicantName, item\.contactEmail, item\.qualificationCode, item\._id/);
-  assert.match(workspace, /Showing \{visibleApplications\.length\} of \{applications\.length\} applications/);
+  assert.match(workspace, /availability\.applications \? `Showing \$\{visibleApplications\.length\} of \$\{applications\.length\} applications` : "Reviewer queue unavailable or response could not be verified\. Refresh before relying on this list\."/);
   assert.match(workspace, /value="under_review">Under review/);
   assert.match(workspace, /value="withdrawn">Withdrawn/);
 });
