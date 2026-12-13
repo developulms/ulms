@@ -10,9 +10,10 @@ import { AcademicOrganizationModule } from "./academic/academic-organization.mod
 import { AdmissionsModule } from "./admissions/admissions.module";
 import { TenantDemoFixtureModule } from "./tenant-demo-fixtures/tenant-demo-fixture.module";
 import { PlatformAdminModule } from "./platform-admin/platform-admin.module";
+import { LearningModule } from "./learning/learning.module";
 
 @Module({
-  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule],
+  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule],
   controllers: [HealthController]
 })
 export class AppModule {}

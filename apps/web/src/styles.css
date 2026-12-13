@@ -92,7 +92,7 @@
 /* Role workspace navigation shortcuts */
 .workspace-shortcut-section,.student-service-shortcuts{margin:0 0 18px;padding:15px;border:1px solid var(--border,#d9e0e8);border-radius:11px;background:var(--surface,#fff)}
 .workspace-shortcut-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.workspace-shortcut{position:relative;display:flex;min-height:88px;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 30px 12px 12px;border:1px solid var(--border,#d9e0e8);border-radius:9px;background:var(--surface,#fff);color:var(--text,#182230);text-align:left;cursor:pointer}
+.workspace-shortcut{position:relative;display:flex;text-decoration:none;min-height:88px;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 30px 12px 12px;border:1px solid var(--border,#d9e0e8);border-radius:9px;background:var(--surface,#fff);color:var(--text,#182230);text-align:left;cursor:pointer}
 .workspace-shortcut span{font-size:12px;font-weight:700}
 .workspace-shortcut small{color:var(--muted,#667085);font-size:10px;line-height:1.45}
 .workspace-shortcut b{position:absolute;right:11px;top:11px;color:var(--accent,#5367d5);font-size:16px}

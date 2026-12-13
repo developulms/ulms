@@ -1,0 +1,194 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { isLearningAssignment, isLearningAssignmentList, isLearningSubmissionList, type LearningAssignment, type LearningSubmission } from "./learning-contract.mjs";
+
+type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+
+export default function LearningWorkspace({ request }: { request: ApiRequest }) {
+  const [items, setItems] = useState<LearningAssignment[]>([]);
+  const [courseOfferingId, setCourseOfferingId] = useState("");
+  const [title, setTitle] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [dueAt, setDueAt] = useState("");
+  const [selected, setSelected] = useState("");
+  const [submissions, setSubmissions] = useState<LearningSubmission[]>([]);
+  const [instructorAssignments, setInstructorAssignments] = useState<LearningAssignment[]>([]);
+  const [response, setResponse] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [state, setState] = useState<"loading" | "ready" | "unavailable">("loading");
+
+  const load = useCallback(async () => {
+    setState("loading");
+    try {
+      const result: unknown = await request("/learning/assignments/me");
+      if (!isLearningAssignmentList(result)) throw new Error("The learning API returned an invalid assignment list.");
+      setItems(result.items);
+      setState("ready");
+    } catch (error) {
+      setItems([]);
+      setState("unavailable");
+      setMessage(error instanceof Error && error.message === "AUTH"
+        ? "Student assignment access is not enabled for this account."
+        : "Student assignments are unavailable; no unverified empty result is assumed.");
+    }
+  }, [request]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function loadInstructorAssignments() {
+    if (!courseOfferingId.trim()) return;
+    setBusy(true);
+    try {
+      const result: unknown = await request("/learning/assignments?courseOfferingId=" + encodeURIComponent(courseOfferingId.trim()));
+      if (!isLearningAssignmentList(result)) throw new Error("The instructor assignment response failed validation.");
+      setInstructorAssignments(result.items);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Instructor assignments could not be verified.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function create(event: FormEvent) {
+    event.preventDefault();
+    if (!courseOfferingId.trim() || title.trim().length < 3 || !instructions.trim()) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const created: unknown = await request("/learning/assignments", {
+        method: "POST",
+        body: JSON.stringify({
+          courseOfferingId: courseOfferingId.trim(), title, instructions,
+          ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {})
+        })
+      });
+      if (!isLearningAssignment(created)) throw new Error("The created assignment response failed validation.");
+      await request("/learning/assignments/" + encodeURIComponent(created._id) + "/publish", { method: "POST" });
+      setTitle("");
+      setInstructions("");
+      setDueAt("");
+      setMessage("Assignment created and published.");
+      await loadInstructorAssignments();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Assignment creation failed. Check offering access and permissions.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!selected || !response.trim()) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await request("/learning/assignments/" + encodeURIComponent(selected) + "/submissions", {
+        method: "POST", body: JSON.stringify({ responseText: response })
+      });
+      setResponse("");
+      await load();
+      setMessage("Your submission was saved.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Submission failed. Check your enrolment and the assignment deadline.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openSubmissions(id: string) {
+    setSelected(id);
+    setBusy(true);
+    try {
+      const result: unknown = await request("/learning/assignments/" + encodeURIComponent(id) + "/submissions");
+      if (!isLearningSubmissionList(result)) throw new Error("The submission review response failed validation.");
+      setSubmissions(result.items);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Submissions could not be loaded; instructor permission is required.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function review(submission: LearningSubmission, decision: "reviewed" | "returned") {
+    if (feedback.trim().length < 1) return;
+    setBusy(true);
+    try {
+      await request("/learning/submissions/" + encodeURIComponent(submission._id) + "/review", {
+        method: "POST",
+        body: JSON.stringify({ feedback, decision, expectedUpdatedAt: submission.updatedAt })
+      });
+      setFeedback("");
+      await openSubmissions(selected);
+      setMessage("Feedback recorded.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The submission changed or could not be reviewed. Refresh and retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="workspace-stack">
+    <section className="panel">
+      <div className="panel-head">
+        <div><p className="eyebrow">TEACHING & LEARNING</p><h2>Learning assignments</h2>
+          <p>Published assignments, student text submissions, resubmissions and instructor feedback.</p></div>
+        <button className="btn secondary" type="button" disabled={busy} onClick={() => void load()}>Refresh</button>
+      </div>
+      {message && <div className="alert" role="status">{message}</div>}
+      <section className="form-panel">
+        <h3>Student assignments</h3>
+        {state === "loading" ? <p>Loading your assignments…</p> :
+          state === "unavailable" ? <p>Student assignment data could not be verified. Sign in with an active student membership and retry.</p> :
+            <div className="table-scroll"><table className="data-table"><thead><tr><th>Assignment</th><th>Due</th><th>Status</th><th>Your work</th></tr></thead>
+              <tbody>{items.map(assignment => <tr key={assignment._id}>
+                <td><strong>{assignment.title}</strong><p>{assignment.instructions}</p></td>
+                <td>{assignment.dueAt ? new Date(assignment.dueAt).toLocaleString() : "No deadline"}</td>
+                <td>{assignment.status}</td>
+                <td>{assignment.submission ? <>Attempt {assignment.submission.attempt} · {assignment.submission.status}
+                  {assignment.submission.feedback && <p>Feedback: {assignment.submission.feedback}</p>}</> : "Not submitted"}
+                  {assignment.status === "published" && assignment.submission?.status !== "reviewed" &&
+                    <form onSubmit={submit}><label>Text response<textarea required maxLength={50000}
+                      value={selected === assignment._id ? response : ""}
+                      onFocus={() => setSelected(assignment._id)}
+                      onChange={event => { setSelected(assignment._id); setResponse(event.target.value); }}/></label>
+                      <button className="btn primary" disabled={busy || selected !== assignment._id || !response.trim()}>
+                        {assignment.submission ? "Resubmit" : "Submit"}
+                      </button></form>}
+                </td>
+              </tr>)}{items.length === 0 && <tr><td colSpan={4}>No published assignments are currently available for your active course enrolments.</td></tr>}</tbody>
+            </table></div>}
+      </section>
+      <section className="form-panel">
+        <h3>Instructor · create assignment</h3>
+        <form onSubmit={create}>
+          <div className="form-grid">
+            <label>Course offering identifier<input required value={courseOfferingId} onChange={event => setCourseOfferingId(event.target.value)} placeholder="Active course offering ID"/></label>
+            <label>Assignment title<input required minLength={3} maxLength={160} value={title} onChange={event => setTitle(event.target.value)}/></label>
+            <label>Due date<input type="datetime-local" value={dueAt} onChange={event => setDueAt(event.target.value)}/></label>
+          </div>
+          <label>Instructions<textarea required maxLength={10000} value={instructions} onChange={event => setInstructions(event.target.value)}/></label>
+          <div className="form-actions"><button className="btn primary" disabled={busy}>Create and publish</button>
+            <button type="button" className="btn secondary" disabled={busy || !courseOfferingId.trim()} onClick={() => void loadInstructorAssignments()}>Load offering assignments</button></div>
+        </form>
+        {instructorAssignments.length > 0 && <div className="table-scroll"><table className="data-table">
+          <thead><tr><th>Assignment</th><th>Status</th><th>Identifier</th><th>Review</th></tr></thead>
+          <tbody>{instructorAssignments.map(assignment => <tr key={assignment._id}><td>{assignment.title}</td><td>{assignment.status}</td>
+            <td><code>{assignment._id}</code></td><td><button type="button" className="btn secondary" disabled={busy}
+              onClick={() => void openSubmissions(assignment._id)}>Review submissions</button></td></tr>)}</tbody>
+        </table></div>}
+      </section>
+      <section className="form-panel">
+        <h3>Instructor · submission review</h3>
+        <div className="form-grid"><label>Assignment identifier<input value={selected} onChange={event => setSelected(event.target.value)} placeholder="Assignment ID"/></label>
+          <button className="btn secondary" type="button" disabled={busy || !selected} onClick={() => void openSubmissions(selected)}>Load submissions</button></div>
+        {submissions.map(submission => <article className="panel" key={submission._id}>
+          <p><strong>Submission</strong> · attempt {submission.attempt} · {submission.status}</p><p>{submission.responseText}</p>
+          <label>Feedback<textarea value={feedback} onChange={event => setFeedback(event.target.value)} maxLength={5000}/></label>
+          <div className="form-actions"><button type="button" className="btn secondary" disabled={busy || !feedback.trim()} onClick={() => void review(submission, "returned")}>Return for revision</button>
+            <button type="button" className="btn primary" disabled={busy || !feedback.trim()} onClick={() => void review(submission, "reviewed")}>Mark reviewed</button></div>
+        </article>)}
+      </section>
+    </section>
+  </section>;
+}

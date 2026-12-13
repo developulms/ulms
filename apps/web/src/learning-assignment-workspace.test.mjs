@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { isLearningAssignment, isLearningAssignmentList, isLearningSubmission, isLearningSubmissionList } from "./learning-contract.mjs";
+
+const now="2026-12-14T00:00:00.000Z";
+const submission={_id:"submission-1",assignmentId:"assignment-1",courseOfferingId:"offering-1",responseText:"My answer",status:"submitted",attempt:1,feedback:null,reviewedAt:null,createdAt:now,updatedAt:now};
+const assignment={_id:"assignment-1",courseOfferingId:"offering-1",title:"Research task",instructions:"Submit a short response.",dueAt:null,status:"published",createdAt:now,updatedAt:now,submission};
+
+test("learning contracts reject invalid lifecycle values and unexpected identity fields",()=>{
+ assert.equal(isLearningAssignment(assignment),true);
+ assert.equal(isLearningSubmission(submission),true);
+ assert.equal(isLearningAssignment({...assignment,tenantId:"tenant-a"}),false);
+ assert.equal(isLearningAssignment({...assignment,status:"invented"}),false);
+ assert.equal(isLearningAssignment({...assignment,submission:{...submission,attempt:0}}),false);
+ assert.equal(isLearningSubmission({...submission,reviewedBy:"private-user"}),false);
+ assert.equal(isLearningAssignmentList({items:[assignment],limit:200}),true);
+ assert.equal(isLearningSubmissionList({items:[submission],limit:200}),true);
+ assert.equal(isLearningAssignmentList({items:[{...assignment,dueAt:"not-a-date"}],limit:200}),false);
+});
+
+test("learning workspace is routed in student and learning workspaces and calls real APIs",async()=>{
+ const app=await readFile(new URL("./App.tsx",import.meta.url),"utf8");
+ const workspace=await readFile(new URL("./LearningWorkspace.tsx",import.meta.url),"utf8");
+ assert.ok(app.includes('import LearningWorkspace from "./LearningWorkspace"'));
+ assert.ok(app.includes('view==="learning"?'));
+ assert.ok(app.includes('view==="studentPortal"?'));
+ for(const endpoint of ["/learning/assignments/me","/learning/assignments","/submissions","/review"])assert.ok(workspace.includes(endpoint));
+ assert.match(workspace,/isLearningAssignmentList/);
+ assert.match(workspace,/isLearningSubmissionList/);
+ assert.match(workspace,/expectedUpdatedAt/);
+ assert.doesNotMatch(workspace,/fixture|mockData|hardcodedAssignment/i);
+});
