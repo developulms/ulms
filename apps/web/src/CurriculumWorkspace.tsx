@@ -269,7 +269,7 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
             {item.requirementType === "elective" && <label>Elective group<input required pattern="[A-Z0-9_-]{2,32}" value={item.groupCode} onChange={event => updateRequirement(index, { groupCode: event.target.value.toUpperCase() })}/></label>}
             <button type="button" className="btn secondary" disabled={requirements.length <= 1} onClick={() => removeRequirement(index)}>Remove</button>
           </div>)}
-          <div className="inline-note">Required credits: {requiredCredits(requirements.map(item => ({ ...item, credits: courseById.get(item.courseId)?.credits ?? 0 })))} · Total listed credits: {totalCredits(requirements.map(item => ({ ...item, credits: courseById.get(item.courseId)?.credits ?? 0 })))}</div>
+          <div className="inline-note">{availability.courses === "ready" ? <>Required credits: {requiredCredits(requirements.map(item => ({ ...item, credits: courseById.get(item.courseId)?.credits ?? 0 })))} · Total listed credits: {totalCredits(requirements.map(item => ({ ...item, credits: courseById.get(item.courseId)?.credits ?? 0 })))}</> : "Credit totals unavailable until the active course catalogue is verified."}</div>
           <div className="form-actions"><button type="submit" className="btn primary" disabled={saving || availability.courses !== "ready" || courses.length === 0}>Save draft version</button>
             <button type="button" className="btn secondary" disabled={saving} onClick={resetCurriculumForm}>Cancel</button></div>
         </form>}
