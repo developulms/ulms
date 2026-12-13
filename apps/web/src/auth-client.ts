@@ -157,7 +157,7 @@ export async function beginSignIn(): Promise<void> {
   authorization.searchParams.set("redirect_uri", redirectUri());
   authorization.searchParams.set("response_type", "code");
   const requestedScope = (import.meta.env.VITE_OIDC_SCOPE as string | undefined)?.trim() || "openid profile email";
-  if (!requestedScope.split(/\\s+/).includes("openid")) {
+  if (!requestedScope.split(/\s+/).includes("openid")) {
     sessionStorage.removeItem(PENDING_KEY);
     throw new Error("The OIDC scope must include openid.");
   }
