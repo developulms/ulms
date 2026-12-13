@@ -554,3 +554,8 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Stale or no-longer-active modal snapshots are rejected in the frontend; server-side expected-version, identity, tenant and audit checks remain authoritative.
 
 **Catalogue accounting:** Phases 183–187 are frontend reliability and stale-state safety improvements to existing slices. They do not add new domain capabilities, change the canonical 91-module scope or imply any module is complete. The current module catalogue remains 11 In progress and 80 Planned; those are roadmap statuses, not acceptance/completion counts.
+
+
+## Learning assignment closure lifecycle
+
+The instructor Learning workspace now exposes a Close assignment action only for published assignments. The tenant-scoped API performs a published-to-closed transition in a MongoDB transaction with compare-and-set concurrency protection and a transactional outbox event. Closed assignments remain discoverable as historical work but cannot accept new submissions. The UI validates both the mutation response and refreshed offering list before confirming closure. This is not a full Learning & Teaching workstream completion.
