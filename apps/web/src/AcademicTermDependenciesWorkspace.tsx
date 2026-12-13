@@ -24,6 +24,7 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
   const [reasonById, setReasonById] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const sequence = useRef(0);
+  const mutationSequence = useRef(0);
   const path = "/academic/calendars/" + encodeURIComponent(calendarId) + "/terms/" + encodeURIComponent(termCode) + "/dependencies";
   const load = useCallback(async () => {
     const current = ++sequence.current;
@@ -38,29 +39,41 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
       setRows([]); setError(errorMessage(cause, "Academic term dependencies could not be loaded."));
     } finally { if (current === sequence.current) setLoading(false); }
   }, [request, path, calendarId, termCode]);
-  useEffect(() => { void load(); return () => { sequence.current++; }; }, [load]);
+  useEffect(() => { void load(); return () => { sequence.current++; mutationSequence.current++; }; }, [load]);
 
   async function register(event: FormEvent) {
     event.preventDefault();
     const id = dependencyId.trim();
     if (!id || id.length > 160) { setError("Enter a dependency identifier of 1–160 characters."); return; }
+    const mutation = ++mutationSequence.current;
     setBusy(true); setError(""); setNotice("");
     try {
       await request(path, { method: "POST", body: JSON.stringify({ dependencyType: type, dependencyId: id }) });
-      setDependencyId(""); await load(); setNotice("Dependency registered against this published term.");
-    } catch (cause) { setError(errorMessage(cause, "The dependency could not be registered.")); }
-    finally { setBusy(false); }
+      if (mutation !== mutationSequence.current) return;
+      setDependencyId(""); await load();
+      if (mutation !== mutationSequence.current) return;
+      setNotice("Dependency registered against this published term.");
+    } catch (cause) {
+      if (mutation !== mutationSequence.current) return;
+      setError(errorMessage(cause, "The dependency could not be registered."));
+    } finally { if (mutation === mutationSequence.current) setBusy(false); }
   }
   async function release(item: AcademicTermDependency) {
     const reason = (reasonById[item._id] || "").trim();
     if (reason.length < 10 || reason.length > 500) { setError("A release reason of 10–500 characters is required."); return; }
     if (!window.confirm("Release " + item.dependencyType + " dependency " + item.dependencyId + "? This records an immutable event.")) return;
+    const mutation = ++mutationSequence.current;
     setBusy(true); setError(""); setNotice("");
     try {
       await request(path + "/" + encodeURIComponent(item._id) + "/release", { method: "PATCH", body: JSON.stringify({ reason }) });
-      setReasonById(current => ({ ...current, [item._id]: "" })); await load(); setNotice("Dependency released and recorded.");
-    } catch (cause) { setError(errorMessage(cause, "The dependency could not be released.")); }
-    finally { setBusy(false); }
+      if (mutation !== mutationSequence.current) return;
+      setReasonById(current => ({ ...current, [item._id]: "" })); await load();
+      if (mutation !== mutationSequence.current) return;
+      setNotice("Dependency released and recorded.");
+    } catch (cause) {
+      if (mutation !== mutationSequence.current) return;
+      setError(errorMessage(cause, "The dependency could not be released."));
+    } finally { if (mutation === mutationSequence.current) setBusy(false); }
   }
   return <section className="panel calendar-dependencies" aria-labelledby="term-dependencies-title">
     <div className="panel-head"><div><p className="eyebrow">ACADEMIC TERM GOVERNANCE</p><h2 id="term-dependencies-title">Registered dependencies</h2><p>{termName} · {termCode} · calendar {calendarId}</p></div><button type="button" className="btn secondary" onClick={onClose}>Close</button></div>
