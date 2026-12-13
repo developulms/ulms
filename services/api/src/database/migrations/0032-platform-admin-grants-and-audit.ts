@@ -12,7 +12,7 @@ const grantValidator = {
         enum: [
           "tenant.lifecycle.manage", "tenant.configuration.manage", "platform.policy.manage",
           "platform.configuration.manage", "identity.platform_access.manage", "platform.action.approve",
-          "platform.action.approve", "platform.grant.manage", "platform.demo_data.manage", "audit.read", "audit.export"
+          "platform.grant.manage", "platform.demo_data.manage", "audit.read", "audit.export"
         ]
       },
       status: { enum: ["ACTIVE", "SUSPENDED", "REVOKED"] },
@@ -51,6 +51,18 @@ const auditValidator = {
     }
   }
 };
+
+async function ensureCollection(database: import("mongodb").Db, name: string, validator: object): Promise<void> {
+  const existing = await database.listCollections({ name }, { nameOnly: false }).next();
+  if (!existing) {
+    await database.createCollection(name, { validator, validationLevel: "strict", validationAction: "error" });
+    return;
+  }
+  if (!existing.options?.validator || !isDeepStrictEqual(existing.options.validator, validator) ||
+    existing.options?.validationLevel !== "strict" || existing.options?.validationAction !== "error") {
+    throw new Error("Platform-admin migration requires the exact strict validator for " + name + ".");
+  }
+}
 
 async function ensureAuditCollection(database: import("mongodb").Db): Promise<void> {
   const existing = await database.listCollections({ name: "platform_audit_events" }, { nameOnly: false }).next();
