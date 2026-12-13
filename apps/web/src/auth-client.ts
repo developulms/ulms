@@ -1,5 +1,6 @@
 import { verifyIdToken } from "./oidc-id-token.mjs";
 import { validatePendingAuthorization } from "./oidc-callback-validation.mjs";
+import { validateIssuerUrl, validateRedirectUri } from "./oidc-configuration.mjs";
 
 type DiscoveryDocument = {
   issuer?: string;
@@ -35,10 +36,10 @@ let discoveryPromise: Promise<DiscoveryDocument> | null = null;
 function configuredIssuer(): string {
   const issuer = (import.meta.env.VITE_OIDC_ISSUER as string | undefined)?.trim();
   if (!issuer) throw new Error("ULMS sign-in is not configured. Set VITE_OIDC_ISSUER and VITE_OIDC_CLIENT_ID.");
-  const url = new URL(issuer);
-  if ((url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "localhost")) ||
-      url.username || url.password || url.search || url.hash) {
-    throw new Error("The identity provider must use a trusted HTTPS issuer URL.");
+  try {
+    validateIssuerUrl(issuer);
+  } catch {
+    throw new Error("The identity provider must use a trusted HTTPS issuer URL without credentials, query or fragment.");
   }
   return issuer;
 }
@@ -58,9 +59,10 @@ function redirectUri(): string {
   } catch {
     throw new Error("The OIDC redirect URI is invalid.");
   }
-  if ((url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "localhost")) ||
-      url.username || url.password || url.hash) {
-    throw new Error("The OIDC redirect URI must use HTTPS (or localhost during development).");
+  try {
+    validateRedirectUri(url.toString(), window.location.origin);
+  } catch {
+    throw new Error("The OIDC redirect URI must use the current application origin over HTTPS (or localhost during development).");
   }
   return url.toString();
 }
@@ -154,7 +156,12 @@ export async function beginSignIn(): Promise<void> {
   authorization.searchParams.set("client_id", id);
   authorization.searchParams.set("redirect_uri", redirectUri());
   authorization.searchParams.set("response_type", "code");
-  authorization.searchParams.set("scope", (import.meta.env.VITE_OIDC_SCOPE as string | undefined)?.trim() || "openid profile email");
+  const requestedScope = (import.meta.env.VITE_OIDC_SCOPE as string | undefined)?.trim() || "openid profile email";
+  if (!requestedScope.split(/\\s+/).includes("openid")) {
+    sessionStorage.removeItem(PENDING_KEY);
+    throw new Error("The OIDC scope must include openid.");
+  }
+  authorization.searchParams.set("scope", requestedScope);
   authorization.searchParams.set("state", state);
   authorization.searchParams.set("nonce", nonce);
   authorization.searchParams.set("code_challenge", challenge);
