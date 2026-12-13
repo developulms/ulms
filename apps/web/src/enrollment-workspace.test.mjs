@@ -71,3 +71,57 @@ test("enrollment and withdrawal mutations cannot publish stale feedback after ch
   assert.match(workspace, /const targetOfferingId = selectedOffering\._id/);
   assert.match(workspace, /const targetOfferingId = selectedOffering\?\._id \?\? ""/);
 });
+
+
+test("registrar workspace tracks student, offering and register API availability independently", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /Promise\.allSettled\(/);
+  assert.match(workspace, /students: studentsValid \? "ready" : "unavailable"/);
+  assert.match(workspace, /offerings: offeringsValid \? "ready" : "unavailable"/);
+  assert.match(workspace, /enrollments: selectedOfferingId \? \(!studentsValid \|\| !offeringsValid \? "unavailable" : "loading"\) : "idle"/);
+  assert.match(workspace, /availability\.students === "ready" \? students\.length : "—"/);
+  assert.match(workspace, /selectedRegisterReady \? enrollments\.length : "—"/);
+  assert.match(workspace, /const registrationReady = availability\.students === "ready" && availability\.offerings === "ready" && selectedRegisterReady/);
+  assert.match(workspace, /disabled=\{saving \|\| !selectedStudent \|\| !registrationReady\}/);
+});
+
+test("registrar workspace never presents an unavailable register as an empty offering", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /The active enrolment register is unavailable or could not be verified\. No empty result is assumed\./);
+  assert.match(workspace, /selectedRegisterReady && visible\.length === 0/);
+  assert.match(workspace, /availability\.offerings === "unavailable" \? "Active course offerings unavailable"/);
+  assert.match(workspace, /No unavailable response is treated as an empty result/);
+});
+
+
+test("registrar workspace never shows a previous offering register as the selected offering's verified register", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const \[loadedOfferingId, setLoadedOfferingId\] = useState\(""/);
+  assert.match(workspace, /const selectedRegisterReady = availability\.enrollments === "ready" && loadedOfferingId === offeringId/);
+  assert.match(workspace, /const selectedRegisterUnavailable = availability\.enrollments === "unavailable" && loadedOfferingId === offeringId/);
+  assert.match(workspace, /setLoadedOfferingId\(id\)/);
+  assert.match(workspace, /setLoadedOfferingId\(""/);
+});
+
+
+test("registrar prerequisite refresh invalidates previously loaded register data before revalidation", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const selectedOfferingId = offeringIdRef\.current/);
+  assert.match(workspace, /if \(selectedOfferingId\) \{ setLoadedOfferingId\(selectedOfferingId\); setEnrollments\(\[\]\); \}/);
+  assert.match(workspace, /enrollments: selectedOfferingId \? "loading" : "idle"/);
+});
+
+
+test("registrar workspace hides previous offering rows until the selected register is verified", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /selectedRegisterReady && visible\.map\(item =>/);
+  assert.match(workspace, /selectedRegisterReady \? enrollments\.length : "—"/);
+});
+
+test("registrar refresh invalidates prior register state and reloads the currently selected offering", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /offeringIdRef\.current = nextOfferingId/);
+  assert.match(workspace, /enrollments: selectedOfferingId \? \(!studentsValid \|\| !offeringsValid \? "unavailable" : "loading"\) : "idle"/);
+  assert.match(workspace, /if \(valid\) await loadEnrollments\(offeringIdRef\.current\)/);
+  assert.match(workspace, /offeringIdRef\.current = event\.target\.value; setOfferingId\(event\.target\.value\)/);
+});
