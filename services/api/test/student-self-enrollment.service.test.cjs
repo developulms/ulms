@@ -4,7 +4,7 @@ const { ForbiddenException, ConflictException, ServiceUnavailableException } = r
 const { InstitutionalResourceService } = require("../dist/academic/institutional-resource.service");
 
 function harness({ membership = true, links = 1, duplicate = false, curriculumCourseId = "course-101", maxEnrollment, calendarStatus = "published", termStatus = "active", registrationStartDate, registrationEndDate, timezone = "UTC" } = {}) {
-  const calls = { inserts: [], updates: [], events: [], permissions: [], offeringFilters: [] };
+  const calls = { inserts: [], updates: [], events: [], permissions: [], offeringFilters: [], dependencies: [] };
   const now = new Date();
   const student = {
     _id: "student-registry-id", tenantId: "tenant-1", resourceType: "student",
@@ -77,7 +77,11 @@ function harness({ membership = true, links = 1, duplicate = false, curriculumCo
       name === "academic_course_offerings" ? offerings :
       name === "academic_curricula" ? curricula :
       name === "academic_calendars" ? calendars :
-      name === "tenant_student_identity_links" ? identityLinks : memberships }
+      name === "tenant_student_identity_links" ? identityLinks : memberships },
+    {
+      register: async (input, session) => { calls.dependencies.push({ action: "register", input, session }); },
+      releaseIfRegistered: async (input, session) => { calls.dependencies.push({ action: "release", input, session }); return true; }
+    }
   );
   return { service, calls, student, enrollment };
 }
@@ -92,6 +96,7 @@ test("student self-registration resolves identity only from active tenant member
   assert.equal(calls.inserts[0].studentResourceId, "student-uuid-1");
   assert.equal(calls.inserts[0].createdBy, "student-subject");
   assert.equal(calls.events[0].eventType, "academic.enrollment.self.registered");
+  assert.deepEqual(calls.dependencies[0], { action: "register", input: { calendarId: "calendar-1", termCode: "TERM1", dependencyType: "enrolment", dependencyId: calls.inserts[0]._id }, session: {} });
   assert.equal(calls.permissions[0].resource.id, "student-uuid-1");
 });
 
@@ -176,6 +181,7 @@ test("students can withdraw only their own active enrolment with a reason and op
   assert.equal(calls.updates.length, 1);
   assert.equal(calls.events[0].eventType, "academic.enrollment.self.withdrawn");
   assert.equal(calls.events[0].payload.reason, "Student requested course withdrawal.");
+  assert.deepEqual(calls.dependencies[0], { action: "release", input: { calendarId: "calendar-1", termCode: "TERM1", dependencyType: "enrolment", dependencyId: enrollment._id }, session: {} });
 });
 
 test("student self-history returns only the authenticated student's safe enrolment projection", async () => {
@@ -186,4 +192,18 @@ test("student self-history returns only the authenticated student's safe enrolme
   assert.equal(Object.hasOwn(result.items[0], "studentResourceId"), false);
   assert.equal(Object.hasOwn(result.items[0], "tenantId"), false);
   assert.equal(calls.events[0].eventType, "academic.enrollment.self.listed");
+});
+
+
+test("privileged registry archival releases the matching enrolment term dependency in its transaction", async () => {
+  const { service, calls, enrollment } = harness({ duplicate: true });
+  const result = await service.archive("enrollment", enrollment.resourceId, {
+    expectedUpdatedAt: enrollment.updatedAt.toISOString(),
+    reason: "Registrar approved withdrawal after review."
+  });
+  assert.equal(result.status, "archived");
+  assert.equal(calls.dependencies.length, 1);
+  assert.equal(calls.dependencies[0].action, "release");
+  assert.equal(calls.dependencies[0].input.dependencyType, "enrolment");
+  assert.equal(calls.dependencies[0].input.dependencyId, enrollment._id);
 });
