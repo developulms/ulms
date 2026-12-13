@@ -16,7 +16,7 @@ This is a frontend reliability and API-state correction. It does not implement w
 
 ## Verification
 
-Run the full workspace typecheck, production build, PWA verification, web/API test suites, CodeQL, dependency review and repository-governance checks on the exact PR head before merge.
+**Completed on 2026-12-13:** PR #411 merged to `main` as `c69b7aebfc2ed7927da8ce0c5ee504354e2404f3`. The exact PR head passed CodeQL (no new alerts), dependency review, workspace install/typecheck/build, full test suite and required governance checks before merge. Post-merge CI, TypeScript analysis and governance checks also passed.
 
 ## Catalogue accounting
 
