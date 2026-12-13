@@ -53,3 +53,18 @@ test("curriculum mutations only report verified success after programme and curr
   assert.match(workspace, /programme's curriculum register could not be refreshed/);
   assert.ok(workspace.indexOf("const refreshed = await loadCurricula(programId)") < workspace.indexOf("Draft curriculum version updated."));
 });
+
+test("curriculum mutations cannot publish stale results after programme change or workspace unmount", async () => {
+  const source = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /const mutationSequence = useRef\(0\)/);
+  assert.match(source, /sequence\.current \+= 1; mutationSequence\.current \+= 1/);
+  assert.match(source, /return \(\) => \{ mutationSequence\.current \+= 1; \}/);
+  for (const name of ["async function submitProgram", "async function submitCurriculum", "async function confirmAction"]) {
+    const start = source.indexOf(name);
+    const end = source.indexOf(name === "submitProgram" ? "async function submitCurriculum" : name === "submitCurriculum" ? "async function confirmAction" : "return <div", start);
+    const action = source.slice(start, end);
+    assert.match(action, /const mutation = \+\+mutationSequence\.current/);
+    assert.match(action, /if \(mutation !== mutationSequence\.current\) return;/);
+    assert.match(action, /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
+  }
+});
