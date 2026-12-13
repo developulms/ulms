@@ -14,7 +14,8 @@ test("student self-service registration is integrated alongside released results
   const workspace = await readFile(new URL("./StudentEnrollmentWorkspace.tsx", import.meta.url), "utf8");
   assert.ok(app.includes('import StudentReleasedResultsWorkspace from "./StudentReleasedResultsWorkspace"'));
   assert.ok(app.includes('import StudentEnrollmentWorkspace from "./StudentEnrollmentWorkspace"'));
-  assert.match(app, /view==="studentPortal"\\?<><StudentReleasedResultsWorkspace[\\s\\S]*?<StudentEnrollmentWorkspace/);
+  assert.ok(app.indexOf("<StudentReleasedResultsWorkspace") < app.indexOf("<StudentEnrollmentWorkspace"));
+  assert.ok(app.includes('view==="studentPortal"?<><StudentReleasedResultsWorkspace'));
   assert.ok(workspace.includes('"/academic/enrollments/me/available-offerings"'));
   assert.ok(workspace.includes('"/academic/enrollments/me"'));
   assert.ok(workspace.includes("courseOfferingId: selectedOffering"));
