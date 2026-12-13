@@ -146,6 +146,8 @@ test("MAC demo-data approvals enforce two-person control, expiry-bound queue and
     assert.equal(executedStatus.statusCode, 200);
     assert.equal(executedStatus.json().status, "EXECUTED");
     assert.equal(executedStatus.json().executedBy, subjects["mac-demo-requester"]);
+    const replay = await inject("POST", "/platform/mac/demo-data/approvals/" + approvalId + "/execute", "mac-demo-requester");
+    assert.equal(replay.statusCode, 409);
 
     const otherStatus = await inject("GET", "/platform/mac/demo-data/approvals/" + approvalId, "mac-demo-approver");
     assert.equal(otherStatus.statusCode, 404);
