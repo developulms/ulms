@@ -25,6 +25,7 @@ type DatasetSummary = {
   hidden: boolean;
   recordCount: number;
 };
+type PendingApproval = { approvalId: string; action: DemoOperation; datasetId: string; requestedBy: string; requestedAt: string; expiresAt: string };
 type ApprovalTask = {
   approvalId: string;
   action: DemoOperation;
@@ -44,7 +45,9 @@ export interface MacDemoDataConsoleProps {
 export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   const [datasets, setDatasets] = useState<DatasetSummary[]>([]);
   const [template, setTemplate] = useState<DemoDatasetInput | null>(null);
-  const [approval, setApproval] = useState<ApprovalTask | null>(null);\n  const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);\n  const [approvalQueueState, setApprovalQueueState] = useState<'idle' | 'loading' | 'ready' | 'unavailable' | 'denied'>('idle');
+  const [approval, setApproval] = useState<ApprovalTask | null>(null);
+  const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);
+  const [approvalQueueState, setApprovalQueueState] = useState<'idle' | 'loading' | 'ready' | 'unavailable' | 'denied'>('idle');
   const [busy, setBusy] = useState(false);
   const [inventoryState, setInventoryState] = useState<'idle' | 'loading' | 'ready' | 'unavailable' | 'denied'>('loading');
   const [error, setError] = useState('');
@@ -53,7 +56,8 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
   const [environmentFilter, setEnvironmentFilter] = useState<'all' | 'TEST' | 'SANDBOX'>('all');
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleDatasets = datasets.filter(dataset => (environmentFilter === 'all' || dataset.environment === environmentFilter) && [dataset.datasetId, dataset.name, dataset.environment].join(' ').toLocaleLowerCase().includes(normalizedQuery));
-  const inventorySequence = useRef(0);\n  const approvalSequence = useRef(0);
+  const inventorySequence = useRef(0);
+  const approvalSequence = useRef(0);
   const sessionToken = useRef(accessToken);
   sessionToken.current = accessToken;
 
@@ -62,6 +66,8 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     setDatasets([]);
     setTemplate(null);
     setApproval(null);
+    setPendingApprovals([]);
+    setApprovalQueueState(accessToken ? 'loading' : 'idle');
     setError('');
     setNotice('');
     setBusy(false);
