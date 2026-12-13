@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import { ClientSession, Document } from "mongodb";
 import { MongoService } from "../database/mongo.service";
@@ -199,6 +199,47 @@ export class PlatformDemoDataApprovalService {
     }
     if (!approvalId) throw new ForbiddenException("Demo-data approval request is not authorized.");
     return { approvalId, status: "PENDING" };
+  }
+
+  async getOwnStatus(input: {
+    principal: UlmsAuthenticatedPrincipal | undefined;
+    requestId?: string;
+    approvalId: string;
+  }): Promise<{
+    approvalId: string; action: string; datasetId: string; status: string;
+    requestedAt: Date; expiresAt: Date; decidedAt?: Date; decidedBy?: string; decision?: string;
+  }> {
+    const actorId = this.requireActor(input.principal);
+    if (!UUID.test(input.approvalId)) throw new BadRequestException("A valid approval reference is required.");
+    const now = new Date();
+    const stepUp = this.stepUp(input.principal, now);
+    let result: { authorized: boolean; item: {
+      approvalId: string; action: string; datasetId: string; status: string;
+      requestedAt: Date; expiresAt: Date; decidedAt?: Date; decidedBy?: string; decision?: string;
+    } | null } = { authorized: false, item: null };
+    try {
+      result = await this.mongo.withTransaction(async (session) => {
+        const authorized = stepUp && await this.audit.hasGrant(actorId, "platform.demo_data.manage", now, session);
+        const item = authorized ? await this.mongo.db.collection("platform_demo_data_approvals").findOne({
+          approvalId: input.approvalId, requestedBy: actorId
+        }, {
+          session,
+          projection: { _id: 0, approvalId: 1, action: 1, datasetId: 1, status: 1, requestedAt: 1, expiresAt: 1, decidedAt: 1, decidedBy: 1, decision: 1 }
+        }) : null;
+        await this.appendAudit({
+          actorId, outcome: authorized && item ? "SUCCESS" : "DENIED",
+          operation: "platform.demo_data.approval.status.read",
+          resourceId: input.approvalId, requestId: input.requestId
+        }, now, session);
+        return { authorized, item: item as typeof result.item };
+      });
+    } catch (cause) {
+      if (cause instanceof ForbiddenException || cause instanceof ServiceUnavailableException) throw cause;
+      throw new ServiceUnavailableException("Demo-data approval status or audit evidence is unavailable.");
+    }
+    if (!result.authorized) throw new ForbiddenException("Demo-data approval status access is not authorized.");
+    if (!result.item) throw new NotFoundException("The requested approval was not found.");
+    return result.item;
   }
 
   async decide(input: {
