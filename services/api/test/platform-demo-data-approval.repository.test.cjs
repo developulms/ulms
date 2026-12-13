@@ -7,7 +7,7 @@ test("demo dataset state lookup rejects non-UUID input before querying MongoDB",
   const repository = new PlatformDemoDataApprovalRepository({
     db: { collection: name => ({ findOne: (filter, options) => { calls.push({ name, filter, options }); return Promise.resolve(null); } }) }
   });
-  assert.equal(await repository.findDatasetState({ $ne: null }, {}), null);
+  await assert.rejects(repository.findDatasetState({ $ne: null }, {}), /validated demo dataset UUID/);
   assert.equal(calls.length, 0);
 });
 
