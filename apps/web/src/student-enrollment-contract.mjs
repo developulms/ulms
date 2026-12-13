@@ -24,3 +24,11 @@ export function isMyEnrollmentList(value) {
     return true;
   });
 }
+
+export function isStudentEnrollment(value) {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).every(key => ["resourceId", "displayName", "parentResourceType", "parentResourceId", "status", "createdAt", "updatedAt"].includes(key)) &&
+    ID(value.resourceId) && typeof value.displayName === "string" && value.displayName.length >= 1 && value.displayName.length <= 200 &&
+    value.parentResourceType === "course_offering" && ID(value.parentResourceId) &&
+    ["active", "archived"].includes(value.status) && ISO(value.createdAt) && ISO(value.updatedAt));
+}
