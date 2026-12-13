@@ -22,6 +22,8 @@ export class PlatformDemoDataApprovalController {
   }
 
   @Post("approvals")
+  @Header("Cache-Control", "no-store, private")
+  @Header("Pragma", "no-cache")
   @ApiOperation({
     summary: "Request a second-person approval for a synthetic demo-data operation",
     description: "Requires trusted platform-admin identity, recent signed MFA step-up and platform.demo_data.manage. Requests remain pending until a different administrator with platform.action.approve decides them."
@@ -56,6 +58,8 @@ export class PlatformDemoDataApprovalController {
   }
 
   @Post("approvals/:approvalId/decision")
+  @Header("Cache-Control", "no-store, private")
+  @Header("Pragma", "no-cache")
   @ApiOperation({
     summary: "Record an independent platform-admin approval decision",
     description: "Requires trusted platform-admin identity, recent signed MFA step-up and platform.action.approve. The requester cannot decide their own request; decisions are expiry-bound, single-use and transactionally audited."
