@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { PlatformAdminGrantInventoryService } = require("../dist/platform-admin/platform-admin-grant-inventory.service");
 
-const now = new Date("2026-12-13T00:00:00.000Z");
 const principal = {
   subjectId: "platform-admin-1",
   tenantIds: ["tenant-a"],
@@ -55,6 +54,22 @@ test("denies identities without a current platform grant and never reads invento
       service.list({ principal }),
       error => error.status === 403
     );
+    assert.equal(calls.list, 0);
+    assert.equal(calls.audit, 1);
+  } finally {
+    if (previousAcr === undefined) delete process.env.OIDC_PLATFORM_ADMIN_ACR;
+    else process.env.OIDC_PLATFORM_ADMIN_ACR = previousAcr;
+  }
+});
+
+test("denies expired step-up claims and records the denial without reading inventory", async () => {
+  const previousAcr = process.env.OIDC_PLATFORM_ADMIN_ACR;
+  process.env.OIDC_PLATFORM_ADMIN_ACR = "urn:ulms:platform-admin:mfa";
+  try {
+    const { service, calls } = setup();
+    const stale = { ...principal, authenticationContext: { ...principal.authenticationContext, authTime: 1 } };
+    await assert.rejects(service.list({ principal: stale }), error => error.status === 403);
+    assert.equal(calls.grant, 0);
     assert.equal(calls.list, 0);
     assert.equal(calls.audit, 1);
   } finally {
