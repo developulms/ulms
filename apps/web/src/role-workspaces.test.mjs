@@ -57,3 +57,26 @@ test("role workspace exposes a reset action while filters are active", async () 
   assert.ok(source.includes('setQuery(""); setCapability("all");'));
   assert.ok(source.includes("Clear filters"));
 });
+
+
+test("API-backed role capability labels correspond to mounted frontend workspaces and registered backend controllers", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const [app, rootModule, academicModule, admissionsModule, platformModule, auditConsole] = await Promise.all([
+    readFile(new URL("./App.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../../../services/api/src/app.module.ts", import.meta.url), "utf8"),
+    readFile(new URL("../../../services/api/src/academic/academic.module.ts", import.meta.url), "utf8"),
+    readFile(new URL("../../../services/api/src/admissions/admissions.module.ts", import.meta.url), "utf8"),
+    readFile(new URL("../../../services/api/src/platform-admin/platform-admin.module.ts", import.meta.url), "utf8"),
+    readFile(new URL("./MacPlatformAuditConsole.tsx", import.meta.url), "utf8")
+  ]);
+  for (const [view, component] of [["academicStructure", "CurriculumWorkspace"], ["admissions", "AdmissionsWorkspace"], ["courses", "CourseOfferingWorkspace"], ["enrolment", "EnrollmentWorkspace"]]) {
+    assert.ok(app.includes(component), view + " must mount its dedicated API workspace");
+  }
+  assert.match(rootModule, /imports:[\\s\\S]*AcademicModule[\\s\\S]*AdmissionsModule/);
+  for (const controller of ["AcademicCurriculumController", "AcademicCourseController", "AcademicCourseOfferingController", "StudentEnrollmentController"]) {
+    assert.ok(academicModule.includes(controller), controller + " must be registered in AcademicModule");
+  }
+  assert.ok(admissionsModule.includes("AdmissionsController"));
+  assert.ok(platformModule.includes("PlatformAuditReadController"));
+  assert.ok(auditConsole.includes("/platform/mac/audit/events"));
+});
