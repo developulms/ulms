@@ -7,7 +7,8 @@ test("MAC demo inventory supports safe metadata search and environment filtering
   assert.ok(source.includes('aria-label="Search demo datasets"'));
   assert.ok(source.includes('aria-label="Filter demo datasets by environment"'));
   assert.ok(source.includes("const visibleDatasets = datasets.filter"));
-  assert.ok(source.includes("Showing {visibleDatasets.length} of {datasets.length} registered datasets."));
+  assert.ok(source.includes("Showing ${visibleDatasets.length} of ${datasets.length} registered datasets."));
+  assert.ok(source.includes("Dataset count unavailable until inventory access is verified."));
   assert.ok(source.includes("No datasets match the current filters."));
   assert.ok(source.includes("Clear filters"));
   assert.ok(source.includes("{inventoryState === 'ready' && visibleDatasets.map(dataset"));
