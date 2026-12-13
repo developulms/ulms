@@ -80,7 +80,24 @@ test("shared ULMS primitives render semantic, accessible server markup", async (
     assert.match(privilegedMarkup, /Authorization policy management/);
     assert.match(privilegedMarkup, /verified platform administrator OIDC session/);
     assert.match(privilegedMarkup, /Platform operations overview/);
+
     assert.match(privilegedMarkup, /Administrator session required/);
+
+    const admissions = await vite.ssrLoadModule("/src/AdmissionsWorkspace.tsx");
+    const enrollment = await vite.ssrLoadModule("/src/EnrollmentWorkspace.tsx");
+    const studentRegistration = await vite.ssrLoadModule("/src/StudentCourseRegistrationWorkspace.tsx");
+    const request = async () => ({ items: [], limit: 100 });
+    const academicMarkup = renderToStaticMarkup(React.createElement(React.Fragment, null,
+      React.createElement(admissions.default, { request }),
+      React.createElement(enrollment.default, { request }),
+      React.createElement(studentRegistration.default, { request }),
+    ));
+    assert.match(academicMarkup, /Admissions &amp; applicants/);
+    assert.match(academicMarkup, /Admissions intake register/);
+    assert.match(academicMarkup, /Submit an application/);
+    assert.match(academicMarkup, /Enrollment/);
+    assert.match(academicMarkup, /Student course registration/);
+
 
   } finally {
     await vite.close();
