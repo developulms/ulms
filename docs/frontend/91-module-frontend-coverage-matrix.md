@@ -471,3 +471,17 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Course creation/update, course-offering creation/update and lifecycle actions now capture a mutation sequence and guard success feedback, post-mutation refresh, error feedback and saving-state cleanup against stale completion.
 - Workspace unmount invalidates both registry reads and mutations. Late responses from a prior tenant/workspace instance cannot update the newly active interface.
 - Regression coverage verifies all three mutation paths. Server-side tenant authorization and optimistic concurrency remain authoritative; this change does not broaden permissions or alter domain lifecycle rules.
+
+
+## Academic term dependency mutation context isolation — Phase 171 candidate
+
+- Dependency registration and release now use a dedicated mutation sequence and guard success feedback, refreshed dependency rows, error feedback and busy-state cleanup against stale completion.
+- Unmounting the term-scoped dependency panel invalidates outstanding mutations as well as list reads, preventing late responses from publishing into a closed or replaced term context.
+- Added regression coverage for registration and release. Existing reason requirements, server authorization and immutable release audit semantics are unchanged.
+
+
+## Curriculum mutation context isolation — Phase 173 candidate
+
+- Programme registration, curriculum version save/update and curriculum publish/retire actions now use a dedicated mutation sequence and guard late responses, refreshed records, errors and saving-state cleanup.
+- Changing the selected programme invalidates pending curriculum mutation feedback; unmount invalidates all outstanding mutations alongside base catalogue reads.
+- Regression coverage verifies the three mutation paths. Existing tenant-scoped API contracts, expected-version checks and server-enforced publication/retirement lifecycle rules remain authoritative.
