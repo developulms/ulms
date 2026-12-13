@@ -123,3 +123,15 @@ test("admissions mutations cannot publish stale results after workspace unmount"
     assert.match(action, /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
   }
 });
+
+
+test("reviewer queue supports combined applicant search, intake and lifecycle filters", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /Search reviewer queue/);
+  assert.match(workspace, /Application status/);
+  assert.match(workspace, /filterStatus === "all" \|\| item\.status === filterStatus/);
+  assert.match(workspace, /item\.applicantName, item\.contactEmail, item\.qualificationCode, item\._id/);
+  assert.match(workspace, /Showing \{visibleApplications\.length\} of \{applications\.length\} applications/);
+  assert.match(workspace, /value="under_review">Under review/);
+  assert.match(workspace, /value="withdrawn">Withdrawn/);
+});
