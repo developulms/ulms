@@ -21,7 +21,7 @@ export type ConsumedDemoFixtureDataset = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const UNSAFE_ATTRIBUTE = /(password|secret|token|phone|mobile|telephone|ssn|passport|medical|address|birth|\\bdob\\b|national.?id|government.?id|bank|credit.?card|card.?number|iban|routing.?number|account.?number|payroll|compensation|income|wage|health|diagnos|tax)/i;
+const UNSAFE_ATTRIBUTE = /(password|secret|token|phone|mobile|telephone|ssn|passport|medical|address|birth|\bdob\b|national.?id|government.?id|bank|credit.?card|card.?number|iban|routing.?number|account.?number|payroll|compensation|income|wage|health|diagnos|tax)/i;
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -33,7 +33,7 @@ function safeAttributes(value: unknown): value is Record<string, string | number
   if (!isPlainRecord(value) || Object.keys(value).length > 40) return false;
   return Object.entries(value).every(([key, item]) =>
     key.length > 0 && key.length <= 80 && !UNSAFE_ATTRIBUTE.test(key) &&
-    (!/^email$/i.test(key) || (typeof item === "string" && /@example\\.(invalid|test)$/.test(item))) &&
+    (!/^email$/i.test(key) || (typeof item === "string" && /@example\.(invalid|test)$/.test(item))) &&
     (typeof item === "string" ? item.length <= 256 :
       typeof item === "number" ? Number.isFinite(item) : typeof item === "boolean"));
 }
