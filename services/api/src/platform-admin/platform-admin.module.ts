@@ -13,6 +13,7 @@ import { PlatformDemoDataFixtureTemplateController } from "./platform-demo-data-
 import { PlatformDemoDataFixtureTemplateService } from "./platform-demo-data-fixture-template.service";
 import { PlatformDemoDataApprovalController } from "./platform-demo-data-approval.controller";
 import { PlatformDemoDataApprovalService } from "./platform-demo-data-approval.service";
+import { PlatformDemoDataApprovalRepository } from "./platform-demo-data-approval.repository";
 
 @Module({
   imports: [MongoModule],
@@ -31,7 +32,8 @@ import { PlatformDemoDataApprovalService } from "./platform-demo-data-approval.s
     PlatformDemoDatasetRepository,
     PlatformDemoDataInventoryService,
     PlatformDemoDataFixtureTemplateService,
-    PlatformDemoDataApprovalService
+    PlatformDemoDataApprovalService,
+    PlatformDemoDataApprovalRepository
   ]
 })
 export class PlatformAdminModule {}
