@@ -4,11 +4,12 @@ const { platformAdminGrantInventoryMigration } = require("../dist/database/migra
 const { ULMS_MIGRATIONS } = require("../dist/database/migrations/registry");
 
 function fakeDatabase() {
-  const calls = { created: [], indexes: [] };
+  const calls = { created: [], indexes: [], commands: [] };
   return {
     calls,
-    listCollections: () => ({ next: async () => null }),
+    listCollections: filter => ({ next: async () => null }),
     createCollection: async (name, options) => { calls.created.push({ name, options }); },
+    command: async command => { calls.commands.push(command); },
     collection: name => ({
       createIndex: async (keys, options) => { calls.indexes.push({ collection: name, keys, options }); }
     })
@@ -39,8 +40,12 @@ test("migration creates strict grant and platform audit collections with bounded
   assert.ok(grantSchema.required.includes("permission"));
   assert.ok(grantSchema.required.includes("validUntil"));
   const auditSchema = database.calls.created[1].options.validator.$jsonSchema;
-  assert.ok(auditSchema.required.includes("eventId"));
-  assert.ok(auditSchema.required.includes("integrityHash"));
+  assert.ok(auditSchema.required.includes("_id"));
+  assert.ok(auditSchema.required.includes("actorType"));
+  assert.ok(auditSchema.required.includes("resourceType"));
+  assert.ok(auditSchema.required.includes("correlationId"));
+  assert.equal(auditSchema.properties.eventId.pattern, "^[0-9a-fA-F-]{36}$");
+  assert.equal(auditSchema.properties.integrityHash.pattern, "^[a-f0-9]{64}$");
   assert.deepEqual(database.calls.indexes.map(entry => entry.options.name), [
     "uq_platform_admin_grant_reference",
     "ix_platform_admin_active_grant_lookup",
