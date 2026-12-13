@@ -10,7 +10,7 @@ function setup({ grant = true, auditFails = false } = {}) {
   const calls = { grant: [], list: 0, audit: 0 };
   const repository = {
     hasGrant: async (_actor, permission) => { calls.grant.push(permission); return grant; },
-    list: async input => { calls.list += 1; return [{ eventId: "evt-1", occurredAt: input.to }]; },
+    list: async input => { calls.list += 1; return [{ _id: "record-1", eventId: "evt-1", occurredAt: input.to, actorType: "platform-admin", actorId: "seed-admin", action: "platform.admin_action", outcome: "SUCCESS", resourceType: "tenant", resourceId: "tenant-a", correlationId: "seed-correlation" }]; },
     appendAudit: async () => { calls.audit += 1; if (auditFails) throw new Error("audit unavailable"); }
   };
   const mongo = { withTransaction: async callback => callback({}) };
@@ -63,5 +63,12 @@ test("audit date range and pagination are bounded", async () => {
   const { service, calls } = setup();
   await assert.rejects(service.list({ principal, from: "not-a-date" }), error => error.status === 403);
   await assert.rejects(service.list({ principal, limit: "101" }), error => error.status === 403);
+  assert.equal(calls.list, 0);
+});
+
+test("rejects malformed opaque cursors before opening a database transaction", async () => {
+  const { service, calls } = setup();
+  await assert.rejects(service.list({ principal, afterEventId: "not-a-cursor" }), error => error.status === 403);
+  assert.equal(calls.audit, 0);
   assert.equal(calls.list, 0);
 });
