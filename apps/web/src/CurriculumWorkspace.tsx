@@ -11,6 +11,7 @@ type RequirementDraft = { courseId: string; requirementType: "required" | "elect
 
 export default function CurriculumWorkspace({ request }: { request: ApiRequest }) {
   const sequence = useRef(0);
+  const mutationSequence = useRef(0);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [faculties, setFaculties] = useState<Faculty[]>([]);
@@ -80,8 +81,8 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
     } finally { if (current === sequence.current) setLoading(false); }
   }, [request]);
 
-  useEffect(() => { void loadBase(); return () => { sequence.current += 1; }; }, [loadBase]);
-  useEffect(() => { void loadCurricula(programId); }, [programId, loadCurricula]);
+  useEffect(() => { void loadBase(); return () => { sequence.current += 1; mutationSequence.current += 1; }; }, [loadBase]);
+  useEffect(() => { void loadCurricula(programId); return () => { mutationSequence.current += 1; }; }, [programId, loadCurricula]);
 
   const selectedProgram = programs.find(item => item.resourceId === programId);
   const courseById = useMemo(() => new Map(courses.map(course => [course._id, course])), [courses]);
@@ -118,19 +119,24 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
   async function submitProgram(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!programCode.trim() || !programName.trim() || !facultyId) return;
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       const id = programCode.trim().toUpperCase();
       await request("/academic/resources", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ resourceType: "academic_program", resourceId: id, displayName: programName.trim(),
           parentResourceType: "faculty", parentResourceId: facultyId }) });
+      if (mutation !== mutationSequence.current) return;
       const refreshed = await loadBase();
+      if (mutation !== mutationSequence.current) return;
       setProgramId(id); setShowProgramForm(false); setProgramCode(""); setProgramName(""); setFacultyId("");
       setMessage(refreshed
         ? "Academic programme registered. Create its first curriculum version."
         : "The programme registration was accepted, but the programme and course registries could not be refreshed. Reload before continuing.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Academic programme could not be registered."); }
-    finally { setSaving(false); }
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(error instanceof Error ? error.message : "Academic programme could not be registered."); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   async function submitCurriculum(event: FormEvent<HTMLFormElement>) {
@@ -147,6 +153,7 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
       effectiveTo: effectiveTo || null,
       requirements: selected.map(item => ({ courseId: item.courseId, requirementType: item.requirementType,
         credits: item.course!.credits, ...(item.requirementType === "elective" ? { groupCode: item.groupCode } : {}) })) };
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request(editing
@@ -154,30 +161,39 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
         : "/academic/programs/" + encodeURIComponent(programId) + "/curricula",
       { method: editing ? "PATCH" : "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(editing ? { ...body, expectedUpdatedAt: editing.updatedAt } : body) });
+      if (mutation !== mutationSequence.current) return;
       resetCurriculumForm();
       const refreshed = await loadCurricula(programId);
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
         ? editing ? "Draft curriculum version updated." : "Draft curriculum version created."
         : "The curriculum save was accepted, but the programme's curriculum register could not be refreshed. Reload before continuing.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Curriculum version could not be saved."); }
-    finally { setSaving(false); }
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(error instanceof Error ? error.message : "Curriculum version could not be saved."); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   async function confirmAction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!action || !reason.trim() && action.kind === "retire") return;
+    const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
       await request("/academic/programs/" + encodeURIComponent(programId) + "/curricula/" + encodeURIComponent(action.record._id) + "/" + action.kind,
         { method: "POST", headers: { "content-type": "application/json" },
           body: JSON.stringify({ expectedUpdatedAt: action.record.updatedAt, ...(action.kind === "retire" ? { reason: reason.trim() } : {}) }) });
+      if (mutation !== mutationSequence.current) return;
       setAction(null); setReason("");
       const refreshed = await loadCurricula(programId);
+      if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
         ? action.kind === "publish" ? "Curriculum version published." : "Curriculum version retired."
         : "The curriculum lifecycle request was accepted, but the programme's curriculum register could not be refreshed. Reload before taking another action.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Curriculum lifecycle action failed."); }
-    finally { setSaving(false); }
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(error instanceof Error ? error.message : "Curriculum lifecycle action failed."); }
+    finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
   return <div className="workspace-stack">
