@@ -429,3 +429,10 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - Applicant self-service records and reasoned withdrawal confirmation now resolve programme and intake references to the human-readable programme name and intake code/name already loaded by the workspace. The reviewer queue also displays this context, and the withdrawal confirmation panel no longer presents opaque resource identifiers as the primary description.
 - Unknown or not-loaded references remain visibly labelled as references rather than being silently mapped to another record. No additional applicant data is fetched and no backend authorization or tenancy behavior changes.
 - Regression coverage verifies programme/intake resolution in applicant, reviewer and withdrawal views, including the expanded reviewer-table empty-state column span. This is a frontend usability correction only; it does not mark Admissions or the admissions-to-student hand-off complete.
+
+
+## Gradebook assessment submission context isolation — Phase 165 candidate
+
+- Assessment submission captures the selected course offering and guards its asynchronous response, register refresh and feedback with a mutation sequence.
+- Changing the selected offering invalidates an in-flight submission response and clears its saving state; unmount also invalidates the response. A completion from an earlier offering can no longer update the newly selected offering's screen.
+- Regression coverage verifies offering capture, invalidation and guarded completion. This is a frontend race-condition correction; it does not change assessment authorization or claim additional Gradebook workflow completion.
