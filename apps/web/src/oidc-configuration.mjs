@@ -22,3 +22,14 @@ export function validateRedirectUri(value, applicationOrigin) {
   }
   return url.toString();
 }
+
+export function validateOidcScope(value) {
+  if (typeof value !== "string" || value.length === 0 || value.length > 2048) {
+    throw new Error("Invalid OIDC scope.");
+  }
+  const scopes = value.trim().split(/\s+/);
+  if (!scopes.includes("openid") || scopes.some(scope => !/^[\x21\x23-\x5B\x5D-\x7E]+$/.test(scope))) {
+    throw new Error("OIDC scopes must contain openid and valid scope tokens.");
+  }
+  return scopes.join(" ");
+}
