@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { isLearningAssignment, isLearningAssignmentList, isLearningSubmissionList, type LearningAssignment, type LearningSubmission } from "./learning-contract";
+import { isLearningAssignment, isLearningAssignmentList, isLearningSubmissionList, type LearningAssignment, type LearningSubmission } from "./learning-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
