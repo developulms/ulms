@@ -80,10 +80,14 @@ export class LearningService {
       typeof input.instructions!=="string"||input.instructions.trim().length<1||input.instructions.trim().length>10000||
       (input.dueAt!==undefined&&(typeof input.dueAt!=="string"||!Number.isFinite(Date.parse(input.dueAt)))))throw new BadRequestException("Provide a course offering, title, instructions and a valid optional due date.");
     this.assertId(input.courseOfferingId,"course offering identifier");const c=this.tenant.require();
-    this.authorize("learning-assignment",input.courseOfferingId,"learning.assignment.manage");
     return this.mongo.withTransaction(async s=>{
       const offering=await this.resources.findOne({resourceType:"course_offering",resourceId:input.courseOfferingId,status:"active"},s);
       if(!offering)throw new NotFoundException("An active course offering in this tenant is required.");
+      this.auth.assertCurrentAllowed(
+        {type:"course-offering",id:offering.resourceId,tenantId:c.tenantId,attributes:{status:offering.status}},
+        "learning.assignment.manage",
+        {requiredPermissions:["learning.assignment.manage"],conditions:[{path:"resource.attributes.status",operator:"equals",value:"active"}]}
+      );
       const now=new Date();const doc:LearningAssignmentDocument={_id:randomUUID(),tenantId:c.tenantId,courseOfferingId:input.courseOfferingId,title:input.title.trim(),instructions:input.instructions.trim(),...(input.dueAt?{dueAt:new Date(input.dueAt)}:{}),status:"draft",createdBy:c.subjectId,createdAt:now,updatedAt:now};
       await this.assignments.insertOne(doc,s);
       await this.outbox.append({eventType:"learning.assignment.created",schemaVersion:1,aggregateType:"learning-assignment",aggregateId:doc._id,payload:{courseOfferingId:doc.courseOfferingId,actorSubjectId:c.subjectId}},s);
@@ -98,6 +102,8 @@ export class LearningService {
     return this.mongo.withTransaction(async s=>{
       const current=await this.assignments.findOne({_id:id},s);if(!current)throw new NotFoundException("Assignment not found.");
       if(current.status!=="draft")throw new ConflictException("Only a draft assignment can be published.");
+      const offering=await this.resources.findOne({resourceType:"course_offering",resourceId:current.courseOfferingId,status:"active"},s);
+      if(!offering)throw new ConflictException("The assignment's course offering is no longer active.");
       const now=new Date(Math.max(Date.now(),current.updatedAt.getTime()+1));const result=await this.assignments.updateOne({_id:id,status:"draft",updatedAt:current.updatedAt},{$set:{status:"published",updatedAt:now}},s);
       if(result.modifiedCount!==1)throw new ConflictException("The assignment changed concurrently.");
       await this.outbox.append({eventType:"learning.assignment.published",schemaVersion:1,aggregateType:"learning-assignment",aggregateId:id,payload:{actorSubjectId:c.subjectId}},s);
@@ -116,6 +122,7 @@ export class LearningService {
       const current=await this.submissions.findOne({assignmentId:id,studentResourceId:student.resourceId},s);const now=new Date(Math.max(Date.now(),(current?.updatedAt.getTime()??0)+1));
       let doc:LearningSubmissionDocument;
       if(current){
+        if(current.studentSubjectId!==c.subjectId)throw new ConflictException("The existing submission belongs to a different authenticated student identity.");
         if(current.status==="reviewed")throw new ConflictException("A reviewed submission cannot be overwritten; contact the instructor for a return.");
         const updated=await this.submissions.updateOne({_id:current._id,updatedAt:current.updatedAt},{$set:{responseText:input.responseText.trim(),status:"submitted",updatedAt:now},$inc:{attempt:1}},s);
         if(updated.modifiedCount!==1)throw new ConflictException("The submission changed concurrently.");
