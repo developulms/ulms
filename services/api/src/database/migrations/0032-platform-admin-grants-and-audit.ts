@@ -4,21 +4,22 @@ import { defineMigration } from "./define-migration";
 const grantValidator = {
   $jsonSchema: {
     bsonType: "object",
-    required: ["actorId", "permission", "status", "validFrom", "validUntil", "grantedBy", "grantReference"],
+    required: ["actorId", "permission", "status", "validFrom", "validUntil"],
     properties: {
+      _id: { bsonType: "objectId" },
       actorId: { bsonType: "string", minLength: 1, maxLength: 256 },
       permission: {
         enum: [
           "tenant.lifecycle.manage", "tenant.configuration.manage", "platform.policy.manage",
           "platform.configuration.manage", "identity.platform_access.manage", "platform.action.approve",
-          "platform.grant.manage", "platform.demo_data.manage", "audit.read", "audit.export"
+          "platform.action.approve", "platform.grant.manage", "platform.demo_data.manage", "audit.read", "audit.export"
         ]
       },
       status: { enum: ["ACTIVE", "SUSPENDED", "REVOKED"] },
       validFrom: { bsonType: "date" },
       validUntil: { bsonType: "date" },
       grantedBy: { bsonType: "string", minLength: 1, maxLength: 256 },
-      grantReference: { bsonType: "string", pattern: "^[0-9a-fA-F-]{36}$" }
+      grantReference: { bsonType: "string", minLength: 1, maxLength: 128 }
     }
   }
 };
@@ -78,12 +79,12 @@ export const platformAdminGrantInventoryMigration = defineMigration({
     await ensureCollection(database, "platform_admin_grants", grantValidator);
     await ensureAuditCollection(database);
     await database.collection("platform_admin_grants").createIndex(
-      { grantReference: 1 },
-      { unique: true, name: "uq_platform_admin_grant_reference" }
+      { actorId: 1, permission: 1 },
+      { unique: true, partialFilterExpression: { status: "ACTIVE" }, name: "platform_admin_one_active_grant_per_permission" }
     );
     await database.collection("platform_admin_grants").createIndex(
       { actorId: 1, permission: 1, status: 1, validFrom: 1, validUntil: 1 },
-      { name: "ix_platform_admin_active_grant_lookup" }
+      { name: "platform_admin_grant_lookup" }
     );
     await database.collection("platform_audit_events").createIndex(
       { eventId: 1 },
