@@ -16,11 +16,12 @@ export interface PlatformAdminAuditRecord {
   readonly schemaVersion: 1;
   readonly eventId: string;
   readonly occurredAt: Date;
+  readonly action: "platform.admin_action";
+  readonly outcome: "SUCCESS" | "DENIED";
   readonly actorId: string;
   readonly operation: "platform.grant.read";
   readonly targetType: "identity";
   readonly targetId: "platform-admin-grant-inventory";
-  readonly outcome: "SUCCESS" | "DENIED";
   readonly requestId?: string;
   readonly integrityHash: string;
 }
