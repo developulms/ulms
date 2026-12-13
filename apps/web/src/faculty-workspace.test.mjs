@@ -9,7 +9,7 @@ test("provides unique faculty navigation across teaching and academic responsibi
 });
 test("marks only API-backed academic calendar, organization and Gradebook entry points as connected", () => {
   const connected = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items.filter(item => item.status === "connected").map(item => item.id));
-  assert.deepEqual(connected, ["assessment", "gradebook", "calendar", "organizations"]);
+  assert.deepEqual(connected, ["assessment", "gradebook", "calendar", "organizations", "courses"]);
 });
 
 test("filters faculty destinations by case-insensitive text across labels, descriptions and routes", () => {
@@ -19,8 +19,8 @@ test("filters faculty destinations by case-insensitive text across labels, descr
 });
 
 test("filters connected and pending destinations without relabeling their capabilities", () => {
-  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "connected").flatMap(group => group.items.map(item => item.id)), ["assessment", "gradebook", "calendar", "organizations"]);
-  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "workspace").flatMap(group => group.items.map(item => item.id)), ["learning", "courses", "students", "records", "communications"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "connected").flatMap(group => group.items.map(item => item.id)), ["assessment", "gradebook", "calendar", "organizations", "courses"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "workspace").flatMap(group => group.items.map(item => item.id)), ["learning", "students", "records", "communications"]);
 });
 
 test("returns no empty groups and does not mutate the source catalogue", () => {
@@ -45,4 +45,12 @@ test("faculty workspace exposes a reset action while filters are active", async 
   assert.ok(source.includes('query || capability !== "all"'));
   assert.ok(source.includes('setQuery(""); setCapability("all");'));
   assert.ok(source.includes("Clear filters"));
+});
+
+test("faculty courses destination is API-backed by the authenticated course offering workspace", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const item = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items).find(entry => entry.id === "courses");
+  assert.equal(item?.status, "connected");
+  assert.match(source, /view==="courses"\?<CourseOfferingWorkspace key=\{activeTenant\|\|"no-active-tenant"\} request=\{request\}\/>/);
 });
