@@ -71,3 +71,13 @@ Added `apps/web/src/ui-primitives-render.test.mjs` on this phase branch. It uses
 The smoke test renders the existing shared primitives and asserts semantic headings/sections, status feedback roles, required form labels and descriptions, validation state, table captions/column scope/empty state, and tablist/tab/tabpanel relationships.
 
 **Boundary:** this is server-rendered markup coverage. It does not exercise browser interactions, focus movement, keyboard tab switching, responsive breakpoints or asynchronous state. Those still require browser/component interaction coverage and remain open. The original nine suites are not yet restored.
+
+
+## Additional executable security-boundary checks
+
+Added two dependency-free Node source-contract suites to the phase branch:
+
+- `mac-authorization-policy-console.test.mjs`: checks fail-closed administrator-session gating, independent approval before single-use application, bearer-session binding, no browser cookies, no-store responses and stale-session rejection.
+- `mad-operations-overview.test.mjs`: checks administrator-session gating, validated aggregate-only read access, read-only behavior, prior-session data clearing, stale-response rejection and unavailable-service handling.
+
+These are source-contract regression checks, not React DOM interaction tests. They strengthen CI coverage of the existing MAC/MAD boundaries without claiming to replace the recovered TSX suites. Browser interaction, focus/keyboard behavior, and live API acceptance remain outstanding.
