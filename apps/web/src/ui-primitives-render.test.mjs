@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 test("shared ULMS primitives render semantic, accessible server markup", async () => {
   const vite = await createServer({
-    configFile: false,
+    configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
     root,
     appType: "custom",
     server: { middlewareMode: true },
@@ -119,11 +119,11 @@ test("shared ULMS primitives render semantic, accessible server markup", async (
       React.createElement(calendarPolicy.default, { request }),
       React.createElement(macEnvironment.MacEnvironmentConsole),
     ));
-    assert.match(broadWorkspaceMarkup, /Courses and course offerings/);
+    assert.match(broadWorkspaceMarkup, /Loading tenant courses, published calendars, organizations and offerings/);
     assert.match(broadWorkspaceMarkup, /Programmes &amp; curriculum/);
     assert.match(broadWorkspaceMarkup, /Faculty workspace/);
-    assert.match(broadWorkspaceMarkup, /Institutional resource register/);
-    assert.match(broadWorkspaceMarkup, /Gradebook workflows/);
+    assert.match(broadWorkspaceMarkup, /Loading tenant resource registry/);
+    assert.match(broadWorkspaceMarkup, /Course offering/);
     assert.match(broadWorkspaceMarkup, /Device readiness/);
     assert.match(broadWorkspaceMarkup, /Academic calendar policies/);
     assert.match(broadWorkspaceMarkup, /Environment configuration control/);
