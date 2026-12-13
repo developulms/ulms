@@ -72,7 +72,7 @@ test("API-backed role capability labels correspond to mounted frontend workspace
   for (const [view, component] of [["academicStructure", "CurriculumWorkspace"], ["admissions", "AdmissionsWorkspace"], ["courses", "CourseOfferingWorkspace"], ["enrolment", "EnrollmentWorkspace"]]) {
     assert.ok(app.includes(component), view + " must mount its dedicated API workspace");
   }
-  assert.match(rootModule, /imports:[\\s\\S]*AcademicModule[\\s\\S]*AdmissionsModule/);
+  assert.match(rootModule, /imports:[\s\S]*AcademicModule[\s\S]*AdmissionsModule/);
   for (const controller of ["AcademicCurriculumController", "AcademicCourseController", "AcademicCourseOfferingController", "StudentEnrollmentController"]) {
     assert.ok(academicModule.includes(controller), controller + " must be registered in AcademicModule");
   }
