@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { buildGradebookScorePayload } from "./gradebook-score-input.mjs";
 
 test("normalizes valid integer and decimal scores with their optimistic revision", () => {
@@ -21,4 +22,11 @@ test("rejects malformed enrollment identifiers and invalid optimistic revisions"
   for (const revision of [-1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
     assert.throws(() => buildGradebookScorePayload("10", 100, "enrollment-1", revision), { message: "GRADEBOOK_REVISION_INVALID" });
   }
+});
+
+test("gradebook workspace uses the validated score payload and optimistic revision", async () => {
+  const workspace = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(workspace.includes('import { buildGradebookScorePayload } from "./gradebook-score-input.mjs"'));
+  assert.match(workspace, /buildGradebookScorePayload\(raw, scoreMaxScore, entry\.enrollmentId, entry\.revision\)/);
+  assert.match(workspace, /body: JSON\.stringify\(payload\)/);
 });
