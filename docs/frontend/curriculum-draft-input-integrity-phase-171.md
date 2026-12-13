@@ -16,6 +16,7 @@ Harden the existing programme curriculum workspace's draft create/update boundar
 - Validates elective group codes and normalizes them to uppercase.
 - Produces a minimal API payload and preserves the existing `expectedUpdatedAt` optimistic-concurrency token on draft edits.
 - Adds unit and workspace regression tests for invalid dates, title/description bounds, inactive or duplicate courses, elective groups and mutation integration.
+- Tightens the curriculum API response contract to reject impossible dates rather than accepting JavaScript date-parser normalization.
 
 ## Security and integrity boundary
 
