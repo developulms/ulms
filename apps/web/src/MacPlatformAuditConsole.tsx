@@ -62,7 +62,7 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
   };
   return <main className="mac-shell">
     <header className="mac-header"><div><p className="eyebrow">ULMS · Master Admin Console</p>
-      <h1>Platform audit events</h1><p className="mac-muted">Read-only, integrity-verified platform security and administrator event history.</p></div>
+      <h1>Platform audit events</h1><p className="mac-muted">Read-only platform security and administrator event history with per-event integrity status.</p></div>
     </header>
     {!accessToken && <div className="mac-alert">Sign in with a verified platform administrator OIDC session. Recent MFA and the audit-read grant are required.</div>}
     {error && <div className="mac-alert mac-error" role="alert">{error}</div>}
