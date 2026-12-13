@@ -68,17 +68,17 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     const failureState = (result: PromiseSettledResult<unknown>, valid: boolean) =>
       valid ? "ready" as const : result.status === "rejected" && result.reason instanceof Error && result.reason.message === "AUTH" ? "unauthorized" as const : "unavailable" as const;
 
-    if (coursesValid && courseResult.status === "fulfilled") setCourses(courseResult.value.items);
+    if (courseResult.status === "fulfilled" && isAcademicCourseList(courseResult.value)) setCourses(courseResult.value.items);
     else setCourses([]);
-    if (offeringsValid && offeringResult.status === "fulfilled") setOfferings(offeringResult.value.items);
+    if (offeringResult.status === "fulfilled" && isCourseOfferingList(offeringResult.value)) setOfferings(offeringResult.value.items);
     else setOfferings([]);
-    if (calendarsValid && calendarResult.status === "fulfilled") setCalendars(calendarResult.value as Calendar[]);
+    if (calendarResult.status === "fulfilled" && isCalendarList(calendarResult.value)) setCalendars(calendarResult.value as Calendar[]);
     else setCalendars([]);
 
     let organizationsValid = rootOrganizationsValid;
     let organizationFailure: "unauthorized" | "unavailable" | null = null;
     const allOrganizations: Organization[] = rootOrganizationsValid && rootOrganizationResult.status === "fulfilled"
-      ? [...rootOrganizationResult.value] as Organization[] : [];
+      ? [...(rootOrganizationResult.value as Organization[])] : [];
     if (!rootOrganizationsValid) organizationFailure = failureState(rootOrganizationResult, false);
     let parents = [...allOrganizations];
     if (organizationsValid) {
