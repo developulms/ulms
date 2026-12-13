@@ -124,7 +124,7 @@ export class PlatformDemoDataApprovalService {
           operation: "platform.demo_data.approval.queue.read",
           resourceId: "pending-approval-queue", requestId: input.requestId
         }, now, session);
-        return { authorized, items: items as typeof result.items };
+        return { authorized, items: items as unknown as typeof result.items };
       });
     } catch (cause) {
       if (cause instanceof ForbiddenException || cause instanceof ServiceUnavailableException) throw cause;
@@ -166,7 +166,7 @@ export class PlatformDemoDataApprovalService {
         if (!allowed) {
           await this.appendAudit({
             actorId, outcome: "DENIED", operation: "platform.demo_data.approval.request",
-            resourceId: input.datasetId, requestId: input.requestId
+            resourceId: input.datasetId as string, requestId: input.requestId
           }, now, session);
           return;
         }
