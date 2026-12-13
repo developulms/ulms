@@ -1,3 +1,6 @@
+/**
+ * @param {{ authenticated: boolean, activeTenant: string | null, oidcConfigured: boolean }} state
+ */
 export function getOverviewReadiness({ authenticated, activeTenant, oidcConfigured }) {
   return [
     {
