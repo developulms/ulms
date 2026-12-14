@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isApprovalReference, isDemoDatasetInput, isDemoDatasetInventory } from './mac-demo-data-contract.mjs';
+import { isApprovalPendingResult, isApprovalDecisionResult, isOwnApprovalStatusResult, isDemoDatasetInput, isDemoDatasetInventory } from './mac-demo-data-contract.mjs';
 import { isMacSessionCurrent } from './mac-session-contract.mjs';
 
 type DemoOperation = 'create' | 'enable' | 'disable' | 'hide' | 'unhide' | 'remove';
@@ -174,10 +174,11 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     setBusy(true);
     setError('');
     try {
-      await request(`/approvals/${encodeURIComponent(item.approvalId)}/decision`, {
+      const result: unknown = await request<unknown>(`/approvals/${encodeURIComponent(item.approvalId)}/decision`, {
         method: 'POST', body: JSON.stringify({ decision }),
       });
       if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
+      if (!isApprovalDecisionResult(result, item.approvalId, decision)) throw new Error('The approval decision response failed identifier and requested-decision validation.');
       setNotice(decision === 'APPROVED' ? 'Independent approval recorded. Dataset execution remains a separate protected step.' : 'Approval rejected. No dataset change was made.');
       await loadApprovals();
     } catch (cause) {
@@ -198,7 +199,7 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
         method: 'POST', body: JSON.stringify({ action, datasetId, ...(dataset ? { dataset } : {}) }),
       });
       if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
-      if (!isApprovalReference(result)) throw new Error('The approval service returned an invalid approval reference.');
+      if (!isApprovalPendingResult(result, action, datasetId)) throw new Error('The approval service returned an invalid pending approval reference.');
       setApproval({ approvalId: result.approvalId, action, datasetId, status: 'PENDING', ...(dataset ? { dataset } : {}) });
       setNotice('Approval requested. A different authorized platform administrator must decide it.');
     } catch (cause) {
@@ -216,9 +217,8 @@ export function MacDemoDataConsole({ accessToken }: MacDemoDataConsoleProps) {
     try {
       const result: unknown = await request<unknown>(`/approvals/${encodeURIComponent(approval.approvalId)}`);
       if (!isMacSessionCurrent(expectedSession, sessionToken.current)) return;
-      if (!result || typeof result !== 'object' ||
-          !['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED', 'EXECUTED'].includes(String((result as { status?: unknown }).status))) {
-        throw new Error('The approval status response failed validation.');
+      if (!isOwnApprovalStatusResult(result, { approvalId: approval.approvalId })) {
+        throw new Error('The approval status response failed requester, identity, lifecycle and timestamp validation.');
       }
       const status = (result as { status: ApprovalTask['status'] }).status;
       setApproval({ ...approval, status, decision: status === 'APPROVED' || status === 'REJECTED' ? status : undefined });

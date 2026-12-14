@@ -42,3 +42,36 @@ export function isDemoDatasetInput(value) {
 export function isApprovalReference(value) {
   return isObject(value) && typeof value.approvalId === "string" && UUID.test(value.approvalId);
 }
+
+
+const APPROVAL_STATUSES = new Set(["PENDING", "APPROVED", "REJECTED", "EXPIRED", "EXECUTED"]);
+const APPROVAL_ACTIONS = new Set(["create", "enable", "disable", "hide", "unhide", "remove"]);
+const ISO = value => typeof value === "string" && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+
+export function isApprovalPendingResult(value, action, datasetId) {
+  return isObject(value) && Object.keys(value).length === 2 &&
+    Object.keys(value).every(key => key === "approvalId" || key === "status") &&
+    isApprovalReference(value) && value.status === "PENDING" &&
+    APPROVAL_ACTIONS.has(action) && typeof datasetId === "string";
+}
+
+export function isApprovalDecisionResult(value, approvalId, decision) {
+  return isObject(value) && Object.keys(value).length === 2 &&
+    Object.keys(value).every(key => key === "approvalId" || key === "status") &&
+    value.approvalId === approvalId && UUID.test(approvalId) &&
+    (decision === "APPROVED" || decision === "REJECTED") && value.status === decision;
+}
+
+export function isOwnApprovalStatusResult(value, expected) {
+  if (!isObject(value) || !expected || typeof expected !== "object" || Array.isArray(expected)) return false;
+  const allowed = ["approvalId", "action", "datasetId", "status", "requestedAt", "expiresAt", "decidedAt", "decidedBy", "decision", "executedBy", "executedAt"];
+  if (Object.keys(value).some(key => !allowed.includes(key)) ||
+      value.approvalId !== expected.approvalId || !UUID.test(value.approvalId) ||
+      !APPROVAL_ACTIONS.has(value.action) || !UUID.test(value.datasetId) ||
+      !APPROVAL_STATUSES.has(value.status) || !ISO(value.requestedAt) || !ISO(value.expiresAt)) return false;
+  for (const key of ["decidedAt", "executedAt"]) if (value[key] !== undefined && !ISO(value[key])) return false;
+  for (const key of ["decidedBy", "executedBy"]) if (value[key] !== undefined && !boundedText(value[key], 256)) return false;
+  if (value.decision !== undefined && !["APPROVED", "REJECTED"].includes(value.decision)) return false;
+  if ((value.status === "APPROVED" || value.status === "REJECTED") && value.decision !== value.status) return false;
+  return true;
+}
