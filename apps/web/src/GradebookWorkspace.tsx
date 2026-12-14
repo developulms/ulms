@@ -1000,25 +1000,28 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   async function openAssessment(assessment: Assessment) {
     if (!loadedOffering || assessment.status !== "draft") return;
     if (!window.confirm("Open " + assessment.name + "? The course offering's assessment weights must total exactly 100%.")) return;
+    const targetOffering = loadedOffering;
+    const mutation = ++assessmentActionSequence.current;
     setSaving(true);
     setMessage("");
     try {
       const opened: unknown = await request<unknown>(
-        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
           "/assessments/" + encodeURIComponent(assessment._id) + "/open",
         { method: "POST" }
       );
-      if (!isAssessmentOpenResult(opened, assessment._id)) {
-        throw new Error("INVALID_RESPONSE");
-      }
-      const refreshed = await loadAssessments(loadedOffering);
+      if (mutation !== assessmentActionSequence.current || targetOffering !== loadedOffering) return;
+      if (!isAssessmentOpenResult(opened, assessment._id)) throw new Error("INVALID_RESPONSE");
+      const refreshed = await loadAssessments(targetOffering);
+      if (mutation !== assessmentActionSequence.current || targetOffering !== loadedOffering) return;
       setMessage(refreshed ? "Assessment opened." : "Assessment was opened, but the register could not be refreshed. Use Refresh before continuing.");
     } catch (error) {
+      if (mutation !== assessmentActionSequence.current || targetOffering !== loadedOffering) return;
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "You do not have permission to open this assessment."
         : "Assessment could not be opened. Confirm the total assessment weight is exactly 100% and refresh the course offering.");
     } finally {
-      setSaving(false);
+      if (mutation === assessmentActionSequence.current && targetOffering === loadedOffering) setSaving(false);
     }
   }
 
@@ -1206,7 +1209,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           !Number.isFinite(Date.parse((result as { moderatedAt: string }).moderatedAt))) {
         throw new Error("INVALID_RESPONSE");
       }
-      const refreshed = await loadAssessments(loadedOffering);
+      const refreshed = await loadAssessments(targetOffering);
+      if (mutation !== assessmentActionSequence.current || targetOffering !== loadedOffering) return;
       const historyResult: unknown = await request<unknown>(
         "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
           "/assessments/" + encodeURIComponent(assessment._id) + "/moderation-history"
