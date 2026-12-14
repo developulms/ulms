@@ -27,15 +27,13 @@ test("changing either MAC audit date filter invalidates in-flight results and cl
 
 test("changing MAC audit date filters invalidates an in-flight export", async () => {
   const source = await readFile(new URL("./MacPlatformAuditConsole.tsx", import.meta.url), "utf8");
-  assert.match(source, /const exportSequence = useRef\\(0\\)/);
-  assert.match(source, /const sequence = \\+\\+exportSequence\\.current/);
-  assert.match(source, /const requestedFrom = from/);
-  assert.match(source, /const requestedTo = to/);
-  assert.match(source, /if \\(sequence !== exportSequence\\.current\\) return;/);
-  for (const setter of ["setFrom", "setTo"]) {
-    const handler = source.slice(source.indexOf(setter + "(e.target.value)") - 100, source.indexOf(setter + "(e.target.value)") + 180);
-    assert.match(handler, /exportSequence\\.current \\+= 1/);
-    assert.match(handler, /setExporting\\(false\\)/);
-  }
-  assert.match(source, /finally \\{ if \\(sequence === exportSequence\\.current\\) setExporting\\(false\\); \\}/);
+  assert.ok(source.includes("const exportSequence = useRef(0)"));
+  assert.ok(source.includes("const sequence = ++exportSequence.current"));
+  assert.ok(source.includes("const requestedFrom = from"));
+  assert.ok(source.includes("const requestedTo = to"));
+  assert.ok(source.includes("if (sequence !== exportSequence.current) return;"));
+  assert.ok(source.includes("requestSequence.current += 1; exportSequence.current += 1; setFrom(e.target.value)"));
+  assert.ok(source.includes("requestSequence.current += 1; exportSequence.current += 1; setTo(e.target.value)"));
+  assert.ok(source.includes("setExporting(false); setError(\\"\\"); setNotice(\\"\\");"));
+  assert.ok(source.includes("finally { if (sequence === exportSequence.current) setExporting(false); }"));
 });
