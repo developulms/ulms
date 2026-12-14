@@ -34,7 +34,7 @@ export default function FacultyWorkspace({ onNavigate }: { onNavigate: (view: Fa
                 <span>{item.label}</span>
                 <small>{item.description}</small>
                 <small className={"faculty-capability " + (item.status === "connected" ? "connected" : String(item.status) === "partial" ? "partial" : "")}>
-                  {item.status === "connected" ? "API-backed entry point" : String(item.status) === "partial" ? "Partially connected · student submission API pending" : "Workspace foundation · domain API pending"}
+                  {item.status === "connected" ? "API-backed entry point" : String(item.status) === "partial" ? "Partially connected · additional domain workflows pending" : "Workspace foundation · domain API pending"}
                 </small>
                 <b aria-hidden="true">→</b>
               </button>
