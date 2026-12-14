@@ -154,7 +154,7 @@ export default function App(){
  async function installApp(){if(!installPrompt||installing||installed)return;setInstalling(true);const promptEvent=installPrompt;try{await promptEvent.prompt();const choice=await promptEvent.userChoice;setInstallPrompt(null);setInstallStatus(choice.outcome);}catch{setInstallPrompt(null);setInstallStatus("unavailable");}finally{setInstalling(false);}}
  useEffect(()=>{if(!mobile){if(mobileWasOpen.current){mobileWasOpen.current=false;mobileMenuButton.current?.focus();}return;}mobileWasOpen.current=true;const closeOnEscape=(event:globalThis.KeyboardEvent)=>{if(event.key==="Escape"){event.preventDefault();setMobile(false);}};window.addEventListener("keydown",closeOnEscape);return()=>window.removeEventListener("keydown",closeOnEscape);},[mobile]);
  const [calState,setCalState]=useState<ApiState>("idle"),[orgState,setOrgState]=useState<ApiState>("idle"),[calendars,setCalendars]=useState<Calendar[]>([]),[policies,setPolicies]=useState<CalendarPolicy[]>([]),[policyState,setPolicyState]=useState<ApiState>("idle"),[orgs,setOrgs]=useState<Organization[]>([]),[archivedOrgs,setArchivedOrgs]=useState<Organization[]>([]);
- const calendarLoadSequence=useRef(0),policyLoadSequence=useRef(0),organizationLoadSequence=useRef(0);
+ const calendarLoadSequence=useRef(0),policyLoadSequence=useRef(0),organizationLoadSequence=useRef(0),calendarGovernanceSequence=useRef(0);
  const [message,setMessage]=useState(""),[calendarForm,setCalendarForm]=useState(false),[orgForm,setOrgForm]=useState(false),[saving,setSaving]=useState(false);
  const [authenticated,setAuthenticated]=useState(Boolean(getAccessToken())),[authMessage,setAuthMessage]=useState("");
  const [tenantIds,setTenantIds]=useState<string[]>([]),[activeTenant,setActiveTenant]=useState<string|null>(getActiveTenantId());
@@ -170,7 +170,7 @@ export default function App(){
  const [termCancellationReason,setTermCancellationReason]=useState("");
  const [revisionRestoreTarget,setRevisionRestoreTarget]=useState<CalendarRevision|null>(null);
  const [revisionRestoreReason,setRevisionRestoreReason]=useState("");
- useEffect(()=>{setTermDependencyTarget(null);setTermCancellationTarget(null);setTermCancellationReason("");setRevisionRestoreTarget(null);setRevisionRestoreReason("");},[activeTenant]);
+ useEffect(()=>{calendarGovernanceSequence.current++;setSaving(false);setTermDependencyTarget(null);setTermCancellationTarget(null);setTermCancellationReason("");setRevisionRestoreTarget(null);setRevisionRestoreReason("");},[activeTenant]);
  const [calName,setCalName]=useState(""),[calCode,setCalCode]=useState(""),[calStart,setCalStart]=useState(""),[calEnd,setCalEnd]=useState(""),[calendarPolicyId,setCalendarPolicyId]=useState(""),[calendarTimezone,setCalendarTimezone]=useState(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");
  const [termDrafts,setTermDrafts]=useState<TermDraft[]>([{code:"TERM1",name:"Term 1",startDate:"",endDate:""}]);
  const [orgName,setOrgName]=useState(""),[orgCode,setOrgCode]=useState(""),[orgType,setOrgType]=useState("campus"),[orgParentId,setOrgParentId]=useState("");
@@ -277,14 +277,23 @@ export default function App(){
   const current=revision?calendars.find(calendar=>calendar._id===revision.calendarId):undefined;
   if(!revision||!current||current.status!=="draft"||revisionRestoreReason.trim().length<10||revisionRestoreReason.trim().length>500)return;
   if(!window.confirm("Restore this historical draft snapshot as a new immutable revision? This replaces the current draft metadata and terms."))return;
+  const tenantId=getActiveTenantId();
+  const mutation=++calendarGovernanceSequence.current;
   setSaving(true);setMessage("");
   try{
    const restored: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(current._id)+"/revisions/restore",{method:"POST",body:JSON.stringify({sourceRevisionId:revision._id,expectedUpdatedAt:current.updatedAt,reason:revisionRestoreReason.trim()})});
+   if(mutation!==calendarGovernanceSequence.current||tenantId!==getActiveTenantId())return;
    if(!isCalendarMutationResult(restored,{_id:current._id,status:"draft",updatedAfter:current.updatedAt,academicYearCode:revision.snapshot.academicYearCode,name:revision.snapshot.name,timezone:revision.snapshot.timezone,startDate:revision.snapshot.startDate,endDate:revision.snapshot.endDate,terms:revision.snapshot.terms}))throw new Error("INVALID_RESPONSE");
-   setRevisionRestoreTarget(null);setRevisionRestoreReason("");await loadCalendars();await loadCalendarHistory(current._id);setMessage("Historical draft snapshot restored as a new immutable calendar revision.");
+   setRevisionRestoreTarget(null);setRevisionRestoreReason("");
+   await loadCalendars();
+   if(mutation!==calendarGovernanceSequence.current||tenantId!==getActiveTenantId())return;
+   await loadCalendarHistory(current._id);
+   if(mutation!==calendarGovernanceSequence.current||tenantId!==getActiveTenantId())return;
+   setMessage("Historical draft snapshot restored as a new immutable calendar revision.");
   }catch(error){
+   if(mutation!==calendarGovernanceSequence.current||tenantId!==getActiveTenantId())return;
    setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to restore academic calendar revisions.":error instanceof Error&&error.message==="API"?"The calendar changed, has downstream dependencies, or the selected snapshot is not restorable. Refresh history and retry.":"Calendar revision restore failed. Refresh the current draft and review its dependencies.");
-  }finally{setSaving(false);}
+  }finally{if(mutation===calendarGovernanceSequence.current&&tenantId===getActiveTenantId())setSaving(false);}
  }
  async function saveCalendar(e:FormEvent){
   e.preventDefault();
@@ -340,14 +349,21 @@ export default function App(){
   event.preventDefault();
   if(!termCancellationTarget||termCancellationReason.trim().length<10||termCancellationReason.trim().length>500)return;
   const {calendar,term}=termCancellationTarget;
+  const tenantId=getActiveTenantId();
+  const mutation=++calendarGovernanceSequence.current;
   setSaving(true);setMessage("");
   try{
    const cancelled: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(calendar._id)+"/terms/"+encodeURIComponent(term.code)+"/cancel",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt,reason:termCancellationReason.trim()})});
+   if(mutation!==calendarGovernanceSequence.current||tenantId!==getActiveTenantId())return;
    if(!isCalendarMutationResult(cancelled,{_id:calendar._id,status:"published",termCode:term.code,termStatus:"cancelled",updatedAfter:calendar.updatedAt}))throw new Error("INVALID_RESPONSE");
-   setTermCancellationTarget(null);setTermCancellationReason("");await loadCalendars();setMessage(term.name+" was cancelled. Its reason is retained in the immutable calendar revision history.");
+   setTermCancellationTarget(null);setTermCancellationReason("");
+   await loadCalendars();
+   if(mutation!==calendarGovernanceSequence.current||tenantId!==getActiveTenantId())return;
+   setMessage(term.name+" was cancelled. Its reason is retained in the immutable calendar revision history.");
   }catch(error){
+   if(mutation!==calendarGovernanceSequence.current||tenantId!==getActiveTenantId())return;
    setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to cancel academic terms.":error instanceof Error&&error.message==="API"?"The term changed or has active downstream dependencies. Refresh the calendar and review its dependencies before retrying.":"Term cancellation failed. Confirm the reason and current calendar version, then retry.");
-  }finally{setSaving(false);}
+  }finally{if(mutation===calendarGovernanceSequence.current&&tenantId===getActiveTenantId())setSaving(false);}
  }
  async function archiveCalendar(calendar:Calendar){
   if(calendar.status!=="published"||!window.confirm("Archive "+calendar.name+"? Calendars with an active term cannot be archived. This is a reversible lifecycle action."))return;
