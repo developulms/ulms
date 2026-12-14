@@ -23,3 +23,15 @@ test("revision restore reloads the current calendar and immutable history and cl
   assert.ok(source.includes('setRevisionRestoreTarget(null);setRevisionRestoreReason("");},[activeTenant])'));
   assert.ok(source.includes("The server rechecks revision permissions, current draft version, snapshot eligibility and active downstream dependencies."));
 });
+
+
+test("revision restore ignores late responses and refreshes from a previous tenant", async () => {
+  const source = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const start = source.indexOf("async function restoreCalendarRevision");
+  const end = source.indexOf("async function saveCalendar", start);
+  const action = source.slice(start, end);
+  assert.match(action, /const tenantId=getActiveTenantId\(\)/);
+  assert.match(action, /const mutation=\+\+calendarGovernanceSequence\.current/);
+  assert.match(action, /await loadCalendars\(\);[\s\S]*if\(mutation!==calendarGovernanceSequence\.current\|\|tenantId!==getActiveTenantId\(\)\)return;[\s\S]*await loadCalendarHistory\(current\._id\)/);
+  assert.match(action, /finally\{if\(mutation===calendarGovernanceSequence\.current&&tenantId===getActiveTenantId\(\)\)setSaving\(false\);\}/);
+});
