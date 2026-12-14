@@ -166,13 +166,19 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     if (feedback.trim().length < 1) return;
     setBusy(true);
     try {
-      await request("/learning/submissions/" + encodeURIComponent(submission._id) + "/review", {
+      const reviewed: unknown = await request("/learning/submissions/" + encodeURIComponent(submission._id) + "/review", {
         method: "POST",
         body: JSON.stringify({ feedback, decision, expectedUpdatedAt: submission.updatedAt })
       });
+      if (!isLearningSubmission(reviewed) ||
+          reviewed._id !== submission._id ||
+          reviewed.assignmentId !== submission.assignmentId ||
+          reviewed.status !== decision) {
+        throw new Error("The review response failed validation. Refresh submissions before assuming feedback was recorded.");
+      }
       setFeedback("");
       await openSubmissions(selected);
-      setMessage("Feedback recorded.");
+      setMessage(decision === "reviewed" ? "Submission reviewed and verified." : "Submission returned for revision and verified.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The submission changed or could not be reviewed. Refresh and retry.");
     } finally {
