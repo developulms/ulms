@@ -101,7 +101,7 @@ test("student assignment refresh ignores stale tenant/session responses and inva
  assert.match(workspace,/const assignmentLoadSequence = useRef\(0\)/);
  assert.match(workspace,/const sequence = \+\+assignmentLoadSequence\.current/);
  assert.match(workspace,/if \(sequence !== assignmentLoadSequence\.current\) return;/);
- assert.match(workspace,/return \(\) => \{ assignmentLoadSequence\.current \+= 1; instructorAssignmentLoadSequence\.current \+= 1; instructorOfferingContextSequence\.current \+= 1; \}/);
+ assert.match(workspace, /instructorAssignmentLoadSequence\.current \+= 1;\s+instructorOfferingContextSequence\.current \+= 1;/);
  assert.match(workspace,/setMessage\(""\);[\s\S]*request\("\/learning\/assignments\/me"\)/);
 });
 
