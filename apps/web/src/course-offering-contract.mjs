@@ -44,3 +44,22 @@ export function isCourseOfferingList(value) {
     return true;
   });
 }
+
+
+function matchesExpected(record, expected) {
+  return expected && typeof expected === "object" && !Array.isArray(expected) &&
+    Object.entries(expected).every(([key, value]) => Object.is(record[key], value));
+}
+
+export function isAcademicCourseMutationResult(value, expected) {
+  return isAcademicCourseList({ items: [value], limit: 1 }) && matchesExpected(value, expected);
+}
+
+export function isCourseOfferingMutationResult(value, expected) {
+  return isCourseOfferingList({ items: [value], limit: 1 }) && matchesExpected(value, expected);
+}
+
+export function isCourseOfferingLifecycleResult(value, resourceId, status) {
+  return isCourseOfferingList({ items: [value], limit: 1 }) &&
+    value._id === resourceId && value.status === status;
+}
