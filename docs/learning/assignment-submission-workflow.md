@@ -41,3 +41,8 @@ This does not change the workflow's stated limits: submissions remain text-only;
 ## Student deadline awareness
 
 The student assignment list marks assignments whose server-provided due date has passed and suppresses their submission/resubmission form. The submit handler rechecks the currently loaded assignment before issuing a request, while the API remains authoritative and rejects late submissions independently. The UI and server use the same strict-after-deadline boundary. No late-work exception, extension, grace period or penalty is implied; those policies remain future work.
+
+
+## Assignment closure lifecycle
+
+Instructors with the tenant-scoped `learning.assignment.manage` permission can close a published assignment from the offering assignment list. The API re-reads the assignment in a MongoDB transaction, permits only the published-to-closed transition, uses the current `updatedAt` value for compare-and-set concurrency protection, and appends `learning.assignment.closed` to the transactional outbox. Closed assignments remain visible to enrolled students as historical work but are not accepted by the submission endpoint. The frontend validates the close response and refreshed offering list before reporting the result. Draft deletion, reopening, scheduled closure and post-deadline exceptions remain outside this increment.
