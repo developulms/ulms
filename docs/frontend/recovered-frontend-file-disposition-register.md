@@ -1,7 +1,7 @@
 # Recovered frontend parity — file-by-file disposition register
 
 **Baseline:** recovered-repository comparison dated 2026-12-12.  
-**Audit update:** source and active-test inventory checked on 2026-12-13.  
+**Audit update:** source, active-test inventory and recovered-repository parity rechecked on 2026-12-14.  
 **Purpose:** close the 12-path frontend parity gap without reintroducing duplicate architecture or claiming unverified behavior.
 
 “Superseded” means the active architecture has replaced the old file's responsibility. It does not mean every old interaction assertion has been behaviorally reproduced. Residual gaps are explicitly retained below.
@@ -27,9 +27,9 @@
 
 The active frontend package uses Node's built-in `node:test` runner and Vite SSR for primitive rendering. Its active source inventory contains focused `.test.mjs` suites for the areas above; it does not currently declare the recovered Vitest / Testing Library component-test stack in `apps/web/package.json`. Therefore the recovered `.tsx` tests must not simply be copied into the active tree: first establish a deliberate supported component-test harness, or port assertions into the existing Node/Vite SSR and contract suites without pretending SSR covers interactive behavior.
 
-## Student Portal integration-state disclosure — 2026-12-13
+## Student Portal integration-state disclosure — superseded by Phase 199 (2026-12-14)
 
-The Student Portal service directory in `StudentReleasedResultsWorkspace.tsx` now labels the six linked-but-not-yet-operational student service areas explicitly: learning, student assessment submission/feedback, transcripts/progression, student finance, library services and student communications. These labels describe API integration gaps; they do not count as delivered module workflows. The released-results history and course-registration workspaces remain separate API-backed capabilities. The lifecycle test suite asserts all six disclosures so future UI changes cannot silently imply that navigation equals implementation.
+The earlier six-shortcut description in `StudentReleasedResultsWorkspace.tsx` was superseded by the dedicated `StudentPortalNavigation.tsx` and `student-portal-navigation.mjs` registry. The active Student Workspace now exposes eight destinations exactly once: My learning, Assessments & Grades, Academic Records, Timetable & Attendance, Student Finance, Library Services, Notices & Messages, and Student Support. Learning, student assignment/submission/feedback and released results are partial API-backed capabilities; the other five destinations remain planned and open their scoped workspace foundations with explicit readiness labels. Academic Records anchors to the released-results section; the Assessment card routes to student Learning rather than staff Gradebook. The portal also mounts its independent student self-enrolment workspace. These are discoverability and bounded functional slices, not completion of all student services.
 
 ## Closure protocol
 
@@ -49,10 +49,9 @@ The Student Portal service directory in `StudentReleasedResultsWorkspace.tsx` no
 - Do not mark a module complete based on navigation, component presence or source-level assertions alone.
 
 
-## Student assessment role-boundary guard — 2026-12-13
+## Student assessment role-boundary guard — superseded by Phase 199 (2026-12-14)
 
-The Student Portal's assessment shortcut is visibly disabled while the student submission/feedback API remains pending. The generic `assessment` route currently mounts the staff-facing `GradebookWorkspace`; allowing the student shortcut to navigate there would cross role-workspace boundaries and expose a faculty-oriented interface to a student entry point. The shortcut therefore remains discoverable with its pending integration state, but it does not navigate until a dedicated student assessment workflow is implemented. A regression test asserts the disabled state and absence of the staff Gradebook navigation handler.
-
+The earlier disabled Assessment shortcut was superseded by the dedicated Student Portal navigation. The active Assessment card routes to the student Learning workspace, which contains student assignment discovery, submission/resubmission and instructor feedback; it never routes a student to the staff-facing Gradebook. Broader assessment and assessment-to-gradebook linkage remain pending. Regression coverage asserts the student-only route and absence of Gradebook navigation.
 
 ## Role-workspace capability inventory reconciliation — 2026-12-13
 
@@ -66,13 +65,25 @@ The academic-administration role catalogue previously labelled four API-backed d
 Faculty assessment is now classified as **partially connected**, not fully connected: Gradebook provides assessment definition, marking, moderation and result publication APIs, but student-facing submission and feedback APIs remain pending. The Faculty Workspace and Role Workspace filters now expose this partial state separately. These capability labels indicate an API-backed entry point only; they do not declare a whole module complete or replace end-to-end acceptance.
 
 
-## MAC/MAD endpoint-to-console verification — 2026-12-13
+## MAC/MAD endpoint-to-console verification — updated 2026-12-14
 
-A route/controller comparison shows that the platform audit console is API-backed: `MacPlatformAuditConsole` calls `/platform/mac/audit/events` and `/events/export`, both registered by `PlatformAuditReadController` in `PlatformAdminModule`. Its role-workspace capability is therefore now `connected`.
+The platform audit console is API-backed: `MacPlatformAuditConsole` calls `/platform/mac/audit/events` and `/events/export`, registered by `PlatformAuditReadController`. Platform grant inventory (`/platform/mac/grants`) is registered by `PlatformAdminGrantInventoryController`.
 
-The remaining privileged console endpoints are not verified as registered API workflows in the current `AppModule` inventory: MAC demo-data management (`/platform/mac/demo-data`), MAC authorization-policy changes (`/platform/mac/authorization-policies`), MAC environment/Vercel synchronization and MAD overview (`/platform/mad/overview`). The backend currently registers platform grant inventory and audit-read controllers in `PlatformAdminModule`; `TenantDemoFixtureController` only consumes a MAC-approved dataset at `/tenant/demo-fixtures/:datasetId` and does not provide MAC dataset administration. These consoles remain explicitly API-pending. This distinction preserves MAC as the required platform control plane and MAD as required operational visibility without claiming missing endpoints are operational.
+MAC demo-data administration is now API-backed: `PlatformDemoDataInventoryController`, `PlatformDemoDataFixtureTemplateController` and `PlatformDemoDataApprovalController` are registered in `PlatformAdminModule` under `/platform/mac/demo-data`. The approval controller exposes the pending queue, request, requester-only status, independent decision and separately authorized execution routes. The lifecycle is protected by privileged MFA, requester/approver separation, TEST/SANDBOX safeguards and transactional audit evidence (PR #429 and subsequent approval-response hardening).
+
+MAC authorization-policy mutation (`/platform/mac/authorization-policies`), MAC environment configuration/Vercel synchronization and MAD aggregate overview (`/platform/mad/overview`) remain API-pending in the current `AppModule`. `TenantDemoFixtureController` is a separate tenant-scoped consumer, not the MAC administration API.
+
+## Student Portal pending-service navigation guard — superseded by Phase 199 (2026-12-14)
+
+The former six-shortcut disabled-navigation guard is no longer the active design. Phase 199 replaced it with eight destination cards and explicit `partial` / `planned` readiness. The five domains without student APIs (timetable/attendance, finance, library, communications and student support) are discoverable and route to their existing domain workspace shells, whose content explicitly states that APIs are pending and that no records or transactions are simulated. Learning and Assessment route to the student Learning workspace; Academic Records links to released results. Regression coverage in `student-portal-navigation.test.mjs` and `student-released-results-lifecycle.test.mjs` verifies this routing and truthful readiness. Do not restore the superseded disabled-card behavior or interpret navigation as workflow completion.
 
 
-## Student Portal pending-service navigation guard — 2026-12-13
 
 All six Student Portal service shortcuts (learning, assessment, academic records, finance, library, and communications) now remain visible but disabled while their dedicated student APIs are pending. Previously five of the six shortcuts navigated into generic domain workspaces despite explicitly disclosing that their student APIs were unavailable. This could imply an operational student workflow where only a navigation foundation existed. A regression test requires all six shortcuts to remain visible, disabled, free of navigation handlers, and labelled with their specific pending API integration. The API-backed released-results workflow remains available independently.
+
+
+## Recovered-repository parity and current capability correction — Phase 210 (2026-12-14)
+
+Rechecked both accessible `main` trees after the latest frontend merges. The recovered repository's 32-file `apps/web/src` baseline is not copied over the active implementation: the active tree has a broader modular workspace, dedicated domain components, strict API contracts and Node-based regression suites. The recovered OIDC provider and workspace navigation remain superseded by the single active `auth-client.ts` session owner and `App.tsx` / `workspace-navigation.mjs` registry; do not reintroduce duplicate providers or navigation owners. The recovered UI interaction-test gaps remain open as recorded above; the active Node/Vite SSR harness does not prove browser-level focus, keyboard, history, tenant-switch or full API interaction parity.
+
+The current backend controller inventory confirms MAC demo-data administration has moved from API-pending to API-backed for inventory, standard template, independent approvals and approved execution. MAC environment/Vercel configuration, MAC authorization-policy mutation and MAD aggregate metrics remain unimplemented backend dependencies. Student Portal destination readiness is eight cards (three partial, five planned), not the superseded six-disabled-shortcut model. This register update corrects historical descriptions only; it does not change canonical module counts or claim whole-frontend completion.
