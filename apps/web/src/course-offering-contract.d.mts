@@ -15,6 +15,6 @@ export interface CourseOfferingList { items: AcademicCourseOffering[]; limit: nu
 export function isAcademicCourseList(value: unknown): value is AcademicCourseList;
 export function isCourseOfferingList(value: unknown): value is CourseOfferingList;
 
-export function isAcademicCourseMutationResult(value: unknown, expected: Record<string, unknown>): boolean;
-export function isCourseOfferingMutationResult(value: unknown, expected: Record<string, unknown>): boolean;
+export function isAcademicCourseMutationResult(value: unknown, expected: Record<string, unknown>): value is AcademicCourse;
+export function isCourseOfferingMutationResult(value: unknown, expected: Record<string, unknown>): value is AcademicCourseOffering;
 export function isCourseOfferingLifecycleResult(value: unknown, resourceId: string, status: AcademicCourseOfferingStatus): boolean;
