@@ -54,7 +54,10 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
     const mutation = ++mutationSequence.current;
     setBusy(true); setError(""); setNotice("");
     try {
-      await request(path, { method: "POST", body: JSON.stringify({ dependencyType: type, dependencyId: id }) });
+      const created: unknown = await request<unknown>(path, { method: "POST", body: JSON.stringify({ dependencyType: type, dependencyId: id }) });
+      if (!isTermDependencyMutationResult(created, calendarId, termCode, { dependencyType: type, dependencyId: id, status: "active" })) {
+        throw new Error("The dependency registration response failed parent, identity and active-state validation. Reload the term register before assuming it was registered.");
+      }
       if (mutation !== mutationSequence.current) return;
       setDependencyId("");
       const refreshed = await load();
@@ -72,7 +75,10 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
     const mutation = ++mutationSequence.current;
     setBusy(true); setError(""); setNotice("");
     try {
-      await request(path + "/" + encodeURIComponent(item._id) + "/release", { method: "PATCH", body: JSON.stringify({ reason }) });
+      const released: unknown = await request<unknown>(path + "/" + encodeURIComponent(item._id) + "/release", { method: "PATCH", body: JSON.stringify({ reason }) });
+      if (!isTermDependencyReleaseResult(released, item._id)) {
+        throw new Error("The dependency release response failed identifier and released-state validation. Reload the term register before assuming it was released.");
+      }
       if (mutation !== mutationSequence.current) return;
       setReasonById(current => ({ ...current, [item._id]: "" }));
       const refreshed = await load();
