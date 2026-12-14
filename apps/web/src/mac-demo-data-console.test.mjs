@@ -52,3 +52,14 @@ test("independent approval rejection remains available when dataset inventory is
   assert.ok(source.includes("disabled={busy} onClick={() => void decideQueuedApproval(item, 'REJECTED')}"));
   assert.ok(!source.includes("disabled={busy || inventoryState !== 'ready'} onClick={() => void decideQueuedApproval(item, 'REJECTED')}"));
 });
+
+
+test("MAC demo-data approval and requester status mutations validate exact API results", async () => {
+  const source = await readFile(new URL("./MacDemoDataConsole.tsx", import.meta.url), "utf8");
+  assert.match(source, /const result: unknown = await request<unknown>\(\`\/approvals\/\${encodeURIComponent\(item\.approvalId\)}\/decision\`/);
+  assert.match(source, /isApprovalDecisionResult\(result, item\.approvalId, decision\)/);
+  assert.match(source, /isApprovalPendingResult\(result, action, datasetId\)/);
+  assert.match(source, /isOwnApprovalStatusResult\(result, \{ approvalId: approval\.approvalId \}\)/);
+  assert.match(source, /failed identifier and requested-decision validation/);
+  assert.match(source, /requester, identity, lifecycle and timestamp validation/);
+});
