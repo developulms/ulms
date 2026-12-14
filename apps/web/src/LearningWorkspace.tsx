@@ -64,15 +64,38 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
           ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {})
         })
       });
-      if (!isLearningAssignment(created)) throw new Error("The created assignment response failed validation.");
-      await request("/learning/assignments/" + encodeURIComponent(created._id) + "/publish", { method: "POST" });
+      if (!isLearningAssignment(created) || created.status !== "draft") throw new Error("The created draft response failed validation.");
+      setInstructorAssignments(current => [created, ...current.filter(item => item._id !== created._id)]);
       setTitle("");
       setInstructions("");
       setDueAt("");
-      setMessage("Assignment created and published.");
-      await loadInstructorAssignments();
+      try {
+        const published: unknown = await request("/learning/assignments/" + encodeURIComponent(created._id) + "/publish", { method: "POST" });
+        if (!isLearningAssignment(published) || published.status !== "published") throw new Error("The publish response failed validation.");
+        setInstructorAssignments(current => current.map(item => item._id === published._id ? published : item));
+        setMessage("Assignment created and published.");
+      } catch (publishError) {
+        setMessage("The assignment draft was saved, but publishing did not complete. It remains visible below; retry Publish after checking the offering and your permissions. " +
+          (publishError instanceof Error ? publishError.message : "The publish request failed."));
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Assignment creation failed. Check offering access and permissions.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function publishAssignment(assignment: LearningAssignment) {
+    if (busy || assignment.status !== "draft") return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const result: unknown = await request("/learning/assignments/" + encodeURIComponent(assignment._id) + "/publish", { method: "POST" });
+      if (!isLearningAssignment(result) || result.status !== "published") throw new Error("The publish response failed validation.");
+      setInstructorAssignments(current => current.map(item => item._id === result._id ? result : item));
+      setMessage("Draft assignment published.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The draft could not be published. Refresh and retry.");
     } finally {
       setBusy(false);
     }
@@ -200,7 +223,8 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
           <thead><tr><th>Assignment</th><th>Status</th><th>Identifier</th><th>Review</th></tr></thead>
           <tbody>{instructorAssignments.map(assignment => <tr key={assignment._id}><td>{assignment.title}</td><td>{assignment.status}</td>
             <td><code>{assignment._id}</code></td><td><div className="form-actions"><button type="button" className="btn secondary" disabled={busy}
-              onClick={() => void openSubmissions(assignment._id)}>Review submissions</button>{assignment.status === "published" && <button type="button" className="btn secondary" disabled={busy}
+              onClick={() => void openSubmissions(assignment._id)}>Review submissions</button>{assignment.status === "draft" && <button type="button" className="btn primary" disabled={busy}
+              onClick={() => void publishAssignment(assignment)}>Publish draft</button>}{assignment.status === "published" && <button type="button" className="btn secondary" disabled={busy}
               onClick={() => void closeAssignment(assignment)}>Close assignment</button>}</div></td></tr>)}</tbody>
         </table></div>}
       </section>
