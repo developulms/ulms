@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import {
   buildInstitutionalResourcePayload,
   INSTITUTIONAL_RESOURCE_TYPES,
-  isInstitutionalResourceList
+  isInstitutionalResourceList,
+  isInstitutionalResourceMutationResult,
+  isInstitutionalResourceArchiveResult
 } from "./institutional-resource-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -42,6 +44,8 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
   const [parentResourceType, setParentResourceType] = useState("");
   const [parentResourceId, setParentResourceId] = useState("");
   const [studentResourceId, setStudentResourceId] = useState("");
+  const [archiveTarget, setArchiveTarget] = useState<Resource | null>(null);
+  const [archiveReason, setArchiveReason] = useState("");
 
   const load = useCallback(async (): Promise<boolean> => {
     const current = ++sequence.current;
@@ -81,7 +85,7 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     event.preventDefault();
     let payload: ReturnType<typeof buildInstitutionalResourcePayload>;
     try {
-      payload = buildInstitutionalResourcePayload({ resourceType, resourceId, displayName, parentResourceType, parentResourceId, ...(resourceType === "enrollment" && studentResourceId.trim() ? { studentResourceId } : {}) });
+      payload = buildInstitutionalResourcePayload({ resourceType, resourceId, displayName, parentResourceType, parentResourceId, ...(resourceType === "enrollment" ? { studentResourceId } : {}) });
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
       setMessage(code === "RESOURCE_TYPE_INVALID" ? "Choose a supported resource type."
@@ -98,7 +102,10 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     setSaving(true);
     setMessage("");
     try {
-      await request<Resource>("/academic/resources", { method: "POST", body: JSON.stringify(payload) });
+      const created: unknown = await request<unknown>("/academic/resources", { method: "POST", body: JSON.stringify(payload) });
+      if (!isInstitutionalResourceMutationResult(created, { ...payload, status: "active" })) {
+        throw new Error("The resource registration response failed tenant, identity, parent and active-state validation. Reload the registry before assuming it was registered.");
+      }
       if (mutation !== mutationSequence.current) return;
       setFormOpen(false);
       setResourceId(""); setDisplayName(""); setParentResourceType(""); setParentResourceId(""); setStudentResourceId("");
@@ -115,24 +122,53 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     } finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
-  async function archive(row: Resource) {
-    if (row.status !== "active" || !window.confirm("Archive the registry reference for " + row.displayName + "? This does not archive the owning domain record.")) return;
+  async function archiveResource(row: Resource, reason?: string) {
+    if (row.status !== "active") return;
     const mutation = ++mutationSequence.current;
+    const isWithdrawal = row.resourceType === "enrollment";
     setSaving(true); setMessage("");
     try {
-      await request("/academic/resources/" + encodeURIComponent(row.resourceType) + "/" + encodeURIComponent(row.resourceId) + "/archive", { method: "POST" });
+      const archived: unknown = await request<unknown>("/academic/resources/" + encodeURIComponent(row.resourceType) + "/" + encodeURIComponent(row.resourceId) + "/archive", {
+        method: "POST",
+        ...(isWithdrawal ? { headers: { "content-type": "application/json" }, body: JSON.stringify({ reason: reason?.trim(), expectedUpdatedAt: row.updatedAt }) } : {})
+      });
+      if (!isInstitutionalResourceArchiveResult(archived, row.resourceType, row.resourceId)) {
+        throw new Error("The archive response failed resource identity and archived-state validation. Reload the registry before assuming it was archived.");
+      }
       if (mutation !== mutationSequence.current) return;
+      setArchiveTarget(null); setArchiveReason("");
       const refreshed = await load();
       if (mutation !== mutationSequence.current) return;
       setMessage(refreshed
-        ? "Registry reference archived. The owning domain record remains unchanged."
+        ? isWithdrawal ? "Enrolment withdrawn with a recorded reason. The student and course-offering records remain unchanged." : "Registry reference archived. The owning domain record remains unchanged."
         : "Archive was accepted, but the registry could not be refreshed. Reload before relying on the displayed lifecycle status.");
     } catch (error) {
       if (mutation !== mutationSequence.current) return;
       setMessage(error instanceof Error && error.message === "AUTH"
         ? "You are not authorized to archive institutional resources."
-        : "Archive was blocked. The resource may have active children or may have changed; refresh and review the hierarchy.");
+        : error instanceof Error && error.message.includes("failed resource identity")
+          ? error.message
+          : isWithdrawal ? "Withdrawal was blocked. The enrolment may have changed; refresh it and verify the reason before retrying."
+          : "Archive was blocked. The resource may have active children or may have changed; refresh and review the hierarchy.");
     } finally { if (mutation === mutationSequence.current) setSaving(false); }
+  }
+
+  function archive(row: Resource) {
+    if (row.status !== "active") return;
+    if (row.resourceType === "enrollment") {
+      setArchiveTarget(row); setArchiveReason(""); setMessage("");
+      return;
+    }
+    if (window.confirm("Archive the registry reference for " + row.displayName + "? This does not archive the owning domain record.")) {
+      void archiveResource(row);
+    }
+  }
+
+  async function confirmEnrollmentWithdrawal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!archiveTarget || archiveTarget.resourceType !== "enrollment" ||
+        archiveReason.trim().length < 5 || archiveReason.trim().length > 500) return;
+    await archiveResource(archiveTarget, archiveReason);
   }
 
   if (state === "loading" || state === "idle") return <div className="panel loading">Loading tenant resource registry…</div>;
@@ -141,6 +177,12 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
   return <div className="panel table-panel">
     <div className="panel-head"><div><h2>Institutional resource register</h2><p>{rows.length} tenant-scoped registry reference(s) loaded · maximum 100 per request</p></div><div className="row-actions"><button type="button" className="btn secondary" onClick={() => void load()} disabled={saving}>↻ Refresh</button><button type="button" className="btn primary" onClick={() => setFormOpen(open => !open)}>＋ Register resource</button></div></div>
     {message && <div className="alert" role="status">{message}</div>}
+    {archiveTarget && <form className="form-panel" onSubmit={confirmEnrollmentWithdrawal}>
+      <div className="panel-head"><div><h2>Withdraw enrolment</h2><p>{archiveTarget.displayName} · {archiveTarget.resourceId}</p></div><button type="button" className="close" onClick={() => { setArchiveTarget(null); setArchiveReason(""); }} disabled={saving}>×</button></div>
+      <p className="inline-note">Withdrawal is a reasoned, version-checked lifecycle action. The active course offering and student identity records are not deleted.</p>
+      <label>Withdrawal reason<textarea required minLength={5} maxLength={500} value={archiveReason} onChange={event => setArchiveReason(event.target.value)} /></label>
+      <div className="form-actions"><button type="button" className="btn secondary" disabled={saving} onClick={() => { setArchiveTarget(null); setArchiveReason(""); }}>Cancel</button><button className="btn primary" disabled={saving || archiveReason.trim().length < 5}>{saving ? "Withdrawing…" : "Confirm withdrawal"}</button></div>
+    </form>}
     {formOpen && <form className="form-panel" onSubmit={create}>
       <div className="panel-head"><div><h2>Register an existing resource</h2><p>This adds a registry reference only; create the student, staff, course or other domain record in its owning workflow.</p></div><button type="button" className="close" onClick={() => setFormOpen(false)}>×</button></div>
       <div className="form-grid">
@@ -149,7 +191,7 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
         <label>Display name<input required maxLength={200} value={displayName} onChange={event => setDisplayName(event.target.value)} placeholder="Registry display label"/></label>
         <label>Parent resource type{resourceType === "enrollment" ? " (required)" : " (optional)"}<select required={resourceType === "enrollment"} disabled={resourceType === "enrollment"} value={parentResourceType} onChange={event => setParentResourceType(event.target.value)}><option value="">No parent</option>{INSTITUTIONAL_RESOURCE_TYPES.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
         <label>Parent resource identifier<input required={resourceType === "enrollment"} maxLength={128} value={parentResourceId} onChange={event => setParentResourceId(event.target.value)} placeholder={resourceType === "enrollment" ? "Existing course offering ID" : "Existing parent ID"}/></label>
-        {resourceType === "enrollment" && <label>Linked student resource ID (optional)<input maxLength={128} value={studentResourceId} onChange={event => setStudentResourceId(event.target.value)} placeholder="Existing active student resource ID"/><small>Links this enrollment to an existing active student in this tenant. Identity disclosure still requires a separate Gradebook permission.</small></label>}
+        {resourceType === "enrollment" && <label>Linked student resource ID (required)<input required maxLength={128} value={studentResourceId} onChange={event => setStudentResourceId(event.target.value)} placeholder="Existing active student resource ID"/><small>Every enrolment must reference an existing active student in this tenant. Identity disclosure still requires a separate Gradebook permission.</small></label>}
       </div>
       <div className="form-actions"><button type="button" className="btn secondary" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</button><button className="btn primary" disabled={saving}>{saving ? "Registering…" : "Register reference"}</button></div>
     </form>}

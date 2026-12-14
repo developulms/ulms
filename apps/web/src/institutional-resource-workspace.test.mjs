@@ -6,7 +6,7 @@ test("institutional registry mutations cannot publish stale results after filter
   const workspace = await readFile(new URL("./InstitutionalResourceWorkspace.tsx", import.meta.url), "utf8");
   assert.match(workspace, /const mutationSequence = useRef\(0\)/);
   assert.match(workspace, /sequence\.current \+= 1; mutationSequence\.current \+= 1/);
-  for (const name of ["async function create", "async function archive"]) {
+  for (const name of ["async function create", "async function archiveResource"]) {
     const start = workspace.indexOf(name);
     const end = workspace.indexOf("\n  }", start);
     const action = workspace.slice(start, end);
@@ -23,4 +23,15 @@ test("institutional resource registry discloses when its 100-record response may
   assert.match(workspace, /This endpoint does not expose pagination/);
   assert.match(workspace, /additional matching records may exist beyond this view/);
   assert.match(workspace, /Showing \{visibleRows\.length\} of \{rows\.length\} loaded registry references/);
+});
+
+
+test("enrolment registration requires a student reference and withdrawal submits reason plus current version", async () => {
+  const workspace = await readFile(new URL("./InstitutionalResourceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /resourceType === "enrollment" \? \{ studentResourceId \} : \{\}/);
+  assert.match(workspace, /Linked student resource ID \(required\)<input required/);
+  assert.match(workspace, /async function confirmEnrollmentWithdrawal/);
+  assert.match(workspace, /reason: reason\?\.trim\(\), expectedUpdatedAt: row\.updatedAt/);
+  assert.match(workspace, /Withdrawal reason<textarea required minLength=\{5\} maxLength=\{500\}/);
+  assert.match(workspace, /The active course offering and student identity records are not deleted/);
 });

@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   buildInstitutionalResourcePayload,
   isInstitutionalResource,
-  isInstitutionalResourceList
+  isInstitutionalResourceList,
+  isInstitutionalResourceMutationResult,
+  isInstitutionalResourceArchiveResult
 } from "./institutional-resource-contract.mjs";
 
 const valid = {
@@ -72,4 +74,23 @@ test("resource registration and archive report verified success only after regis
   assert.match(workspace, /Archive was accepted, but the registry could not be refreshed/);
   assert.ok(workspace.indexOf("const refreshed = await load()") < workspace.indexOf("Resource registration saved."));
   assert.ok(workspace.lastIndexOf("const refreshed = await load()") < workspace.indexOf("Registry reference archived."));
+});
+
+
+test("resource registration responses validate tenant-scoped identity, parent and active state", () => {
+  assert.equal(isInstitutionalResourceMutationResult(valid, { resourceType: "student", resourceId: "student-42", displayName: "Student 42", status: "active" }), true);
+  assert.equal(isInstitutionalResourceMutationResult(valid, { resourceId: "other" }), false);
+  assert.equal(isInstitutionalResourceMutationResult({ ...valid, status: "archived" }, { status: "active" }), false);
+  assert.equal(isInstitutionalResourceMutationResult({ ...valid, createdBy: "operator" }, { status: "active" }), false);
+  assert.equal(isInstitutionalResourceMutationResult({ ...valid, parentResourceType: "faculty" }, { status: "active" }), false);
+});
+
+test("resource archive responses validate exact type, identifier, lifecycle and canonical timestamp", () => {
+  const archived = { resourceType: "student", resourceId: "student-42", status: "archived", updatedAt: "2026-12-13T00:00:00.000Z" };
+  assert.equal(isInstitutionalResourceArchiveResult(archived, "student", "student-42"), true);
+  assert.equal(isInstitutionalResourceArchiveResult(archived, "staff", "student-42"), false);
+  assert.equal(isInstitutionalResourceArchiveResult(archived, "student", "other"), false);
+  assert.equal(isInstitutionalResourceArchiveResult({ ...archived, status: "active" }, "student", "student-42"), false);
+  assert.equal(isInstitutionalResourceArchiveResult({ ...archived, updatedAt: "bad" }, "student", "student-42"), false);
+  assert.equal(isInstitutionalResourceArchiveResult({ ...archived, extra: true }, "student", "student-42"), false);
 });
