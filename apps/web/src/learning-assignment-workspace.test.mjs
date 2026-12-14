@@ -104,3 +104,17 @@ test("student assignment refresh ignores stale tenant/session responses and inva
  assert.match(workspace,/return \(\) => \{ assignmentLoadSequence\.current \+= 1; \}/);
  assert.match(workspace,/setMessage\(""\);[\s\S]*request\("\/learning\/assignments\/me"\)/);
 });
+
+
+test("instructor assignment refreshes are sequence-guarded and bound to the requested course offering", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /const instructorAssignmentLoadSequence = useRef\(0\)/);
+ assert.match(workspace, /const requestedOfferingId = courseOfferingId\.trim\(\)/);
+ assert.match(workspace, /const sequence = \+\+instructorAssignmentLoadSequence\.current/);
+ assert.match(workspace, /if \(sequence !== instructorAssignmentLoadSequence\.current\) return;/);
+ assert.match(workspace, /item\.courseOfferingId !== requestedOfferingId/);
+ assert.match(workspace, /function changeCourseOfferingId\(value: string\)/);
+ assert.match(workspace, /instructorAssignmentLoadSequence\.current \+= 1/);
+ assert.match(workspace, /instructorAssignmentLoadSequence\.current \+= 1; \}/);
+ assert.match(workspace, /onChange=\{event => changeCourseOfferingId\(event\.target\.value\)\}/);
+});
