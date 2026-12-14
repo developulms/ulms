@@ -17,14 +17,14 @@ export default function StudentPortalNavigation({ onNavigate }: { onNavigate: (v
             <b>View released results</b>
           </a>
         ) : (
-          <button type="button" className="workspace-shortcut" key={destination.view} onClick={() => onNavigate(destination.view)}>
+          <button type="button" className="workspace-shortcut" key={destination.view} onClick={() => onNavigate(destination.view === "assessment" ? "learning" : destination.view)}>
             <span>{destination.label}</span>
             <small>{destination.detail}</small>
             <b>{destination.readiness === "partial" ? "Partially connected" : "Coming as services are integrated"}</b>
           </button>
         ))}
       </div>
-      <p className="inline-note">Readiness labels are explicit: destinations marked planned open their scoped workspace but do not imply that a backend workflow is available. No sample student, financial or library data is fabricated.</p>
+      <p className="inline-note">Readiness labels are explicit: destinations marked planned open their scoped workspace but do not imply that a backend workflow is available. Student assessment navigation opens the student Learning workspace, never the staff Gradebook. No sample student, financial or library data is fabricated.</p>
     </section>
   );
 }
