@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   buildInstitutionalResourcePayload,
   isInstitutionalResource,
-  isInstitutionalResourceList
+  isInstitutionalResourceList,
+  isInstitutionalResourceMutationResult,
+  isInstitutionalResourceArchiveResult
 } from "./institutional-resource-contract.mjs";
 
 const valid = {
