@@ -30,7 +30,7 @@ test("revision restore ignores late responses and refreshes from a previous tena
   const start = source.indexOf("async function restoreCalendarRevision");
   const end = source.indexOf("async function saveCalendar", start);
   const action = source.slice(start, end);
-  assert.match(action, /const tenantId=getActiveTenantId\(\)/);
+  assert.match(source, /calendarGovernanceSequence\.current\+\+;setSaving\(false\);setTermDependencyTarget/);\n  assert.match(action, /const tenantId=getActiveTenantId\(\)/);
   assert.match(action, /const mutation=\+\+calendarGovernanceSequence\.current/);
   assert.match(action, /await loadCalendars\(\);[\s\S]*if\(mutation!==calendarGovernanceSequence\.current\|\|tenantId!==getActiveTenantId\(\)\)return;[\s\S]*await loadCalendarHistory\(current\._id\)/);
   assert.match(action, /finally\{if\(mutation===calendarGovernanceSequence\.current&&tenantId===getActiveTenantId\(\)\)setSaving\(false\);\}/);
