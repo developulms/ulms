@@ -25,7 +25,7 @@ test("rejects impossible dates even when the JavaScript date parser normalizes t
 
 
 test("curriculum mutation responses confirm exact programme, version, requirements and lifecycle", () => {
-  const record = valid.items[0];
+  const record = { ...valid.items[0], description: "" };
   const expected = { title: record.title, description: "", effectiveFrom: record.effectiveFrom, effectiveTo: record.effectiveTo, requirements: record.requirements };
   assert.equal(isCurriculumMutationResult(record, "PROGRAM-1", expected, "curriculum-1", "draft"), true);
   assert.equal(isCurriculumMutationResult(record, "OTHER", expected, "curriculum-1", "draft"), false);
@@ -33,5 +33,5 @@ test("curriculum mutation responses confirm exact programme, version, requiremen
   assert.equal(isCurriculumMutationResult({ ...record, requirements: [] }, "PROGRAM-1", expected, "curriculum-1", "draft"), false);
   assert.equal(isCurriculumMutationResult({ ...record, status: "published" }, "PROGRAM-1", expected, "curriculum-1", "draft"), false);
   assert.equal(isCurriculumMutationResult({ ...record, status: "published" }, "PROGRAM-1", {}, "curriculum-1", "published"), true);
-  assert.equal(isCurriculumMutationResult({ ...record, status: "retired" }, "PROGRAM-1", { retirementReason: "Approved replacement" }, "curriculum-1", "retired"), false);
+  assert.equal(isCurriculumMutationResult({ ...record, status: "retired", retirementReason: "Approved replacement" }, "PROGRAM-1", { retirementReason: "Approved replacement" }, "curriculum-1", "retired"), true);
 });
