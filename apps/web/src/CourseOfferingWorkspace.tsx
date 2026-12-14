@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { isAcademicCourseList, isCourseOfferingList, type AcademicCourse, type AcademicCourseOffering } from "./course-offering-contract.mjs";
+import { isAcademicCourseList, isCourseOfferingList, isAcademicCourseMutationResult, isCourseOfferingMutationResult, isCourseOfferingLifecycleResult, type AcademicCourse, type AcademicCourseOffering } from "./course-offering-contract.mjs";
 import { isCalendarList, isOrganizationList } from "./academic-admin-contract.mjs";
 import { buildCoursePayload, buildCourseOfferingPayload } from "./course-offering-input.mjs";
 
@@ -213,10 +213,14 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     setSaving(true);
     setMessage("");
     try {
-      await request(
+      const saved: unknown = await request<unknown>(
         courseEditing ? "/academic/courses/" + encodeURIComponent(courseEditing._id) : "/academic/courses",
         { method: courseEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
       );
+      if (!isAcademicCourseMutationResult(saved, body) ||
+          (courseEditing && saved._id !== courseEditing._id)) {
+        throw new Error("The course save response failed identity and payload validation. Reload the course register before assuming the change was saved.");
+      }
       if (mutation !== mutationSequence.current) return;
       resetCourseForm();
       const refreshed = await load();
@@ -286,10 +290,14 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     setSaving(true);
     setMessage("");
     try {
-      await request(
+      const saved: unknown = await request<unknown>(
         offeringEditing ? "/academic/course-offerings/" + encodeURIComponent(offeringEditing._id) : "/academic/course-offerings",
         { method: offeringEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
       );
+      if (!isCourseOfferingMutationResult(saved, body) ||
+          (offeringEditing && saved._id !== offeringEditing._id)) {
+        throw new Error("The course-offering save response failed identity and payload validation. Reload the offering register before assuming the change was saved.");
+      }
       if (mutation !== mutationSequence.current) return;
       resetOfferingForm();
       const refreshed = await load();
@@ -319,7 +327,15 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
     setSaving(true);
     setMessage("");
     try {
-      await request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const updated: unknown = await request<unknown>(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const expectedStatus = suffix === "activate" ? "active" : suffix === "archive" ? "archived"
+        : suffix === "close" ? "closed" : suffix === "complete" ? "completed" : "cancelled";
+      const lifecycleValid = isCourse
+        ? isAcademicCourseMutationResult(updated, { _id: id, status: expectedStatus })
+        : isCourseOfferingLifecycleResult(updated, id, expectedStatus);
+      if (!lifecycleValid) {
+        throw new Error("The academic lifecycle response did not confirm the requested record and status. Reload the register before assuming the action completed.");
+      }
       if (mutation !== mutationSequence.current) return;
       setActionTarget(null);
       setActionReason("");
