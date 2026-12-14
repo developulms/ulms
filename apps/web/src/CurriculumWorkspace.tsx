@@ -173,11 +173,14 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
-      await request(editing
+      const saved: unknown = await request<unknown>(editing
         ? "/academic/programs/" + encodeURIComponent(programId) + "/curricula/" + encodeURIComponent(editing._id)
         : "/academic/programs/" + encodeURIComponent(programId) + "/curricula",
       { method: editing ? "PATCH" : "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(editing ? { ...body, expectedUpdatedAt: editing.updatedAt } : body) });
+      if (!isCurriculumMutationResult(saved, programId, body, editing?._id, "draft")) {
+        throw new Error("The curriculum save response failed programme, version identity, payload and draft-state validation. Reload before assuming the curriculum was saved.");
+      }
       if (mutation !== mutationSequence.current) return;
       resetCurriculumForm();
       const refreshed = await loadCurricula(programId);
@@ -197,9 +200,14 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
-      await request("/academic/programs/" + encodeURIComponent(programId) + "/curricula/" + encodeURIComponent(action.record._id) + "/" + action.kind,
+      const updated: unknown = await request<unknown>("/academic/programs/" + encodeURIComponent(programId) + "/curricula/" + encodeURIComponent(action.record._id) + "/" + action.kind,
         { method: "POST", headers: { "content-type": "application/json" },
           body: JSON.stringify({ expectedUpdatedAt: action.record.updatedAt, ...(action.kind === "retire" ? { reason: reason.trim() } : {}) }) });
+      const expectedStatus = action.kind === "publish" ? "published" : "retired";
+      const expected = action.kind === "retire" ? { retirementReason: reason.trim() } : {};
+      if (!isCurriculumMutationResult(updated, programId, expected, action.record._id, expectedStatus)) {
+        throw new Error("The curriculum lifecycle response failed programme, version identity and requested-state validation. Reload before assuming the action completed.");
+      }
       if (mutation !== mutationSequence.current) return;
       setAction(null); setReason("");
       const refreshed = await loadCurricula(programId);
