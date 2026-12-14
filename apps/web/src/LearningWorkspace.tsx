@@ -8,6 +8,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   const assignmentLoadSequence = useRef(0);
   const instructorAssignmentLoadSequence = useRef(0);
   const instructorOfferingContextSequence = useRef(0);
+  const submissionLoadSequence = useRef(0);
   const [items, setItems] = useState<LearningAssignment[]>([]);
   const [courseOfferingId, setCourseOfferingId] = useState("");
   const [title, setTitle] = useState("");
@@ -44,7 +45,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
 
   useEffect(() => {
     void load();
-    return () => { assignmentLoadSequence.current += 1; instructorAssignmentLoadSequence.current += 1; instructorOfferingContextSequence.current += 1; };
+    return () => { assignmentLoadSequence.current += 1; instructorAssignmentLoadSequence.current += 1; instructorOfferingContextSequence.current += 1; submissionLoadSequence.current += 1; };
   }, [load]);
 
   async function loadInstructorAssignments() {
@@ -189,16 +190,26 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   }
 
   async function openSubmissions(id: string) {
-    setSelected(id);
+    const requestedAssignmentId = id.trim();
+    if (!requestedAssignmentId) return;
+    const sequence = ++submissionLoadSequence.current;
+    setSelected(requestedAssignmentId);
+    setSubmissions([]);
     setBusy(true);
+    setMessage("");
     try {
-      const result: unknown = await request("/learning/assignments/" + encodeURIComponent(id) + "/submissions");
-      if (!isLearningSubmissionList(result)) throw new Error("The submission review response failed validation.");
+      const result: unknown = await request("/learning/assignments/" + encodeURIComponent(requestedAssignmentId) + "/submissions");
+      if (sequence !== submissionLoadSequence.current) return;
+      if (!isLearningSubmissionList(result) || result.items.some(item => item.assignmentId !== requestedAssignmentId)) {
+        throw new Error("The submission review response failed assignment-scope validation.");
+      }
       setSubmissions(result.items);
     } catch (error) {
+      if (sequence !== submissionLoadSequence.current) return;
+      setSubmissions([]);
       setMessage(error instanceof Error ? error.message : "Submissions could not be loaded; instructor permission is required.");
     } finally {
-      setBusy(false);
+      if (sequence === submissionLoadSequence.current) setBusy(false);
     }
   }
 
@@ -281,7 +292,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
       </section>
       <section className="form-panel">
         <h3>Instructor · submission review</h3>
-        <div className="form-grid"><label>Assignment identifier<input value={selected} onChange={event => setSelected(event.target.value)} placeholder="Assignment ID"/></label>
+        <div className="form-grid"><label>Assignment identifier<input value={selected} onChange={event => { submissionLoadSequence.current += 1; setSubmissions([]); setMessage(""); setBusy(false); setSelected(event.target.value); }} placeholder="Assignment ID"/></label>
           <button className="btn secondary" type="button" disabled={busy || !selected} onClick={() => void openSubmissions(selected)}>Load submissions</button></div>
         {submissions.map(submission => <article className="panel" key={submission._id}>
           <p><strong>Submission</strong> · attempt {submission.attempt} · {submission.status}</p><p>{submission.responseText}</p>

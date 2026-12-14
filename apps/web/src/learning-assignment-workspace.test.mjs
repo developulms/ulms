@@ -101,7 +101,7 @@ test("student assignment refresh ignores stale tenant/session responses and inva
  assert.match(workspace,/const assignmentLoadSequence = useRef\(0\)/);
  assert.match(workspace,/const sequence = \+\+assignmentLoadSequence\.current/);
  assert.match(workspace,/if \(sequence !== assignmentLoadSequence\.current\) return;/);
- assert.match(workspace,/return \(\) => \{ assignmentLoadSequence\.current \+= 1; instructorAssignmentLoadSequence\.current \+= 1; instructorOfferingContextSequence\.current \+= 1; \}/);
+ assert.match(workspace,/return \(\) => \{ assignmentLoadSequence\.current \+= 1; instructorAssignmentLoadSequence\.current \+= 1; instructorOfferingContextSequence\.current \+= 1; submissionLoadSequence\.current \+= 1; \}/);
  assert.match(workspace,/setMessage\(""\);[\s\S]*request\("\/learning\/assignments\/me"\)/);
 });
 
@@ -132,4 +132,15 @@ test("instructor mutations cannot publish or update another offering after the s
  assert.match(workspace, /result\.courseOfferingId !== assignment\.courseOfferingId/);
  assert.match(workspace, /refreshed\.items\.some\(item => item\.courseOfferingId !== assignment\.courseOfferingId\)/);
  assert.match(workspace, /if \(contextSequence === instructorOfferingContextSequence\.current\) setBusy\(false\)/);
+});
+
+
+test("instructor submission review reads ignore stale responses and reject cross-assignment payloads", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /const submissionLoadSequence = useRef\(0\)/);
+ assert.match(workspace, /const sequence = \+\+submissionLoadSequence\.current/);
+ assert.match(workspace, /if \(sequence !== submissionLoadSequence\.current\) return;/);
+ assert.match(workspace, /item\.assignmentId !== requestedAssignmentId/);
+ assert.match(workspace, /if \(sequence === submissionLoadSequence\.current\) setBusy\(false\)/);
+ assert.match(workspace, /submissionLoadSequence\.current \+= 1; setSubmissions\(\[\]\); setMessage\(""\); setBusy\(false\)/);
 });
