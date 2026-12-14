@@ -62,3 +62,13 @@ test("learning instructor workspace exposes close only for published assignments
  assert.match(workspace,/result\.status !== "closed"/);
  assert.match(workspace,/The assignment was closed, but the refreshed offering list could not be verified\./);
 });
+
+
+test("learning assignment creation preserves a saved draft when publishing fails and exposes a retry action", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /created\.status !== "draft"/);
+ assert.match(workspace, /The assignment draft was saved, but publishing did not complete/);
+ assert.match(workspace, /async function publishAssignment\(assignment: LearningAssignment\)/);
+ assert.match(workspace, /assignment\.status === "draft" && <button[^]*?Publish draft/s);
+ assert.match(workspace, /result\.status !== "published"/);
+});
