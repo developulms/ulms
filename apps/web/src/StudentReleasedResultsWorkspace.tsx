@@ -118,18 +118,7 @@ export default function StudentReleasedResultsWorkspace({ request }: { request: 
   }
 
   return (
-    <div className="workspace-stack">
-      <section className="student-service-shortcuts" aria-label="Student services">
-        <div className="panel-head"><div><p className="eyebrow">STUDENT SERVICES</p><h2>Your university services</h2><p>My learning and assessments open your assignment and feedback workspace. Other services show their current integration state.</p></div></div>
-        <div className="workspace-shortcut-grid">
-          <a className="workspace-shortcut" href="?workspace=learning" aria-label="Open My learning"><span>My learning</span><small>Published assignments, submissions and feedback</small><b aria-hidden="true">→</b></a>
-          <a className="workspace-shortcut" href="?workspace=learning" aria-label="Open assessments"><span>Assessments</span><small>Assignments, submissions and instructor feedback</small><b aria-hidden="true">→</b></a>
-          <button type="button" className="workspace-shortcut" disabled aria-label="Academic records unavailable: transcript and progression API pending"><span>Academic records</span><small>Results and transcript services</small><small className="faculty-capability">Transcript and progression API pending</small><b aria-hidden="true">→</b></button>
-          <button type="button" className="workspace-shortcut" disabled aria-label="Student finance unavailable: student finance API pending"><span>Student finance</span><small>Fees, invoices and payment services</small><small className="faculty-capability">Student finance API pending</small><b aria-hidden="true">→</b></button>
-          <button type="button" className="workspace-shortcut" disabled aria-label="Library unavailable: library services API pending"><span>Library</span><small>Catalogue, loans and digital resources</small><small className="faculty-capability">Library services API pending</small><b aria-hidden="true">→</b></button>
-          <button type="button" className="workspace-shortcut" disabled aria-label="Notices and messages unavailable: student communications API pending"><span>Notices & messages</span><small>Announcements and messaging</small><small className="faculty-capability">Student communications API pending</small><b aria-hidden="true">→</b></button>
-        </div>
-      </section>
+    <div className="workspace-stack" id="student-released-results">
       <section className="panel">
         <div className="panel-head">
           <div>
