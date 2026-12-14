@@ -25,7 +25,8 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleEvents = events.filter(event => [event.eventId, event.action, event.outcome, event.actorId ?? "", event.operation ?? "", event.targetType ?? "", event.targetId ?? "", event.reasonCode ?? "", event.requestId ?? ""].join(" ").toLocaleLowerCase().includes(normalizedQuery));
   const requestSequence = useRef(0);
-  useEffect(() => () => { requestSequence.current += 1; }, [accessToken]);
+  const exportSequence = useRef(0);
+  useEffect(() => () => { requestSequence.current += 1; exportSequence.current += 1; }, [accessToken]);
   const load = async (afterEventId?: string) => {
     const sequence = ++requestSequence.current;
     if (!accessToken) { setEvents([]); setCursor(undefined); setError('A verified MAC OIDC session is required.'); setBusy(false); return; }
@@ -62,8 +63,11 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
     } finally { if (sequence === requestSequence.current) setBusy(false); }
   };
   const exportEvents = async () => {
+    const sequence = ++exportSequence.current;
+    const requestedFrom = from;
+    const requestedTo = to;
     if (!accessToken) { setError('A verified MAC OIDC session is required.'); return; }
-    const start = new Date(from), end = new Date(to);
+    const start = new Date(requestedFrom), end = new Date(requestedTo);
     if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start ||
       end.getTime() - start.getTime() > 31 * 86400000) {
       setError('Choose a valid date range no longer than 31 days.'); return;
@@ -76,8 +80,10 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
         credentials: 'omit', cache: 'no-store',
       });
       if (response.status === 401 || response.status === 403) throw new Error('Export denied. A separate platform audit-export grant and recent MFA are required.');
+      if (sequence !== exportSequence.current) return;
       if (!response.ok) throw new Error('Platform audit export is unavailable (' + response.status + ').');
       const result: unknown = await response.json();
+      if (sequence !== exportSequence.current) return;
       if (!result || typeof result !== 'object' || Array.isArray(result) ||
         !Array.isArray((result as { items?: unknown }).items) ||
         (result as { items: unknown[] }).items.length > 500 ||
@@ -95,8 +101,9 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
         ? 'The first 500 events were exported. More events remain; use a narrower date range for a complete export.'
         : 'Audit export downloaded.');
     } catch (cause) {
+      if (sequence !== exportSequence.current) return;
       setError(cause instanceof Error ? cause.message : 'Audit export failed.');
-    } finally { setExporting(false); }
+    } finally { if (sequence === exportSequence.current) setExporting(false); }
   };
   return <main className="mac-shell">
     <header className="mac-header"><div><p className="eyebrow">ULMS · Master Admin Console</p>
@@ -108,8 +115,8 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
     <section className="mac-panel"><h2>Bounded event search</h2>
       <p className="mac-muted">UTC time range, maximum 31 days per query, 50 events per page. Per-event integrity status is checked and displayed; legacy records may be unverified.</p>
       <div className="mac-policy-grid">
-        <label className="mac-field">From (device local time; submitted as UTC)<input type="datetime-local" value={from} onChange={e => { requestSequence.current += 1; setFrom(e.target.value); setEvents([]); setCursor(undefined); setBusy(false); setError(""); setNotice(""); }} /></label>
-        <label className="mac-field">To (device local time; submitted as UTC)<input type="datetime-local" value={to} onChange={e => { requestSequence.current += 1; setTo(e.target.value); setEvents([]); setCursor(undefined); setBusy(false); setError(""); setNotice(""); }} /></label>
+        <label className="mac-field">From (device local time; submitted as UTC)<input type="datetime-local" value={from} onChange={e => { requestSequence.current += 1; exportSequence.current += 1; setFrom(e.target.value); setEvents([]); setCursor(undefined); setBusy(false); setExporting(false); setError(""); setNotice(""); }} /></label>
+        <label className="mac-field">To (device local time; submitted as UTC)<input type="datetime-local" value={to} onChange={e => { requestSequence.current += 1; exportSequence.current += 1; setTo(e.target.value); setEvents([]); setCursor(undefined); setBusy(false); setExporting(false); setError(""); setNotice(""); }} /></label>
       </div>
       <div className="mac-actions"><button type="button" disabled={busy || exporting || !accessToken} onClick={() => { setEvents([]); setCursor(undefined); void load(); }}>{busy ? 'Loading…' : 'Search audit events'}</button><button type="button" disabled={busy || exporting || !accessToken} onClick={() => void exportEvents()}>{exporting ? 'Exporting…' : 'Export up to 500 events'}</button></div>
     </section>
