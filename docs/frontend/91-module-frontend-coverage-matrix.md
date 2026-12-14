@@ -6,7 +6,7 @@
 **Source of truth:** `apps/web/src/module-catalog-data.ts` (91 canonical module records).  
 **Purpose:** ensure every catalogue module has an identifiable frontend destination and that navigation coverage is never confused with a completed product workflow.
 
-## Executive status
+**Active frontend candidate:** Phase 194 adds accessible search and status filtering to the bounded, read-only MAC platform grant inventory. Search and counts apply only to the currently loaded server page; the UI explicitly discloses this boundary. Grant mutation remains unavailable, and no module completion status changes. Exact-head CI is required before merge.  \n\n## Executive status
 
 - Canonical modules: **91**.
 - Roadmap labels: **11 In progress**, **80 Planned**.
