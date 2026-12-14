@@ -62,3 +62,9 @@ test("calendar policy mutation responses validate complete payload, identity and
   assert.match(source, /isPolicyMutationResult\(published, \{\}, policy\._id, "published"\)/);
   assert.match(source, /isPolicyMutationResult\(retired, \{\}, retiring\._id, "retired"\)/);
 });
+
+test("academic policy and audit loading states are announced to assistive technology", async () => {
+  const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /className="panel loading" role="status" aria-live="polite" aria-atomic="true">Loading tenant academic policies/);
+  assert.match(source, /className="loading" role="status" aria-live="polite" aria-atomic="true">Loading policy audit/);
+});
