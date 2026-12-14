@@ -142,5 +142,5 @@ test("instructor submission review reads ignore stale responses and reject cross
  assert.match(workspace, /if \(sequence !== submissionLoadSequence\.current\) return;/);
  assert.match(workspace, /item\.assignmentId !== requestedAssignmentId/);
  assert.match(workspace, /if \(sequence === submissionLoadSequence\.current\) setBusy\(false\)/);
- assert.match(workspace, /submissionLoadSequence\.current \+= 1; setSubmissions\(\[\]\); setMessage\("";?\); setBusy\(false\)/);
+ assert.match(workspace, /submissionLoadSequence\.current \+= 1; setSubmissions\(\[\]\); setMessage\(""\); setBusy\(false\)/);
 });
