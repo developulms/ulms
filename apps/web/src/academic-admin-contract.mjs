@@ -52,3 +52,41 @@ export function hasDuplicateOrganizationIds(items) {
   }
   return false;
 }
+
+
+function matchesExpectedRecord(record, expected) {
+  return Object.entries(expected).every(([key, expectedValue]) => {
+    if (key === "terms") {
+      return Array.isArray(expectedValue) && Array.isArray(record.terms) &&
+        expectedValue.length === record.terms.length &&
+        expectedValue.every((term, index) => {
+          const actual = record.terms[index];
+          return !!actual && ["code", "name", "status"].every(field =>
+            term[field] === undefined || Object.is(actual[field], term[field])) &&
+            ["startDate", "endDate", "registrationStartDate", "registrationEndDate", "examinationStartDate", "examinationEndDate"].every(field =>
+              term[field] === undefined || (typeof actual[field] === "string" && actual[field].slice(0, 10) === String(term[field]).slice(0, 10)));
+        });
+    }
+    if (key === "startDate" || key === "endDate") {
+      return typeof record[key] === "string" && record[key].slice(0, 10) === String(expectedValue).slice(0, 10);
+    }
+    if (key === "policyId") return record.policyRef?.policyId === expectedValue;
+    if (key === "updatedAfter") return iso(record.updatedAt) && Date.parse(record.updatedAt) > Date.parse(String(expectedValue));
+    if (key === "termStatus") return record.terms.some(term => term.code === expected.termCode && term.status === expectedValue);
+    if (key === "termCode") return record.terms.some(term => term.code === expectedValue);
+    if (key === "ancestorIds") return Array.isArray(record.ancestorIds) && JSON.stringify(record.ancestorIds) === JSON.stringify(expectedValue);
+    return Object.is(record[key], expectedValue);
+  });
+}
+
+export function isCalendarMutationResult(value, expected) {
+  return !!value && typeof value === "object" && !Array.isArray(value) &&
+    isCalendarList([value]) && !!expected && typeof expected === "object" &&
+    !Array.isArray(expected) && matchesExpectedRecord(value, expected);
+}
+
+export function isOrganizationMutationResult(value, expected) {
+  return !!value && typeof value === "object" && !Array.isArray(value) &&
+    isOrganizationList([value]) && !!expected && typeof expected === "object" &&
+    !Array.isArray(expected) && matchesExpectedRecord(value, expected);
+}
