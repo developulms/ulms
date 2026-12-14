@@ -20,14 +20,14 @@ test("submission uses the tenant-authenticated API, explicit confirmation and va
 
 test("assessment submission cannot publish stale feedback into a newly selected course offering", async () => {
   const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(source, /const assessmentSubmissionSequence = useRef\\(0\\)/);
-  assert.match(source, /assessmentSubmissionSequence\\.current \\+= 1;/);
-  assert.match(source, /assessmentActionSequence\\.current \\+= 1;/);
-  assert.match(source, /moderationHistoryLoadSequence\\.current \\+= 1;/);
+  assert.ok(source.includes("const assessmentSubmissionSequence = useRef(0)"));
+  assert.ok(source.includes("assessmentSubmissionSequence.current += 1;"));
+  assert.ok(source.includes("assessmentActionSequence.current += 1;"));
+  assert.ok(source.includes("moderationHistoryLoadSequence.current += 1;"));
   const submit = source.split("async function submitAssessment")[1]?.split("async function reopenReturnedAssessment")[0] ?? "";
-  assert.match(submit, /const mutation = \\+\\+assessmentSubmissionSequence\\.current/);
-  assert.match(submit, /const targetOffering = loadedOffering/);
-  assert.match(submit, /if \\(mutation !== assessmentSubmissionSequence\\.current\\) return;/);
-  assert.match(submit, /loadAssessments\\(targetOffering\\)/);
-  assert.match(submit, /if \\(mutation === assessmentSubmissionSequence\\.current\\) setSaving\\(false\\)/);
+  assert.ok(submit.includes("const mutation = ++assessmentSubmissionSequence.current"));
+  assert.ok(submit.includes("const targetOffering = loadedOffering"));
+  assert.ok(submit.includes("if (mutation !== assessmentSubmissionSequence.current) return;"));
+  assert.ok(submit.includes("loadAssessments(targetOffering)"));
+  assert.ok(submit.includes("if (mutation === assessmentSubmissionSequence.current) setSaving(false)"));
 });
