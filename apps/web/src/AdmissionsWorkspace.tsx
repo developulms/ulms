@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { isAcademicProgramList } from "./curriculum-contract.mjs";
-import { isAdmissionApplicationList, isAdmissionsIntakeList, type AdmissionApplication, type AdmissionsIntake } from "./admissions-contract.mjs";
+import { isAdmissionApplication, isAdmissionApplicationList, isAdmissionsIntake, isAdmissionsIntakeList, type AdmissionApplication, type AdmissionsIntake } from "./admissions-contract.mjs";
 import { normalizeAdmissionsApplicationInput, normalizeAdmissionsIntakeInput } from "./admissions-input.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -97,10 +97,13 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
-      await request("/admissions/intakes", {
+      const created: unknown = await request("/admissions/intakes", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(payload)
       });
+      if (!isAdmissionsIntake(created) || created.programId !== payload.programId || created.code !== payload.code || created.status !== "draft") {
+        throw new Error("The created intake response failed validation. Refresh intakes before assuming the intake was created.");
+      }
       if (mutation !== mutationSequence.current) return;
       setIntakeCode(""); setIntakeName("");
       const refreshed = await load();
@@ -116,10 +119,13 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
-      await request("/admissions/intakes/" + encodeURIComponent(item._id) + "/" + action, {
+      const updated: unknown = await request("/admissions/intakes/" + encodeURIComponent(item._id) + "/" + action, {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: item.updatedAt })
       });
+      if (!isAdmissionsIntake(updated) || updated._id !== item._id || updated.status !== action) {
+        throw new Error("The intake lifecycle response failed validation. Refresh intakes before assuming the action completed.");
+      }
       if (mutation !== mutationSequence.current) return;
       const refreshed = await load();
       if (mutation !== mutationSequence.current) return;
@@ -144,10 +150,14 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
-      await request("/admissions/applications", {
+      const created: unknown = await request("/admissions/applications", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(payload)
       });
+      if (!isAdmissionApplication(created) || created.intakeId !== payload.intakeId ||
+          created.contactEmail !== payload.contactEmail.toLocaleLowerCase() || created.status !== "submitted") {
+        throw new Error("The submitted application response failed validation. Refresh your applications before retrying.");
+      }
       if (mutation !== mutationSequence.current) return;
       setApplicantName(""); setContactEmail(""); setQualificationCode(""); setQualificationScore("0");
       const refreshed = await load();
@@ -163,10 +173,13 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
-      await request("/admissions/applications/" + encodeURIComponent(item._id) + "/review", {
+      const reviewed: unknown = await request("/admissions/applications/" + encodeURIComponent(item._id) + "/review", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: item.updatedAt })
       });
+      if (!isAdmissionApplication(reviewed) || reviewed._id !== item._id || reviewed.status !== "under_review") {
+        throw new Error("The review response failed validation. Refresh the reviewer queue before assuming review started.");
+      }
       if (mutation !== mutationSequence.current) return;
       const refreshed = await load();
       if (mutation !== mutationSequence.current) return;
@@ -183,10 +196,14 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
-      await request("/admissions/applications/" + encodeURIComponent(selected._id) + "/decision", {
+      const decided: unknown = await request("/admissions/applications/" + encodeURIComponent(selected._id) + "/decision", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: selected.updatedAt, decision, reason: decisionReason.trim() })
       });
+      if (!isAdmissionApplication(decided) || decided._id !== selected._id || decided.status !== decision ||
+          decided.decisionReason !== decisionReason.trim()) {
+        throw new Error("The admission decision response failed validation. Refresh the reviewer queue before assuming the decision was recorded.");
+      }
       if (mutation !== mutationSequence.current) return;
       setSelected(null); setDecisionReason("");
       const refreshed = await load();
@@ -205,10 +222,14 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
-      await request("/admissions/applications/" + encodeURIComponent(item._id) + "/withdraw", {
+      const withdrawn: unknown = await request("/admissions/applications/" + encodeURIComponent(item._id) + "/withdraw", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedUpdatedAt: item.updatedAt, reason: withdrawalReason.trim() })
       });
+      if (!isAdmissionApplication(withdrawn) || withdrawn._id !== item._id || withdrawn.status !== "withdrawn" ||
+          withdrawn.withdrawalReason !== withdrawalReason.trim()) {
+        throw new Error("The withdrawal response failed validation. Refresh your applications before assuming withdrawal completed.");
+      }
       if (mutation !== mutationSequence.current) return;
       setWithdrawalTarget(null); setWithdrawalReason("");
       const refreshed = await load();
