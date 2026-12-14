@@ -20,3 +20,5 @@ export type OrganizationRecord = {
 export function isCalendarList(value: unknown): value is CalendarRecord[];
 export function isOrganizationList(value: unknown): value is OrganizationRecord[];
 export function hasDuplicateOrganizationIds(items: unknown[]): boolean;
+export function isCalendarMutationResult(value: unknown, expected: object): boolean;
+export function isOrganizationMutationResult(value: unknown, expected: object): boolean;
