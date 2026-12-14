@@ -54,3 +54,18 @@ export function buildInstitutionalResourcePayload(input) {
     ...(input?.studentResourceId !== undefined ? { studentResourceId } : {})
   };
 }
+
+
+export function isInstitutionalResourceMutationResult(value, expected) {
+  if (!isInstitutionalResource(value) || !expected || typeof expected !== "object" || Array.isArray(expected)) return false;
+  return Object.entries(expected).every(([key, expectedValue]) => Object.is(value[key], expectedValue));
+}
+
+export function isInstitutionalResourceArchiveResult(value, resourceType, resourceId) {
+  return !!value && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).length === 4 &&
+    Object.keys(value).every(key => ["resourceType", "resourceId", "status", "updatedAt"].includes(key)) &&
+    value.resourceType === resourceType && value.resourceId === resourceId &&
+    value.status === "archived" && typeof value.updatedAt === "string" &&
+    Number.isFinite(Date.parse(value.updatedAt)) && new Date(value.updatedAt).toISOString() === value.updatedAt;
+}
