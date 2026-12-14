@@ -23,3 +23,19 @@ test("changing either MAC audit date filter invalidates in-flight results and cl
       `${field} date changes must invalidate pending requests and clear prior results`);
   }
 });
+
+
+test("changing MAC audit date filters invalidates an in-flight export", async () => {
+  const source = await readFile(new URL("./MacPlatformAuditConsole.tsx", import.meta.url), "utf8");
+  assert.match(source, /const exportSequence = useRef\\(0\\)/);
+  assert.match(source, /const sequence = \\+\\+exportSequence\\.current/);
+  assert.match(source, /const requestedFrom = from/);
+  assert.match(source, /const requestedTo = to/);
+  assert.match(source, /if \\(sequence !== exportSequence\\.current\\) return;/);
+  for (const setter of ["setFrom", "setTo"]) {
+    const handler = source.slice(source.indexOf(setter + "(e.target.value)") - 100, source.indexOf(setter + "(e.target.value)") + 180);
+    assert.match(handler, /exportSequence\\.current \\+= 1/);
+    assert.match(handler, /setExporting\\(false\\)/);
+  }
+  assert.match(source, /finally \\{ if \\(sequence === exportSequence\\.current\\) setExporting\\(false\\); \\}/);
+});
