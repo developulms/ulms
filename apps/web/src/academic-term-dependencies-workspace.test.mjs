@@ -40,6 +40,6 @@ test("term dependency loading is announced to assistive technology", async () =>
 
 test("term dependency table has a descriptive caption and explicit column headers", async () => {
   const source = await readFile(new URL("./AcademicTermDependenciesWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(source, /<caption className="sr-only">Registered dependencies for \{termName\} \(\{termCode\}\) in calendar \{calendarId\}<\\/caption>/);
+  assert.match(source, /<caption className="sr-only">Registered dependencies for \{termName\} \(\{termCode\}\) in calendar \{calendarId\}<\/caption>/);
   assert.equal((source.match(/<th scope="col">/g) || []).length, 5);
 });
