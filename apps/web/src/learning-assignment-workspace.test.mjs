@@ -89,7 +89,7 @@ test("instructor review writes validate the returned submission identity and req
  assert.match(workspace, /const reviewed: unknown = await request\("\/learning\/submissions\/"/);
  assert.match(workspace, /!isLearningSubmission\(reviewed\)/);
  assert.match(workspace, /reviewed\._id !== submission\._id/);
- assert.match(workspace, /reviewed\.assignmentId !== submission\.assignmentId/);
+ assert.match(workspace, /reviewed\.assignmentId !== requestedAssignmentId/);
  assert.match(workspace, /reviewed\.status !== decision/);
  assert.match(workspace, /Submission reviewed and verified\./);
  assert.match(workspace, /Submission returned for revision and verified\./);
@@ -139,8 +139,32 @@ test("instructor submission review reads ignore stale responses and reject cross
  const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
  assert.match(workspace, /const submissionLoadSequence = useRef\(0\)/);
  assert.match(workspace, /const sequence = \+\+submissionLoadSequence\.current/);
- assert.match(workspace, /if \(sequence !== submissionLoadSequence\.current\) return;/);
+ assert.match(workspace, /if \(sequence !== submissionLoadSequence\.current\) return false;/);
  assert.match(workspace, /item\.assignmentId !== requestedAssignmentId/);
  assert.match(workspace, /if \(sequence === submissionLoadSequence\.current\) setBusy\(false\)/);
  assert.match(workspace, /submissionLoadSequence\.current \+= 1; setSubmissions\(\[\]\); setMessage\(""\); setBusy\(false\)/);
+});
+
+
+test("instructor review mutations are invalidated when assignment selection or workspace context changes", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ const review = workspace.slice(workspace.indexOf("async function review("), workspace.indexOf("\n  return <section", workspace.indexOf("async function review(")));
+ assert.match(review, /const requestedAssignmentId = selected\.trim\(\)/);
+ assert.match(review, /submission\.assignmentId !== requestedAssignmentId/);
+ assert.match(review, /const contextSequence = instructorOfferingContextSequence\.current/);
+ assert.match(review, /const reviewSequence = submissionLoadSequence\.current/);
+ assert.match(review, /if \(contextSequence !== instructorOfferingContextSequence\.current \|\| reviewSequence !== submissionLoadSequence\.current\) return;/);
+ assert.match(review, /reviewed\.assignmentId !== requestedAssignmentId/);
+ assert.match(review, /const refreshed = await openSubmissions\(requestedAssignmentId\)/);
+ assert.match(review, /if \(contextSequence === instructorOfferingContextSequence\.current && refreshed\)/);
+ assert.match(review, /if \(contextSequence === instructorOfferingContextSequence\.current && reviewSequence === submissionLoadSequence\.current\) setBusy\(false\)/);
+});
+
+test("submission reloads return verification status so stale review actions cannot announce success", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ const loader = workspace.slice(workspace.indexOf("async function openSubmissions("), workspace.indexOf("\n  async function review(", workspace.indexOf("async function openSubmissions(")));
+ assert.match(loader, /Promise<boolean>/);
+ assert.match(loader, /if \(!requestedAssignmentId\) return false/);
+ assert.match(loader, /setSubmissions\(result\.items\);\s*return true/);
+ assert.match(loader, /setMessage\(error instanceof Error \? error\.message : "Submissions could not be loaded; instructor permission is required\."\);\s*return false/);
 });
