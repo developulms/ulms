@@ -24,7 +24,10 @@ test("student portal mounts course registration exactly once beside released res
     readFile(new URL("./App.tsx", import.meta.url), "utf8")
   ]);
   assert.doesNotMatch(results, /StudentCourseRegistrationWorkspace/);
-  const portal = app.match(/view==="studentPortal"\?< >[\s\S]*?<\/>s*:/)?.[0] ?? app.slice(app.indexOf('view==="studentPortal"?'), app.indexOf('view==="facultyPortal"?'));
+  const portalStart = app.indexOf('view==="studentPortal"?');
+  const portalEnd = app.indexOf('view==="facultyPortal"?', portalStart);
+  assert.ok(portalStart >= 0 && portalEnd > portalStart, "student portal route must exist");
+  const portal = app.slice(portalStart, portalEnd);
   assert.match(portal, /<StudentReleasedResultsWorkspace/);
   assert.match(portal, /<StudentEnrollmentWorkspace/);
   assert.equal((portal.match(/<StudentEnrollmentWorkspace/g) ?? []).length, 1);
