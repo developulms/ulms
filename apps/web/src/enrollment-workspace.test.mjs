@@ -146,3 +146,13 @@ test("enrollment archive response contract rejects wrong identities, states and 
   assert.equal(isEnrollmentArchiveResult({ ...valid, updatedAt: "not-a-date" }, "enrollment-1"), false);
   assert.equal(isEnrollmentArchiveResult({ ...valid, studentResourceId: "student-1" }, "enrollment-1"), false);
 });
+
+
+test("clearing the selected offering invalidates any in-flight register response", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  const start = workspace.indexOf("const loadEnrollments = useCallback");
+  const end = workspace.indexOf("\n  }, [request]);", start);
+  const loader = workspace.slice(start, end);
+  assert.match(loader, /const current = \+\+sequence\.current;[\s\S]*?if \(!id\) \{[\s\S]*?setLoadedOfferingId\(""\);[\s\S]*?setEnrollments\(\[\]\);[\s\S]*?setLoading\(false\);[\s\S]*?return true;/);
+  assert.match(loader, /if \(current !== sequence\.current\) return false;/);
+});
