@@ -23,3 +23,13 @@ test("Gradebook clears the selected offering and all dependent records when an o
   assert.match(source, /setResultSnapshots\(\[\]\)/);
   assert.match(source, /setReleasedCourseResults\(null\)/);
 });
+
+test("Gradebook invalidates assessment and moderation work when the offering changes or workspace unmounts", async () => {
+  const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /const assessmentActionSequence = useRef\(0\)/);
+  assert.match(source, /const moderationHistoryLoadSequence = useRef\(0\)/);
+  assert.match(source, /assessmentActionSequence\.current \+= 1/);
+  assert.match(source, /moderationHistoryLoadSequence\.current \+= 1/);
+  assert.match(source, /mutation !== assessmentActionSequence\.current \|\| targetOffering !== loadedOffering/);
+  assert.match(source, /sequence !== moderationHistoryLoadSequence\.current \|\| targetOffering !== loadedOffering/);
+});
