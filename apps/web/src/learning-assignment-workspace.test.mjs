@@ -83,3 +83,14 @@ test("student submission writes validate the returned submission before updating
  assert.match(workspace, /Your submission was saved and verified\./);
  assert.doesNotMatch(workspace, /await load\(\);\s*setMessage\("Your submission was saved\."\)/);
 });
+
+test("instructor review writes validate the returned submission identity and requested lifecycle state", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /const reviewed: unknown = await request\("\/learning\/submissions\/"/);
+ assert.match(workspace, /!isLearningSubmission\(reviewed\)/);
+ assert.match(workspace, /reviewed\._id !== submission\._id/);
+ assert.match(workspace, /reviewed\.assignmentId !== submission\.assignmentId/);
+ assert.match(workspace, /reviewed\.status !== decision/);
+ assert.match(workspace, /Submission reviewed and verified\./);
+ assert.match(workspace, /Submission returned for revision and verified\./);
+});
