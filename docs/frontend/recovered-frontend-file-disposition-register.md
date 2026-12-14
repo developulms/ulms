@@ -79,7 +79,7 @@ The former six-shortcut disabled-navigation guard is no longer the active design
 
 
 
-All six Student Portal service shortcuts (learning, assessment, academic records, finance, library, and communications) now remain visible but disabled while their dedicated student APIs are pending. Previously five of the six shortcuts navigated into generic domain workspaces despite explicitly disclosing that their student APIs were unavailable. This could imply an operational student workflow where only a navigation foundation existed. A regression test requires all six shortcuts to remain visible, disabled, free of navigation handlers, and labelled with their specific pending API integration. The API-backed released-results workflow remains available independently.
+
 
 
 ## Recovered-repository parity and current capability correction — Phase 210 (2026-12-14)
