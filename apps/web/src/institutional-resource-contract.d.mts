@@ -30,3 +30,5 @@ export interface InstitutionalResourcePayload {
 export function isInstitutionalResource(value: unknown): value is InstitutionalResourceRecord;
 export function isInstitutionalResourceList(value: unknown): value is InstitutionalResourceList;
 export function buildInstitutionalResourcePayload(input: unknown): InstitutionalResourcePayload;
+export function isInstitutionalResourceMutationResult(value: unknown, expected: object): boolean;
+export function isInstitutionalResourceArchiveResult(value: unknown, resourceType: InstitutionalResourceType, resourceId: string): boolean;
