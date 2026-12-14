@@ -5,7 +5,7 @@ import { buildGradebookScorePayload } from "./gradebook-score-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
 import { GRADEBOOK_TABS, getNextGradebookTabIndex, type GradebookTabId } from "./gradebook-tabs.mjs";
 import { isCourseResults, type CourseResults } from "./gradebook-results-contract.mjs";
-import { isGradingScheme, isGradingSchemeList, type GradeScheme } from "./gradebook-schemes-contract.mjs";
+import { isGradingScheme, isGradingSchemeList, isGradingSchemeLifecycleResult, type GradeScheme } from "./gradebook-schemes-contract.mjs";
 import { isCourseResultSnapshot, isCourseResultSnapshotList, type CourseResultSnapshot } from "./gradebook-snapshots-contract.mjs";
 import { isCourseResultReleaseEvent, isCourseResultReleaseHistory, isReleasedCourseResults, type CourseResultReleaseEvent, type CourseResultReleaseDecision, type ReleasedCourseResults } from "./gradebook-releases-contract.mjs";
 import { isOfferingStudentAccountLinkList, isStudentIdentityLinkMutation, type OfferingStudentAccountLink } from "./student-identity-link-contract.mjs";
@@ -346,11 +346,15 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     setSchemesSaving(true);
     setSchemesMessage("");
     try {
-      await request<unknown>(
+      const changed: unknown = await request<unknown>(
         "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/grading-schemes/" +
           encodeURIComponent(scheme.gradingSchemeId) + "/" + action,
         { method: "POST" }
       );
+      const expectedStatus = action === "activate" ? "active" : "retired";
+      if (!isGradingSchemeLifecycleResult(changed, targetOffering, scheme.gradingSchemeId, expectedStatus)) {
+        throw new Error("INVALID_RESPONSE");
+      }
       if (mutation !== schemeMutationSequence.current) return;
       const refreshed = await loadGradingSchemes(targetOffering);
       if (refreshed) setSchemesMessage(action === "activate"

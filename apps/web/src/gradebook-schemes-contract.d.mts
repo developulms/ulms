@@ -25,3 +25,4 @@ export interface GradeSchemeList {
 export function isGradeBand(value: unknown): value is GradeBand;
 export function isGradingScheme(value: unknown, expectedOffering: string): value is GradeScheme;
 export function isGradingSchemeList(value: unknown, expectedOffering: string): value is GradeSchemeList;
+export function isGradingSchemeLifecycleResult(value: unknown, offeringId: string, gradingSchemeId: string, status: "active" | "retired"): boolean;

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { isGradeBand, isGradingScheme, isGradingSchemeList } from "./gradebook-schemes-contract.mjs";
+import { isGradeBand, isGradingScheme, isGradingSchemeList, isGradingSchemeLifecycleResult } from "./gradebook-schemes-contract.mjs";
 
 const offering = "offering-2026-a";
 const bands = [
@@ -48,4 +48,28 @@ test("Gradebook renders the connected version registry and protects offering-swi
   assert.ok(component.includes("setGradingSchemes([])"));
   assert.ok(component.includes("No institutional default is seeded."));
   assert.ok(component.includes("retired versions cannot be edited or reactivated"));
+});
+
+
+test("grading-scheme lifecycle responses confirm exact offering, scheme, state and timestamp", () => {
+  const activated = { gradingSchemeId: "scheme-1", courseOfferingId: offering, status: "active", activatedAt: "2026-12-14T00:00:00.000Z" };
+  const retired = { gradingSchemeId: "scheme-1", courseOfferingId: offering, status: "retired", retiredAt: "2026-12-14T00:00:00.000Z" };
+  assert.equal(isGradingSchemeLifecycleResult(activated, offering, "scheme-1", "active"), true);
+  assert.equal(isGradingSchemeLifecycleResult(retired, offering, "scheme-1", "retired"), true);
+  assert.equal(isGradingSchemeLifecycleResult(activated, "other", "scheme-1", "active"), false);
+  assert.equal(isGradingSchemeLifecycleResult(activated, offering, "other", "active"), false);
+  assert.equal(isGradingSchemeLifecycleResult(activated, offering, "scheme-1", "retired"), false);
+  assert.equal(isGradingSchemeLifecycleResult({ ...activated, extra: true }, offering, "scheme-1", "active"), false);
+  assert.equal(isGradingSchemeLifecycleResult({ ...retired, retiredAt: "invalid" }, offering, "scheme-1", "retired"), false);
+  assert.equal(isGradingSchemeLifecycleResult(null, offering, "scheme-1", "active"), false);
+});
+
+test("grading-scheme lifecycle mutation validates the authoritative response before refreshing", async () => {
+  const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  const start = source.indexOf("async function changeGradingSchemeStatus");
+  const end = source.indexOf("async function loadResultSnapshots", start);
+  const action = source.slice(start, end);
+  assert.match(action, /const changed: unknown = await request<unknown>/);
+  assert.match(action, /isGradingSchemeLifecycleResult\(changed, targetOffering, scheme\.gradingSchemeId, expectedStatus\)/);
+  assert.ok(action.indexOf("isGradingSchemeLifecycleResult") < action.indexOf("loadGradingSchemes(targetOffering)"));
 });
