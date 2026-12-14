@@ -43,3 +43,4 @@ export function isAcademicProgramList(value: unknown): value is { items: Academi
 export function isFacultyResourceList(value: unknown): value is { items: FacultyReference[] };
 export function isAcademicCourseCatalog(value: unknown): value is { items: AcademicCourseReference[] };
 export function isCurriculumList(value: unknown, programId: string): value is { programId: string; items: CurriculumVersionReference[] };
+export function isCurriculumMutationResult(value: unknown, programId: string, expected: Record<string, unknown>, curriculumId?: string, status?: "draft" | "published" | "retired"): boolean;
