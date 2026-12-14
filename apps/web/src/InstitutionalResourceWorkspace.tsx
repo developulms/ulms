@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import {
   buildInstitutionalResourcePayload,
   INSTITUTIONAL_RESOURCE_TYPES,
-  isInstitutionalResourceList
+  isInstitutionalResourceList,
+  isInstitutionalResourceMutationResult,
+  isInstitutionalResourceArchiveResult
 } from "./institutional-resource-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
