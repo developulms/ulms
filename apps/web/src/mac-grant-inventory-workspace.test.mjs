@@ -12,3 +12,14 @@ test("MAC authorization policy workspace integrates the protected grant inventor
   assert.match(panel, /AbortController/);
   assert.match(panel, /recent MFA/);
 });
+
+test("MAC grant inventory provides accessible current-page search and status filtering", async () => {
+  const panel = await readFile(new URL("./MacGrantInventoryPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /aria-label="Search grants on this page"/);
+  assert.match(panel, /aria-label="Filter grants by status"/);
+  assert.match(panel, /const visibleItems = items\.filter/);
+  assert.match(panel, /Filters do not search other server pages/);
+  assert.match(panel, /No grants on this page match the current filters/);
+  assert.match(panel, /Clear filters/);
+  assert.match(panel, /Showing \{visibleItems\.length\} of \{items\.length\} verified grants on this page/);
+});
