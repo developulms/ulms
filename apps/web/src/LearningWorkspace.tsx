@@ -7,6 +7,7 @@ type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 export default function LearningWorkspace({ request }: { request: ApiRequest }) {
   const assignmentLoadSequence = useRef(0);
   const instructorAssignmentLoadSequence = useRef(0);
+  const instructorOfferingContextSequence = useRef(0);
   const [items, setItems] = useState<LearningAssignment[]>([]);
   const [courseOfferingId, setCourseOfferingId] = useState("");
   const [title, setTitle] = useState("");
@@ -43,7 +44,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
 
   useEffect(() => {
     void load();
-    return () => { assignmentLoadSequence.current += 1; instructorAssignmentLoadSequence.current += 1; };
+    return () => { assignmentLoadSequence.current += 1; instructorAssignmentLoadSequence.current += 1; instructorOfferingContextSequence.current += 1; };
   }, [load]);
 
   async function loadInstructorAssignments() {
@@ -70,6 +71,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
 
   function changeCourseOfferingId(value: string) {
     instructorAssignmentLoadSequence.current += 1;
+    instructorOfferingContextSequence.current += 1;
     setBusy(false);
     setInstructorAssignments([]);
     setMessage("");
@@ -79,68 +81,81 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   async function create(event: FormEvent) {
     event.preventDefault();
     if (!courseOfferingId.trim() || title.trim().length < 3 || !instructions.trim()) return;
+    const contextSequence = instructorOfferingContextSequence.current;
+    const requestedOfferingId = courseOfferingId.trim();
     setBusy(true);
     setMessage("");
     try {
       const created: unknown = await request("/learning/assignments", {
         method: "POST",
         body: JSON.stringify({
-          courseOfferingId: courseOfferingId.trim(), title, instructions,
+          courseOfferingId: requestedOfferingId, title, instructions,
           ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {})
         })
       });
-      if (!isLearningAssignment(created) || created.status !== "draft") throw new Error("The created draft response failed validation.");
+      if (contextSequence !== instructorOfferingContextSequence.current) return;
+      if (!isLearningAssignment(created) || created.status !== "draft" || created.courseOfferingId !== requestedOfferingId) throw new Error("The created draft response failed offering-scope validation.");
       setInstructorAssignments(current => [created, ...current.filter(item => item._id !== created._id)]);
       setTitle("");
       setInstructions("");
       setDueAt("");
       try {
         const published: unknown = await request("/learning/assignments/" + encodeURIComponent(created._id) + "/publish", { method: "POST" });
-        if (!isLearningAssignment(published) || published.status !== "published") throw new Error("The publish response failed validation.");
+        if (contextSequence !== instructorOfferingContextSequence.current) return;
+        if (!isLearningAssignment(published) || published.status !== "published" || published.courseOfferingId !== requestedOfferingId) throw new Error("The publish response failed validation.");
         setInstructorAssignments(current => current.map(item => item._id === published._id ? published : item));
         setMessage("Assignment created and published.");
       } catch (publishError) {
+        if (contextSequence !== instructorOfferingContextSequence.current) return;
         setMessage("The assignment draft was saved, but publishing did not complete. It remains visible below; retry Publish after checking the offering and your permissions. " +
           (publishError instanceof Error ? publishError.message : "The publish request failed."));
       }
     } catch (error) {
+      if (contextSequence !== instructorOfferingContextSequence.current) return;
       setMessage(error instanceof Error ? error.message : "Assignment creation failed. Check offering access and permissions.");
     } finally {
-      setBusy(false);
+      if (contextSequence === instructorOfferingContextSequence.current) setBusy(false);
     }
   }
 
   async function publishAssignment(assignment: LearningAssignment) {
-    if (busy || assignment.status !== "draft") return;
+    if (busy || assignment.status !== "draft" || assignment.courseOfferingId !== courseOfferingId.trim()) return;
+    const contextSequence = instructorOfferingContextSequence.current;
     setBusy(true);
     setMessage("");
     try {
       const result: unknown = await request("/learning/assignments/" + encodeURIComponent(assignment._id) + "/publish", { method: "POST" });
-      if (!isLearningAssignment(result) || result.status !== "published") throw new Error("The publish response failed validation.");
+      if (contextSequence !== instructorOfferingContextSequence.current) return;
+      if (!isLearningAssignment(result) || result.status !== "published" || result.courseOfferingId !== assignment.courseOfferingId) throw new Error("The publish response failed validation.");
       setInstructorAssignments(current => current.map(item => item._id === result._id ? result : item));
       setMessage("Draft assignment published.");
     } catch (error) {
+      if (contextSequence !== instructorOfferingContextSequence.current) return;
       setMessage(error instanceof Error ? error.message : "The draft could not be published. Refresh and retry.");
     } finally {
-      setBusy(false);
+      if (contextSequence === instructorOfferingContextSequence.current) setBusy(false);
     }
   }
 
   async function closeAssignment(assignment: LearningAssignment) {
-    if (busy || assignment.status !== "published") return;
+    if (busy || assignment.status !== "published" || assignment.courseOfferingId !== courseOfferingId.trim()) return;
+    const contextSequence = instructorOfferingContextSequence.current;
     setBusy(true);
     setMessage("");
     try {
       const result: unknown = await request("/learning/assignments/" + encodeURIComponent(assignment._id) + "/close", { method: "POST" });
-      if (!isLearningAssignment(result) || result.status !== "closed") throw new Error("The assignment close response failed validation.");
+      if (contextSequence !== instructorOfferingContextSequence.current) return;
+      if (!isLearningAssignment(result) || result.status !== "closed" || result.courseOfferingId !== assignment.courseOfferingId) throw new Error("The assignment close response failed validation.");
       const refreshed: unknown = await request("/learning/assignments?courseOfferingId=" + encodeURIComponent(assignment.courseOfferingId));
-      if (!isLearningAssignmentList(refreshed)) throw new Error("The assignment was closed, but the refreshed offering list could not be verified.");
+      if (contextSequence !== instructorOfferingContextSequence.current) return;
+      if (!isLearningAssignmentList(refreshed) || refreshed.items.some(item => item.courseOfferingId !== assignment.courseOfferingId)) throw new Error("The assignment was closed, but the refreshed offering list could not be verified.");
       setInstructorAssignments(refreshed.items);
       setMessage("Assignment closed. New submissions are no longer accepted.");
     } catch (error) {
+      if (contextSequence !== instructorOfferingContextSequence.current) return;
       setMessage(error instanceof Error ? error.message : "The assignment could not be closed. Refresh and retry.");
     } finally {
-      setBusy(false);
+      if (contextSequence === instructorOfferingContextSequence.current) setBusy(false);
     }
   }
 
