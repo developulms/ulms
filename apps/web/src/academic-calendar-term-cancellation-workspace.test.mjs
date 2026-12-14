@@ -19,7 +19,7 @@ test("term cancellation submits the current calendar revision and a bounded reas
 test("term cancellation UI does not treat browser checks as the authorization or dependency boundary", async () => {
   const source = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
   assert.ok(source.includes("The server rechecks the current calendar revision and all active term dependencies."));
-  assert.ok(source.includes('setTermDependencyTarget(null);setTermCancellationTarget(null);setTermCancellationReason("");setRevisionRestoreTarget(null);setRevisionRestoreReason("");},[activeTenant])'));
+  assert.ok(source.includes('calendarGovernanceSequence.current++;setSaving(false);setTermDependencyTarget(null);setTermCancellationTarget(null);setTermCancellationReason("");setRevisionRestoreTarget(null);setRevisionRestoreReason("");},[activeTenant])'));
 });
 
 
