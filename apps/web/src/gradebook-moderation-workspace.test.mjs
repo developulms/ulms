@@ -20,9 +20,11 @@ test("return requires a reason and reopened work is limited by the API to the or
   assert.ok(source.includes("Only the original submitter may reopen returned work"));
 });
 
-test("moderation history is loaded and validated before display", async () => {
+test("moderation history is loaded and validated before display and ignores stale offering responses", async () => {
   const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
-  assert.ok(source.includes("isModerationHistoryList(result, loadedOffering, assessment._id)"));
+  assert.ok(source.includes("isModerationHistoryList(result, targetOffering, assessment._id)"));
+  assert.ok(source.includes("const moderationHistoryLoadSequence = useRef(0)"));
+  assert.ok(source.includes("sequence !== moderationHistoryLoadSequence.current || targetOffering !== loadedOffering"));
   assert.ok(source.includes('"/moderation-history"'));
   assert.ok(source.includes('aria-label="Immutable moderation decision history"'));
   assert.ok(source.includes('entry.decision === "returned" ?'));
