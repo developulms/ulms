@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isAssessmentList, isModerationHistoryList, isAssessmentOpenResult } from "./gradebook-contract.mjs";
+import { isAssessmentList, isModerationHistoryList, isAssessmentOpenResult, isAssessmentMutationResult } from "./gradebook-contract.mjs";
 
 const offering = "offering-1";
 const assessment = {
@@ -161,4 +161,15 @@ test("assessment open response is bound to the exact assessment and requested li
   assert.equal(isAssessmentOpenResult({ ...valid, courseOfferingId: offering }, "assessment-1"), false);
   assert.equal(isAssessmentOpenResult(null, "assessment-1"), false);
   assert.equal(isAssessmentOpenResult([], "assessment-1"), false);
+});
+
+
+test("assessment creation response confirms the exact offering, draft state and submitted payload", () => {
+  const payload = { name: "Final examination", maxScore: 100, weightPercentage: 100 };
+  assert.equal(isAssessmentMutationResult({ ...assessment }, offering, payload), true);
+  assert.equal(isAssessmentMutationResult({ ...assessment, courseOfferingId: "other-offering" }, offering, payload), false);
+  assert.equal(isAssessmentMutationResult({ ...assessment, status: "open" }, offering, payload), false);
+  assert.equal(isAssessmentMutationResult({ ...assessment, name: "Different assessment" }, offering, payload), false);
+  assert.equal(isAssessmentMutationResult({ ...assessment, maxScore: 0 }, offering, payload), false);
+  assert.equal(isAssessmentMutationResult(null, offering, payload), false);
 });
