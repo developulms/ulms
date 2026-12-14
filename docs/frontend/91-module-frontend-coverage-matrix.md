@@ -599,3 +599,12 @@ Required backend contract before this dashboard can be marked operational: an au
 The student portal previously rendered released results, Learning and self-enrolment workspaces but did not expose its wider learner service destinations inside the portal itself. Added an in-workspace, responsive destination-card group for Learning, Assessments & Grades, Academic Records, Timetable & Attendance, Student Finance, Library Services, Notices & Messages, and Student Support. The Assessment card routes to the student Learning workspace rather than the staff Gradebook, and Academic Records links to the released-results section already mounted in the portal. Other cards route to their existing dedicated workspace shells.
 
 Readiness is explicit: Learning, student assignment/submission/feedback and released results are marked partial; broader assessment and gradebook-linked results remain pending; timetable/attendance, finance, library, communications and student support are marked planned. Planned destinations remain navigation-only foundations until their tenant-scoped API and acceptance tests exist. No fabricated records, simulated payment actions or false completion states are introduced. Node regression tests verify all eight destinations are present exactly once, the five currently planned service domains remain marked planned, student Assessment does not route to the staff Gradebook, and Academic Records targets released results. This improves student-portal discoverability but does not change canonical module completion counts (11 In progress / 80 Planned).
+
+## MAD API readiness fallback — Phase 201
+
+- MAD now distinguishes an unregistered /platform/mad/overview backend route (HTTP 404) from authorization, database-readiness and invalid-response failures.
+- The frontend explicitly explains that operational metrics cannot be displayed until the authenticated platform overview endpoint is deployed.
+- The dashboard remains fail-closed and read-only; no fabricated platform, tenant, service, resource, financial or alert metrics are introduced.
+- Added a regression test for the missing-route state.
+- The secure MAD aggregate endpoint and its tenant-isolation, MFA, audit and MongoDB replica-set acceptance tests remain backend dependencies. No module completion count changes.
+

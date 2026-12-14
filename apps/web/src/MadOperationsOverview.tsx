@@ -38,6 +38,9 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
       if (response.status === 401 || response.status === 403) {
         throw new Error('Access denied. An active platform-admin grant and recent MFA step-up are required.');
       }
+      if (response.status === 404) {
+        throw new Error('The MAD overview API is not registered in the current backend release. No operational metrics can be displayed until the authenticated platform overview endpoint is deployed.');
+      }
       if (response.status === 503) {
         throw new Error('The MAD overview is unavailable because database readiness or audit evidence could not be confirmed.');
       }
