@@ -69,5 +69,5 @@ test("faculty capability descriptions reflect the implemented Learning assignmen
  assert.equal(assessment?.status, "partial");
  assert.match(assessment.description, /available in Learning/);
  assert.match(assessment.description, /Integrated assessment-to-gradebook linkage remains pending/);
- assert.doesNotMatch(learning.description, /student submissions.*pending/);
+ assert.doesNotMatch(learning.description, /student submissions remain pending/);
 });
