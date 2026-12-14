@@ -292,7 +292,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
       </section>
       <section className="form-panel">
         <h3>Instructor · submission review</h3>
-        <div className="form-grid"><label>Assignment identifier<input value={selected} onChange={event => { submissionLoadSequence.current += 1; setSubmissions([]); setMessage(""); setSelected(event.target.value); }} placeholder="Assignment ID"/></label>
+        <div className="form-grid"><label>Assignment identifier<input value={selected} onChange={event => { submissionLoadSequence.current += 1; setSubmissions([]); setMessage(""); setBusy(false); setSelected(event.target.value); }} placeholder="Assignment ID"/></label>
           <button className="btn secondary" type="button" disabled={busy || !selected} onClick={() => void openSubmissions(selected)}>Load submissions</button></div>
         {submissions.map(submission => <article className="panel" key={submission._id}>
           <p><strong>Submission</strong> · attempt {submission.attempt} · {submission.status}</p><p>{submission.responseText}</p>
