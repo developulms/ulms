@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { STUDENT_DESTINATIONS } from "./student-portal-navigation.mjs";
 
 test("student released-results workspace invalidates outstanding reads on unmount", async () => {
   const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
@@ -8,10 +9,9 @@ test("student released-results workspace invalidates outstanding reads on unmoun
   assert.match(source, /useEffect\(\(\) => \(\) => \{/);
   assert.match(source, /loadSequence\.current \+= 1;/);
   assert.match(source, /requestInFlight\.current = false;/);
-  assert.match(source, /if \(sequence !== loadSequence\.current\) return;/);
-  assert.match(source, /if \(sequence === loadSequence\.current\) \{/);
+  assert.match(source, /if \(sequence !== loadSequence.current\) return;/);
+  assert.match(source, /if \(sequence === loadSequence.current\) \{/);
 });
-
 
 test("student CSV export defers object URL revocation until after the browser consumes the download", async () => {
   const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
@@ -19,52 +19,48 @@ test("student CSV export defers object URL revocation until after the browser co
   assert.doesNotMatch(source, /anchor\.remove\(\);\s*URL\.revokeObjectURL\(url\);/);
 });
 
-test("student portal mounts course registration exactly once beside released results", async () => {
-  const [results, app] = await Promise.all([
-    readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8"),
-    readFile(new URL("./App.tsx", import.meta.url), "utf8")
-  ]);
-  assert.doesNotMatch(results, /StudentCourseRegistrationWorkspace/);
-  const portal = app.match(/view==="studentPortal"\?<>[\s\S]*?<\/>s*:/)?.[0] ?? "";
+test("student portal mounts course registration exactly once beside released results and Learning", async () => {
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const start = app.indexOf('view==="studentPortal"?');
+  const end = app.indexOf('view==="facultyPortal"?', start);
+  assert.ok(start >= 0 && end > start, "student portal route must exist");
+  const portal = app.slice(start, end);
   assert.match(portal, /<StudentReleasedResultsWorkspace/);
   assert.match(portal, /<StudentEnrollmentWorkspace/);
+  assert.match(portal, /<LearningWorkspace/);
+  assert.match(portal, /<StudentPortalNavigation/);
   assert.equal((portal.match(/<StudentEnrollmentWorkspace/g) ?? []).length, 1);
 });
 
-
-test("student service shortcuts disclose pending APIs while connecting assignment learning", async () => {
-  const component = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(component, /My learning and assessments open your assignment and feedback workspace/);
-  for (const label of [
-    "Transcript and progression API pending",
-    "Student finance API pending",
-    "Library services API pending",
-    "Student communications API pending"
-  ]) assert.ok(component.includes(label), "missing capability disclosure: " + label);
-  assert.equal((component.match(/className="faculty-capability"/g) ?? []).length, 4);
-  assert.match(component, /href="\?workspace=learning" aria-label="Open My learning"/);
-  assert.match(component, /href="\?workspace=learning" aria-label="Open assessments"/);
+test("student service navigation exposes all eight destinations exactly once with truthful readiness", () => {
+  const views = STUDENT_DESTINATIONS.map(item => item.view);
+  assert.equal(new Set(views).size, 8);
+  assert.equal(views.length, 8);
+  assert.deepEqual(STUDENT_DESTINATIONS.filter(item => item.readiness === "planned").map(item => item.view).sort(),
+    ["communications", "finance", "library", "studentServices", "timetableAttendance"].sort());
+  assert.ok(STUDENT_DESTINATIONS.every(item => item.label && item.detail));
 });
 
-test("student assessment shortcut opens the student assignment workflow, never the staff Gradebook", async () => {
-  const component = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
-  const shortcuts = [...component.matchAll(/<a\b[\s\S]*?className="workspace-shortcut"[\s\S]*?<\/a>/g)].map(match => match[0]);
-  assert.equal(shortcuts.length, 2, "My learning and Assessments must both reach the student assignment workflow");
-  assert.ok(shortcuts.every(shortcut => shortcut.includes('href="?workspace=learning"')));
-  assert.doesNotMatch(shortcuts.join("\\n"), /gradebook|onNavigate\("assessment"\)/i);
+test("student assessment destination routes to student Learning and never staff Gradebook", async () => {
+  const component = await readFile(new URL("./StudentPortalNavigation.tsx", import.meta.url), "utf8");
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  assert.match(component, /destination\.view === "assessment" \? "learning" : destination\.view/);
+  assert.match(component, /never the staff Gradebook/);
+  assert.match(app, /view==="learning"\?<><Heading view=\{view\}\/><LearningWorkspace/);
+  assert.doesNotMatch(component, /onNavigate\("assessment"\)/);
 });
 
-test("student service shortcuts keep all destinations visible and disable only unimplemented domains", async () => {
-  const component = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
-  const links = [...component.matchAll(/<a\b[\s\S]*?className="workspace-shortcut"[\s\S]*?<\/a>/g)].map(match => match[0]);
-  const pending = [...component.matchAll(/<button\b[\s\S]*?className="workspace-shortcut"[\s\S]*?<\/button>/g)].map(match => match[0]);
-  assert.equal(links.length + pending.length, 6, "all six student service destinations must remain visible");
-  assert.equal(links.length, 2, "learning and assessment must be operational shortcuts");
-  assert.equal(pending.length, 4, "only unimplemented student domains remain disabled");
-  assert.equal(pending.filter(shortcut => /\sdisabled(?:\s|>)/.test(shortcut)).length, 4);
-  assert.ok(pending.every(shortcut => !/onClick=|onNavigate\(/.test(shortcut)));
-  for (const label of ["Transcript and progression API pending", "Student finance API pending", "Library services API pending", "Student communications API pending"]) {
-    assert.ok(pending.some(shortcut => shortcut.toLocaleLowerCase().includes(label.toLocaleLowerCase())), label + " must remain disclosed");
-  }
+test("student academic records card anchors to the released-results workspace", async () => {
+  const component = await readFile(new URL("./StudentPortalNavigation.tsx", import.meta.url), "utf8");
+  const results = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(component, /destination\.view === "records"/);
+  assert.match(component, /href="#student-released-results"/);
+  assert.match(results, /id="student-released-results"/);
 });
 
+test("student service card labels disclose partial and planned service readiness", async () => {
+  const component = await readFile(new URL("./StudentPortalNavigation.tsx", import.meta.url), "utf8");
+  assert.match(component, /Partially connected/);
+  assert.match(component, /Coming as services are integrated/);
+  assert.match(component, /No sample student, financial or library data is fabricated/);
+});
