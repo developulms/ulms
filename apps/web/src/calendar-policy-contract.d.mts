@@ -18,4 +18,4 @@ export function isPolicyAuditPage(value: unknown): value is CalendarPolicyAudit[
 export function policyAuditCursor(page: CalendarPolicyAudit[]): { before: string; beforeId: string } | null;
 export function policyAuditHasDuplicateIds(existing: Set<string>, incoming: CalendarPolicyAudit[]): boolean;
 
-export function isPolicyMutationResult(value: unknown, expected: Record<string, unknown>, policyId?: string, status?: CalendarPolicyStatus): value is CalendarPolicy;
+export function isPolicyMutationResult(value: unknown, expected: object, policyId?: string, status?: CalendarPolicyStatus): value is CalendarPolicy;
