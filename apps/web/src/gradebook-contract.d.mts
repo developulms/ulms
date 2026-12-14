@@ -63,3 +63,5 @@ export function isModerationHistoryList(value: unknown, offeringId: string, asse
   limit: 100;
 };
 export function isAssessmentOpenResult(value: unknown, assessmentId: string): boolean;
+
+export function isAssessmentMutationResult(value: unknown, offeringId: string, expected: Record<string, unknown>): value is Assessment;
