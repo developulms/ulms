@@ -256,7 +256,7 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
         <label>Reason (10–500 characters)<textarea required minLength={10} maxLength={500} rows={3} value={retirementReason} onChange={event => setRetirementReason(event.target.value)} /></label>
         <div className="form-actions"><button type="button" className="btn secondary" onClick={() => { setRetiring(null); setRetirementReason(""); }}>Cancel</button><button className="btn primary" disabled={saving || retirementReason.trim().length < 10}>Confirm retirement</button></div>
       </form>}
-      {state === "loading" || state === "idle" ? <div className="panel loading">Loading tenant academic policies…</div>
+      {state === "loading" || state === "idle" ? <div className="panel loading" role="status" aria-live="polite" aria-atomic="true">Loading tenant academic policies…</div>
         : state !== "ready" ? <div className="panel"><div className="empty"><h3>{state === "unauthorized" ? "Policy permission required" : "Policy service unavailable"}</h3><p>{message || "Connect an authenticated tenant session to retrieve real policy versions."}</p></div><button className="btn secondary" onClick={() => void loadPolicies()}>Retry</button></div>
         : rows.length === 0 ? <div className="panel"><div className="empty"><h3>No policy versions found</h3><p>Create a draft institutional policy to define academic-year and term rules.</p></div></div>
         : <div className="panel table-panel"><div className="panel-head"><div><h2>Policy versions</h2><p>{rows.length} tenant-scoped version(s)</p></div></div><p className="calendar-register-count" role="status" aria-live="polite">Showing {visibleRows.length} of {rows.length} policy versions</p>{visibleRows.length === 0 ? <div className="empty calendar-filter-empty"><h3>No matching policies</h3><p>Change the search text or lifecycle filter to see other policy versions.</p></div> : <div className="table-scroll"><table><thead><tr><th>Policy</th><th>Effective period</th><th>Term rules</th><th>Status</th><th>Actions</th></tr></thead><tbody>
@@ -276,7 +276,7 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
           <div className="calendar-history-meta"><div><b>{row.action.replace(/-/g, " ")}</b><small>{new Date(row.occurredAt).toLocaleString()} · actor {row.actorId}</small></div><span className="pill neutral"><i/>v{row.version}</span></div>
           {row.reason && <p>{row.reason}</p>}
         </article>)}</div>}
-        {auditLoading && <p className="loading">Loading policy audit…</p>}
+        {auditLoading && <p className="loading" role="status" aria-live="polite" aria-atomic="true">Loading policy audit…</p>}
         {auditHasMore && <button type="button" className="btn secondary" disabled={auditLoading} onClick={() => void loadAudit(auditPolicy, true)}>Load older audit events</button>}
       </section>}
     </div>
