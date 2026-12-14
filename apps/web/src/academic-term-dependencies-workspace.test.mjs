@@ -19,3 +19,14 @@ test("term dependency mutations require a verified register and report refresh f
   assert.match(source, /Dependency registration was accepted, but the register could not be refreshed/);
   assert.match(source, /Dependency release was accepted, but the register could not be refreshed/);
 });
+
+
+test("term dependency register and release validate authoritative mutation responses", async () => {
+  const source = await readFile(new URL("./AcademicTermDependenciesWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /const created: unknown = await request<unknown>/);
+  assert.match(source, /isTermDependencyMutationResult\(created, calendarId, termCode/);
+  assert.match(source, /const released: unknown = await request<unknown>/);
+  assert.match(source, /isTermDependencyReleaseResult\(released, item\._id\)/);
+  assert.match(source, /failed parent, identity and active-state validation/);
+  assert.match(source, /failed identifier and released-state validation/);
+});
