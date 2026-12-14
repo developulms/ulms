@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
-  isActiveStudentList, isActiveCourseOfferingList, isEnrollmentResourceList
+  isActiveStudentList, isActiveCourseOfferingList, isEnrollmentResourceList, isEnrollmentArchiveResult
 } from "./enrollment-contract.mjs";
 
 const student = { resourceId: "student-1", resourceType: "student", displayName: "Ada Learner", status: "active", updatedAt: "2026-12-12T10:00:00.000Z" };
@@ -124,4 +124,25 @@ test("registrar refresh invalidates prior register state and reloads the current
   assert.match(workspace, /enrollments: selectedOfferingId \? \(!studentsValid \|\| !offeringsValid \? "unavailable" : "loading"\) : "idle"/);
   assert.match(workspace, /if \(valid\) await loadEnrollments\(offeringIdRef\.current\)/);
   assert.match(workspace, /offeringIdRef\.current = event\.target\.value; setOfferingId\(event\.target\.value\)/);
+});
+
+test("enrollment creation and withdrawal validate authoritative mutation responses before reporting success", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const enrollmentResourceId = crypto\.randomUUID\(\)/);
+  assert.match(workspace, /const created: unknown = await request\("\/academic\/resources"/);
+  assert.match(workspace, /isEnrollmentResourceList\(\{ items: \[created\], limit: 1 \}, targetOfferingId\)/);
+  assert.match(workspace, /created as Enrollment\)\.resourceId !== enrollmentResourceId/);
+  assert.match(workspace, /created as Enrollment\)\.displayName !== selectedStudent\.displayName/);
+  assert.match(workspace, /const archived: unknown = await request\("\/academic\/resources\/enrollment\//);
+  assert.match(workspace, /isEnrollmentArchiveResult\(archived, targetEnrollmentId\)/);
+});
+
+test("enrollment archive response contract rejects wrong identities, states and malformed timestamps", () => {
+  const valid = { resourceType: "enrollment", resourceId: "enrollment-1", status: "archived", updatedAt: "2026-12-12T10:00:00.000Z" };
+  assert.equal(isEnrollmentArchiveResult(valid, "enrollment-1"), true);
+  assert.equal(isEnrollmentArchiveResult(valid, "enrollment-2"), false);
+  assert.equal(isEnrollmentArchiveResult({ ...valid, status: "active" }, "enrollment-1"), false);
+  assert.equal(isEnrollmentArchiveResult({ ...valid, resourceType: "student" }, "enrollment-1"), false);
+  assert.equal(isEnrollmentArchiveResult({ ...valid, updatedAt: "not-a-date" }, "enrollment-1"), false);
+  assert.equal(isEnrollmentArchiveResult({ ...valid, studentResourceId: "student-1" }, "enrollment-1"), false);
 });
