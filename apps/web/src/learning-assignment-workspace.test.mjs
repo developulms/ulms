@@ -94,3 +94,13 @@ test("instructor review writes validate the returned submission identity and req
  assert.match(workspace, /Submission reviewed and verified\./);
  assert.match(workspace, /Submission returned for revision and verified\./);
 });
+
+
+test("student assignment refresh ignores stale tenant/session responses and invalidates reads on cleanup", async () => {
+ const workspace=await readFile(new URL("./LearningWorkspace.tsx",import.meta.url),"utf8");
+ assert.match(workspace,/const assignmentLoadSequence = useRef\(0\)/);
+ assert.match(workspace,/const sequence = \+\+assignmentLoadSequence\.current/);
+ assert.match(workspace,/if \(sequence !== assignmentLoadSequence\.current\) return;/);
+ assert.match(workspace,/return \(\) => \{ assignmentLoadSequence\.current \+= 1; \}/);
+ assert.match(workspace,/setMessage\(""\);[\s\S]*request\("\/learning\/assignments\/me"\)/);
+});
