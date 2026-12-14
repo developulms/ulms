@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isAssessmentList, isModerationHistoryList } from "./gradebook-contract.mjs";
+import { isAssessmentList, isModerationHistoryList, isAssessmentOpenResult } from "./gradebook-contract.mjs";
 
 const offering = "offering-1";
 const assessment = {
@@ -151,4 +151,14 @@ test("accepts tenant-safe immutable moderation history including return and reop
   assert.equal(isModerationHistoryList({ ...page, items: [{ ...page.items[0], tenantId: "tenant-a" }] }, offering, "assessment-1"), false);
   assert.equal(isModerationHistoryList(page, "other-offering", "assessment-1"), false);
   assert.equal(isModerationHistoryList({ ...page, items: [{ ...page.items[0], createdAt: "invalid" }] }, offering, "assessment-1"), false);
+});
+
+test("assessment open response is bound to the exact assessment and requested lifecycle state", () => {
+  const valid = { assessmentId: "assessment-1", status: "open" };
+  assert.equal(isAssessmentOpenResult(valid, "assessment-1"), true);
+  assert.equal(isAssessmentOpenResult(valid, "assessment-2"), false);
+  assert.equal(isAssessmentOpenResult({ ...valid, status: "draft" }, "assessment-1"), false);
+  assert.equal(isAssessmentOpenResult({ ...valid, courseOfferingId: offering }, "assessment-1"), false);
+  assert.equal(isAssessmentOpenResult(null, "assessment-1"), false);
+  assert.equal(isAssessmentOpenResult([], "assessment-1"), false);
 });

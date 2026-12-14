@@ -62,3 +62,4 @@ export function isModerationHistoryList(value: unknown, offeringId: string, asse
   items: GradebookModerationHistoryEntry[];
   limit: 100;
 };
+export function isAssessmentOpenResult(value: unknown, assessmentId: string): boolean;

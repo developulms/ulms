@@ -148,3 +148,10 @@ export function isModerationHistoryList(value, offeringId, assessmentId) {
       typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt));
   });
 }
+
+export function isAssessmentOpenResult(value, assessmentId) {
+  return !!value && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).length === 2 &&
+    Object.keys(value).every(key => key === "assessmentId" || key === "status") &&
+    value.assessmentId === assessmentId && value.status === "open";
+}
