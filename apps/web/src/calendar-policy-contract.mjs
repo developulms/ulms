@@ -47,3 +47,22 @@ export function policyAuditHasDuplicateIds(existing, incoming) {
   }
   return false;
 }
+
+
+export function isPolicyMutationResult(value, expected, policyId, status) {
+  if (!isPolicyList([value])) return false;
+  if (policyId !== undefined && value._id !== policyId) return false;
+  if (status !== undefined && value.status !== status) return false;
+  return !!expected && typeof expected === "object" && !Array.isArray(expected) &&
+    Object.entries(expected).every(([key, expectedValue]) => {
+      if (key === "academicYearBoundary" || key === "termRules") {
+        return value[key] && typeof value[key] === "object" &&
+          Object.keys(expectedValue).every(nested => Object.is(value[key][nested], expectedValue[nested]));
+      }
+      if (key === "holidays") return Array.isArray(value.holidays) &&
+        value.holidays.length === expectedValue.length &&
+        value.holidays.every((holiday, index) => ["code", "name", "startDate", "endDate"].every(field =>
+          Object.is(holiday[field], expectedValue[index][field])));
+      return Object.is(value[key], expectedValue);
+    });
+}
