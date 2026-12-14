@@ -580,7 +580,7 @@ function CalendarPanel({state,rows,retry,publish,editTerms,editMetadata,archiveC
   [calendar.name,calendar.academicYearCode,calendar.policyRef?.policyCode||"",...(calendar.terms||[]).flatMap(term=>[term.code,term.name,term.status])]
    .join(" ").toLocaleLowerCase().includes(normalizedQuery)
  );
- if(state==="loading"||state==="idle")return <div className="panel loading">Loading academic calendars…</div>;
+ if(state==="loading"||state==="idle")return <div className="panel loading" role="status" aria-live="polite" aria-atomic="true">Loading academic calendars…</div>;
  if(state!=="ready")return <div className="panel"><Empty title={state==="unauthorized"?"Institutional sign-in required":"Academic calendar service unavailable"} detail="No sample records are displayed. Connect an authenticated tenant session to retrieve real calendars."/><div className="center"><button className="btn secondary" onClick={retry}>Retry connection</button></div></div>;
  if(!rows.length)return <div className="panel"><Empty title="No academic calendars yet" detail="Create the first draft calendar for the active institution."/></div>;
  return <div className="panel table-panel"><div className="panel-head"><div><h2>Academic calendars</h2><p>{rows.length} tenant-scoped record(s)</p></div><button className="btn secondary" onClick={retry}>↻ Refresh</button></div>
@@ -596,7 +596,7 @@ function CalendarHistoryPanel({calendarId,state,rows,hasMore,loadingMore,current
  const canRestoreCurrent=!!currentCalendar&&currentCalendar.status==="draft"&&(currentCalendar.terms??[]).every(term=>term.status==="scheduled");
  return <section className="panel calendar-history" aria-labelledby="calendar-history-title">
   <div className="panel-head"><div><h2 id="calendar-history-title">Calendar version history</h2><p>Immutable tenant-scoped snapshots · {calendarId}</p></div><button type="button" className="btn secondary" onClick={onClose}>Close history</button></div>
-  {state==="loading"||state==="idle"?<p className="loading">Loading calendar history…</p>:state!=="ready"?<Empty title={state==="unauthorized"?"History permission required":"Version history unavailable"} detail="The history endpoint could not be loaded. Refresh the calendar and retry."/>:!rows.length?<Empty title="No historical versions" detail="No calendar snapshots were returned for this tenant."/>:
+  {state==="loading"||state==="idle"?<p className="loading" role="status" aria-live="polite" aria-atomic="true">Loading calendar history…</p>:state!=="ready"?<Empty title={state==="unauthorized"?"History permission required":"Version history unavailable"} detail="The history endpoint could not be loaded. Refresh the calendar and retry."/>:!rows.length?<Empty title="No historical versions" detail="No calendar snapshots were returned for this tenant."/>:
    <div className="calendar-history-list">{rows.map((revision)=> {
     const restorable=canRestoreCurrent&&revision.snapshot.status==="draft"&&revision.snapshot.terms?.every(term=>term.status==="scheduled")&&revision.snapshot._id===calendarId;
     return <article className="calendar-history-card" key={revision._id}>
@@ -618,7 +618,7 @@ function OrganizationPanel({state,rows,activeRows,archivedRows,view,onViewChange
  const [typeFilter,setTypeFilter]=useState("all");
  const normalizedQuery=query.trim().toLocaleLowerCase();
  const visibleRows=rows.filter(org=>(typeFilter==="all"||org.type===typeFilter)&&[org.name,org.code,org.type,org.parentId||""].join(" ").toLocaleLowerCase().includes(normalizedQuery));
- if(state==="loading"||state==="idle")return <div className="panel loading">Loading academic organization hierarchy…</div>;
+ if(state==="loading"||state==="idle")return <div className="panel loading" role="status" aria-live="polite" aria-atomic="true">Loading academic organization hierarchy…</div>;
  if(state!=="ready")return <div className="panel"><Empty title="Institutional access required" detail="Organization records are not fabricated. Connect an authenticated tenant session to retrieve the real hierarchy."/><div className="center"><button className="btn secondary" onClick={retry}>Retry connection</button></div></div>;
  return <div className="panel table-panel">
   <div className="panel-head">
