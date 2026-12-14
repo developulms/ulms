@@ -38,7 +38,7 @@ test("nested student registration workflow is composed through the student enrol
 });
 
 test("calendar dependency workspace remains bound to its selected calendar and term", () => {
-  assert.match(app, /<AcademicTermDependenciesWorkspace key=\{termDependencyTarget\.calendarId\+":"\+termDependencyTarget\.termCode\} request=\{request\}/);
+  assert.match(app, /<AcademicTermDependenciesWorkspace key=\{\(activeTenant\|\|"no-active-tenant"\)\+":"\+termDependencyTarget\.calendarId\+":"\+termDependencyTarget\.termCode\} request=\{request\}/);
 });
 
 test("privileged platform workspaces receive only the current authenticated access token", () => {
