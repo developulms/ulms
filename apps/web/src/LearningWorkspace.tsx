@@ -70,6 +70,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
 
   function changeCourseOfferingId(value: string) {
     instructorAssignmentLoadSequence.current += 1;
+    setBusy(false);
     setInstructorAssignments([]);
     setMessage("");
     setCourseOfferingId(value);
