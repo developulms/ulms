@@ -953,13 +953,16 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     setSaving(true);
     setMessage("");
     try {
-      await request<Assessment>(
+      const created: unknown = await request<unknown>(
         "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) + "/assessments",
         {
           method: "POST",
           body: JSON.stringify(payload)
         }
       );
+      if (!isAssessmentMutationResult(created, loadedOffering, payload)) {
+        throw new Error("INVALID_RESPONSE");
+      }
       setName("");
       setDescription("");
       setWeight("");
