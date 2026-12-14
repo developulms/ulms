@@ -155,3 +155,11 @@ export function isAssessmentOpenResult(value, assessmentId) {
     Object.keys(value).every(key => key === "assessmentId" || key === "status") &&
     value.assessmentId === assessmentId && value.status === "open";
 }
+
+
+export function isAssessmentMutationResult(value, offeringId, expected) {
+  if (!isAssessmentList({ items: [value], limit: 1 }, offeringId)) return false;
+  return !!expected && typeof expected === "object" && !Array.isArray(expected) &&
+    value.status === "draft" &&
+    Object.entries(expected).every(([key, expectedValue]) => Object.is(value[key], expectedValue));
+}
