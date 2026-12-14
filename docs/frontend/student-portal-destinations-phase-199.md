@@ -4,7 +4,7 @@
 Added an in-workspace destination-card group to the Student Workspace so learners can reach the eight major academic and campus-service areas without relying on the global sidebar.
 
 ## Destinations and readiness
-- **Partial:** My learning (existing assignment/submission slice), Assessments & Grades (student assignment and feedback workflow; broader assessment lifecycle remains pending), Academic Records (released results; transcript/progression pending).
+- **Partial:** My learning (existing assignment/submission slice), Assessments & Grades (student assignments, submissions and instructor feedback; broader assessment and gradebook-linked results remain pending), Academic Records (released results; transcript/progression pending).
 - **Planned:** Timetable & Attendance, Student Finance, Library Services, Notices & Messages, and Student Support.
 
 The Assessment card deliberately opens the student Learning workspace rather than the staff Gradebook. Academic Records links to the released-results section already mounted in the portal. Other destinations open their existing scoped workspace shell with explicit readiness labels; planned areas do not claim that backend transactions or records are available.
