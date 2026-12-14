@@ -577,3 +577,10 @@ The instructor Learning workspace now exposes a Close assignment action only for
 - Regression coverage verifies draft response validation, recoverable failure messaging, the retry action and publish response validation.
 - PR #441 merged as `d1d72c943272bc359491a0adee74343fbf5c97fb` after exact-head TypeScript, build, frontend/backend tests, replica-set integration, CodeQL, dependency review and repository governance passed.
 - This is lifecycle recovery for the existing Learning assignment slice, not completion of broader course content, attendance, discussions or the Learning workstream. The canonical roadmap remains 11 In progress and 80 Planned.
+
+
+## MAD operational telemetry API boundary — Phase 198
+
+The Master Admin Dashboard frontend requests `GET /platform/mad/overview` and strictly validates the aggregate response before displaying it. The current API application module registers the platform-admin module, but the platform-admin controller inventory contains grant inventory, audit-read and demo-data approval/inventory/template controllers only; no MAD overview controller or matching `/platform/mad/overview` route is registered. Therefore the dashboard's aggregate metrics are not yet operational against the current API. The frontend correctly fails closed and displays an unavailable state rather than inventing platform metrics.
+
+Required backend contract before this dashboard can be marked operational: an authenticated platform-administrator read endpoint with recent-MFA/authorization enforcement, tenant-safe aggregation boundaries, explicit generated-at timestamp, validated counts, audit/read observability, database-readiness handling and tests against the MongoDB replica set. The MAD UI must then be extended to display verified tenant health, service performance, resource utilization, operational alerts and financial aggregates only when those data sources and authorization scopes exist. Do not populate those metrics from client-side estimates or demo fixtures. This is a verified integration blocker, not a completed MAD feature.
