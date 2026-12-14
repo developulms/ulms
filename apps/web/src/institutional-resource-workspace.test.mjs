@@ -24,3 +24,14 @@ test("institutional resource registry discloses when its 100-record response may
   assert.match(workspace, /additional matching records may exist beyond this view/);
   assert.match(workspace, /Showing \{visibleRows\.length\} of \{rows\.length\} loaded registry references/);
 });
+
+
+test("institutional resource create and archive validate authoritative API responses before refreshing", async () => {
+  const workspace = await readFile(new URL("./InstitutionalResourceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const created: unknown = await request<unknown>/);
+  assert.match(workspace, /isInstitutionalResourceMutationResult\(created, \{ \.\.\.payload, status: "active" \}\)/);
+  assert.match(workspace, /const archived: unknown = await request<unknown>/);
+  assert.match(workspace, /isInstitutionalResourceArchiveResult\(archived, row\.resourceType, row\.resourceId\)/);
+  assert.match(workspace, /failed tenant-scoped identity, parent and active-state validation/);
+  assert.match(workspace, /failed resource identity and archived-state validation/);
+});
