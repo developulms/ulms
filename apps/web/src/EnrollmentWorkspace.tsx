@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { isActiveCourseOfferingList, isActiveStudentList, isEnrollmentResourceList } from "./enrollment-contract.mjs";
+import { isActiveCourseOfferingList, isActiveStudentList, isEnrollmentResourceList, isEnrollmentArchiveResult } from "./enrollment-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type Student = { resourceId: string; displayName: string; updatedAt: string };
@@ -118,17 +118,21 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
     const targetOfferingId = selectedOffering._id;
     setSaving(true); setMessage("");
     try {
-      await request("/academic/resources", {
+      const enrollmentResourceId = crypto.randomUUID();
+      const created: unknown = await request("/academic/resources", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({
           resourceType: "enrollment",
-          resourceId: crypto.randomUUID(),
+          resourceId: enrollmentResourceId,
           displayName: selectedStudent.displayName,
           parentResourceType: "course_offering",
           parentResourceId: targetOfferingId,
           studentResourceId: selectedStudent.resourceId
         })
       });
+      if (!isEnrollmentResourceList({ items: [created], limit: 1 }, targetOfferingId) || (created as Enrollment).resourceId !== enrollmentResourceId || (created as Enrollment).displayName !== selectedStudent.displayName) {
+        throw new Error("The enrolment response failed validation. Refresh the register before assuming the student was enrolled.");
+      }
       if (mutation !== mutationSequence.current) return;
       setStudentId("");
       const refreshed = await loadEnrollments(targetOfferingId);
@@ -150,10 +154,13 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
     const targetEnrollmentId = withdrawal.resourceId;
     setSaving(true); setMessage("");
     try {
-      await request("/academic/resources/enrollment/" + encodeURIComponent(targetEnrollmentId) + "/archive", {
+      const archived: unknown = await request("/academic/resources/enrollment/" + encodeURIComponent(targetEnrollmentId) + "/archive", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ reason: withdrawalReason.trim(), expectedUpdatedAt: withdrawal.updatedAt })
       });
+      if (!isEnrollmentArchiveResult(archived, targetEnrollmentId)) {
+        throw new Error("The withdrawal response failed validation. Refresh the register before assuming the enrolment was withdrawn.");
+      }
       if (mutation !== mutationSequence.current) return;
       setWithdrawal(null); setWithdrawalReason("");
       const refreshed = targetOfferingId ? await loadEnrollments(targetOfferingId) : true;

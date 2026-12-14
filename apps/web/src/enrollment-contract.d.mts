@@ -10,3 +10,4 @@ export interface EnrollmentResourceReference {
 export function isActiveStudentList(value: unknown): value is { items: ActiveStudentReference[]; limit: number };
 export function isActiveCourseOfferingList(value: unknown): value is { items: ActiveCourseOfferingReference[]; limit: number };
 export function isEnrollmentResourceList(value: unknown, offeringId: string): value is { items: EnrollmentResourceReference[]; limit: number };
+export function isEnrollmentArchiveResult(value: unknown, resourceId: string): boolean;
