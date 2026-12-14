@@ -71,3 +71,11 @@ test("faculty capability descriptions reflect the implemented Learning assignmen
  assert.match(assessment.description, /Integrated assessment-to-gradebook linkage remains pending/);
  assert.doesNotMatch(learning.description, /student submissions remain pending/);
 });
+
+
+test("faculty UI does not label implemented Learning submission APIs as pending", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./FacultyWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /Partially connected · additional domain workflows pending/);
+  assert.doesNotMatch(source, /student submission API pending/);
+});
