@@ -56,13 +56,20 @@ export function isPolicyMutationResult(value, expected, policyId, status) {
   return !!expected && typeof expected === "object" && !Array.isArray(expected) &&
     Object.entries(expected).every(([key, expectedValue]) => {
       if (key === "academicYearBoundary" || key === "termRules") {
-        return value[key] && typeof value[key] === "object" &&
-          Object.keys(expectedValue).every(nested => Object.is(value[key][nested], expectedValue[nested]));
+        if (!expectedValue || typeof expectedValue !== "object" || Array.isArray(expectedValue)) return false;
+        const actual = value[key];
+        return !!actual && typeof actual === "object" &&
+          Object.entries(expectedValue).every(([nested, nestedValue]) => Object.is(actual[nested], nestedValue));
       }
-      if (key === "holidays") return Array.isArray(value.holidays) &&
-        value.holidays.length === expectedValue.length &&
-        value.holidays.every((holiday, index) => ["code", "name", "startDate", "endDate"].every(field =>
-          Object.is(holiday[field], expectedValue[index][field])));
+      if (key === "holidays") {
+        if (!Array.isArray(expectedValue)) return false;
+        return Array.isArray(value.holidays) && value.holidays.length === expectedValue.length &&
+          value.holidays.every((holiday, index) => {
+            const expectedHoliday = expectedValue[index];
+            return !!expectedHoliday && typeof expectedHoliday === "object" &&
+              ["code", "name", "startDate", "endDate"].every(field => Object.is(holiday[field], expectedHoliday[field]));
+          });
+      }
       return Object.is(value[key], expectedValue);
     });
 }
