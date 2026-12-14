@@ -15,7 +15,6 @@ test("MAC audit console searches only already-loaded integrity-verified events",
   assert.ok(source.includes("{visibleEvents.map(event"));
 });
 
-
 test("changing either MAC audit date filter invalidates in-flight results and clears the old page", async () => {
   const source = await readFile(new URL("./MacPlatformAuditConsole.tsx", import.meta.url), "utf8");
   for (const field of ["from", "to"]) {
@@ -23,7 +22,6 @@ test("changing either MAC audit date filter invalidates in-flight results and cl
       `${field} date changes must invalidate pending requests and clear prior results`);
   }
 });
-
 
 test("changing MAC audit date filters invalidates an in-flight export", async () => {
   const source = await readFile(new URL("./MacPlatformAuditConsole.tsx", import.meta.url), "utf8");
@@ -34,6 +32,6 @@ test("changing MAC audit date filters invalidates an in-flight export", async ()
   assert.ok(source.includes("if (sequence !== exportSequence.current) return;"));
   assert.ok(source.includes("requestSequence.current += 1; exportSequence.current += 1; setFrom(e.target.value)"));
   assert.ok(source.includes("requestSequence.current += 1; exportSequence.current += 1; setTo(e.target.value)"));
-  assert.ok(source.includes('setExporting(false); setError(""); setNotice("");'));
+  assert.ok(source.includes(`setExporting(false); setError(""); setNotice("");`));
   assert.ok(source.includes("finally { if (sequence === exportSequence.current) setExporting(false); }"));
 });
