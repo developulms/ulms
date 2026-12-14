@@ -108,8 +108,8 @@ export function MacPlatformAuditConsole({ accessToken }: { accessToken?: string 
     <section className="mac-panel"><h2>Bounded event search</h2>
       <p className="mac-muted">UTC time range, maximum 31 days per query, 50 events per page. Per-event integrity status is checked and displayed; legacy records may be unverified.</p>
       <div className="mac-policy-grid">
-        <label className="mac-field">From (device local time; submitted as UTC)<input type="datetime-local" value={from} onChange={e => setFrom(e.target.value)} /></label>
-        <label className="mac-field">To (device local time; submitted as UTC)<input type="datetime-local" value={to} onChange={e => setTo(e.target.value)} /></label>
+        <label className="mac-field">From (device local time; submitted as UTC)<input type="datetime-local" value={from} onChange={e => { requestSequence.current += 1; setFrom(e.target.value); setEvents([]); setCursor(undefined); setBusy(false); setError(""); setNotice(""); }} /></label>
+        <label className="mac-field">To (device local time; submitted as UTC)<input type="datetime-local" value={to} onChange={e => { requestSequence.current += 1; setTo(e.target.value); setEvents([]); setCursor(undefined); setBusy(false); setError(""); setNotice(""); }} /></label>
       </div>
       <div className="mac-actions"><button type="button" disabled={busy || exporting || !accessToken} onClick={() => { setEvents([]); setCursor(undefined); void load(); }}>{busy ? 'Loading…' : 'Search audit events'}</button><button type="button" disabled={busy || exporting || !accessToken} onClick={() => void exportEvents()}>{exporting ? 'Exporting…' : 'Export up to 500 events'}</button></div>
     </section>
