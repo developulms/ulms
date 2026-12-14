@@ -10,6 +10,13 @@ export function MacGrantInventoryPanel({ accessToken }: { accessToken?: string }
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unauthorized" | "unavailable">("loading");
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | Grant["status"]>("all");
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const visibleItems = items.filter(item =>
+    (statusFilter === "all" || item.status === statusFilter) &&
+    [item.actorId, item.permission, item.status, item.grantedBy, item.grantReference].join(" ").toLocaleLowerCase().includes(normalizedQuery)
+  );
   const sequence = useRef(0);
   const sessionToken = useRef(accessToken);
   sessionToken.current = accessToken;
@@ -61,15 +68,30 @@ export function MacGrantInventoryPanel({ accessToken }: { accessToken?: string }
     </div>
     {error && <p className="mac-muted" role="alert">{error}</p>}
     {state === "loading" && <p className="mac-muted" role="status">Loading platform grants…</p>}
-    {state === "ready" && <div className="mac-dataset-list">
-      {items.map(item => <article className="mac-dataset" key={item.grantReference}>
-        <div className="mac-dataset-top"><strong>{item.permission}</strong><span className="mac-count">{item.status}</span></div>
-        <p className="mac-muted">Administrator: {item.actorId}</p>
-        <p className="mac-muted">Valid: {new Date(item.validFrom).toLocaleString()} – {new Date(item.validUntil).toLocaleString()}</p>
-        <p className="mac-muted">Granted by: {item.grantedBy}</p><p className="mac-id">Reference: {item.grantReference}</p>
-      </article>)}
-      {items.length === 0 && <p className="mac-muted">No platform grants were returned for this page.</p>}
-    </div>}
+    {state === "ready" && <>
+      <div className="mac-actions" aria-label="Grant inventory filters">
+        <label className="mac-muted">Search this page
+          <input type="search" aria-label="Search grants on this page" value={query} onChange={event => setQuery(event.target.value)} placeholder="Permission, administrator or reference" />
+        </label>
+        <label className="mac-muted">Status
+          <select aria-label="Filter grants by status" value={statusFilter} onChange={event => setStatusFilter(event.target.value as typeof statusFilter)}>
+            <option value="all">All statuses</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="REVOKED">Revoked</option>
+          </select>
+        </label>
+        {(query || statusFilter !== "all") && <button type="button" onClick={() => { setQuery(""); setStatusFilter("all"); }}>Clear filters</button>}
+      </div>
+      <p className="mac-muted" role="status">Showing {visibleItems.length} of {items.length} verified grants on this page. Filters do not search other server pages.</p>
+      <div className="mac-dataset-list">
+        {visibleItems.map(item => <article className="mac-dataset" key={item.grantReference}>
+          <div className="mac-dataset-top"><strong>{item.permission}</strong><span className="mac-count">{item.status}</span></div>
+          <p className="mac-muted">Administrator: {item.actorId}</p>
+          <p className="mac-muted">Valid: {new Date(item.validFrom).toLocaleString()} – {new Date(item.validUntil).toLocaleString()}</p>
+          <p className="mac-muted">Granted by: {item.grantedBy}</p><p className="mac-id">Reference: {item.grantReference}</p>
+        </article>)}
+        {items.length === 0 && <p className="mac-muted">No platform grants were returned for this page.</p>}
+        {items.length > 0 && visibleItems.length === 0 && <p className="mac-muted">No grants on this page match the current filters.</p>}
+      </div>
+    </>}
     <div className="mac-actions">
       <button type="button" disabled={state !== "ready" || offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>Previous page</button>
       <span className="mac-muted">Records {offset + 1}–{offset + items.length}</span>
