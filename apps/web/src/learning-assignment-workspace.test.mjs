@@ -116,7 +116,7 @@ test("instructor assignment refreshes are sequence-guarded and bound to the requ
  assert.match(workspace, /function changeCourseOfferingId\(value: string\)/);
  assert.match(workspace, /function changeCourseOfferingId\(value: string\) \{[\s\S]*?setBusy\(false\);/);
  assert.match(workspace, /instructorAssignmentLoadSequence\.current \+= 1/);
- assert.match(workspace, /instructorAssignmentLoadSequence\.current \+= 1; \}/);
+ assert.match(workspace, /instructorAssignmentLoadSequence\.current \+= 1;\s+instructorOfferingContextSequence\.current \+= 1;/);
  assert.match(workspace, /onChange=\{event => changeCourseOfferingId\(event\.target\.value\)\}/);
 });
 
