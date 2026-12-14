@@ -49,3 +49,14 @@ export function isGradingSchemeList(value, expectedOffering) {
   }
   return active <= 1;
 }
+
+
+export function isGradingSchemeLifecycleResult(value, offeringId, gradingSchemeId, status) {
+  const timestampKey = status === "active" ? "activatedAt" : status === "retired" ? "retiredAt" : "";
+  return !!timestampKey && !!value && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).length === 4 &&
+    Object.keys(value).every(key => ["gradingSchemeId", "courseOfferingId", "status", timestampKey].includes(key)) &&
+    value.gradingSchemeId === gradingSchemeId && value.courseOfferingId === offeringId &&
+    value.status === status && typeof value[timestampKey] === "string" &&
+    Number.isFinite(Date.parse(value[timestampKey])) && new Date(value[timestampKey]).toISOString() === value[timestampKey];
+}
