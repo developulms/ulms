@@ -65,3 +65,23 @@ export function isCurriculumList(value, programId) {
     });
   });
 }
+
+
+export function isCurriculumMutationResult(value, programId, expected, curriculumId, status) {
+  if (!isCurriculumList({ programId, items: [value] }, programId)) return false;
+  if (curriculumId !== undefined && value._id !== curriculumId) return false;
+  if (status !== undefined && value.status !== status) return false;
+  if (!expected || typeof expected !== "object" || Array.isArray(expected)) return false;
+  return Object.entries(expected).every(([key, expectedValue]) => {
+    if (key === "requirements") {
+      return Array.isArray(expectedValue) && Array.isArray(value.requirements) &&
+        expectedValue.length === value.requirements.length &&
+        expectedValue.every((item, index) => {
+          const actual = value.requirements[index];
+          return !!actual && ["courseId", "requirementType", "credits", "groupCode"]
+            .every(field => Object.is(actual[field], item[field]));
+        });
+    }
+    return Object.is(value[key], expectedValue);
+  });
+}

@@ -94,3 +94,13 @@ test("curriculum credit summaries are not fabricated from an unavailable course 
   assert.match(workspace, /availability\.courses === "ready" \? <>Required credits:/);
   assert.match(workspace, /Credit totals unavailable until the active course catalogue is verified\./);
 });
+
+
+test("curriculum create, update, publish and retire validate authoritative mutation responses", async () => {
+  const source = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /const saved: unknown = await request<unknown>/);
+  assert.match(source, /isCurriculumMutationResult\(saved, programId, body, editing\?\._id, "draft"\)/);
+  assert.match(source, /const updated: unknown = await request<unknown>/);
+  assert.match(source, /isCurriculumMutationResult\(updated, programId, expected, action\.record\._id, expectedStatus\)/);
+  assert.match(source, /failed programme, version identity and requested-state validation/);
+});
