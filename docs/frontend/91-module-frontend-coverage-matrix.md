@@ -584,3 +584,12 @@ The instructor Learning workspace now exposes a Close assignment action only for
 The Master Admin Dashboard frontend requests `GET /platform/mad/overview` and strictly validates the aggregate response before displaying it. The current API application module registers the platform-admin module, but the platform-admin controller inventory contains grant inventory, audit-read and demo-data approval/inventory/template controllers only; no MAD overview controller or matching `/platform/mad/overview` route is registered. Therefore the dashboard's aggregate metrics are not yet operational against the current API. The frontend correctly fails closed and displays an unavailable state rather than inventing platform metrics.
 
 Required backend contract before this dashboard can be marked operational: an authenticated platform-administrator read endpoint with recent-MFA/authorization enforcement, tenant-safe aggregation boundaries, explicit generated-at timestamp, validated counts, audit/read observability, database-readiness handling and tests against the MongoDB replica set. The MAD UI must then be extended to display verified tenant health, service performance, resource utilization, operational alerts and financial aggregates only when those data sources and authorization scopes exist. Do not populate those metrics from client-side estimates or demo fixtures. This is a verified integration blocker, not a completed MAD feature.
+
+
+## Faculty capability label accuracy — Phase 200
+
+- The Faculty workspace no longer labels student submission APIs as pending on every partially connected destination.
+- The generic partial-integration label now directs users to the destination description for the precise remaining domain gaps.
+- Learning and Assessment remain partial; broader course content, attendance, discussions and assessment-to-gradebook linkage remain explicitly pending.
+- Added a regression test preventing the stale submission-pending label from returning.
+- This is a frontend accuracy correction only; no canonical module status or completion count changes.
