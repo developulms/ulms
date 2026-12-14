@@ -32,3 +32,10 @@ export function isEnrollmentResourceList(value, offeringId) {
     item.status === "active" && ISO(item.updatedAt) &&
     !Object.hasOwn(item, "studentResourceId") && !Object.hasOwn(item, "createdBy"));
 }
+
+export function isEnrollmentArchiveResult(value, resourceId) {
+  return !!value && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).every(key => ["resourceType", "resourceId", "status", "updatedAt"].includes(key)) &&
+    value.resourceType === "enrollment" && value.resourceId === resourceId &&
+    value.status === "archived" && ISO(value.updatedAt);
+}
