@@ -5,7 +5,7 @@ import DomainWorkspace from "./DomainWorkspace";
 import GradebookWorkspace from "./GradebookWorkspace";
 import AcademicCalendarPolicyWorkspace from "./AcademicCalendarPolicyWorkspace";
 import AcademicTermDependenciesWorkspace from "./AcademicTermDependenciesWorkspace";
-import { isCalendarList, isOrganizationList, hasDuplicateOrganizationIds } from "./academic-admin-contract.mjs";
+import { isCalendarList, isOrganizationList, hasDuplicateOrganizationIds, isCalendarMutationResult, isOrganizationMutationResult } from "./academic-admin-contract.mjs";
 import { buildOrganizationCreatePayload, normalizeOrganizationName } from "./organization-input.mjs";
 import { buildCalendarDraftPayload, buildCalendarMetadataPayload, buildCalendarTermsPayload } from "./calendar-input.mjs";
 import { isPolicyList } from "./calendar-policy-contract.mjs";
@@ -279,7 +279,8 @@ export default function App(){
   if(!window.confirm("Restore this historical draft snapshot as a new immutable revision? This replaces the current draft metadata and terms."))return;
   setSaving(true);setMessage("");
   try{
-   await request("/academic/calendars/"+encodeURIComponent(current._id)+"/revisions/restore",{method:"POST",body:JSON.stringify({sourceRevisionId:revision._id,expectedUpdatedAt:current.updatedAt,reason:revisionRestoreReason.trim()})});
+   const restored: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(current._id)+"/revisions/restore",{method:"POST",body:JSON.stringify({sourceRevisionId:revision._id,expectedUpdatedAt:current.updatedAt,reason:revisionRestoreReason.trim()})});
+   if(!isCalendarMutationResult(restored,{_id:current._id,status:"draft",updatedAfter:current.updatedAt,academicYearCode:revision.snapshot.academicYearCode,name:revision.snapshot.name,timezone:revision.snapshot.timezone,startDate:revision.snapshot.startDate,endDate:revision.snapshot.endDate,terms:revision.snapshot.terms}))throw new Error("INVALID_RESPONSE");
    setRevisionRestoreTarget(null);setRevisionRestoreReason("");await loadCalendars();await loadCalendarHistory(current._id);setMessage("Historical draft snapshot restored as a new immutable calendar revision.");
   }catch(error){
    setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to restore academic calendar revisions.":error instanceof Error&&error.message==="API"?"The calendar changed, has downstream dependencies, or the selected snapshot is not restorable. Refresh history and retry.":"Calendar revision restore failed. Refresh the current draft and review its dependencies.");
@@ -302,7 +303,8 @@ export default function App(){
   }
   setSaving(true);setMessage("");
   try {
-   await request("/academic/calendars",{method:"POST",body:JSON.stringify(payload)});
+   const created: unknown = await request<unknown>("/academic/calendars",{method:"POST",body:JSON.stringify(payload)});
+   if(!isCalendarMutationResult(created,{status:"draft",academicYearCode:payload.academicYearCode,name:payload.name,timezone:payload.timezone,startDate:payload.startDate,endDate:payload.endDate,terms:payload.terms,...(payload.policyId?{policyId:payload.policyId}:{})}))throw new Error("INVALID_RESPONSE");
    setCalendarForm(false);setCalName("");setCalCode("");setCalStart("");setCalEnd("");setCalendarPolicyId("");setCalendarTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");setTermDrafts([{code:"TERM1",name:"Term 1",startDate:"",endDate:""}]);await loadCalendars();
   } catch(error) {
    setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to create academic calendars.":"Calendar creation failed. The server remains authoritative for policy, tenant and lifecycle constraints.");
@@ -315,7 +317,8 @@ export default function App(){
   if(calendar.status!=="published"||term.status!=="scheduled"||!window.confirm("Activate "+term.name+"? Only one term may be active in this calendar."))return;
   setSaving(true);setMessage("");
   try{
-   await request("/academic/calendars/"+encodeURIComponent(calendar._id)+"/terms/"+encodeURIComponent(term.code)+"/activate",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   const activated: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(calendar._id)+"/terms/"+encodeURIComponent(term.code)+"/activate",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   if(!isCalendarMutationResult(activated,{_id:calendar._id,status:"published",termCode:term.code,termStatus:"active",updatedAfter:calendar.updatedAt}))throw new Error("INVALID_RESPONSE");
    await loadCalendars();setMessage(term.name+" is now active.");
   }catch(e){
    setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to activate academic terms.":e instanceof Error&&e.message==="API"?"The calendar changed, or another term is already active. Refresh and retry.":"Term activation failed. Refresh the calendar and retry.");
@@ -325,7 +328,8 @@ export default function App(){
   if(calendar.status!=="published"||term.status!=="active"||!window.confirm("Mark "+term.name+" as completed?"))return;
   setSaving(true);setMessage("");
   try{
-   await request("/academic/calendars/"+encodeURIComponent(calendar._id)+"/terms/"+encodeURIComponent(term.code)+"/complete",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   const completed: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(calendar._id)+"/terms/"+encodeURIComponent(term.code)+"/complete",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   if(!isCalendarMutationResult(completed,{_id:calendar._id,status:"published",termCode:term.code,termStatus:"completed",updatedAfter:calendar.updatedAt}))throw new Error("INVALID_RESPONSE");
    await loadCalendars();setMessage(term.name+" has been completed.");
   }catch(e){
    setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to complete academic terms.":e instanceof Error&&e.message==="API"?"The calendar changed, or the term is no longer active. Refresh and retry.":"Term completion failed. Refresh the calendar and retry.");
@@ -338,7 +342,8 @@ export default function App(){
   const {calendar,term}=termCancellationTarget;
   setSaving(true);setMessage("");
   try{
-   await request("/academic/calendars/"+encodeURIComponent(calendar._id)+"/terms/"+encodeURIComponent(term.code)+"/cancel",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt,reason:termCancellationReason.trim()})});
+   const cancelled: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(calendar._id)+"/terms/"+encodeURIComponent(term.code)+"/cancel",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt,reason:termCancellationReason.trim()})});
+   if(!isCalendarMutationResult(cancelled,{_id:calendar._id,status:"published",termCode:term.code,termStatus:"cancelled",updatedAfter:calendar.updatedAt}))throw new Error("INVALID_RESPONSE");
    setTermCancellationTarget(null);setTermCancellationReason("");await loadCalendars();setMessage(term.name+" was cancelled. Its reason is retained in the immutable calendar revision history.");
   }catch(error){
    setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to cancel academic terms.":error instanceof Error&&error.message==="API"?"The term changed or has active downstream dependencies. Refresh the calendar and review its dependencies before retrying.":"Term cancellation failed. Confirm the reason and current calendar version, then retry.");
@@ -348,7 +353,8 @@ export default function App(){
   if(calendar.status!=="published"||!window.confirm("Archive "+calendar.name+"? Calendars with an active term cannot be archived. This is a reversible lifecycle action."))return;
   setSaving(true);setMessage("");
   try{
-   await request("/academic/calendars/"+encodeURIComponent(calendar._id)+"/archive",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   const archived: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(calendar._id)+"/archive",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   if(!isCalendarMutationResult(archived,{_id:calendar._id,status:"archived",updatedAfter:calendar.updatedAt}))throw new Error("INVALID_RESPONSE");
    await loadCalendars();setMessage("Academic calendar archived. Its history and terms are retained.");
   }catch(e){
    setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to archive academic calendars.":e instanceof Error&&e.message==="API"?"The calendar changed, or has an active term. Refresh and retry after checking its lifecycle.":"Calendar archival failed. Refresh the record and retry.");
@@ -358,7 +364,8 @@ export default function App(){
   if(calendar.status!=="archived"||!window.confirm("Reopen "+calendar.name+" and return it to published status?"))return;
   setSaving(true);setMessage("");
   try{
-   await request("/academic/calendars/"+encodeURIComponent(calendar._id)+"/reopen",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   const reopened: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(calendar._id)+"/reopen",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:calendar.updatedAt})});
+   if(!isCalendarMutationResult(reopened,{_id:calendar._id,status:"published",updatedAfter:calendar.updatedAt}))throw new Error("INVALID_RESPONSE");
    await loadCalendars();setMessage("Academic calendar reopened and returned to published status.");
   }catch(e){
    setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to reopen academic calendars.":e instanceof Error&&e.message==="API"?"The calendar changed or is not eligible to reopen. Refresh and retry.":"Calendar reopening failed. Refresh the record and retry.");
@@ -395,7 +402,8 @@ export default function App(){
   }
   setSaving(true);setMessage("");
   try{
-   await request("/academic/calendars/"+encodeURIComponent(calendarEditId),{method:"PATCH",body:JSON.stringify({...payload,endDate:payload.endDate+"T23:59:59.999Z",expectedUpdatedAt:calendarEditExpectedUpdatedAt})});
+   const updated: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(calendarEditId),{method:"PATCH",body:JSON.stringify({...payload,endDate:payload.endDate+"T23:59:59.999Z",expectedUpdatedAt:calendarEditExpectedUpdatedAt})});
+   if(!isCalendarMutationResult(updated,{_id:calendarEditId,status:"draft",updatedAfter:calendarEditExpectedUpdatedAt,...payload}))throw new Error("INVALID_RESPONSE");
    cancelCalendarMetadataEdit();await loadCalendars();setMessage("Draft calendar details updated.");
   }catch(error){
    setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to update academic calendar details.":error instanceof Error&&error.message==="API"?"This calendar changed after editing began, is no longer a draft, or its dates no longer contain every term. Refresh and reapply your changes.":"Calendar metadata update failed. Check the year code, timezone and date boundaries.");
@@ -417,7 +425,8 @@ export default function App(){
   }
   setSaving(true);setMessage("");
   try{
-   await request("/academic/calendars/"+encodeURIComponent(termEditId)+"/terms",{method:"PATCH",body:JSON.stringify({terms,expectedUpdatedAt:termEditExpectedUpdatedAt})});
+   const updated: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(termEditId)+"/terms",{method:"PATCH",body:JSON.stringify({terms,expectedUpdatedAt:termEditExpectedUpdatedAt})});
+   if(!isCalendarMutationResult(updated,{_id:termEditId,status:"draft",updatedAfter:termEditExpectedUpdatedAt,terms}))throw new Error("INVALID_RESPONSE");
    setTermEditId(null);setTermEditDrafts([]);setTermEditExpectedUpdatedAt(null);await loadCalendars();
   }catch(error){
    setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to update academic calendar terms.":error instanceof Error&&error.message==="API"?"This calendar changed after the editor was opened, or is no longer a draft. Refresh the calendar and reapply your changes.":"Term update failed. Check the current calendar version and term rules.");
@@ -441,7 +450,8 @@ export default function App(){
   }
   setSaving(true);setMessage("");
   try{
-   await request("/academic/organizations",{method:"POST",body:JSON.stringify(payload)});
+   const created: unknown = await request<unknown>("/academic/organizations",{method:"POST",body:JSON.stringify(payload)});
+   if(!isOrganizationMutationResult(created,{code:payload.code,name:payload.name,type:payload.type,parentId:payload.parentId,status:"active"}))throw new Error("INVALID_RESPONSE");
    setOrgForm(false);setOrgName("");setOrgCode("");setOrgParentId("");await loadOrgs();
   }catch(error){
    setMessage(error instanceof Error&&error.message==="AUTH"?"You are not authorized to create academic organizations.":"Organization creation failed. The server remains authoritative for tenant scope and hierarchy rules.");
@@ -458,7 +468,8 @@ export default function App(){
   catch{setMessage("Organization name must contain 2–120 characters.");return;}
   setSaving(true);setMessage("");
   try{
-   await request("/academic/organizations/"+encodeURIComponent(org._id),{method:"PATCH",body:JSON.stringify({name,expectedUpdatedAt:org.updatedAt})});
+   const updated: unknown = await request<unknown>("/academic/organizations/"+encodeURIComponent(org._id),{method:"PATCH",body:JSON.stringify({name,expectedUpdatedAt:org.updatedAt})});
+   if(!isOrganizationMutationResult(updated,{_id:org._id,name,status:"active"}))throw new Error("INVALID_RESPONSE");
    cancelOrgEdit();await loadOrgs();
   }catch(e){
    setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to update this academic organization.":e instanceof Error&&e.message==="API"?"The organization changed or could not be saved. Refresh the hierarchy and retry.":"Organization update failed. Check the name and latest record version.");
@@ -469,7 +480,8 @@ export default function App(){
   if(!window.confirm("Archive "+org.name+"? This is a soft archive. The record and audit history are retained. You can restore it later from the Archived view after its parent is active."))return;
   setSaving(true);setMessage("");
   try{
-   await request("/academic/organizations/"+encodeURIComponent(org._id)+"/archive",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:org.updatedAt})});
+   const archived: unknown = await request<unknown>("/academic/organizations/"+encodeURIComponent(org._id)+"/archive",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:org.updatedAt})});
+   if(!isOrganizationMutationResult(archived,{_id:org._id,status:"archived"}))throw new Error("INVALID_RESPONSE");
    if(orgEditId===org._id)cancelOrgEdit();
    await loadOrgs();
    setMessage("Organization archived. Its record and audit history are retained.");
@@ -485,7 +497,8 @@ export default function App(){
   if(!window.confirm("Restore "+org.name+"? Its active status will be reinstated and recorded in the audit event stream."))return;
   setSaving(true);setMessage("");
   try{
-   await request("/academic/organizations/"+encodeURIComponent(org._id)+"/restore",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:org.updatedAt})});
+   const restored: unknown = await request<unknown>("/academic/organizations/"+encodeURIComponent(org._id)+"/restore",{method:"PATCH",body:JSON.stringify({expectedUpdatedAt:org.updatedAt})});
+   if(!isOrganizationMutationResult(restored,{_id:org._id,status:"active"}))throw new Error("INVALID_RESPONSE");
    await loadOrgs();
    setOrgView("active");
    setMessage("Organization restored. Refresh the hierarchy to review its active parent-child relationships.");
@@ -501,7 +514,10 @@ export default function App(){
   if(!window.confirm("Move "+org.name+" to "+(newParentId?orgs.find(parent=>parent._id===newParentId)?.name||"the selected parent":"the university root")+"? Its complete descendant hierarchy will move with it."))return;
   setSaving(true);setMessage("");
   try{
-   await request("/academic/organizations/"+encodeURIComponent(org._id)+"/reparent",{method:"PATCH",body:JSON.stringify({newParentId,expectedUpdatedAt:org.updatedAt})});
+   const parent = newParentId ? orgs.find(item=>item._id===newParentId) : undefined;
+   const expectedAncestors = parent ? [...parent.ancestorIds,parent._id] : [];
+   const moved: unknown = await request<unknown>("/academic/organizations/"+encodeURIComponent(org._id)+"/reparent",{method:"PATCH",body:JSON.stringify({newParentId,expectedUpdatedAt:org.updatedAt})});
+   if(!isOrganizationMutationResult(moved,{_id:org._id,status:"active",parentId:newParentId,ancestorIds:expectedAncestors,depth:expectedAncestors.length}))throw new Error("INVALID_RESPONSE");
    cancelOrgMove();
    await loadOrgs();
    setMessage("Organization subtree moved successfully. The active and archived hierarchy records have been reloaded where available.");
@@ -509,7 +525,7 @@ export default function App(){
    setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to reparent this academic organization.":e instanceof Error&&e.message==="API"?"The hierarchy changed or the requested parent is invalid. Refresh the hierarchy and retry.":"Organization reparenting failed. Check parent type, maximum depth and current record version.");
   }finally{setSaving(false);}
  }
- async function publish(id:string){try{await request("/academic/calendars/"+encodeURIComponent(id)+"/publish",{method:"POST"});await loadCalendars();}catch(e){setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to publish this calendar.":"Calendar publication failed. Check validation and API.");}}
+ async function publish(id:string){try{const published: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(id)+"/publish",{method:"POST"});if(!isCalendarMutationResult(published,{_id:id,status:"published"}))throw new Error("INVALID_RESPONSE");await loadCalendars();}catch(e){setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to publish this calendar.":e instanceof Error&&e.message==="INVALID_RESPONSE"?"The publication response failed calendar identity and published-state validation. Refresh before assuming publication completed.":"Calendar publication failed. Check validation and API.");}}
  const action=view==="calendar"?<button className="btn primary" onClick={()=>setCalendarForm(!calendarForm)}>＋ New calendar</button>:view==="organizations"?<button className="btn primary" onClick={()=>setOrgForm(!orgForm)}>＋ Add organization</button>:null;
  return <div className="app-shell">
  <aside id="ulms-sidebar" aria-label="ULMS workspace navigation" className={"sidebar "+(mobile?"mobile-open":"")}><a className="brand" href="#overview" onClick={e=>{e.preventDefault();go("overview");}}><span className="brand-mark">U</span><span>ULMS<small>UNIVERSITY PLATFORM</small></span></a>
