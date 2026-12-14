@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isTermDependencyList, hasDuplicateTermDependencyIds } from "./term-dependency-contract.mjs";
+import { isTermDependencyList, isTermDependencyMutationResult, isTermDependencyReleaseResult, hasDuplicateTermDependencyIds } from "./term-dependency-contract.mjs";
 const item = {
   _id: "d1", calendarId: "c1", termCode: "T1", dependencyType: "course-offering",
   dependencyId: "offering-1", status: "active", createdBy: "actor",
@@ -18,4 +18,21 @@ test("validates released audit metadata and rejects duplicate identifiers", () =
   assert.equal(isTermDependencyList([item, item], "c1", "T1"), false);
   assert.equal(hasDuplicateTermDependencyIds(new Set(["d1"]), [{ ...item, _id: "d2" }]), false);
   assert.equal(hasDuplicateTermDependencyIds(new Set(["d1"]), [item]), true);
+});
+
+
+test("dependency registration response must match parent term, dependency identity and active state", () => {
+  assert.equal(isTermDependencyMutationResult(item, "c1", "T1", { dependencyType: "course-offering", dependencyId: "offering-1", status: "active" }), true);
+  assert.equal(isTermDependencyMutationResult(item, "c2", "T1", { status: "active" }), false);
+  assert.equal(isTermDependencyMutationResult(item, "c1", "T2", { status: "active" }), false);
+  assert.equal(isTermDependencyMutationResult(item, "c1", "T1", { dependencyId: "other" }), false);
+  assert.equal(isTermDependencyMutationResult({ ...item, status: "released" }, "c1", "T1", { status: "active" }), false);
+});
+
+test("dependency release response confirms exact dependency identifier and released state", () => {
+  assert.equal(isTermDependencyReleaseResult({ dependencyId: "d1", status: "released" }, "d1"), true);
+  assert.equal(isTermDependencyReleaseResult({ dependencyId: "d2", status: "released" }, "d1"), false);
+  assert.equal(isTermDependencyReleaseResult({ dependencyId: "d1", status: "active" }, "d1"), false);
+  assert.equal(isTermDependencyReleaseResult({ dependencyId: "d1", status: "released", extra: true }, "d1"), false);
+  assert.equal(isTermDependencyReleaseResult(null, "d1"), false);
 });
