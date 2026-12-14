@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { isLearningAssignment, isLearningAssignmentList, isLearningSubmissionList, type LearningAssignment, type LearningSubmission } from "./learning-contract.mjs";
+import { isLearningAssignment, isLearningAssignmentList, isLearningSubmission, isLearningSubmissionList, type LearningAssignment, type LearningSubmission } from "./learning-contract.mjs";
 import { isAssignmentPastDue } from "./learning-deadline.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -130,12 +130,17 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     setBusy(true);
     setMessage("");
     try {
-      await request("/learning/assignments/" + encodeURIComponent(selected) + "/submissions", {
+      const saved: unknown = await request("/learning/assignments/" + encodeURIComponent(selected) + "/submissions", {
         method: "POST", body: JSON.stringify({ responseText: response })
       });
+      if (!isLearningSubmission(saved) || saved.assignmentId !== selected) {
+        throw new Error("The saved submission response failed validation. Refresh before retrying to avoid duplicate attempts.");
+      }
+      setItems(current => current.map(assignment => assignment._id === selected
+        ? { ...assignment, submission: saved }
+        : assignment));
       setResponse("");
-      await load();
-      setMessage("Your submission was saved.");
+      setMessage("Your submission was saved and verified.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Submission failed. Check your enrolment and the assignment deadline.");
     } finally {

@@ -72,3 +72,14 @@ test("learning assignment creation preserves a saved draft when publishing fails
  assert.match(workspace, /assignment\.status === "draft" && <button[^]*?Publish draft/s);
  assert.match(workspace, /result\.status !== "published"/);
 });
+
+
+test("student submission writes validate the returned submission before updating verified assignment state", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /isLearningSubmission, isLearningSubmissionList/);
+ assert.match(workspace, /const saved: unknown = await request\("\/learning\/assignments\/" \+ encodeURIComponent\(selected\) \+ "\/submissions"/);
+ assert.match(workspace, /!isLearningSubmission\(saved\) \|\| saved\.assignmentId !== selected/);
+ assert.match(workspace, /submission: saved/);
+ assert.match(workspace, /Your submission was saved and verified\./);
+ assert.doesNotMatch(workspace, /await load\(\);\s*setMessage\("Your submission was saved\."\)/);
+});
