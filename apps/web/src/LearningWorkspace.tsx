@@ -6,6 +6,7 @@ type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 export default function LearningWorkspace({ request }: { request: ApiRequest }) {
   const assignmentLoadSequence = useRef(0);
+  const instructorAssignmentLoadSequence = useRef(0);
   const [items, setItems] = useState<LearningAssignment[]>([]);
   const [courseOfferingId, setCourseOfferingId] = useState("");
   const [title, setTitle] = useState("");
@@ -42,21 +43,36 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
 
   useEffect(() => {
     void load();
-    return () => { assignmentLoadSequence.current += 1; };
+    return () => { assignmentLoadSequence.current += 1; instructorAssignmentLoadSequence.current += 1; };
   }, [load]);
 
   async function loadInstructorAssignments() {
-    if (!courseOfferingId.trim()) return;
+    const requestedOfferingId = courseOfferingId.trim();
+    if (!requestedOfferingId) return;
+    const sequence = ++instructorAssignmentLoadSequence.current;
     setBusy(true);
+    setMessage("");
     try {
-      const result: unknown = await request("/learning/assignments?courseOfferingId=" + encodeURIComponent(courseOfferingId.trim()));
-      if (!isLearningAssignmentList(result)) throw new Error("The instructor assignment response failed validation.");
+      const result: unknown = await request("/learning/assignments?courseOfferingId=" + encodeURIComponent(requestedOfferingId));
+      if (sequence !== instructorAssignmentLoadSequence.current) return;
+      if (!isLearningAssignmentList(result) || result.items.some(item => item.courseOfferingId !== requestedOfferingId)) {
+        throw new Error("The instructor assignment response failed offering-scope validation.");
+      }
       setInstructorAssignments(result.items);
     } catch (error) {
+      if (sequence !== instructorAssignmentLoadSequence.current) return;
+      setInstructorAssignments([]);
       setMessage(error instanceof Error ? error.message : "Instructor assignments could not be verified.");
     } finally {
-      setBusy(false);
+      if (sequence === instructorAssignmentLoadSequence.current) setBusy(false);
     }
+  }
+
+  function changeCourseOfferingId(value: string) {
+    instructorAssignmentLoadSequence.current += 1;
+    setInstructorAssignments([]);
+    setMessage("");
+    setCourseOfferingId(value);
   }
 
   async function create(event: FormEvent) {
@@ -230,7 +246,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
         <h3>Instructor · create assignment</h3>
         <form onSubmit={create}>
           <div className="form-grid">
-            <label>Course offering identifier<input required value={courseOfferingId} onChange={event => setCourseOfferingId(event.target.value)} placeholder="Active course offering ID"/></label>
+            <label>Course offering identifier<input required value={courseOfferingId} onChange={event => changeCourseOfferingId(event.target.value)} placeholder="Active course offering ID"/></label>
             <label>Assignment title<input required minLength={3} maxLength={160} value={title} onChange={event => setTitle(event.target.value)}/></label>
             <label>Due date<input type="datetime-local" value={dueAt} onChange={event => setDueAt(event.target.value)}/></label>
           </div>
