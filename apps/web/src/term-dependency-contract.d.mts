@@ -6,3 +6,5 @@ export type AcademicTermDependency = {
 };
 export function isTermDependencyList(value: unknown, calendarId: string, termCode: string): value is AcademicTermDependency[];
 export function hasDuplicateTermDependencyIds(existing: Set<string>, incoming: AcademicTermDependency[]): boolean;
+export function isTermDependencyMutationResult(value: unknown, calendarId: string, termCode: string, expected: Record<string, unknown>): boolean;
+export function isTermDependencyReleaseResult(value: unknown, dependencyId: string): boolean;

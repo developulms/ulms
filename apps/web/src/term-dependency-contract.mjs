@@ -26,3 +26,17 @@ export function hasDuplicateTermDependencyIds(existing, incoming) {
   }
   return false;
 }
+
+
+export function isTermDependencyMutationResult(value, calendarId, termCode, expected) {
+  if (!isTermDependencyList([value], calendarId, termCode)) return false;
+  if (!expected || typeof expected !== "object" || Array.isArray(expected)) return false;
+  return Object.entries(expected).every(([key, expectedValue]) => Object.is(value[key], expectedValue));
+}
+
+export function isTermDependencyReleaseResult(value, dependencyId) {
+  return !!value && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).length === 2 &&
+    Object.keys(value).every(key => key === "dependencyId" || key === "status") &&
+    value.dependencyId === dependencyId && value.status === "released";
+}
