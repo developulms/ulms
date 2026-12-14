@@ -11,7 +11,7 @@ test("marks only API-backed academic calendar, organization and Gradebook entry 
   const connected = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items.filter(item => item.status === "connected").map(item => item.id));
   assert.deepEqual(connected, ["gradebook", "calendar", "organizations", "courses"]);
   const partial = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items.filter(item => item.status === "partial").map(item => item.id));
-  assert.deepEqual(partial, ["assessment"]);
+  assert.deepEqual(partial, ["learning", "assessment"]);
 });
 
 test("filters faculty destinations by case-insensitive text across labels, descriptions and routes", () => {
@@ -22,8 +22,8 @@ test("filters faculty destinations by case-insensitive text across labels, descr
 
 test("filters connected and pending destinations without relabeling their capabilities", () => {
   assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "connected").flatMap(group => group.items.map(item => item.id)), ["gradebook", "calendar", "organizations", "courses"]);
-  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "partial").flatMap(group => group.items.map(item => item.id)), ["assessment"]);
-  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "workspace").flatMap(group => group.items.map(item => item.id)), ["learning", "students", "records", "communications"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "partial").flatMap(group => group.items.map(item => item.id)), ["learning", "assessment"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "workspace").flatMap(group => group.items.map(item => item.id)), ["students", "records", "communications"]);
 });
 
 test("returns no empty groups and does not mutate the source catalogue", () => {
@@ -56,4 +56,18 @@ test("faculty courses destination is API-backed by the authenticated course offe
   const item = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items).find(entry => entry.id === "courses");
   assert.equal(item?.status, "connected");
   assert.match(source, /view==="courses"\?<CourseOfferingWorkspace key=\{activeTenant\|\|"no-active-tenant"\} request=\{request\}\/>/);
+});
+
+
+test("faculty capability descriptions reflect the implemented Learning assignment and submission APIs", () => {
+ const items = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items);
+ const learning = items.find(item => item.id === "learning");
+ const assessment = items.find(item => item.id === "assessment");
+ assert.equal(learning?.status, "partial");
+ assert.match(learning.description, /student submissions, resubmissions and instructor feedback/);
+ assert.match(learning.description, /attendance and discussion workflows remain pending/);
+ assert.equal(assessment?.status, "partial");
+ assert.match(assessment.description, /available in Learning/);
+ assert.match(assessment.description, /Integrated assessment-to-gradebook linkage remains pending/);
+ assert.doesNotMatch(learning.description, /student submissions remain pending/);
 });
