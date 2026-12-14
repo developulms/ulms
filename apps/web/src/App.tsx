@@ -170,7 +170,7 @@ export default function App(){
  const [termCancellationReason,setTermCancellationReason]=useState("");
  const [revisionRestoreTarget,setRevisionRestoreTarget]=useState<CalendarRevision|null>(null);
  const [revisionRestoreReason,setRevisionRestoreReason]=useState("");
- useEffect(()=>{calendarGovernanceSequence.current++;setTermDependencyTarget(null);setTermCancellationTarget(null);setTermCancellationReason("");setRevisionRestoreTarget(null);setRevisionRestoreReason("");},[activeTenant]);
+ useEffect(()=>{calendarGovernanceSequence.current++;setSaving(false);setTermDependencyTarget(null);setTermCancellationTarget(null);setTermCancellationReason("");setRevisionRestoreTarget(null);setRevisionRestoreReason("");},[activeTenant]);
  const [calName,setCalName]=useState(""),[calCode,setCalCode]=useState(""),[calStart,setCalStart]=useState(""),[calEnd,setCalEnd]=useState(""),[calendarPolicyId,setCalendarPolicyId]=useState(""),[calendarTimezone,setCalendarTimezone]=useState(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");
  const [termDrafts,setTermDrafts]=useState<TermDraft[]>([{code:"TERM1",name:"Term 1",startDate:"",endDate:""}]);
  const [orgName,setOrgName]=useState(""),[orgCode,setOrgCode]=useState(""),[orgType,setOrgType]=useState("campus"),[orgParentId,setOrgParentId]=useState("");
