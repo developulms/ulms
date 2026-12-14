@@ -593,3 +593,10 @@ Required backend contract before this dashboard can be marked operational: an au
 - Learning and Assessment remain partial; broader course content, attendance, discussions and assessment-to-gradebook linkage remain explicitly pending.
 - Added a regression test preventing the stale submission-pending label from returning.
 - This is a frontend accuracy correction only; no canonical module status or completion count changes.
+## MAD API readiness fallback — Phase 201
+
+- MAD now distinguishes an unregistered /platform/mad/overview backend route (HTTP 404) from authorization, database-readiness and invalid-response failures.
+- The frontend explicitly explains that operational metrics cannot be displayed until the authenticated platform overview endpoint is deployed.
+- The dashboard remains fail-closed and read-only; no fabricated platform, tenant, service, resource, financial or alert metrics are introduced.
+- Added a regression test for the missing-route state.
+- The secure MAD aggregate endpoint and its tenant-isolation, MFA, audit and MongoDB replica-set acceptance tests remain backend dependencies. No module completion count changes.
