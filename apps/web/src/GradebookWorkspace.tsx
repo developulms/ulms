@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { isAssessmentList, isCourseOfferingList, isEnrollmentRoster, isEnrollmentIdentityProjection, isAssessmentEntryList, isSavedScoreEntry, isModerationHistoryList, type Assessment, type CourseOfferingOption, type EnrollmentRosterEntry, type EnrollmentIdentityEntry, type GradebookScoreEntry, type GradebookModerationHistoryEntry } from "./gradebook-contract.mjs";
+import { isAssessmentList, isAssessmentOpenResult, isCourseOfferingList, isEnrollmentRoster, isEnrollmentIdentityProjection, isAssessmentEntryList, isSavedScoreEntry, isModerationHistoryList, type Assessment, type CourseOfferingOption, type EnrollmentRosterEntry, type EnrollmentIdentityEntry, type GradebookScoreEntry, type GradebookModerationHistoryEntry } from "./gradebook-contract.mjs";
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { buildGradebookScorePayload } from "./gradebook-score-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
@@ -992,11 +992,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     setSaving(true);
     setMessage("");
     try {
-      await request(
+      const opened: unknown = await request<unknown>(
         "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
           "/assessments/" + encodeURIComponent(assessment._id) + "/open",
         { method: "POST" }
       );
+      if (!isAssessmentOpenResult(opened, assessment._id)) {
+        throw new Error("INVALID_RESPONSE");
+      }
       const refreshed = await loadAssessments(loadedOffering);
       setMessage(refreshed ? "Assessment opened." : "Assessment was opened, but the register could not be refreshed. Use Refresh before continuing.");
     } catch (error) {
