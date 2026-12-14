@@ -36,3 +36,10 @@ test("MAD refreshes the aggregate view every minute only while the dashboard tab
   assert.match(source, /window\.clearInterval/);
   assert.match(source, /60_000/);
 });
+
+
+test("MAD identifies a missing backend overview route without presenting fabricated metrics", () => {
+  assert.match(source, /response\.status === 404/);
+  assert.match(source, /MAD overview API is not registered in the current backend release/);
+  assert.match(source, /No operational metrics can be displayed until the authenticated platform overview endpoint is deployed/);
+});
