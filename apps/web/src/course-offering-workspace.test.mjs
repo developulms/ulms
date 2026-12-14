@@ -135,6 +135,6 @@ test("course and offering writes validate authoritative mutation responses befor
   assert.match(workspace, /const saved: unknown = await request<unknown>/);
   assert.match(workspace, /isAcademicCourseMutationResult\(saved, expectedCourse\)/);
   assert.match(workspace, /isCourseOfferingMutationResult\(saved, expectedOffering\)/);
-  assert.match(workspace, /isCourseOfferingLifecycleResult\(updated, id, expectedStatus\)/);
+  assert.match(workspace, /isCourseOfferingLifecycleResult\(updated, id, expectedStatus as AcademicCourseOffering\["status"\]\)/);
   assert.match(workspace, /The academic lifecycle response did not confirm the requested record and status/);
 });
