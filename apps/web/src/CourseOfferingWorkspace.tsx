@@ -217,7 +217,8 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         courseEditing ? "/academic/courses/" + encodeURIComponent(courseEditing._id) : "/academic/courses",
         { method: courseEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
       );
-      if (!isAcademicCourseMutationResult(saved, body) ||
+      const expectedCourse = Object.fromEntries(Object.entries(body).filter(([key]) => key !== "expectedUpdatedAt"));
+      if (!isAcademicCourseMutationResult(saved, expectedCourse) ||
           (courseEditing && saved._id !== courseEditing._id)) {
         throw new Error("The course save response failed identity and payload validation. Reload the course register before assuming the change was saved.");
       }
@@ -294,7 +295,8 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         offeringEditing ? "/academic/course-offerings/" + encodeURIComponent(offeringEditing._id) : "/academic/course-offerings",
         { method: offeringEditing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
       );
-      if (!isCourseOfferingMutationResult(saved, body) ||
+      const expectedOffering = Object.fromEntries(Object.entries(body).filter(([key]) => key !== "expectedUpdatedAt"));
+      if (!isCourseOfferingMutationResult(saved, expectedOffering) ||
           (offeringEditing && saved._id !== offeringEditing._id)) {
         throw new Error("The course-offering save response failed identity and payload validation. Reload the offering register before assuming the change was saved.");
       }
