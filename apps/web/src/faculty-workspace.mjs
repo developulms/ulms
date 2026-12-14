@@ -4,8 +4,8 @@ export const FACULTY_WORKSPACE_GROUPS = Object.freeze([
     title: "Teaching & assessment",
     description: "Course delivery and assessment activities.",
     items: Object.freeze([
-      Object.freeze({ id: "learning", label: "Learning spaces", description: "Course spaces and learning activities.", status: "workspace" }),
-      Object.freeze({ id: "assessment", label: "Assessment", description: "Gradebook marking, moderation and result publication are API-backed; student submission and feedback APIs remain pending.", status: "partial" }),
+      Object.freeze({ id: "learning", label: "Learning spaces", description: "API-backed assignment publishing, student submissions, resubmissions and instructor feedback; broader course content, attendance and discussion workflows remain pending.", status: "partial" }),
+      Object.freeze({ id: "assessment", label: "Assessment", description: "Gradebook assessment, marking, moderation and result publication are API-backed; assignment submissions and instructor feedback are available in Learning. Integrated assessment-to-gradebook linkage remains pending.", status: "partial" }),
       Object.freeze({ id: "gradebook", label: "Gradebook", description: "Assessment definitions and controlled opening.", status: "connected" })
     ])
   }),
