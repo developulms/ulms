@@ -160,3 +160,23 @@ test("admissions panels distinguish verified empty results from unavailable or i
   assert.match(workspace, /availability\.applications \? applications\.filter/);
   assert.match(workspace, /availability\.myApplications \? myApplications\.length : "—"/);
 });
+
+test("all admissions mutations validate the authoritative response identity and lifecycle state before reporting success", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const created: unknown = await request\("\/admissions\/intakes"/);
+  assert.match(workspace, /!isAdmissionsIntake\(created\).*created\.programId !== payload\.programId/s);
+  assert.match(workspace, /created\.status !== "draft"/);
+  assert.match(workspace, /const updated: unknown = await request\("\/admissions\/intakes\//);
+  assert.match(workspace, /updated\._id !== item\._id \|\| updated\.status !== action/);
+  assert.match(workspace, /const created: unknown = await request\("\/admissions\/applications"/);
+  assert.match(workspace, /!isAdmissionApplication\(created\).*created\.intakeId !== payload\.intakeId/s);
+  assert.match(workspace, /created\.status !== "submitted"/);
+  assert.match(workspace, /const reviewed: unknown = await request\("\/admissions\/applications\//);
+  assert.match(workspace, /reviewed\._id !== item\._id \|\| reviewed\.status !== "under_review"/);
+  assert.match(workspace, /const decided: unknown = await request\("\/admissions\/applications\//);
+  assert.match(workspace, /decided\.status !== decision/);
+  assert.match(workspace, /decided\.decisionReason !== decisionReason\.trim\(\)/);
+  assert.match(workspace, /const withdrawn: unknown = await request\("\/admissions\/applications\//);
+  assert.match(workspace, /withdrawn\.status !== "withdrawn"/);
+  assert.match(workspace, /withdrawn\.withdrawalReason !== withdrawalReason\.trim\(\)/);
+});
