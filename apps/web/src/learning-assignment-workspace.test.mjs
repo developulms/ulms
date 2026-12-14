@@ -89,7 +89,7 @@ test("instructor review writes validate the returned submission identity and req
  assert.match(workspace, /const reviewed: unknown = await request\("\/learning\/submissions\/"/);
  assert.match(workspace, /!isLearningSubmission\(reviewed\)/);
  assert.match(workspace, /reviewed\._id !== submission\._id/);
- assert.match(workspace, /reviewed\.assignmentId !== submission\.assignmentId/);
+ assert.match(workspace, /reviewed\\.assignmentId !== requestedAssignmentId/);
  assert.match(workspace, /reviewed\.status !== decision/);
  assert.match(workspace, /Submission reviewed and verified\./);
  assert.match(workspace, /Submission returned for revision and verified\./);
