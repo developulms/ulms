@@ -119,3 +119,17 @@ test("instructor assignment refreshes are sequence-guarded and bound to the requ
  assert.match(workspace, /instructorAssignmentLoadSequence\.current \+= 1; \}/);
  assert.match(workspace, /onChange=\{event => changeCourseOfferingId\(event\.target\.value\)\}/);
 });
+
+
+test("instructor mutations cannot publish or update another offering after the selected scope changes", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /const instructorOfferingContextSequence = useRef\(0\)/);
+ assert.match(workspace, /instructorOfferingContextSequence\.current \+= 1/);
+ assert.match(workspace, /const contextSequence = instructorOfferingContextSequence\.current/);
+ assert.match(workspace, /if \(contextSequence !== instructorOfferingContextSequence\.current\) return;/);
+ assert.match(workspace, /created\.courseOfferingId !== requestedOfferingId/);
+ assert.match(workspace, /published\.courseOfferingId !== requestedOfferingId/);
+ assert.match(workspace, /result\.courseOfferingId !== assignment\.courseOfferingId/);
+ assert.match(workspace, /refreshed\.items\.some\(item => item\.courseOfferingId !== assignment\.courseOfferingId\)/);
+ assert.match(workspace, /if \(contextSequence === instructorOfferingContextSequence\.current\) setBusy\(false\)/);
+});
