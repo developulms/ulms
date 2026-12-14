@@ -18,7 +18,7 @@ test("MAC audit console searches only already-loaded integrity-verified events",
 test("changing either MAC audit date filter invalidates in-flight results and clears the old page", async () => {
   const source = await readFile(new URL("./MacPlatformAuditConsole.tsx", import.meta.url), "utf8");
   for (const field of ["from", "to"]) {
-    assert.ok(source.includes(`value={${field}} onChange={e => { requestSequence.current += 1; ${field === "from" ? "setFrom" : "setTo"}(e.target.value); setEvents([]); setCursor(undefined); setBusy(false); setError(""); setNotice(""); }}`),
+    assert.ok(source.includes(`value={${field}} onChange={e => { requestSequence.current += 1; exportSequence.current += 1; ${field === "from" ? "setFrom" : "setTo"}(e.target.value); setEvents([]); setCursor(undefined); setBusy(false); setExporting(false); setError(""); setNotice(""); }}`),
       `${field} date changes must invalidate pending requests and clear prior results`);
   }
 });
