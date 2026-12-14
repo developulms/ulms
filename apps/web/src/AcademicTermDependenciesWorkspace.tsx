@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { isTermDependencyList, type AcademicTermDependency, type AcademicTermDependencyType } from "./term-dependency-contract.mjs";
+import { isTermDependencyList, isTermDependencyMutationResult, isTermDependencyReleaseResult, type AcademicTermDependency, type AcademicTermDependencyType } from "./term-dependency-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 const dependencyTypes: { value: AcademicTermDependencyType; label: string }[] = [
