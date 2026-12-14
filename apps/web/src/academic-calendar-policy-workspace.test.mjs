@@ -37,3 +37,28 @@ test("calendar policy mutations report accepted changes separately when the poli
   assert.match(source, /return false;/);
   assert.match(source, /return true;/);
 });
+
+
+test("calendar policy mutation responses validate complete payload, identity and lifecycle", async () => {
+  const { isPolicyMutationResult } = await import("./calendar-policy-contract.mjs");
+  const policy = {
+    _id: "p1", policyCode: "AY", version: 2, name: "Academic year", status: "draft",
+    timezone: "Europe/Amsterdam", effectiveFrom: "2027-01-01T00:00:00.000Z", effectiveTo: null,
+    academicYearBoundary: { month: 9, day: 1 },
+    termRules: { minimumTerms: 2, maximumTerms: 4, minimumDurationDays: 30, maximumDurationDays: 180, minimumGapDays: 0, maximumGapDays: 30 },
+    registrationWindowDays: 30, examinationWindowDays: 30, holidays: [],
+    createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-12-14T00:00:00.000Z"
+  };
+  assert.equal(isPolicyMutationResult(policy, { policyCode: "AY", name: "Academic year" }, "p1", "draft"), true);
+  assert.equal(isPolicyMutationResult(policy, { policyCode: "OTHER" }, "p1", "draft"), false);
+  assert.equal(isPolicyMutationResult(policy, {}, "other", "draft"), false);
+  assert.equal(isPolicyMutationResult({ ...policy, status: "published" }, {}, "p1", "draft"), false);
+  assert.equal(isPolicyMutationResult({ ...policy, termRules: null }, {}, "p1", "draft"), false);
+  assert.equal(isPolicyMutationResult({ ...policy, holidays: [{ code: "H1", name: "Holiday", startDate: "2027-01-01", endDate: "2027-01-01" }] },
+    { holidays: [] }, "p1", "draft"), false);
+  const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /isPolicyMutationResult\(updated, policyPayload, editing\._id, "draft"\)/);
+  assert.match(source, /isPolicyMutationResult\(created, policyPayload, undefined, "draft"\)/);
+  assert.match(source, /isPolicyMutationResult\(published, \{\}, policy\._id, "published"\)/);
+  assert.match(source, /isPolicyMutationResult\(retired, \{\}, retiring\._id, "retired"\)/);
+});

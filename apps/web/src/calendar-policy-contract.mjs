@@ -47,3 +47,29 @@ export function policyAuditHasDuplicateIds(existing, incoming) {
   }
   return false;
 }
+
+
+export function isPolicyMutationResult(value, expected, policyId, status) {
+  if (!isPolicyList([value])) return false;
+  if (policyId !== undefined && value._id !== policyId) return false;
+  if (status !== undefined && value.status !== status) return false;
+  return !!expected && typeof expected === "object" && !Array.isArray(expected) &&
+    Object.entries(expected).every(([key, expectedValue]) => {
+      if (key === "academicYearBoundary" || key === "termRules") {
+        if (!expectedValue || typeof expectedValue !== "object" || Array.isArray(expectedValue)) return false;
+        const actual = value[key];
+        return !!actual && typeof actual === "object" &&
+          Object.entries(expectedValue).every(([nested, nestedValue]) => Object.is(actual[nested], nestedValue));
+      }
+      if (key === "holidays") {
+        if (!Array.isArray(expectedValue)) return false;
+        return Array.isArray(value.holidays) && value.holidays.length === expectedValue.length &&
+          value.holidays.every((holiday, index) => {
+            const expectedHoliday = expectedValue[index];
+            return !!expectedHoliday && typeof expectedHoliday === "object" &&
+              ["code", "name", "startDate", "endDate"].every(field => Object.is(holiday[field], expectedHoliday[field]));
+          });
+      }
+      return Object.is(value[key], expectedValue);
+    });
+}

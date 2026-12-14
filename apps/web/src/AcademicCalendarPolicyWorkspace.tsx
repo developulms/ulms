@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { isPolicyList, isPolicyAuditPage, policyAuditCursor, policyAuditHasDuplicateIds, type CalendarPolicy, type CalendarPolicyAudit } from "./calendar-policy-contract.mjs";
+import { isPolicyList, isPolicyAuditPage, isPolicyMutationResult, policyAuditCursor, policyAuditHasDuplicateIds, type CalendarPolicy, type CalendarPolicyAudit } from "./calendar-policy-contract.mjs";
 import { buildCalendarPolicyPayload } from "./calendar-policy-input.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -113,11 +113,17 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
     try {
       if (editing) {
         const expectedUpdatedAt = editing.updatedAt || editing.createdAt;
-        await request("/academic/calendar-policies/" + encodeURIComponent(editing._id), {
+        const updated: unknown = await request<unknown>("/academic/calendar-policies/" + encodeURIComponent(editing._id), {
           method: "PATCH", body: JSON.stringify({ policy: policyPayload, expectedUpdatedAt })
         });
+        if (!isPolicyMutationResult(updated, policyPayload, editing._id, "draft")) {
+          throw new Error("The calendar policy update response failed identity, lifecycle and payload validation. Reload the policy before assuming it was updated.");
+        }
       } else {
-        await request("/academic/calendar-policies", { method: "POST", body: JSON.stringify(policyPayload) });
+        const created: unknown = await request<unknown>("/academic/calendar-policies", { method: "POST", body: JSON.stringify(policyPayload) });
+        if (!isPolicyMutationResult(created, policyPayload, undefined, "draft")) {
+          throw new Error("The calendar policy creation response failed lifecycle and payload validation. Reload the policy register before assuming it was created.");
+        }
       }
       if (mutation !== mutationSequence.current) return;
       setFormOpen(false); setEditing(null);
@@ -134,7 +140,11 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
     const mutation = ++mutationSequence.current;
     setSaving(true);
     setMessage("");
-    try { await request("/academic/calendar-policies/" + encodeURIComponent(policy._id) + "/publish", { method: "POST" });
+    try {
+      const published: unknown = await request<unknown>("/academic/calendar-policies/" + encodeURIComponent(policy._id) + "/publish", { method: "POST" });
+      if (!isPolicyMutationResult(published, {}, policy._id, "published")) {
+        throw new Error("The publish response did not confirm this policy's published state. Reload before assuming publication completed.");
+      }
       if (mutation !== mutationSequence.current) return;
       const refreshed = await loadPolicies();
       if (mutation !== mutationSequence.current) return;
@@ -149,9 +159,12 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
-      await request("/academic/calendar-policies/" + encodeURIComponent(retiring._id) + "/retire", {
+      const retired: unknown = await request<unknown>("/academic/calendar-policies/" + encodeURIComponent(retiring._id) + "/retire", {
         method: "POST", body: JSON.stringify({ reason: retirementReason.trim(), expectedUpdatedAt: retiring.updatedAt || retiring.createdAt })
       });
+      if (!isPolicyMutationResult(retired, {}, retiring._id, "retired")) {
+        throw new Error("The retirement response did not confirm this policy's retired state. Reload before assuming retirement completed.");
+      }
       if (mutation !== mutationSequence.current) return;
       setRetiring(null); setRetirementReason("");
       const refreshed = await loadPolicies();
