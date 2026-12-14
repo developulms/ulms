@@ -334,7 +334,7 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
         : suffix === "close" ? "closed" : suffix === "complete" ? "completed" : "cancelled";
       const lifecycleValid = isCourse
         ? isAcademicCourseMutationResult(updated, { _id: id, status: expectedStatus })
-        : isCourseOfferingLifecycleResult(updated, id, expectedStatus);
+        : isCourseOfferingLifecycleResult(updated, id, expectedStatus as AcademicCourseOffering["status"]);
       if (!lifecycleValid) {
         throw new Error("The academic lifecycle response did not confirm the requested record and status. Reload the register before assuming the action completed.");
       }
