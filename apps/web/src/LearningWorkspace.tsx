@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { isLearningAssignment, isLearningAssignmentList, isLearningSubmission, isLearningSubmissionList, type LearningAssignment, type LearningSubmission } from "./learning-contract.mjs";
 import { isAssignmentPastDue } from "./learning-deadline.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 export default function LearningWorkspace({ request }: { request: ApiRequest }) {
+  const assignmentLoadSequence = useRef(0);
   const [items, setItems] = useState<LearningAssignment[]>([]);
   const [courseOfferingId, setCourseOfferingId] = useState("");
   const [title, setTitle] = useState("");
@@ -20,13 +21,17 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   const [state, setState] = useState<"loading" | "ready" | "unavailable">("loading");
 
   const load = useCallback(async () => {
+    const sequence = ++assignmentLoadSequence.current;
     setState("loading");
+    setMessage("");
     try {
       const result: unknown = await request("/learning/assignments/me");
+      if (sequence !== assignmentLoadSequence.current) return;
       if (!isLearningAssignmentList(result)) throw new Error("The learning API returned an invalid assignment list.");
       setItems(result.items);
       setState("ready");
     } catch (error) {
+      if (sequence !== assignmentLoadSequence.current) return;
       setItems([]);
       setState("unavailable");
       setMessage(error instanceof Error && error.message === "AUTH"
@@ -35,7 +40,10 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     }
   }, [request]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    return () => { assignmentLoadSequence.current += 1; };
+  }, [load]);
 
   async function loadInstructorAssignments() {
     if (!courseOfferingId.trim()) return;
