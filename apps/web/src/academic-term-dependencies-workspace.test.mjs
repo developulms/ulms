@@ -30,3 +30,9 @@ test("term dependency register and release validate authoritative mutation respo
   assert.match(source, /failed parent, identity and active-state validation/);
   assert.match(source, /failed identifier and released-state validation/);
 });
+
+test("term dependency loading is announced to assistive technology", async () => {
+  const source = await readFile(new URL("./AcademicTermDependenciesWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /Loading tenant-scoped dependencies…<\/p>/);
+  assert.match(source, /className="loading" role="status" aria-live="polite" aria-atomic="true">Loading tenant-scoped dependencies/);
+});
