@@ -23,3 +23,11 @@ test("revision restore reloads the current calendar and immutable history and cl
   assert.ok(source.includes('setRevisionRestoreTarget(null);setRevisionRestoreReason("");},[activeTenant])'));
   assert.ok(source.includes("The server rechecks revision permissions, current draft version, snapshot eligibility and active downstream dependencies."));
 });
+
+
+test("academic calendar and historical revision loading states are announced to assistive technology", async () => {
+  const source = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes('role="status" aria-live="polite" aria-atomic="true">Loading academic calendars…'));
+  assert.ok(source.includes('role="status" aria-live="polite" aria-atomic="true">Loading calendar history…'));
+  assert.ok(source.includes('<span role="status" aria-live="polite">Loading older versions…</span>'));
+});
