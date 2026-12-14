@@ -133,8 +133,8 @@ test("course and offering lifecycle responses confirm the exact record and reque
 test("course and offering writes validate authoritative mutation responses before refreshing registries", async () => {
   const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
   assert.match(workspace, /const saved: unknown = await request<unknown>/);
-  assert.match(workspace, /isAcademicCourseMutationResult\(saved, body\)/);
-  assert.match(workspace, /isCourseOfferingMutationResult\(saved, body\)/);
+  assert.match(workspace, /isAcademicCourseMutationResult\(saved, expectedCourse\)/);
+  assert.match(workspace, /isCourseOfferingMutationResult\(saved, expectedOffering\)/);
   assert.match(workspace, /isCourseOfferingLifecycleResult\(updated, id, expectedStatus\)/);
   assert.match(workspace, /The academic lifecycle response did not confirm the requested record and status/);
 });
