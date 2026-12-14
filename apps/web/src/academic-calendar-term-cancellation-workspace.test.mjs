@@ -29,7 +29,7 @@ test("term cancellation ignores late responses and refreshes from a previous ten
   const end = source.indexOf("async function archiveCalendar", start);
   const action = source.slice(start, end);
   assert.match(source, /calendarGovernanceSequence=useRef\(0\)/);
-  assert.match(source, /calendarGovernanceSequence\.current\+\+;setTermDependencyTarget/);
+  assert.match(source, /calendarGovernanceSequence\.current\+\+;setSaving\(false\);setTermDependencyTarget/);
   assert.match(action, /const tenantId=getActiveTenantId\(\)/);
   assert.match(action, /const mutation=\+\+calendarGovernanceSequence\.current/);
   assert.match(action, /if\(mutation!==calendarGovernanceSequence\.current\|\|tenantId!==getActiveTenantId\(\)\)return;/);
