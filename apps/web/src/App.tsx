@@ -609,7 +609,7 @@ function CalendarHistoryPanel({calendarId,state,rows,hasMore,loadingMore,current
    </article>;
    })}</div>}
   {restoreTarget&&<form className="form-panel" onSubmit={onRestoreSubmit}><div className="panel-head"><div><h3>Restore historical draft</h3><p>{restoreTarget.snapshot.name} · {restoreTarget.snapshot.academicYearCode}. This creates a new revision; existing history is retained.</p></div><button type="button" className="close" onClick={onRestoreCancel}>×</button></div><label>Reason for restore (10–500 characters)<textarea required minLength={10} maxLength={500} rows={3} value={restoreReason} onChange={event=>onRestoreReasonChange(event.target.value)}/></label><div className="form-actions"><button type="button" className="btn secondary" onClick={onRestoreCancel}>Cancel</button><button type="submit" className="btn primary" disabled={saving||restoreReason.trim().length<10}>{saving?"Restoring…":"Restore snapshot"}</button></div><p className="inline-note">The server rechecks revision permissions, current draft version, snapshot eligibility and active downstream dependencies. Published calendars and calendars with activated, completed or cancelled terms cannot be restored.</p></form>}
-  {state==="ready"&&hasMore&&<div className="center"><button type="button" className="btn secondary" onClick={onLoadMore} disabled={loadingMore}>{loadingMore?"Loading older versions…":"Load older versions"}</button></div>}
+  {state==="ready"&&hasMore&&<div className="center"><button type="button" className="btn secondary" onClick={onLoadMore} disabled={loadingMore}>{loadingMore?<span role="status" aria-live="polite" aria-atomic="true">Loading older versions…</span>:"Load older versions"}</button></div>}
  </section>;
 }
 
