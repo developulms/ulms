@@ -15,6 +15,8 @@ type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 export default function GradebookWorkspace({ request }: { request: ApiRequest }) {
   const loadSequence = useRef(0);
   const assessmentSubmissionSequence = useRef(0);
+  const assessmentActionSequence = useRef(0);
+  const moderationHistoryLoadSequence = useRef(0);
   const offeringLoadSequence = useRef(0);
   const rosterLoadSequence = useRef(0);
   const identityLoadSequence = useRef(0);
@@ -151,13 +153,15 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
 
   useEffect(() => {
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; assessmentSubmissionSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; releaseLoadSequence.current += 1; releaseHistoryLoadSequence.current += 1; releaseMutationSequence.current += 1; accountLinkLoadSequence.current += 1; accountLinkMutationSequence.current += 1; pendingReleaseIntentRef.current = null; };
+    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; assessmentSubmissionSequence.current += 1; assessmentActionSequence.current += 1; moderationHistoryLoadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; releaseLoadSequence.current += 1; releaseHistoryLoadSequence.current += 1; releaseMutationSequence.current += 1; accountLinkLoadSequence.current += 1; accountLinkMutationSequence.current += 1; pendingReleaseIntentRef.current = null; };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
     if (nextOfferingId !== offeringId) {
       loadSequence.current += 1;
       assessmentSubmissionSequence.current += 1;
+      assessmentActionSequence.current += 1;
+      moderationHistoryLoadSequence.current += 1;
       setSaving(false);
       setLoading(false);
       setItems([]);
@@ -1064,17 +1068,20 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       return;
     }
     if (!window.confirm("Reopen " + assessment.name + " for correction? The original submission and moderation decision will remain in immutable history.")) return;
+    const targetOffering = loadedOffering;
+    const mutation = ++assessmentActionSequence.current;
     setModerationSavingId(assessment._id);
     setModerationMessage("");
     try {
       const result: unknown = await request<unknown>(
-        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
           "/assessments/" + encodeURIComponent(assessment._id) + "/reopen",
         {
           method: "POST",
           body: JSON.stringify({ reason, expectedUpdatedAt: assessment.updatedAt })
         }
       );
+      if (mutation !== assessmentActionSequence.current || targetOffering !== loadedOffering) return;
       if (!result || typeof result !== "object" ||
           (result as { assessmentId?: unknown }).assessmentId !== assessment._id ||
           (result as { status?: unknown }).status !== "open" ||
@@ -1088,34 +1095,39 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         ? "Returned assessment reopened. The original submitter can now correct draft scores."
         : "Assessment was reopened, but the register could not be refreshed. Use Refresh before continuing.");
     } catch (error) {
+      if (mutation !== assessmentActionSequence.current || targetOffering !== loadedOffering) return;
       setModerationMessage(error instanceof Error && error.message === "AUTH"
         ? "Only an account with the original-submitter reopening permission can reopen this assessment."
         : error instanceof Error && error.message === "INVALID_RESPONSE"
           ? "The reopening service returned an invalid response. Refresh before continuing."
           : "The assessment could not be reopened. Confirm you are its original submitter and refresh the current version.");
     } finally {
-      setModerationSavingId("");
+      if (mutation === assessmentActionSequence.current && targetOffering === loadedOffering) setModerationSavingId("");
     }
   }
 
   async function loadModerationHistory(assessment: Assessment) {
     if (!loadedOffering) return;
+    const targetOffering = loadedOffering;
+    const sequence = ++moderationHistoryLoadSequence.current;
     setModerationHistoryLoadingId(assessment._id);
     setModerationMessage("");
     try {
       const result: unknown = await request<unknown>(
-        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
           "/assessments/" + encodeURIComponent(assessment._id) + "/moderation-history"
       );
-      if (!isModerationHistoryList(result, loadedOffering, assessment._id)) throw new Error("INVALID_RESPONSE");
+      if (sequence !== moderationHistoryLoadSequence.current || targetOffering !== loadedOffering) return;
+      if (!isModerationHistoryList(result, targetOffering, assessment._id)) throw new Error("INVALID_RESPONSE");
       setModerationHistory(current => ({ ...current, [assessment._id]: result.items }));
       setModerationHistoryExpandedId(assessment._id);
     } catch (error) {
+      if (sequence !== moderationHistoryLoadSequence.current || targetOffering !== loadedOffering) return;
       setModerationMessage(error instanceof Error && error.message === "AUTH"
         ? "You do not have permission to view independent moderation history."
         : "Moderation history could not be loaded. Refresh and retry.");
     } finally {
-      setModerationHistoryLoadingId("");
+      if (sequence === moderationHistoryLoadSequence.current && targetOffering === loadedOffering) setModerationHistoryLoadingId("");
     }
   }
 
@@ -1123,14 +1135,17 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   async function publishApprovedAssessment(assessment: Assessment) {
     if (!loadedOffering || assessment.status !== "approved") return;
     if (!window.confirm("Publish " + assessment.name + "? Only independently approved assessment scores will contribute to weighted course results.")) return;
+    const targetOffering = loadedOffering;
+    const mutation = ++assessmentActionSequence.current;
     setModerationSavingId(assessment._id);
     setModerationMessage("");
     try {
       const result: unknown = await request<unknown>(
-        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
           "/assessments/" + encodeURIComponent(assessment._id) + "/publish",
         { method: "POST" }
       );
+      if (mutation !== assessmentActionSequence.current || targetOffering !== loadedOffering) return;
       if (!result || typeof result !== "object" ||
           (result as { assessmentId?: unknown }).assessmentId !== assessment._id ||
           (result as { status?: unknown }).status !== "published" ||
@@ -1143,11 +1158,12 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         ? "Assessment published. It is now eligible for weighted course-result calculation."
         : "Assessment was published, but the register could not be refreshed. Refresh before continuing.");
     } catch (error) {
+      if (mutation !== assessmentActionSequence.current || targetOffering !== loadedOffering) return;
       setModerationMessage(error instanceof Error && error.message === "AUTH"
         ? "You do not have permission to publish independently approved assessment scores."
         : "Assessment publication failed. Confirm the assessment is approved with distinct submitter and moderator attribution, then refresh.");
     } finally {
-      setModerationSavingId("");
+      if (mutation === assessmentActionSequence.current && targetOffering === loadedOffering) setModerationSavingId("");
     }
   }
 
@@ -1164,11 +1180,13 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
     const label = decision === "approve" ? "approve" : "return";
     if (!window.confirm("Are you sure you want to " + label + " " + assessment.name + "? This decision is recorded in immutable moderation history.")) return;
+    const targetOffering = loadedOffering;
+    const mutation = ++assessmentActionSequence.current;
     setModerationSavingId(assessment._id);
     setModerationMessage("");
     try {
       const result: unknown = await request<unknown>(
-        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
           "/assessments/" + encodeURIComponent(assessment._id) + "/moderate",
         {
           method: "POST",
@@ -1179,6 +1197,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           })
         }
       );
+      if (mutation !== assessmentActionSequence.current || targetOffering !== loadedOffering) return;
       const expectedStatus = decision === "approve" ? "approved" : "rejected";
       if (!result || typeof result !== "object" ||
           (result as { assessmentId?: unknown }).assessmentId !== assessment._id ||
@@ -1189,10 +1208,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       }
       const refreshed = await loadAssessments(loadedOffering);
       const historyResult: unknown = await request<unknown>(
-        "/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) +
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
           "/assessments/" + encodeURIComponent(assessment._id) + "/moderation-history"
       );
-      if (isModerationHistoryList(historyResult, loadedOffering, assessment._id)) {
+      if (mutation !== assessmentActionSequence.current || targetOffering !== loadedOffering) return;
+      if (isModerationHistoryList(historyResult, targetOffering, assessment._id)) {
         setModerationHistory(current => ({ ...current, [assessment._id]: historyResult.items }));
         setModerationHistoryExpandedId(assessment._id);
       }
@@ -1201,13 +1221,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         ? "Independent moderation decision recorded. Assessment status: " + expectedStatus + "."
         : "Moderation decision was recorded, but the assessment register could not be refreshed.");
     } catch (error) {
+      if (mutation !== assessmentActionSequence.current || targetOffering !== loadedOffering) return;
       setModerationMessage(error instanceof Error && error.message === "AUTH"
         ? "Your account lacks the independent assessment moderation permission."
         : error instanceof Error && error.message === "INVALID_RESPONSE"
           ? "The moderation service returned an invalid response. Refresh before continuing."
           : "The moderation decision was rejected. The assessment may have changed or you may be its submitter; refresh and retry.");
     } finally {
-      setModerationSavingId("");
+      if (mutation === assessmentActionSequence.current && targetOffering === loadedOffering) setModerationSavingId("");
     }
   }
 
