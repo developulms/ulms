@@ -580,7 +580,7 @@ function CalendarPanel({state,rows,retry,publish,editTerms,editMetadata,archiveC
   [calendar.name,calendar.academicYearCode,calendar.policyRef?.policyCode||"",...(calendar.terms||[]).flatMap(term=>[term.code,term.name,term.status])]
    .join(" ").toLocaleLowerCase().includes(normalizedQuery)
  );
- if(state==="loading"||state==="idle")return <div className="panel loading">Loading academic calendars…</div>;
+ if(state==="loading"||state==="idle")return <div className="panel loading" role="status" aria-live="polite" aria-atomic="true">Loading academic calendars…</div>;
  if(state!=="ready")return <div className="panel"><Empty title={state==="unauthorized"?"Institutional sign-in required":"Academic calendar service unavailable"} detail="No sample records are displayed. Connect an authenticated tenant session to retrieve real calendars."/><div className="center"><button className="btn secondary" onClick={retry}>Retry connection</button></div></div>;
  if(!rows.length)return <div className="panel"><Empty title="No academic calendars yet" detail="Create the first draft calendar for the active institution."/></div>;
  return <div className="panel table-panel"><div className="panel-head"><div><h2>Academic calendars</h2><p>{rows.length} tenant-scoped record(s)</p></div><button className="btn secondary" onClick={retry}>↻ Refresh</button></div>
@@ -596,7 +596,7 @@ function CalendarHistoryPanel({calendarId,state,rows,hasMore,loadingMore,current
  const canRestoreCurrent=!!currentCalendar&&currentCalendar.status==="draft"&&(currentCalendar.terms??[]).every(term=>term.status==="scheduled");
  return <section className="panel calendar-history" aria-labelledby="calendar-history-title">
   <div className="panel-head"><div><h2 id="calendar-history-title">Calendar version history</h2><p>Immutable tenant-scoped snapshots · {calendarId}</p></div><button type="button" className="btn secondary" onClick={onClose}>Close history</button></div>
-  {state==="loading"||state==="idle"?<p className="loading">Loading calendar history…</p>:state!=="ready"?<Empty title={state==="unauthorized"?"History permission required":"Version history unavailable"} detail="The history endpoint could not be loaded. Refresh the calendar and retry."/>:!rows.length?<Empty title="No historical versions" detail="No calendar snapshots were returned for this tenant."/>:
+  {state==="loading"||state==="idle"?<p className="loading" role="status" aria-live="polite" aria-atomic="true">Loading calendar history…</p>:state!=="ready"?<Empty title={state==="unauthorized"?"History permission required":"Version history unavailable"} detail="The history endpoint could not be loaded. Refresh the calendar and retry."/>:!rows.length?<Empty title="No historical versions" detail="No calendar snapshots were returned for this tenant."/>:
    <div className="calendar-history-list">{rows.map((revision)=> {
     const restorable=canRestoreCurrent&&revision.snapshot.status==="draft"&&revision.snapshot.terms?.every(term=>term.status==="scheduled")&&revision.snapshot._id===calendarId;
     return <article className="calendar-history-card" key={revision._id}>
@@ -609,7 +609,7 @@ function CalendarHistoryPanel({calendarId,state,rows,hasMore,loadingMore,current
    </article>;
    })}</div>}
   {restoreTarget&&<form className="form-panel" onSubmit={onRestoreSubmit}><div className="panel-head"><div><h3>Restore historical draft</h3><p>{restoreTarget.snapshot.name} · {restoreTarget.snapshot.academicYearCode}. This creates a new revision; existing history is retained.</p></div><button type="button" className="close" onClick={onRestoreCancel}>×</button></div><label>Reason for restore (10–500 characters)<textarea required minLength={10} maxLength={500} rows={3} value={restoreReason} onChange={event=>onRestoreReasonChange(event.target.value)}/></label><div className="form-actions"><button type="button" className="btn secondary" onClick={onRestoreCancel}>Cancel</button><button type="submit" className="btn primary" disabled={saving||restoreReason.trim().length<10}>{saving?"Restoring…":"Restore snapshot"}</button></div><p className="inline-note">The server rechecks revision permissions, current draft version, snapshot eligibility and active downstream dependencies. Published calendars and calendars with activated, completed or cancelled terms cannot be restored.</p></form>}
-  {state==="ready"&&hasMore&&<div className="center"><button type="button" className="btn secondary" onClick={onLoadMore} disabled={loadingMore}>{loadingMore?"Loading older versions…":"Load older versions"}</button></div>}
+  {state==="ready"&&hasMore&&<div className="center"><button type="button" className="btn secondary" onClick={onLoadMore} disabled={loadingMore}>{loadingMore?<span role="status" aria-live="polite">Loading older versions…</span>:"Load older versions"}</button></div>}
  </section>;
 }
 
