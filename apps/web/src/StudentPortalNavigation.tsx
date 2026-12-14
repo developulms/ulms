@@ -10,7 +10,13 @@ export default function StudentPortalNavigation({ onNavigate }: { onNavigate: (v
         </div>
       </div>
       <div className="workspace-shortcut-grid">
-        {STUDENT_DESTINATIONS.map(destination => (
+        {STUDENT_DESTINATIONS.map(destination => destination.view === "records" ? (
+          <a className="workspace-shortcut" href="#student-released-results" key={destination.view}>
+            <span>{destination.label}</span>
+            <small>{destination.detail}</small>
+            <b>View released results</b>
+          </a>
+        ) : (
           <button type="button" className="workspace-shortcut" key={destination.view} onClick={() => onNavigate(destination.view)}>
             <span>{destination.label}</span>
             <small>{destination.detail}</small>
