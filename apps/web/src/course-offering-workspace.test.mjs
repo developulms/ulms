@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { isAcademicCourseList, isCourseOfferingList } from "./course-offering-contract.mjs";
+import { isAcademicCourseList, isCourseOfferingList, isAcademicCourseMutationResult, isCourseOfferingMutationResult, isCourseOfferingLifecycleResult } from "./course-offering-contract.mjs";
 
 const course = {
   _id: "course-1", tenantId: "tenant-a", code: "CS101", title: "Introduction to Computing",
@@ -110,4 +110,31 @@ test("course and offering empty states distinguish unavailable APIs from verifie
   assert.match(workspace, /no empty register is assumed/i);
   assert.match(workspace, /registryAvailability\.courses !== "ready" \|\| supportAvailability\.organizations !== "ready"/);
   assert.match(workspace, /registryAvailability\.offerings !== "ready" \|\| registryAvailability\.courses !== "ready"/);
+});
+
+
+test("course and offering mutation responses must match the submitted payload and stable identity", () => {
+  assert.equal(isAcademicCourseMutationResult(course, { code: "CS101", title: "Introduction to Computing", credits: 3 }), true);
+  assert.equal(isAcademicCourseMutationResult(course, { code: "CS102" }), false);
+  assert.equal(isAcademicCourseMutationResult({ ...course, tenantId: undefined }, { code: "CS101" }), false);
+  assert.equal(isCourseOfferingMutationResult(offering, { courseId: "course-1", organizationId: "department-1" }), true);
+  assert.equal(isCourseOfferingMutationResult(offering, { courseId: "course-2" }), false);
+  assert.equal(isCourseOfferingMutationResult({ ...offering, status: "unknown" }, {}), false);
+});
+
+test("course and offering lifecycle responses confirm the exact record and requested state", () => {
+  assert.equal(isAcademicCourseMutationResult({ ...course, status: "archived" }, { _id: "course-1", status: "archived" }), true);
+  assert.equal(isAcademicCourseMutationResult({ ...course, status: "active" }, { _id: "course-1", status: "archived" }), false);
+  assert.equal(isCourseOfferingLifecycleResult({ ...offering, status: "closed" }, "offering-1", "closed"), true);
+  assert.equal(isCourseOfferingLifecycleResult({ ...offering, status: "closed" }, "offering-2", "closed"), false);
+  assert.equal(isCourseOfferingLifecycleResult({ ...offering, status: "active" }, "offering-1", "closed"), false);
+});
+
+test("course and offering writes validate authoritative mutation responses before refreshing registries", async () => {
+  const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /const saved: unknown = await request<unknown>/);
+  assert.match(workspace, /isAcademicCourseMutationResult\(saved, body\)/);
+  assert.match(workspace, /isCourseOfferingMutationResult\(saved, body\)/);
+  assert.match(workspace, /isCourseOfferingLifecycleResult\(updated, id, expectedStatus\)/);
+  assert.match(workspace, /The academic lifecycle response did not confirm the requested record and status/);
 });
