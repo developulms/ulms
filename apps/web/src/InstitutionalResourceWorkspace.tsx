@@ -98,7 +98,10 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     setSaving(true);
     setMessage("");
     try {
-      await request<Resource>("/academic/resources", { method: "POST", body: JSON.stringify(payload) });
+      const created: unknown = await request<unknown>("/academic/resources", { method: "POST", body: JSON.stringify(payload) });
+      if (!isInstitutionalResourceMutationResult(created, { ...payload, status: "active" })) {
+        throw new Error("The resource registration response failed tenant, identity, parent and active-state validation. Reload the registry before assuming it was registered.");
+      }
       if (mutation !== mutationSequence.current) return;
       setFormOpen(false);
       setResourceId(""); setDisplayName(""); setParentResourceType(""); setParentResourceId(""); setStudentResourceId("");
@@ -120,7 +123,10 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     const mutation = ++mutationSequence.current;
     setSaving(true); setMessage("");
     try {
-      await request("/academic/resources/" + encodeURIComponent(row.resourceType) + "/" + encodeURIComponent(row.resourceId) + "/archive", { method: "POST" });
+      const archived: unknown = await request<unknown>("/academic/resources/" + encodeURIComponent(row.resourceType) + "/" + encodeURIComponent(row.resourceId) + "/archive", { method: "POST" });
+      if (!isInstitutionalResourceArchiveResult(archived, row.resourceType, row.resourceId)) {
+        throw new Error("The archive response failed resource identity and archived-state validation. Reload the registry before assuming it was archived.");
+      }
       if (mutation !== mutationSequence.current) return;
       const refreshed = await load();
       if (mutation !== mutationSequence.current) return;
