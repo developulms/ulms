@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isApprovalReference, isApprovalPendingResult, isApprovalDecisionResult, isOwnApprovalStatusResult, isDemoDatasetInput, isDemoDatasetInventory } from './mac-demo-data-contract.mjs';
+import { isApprovalPendingResult, isApprovalDecisionResult, isOwnApprovalStatusResult, isDemoDatasetInput, isDemoDatasetInventory } from './mac-demo-data-contract.mjs';
 import { isMacSessionCurrent } from './mac-session-contract.mjs';
 
 type DemoOperation = 'create' | 'enable' | 'disable' | 'hide' | 'unhide' | 'remove';
