@@ -1,6 +1,6 @@
 export const STUDENT_DESTINATIONS = Object.freeze([
   { view: "learning", label: "My learning", detail: "Enrolled learning spaces, assignment submissions and instructor feedback.", readiness: "partial" },
-  { view: "assessment", label: "Assessments & grades", detail: "Gradebook-backed assessment records; broader assessment and moderation workflows remain in progress.", readiness: "partial" },
+  { view: "assessment", label: "Assessments & grades", detail: "Student assignments, submissions and instructor feedback; broader assessment and gradebook-linked results remain pending.", readiness: "partial" },
   { view: "records", label: "Academic records", detail: "Released results are available in this workspace; transcripts and progression services are pending.", readiness: "partial" },
   { view: "timetableAttendance", label: "Timetable & attendance", detail: "Class schedules, attendance records and correction requests.", readiness: "planned" },
   { view: "finance", label: "Student finance", detail: "Fees, invoices, receipts, scholarships and payment history.", readiness: "planned" },
