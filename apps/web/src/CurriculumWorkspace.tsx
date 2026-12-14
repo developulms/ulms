@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { isAcademicCourseCatalog, isAcademicProgramList, isCurriculumList, isFacultyResourceList } from "./curriculum-contract.mjs";
+import { isAcademicCourseCatalog, isAcademicProgramList, isCurriculumList, isCurriculumMutationResult, isFacultyResourceList } from "./curriculum-contract.mjs";
 import { buildCurriculumDraftPayload } from "./curriculum-input.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
