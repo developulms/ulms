@@ -125,9 +125,9 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
   async function archiveResource(row: Resource, reason?: string) {
     if (row.status !== "active") return;
     const mutation = ++mutationSequence.current;
+    const isWithdrawal = row.resourceType === "enrollment";
     setSaving(true); setMessage("");
     try {
-      const isWithdrawal = row.resourceType === "enrollment";
       const archived: unknown = await request<unknown>("/academic/resources/" + encodeURIComponent(row.resourceType) + "/" + encodeURIComponent(row.resourceId) + "/archive", {
         method: "POST",
         ...(isWithdrawal ? { headers: { "content-type": "application/json" }, body: JSON.stringify({ reason: reason?.trim(), expectedUpdatedAt: row.updatedAt }) } : {})
