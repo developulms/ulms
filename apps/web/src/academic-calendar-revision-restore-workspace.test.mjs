@@ -20,7 +20,7 @@ test("revision restore sends source revision, current optimistic version and bou
 test("revision restore reloads the current calendar and immutable history and clears state on tenant change", async () => {
   const source = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
   assert.ok(source.includes('await loadCalendars();await loadCalendarHistory(current._id)'));
-  assert.ok(source.includes('setRevisionRestoreTarget(null);setRevisionRestoreReason("");},[activeTenant])'));
+  assert.ok(source.includes('calendarGovernanceSequence.current++;setSaving(false);setTermDependencyTarget(null);setTermCancellationTarget(null);setTermCancellationReason("");setRevisionRestoreTarget(null);setRevisionRestoreReason("");},[activeTenant])'));
   assert.ok(source.includes("The server rechecks revision permissions, current draft version, snapshot eligibility and active downstream dependencies."));
 });
 
