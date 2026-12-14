@@ -34,6 +34,6 @@ test("changing MAC audit date filters invalidates an in-flight export", async ()
   assert.ok(source.includes("if (sequence !== exportSequence.current) return;"));
   assert.ok(source.includes("requestSequence.current += 1; exportSequence.current += 1; setFrom(e.target.value)"));
   assert.ok(source.includes("requestSequence.current += 1; exportSequence.current += 1; setTo(e.target.value)"));
-  assert.ok(source.includes("setExporting(false); setError(\\"\\"); setNotice(\\"\\");"));
+  assert.ok(source.includes('setExporting(false); setError(""); setNotice("");'));
   assert.ok(source.includes("finally { if (sequence === exportSequence.current) setExporting(false); }"));
 });
