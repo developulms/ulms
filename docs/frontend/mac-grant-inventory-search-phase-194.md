@@ -16,7 +16,7 @@ Improve day-to-day inspection of the protected platform administrator grant inve
 
 ## Validation
 
-A frontend regression test covers accessible search and status controls, current-page-only disclosure, filtered empty state, clear-filters behavior and verified result counts. Exact-head TypeScript, build, frontend tests, governance, dependency review and CodeQL must pass before merge.
+A frontend regression test covers accessible search and status controls, current-page-only disclosure, filtered empty state, clear-filters behavior and verified result counts. Exact-head repository governance, dependency review, CodeQL and ULMS continuous integration all completed successfully before merge. PR #439 was squash-merged on 2026-12-14 as commit `0d8494f71762e5988b36fa9716f10e87b19e1693`.
 
 ## Scope boundary
 
