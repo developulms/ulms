@@ -70,13 +70,15 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
   }, [request]);
 
   const loadEnrollments = useCallback(async (id: string): Promise<boolean> => {
+    // Invalidate every earlier register read, including when the selection is cleared.
+    const current = ++sequence.current;
     if (!id) {
       setLoadedOfferingId("");
       setEnrollments([]);
       setAvailability(state => ({ ...state, enrollments: "idle" }));
+      setLoading(false);
       return true;
     }
-    const current = ++sequence.current;
     setLoadedOfferingId(id);
     setLoading(true);
     setAvailability(state => ({ ...state, enrollments: "loading" }));
