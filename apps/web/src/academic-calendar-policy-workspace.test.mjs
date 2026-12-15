@@ -68,3 +68,9 @@ test("academic policy and audit loading states are announced to assistive techno
   assert.match(source, /className="panel loading" role="status" aria-live="polite" aria-atomic="true">Loading tenant academic policies/);
   assert.match(source, /className="loading" role="status" aria-live="polite" aria-atomic="true">Loading policy audit/);
 });
+
+
+test("academic calendar policy register table exposes a caption and explicit column header semantics", async () => {
+  const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /<table><caption className="sr-only">Tenant-scoped academic calendar policy versions with effective periods, term rules, lifecycle status and available actions<\/caption><thead><tr><th scope="col">Policy<\/th><th scope="col">Effective period<\/th><th scope="col">Term rules<\/th><th scope="col">Status<\/th><th scope="col">Actions<\/th><\/tr><\/thead>/);
+});
