@@ -574,7 +574,7 @@ export default function App(){
  <footer className="footer"><span>ULMS · University Learning Management System</span><span>Architecture-aligned foundation · No synthetic production data</span></footer></div></main></div>;
 }
 function Overview({go,authenticated,activeTenant,oidcConfigured}:{go:(v:View)=>void;authenticated:boolean;activeTenant:string|null;oidcConfigured:boolean}){
- const connectedSlices=new Set<View>(["calendar","calendarPolicies","organizations","institutionalResources","gradebook","courses","enrolment","admissions","academicStructure"]);
+ const connectedSlices=new Set<View>(["calendar","calendarPolicies","organizations","institutionalResources","gradebook","courses","enrolment","learning","assessment","admissions","academicStructure"]);
  const cards=groups
   .filter(group=>group.title!=="MY WORKSPACE")
   .flatMap(group=>group.items
