@@ -1355,7 +1355,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                   <td>{item.weightPercentage.toFixed(2)}%</td>
                   <td>{item.dueAt ? new Date(item.dueAt).toLocaleString() : "—"}</td>
                   <td><span className={"pill " + (item.status === "open" ? "green" : item.status === "rejected" ? "red" : "neutral")}><i/>{item.status}</span></td>
-                  <td>{item.status === "draft" ? <button type="button" className="text-button" disabled={saving || !canOpen} onClick={() => void openAssessment(item)}>Open</button> : item.status === "open" ? <button type="button" className="text-button" disabled={saving} onClick={() => void submitAssessment(item)}>Submit for moderation</button> : item.status === "submitted" ? <span className="muted">Awaiting independent moderation</span> : "—"}</td>
+                  <td>{item.status === "draft" ? <button type="button" className="text-button" disabled={saving || !canOpen} aria-label={"Open assessment " + item.name + " (" + item._id + ")"} onClick={() => void openAssessment(item)}>Open</button> : item.status === "open" ? <button type="button" className="text-button" disabled={saving} aria-label={"Submit assessment " + item.name + " (" + item._id + ") for moderation"} onClick={() => void submitAssessment(item)}>Submit for moderation</button> : item.status === "submitted" ? <span className="muted">Awaiting independent moderation</span> : "—"}</td>
                 </tr>)}</tbody>
               </table>
             </div>
@@ -1402,8 +1402,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                     ? <span className="pill neutral">Load account-link status</span>
                     : !accountLink ? <span className="pill amber">No account-link record</span>
                     : accountLink.status === "STUDENT_RECORD_MISSING" ? <span className="pill amber">Student record link required first</span>
-                    : accountLink.status === "UNLINKED" ? <button type="button" className="text-button" disabled={!studentResourceId || identityLinkSaving} onClick={() => beginStudentIdentityLinkAction(accountLink, displayName)}>Link student account</button>
-                    : <><span className={"pill " + (accountLink.status === "ACTIVE" ? "green" : "amber")}>{accountLink.status === "ACTIVE" ? "Account linked" : "Membership inactive"}</span><small>{accountLink.subjectId}</small><button type="button" className="text-button" disabled={identityLinkSaving} onClick={() => beginStudentIdentityLinkAction(accountLink, displayName)}>Revoke link</button></>}</td>
+                    : accountLink.status === "UNLINKED" ? <button type="button" className="text-button" disabled={!studentResourceId || identityLinkSaving} aria-label={"Link student account for " + displayName + " (" + (studentResourceId ?? "missing student record") + ")"} onClick={() => beginStudentIdentityLinkAction(accountLink, displayName)}>Link student account</button>
+                    : <><span className={"pill " + (accountLink.status === "ACTIVE" ? "green" : "amber")}>{accountLink.status === "ACTIVE" ? "Account linked" : "Membership inactive"}</span><small>{accountLink.subjectId}</small><button type="button" className="text-button" disabled={identityLinkSaving} aria-label={"Revoke student account link for " + displayName + " (" + accountLink.subjectId + ")"} onClick={() => beginStudentIdentityLinkAction(accountLink, displayName)}>Revoke link</button></>}</td>
                   <td><span className="pill neutral">Use draft score register below</span></td>
                 </tr>;
               })}
@@ -1451,7 +1451,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                     <td><b>{identity?.displayName || entry.enrollmentId}</b><small>{entry.enrollmentId}</small></td>
                     <td><input type="number" min="0" max={scoreMaxScore} step="any" aria-label={"Draft score for " + entry.enrollmentId} value={scoreDrafts[entry.enrollmentId] ?? ""} onChange={event => setScoreDrafts(current => ({ ...current, [entry.enrollmentId]: event.target.value }))} disabled={Boolean(scoreSavingEnrollmentId)}/></td>
                     <td>{entry.revision} · {entry.status}</td>
-                    <td><button type="button" className="text-button" disabled={Boolean(scoreSavingEnrollmentId) || !scoreDrafts[entry.enrollmentId]?.trim()} onClick={() => void saveDraftScore(entry)}>{scoreSavingEnrollmentId === entry.enrollmentId ? "Saving…" : "Save draft"}</button></td>
+                    <td><button type="button" className="text-button" disabled={Boolean(scoreSavingEnrollmentId) || !scoreDrafts[entry.enrollmentId]?.trim()} aria-label={"Save draft score for enrollment " + entry.enrollmentId} onClick={() => void saveDraftScore(entry)}>{scoreSavingEnrollmentId === entry.enrollmentId ? "Saving…" : "Save draft"}</button></td>
                   </tr>;
                 })}
               </tbody></table></div>}
@@ -1470,8 +1470,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               <label className="gradebook-moderation-label" htmlFor={"gradebook-moderation-note-" + item._id}>Reviewer note (required to return; 10–2000 characters)</label>
               <textarea className="gradebook-moderation-note" id={"gradebook-moderation-note-" + item._id} rows={3} maxLength={2000} value={moderationNotes[item._id] ?? ""} onChange={event => setModerationNotes(current => ({ ...current, [item._id]: event.target.value }))} disabled={Boolean(moderationSavingId)} />
               <div className="row-actions">
-                <button type="button" className="btn primary" disabled={Boolean(moderationSavingId)} onClick={() => void decideModeration(item, "approve")}>{moderationSavingId === item._id ? "Saving…" : "Approve assessment"}</button>
-                <button type="button" className="btn secondary" disabled={Boolean(moderationSavingId)} onClick={() => void decideModeration(item, "return")}>Return for correction</button>
+                <button type="button" className="btn primary" disabled={Boolean(moderationSavingId)} aria-label={"Approve assessment " + item.name + " (" + item._id + ")"} onClick={() => void decideModeration(item, "approve")}>{moderationSavingId === item._id ? "Saving…" : "Approve assessment"}</button>
+                <button type="button" className="btn secondary" disabled={Boolean(moderationSavingId)} aria-label={"Return assessment " + item.name + " (" + item._id + ") for correction"} onClick={() => void decideModeration(item, "return")}>Return for correction</button>
                 <button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>{moderationHistoryLoadingId === item._id ? "Loading history…" : "View decision history"}</button>
               </div>
             </article>
@@ -1482,14 +1482,14 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               <label className="gradebook-moderation-label" htmlFor={"gradebook-reopen-reason-" + item._id}>Reopening reason (10–2000 characters)</label>
               <textarea className="gradebook-moderation-note" id={"gradebook-reopen-reason-" + item._id} rows={3} maxLength={2000} value={moderationNotes[item._id] ?? ""} onChange={event => setModerationNotes(current => ({ ...current, [item._id]: event.target.value }))} disabled={Boolean(moderationSavingId)} />
               <div className="button-row">
-                <button type="button" className="btn primary" disabled={Boolean(moderationSavingId)} onClick={() => void reopenReturnedAssessment(item)}>Reopen for correction</button>
+                <button type="button" className="btn primary" disabled={Boolean(moderationSavingId)} aria-label={"Reopen returned assessment " + item.name + " (" + item._id + ")"} onClick={() => void reopenReturnedAssessment(item)}>Reopen for correction</button>
                 <button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button>
               </div>
             </article>
           ))}
           {items.filter(item => item.status === "approved").map(item => (
             <article className="panel" key={item._id}>
-              <div className="panel-head"><div><h3>{item.name}</h3><p>Approved · eligible for separate authorized publication.</p></div><button type="button" className="btn primary" disabled={Boolean(moderationSavingId)} onClick={() => void publishApprovedAssessment(item)}>{moderationSavingId === item._id ? "Publishing…" : "Publish assessment"}</button><button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button></div>
+              <div className="panel-head"><div><h3>{item.name}</h3><p>Approved · eligible for separate authorized publication.</p></div><button type="button" className="btn primary" disabled={Boolean(moderationSavingId)} aria-label={"Publish approved assessment " + item.name + " (" + item._id + ")"} onClick={() => void publishApprovedAssessment(item)}>{moderationSavingId === item._id ? "Publishing…" : "Publish assessment"}</button><button type="button" className="text-button" disabled={moderationHistoryLoadingId === item._id} onClick={() => void loadModerationHistory(item)}>View decision history</button></div>
             </article>
           ))}
           {moderationHistoryExpandedId && <section className="panel" aria-label="Immutable moderation decision history">
@@ -1591,10 +1591,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                       </table>
                     </details></td>
                     <td><code>{snapshot.sourceHash}</code></td>
-                    <td>{activeRelease ? <><span className="pill green">Currently released</span><button type="button" className="text-button" disabled={releaseSaving} onClick={() => beginReleaseAction(snapshot, "REVOKE")}>Revoke</button></> :
+                    <td>{activeRelease ? <><span className="pill green">Currently released</span><button type="button" className="text-button" disabled={releaseSaving} aria-label={"Revoke results release for snapshot " + snapshot.snapshotId} onClick={() => beginReleaseAction(snapshot, "REVOKE")}>Revoke</button></> :
                       releasedCourseResults?.status === "RELEASED" && releaseStateLoadedOffering === loadedOffering
-                        ? <button type="button" className="text-button" disabled={releaseSaving || releaseStateLoadedOffering !== loadedOffering} onClick={() => beginReleaseAction(snapshot, "SUPERSEDE")}>Supersede with this snapshot</button>
-                        : <button type="button" className="text-button" disabled={releaseSaving || releaseStateLoadedOffering !== loadedOffering} onClick={() => beginReleaseAction(snapshot, "RELEASE")}>Release to students</button>}</td>
+                        ? <button type="button" className="text-button" disabled={releaseSaving || releaseStateLoadedOffering !== loadedOffering} aria-label={"Supersede current results with snapshot " + snapshot.snapshotId} onClick={() => beginReleaseAction(snapshot, "SUPERSEDE")}>Supersede with this snapshot</button>
+                        : <button type="button" className="text-button" disabled={releaseSaving || releaseStateLoadedOffering !== loadedOffering} aria-label={"Release results to students from snapshot " + snapshot.snapshotId} onClick={() => beginReleaseAction(snapshot, "RELEASE")}>Release to students</button>}</td>
                   </tr>;})}</tbody>
               </table>
             </div>}
