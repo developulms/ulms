@@ -642,3 +642,11 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - Regression coverage verifies both captions and all eight column headers.
 - Exact-head workspace installation, typecheck, build and test, CodeQL, dependency review and repository governance passed before squash merge `0bc945a1bdfbb2e80476f24a1bff12991cdfddfb` (2026-12-15).
 - This improves accessibility of the existing partial Learning & Teaching slice; it does not mark the broader Learning & Teaching workstream complete.
+
+
+## Student course registration table accessibility — Phase 206
+
+- PR #490 adds a descriptive caption and explicit `scope="col"` semantics to the student enrolment history table and explicit column-header semantics to the active course-offering table.
+- Regression coverage verifies both tables and all nine headers.
+- Exact-head workspace installation, typecheck, build and test, CodeQL, dependency review and repository governance passed before squash merge `3ea8f0efb22fdbcd31d2cc9af9b7f84dd4f9160d` (2026-12-15).
+- This is an accessibility improvement to the existing student registration workflow, not a declaration that all registration or student lifecycle capabilities are complete.
