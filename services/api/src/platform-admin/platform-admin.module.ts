@@ -14,6 +14,9 @@ import { PlatformDemoDataFixtureTemplateService } from "./platform-demo-data-fix
 import { PlatformDemoDataApprovalController } from "./platform-demo-data-approval.controller";
 import { PlatformDemoDataApprovalService } from "./platform-demo-data-approval.service";
 import { PlatformDemoDataApprovalRepository } from "./platform-demo-data-approval.repository";
+import { MadOverviewController } from "./mad-overview.controller";
+import { MadOverviewRepository } from "./mad-overview.repository";
+import { MadOverviewService } from "./mad-overview.service";
 
 @Module({
   imports: [MongoModule],
@@ -22,7 +25,8 @@ import { PlatformDemoDataApprovalRepository } from "./platform-demo-data-approva
     PlatformAuditReadController,
     PlatformDemoDataInventoryController,
     PlatformDemoDataFixtureTemplateController,
-    PlatformDemoDataApprovalController
+    PlatformDemoDataApprovalController,
+    MadOverviewController
   ],
   providers: [
     PlatformAdminGrantInventoryRepository,
@@ -33,7 +37,9 @@ import { PlatformDemoDataApprovalRepository } from "./platform-demo-data-approva
     PlatformDemoDataInventoryService,
     PlatformDemoDataFixtureTemplateService,
     PlatformDemoDataApprovalService,
-    PlatformDemoDataApprovalRepository
+    PlatformDemoDataApprovalRepository,
+    MadOverviewRepository,
+    MadOverviewService
   ]
 })
 export class PlatformAdminModule {}
