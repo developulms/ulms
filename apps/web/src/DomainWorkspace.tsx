@@ -120,7 +120,7 @@ export default function DomainWorkspace({view,onNavigate}:{view:DomainView;onNav
  const filtered=useMemo(()=>filterDomainModules(modules,query,moduleStatus),[modules,query,moduleStatus]);
  const selected=filtered.find(item=>item.id===selectedId)||null;
  return <section className="domain-workspace">
-  <PageHeader eyebrow="OPERATIONAL WORKSPACE" title={data.title} description={data.subtitle} status={<StatusBadge variant="warning">Domain APIs not yet connected</StatusBadge>}/>
+  <PageHeader eyebrow="INTEGRATION REQUIRED" title={data.title} description={data.subtitle} status={<StatusBadge variant="warning">Not connected · unavailable for transactions</StatusBadge>}/>
   <div className="domain-workspace-tabs" role="tablist" aria-label={data.title+" workspace sections"}>
    {tabs.map((item,index)=><button key={item} ref={node=>{tabRefs.current[index]=node;}} id={tabListId+"-tab-"+item} type="button" role="tab" aria-selected={tab===item} aria-controls={tabListId+"-panel-"+item} tabIndex={tab===item?0:-1} className={tab===item?"active":""} onClick={()=>setTab(item)} onKeyDown={event=>handleTabKeyDown(event,index)}>{item==="overview"?"Overview":item==="workflows"?"Workflows":item==="modules"?"Module scope":"Access & governance"}</button>)}
   </div>
