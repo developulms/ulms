@@ -33,3 +33,13 @@ test("Gradebook invalidates assessment and moderation work when the offering cha
   assert.match(source, /mutation !== assessmentActionSequence\.current \|\| targetOffering !== loadedOffering/);
   assert.match(source, /sequence !== moderationHistoryLoadSequence\.current \|\| targetOffering !== loadedOffering/);
 });
+
+
+test("all gradebook register tables expose descriptive captions and explicit column header semantics", async () => {
+ const workspace = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /Assessment register for the selected course offering, including score limits, weighting, due dates, lifecycle status and available actions/);
+ assert.match(workspace, /Course offering enrolment roster with linked student identity, student account and score-entry availability/);
+ assert.match(workspace, /Draft score register for enrolled students, including current revision and save action/);
+ assert.match(workspace, /Result rows captured in snapshot \{snapshot\.snapshotId\}/);
+ assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 41);
+});
