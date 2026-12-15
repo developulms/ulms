@@ -225,7 +225,7 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
       </section>
       {message && <div className="alert" role="status">{message}</div>}
       {formOpen && <form className="form-panel" onSubmit={saveDraft}>
-        <div className="panel-head"><div><h2>{editing ? "Edit policy draft" : "Create policy draft"}</h2><p>Every value is validated again by the policy service before it is saved.</p></div><button type="button" className="close" onClick={() => setFormOpen(false)}>×</button></div>
+        <div className="panel-head"><div><h2>{editing ? "Edit policy draft" : "Create policy draft"}</h2><p>Every value is validated again by the policy service before it is saved.</p></div><button type="button" className="close" aria-label={editing ? "Close policy draft editor" : "Close new policy form"} onClick={() => setFormOpen(false)}>×</button></div>
         <div className="form-grid">
           {field("Policy code", "policyCode", { pattern: "[A-Z0-9_-]{2,32}" })}
           {field("Policy name", "name")}
@@ -245,7 +245,7 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
         </div>
         <div className="terms-heading"><div><b>Institutional holidays</b><small>Unique codes, valid date ranges, up to 200 entries.</small></div>
           <button type="button" className="btn secondary" disabled={draft.holidays.length >= 200} onClick={() => setDraft(current => ({ ...current, holidays: [...current.holidays, { code: "", name: "", startDate: "", endDate: "" }] }))}>＋ Add holiday</button></div>
-        {draft.holidays.map((holiday, index) => <div className="term-editor" key={index}><div className="term-editor-title"><b>Holiday {index + 1}</b><button type="button" className="text-button" onClick={() => setDraft(current => ({ ...current, holidays: current.holidays.filter((_, i) => i !== index) }))}>Remove</button></div>
+        {draft.holidays.map((holiday, index) => <div className="term-editor" key={index}><div className="term-editor-title"><b>Holiday {index + 1}</b><button type="button" className="text-button" aria-label={"Remove holiday " + (holiday.code || index + 1)} onClick={() => setDraft(current => ({ ...current, holidays: current.holidays.filter((_, i) => i !== index) }))}>Remove</button></div>
           <div className="term-grid">
             {(["code", "name", "startDate", "endDate"] as const).map(key => <label key={key}>{key === "code" ? "Code" : key === "name" ? "Name" : key === "startDate" ? "Starts" : "Ends"}
               <input required type={key.includes("Date") ? "date" : "text"} value={holiday[key]} onChange={event => setDraft(current => ({ ...current, holidays: current.holidays.map((item, i) => i === index ? { ...item, [key]: key === "code" ? event.target.value.toUpperCase() : event.target.value } : item) }))} /></label>)}

@@ -683,3 +683,11 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - The application-shell academic organization hierarchy register now has a descriptive screen-reader-only caption and explicit `scope="col"` semantics on all five column headers.
 - Added `application-register-table-accessibility.test.mjs` to guard both live app-shell tables against missing captions or unscoped column headers.
 - This closes two identified table-semantics gaps in the shared application shell. Exact-head CI is required before merge. It does not claim complete browser accessibility, calendar end-to-end acceptance, or any additional module completion.
+
+
+## Academic policy editor action naming — Phase 213
+
+- The icon-only close control in the academic calendar policy editor now exposes a context-specific accessible name for create versus edit mode.
+- Repeated holiday removal controls now identify the holiday code (or its stable visible ordinal while a code is blank) in their accessible names.
+- Added a regression assertion to the existing policy workspace test suite.
+- This improves keyboard/screen-reader action identification in the policy editor; it does not claim complete policy workflow browser acceptance.
