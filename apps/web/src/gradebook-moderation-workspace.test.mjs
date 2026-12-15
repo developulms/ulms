@@ -42,3 +42,30 @@ test("offering changes clear cached moderation history, selection and pending mo
   assert.ok(selection.includes('setModerationHistoryExpandedId("")'));
   assert.ok(selection.includes('setModerationHistoryLoadingId("")'));
 });
+
+
+test("repeated Gradebook actions expose contextual accessible names while retaining their existing handlers", async () => {
+  const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  const expected = [
+    'aria-label={"Open assessment " + item.name + " (" + item._id + ")"}',
+    'aria-label={"Submit assessment " + item.name + " (" + item._id + ") for moderation"}',
+    'aria-label={"Link student account for " + displayName + " (" + (studentResourceId ?? "missing student record") + ")"}',
+    'aria-label={"Revoke student account link for " + displayName + " (" + accountLink.subjectId + ")"}',
+    'aria-label={"Save draft score for enrollment " + entry.enrollmentId}',
+    'aria-label={"Approve assessment " + item.name + " (" + item._id + ")"}',
+    'aria-label={"Return assessment " + item.name + " (" + item._id + ") for correction"}',
+    'aria-label={"Reopen returned assessment " + item.name + " (" + item._id + ")"}',
+    'aria-label={"Publish approved assessment " + item.name + " (" + item._id + ")"}',
+    'aria-label={"Revoke results release for snapshot " + snapshot.snapshotId}',
+    'aria-label={"Supersede current results with snapshot " + snapshot.snapshotId}',
+    'aria-label={"Release results to students from snapshot " + snapshot.snapshotId}'
+  ];
+  for (const accessibleName of expected) assert.ok(source.includes(accessibleName), "Missing " + accessibleName);
+  for (const handler of [
+    'openAssessment(item)', 'submitAssessment(item)', 'beginStudentIdentityLinkAction(accountLink, displayName)',
+    'saveDraftScore(entry)', 'decideModeration(item, "approve")', 'decideModeration(item, "return")',
+    'reopenReturnedAssessment(item)', 'publishApprovedAssessment(item)',
+    'beginReleaseAction(snapshot, "REVOKE")', 'beginReleaseAction(snapshot, "SUPERSEDE")',
+    'beginReleaseAction(snapshot, "RELEASE")'
+  ]) assert.ok(source.includes(handler), "Existing action handler missing: " + handler);
+});
