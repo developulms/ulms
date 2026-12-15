@@ -634,3 +634,11 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - A focused regression test verifies the caption and all five column headers.
 - Exact-head workspace installation, typecheck, build and test, CodeQL, dependency review and repository governance passed before squash merge `22268212baaa9ddd5cdaf7f31874bde673849dda` (2026-12-15).
 - This is a verified accessibility improvement; it does not mark enrolment lifecycle or any additional canonical module as complete.
+
+
+## Learning assignment register accessibility — Phase 205
+
+- PR #486 adds descriptive screen-reader-only captions and explicit `scope="col"` semantics to both student and instructor assignment tables in `LearningWorkspace.tsx`.
+- Regression coverage verifies both captions and all eight column headers.
+- Exact-head workspace installation, typecheck, build and test, CodeQL, dependency review and repository governance passed before squash merge `0bc945a1bdfbb2e80476f24a1bff12991cdfddfb` (2026-12-15).
+- This improves accessibility of the existing partial Learning & Teaching slice; it does not mark the broader Learning & Teaching workstream complete.
