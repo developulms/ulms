@@ -691,3 +691,12 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - Repeated holiday removal controls now identify the holiday code (or its stable visible ordinal while a code is blank) in their accessible names.
 - Added a regression assertion to the existing policy workspace test suite.
 - This improves keyboard/screen-reader action identification in the policy editor; it does not claim complete policy workflow browser acceptance.
+
+
+## Academic register row-action naming — Phase 214
+
+- Calendar term actions identify the affected term and code for activation, dependency management, completion and cancellation.
+- Calendar lifecycle/history actions identify the affected academic calendar by name.
+- Organization hierarchy actions identify the affected organization by code for editing, moving, archiving, restoring and cancelling row edits.
+- All 18 original click handlers are retained; regression coverage verifies contextual names and exactly one functional handler per action.
+- This improves assistive-technology navigation for repeated actions in long registers. It does not claim browser E2E acceptance or complete academic module verification.
