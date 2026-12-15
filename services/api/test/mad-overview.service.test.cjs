@@ -65,7 +65,11 @@ test("MAD fails closed if aggregate metrics are inconsistent", () => withPolicy(
   const repo = { ...Object.fromEntries(Object.entries(counts).map(([key, value]) => [key, async () => value])), demoDatasetCounts: async () => invalid, appendAudit: async () => {} };
   const audit = { hasGrant: async () => true };
   const mongo = { withTransaction: async callback => callback({}) };
+  const calls = [];
+  repo.appendAudit = async event => calls.push(event);
   await assert.rejects(new MadOverviewService(mongo, audit, repo).read({ principal }), error => error.status === 503);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].outcome, "FAILURE");
 }));
 test("MAD fails closed when audit evidence cannot be persisted", () => withPolicy(async () => {
   const { service } = setup({ auditFails: true });
