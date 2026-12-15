@@ -264,9 +264,9 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
             <td>{new Date(policy.effectiveFrom).toLocaleDateString()} – {policy.effectiveTo ? new Date(policy.effectiveTo).toLocaleDateString() : "Open-ended"}</td>
             <td>{policy.termRules.minimumTerms}–{policy.termRules.maximumTerms} terms<br/><small>{policy.termRules.minimumDurationDays}–{policy.termRules.maximumDurationDays} days · {policy.termRules.minimumGapDays}–{policy.termRules.maximumGapDays} gap</small><small>{policy.holidays.length} holiday range(s)</small></td>
             <td><span className={"pill " + (policy.status === "published" ? "green" : policy.status === "draft" ? "amber" : "neutral")}><i/>{policy.status}</span></td>
-            <td><button type="button" className="text-button" onClick={() => openAudit(policy)}>Audit history</button>
-              {policy.status === "draft" && <><button type="button" className="text-button" onClick={() => beginEdit(policy)}>Edit draft</button><button type="button" className="text-button" onClick={() => void publish(policy)}>Publish</button></>}
-              {policy.status === "published" && <button type="button" className="text-button" onClick={() => { setRetiring(policy); setRetirementReason(""); }}>Retire</button>}</td>
+            <td><button type="button" className="text-button" aria-label={"Open audit history for " + policy.policyCode + " v" + policy.version} onClick={() => openAudit(policy)}>Audit history</button>
+              {policy.status === "draft" && <><button type="button" className="text-button" aria-label={"Edit draft " + policy.policyCode + " v" + policy.version} onClick={() => beginEdit(policy)}>Edit draft</button><button type="button" className="text-button" aria-label={"Publish " + policy.policyCode + " v" + policy.version} onClick={() => void publish(policy)}>Publish</button></>}
+              {policy.status === "published" && <button type="button" className="text-button" aria-label={"Retire " + policy.policyCode + " v" + policy.version} onClick={() => { setRetiring(policy); setRetirementReason(""); }}>Retire</button>}</td>
           </tr>)}
         </tbody></table></div>}</div>}
       {auditPolicy && <section className="panel calendar-history" aria-labelledby="policy-audit-title">
