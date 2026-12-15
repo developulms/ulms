@@ -717,3 +717,13 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - Existing mutation handlers, lifecycle guards, offering scope checks and response validation remain unchanged.
 - A focused regression test verifies each contextual accessible name and preserves the original click-handler wiring.
 - This is an accessibility improvement to the partial Learning & Teaching assignment workflow. It does not complete course content, attendance, discussions, assessment-to-gradebook linkage or any canonical module.
+
+
+## Gradebook row-action accessibility — Phase 218
+
+- Repeated assessment actions identify the assessment by name and stable identifier for open and submit-for-moderation actions.
+- Student account link and revocation actions identify the student record/account context; draft score actions identify the enrollment.
+- Independent moderation approve/return, returned-assessment reopen and approved-assessment publication actions identify the assessment.
+- Results release, supersession and revocation actions identify the exact immutable snapshot.
+- Regression coverage verifies contextual accessible names and retained action-handler wiring. Existing permission, lifecycle, tenant, reason, idempotency and API validation behavior remains unchanged.
+- Scope boundary: this improves assistive-technology navigation in existing Gradebook workflows. It does not complete transcripts, GPA/CGPA, progression, appeals/resits or all academic-record modules.
