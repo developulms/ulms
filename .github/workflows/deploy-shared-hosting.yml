@@ -1,0 +1,115 @@
+name: ULMS shared-hosting deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      protocol:
+        description: Protocol supported by the selected hosting plan
+        required: true
+        type: choice
+        options:
+          - sftp
+          - ftps
+        default: sftp
+      host:
+        description: Hosting server hostname (not a URL)
+        required: true
+        type: string
+      port:
+        description: SSH/SFTP or FTPS port
+        required: true
+        default: "22"
+        type: string
+      remote_dir:
+        description: Confirmed document root, e.g. /public_html
+        required: true
+        default: /public_html
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ulms-shared-hosting-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and transfer ULMS static frontend
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Validate hosting configuration
+        env:
+          SHARED_HOST: ${{ inputs.host }}
+          SHARED_USER: ${{ secrets.SHARED_USER }}
+          SHARED_PASSWORD: ${{ secrets.SHARED_PASSWORD }}
+          REMOTE_DIR: ${{ inputs.remote_dir }}
+          PORT: ${{ inputs.port }}
+        run: |
+          for name in SHARED_HOST SHARED_USER SHARED_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Deployment pending: configure required host and GitHub Environment secrets."
+              exit 1
+            fi
+          done
+          if ! [[ "$SHARED_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then echo "Invalid host name."; exit 1; fi
+          if ! [[ "$PORT" =~ ^[0-9]{1,5}$ ]] || [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then echo "Invalid port."; exit 1; fi
+          if ! [[ "$REMOTE_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]] || [[ "$REMOTE_DIR" == *"/../"* ]] || [[ "$REMOTE_DIR" == */.. ]]; then
+            echo "Invalid remote document root."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck and build ULMS web
+        run: |
+          pnpm --filter @ulms/web typecheck
+          pnpm --filter @ulms/web build
+
+      - name: Install lftp transfer client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes lftp
+
+      - name: Transfer static frontend using SFTP
+        if: inputs.protocol == 'sftp'
+        working-directory: apps/web
+        env:
+          LFTP_PASSWORD: ${{ secrets.SHARED_PASSWORD }}
+          SHARED_HOST: ${{ inputs.host }}
+          SHARED_USER: ${{ secrets.SHARED_USER }}
+          PORT: ${{ inputs.port }}
+          REMOTE_DIR: ${{ inputs.remote_dir }}
+        run: |
+          lftp -u "$SHARED_USER" "sftp://$SHARED_HOST:$PORT" -e "set sftp:auto-confirm no; mirror --reverse --delete --verbose dist $REMOTE_DIR; bye"
+
+      - name: Transfer static frontend using FTPS
+        if: inputs.protocol == 'ftps'
+        working-directory: apps/web
+        env:
+          LFTP_PASSWORD: ${{ secrets.SHARED_PASSWORD }}
+          SHARED_HOST: ${{ inputs.host }}
+          SHARED_USER: ${{ secrets.SHARED_USER }}
+          PORT: ${{ inputs.port }}
+          REMOTE_DIR: ${{ inputs.remote_dir }}
+        run: |
+          lftp -u "$SHARED_USER" "ftp://$SHARED_HOST:$PORT" -e "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate true; mirror --reverse --delete --verbose dist $REMOTE_DIR; bye"
+
+      - name: Deployment boundary
+        if: success()
+        run: |
+          echo "Static frontend transfer completed. This does not deploy the ULMS API, workers, MongoDB or identity provider."
+          echo "Verify HTTPS, SPA route fallback, PWA assets, API origin, OIDC redirects and smoke tests before declaring production ready."
