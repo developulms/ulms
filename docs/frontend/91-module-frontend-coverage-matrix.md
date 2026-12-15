@@ -675,3 +675,11 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - Access requires a verified platform-administrator principal, recent signed MFA step-up and the separate `audit.read` grant. The read and integrity-protected audit evidence are committed in one MongoDB transaction; missing authorization, inconsistent aggregate invariants or audit persistence failures fail closed.
 - Exact-head ULMS continuous integration, CodeQL, dependency review and repository governance all completed successfully before merge.
 - This operationalizes the MAD aggregate overview slice only. It does not complete live service telemetry, infrastructure/resource utilization, financial metrics, alerting, tenant-level drill-down or the broader MAD workstream; no tenant/member identifiers or demo fixture records are exposed by this endpoint.
+
+
+## Application calendar and organization register accessibility — Phase 212
+
+- The application-shell academic calendar register now has a descriptive screen-reader-only caption and explicit `scope="col"` semantics on all five column headers.
+- The application-shell academic organization hierarchy register now has a descriptive screen-reader-only caption and explicit `scope="col"` semantics on all five column headers.
+- Added `application-register-table-accessibility.test.mjs` to guard both live app-shell tables against missing captions or unscoped column headers.
+- This closes two identified table-semantics gaps in the shared application shell. Exact-head CI is required before merge. It does not claim complete browser accessibility, calendar end-to-end acceptance, or any additional module completion.
