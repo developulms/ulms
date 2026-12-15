@@ -67,6 +67,7 @@ test("device install readiness reconciles browser standalone detection with the 
   const component = await readFile(new URL("./DeviceWorkspace.tsx", import.meta.url), "utf8");
   assert.match(component, /const isInstalled = installed \|\| state\.installed/);
   assert.match(component, /<strong>\{isInstalled \? "Installed" : "Browser mode"\}<\/strong>/);
+  assert.match(component, /<small>\{isInstalled \? "ULMS is running as an installed application\." : "Use the browser\x27s install action when available\."\}<\/small>/);
   assert.match(component, /disabled=\{!installAvailable \|\| isInstalled \|\| installing\}/);
   assert.match(component, /installStatus === "accepted" && isInstalled/);
 });
