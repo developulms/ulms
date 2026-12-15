@@ -246,6 +246,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
       <div className="panel-head"><div><p className="eyebrow">ACADEMIC JOURNEY</p><h2>Admissions & applicants</h2>
         <p>Configure programme intakes, accept applications, verify eligibility and record reasoned admission decisions.</p></div>
         <button type="button" className="btn secondary" disabled={loading || saving} onClick={() => void load()}>Refresh</button></div>
+      <p className="inline-note" role="note">Lifecycle boundary: recording an accepted admission decision does not create a student record, provision an identity-provider account, grant student tenant membership or enrol the applicant. The admissions-to-student handoff is not yet connected; an accepted application must not be treated as an active student account.</p>
       <div className="gradebook-metrics">
         <article className="panel metric-card"><span>OPEN INTAKES</span><strong>{availability.intakes ? openIntakes.length : "—"}</strong><small>Application windows</small></article>
         <article className="panel metric-card"><span>APPLICATIONS IN REVIEW</span><strong>{availability.applications ? applications.filter(item => item.status === "under_review").length : "—"}</strong><small>Reviewer queue</small></article>

@@ -188,3 +188,12 @@ test("all admissions data tables expose descriptive captions and explicit column
   for (const caption of ["Admissions intake register with programme, application window, eligibility rules, status and available actions", "Applications submitted by the authenticated applicant, including programme, eligibility, status and submission date", "Admissions reviewer queue showing applicants, qualifications, eligibility, application status and review actions"]) assert.ok(source.includes("<caption className=\"sr-only\">" + caption + "</caption>"));
   assert.equal((source.match(/<th scope="col">/g) ?? []).length, 19);
 });
+
+
+test("admissions UI explicitly distinguishes acceptance from student identity provisioning and enrolment", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /recording an accepted admission decision does not create a student record/);
+  assert.match(workspace, /provision an identity-provider account/);
+  assert.match(workspace, /grant student tenant membership or enrol the applicant/);
+  assert.match(workspace, /admissions-to-student handoff is not yet connected/);
+});

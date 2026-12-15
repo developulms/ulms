@@ -735,3 +735,11 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - Existing policy mutation and audit-history handlers remain unchanged; server-side authorization, lifecycle and optimistic-concurrency controls remain authoritative.
 - Added regression coverage for all four contextual names and retained handler wiring.
 - This improves assistive-technology navigation in the existing policy administration workflow. It does not complete academic calendar governance or the ACA-001 acceptance criteria; authenticated browser E2E and the remaining cross-domain dependency integrations are still outstanding.
+
+
+## Admissions-to-student handoff boundary — Phase 220
+
+- The Admissions workspace now explicitly states that an accepted decision does not create a student resource, provision an identity-provider account, grant student tenant membership or enrol the applicant.
+- This is a truthful capability boundary, not a delivered handoff. The current admissions decision transaction records the decision and outbox event only. Student self-enrolment separately requires an active student tenant membership and exactly one valid active student identity link.
+- A future handoff must be a privileged, reasoned, idempotent and audited server-side workflow with transactionally consistent student-resource/identity-link creation, tenant membership and identity-provider orchestration, outbox events, concurrency protection, retry/reconciliation and real replica-set/HTTP tenant-isolation acceptance.
+- No module status changes. ACA-006 remains In progress; no full admissions-to-student lifecycle completion is claimed.
