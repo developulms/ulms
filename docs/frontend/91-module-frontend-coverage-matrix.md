@@ -693,6 +693,15 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - This improves keyboard/screen-reader action identification in the policy editor; it does not claim complete policy workflow browser acceptance.
 
 
+## Academic register row-action naming — Phase 214
+
+- Calendar term actions identify the affected term and code for activation, dependency management, completion and cancellation.
+- Calendar lifecycle/history actions identify the affected academic calendar by name.
+- Organization hierarchy actions identify the affected organization by code for editing, moving, archiving, restoring and cancelling row edits.
+- All 18 original click handlers are retained; regression coverage verifies contextual names and exactly one functional handler per action.
+- This improves assistive-technology navigation for repeated actions in long registers. It does not claim browser E2E acceptance or complete academic module verification.
+
+
 ## Device installation-state reconciliation — Phase 215
 
 - Reconcile the application-owned `appinstalled` state with the browser's standalone display-mode detection in the Devices & Offline workspace.
