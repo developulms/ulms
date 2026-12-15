@@ -23,11 +23,13 @@ jobs:
   deploy:
     name: Build and deploy ULMS web to Vercel
     runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     environment: ${{ inputs.target == 'production' && 'production' || 'preview' }}
     steps:
       - name: Validate provider configuration
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
@@ -91,7 +93,7 @@ jobs:
             vercel deploy --prebuilt --token="$VERCEL_TOKEN" | tee deployment.txt
           fi
 
-      - name: Record deployment URL
+      - name: Post-deployment verification reminder
         if: success()
         run: |
           echo "Deployment command completed. Verify the provider deployment URL and run the ULMS post-deployment checklist before declaring production ready."
