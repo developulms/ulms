@@ -64,3 +64,11 @@ test("student service card labels disclose partial and planned service readiness
   assert.match(component, /Coming as services are integrated/);
   assert.match(component, /No sample student, financial or library data is fabricated/);
 });
+
+
+test("published student result table uses explicit column header semantics", async () => {
+ const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(source, /<caption>Published result entries<\/caption>/);
+ assert.equal((source.match(/<th scope="col">/g) ?? []).length, 3);
+ assert.equal((source.match(/<th>/g) ?? []).length, 0);
+});
