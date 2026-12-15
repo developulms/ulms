@@ -168,3 +168,11 @@ test("submission reloads return verification status so stale review actions cann
  assert.match(loader, /setSubmissions\(result\.items\);\s*return true/);
  assert.match(loader, /setMessage\(error instanceof Error \? error\.message : "Submissions could not be loaded; instructor permission is required\."\);\s*return false/);
 });
+
+
+test("student and instructor assignment tables have descriptive captions and explicit column header semantics", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /<caption className="sr-only">Student assignment register showing assignment details, due date, publication status and the learner submission and feedback state<\/caption>/);
+ assert.match(workspace, /<caption className="sr-only">Instructor assignment register showing assignment title, publication status, identifier and available review or publication actions<\/caption>/);
+ assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 8);
+});
