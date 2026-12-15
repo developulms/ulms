@@ -30,8 +30,6 @@ jobs:
     environment: ${{ inputs.target == 'production' && 'production' || 'preview' }}
     steps:
       - name: Validate provider configuration
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           missing=()
           for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
