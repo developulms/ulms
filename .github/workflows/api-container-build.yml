@@ -1,0 +1,40 @@
+name: ULMS API container image
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "services/api/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".npmrc"
+      - ".dockerignore"
+      - ".github/workflows/api-container-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "services/api/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".npmrc"
+      - ".dockerignore"
+      - ".github/workflows/api-container-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ulms-api-container-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build production API image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build API container
+        run: docker build --pull --file services/api/Dockerfile --tag ulms-api:ci .
