@@ -8,7 +8,13 @@
 
 The ChatGPT capability explorer is an interactive, in-chat representation of implementation evidence. It is **not** the running React/Vite application, does not call ULMS APIs, and does not display live institutional data. It must never be described as a production deployment or a live application session.
 
-A live deployment URL was not verified during this evidence snapshot. The repository metadata reported no homepage and GitHub Pages was disabled. The tracked workflow inventory at the time contained CI, CodeQL, Dependency Review and repository governance workflows; no deployment workflow was identified. Recheck deployment configuration and provider projects before making a current availability claim.
+A live deployment URL was not verified during this evidence snapshot. The repository metadata reported no homepage and GitHub Pages was disabled. Since the earlier snapshot, PR #510 merged provider-neutral Vercel and SFTP/FTPS static-frontend deployment workflows and provider capability documentation. PR #511 then merged post-transfer HTTPS smoke verification: the Vercel workflow checks the provider-returned deployment URL, while the shared-hosting workflow requires an explicit HTTPS site URL and checks the deployed ULMS shell. These workflows are manual-dispatch deployment adapters; they do not prove that a provider account/project, secrets, domain, API runtime, worker runtime, MongoDB, or identity provider is configured, and no deployment was executed or live URL verified by these changes. The shared-hosting workflow deploys only the static frontend. The Vercel workflow likewise validates the frontend deployment, not the full ULMS ecosystem lifecycle.
+
+## Deployment workflow evidence (2026-12-15)
+
+- PR [#510](https://github.com/developulms/ulms/pull/510) merged the Vercel and shared-hosting frontend deployment workflow foundations and provider-neutral deployment documentation after required CI/security/governance checks passed.
+- PR [#511](https://github.com/developulms/ulms/pull/511) added provider-returned URL validation and post-transfer HTTPS smoke checks for the static ULMS frontend. Its exact-head ULMS CI, CodeQL, Dependency Review and Repository Governance checks all passed before squash merge `4a0113cc3e8b3250783844d03a69e967fc1f9ff8`.
+- Neither PR configured external provider accounts or secrets, deployed an application, or verified a production URL. No authenticated API call, tenant-isolation flow, worker execution, MongoDB transaction, or full lifecycle acceptance was performed by the static deployment smoke check.
 
 ## Capability states
 
