@@ -107,3 +107,12 @@ test("student registration distinguishes authorization denial from unavailable A
   assert.match(workspace, /enrolment history access denied/);
   assert.match(workspace, /No empty result is assumed/);
 });
+
+
+test("both student course registration tables have descriptive captions and explicit column header semantics", async () => {
+ const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /<caption>Active course offerings available for registration<\/caption>/);
+ assert.match(workspace, /<caption>My course enrolment history, including course offering, registration date, status and available actions<\/caption>/);
+ assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 9);
+ assert.equal((workspace.match(/<th>/g) ?? []).length, 0);
+});
