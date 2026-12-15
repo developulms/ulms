@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("Gradebook exposes submission only for open assessments and locks submitted assessment actions", async () => {
   const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
-  assert.ok(source.includes('item.status === "open" ? <button type="button" className="text-button" disabled={saving} onClick={() => void submitAssessment(item)}>Submit for moderation</button>'));
+  assert.ok(source.includes('item.status === "open" ? <button type="button" className="text-button" disabled={saving} aria-label={"Submit assessment " + item.name + " (" + item._id + ") for moderation"} onClick={() => void submitAssessment(item)}>Submit for moderation</button>'));
   assert.ok(source.includes('item.status === "submitted" ? <span className="muted">Awaiting independent moderation</span>'));
 });
 
