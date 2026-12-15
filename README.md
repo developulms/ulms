@@ -97,3 +97,10 @@ The recovered original repository is being reconciled with this 91-module develo
 ### MongoDB integration-test topology
 
 CI starts a three-member MongoDB replica set (one primary and two secondaries) for integration tests. See [the CI topology and acceptance boundary](docs/testing/mongodb-replica-set-ci.md).
+
+
+## Deployment readiness and verified frontend capabilities
+
+See [deployment capability and provider adapter strategy](docs/deployment/README.md) for credential-gated Vercel and shared-hosting workflow templates, Namecheap/Bluehost preparation, security boundaries and the MAC deployment-control-plane roadmap.
+
+See the [verified frontend capability demonstration](docs/frontend/capability-demonstration-2026-12-15.md) for the evidence-based status of MAD, MAC, Academic, Gradebook, Learning, Devices, Finance, Library and Transcripts. The in-chat explorer is a demonstration, not a live ULMS deployment.
