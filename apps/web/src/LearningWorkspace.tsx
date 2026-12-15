@@ -295,9 +295,9 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
           <caption className="sr-only">Instructor assignment register showing assignment title, publication status, identifier and available review or publication actions</caption><thead><tr><th scope="col">Assignment</th><th scope="col">Status</th><th scope="col">Identifier</th><th scope="col">Review</th></tr></thead>
           <tbody>{instructorAssignments.map(assignment => <tr key={assignment._id}><td>{assignment.title}</td><td>{assignment.status}</td>
             <td><code>{assignment._id}</code></td><td><div className="form-actions"><button type="button" className="btn secondary" disabled={busy}
-              onClick={() => void openSubmissions(assignment._id)}>Review submissions</button>{assignment.status === "draft" && <button type="button" className="btn primary" disabled={busy}
-              onClick={() => void publishAssignment(assignment)}>Publish draft</button>}{assignment.status === "published" && <button type="button" className="btn secondary" disabled={busy}
-              onClick={() => void closeAssignment(assignment)}>Close assignment</button>}</div></td></tr>)}</tbody>
+              aria-label={"Review submissions for " + assignment.title + " (" + assignment._id + ")"} onClick={() => void openSubmissions(assignment._id)}>Review submissions</button>{assignment.status === "draft" && <button type="button" className="btn primary" disabled={busy}
+              aria-label={"Publish draft assignment " + assignment.title + " (" + assignment._id + ")"} onClick={() => void publishAssignment(assignment)}>Publish draft</button>}{assignment.status === "published" && <button type="button" className="btn secondary" disabled={busy}
+              aria-label={"Close assignment " + assignment.title + " (" + assignment._id + ")"} onClick={() => void closeAssignment(assignment)}>Close assignment</button>}</div></td></tr>)}</tbody>
         </table></div>}
       </section>
       <section className="form-panel">
@@ -307,8 +307,8 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
         {submissions.map(submission => <article className="panel" key={submission._id}>
           <p><strong>Submission</strong> · attempt {submission.attempt} · {submission.status}</p><p>{submission.responseText}</p>
           <label>Feedback<textarea value={feedback} onChange={event => setFeedback(event.target.value)} maxLength={5000}/></label>
-          <div className="form-actions"><button type="button" className="btn secondary" disabled={busy || !feedback.trim()} onClick={() => void review(submission, "returned")}>Return for revision</button>
-            <button type="button" className="btn primary" disabled={busy || !feedback.trim()} onClick={() => void review(submission, "reviewed")}>Mark reviewed</button></div>
+          <div className="form-actions"><button type="button" className="btn secondary" disabled={busy || !feedback.trim()} aria-label={"Return submission " + submission._id + " attempt " + submission.attempt + " for revision"} onClick={() => void review(submission, "returned")}>Return for revision</button>
+            <button type="button" className="btn primary" disabled={busy || !feedback.trim()} aria-label={"Mark submission " + submission._id + " attempt " + submission.attempt + " reviewed"} onClick={() => void review(submission, "reviewed")}>Mark reviewed</button></div>
         </article>)}
       </section>
     </section>
