@@ -650,3 +650,11 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - Regression coverage verifies both tables and all nine headers.
 - Exact-head workspace installation, typecheck, build and test, CodeQL, dependency review and repository governance passed before squash merge `3ea8f0efb22fdbcd31d2cc9af9b7f84dd4f9160d` (2026-12-15).
 - This is an accessibility improvement to the existing student registration workflow, not a declaration that all registration or student lifecycle capabilities are complete.
+
+
+## Gradebook register table accessibility — Phase 207
+
+- PR #493 adds descriptive captions and explicit column-header semantics to the assessment register, enrolment roster, draft score register and nested snapshot result table in the Gradebook workspace.
+- Regression coverage checks the four previously uncaptained registers and all eight Gradebook tables.
+- Exact-head workspace installation, typecheck, build and test, CodeQL, dependency review and repository governance passed before squash merge `03088e46d84ced052cf412c1f828935d3b9e0821` (2026-12-15).
+- This is a verified accessibility improvement; assessment, moderation, publication and transcript lifecycle capabilities remain subject to the 91-module coverage matrix.
