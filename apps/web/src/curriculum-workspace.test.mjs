@@ -104,3 +104,10 @@ test("curriculum create, update, publish and retire validate authoritative mutat
   assert.match(source, /isCurriculumMutationResult\(updated, programId, expected, action\.record\._id, expectedStatus\)/);
   assert.match(source, /failed programme, version identity and requested-state validation/);
 });
+
+
+test("curriculum version register exposes a descriptive caption and explicit column header semantics", async () => {
+  const source = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /<caption className="sr-only">Programme curriculum versions with effective period, course requirements, required credits, lifecycle status and available actions<\/caption>/);
+  assert.equal((source.match(/<th scope="col">/g) ?? []).length, 7);
+});

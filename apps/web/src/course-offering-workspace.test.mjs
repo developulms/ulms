@@ -138,3 +138,12 @@ test("course and offering writes validate authoritative mutation responses befor
   assert.match(workspace, /isCourseOfferingLifecycleResult\(updated, id, expectedStatus as AcademicCourseOffering\["status"\]\)/);
   assert.match(workspace, /The academic lifecycle response did not confirm the requested record and status/);
 });
+
+
+test("course and offering registers expose descriptive captions and explicit column header semantics", async () => {
+  const source = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+  assert.equal((source.match(/<caption className="sr-only">/g) ?? []).length, 2);
+  assert.match(source, /<caption className="sr-only">Academic course catalogue with credits, department, lifecycle status and available actions<\/caption>/);
+  assert.match(source, /<caption className="sr-only">Academic course offering register with course, academic term, organization, lifecycle status and available actions<\/caption>/);
+  assert.equal((source.match(/<th scope="col">/g) ?? []).length, 12);
+});
