@@ -1347,7 +1347,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           ) : (
             <div className="table-scroll">
               <table>
-                <thead><tr><th>Assessment</th><th>Maximum score</th><th>Weight</th><th>Due</th><th>Status</th><th>Action</th></tr></thead>
+                <caption className="sr-only">Assessment register for the selected course offering, including score limits, weighting, due dates, lifecycle status and available actions</caption>
+                <thead><tr><th scope="col">Assessment</th><th scope="col">Maximum score</th><th scope="col">Weight</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
                 <tbody>{visibleAssessments.map(item => <tr key={item._id}>
                   <td><b>{item.name}</b><small>{item.description || item._id}</small></td>
                   <td>{item.maxScore}</td>
@@ -1385,7 +1386,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
             : rosterMessage ? <div className="alert" role="alert">{rosterMessage}</div>
             : rosterLoadedOffering !== loadedOffering && identityLoadedOffering !== loadedOffering && accountLinksLoadedOffering !== loadedOffering ? <div className="empty"><h3>Roster not loaded</h3><p>Roster access is separately permission-checked. Load the active roster to retrieve verified enrollment references.</p></div>
             : rosterDisplayItems.length === 0 && (identityLoadedOffering === loadedOffering || rosterLoadedOffering === loadedOffering || accountLinksLoadedOffering === loadedOffering) ? <div className="empty"><h3>No active enrollments found</h3><p>No active enrollment references are registered for this course offering in the current tenant.</p></div>
-            : <div className="table-scroll"><table><thead><tr><th>Enrollment identifier</th><th>Student identity</th><th>Student account</th><th>Score entry</th></tr></thead><tbody>
+            : <div className="table-scroll"><table><caption className="sr-only">Course offering enrolment roster with linked student identity, student account and score-entry availability</caption><thead><tr><th scope="col">Enrollment identifier</th><th scope="col">Student identity</th><th scope="col">Student account</th><th scope="col">Score entry</th></tr></thead><tbody>
               {rosterDisplayItems.map(item => {
                 const accountLink = accountLinksLoadedOffering === loadedOffering
                   ? accountLinkItems.find(link => link.enrollmentId === item.enrollmentId)
@@ -1441,7 +1442,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               : scoreLoading ? <div className="loading" role="status">Loading the bounded score register…</div>
               : scoreLoadedOffering !== loadedOffering || scoreLoadedAssessment !== selectedScoreAssessmentId ? <div className="empty"><h4>Score register not loaded</h4><p>Select an open assessment and load its active enrollment score register.</p></div>
               : scoreItems.length === 0 ? <div className="empty"><h4>No active enrollments</h4><p>There are no active enrollment references to score for this offering.</p></div>
-              : <div className="table-scroll"><table><thead><tr><th>Enrollment / student</th><th>Draft score</th><th>Revision</th><th>Save</th></tr></thead><tbody>
+              : <div className="table-scroll"><table><caption className="sr-only">Draft score register for enrolled students, including current revision and save action</caption><thead><tr><th scope="col">Enrollment / student</th><th scope="col">Draft score</th><th scope="col">Revision</th><th scope="col">Save</th></tr></thead><tbody>
                 {scoreItems.map(entry => {
                   const identity = identityLoadedOffering === loadedOffering
                     ? identityItems.find(item => item.enrollmentId === entry.enrollmentId)?.student
@@ -1585,7 +1586,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                     <td>{snapshot.createdBy}</td>
                     <td>{snapshot.assessmentCount} assessments · {snapshot.gradingScheme ? snapshot.gradingScheme.name + " v" + snapshot.gradingScheme.version : "Percentage only"}</td>
                     <td><details><summary>{snapshot.items.length} enrolments</summary>
-                      <table className="data-table"><thead><tr><th scope="col">Enrollment</th><th scope="col">Percentage</th>{snapshot.gradingScheme && <><th scope="col">Grade</th><th scope="col">Points</th></>}</tr></thead>
+                      <table className="data-table"><caption>Result rows captured in snapshot {snapshot.snapshotId}</caption><thead><tr><th scope="col">Enrollment</th><th scope="col">Percentage</th>{snapshot.gradingScheme && <><th scope="col">Grade</th><th scope="col">Points</th></>}</tr></thead>
                         <tbody>{snapshot.items.map(item => <tr key={item.enrollmentId}><td>{item.enrollmentId}</td><td>{item.weightedPercentage.toFixed(2)}%</td>{snapshot.gradingScheme && <><td>{item.grade}</td><td>{item.gradePoint?.toFixed(2)}</td></>}</tr>)}</tbody>
                       </table>
                     </details></td>
