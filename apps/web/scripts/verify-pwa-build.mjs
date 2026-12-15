@@ -16,7 +16,7 @@ for (const asset of [
   "ulms-icon-192.svg",
   "ulms-icon-maskable-512.svg"
 ]) {
-  assert.equal(await exists(asset), true, `PWA build output is missing ${asset}`);
+  assert.equal(await exists(asset), true, \`PWA build output is missing \${asset}\`);
 }
 
 const manifest = JSON.parse(await readOutput("manifest.webmanifest"));
@@ -41,13 +41,13 @@ const serviceWorker = await readOutput("sw.js");
 assert.match(serviceWorker, /api/i, "service worker must retain the API navigation-fallback exclusion");
 assert.doesNotMatch(
   serviceWorker,
-  /new (?:NetworkFirst|CacheFirst|StaleWhileRevalidate|NetworkOnly|BackgroundSyncPlugin)\\b/,
+  /new (?:NetworkFirst|CacheFirst|StaleWhileRevalidate|NetworkOnly|BackgroundSyncPlugin)\b/,
   "service worker must not introduce runtime API/data caching strategies",
 );
 assert.doesNotMatch(
   serviceWorker,
-  /\\/api(?:\\/|["'])/,
+  /\/api(?:\/|["'])/,
   "API endpoints must not be embedded in the precache manifest",
 );
 
-process.stdout.write("PWA build verification passed: install icons, manifest, service worker, and API cache boundary are present.\\n");
+process.stdout.write("PWA build verification passed: install icons, manifest, service worker, and API cache boundary are present.\n");
