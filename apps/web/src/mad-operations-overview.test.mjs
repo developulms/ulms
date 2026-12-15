@@ -43,3 +43,8 @@ test("MAD identifies a missing backend overview route without presenting fabrica
   assert.match(source, /MAD overview API is not registered in the current backend release/);
   assert.match(source, /No operational metrics can be displayed until the authenticated platform overview endpoint is deployed/);
 });
+
+test("MAD labels approval and audit aggregates with their actual scope", () => {
+  assert.match(source, /Pending demo-data approvals/);
+  assert.match(source, /over the previous 24 hours/);
+});

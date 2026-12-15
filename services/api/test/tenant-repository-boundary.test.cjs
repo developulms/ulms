@@ -15,7 +15,8 @@ const explicitlyPrivilegedPaths = [
   "platform-admin/platform-demo-dataset.repository.ts",
   "platform-admin/platform-demo-data-approval.repository.ts",
   "platform-admin/platform-admin-grant-inventory.repository.ts",
-  "platform-admin/platform-audit-read.repository.ts"
+  "platform-admin/platform-audit-read.repository.ts",
+  "platform-admin/mad-overview.repository.ts"
 ];
 
 function collectTypeScriptFiles(directory, relative = "") {
@@ -45,8 +46,8 @@ test("raw MongoDB collection access is restricted to explicit infrastructure bou
     [
       "Tenant-owned and domain code must use TenantMongoCollectionFactory.",
       "Raw collection access is reserved for the tenant collection factory, schema migrations,",
-      "the platform identity directory and token-revocation writer, the global outbox repository, the signed system-worker credential verifier, the append-only platform audit writer, and the platform demo dataset repository.",
-      "Platform grant inventory reads, platform audit reads and platform audit writes are isolated behind dedicated repository boundaries."
+      "the platform identity directory and token-revocation writer, the global outbox repository, the signed system-worker credential verifier, the append-only platform audit writer, the platform demo dataset and approval repositories, and the read-only platform MAD aggregate repository.",
+      "Platform grant inventory reads, platform audit reads and writes, demo-data approval operations, and MAD aggregate reads are isolated behind dedicated repository boundaries."
     ].join(" ")
   );
 });

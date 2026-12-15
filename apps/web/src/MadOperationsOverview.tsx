@@ -101,7 +101,7 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
           <SectionCard title="Platform summary" description="Current aggregate operational indicators.">
             <DashboardGrid columns={3}>
               <MetricCard label="Active platform grants" value={overview.activePlatformGrants} />
-              <MetricCard label="Pending approvals" value={overview.pendingPlatformApprovals} />
+              <MetricCard label="Pending demo-data approvals" value={overview.pendingPlatformApprovals} />
               <MetricCard label="Active tenant memberships" value={overview.activeTenantMemberships} />
             </DashboardGrid>
           </SectionCard>
@@ -120,7 +120,7 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
               </SectionCard>
             )},
             { id: 'audit-outcomes', label: 'Administrative audit', content: (
-              <SectionCard title="Platform-admin action outcomes" description="Integrity-protected aggregate audit outcomes.">
+              <SectionCard title="Platform-admin action outcomes" description="Integrity-protected platform-admin audit outcomes over the previous 24 hours.">
                 <DashboardGrid columns={3}>
                   <MetricCard label="Success platform-admin actions" value={overview.platformAdminActions.success} />
                   <MetricCard label="Denied platform-admin actions" value={overview.platformAdminActions.denied} />
