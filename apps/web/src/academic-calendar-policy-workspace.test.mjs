@@ -80,3 +80,17 @@ test("policy editor icon and repeated holiday actions have distinct accessible n
   assert.match(source, /aria-label=\{editing \? "Close policy draft editor" : "Close new policy form"\}/);
   assert.match(source, /aria-label=\{"Remove holiday " \+ \(holiday\.code \|\| index \+ 1\)\}/);
 });
+
+
+test("repeated calendar policy row actions identify the exact policy version", async () => {
+  const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
+  for (const accessibleName of [
+    'aria-label={"Open audit history for " + policy.policyCode + " v" + policy.version}',
+    'aria-label={"Edit draft " + policy.policyCode + " v" + policy.version}',
+    'aria-label={"Publish " + policy.policyCode + " v" + policy.version}',
+    'aria-label={"Retire " + policy.policyCode + " v" + policy.version}'
+  ]) assert.ok(source.includes(accessibleName), "Missing contextual policy action name: " + accessibleName);
+  for (const handler of ["openAudit(policy)", "beginEdit(policy)", "void publish(policy)", "setRetiring(policy)"]) {
+    assert.ok(source.includes(handler), "The existing policy action handler must remain wired: " + handler);
+  }
+});
