@@ -727,3 +727,11 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - Results release, supersession and revocation actions identify the exact immutable snapshot.
 - Regression coverage verifies contextual accessible names and retained action-handler wiring. Existing permission, lifecycle, tenant, reason, idempotency and API validation behavior remains unchanged.
 - Scope boundary: this improves assistive-technology navigation in existing Gradebook workflows. It does not complete transcripts, GPA/CGPA, progression, appeals/resits or all academic-record modules.
+
+
+## Academic calendar policy row-action accessibility — Phase 219
+
+- Repeated policy register actions now identify the exact policy code and version for audit-history inspection, draft editing, publication and retirement.
+- Existing policy mutation and audit-history handlers remain unchanged; server-side authorization, lifecycle and optimistic-concurrency controls remain authoritative.
+- Added regression coverage for all four contextual names and retained handler wiring.
+- This improves assistive-technology navigation in the existing policy administration workflow. It does not complete academic calendar governance or the ACA-001 acceptance criteria; authenticated browser E2E and the remaining cross-domain dependency integrations are still outstanding.
