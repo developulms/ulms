@@ -666,3 +666,12 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - A focused regression test verifies the caption and all three scoped column headers.
 - Exact-head workspace installation, typecheck, build and test, CodeQL, dependency review and repository governance passed before squash merge `7069f9486c835498195d8003171a0cad466552c9` (2026-12-15).
 - This is an accessibility improvement to the existing released-results workspace, not a declaration that transcript, progression or GPA workflows are complete.
+
+
+## Master Admin Dashboard audited aggregate overview — Phase 210
+
+- PR #497 connects the existing MAD operations overview to the authenticated `GET /platform/mad/overview` API and merged as `2d9bf990a2d1ee1cb7ab2f1baba6c22d1d2e6cf0` (2026-12-15).
+- The endpoint returns aggregate-only counts for active platform grants, independent pending demo-data approvals, active tenant memberships, isolated TEST/SANDBOX demo datasets and platform-administrator audit outcomes over the preceding 24 hours.
+- Access requires a verified platform-administrator principal, recent signed MFA step-up and the separate `audit.read` grant. The read and integrity-protected audit evidence are committed in one MongoDB transaction; missing authorization, inconsistent aggregate invariants or audit persistence failures fail closed.
+- Exact-head ULMS continuous integration, CodeQL, dependency review and repository governance all completed successfully before merge.
+- This operationalizes the MAD aggregate overview slice only. It does not complete live service telemetry, infrastructure/resource utilization, financial metrics, alerting, tenant-level drill-down or the broader MAD workstream; no tenant/member identifiers or demo fixture records are exposed by this endpoint.
