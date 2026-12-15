@@ -74,3 +74,9 @@ test("academic calendar policy register table exposes a caption and explicit col
   const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /<table><caption className="sr-only">Tenant-scoped academic calendar policy versions with effective periods, term rules, lifecycle status and available actions<\/caption><thead><tr><th scope="col">Policy<\/th><th scope="col">Effective period<\/th><th scope="col">Term rules<\/th><th scope="col">Status<\/th><th scope="col">Actions<\/th><\/tr><\/thead>/);
 });
+
+test("policy editor icon and repeated holiday actions have distinct accessible names", async () => {
+  const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /aria-label=\{editing \? "Close policy draft editor" : "Close new policy form"\}/);
+  assert.match(source, /aria-label=\{"Remove holiday " \+ \(holiday\.code \|\| index \+ 1\)\}/);
+});
