@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: "prompt",
       workbox: {
         cleanupOutdatedCaches: true,
-        navigateFallbackDenylist: [/^\\/api(?:\\/|$)/],
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
         globPatterns: ["**/*.{js,css,html,svg,woff2}"]
       },
       manifest: {
