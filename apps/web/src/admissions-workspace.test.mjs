@@ -102,7 +102,7 @@ test("applicant and reviewer records resolve programme and intake references to 
   assert.match(workspace, /const intakeLabel = \(id: string\) => \{ const intake = intakes\.find\(item => item\._id === id\)/);
   assert.match(workspace, /programLabel\(item\.programId\).*intakeLabel\(item\.intakeId\)/s);
   assert.match(workspace, /programLabel\(withdrawalTarget\.programId\).*intakeLabel\(withdrawalTarget\.intakeId\)/s);
-  assert.match(workspace, /<th>Programme \/ intake<\/th>/);
+  assert.match(workspace, /<th scope="col">Programme \/ intake<\/th>/);
   assert.match(workspace, /colSpan=\{7\}>\{availability\.applications \? "No applications are available in the reviewer queue\." : "Reviewer queue records are unavailable or could not be verified\."\}/);
 });
 
