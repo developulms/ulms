@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("academic calendar workspace exposes cancellation only for scheduled terms in published calendars", async () => {
   const source = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
-  assert.ok(source.includes('r.status==="published"&&term.status==="scheduled"&&<button type="button" className="text-button muted-action" onClick={()=>cancelTerm(r,term)}>Cancel term</button>'));
+  assert.ok(source.includes('r.status==="published"&&term.status==="scheduled"&&<button type="button" className="text-button muted-action" aria-label={"Cancel term "+term.name+" ("+term.code+")"} onClick={()=>cancelTerm(r,term)}>Cancel term</button>'));
 });
 
 test("term cancellation submits the current calendar revision and a bounded reason to the guarded API", async () => {
