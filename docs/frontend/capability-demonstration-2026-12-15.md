@@ -99,3 +99,9 @@ A live application may be declared available only after all of the following are
 
 - [91-module frontend coverage matrix](91-module-frontend-coverage-matrix.md)
 - [Deployment capability and provider adapter strategy](../deployment/README.md)
+
+## Tenant and destination state isolation
+
+PR [#514](https://github.com/developulms/ulms/pull/514) adds a tenant-and-destination keyed remount for the generic domain workspace. Changing the active tenant or workspace destination now resets local workspace navigation, search, status-filter and module-selection state rather than carrying it into the next context. A regression test covers this boundary.
+
+This is a frontend state-isolation safeguard, not a substitute for server-enforced tenant isolation. Generic domain workspaces remain explicitly non-executable until their tenant-scoped APIs, authorization policies, audit events and end-to-end tests are implemented. The change does not add finance, library, communications, records, staff-lifecycle or other missing domain services, and does not establish a live authenticated deployment.
