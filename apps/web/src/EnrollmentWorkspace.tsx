@@ -218,7 +218,7 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
       <section className="panel">
         <div className="panel-head"><div><h3>Active enrolment register</h3><p>{selectedRegisterReady ? `${visible.length} active record(s) for ${selectedOffering.code}` : `Register unavailable or unverified for ${selectedOffering.code}`}</p></div>
           <button type="button" className="btn secondary" disabled={loading} onClick={() => void loadEnrollments(selectedOffering._id)}>Refresh register</button></div>
-        <div className="table-scroll"><table className="data-table"><thead><tr><th>Student</th><th>Enrolment reference</th><th>Registered</th><th>Status</th><th>Action</th></tr></thead>
+        <div className="table-scroll"><table className="data-table"><caption className="sr-only">Active enrolment register for the selected course offering, showing student display name, enrolment reference, registration update, status and available action</caption><thead><tr><th scope="col">Student</th><th scope="col">Enrolment reference</th><th scope="col">Registered</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
           <tbody>{selectedRegisterReady && visible.map(item => <tr key={item.resourceId}><td>{item.displayName}</td><td><code>{item.resourceId}</code></td>
             <td>{new Date(item.updatedAt).toLocaleString()}</td><td><span className="pill green">ACTIVE</span></td>
             <td><button type="button" className="text-button" disabled={saving} onClick={() => {setWithdrawal(item);setWithdrawalReason("");}}>Withdraw</button></td></tr>)}
