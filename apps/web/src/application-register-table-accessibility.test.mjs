@@ -13,6 +13,6 @@ test("application academic calendar and organization registers expose descriptiv
 
   for (const [name, table] of [["calendar", calendars], ["organization", organizations]]) {
     assert.equal((table.match(/<th scope="col">/g) || []).length, 5, name + " register must scope all five column headers");
-    assert.equal((table.match(/<th(?:\\s|>)(?![^>]*scope="col")/g) || []).length, 0, name + " register must not leave unscoped column headers");
+    assert.equal((table.match(/<th(?:\s|>)(?![^>]*scope="col")/g) || []).length, 0, name + " register must not leave unscoped column headers");
   }
 });
