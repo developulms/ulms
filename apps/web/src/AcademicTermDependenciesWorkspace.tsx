@@ -87,7 +87,8 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
     } catch (cause) {
       if (mutation !== mutationSequence.current) return;
       setError(errorMessage(cause, "The dependency could not be released."));
-    } finally { if (mutation === mutationSequence.current) setBusy(false); }  }
+    } finally { if (mutation === mutationSequence.current) setBusy(false); }
+  }
   return <section className="panel calendar-dependencies" aria-labelledby="term-dependencies-title">
     <div className="panel-head"><div><p className="eyebrow">ACADEMIC TERM GOVERNANCE</p><h2 id="term-dependencies-title">Registered dependencies</h2><p>{termName} · {termCode} · calendar {calendarId}</p></div><button type="button" className="btn secondary" onClick={onClose}>Close</button></div>
     <div className="inline-note">Dependencies protect published academic terms from unsafe cancellation or lifecycle changes. Register only real domain record identifiers. Releasing a dependency requires a reason and is audited.</div>
@@ -108,6 +109,3 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
       </tbody></table></div>}
   </section>;
 }
-
-
-
