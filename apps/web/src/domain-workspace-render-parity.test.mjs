@@ -17,7 +17,7 @@ const domainViews = [
   "marketplace", "partners", "billing", "studentServices"
 ];
 
-test("every configured domain workspace renders its scope and honest API-pending state", async () => {
+test("every generic domain workspace clearly identifies itself as an unconnected implementation gap", async () => {
   const vite = await createServer({
     configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
     root,
@@ -33,8 +33,8 @@ test("every configured domain workspace renders its scope and honest API-pending
       const markup = renderToStaticMarkup(
         React.createElement(domain.default, { view, onNavigate: () => {} })
       );
-      assert.match(markup, /OPERATIONAL WORKSPACE/, `${view} must render a workspace header`);
-      assert.match(markup, /Domain APIs not yet connected/, `${view} must disclose API readiness`);
+      assert.match(markup, /INTEGRATION REQUIRED/, `${view} must render a workspace header`);
+      assert.match(markup, /Not connected · unavailable for transactions/, `${view} must disclose API readiness`);
       assert.match(markup, /Modules in scope/, `${view} must expose its catalogue scope`);
       assert.match(markup, /Workspace records/, `${view} must identify authoritative records`);
       assert.match(markup, /API pending/, `${view} must not present planned records as live`);
