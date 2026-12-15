@@ -62,7 +62,7 @@ export class MadOverviewService {
     if (!authorized) throw new ForbiddenException("MAD overview access requires audit.read and recent platform-admin MFA step-up.");
     if (aggregateFailure) throw aggregateFailure;
     if (!result) throw new ServiceUnavailableException("MAD aggregate metrics were not produced.");
-    return { status: "ready" as const, generatedAt: now.toISOString(), ...result };
+    return { status: "ready" as const, generatedAt: now.toISOString(), ...(result as MadOverviewMetrics) };
   }
 
   private async readAuthorized(now: Date, actorId: string, session: ClientSession): Promise<MadOverviewMetrics> {
