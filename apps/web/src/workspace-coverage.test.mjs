@@ -49,6 +49,10 @@ test("every application view is reachable from navigation and has page metadata"
   }
 });
 
+test("domain workspace state is isolated when the active tenant or destination changes", () => {
+  assert.match(app, /<DomainWorkspace key=\{\x60\$\{activeTenant\?\?"no-active-tenant"\}:\$\{view\}\x60\}/);
+});
+
 test("every generic domain workspace has a complete configuration", () => {
   assert.equal(new Set(domainViews).size, domainViews.length, "domain view IDs must be unique");
   for (const view of domainViews) {
