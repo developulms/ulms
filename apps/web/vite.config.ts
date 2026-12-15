@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: "prompt",
       workbox: {
         cleanupOutdatedCaches: true,
-        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
+        navigateFallbackDenylist: [/^\\/api(?:\\/|$)/],
         globPatterns: ["**/*.{js,css,html,svg,woff2}"]
       },
       manifest: {
@@ -22,7 +22,11 @@ export default defineConfig({
         background_color: "#f4f6fa",
         display: "standalone",
         start_url: "/",
-        icons: [{ src: "/ulms-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }]
+        icons: [
+          { src: "/ulms-icon-192.svg", sizes: "192x192", type: "image/svg+xml", purpose: "any" },
+          { src: "/ulms-icon.svg", sizes: "512x512", type: "image/svg+xml", purpose: "any" },
+          { src: "/ulms-icon-maskable-512.svg", sizes: "512x512", type: "image/svg+xml", purpose: "maskable" }
+        ]
       }
     })
   ],
