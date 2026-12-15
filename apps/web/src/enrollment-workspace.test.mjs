@@ -156,3 +156,10 @@ test("clearing the selected offering invalidates any in-flight register response
   assert.match(loader, /const current = \+\+sequence\.current;[\s\S]*?if \(!id\) \{[\s\S]*?setLoadedOfferingId\(""\);[\s\S]*?setEnrollments\(\[\]\);[\s\S]*?setLoading\(false\);[\s\S]*?return true;/);
   assert.match(loader, /if \(current !== sequence\.current\) return false;/);
 });
+
+
+test("active enrolment register table has a descriptive caption and explicit column header semantics", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /<caption className="sr-only">Active enrolment register for the selected course offering, showing student display name, enrolment reference, registration update, status and available action<\/caption>/);
+  assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 5);
+});
