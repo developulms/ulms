@@ -87,3 +87,24 @@ The former six-shortcut disabled-navigation guard is no longer the active design
 Rechecked both accessible `main` trees after the latest frontend merges. The recovered repository's 32-file `apps/web/src` baseline is not copied over the active implementation: the active tree has a broader modular workspace, dedicated domain components, strict API contracts and Node-based regression suites. The recovered OIDC provider and workspace navigation remain superseded by the single active `auth-client.ts` session owner and `App.tsx` / `workspace-navigation.mjs` registry; do not reintroduce duplicate providers or navigation owners. The recovered UI interaction-test gaps remain open as recorded above; the active Node/Vite SSR harness does not prove browser-level focus, keyboard, history, tenant-switch or full API interaction parity.
 
 The current backend controller inventory confirms MAC demo-data administration has moved from API-pending to API-backed for inventory, standard template, independent approvals and approved execution. MAC environment/Vercel configuration, MAC authorization-policy mutation and MAD aggregate metrics remain unimplemented backend dependencies. Student Portal destination readiness is eight cards (three partial, five planned), not the superseded six-disabled-shortcut model. This register update corrects historical descriptions only; it does not change canonical module counts or claim whole-frontend completion.
+
+
+## Fresh recovered-frontend tree comparison and MAD status correction — Phase 211 (2026-12-15)
+
+Rechecked both accessible `main` Git trees after PR #498 merged. The compared active commit is `8e3624300a6a4e0ec3fa86acd56e799f56b09c38`.
+
+| Exact-path inventory | Recovered `helloinnovators4/ulms` | Active `developulms/ulms` |
+|---|---:|---:|
+| Blob files under `apps/web/src/` | 25 | 224 |
+
+The 12 recovered source paths absent by exact path are unchanged from the prior disposition inventory. The only directory-only difference in the earlier broad path comparison was the legacy `apps/web/src/auth/` directory; its OIDC provider and test files are already itemized above. Twelve additional active source paths now differ in content from their recovered counterparts: `App.tsx`, `GradebookWorkspace.tsx`, `MacAuthorizationPolicyConsole.tsx`, `MacDemoDataConsole.tsx`, `MacPlatformAuditConsole.tsx`, `MadOperationsOverview.tsx`, `PwaUpdatePrompt.tsx`, `StudentReleasedResultsWorkspace.tsx`, `TenantDemoFixtureConsumer.tsx`, `main.tsx`, `styles.css` and `ui/Primitives.tsx`. These differences remain review evidence, not instructions to overwrite the active implementation.
+
+### Updated MAC/MAD capability disposition
+
+The prior statement that MAD aggregate metrics remain API-pending is superseded by PR #497, merged as `2d9bf990a2d1ee1cb7ab2f1baba6c22d1d2e6cf0`. The current `MadOperationsOverview` is connected to the authenticated `GET /platform/mad/overview` aggregate endpoint. The endpoint exposes platform grant counts, pending demo-data approvals, active tenant memberships, isolated TEST/SANDBOX dataset counts and platform-admin audit outcomes for the preceding 24 hours, with verified platform-admin principal, recent MFA step-up, `audit.read`, aggregate-only output and transactional integrity-audit evidence.
+
+This is one operational MAD slice, not completion of MAD. Live service telemetry, infrastructure/resource utilization, financial metrics, alerting and tenant drill-down remain outstanding. MAC environment configuration and Vercel synchronization, and MAC authorization-policy mutation, remain API-pending. The separate MAC demo-data inventory, approval and approved-execution workflows are API-backed as already recorded above.
+
+### Completion boundary
+
+The active frontend source inventory is substantially larger than the recovered snapshot, but source counts do not measure feature completeness. The 12-path disposition and component/browser interaction gaps remain open until the current components are exercised by supported browser-level tests. The generic domain workspace remains an honest API-pending foundation for finance, library, timetable/attendance, communications, student support and other not-yet-integrated domains; navigation must not be reported as operational workflow completion.
