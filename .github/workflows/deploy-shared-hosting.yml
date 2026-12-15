@@ -25,6 +25,10 @@ on:
         required: true
         default: /public_html
         type: string
+      site_url:
+        description: Public HTTPS URL of the deployed ULMS frontend for post-transfer smoke verification
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -122,8 +126,23 @@ jobs:
         run: |
           lftp -u "$SHARED_USER" "ftp://$SHARED_HOST:$PORT" -e "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate true; mirror --reverse --verbose dist $REMOTE_DIR; bye"
 
+      - name: Verify deployed frontend
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$SITE_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/.*)?$ ]]; then
+            echo "A valid public HTTPS site_url is required for post-deployment verification."
+            exit 1
+          fi
+          curl --fail --show-error --silent --location --retry 5 --retry-delay 5 --retry-all-errors \
+            "$SITE_URL" -o /tmp/ulms-deployed-index.html
+          grep -qi '<html' /tmp/ulms-deployed-index.html
+          grep -qi 'ULMS' /tmp/ulms-deployed-index.html
+          echo "Shared-hosting frontend responded successfully and served the ULMS application shell."
+
       - name: Deployment boundary
         if: success()
         run: |
-          echo "Static frontend transfer completed. This does not deploy the ULMS API, workers, MongoDB or identity provider."
-          echo "Verify HTTPS, SPA route fallback, PWA assets, API origin, OIDC redirects and smoke tests before declaring production ready."
+          echo "Static frontend transfer and HTTP smoke check completed. This does not deploy or verify the ULMS API, workers, MongoDB or identity provider."
+          echo "Authenticated OIDC, tenant API operations, PWA routing and full lifecycle acceptance remain separate release gates."
