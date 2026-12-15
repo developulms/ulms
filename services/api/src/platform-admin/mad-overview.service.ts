@@ -21,16 +21,24 @@ export class MadOverviewService {
     });
     let result: Awaited<ReturnType<typeof this.readAuthorized>> | null = null;
     let authorized = false;
+    let aggregateFailure: ServiceUnavailableException | null = null;
     try {
       await this.mongo.withTransaction(async session => {
         authorized = stepUp.allowed && await this.audit.hasGrant(actorId, "audit.read", now, session);
-        if (authorized) result = await this.readAuthorized(now, actorId, session);
+        if (authorized) {
+          try { result = await this.readAuthorized(now, actorId, session); }
+          catch (cause) {
+            aggregateFailure = cause instanceof ServiceUnavailableException
+              ? cause
+              : new ServiceUnavailableException("The MAD aggregate metrics could not be verified.");
+          }
+        }
         const requestId = typeof input.requestId === "string" && input.requestId.length > 0 &&
           input.requestId.length <= 128 && input.requestId === input.requestId.trim() ? input.requestId : undefined;
         const event = {
           _id: randomUUID(), schemaVersion: 1, eventId: randomUUID(), occurredAt: now,
           actorType: "platform-admin", action: "platform.admin_action",
-          outcome: authorized ? "SUCCESS" : "DENIED", actorId,
+          outcome: !authorized ? "DENIED" : aggregateFailure ? "FAILURE" : "SUCCESS", actorId,
           resourceType: "platform_mad_overview", resourceId: "platform-mad-overview",
           correlationId: requestId ?? randomUUID(), ...(requestId ? { requestId } : {}),
           operation: "platform.mad.overview.read", targetType: "platform", targetId: "platform-mad-overview"
@@ -43,7 +51,9 @@ export class MadOverviewService {
       if (cause instanceof ForbiddenException || cause instanceof ServiceUnavailableException) throw cause;
       throw new ServiceUnavailableException("The MAD overview or its audit evidence is unavailable.");
     }
-    if (!authorized || !result) throw new ForbiddenException("MAD overview access requires audit.read and recent platform-admin MFA step-up.");
+    if (!authorized) throw new ForbiddenException("MAD overview access requires audit.read and recent platform-admin MFA step-up.");
+    if (aggregateFailure) throw aggregateFailure;
+    if (!result) throw new ServiceUnavailableException("MAD aggregate metrics were not produced.");
     return { status: "ready" as const, generatedAt: now.toISOString(), ...result };
   }
 
