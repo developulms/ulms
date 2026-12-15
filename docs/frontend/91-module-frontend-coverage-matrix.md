@@ -658,3 +658,11 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - Regression coverage checks the four previously uncaptained registers and all eight Gradebook tables.
 - Exact-head workspace installation, typecheck, build and test, CodeQL, dependency review and repository governance passed before squash merge `03088e46d84ced052cf412c1f828935d3b9e0821` (2026-12-15).
 - This is a verified accessibility improvement; assessment, moderation, publication and transcript lifecycle capabilities remain subject to the 91-module coverage matrix.
+
+
+## Published student results table accessibility — Phase 208
+
+- PR #496 adds explicit `scope="col"` semantics to the three published-result table headers while preserving its existing descriptive caption.
+- A focused regression test verifies the caption and all three scoped column headers.
+- Exact-head workspace installation, typecheck, build and test, CodeQL, dependency review and repository governance passed before squash merge `7069f9486c835498195d8003171a0cad466552c9` (2026-12-15).
+- This is an accessibility improvement to the existing released-results workspace, not a declaration that transcript, progression or GPA workflows are complete.
