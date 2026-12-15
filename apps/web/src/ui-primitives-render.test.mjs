@@ -128,15 +128,13 @@ test("shared ULMS primitives render semantic, accessible server markup", async (
     assert.match(broadWorkspaceMarkup, /Academic calendar policies/);
     assert.match(broadWorkspaceMarkup, /Environment configuration control/);
 
-
-
   } finally {
     await vite.close();
   }
 });
 
 
-test("all planned domain workspaces render honest API-pending states and navigable module scope", async () => {
+test("all planned domain workspaces render explicit unavailable states and navigable module scope", async () => {
   const vite = await createServer({
     configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
     root,
@@ -153,7 +151,7 @@ test("all planned domain workspaces render honest API-pending states and navigab
     ];
     for (const view of views) {
       const markup = renderToStaticMarkup(React.createElement(domain.default, { view, onNavigate: () => {} }));
-      assert.match(markup, /Domain APIs not yet connected/, `${view} must disclose its API integration state`);
+      assert.match(markup, /Not connected · unavailable for transactions/, `${view} must disclose its unavailable integration state`);
       assert.match(markup, /Workspace records/, `${view} must identify its authoritative record area`);
       assert.match(markup, /API pending/, `${view} must not imply that planned records are live`);
       assert.match(markup, /Module scope/, `${view} must expose its catalogue scope`);
