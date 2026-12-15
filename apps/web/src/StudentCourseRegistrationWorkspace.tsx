@@ -136,7 +136,7 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     </div>
     <div className="table-scroll"><table className="data-table">
       <caption>Active course offerings available for registration</caption>
-      <thead><tr><th>Course</th><th>Academic term</th><th>Offering</th><th>Registration</th></tr></thead>
+      <thead><tr><th scope="col">Course</th><th scope="col">Academic term</th><th scope="col">Offering</th><th scope="col">Registration</th></tr></thead>
       <tbody>{visibleOfferings.map(item => <tr key={item._id}><td><strong>{item.code ?? item._id}</strong><br/>{item.title ?? "Course offering"}</td>
         <td>{item.academicTermId ?? "—"}</td><td><code>{item._id}</code></td>
         <td>{activeEnrollmentIds.has(item._id) ? <span className="pill green">Enrolled</span> :
@@ -148,7 +148,8 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     </table></div>
     <div className="panel-head"><div><h3>My enrolment history</h3><p>Only records linked to your verified active student identity are returned.</p></div></div>
     <div className="table-scroll"><table className="data-table">
-      <thead><tr><th>Enrolment reference</th><th>Course offering</th><th>Registered</th><th>Status</th><th>Action</th></tr></thead>
+      <caption>My course enrolment history, including course offering, registration date, status and available actions</caption>
+      <thead><tr><th scope="col">Enrolment reference</th><th scope="col">Course offering</th><th scope="col">Registered</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
       <tbody>{visibleHistory.map(item => <tr key={item.resourceId}><td><code>{item.resourceId}</code></td><td>{offerings.find(offering => offering._id === item.parentResourceId)?.code ?? item.parentResourceId}<br/><small>{offerings.find(offering => offering._id === item.parentResourceId)?.title ?? "Course offering"}</small></td>
         <td>{new Date(item.createdAt).toLocaleString()}</td><td><span className={"pill " + (item.status === "active" ? "green" : "amber")}>{item.status.toUpperCase()}</span></td>
         <td>{item.status === "active" ? <button type="button" className="text-button" disabled={loading || availability.enrollments !== "ready" || Boolean(savingOffering)} onClick={() => {setWithdrawTarget(item);setWithdrawReason("");}}>Withdraw</button> : <span className="muted">Archived</span>}</td></tr>)}
