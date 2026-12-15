@@ -44,6 +44,7 @@ jobs:
           SHARED_HOST: ${{ inputs.host }}
           SHARED_USER: ${{ secrets.SHARED_USER }}
           SHARED_PASSWORD: ${{ secrets.SHARED_PASSWORD }}
+          SHARED_KNOWN_HOSTS: ${{ secrets.SHARED_KNOWN_HOSTS }}
           REMOTE_DIR: ${{ inputs.remote_dir }}
           PORT: ${{ inputs.port }}
         run: |
@@ -53,6 +54,10 @@ jobs:
               exit 1
             fi
           done
+          if [ "${{ inputs.protocol }}" = "sftp" ] && [ -z "$SHARED_KNOWN_HOSTS" ]; then
+            echo "SFTP requires the verified server host key in SHARED_KNOWN_HOSTS."
+            exit 1
+          fi
           if ! [[ "$SHARED_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then echo "Invalid host name."; exit 1; fi
           if ! [[ "$PORT" =~ ^[0-9]{1,5}$ ]] || [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then echo "Invalid port."; exit 1; fi
           if ! [[ "$REMOTE_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]] || [[ "$REMOTE_DIR" == *"/../"* ]] || [[ "$REMOTE_DIR" == */.. ]]; then
@@ -83,6 +88,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes lftp
+
+      - name: Install verified SFTP host key
+        if: inputs.protocol == 'sftp'
+        env:
+          SHARED_KNOWN_HOSTS: ${{ secrets.SHARED_KNOWN_HOSTS }}
+        run: |
+          mkdir -p "$HOME/.ssh"
+          printf '%s\\n' "$SHARED_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
 
       - name: Transfer static frontend using SFTP
         if: inputs.protocol == 'sftp'
