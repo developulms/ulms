@@ -95,7 +95,7 @@ jobs:
           SHARED_KNOWN_HOSTS: ${{ secrets.SHARED_KNOWN_HOSTS }}
         run: |
           mkdir -p "$HOME/.ssh"
-          printf '%s\\n' "$SHARED_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$SHARED_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
 
       - name: Transfer static frontend using SFTP
@@ -120,7 +120,7 @@ jobs:
           PORT: ${{ inputs.port }}
           REMOTE_DIR: ${{ inputs.remote_dir }}
         run: |
-          lftp -u "$SHARED_USER" "ftp://$SHARED_HOST:$PORT" -e "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate true; mirror --reverse --delete --verbose dist $REMOTE_DIR; bye"
+          lftp -u "$SHARED_USER" "ftp://$SHARED_HOST:$PORT" -e "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate true; mirror --reverse --verbose dist $REMOTE_DIR; bye"
 
       - name: Deployment boundary
         if: success()
