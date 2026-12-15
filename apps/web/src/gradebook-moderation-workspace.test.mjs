@@ -30,3 +30,15 @@ test("moderation history is loaded and validated before display and ignores stal
   assert.ok(source.includes('entry.decision === "returned" ?'));
   assert.ok(source.includes("Reopened for correction"));
 });
+
+
+test("offering changes clear cached moderation history, selection and pending moderation UI", async () => {
+  const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  const selection = source.slice(source.indexOf("function selectOffering("), source.indexOf("function handleTabKeyDown("));
+  assert.ok(selection.includes("setModerationNotes({})"));
+  assert.ok(selection.includes('setModerationMessage("")'));
+  assert.ok(selection.includes('setModerationSavingId("")'));
+  assert.ok(selection.includes("setModerationHistory({})"));
+  assert.ok(selection.includes('setModerationHistoryExpandedId("")'));
+  assert.ok(selection.includes('setModerationHistoryLoadingId("")'));
+});
