@@ -2,8 +2,8 @@ import { Injectable } from "@nestjs/common";
 import { ClientSession, Document } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 
-export interface MadDemoDatasetCounts { total: number; enabled: number; disabled: number; hidden: number; visible: number; test: number; sandbox: number; }
-export interface MadActionCounts { success: number; denied: number; failure: number; }
+export interface MadDemoDatasetCounts extends Document { total: number; enabled: number; disabled: number; hidden: number; visible: number; test: number; sandbox: number; }
+export interface MadActionCounts extends Document { success: number; denied: number; failure: number; }
 
 /** Bounded, aggregate-only read model for the Master Admin Dashboard. */
 @Injectable()
