@@ -35,3 +35,10 @@ test("enrolment registration requires a student reference and withdrawal submits
   assert.match(workspace, /Withdrawal reason<textarea required minLength=\{5\} maxLength=\{500\}/);
   assert.match(workspace, /The active course offering and student identity records are not deleted/);
 });
+
+
+test("institutional resource register table has a descriptive caption and explicit column header semantics", async () => {
+  const workspace = await readFile(new URL("./InstitutionalResourceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /<caption className="sr-only">Institutional resource register with resource type, identifier, parent reference, lifecycle status, last update and available actions<\/caption>/);
+  assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 6);
+});
