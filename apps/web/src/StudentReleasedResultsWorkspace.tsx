@@ -181,7 +181,7 @@ export default function StudentReleasedResultsWorkspace({ request }: { request: 
             {snapshot.gradingScheme && <p className="form-hint">Grading scheme: {snapshot.gradingScheme.name} · version {snapshot.gradingScheme.version}</p>}
             <div className="table-scroll"><table>
               <caption>Published result entries</caption>
-              <thead><tr><th>Weighted result</th><th>Grade</th><th>Grade point</th></tr></thead>
+              <thead><tr><th scope="col">Weighted result</th><th scope="col">Grade</th><th scope="col">Grade point</th></tr></thead>
               <tbody>{snapshot.items.map(result => <tr key={result.enrollmentId}>
                 <td>{result.weightedPercentage.toFixed(2)}%</td>
                 <td>{result.grade ?? "—"}</td>
