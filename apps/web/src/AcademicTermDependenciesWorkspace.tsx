@@ -108,3 +108,6 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
       </tbody></table></div>}
   </section>;
 }
+
+
+
