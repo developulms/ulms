@@ -180,3 +180,11 @@ test("all admissions mutations validate the authoritative response identity and 
   assert.match(workspace, /withdrawn\.status !== "withdrawn"/);
   assert.match(workspace, /withdrawn\.withdrawalReason !== withdrawalReason\.trim\(\)/);
 });
+
+
+test("all admissions data tables expose descriptive captions and explicit column header semantics", async () => {
+  const source = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.equal((source.match(/<caption className="sr-only">/g) ?? []).length, 3);
+  for (const caption of ["Admissions intake register with programme, application window, eligibility rules, status and available actions", "Applications submitted by the authenticated applicant, including programme, eligibility, status and submission date", "Admissions reviewer queue showing applicants, qualifications, eligibility, application status and review actions"]) assert.ok(source.includes("<caption className=\"sr-only\">" + caption + "</caption>"));
+  assert.equal((source.match(/<th scope="col">/g) ?? []).length, 19);
+});
