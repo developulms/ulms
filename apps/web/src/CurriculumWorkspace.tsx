@@ -287,7 +287,7 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
           <div className="form-actions"><button className="btn primary" type="submit" disabled={saving || (action.kind === "retire" && reason.trim().length < 5)}>Confirm {action.kind}</button>
             <button className="btn secondary" type="button" onClick={() => {setAction(null);setReason("");}}>Cancel</button></div>
         </form>}
-        <div className="table-scroll"><table className="data-table"><thead><tr><th>Version</th><th>Curriculum</th><th>Effective</th><th>Courses</th><th>Required credits</th><th>Status</th><th>Actions</th></tr></thead>
+        <div className="table-scroll"><table className="data-table"><caption className="sr-only">Programme curriculum versions with effective period, course requirements, required credits, lifecycle status and available actions</caption><thead><tr><th scope="col">Version</th><th scope="col">Curriculum</th><th scope="col">Effective</th><th scope="col">Courses</th><th scope="col">Required credits</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
           <tbody>{availability.curricula === "ready" && visible.map(item => <tr key={item._id}><td>v{item.version}</td><td>{item.title}<small>{item.description}</small></td>
             <td>{item.effectiveFrom}{item.effectiveTo ? " – " + item.effectiveTo : " onward"}</td><td>{item.requirements.length}</td>
             <td>{requiredCredits(item.requirements)}</td><td><span className={"pill " + (item.status === "published" ? "green" : item.status === "retired" ? "amber" : "")}>{item.status}</span></td>
