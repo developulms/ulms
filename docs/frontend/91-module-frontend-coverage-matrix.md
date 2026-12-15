@@ -691,3 +691,11 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - Repeated holiday removal controls now identify the holiday code (or its stable visible ordinal while a code is blank) in their accessible names.
 - Added a regression assertion to the existing policy workspace test suite.
 - This improves keyboard/screen-reader action identification in the policy editor; it does not claim complete policy workflow browser acceptance.
+
+
+## Device installation-state reconciliation — Phase 215
+
+- Reconcile the application-owned `appinstalled` state with the browser's standalone display-mode detection in the Devices & Offline workspace.
+- Use the reconciled state consistently for readiness, install status, action disabling and confirmation messaging. This prevents a browser-installed app from being presented as not installed when the app-level event state has not yet updated.
+- Add a regression test for the combined state and its UI consequences.
+- Scope boundary: this is install-state accuracy only. It does not implement trusted-device enrollment, encrypted academic-data caching, or durable offline synchronization; those remain backend/API-dependent work.
