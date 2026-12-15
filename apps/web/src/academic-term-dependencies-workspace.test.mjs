@@ -43,3 +43,10 @@ test("term dependency table has a descriptive caption and explicit column header
   assert.match(source, /<caption className="sr-only">Registered dependencies for \{termName\} \(\{termCode\}\) in calendar \{calendarId\}<\/caption>/);
   assert.equal((source.match(/<th scope="col">/g) || []).length, 5);
 });
+
+
+test("repeated term dependency release actions identify their domain record accessibly", async () => {
+  const source = await readFile(new URL("./AcademicTermDependenciesWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /aria-label=\{\"Release \" \+ item\.dependencyType \+ \" dependency \" \+ item\.dependencyId\}/);
+  assert.match(source, /onClick=\{\(\) => void release\(item\)\}/);
+});
