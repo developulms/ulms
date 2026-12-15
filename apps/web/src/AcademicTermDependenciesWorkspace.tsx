@@ -87,8 +87,7 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
     } catch (cause) {
       if (mutation !== mutationSequence.current) return;
       setError(errorMessage(cause, "The dependency could not be released."));
-    } finally { if (mutation === mutationSequence.current) setBusy(false); }
-  }
+    } finally { if (mutation === mutationSequence.current) setBusy(false); }  }
   return <section className="panel calendar-dependencies" aria-labelledby="term-dependencies-title">
     <div className="panel-head"><div><p className="eyebrow">ACADEMIC TERM GOVERNANCE</p><h2 id="term-dependencies-title">Registered dependencies</h2><p>{termName} · {termCode} · calendar {calendarId}</p></div><button type="button" className="btn secondary" onClick={onClose}>Close</button></div>
     <div className="inline-note">Dependencies protect published academic terms from unsafe cancellation or lifecycle changes. Register only real domain record identifiers. Releasing a dependency requires a reason and is audited.</div>
@@ -104,7 +103,7 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
         {rows.map(item => <tr key={item._id}><td>{dependencyTypes.find(option => option.value === item.dependencyType)?.label || item.dependencyType}</td><td><code>{item.dependencyId}</code><small>{item._id}</small></td>
           <td><span className={"pill " + (item.status === "active" ? "green" : "neutral")}><i/>{item.status}</span>{item.releasedAt && <small>Released {new Date(item.releasedAt).toLocaleString()}</small>}</td>
           <td>{new Date(item.createdAt).toLocaleString()}<small>By {item.createdBy}</small></td>
-          <td>{item.status === "active" ? <div className="dependency-release"><label className="sr-only" htmlFor={"release-reason-" + item._id}>Release reason</label><textarea id={"release-reason-" + item._id} rows={2} maxLength={500} minLength={10} value={reasonById[item._id] || ""} onChange={event => setReasonById(current => ({ ...current, [item._id]: event.target.value }))} placeholder="Reason (10–500 characters)"/><button type="button" className="text-button" disabled={busy || (reasonById[item._id] || "").trim().length < 10} onClick={() => void release(item)}>Release</button></div> : <small>Released by {item.releasedBy || "recorded actor"}</small>}</td>
+          <td>{item.status === "active" ? <div className="dependency-release"><label className="sr-only" htmlFor={"release-reason-" + item._id}>Release reason</label><textarea id={"release-reason-" + item._id} rows={2} maxLength={500} minLength={10} value={reasonById[item._id] || ""} onChange={event => setReasonById(current => ({ ...current, [item._id]: event.target.value }))} placeholder="Reason (10–500 characters)"/><button type="button" className="text-button" aria-label={"Release " + item.dependencyType + " dependency " + item.dependencyId} disabled={busy || (reasonById[item._id] || "").trim().length < 10} onClick={() => void release(item)}>Release</button></div> : <small>Released by {item.releasedBy || "recorded actor"}</small>}</td>
         </tr>)}
       </tbody></table></div>}
   </section>;
