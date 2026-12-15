@@ -240,6 +240,12 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       setDueAt("");
       setAssessmentQuery("");
       setAssessmentStatus("all");
+      setModerationNotes({});
+      setModerationMessage("");
+      setModerationSavingId("");
+      setModerationHistory({});
+      setModerationHistoryExpandedId("");
+      setModerationHistoryLoadingId("");
       setMessage("");
     }
     setOfferingId(nextOfferingId);
