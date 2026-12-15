@@ -52,13 +52,11 @@ Configure the Vercel project root/build settings for the ULMS web workspace. The
 
 ### Shared hosting secrets
 
-- `SHARED_HOST`
 - `SHARED_USER`
 - `SHARED_PASSWORD` (or later replace with an SSH deploy key)
 - `SHARED_KNOWN_HOSTS` for SFTP: verified SSH host-key line(s) obtained independently from the hosting provider; do not disable host-key verification.
-- `SHARED_PORT` may be supplied as a workflow input when the hosting plan uses a non-default port.
-
-The shared-hosting workflow supports a manual SFTP or FTPS transfer of the static build to a confirmed document root such as `public_html`. Confirm the correct protocol and path with the host. Do not assume a generic root or overwrite unrelated site files.
+- Hostname and port are manual workflow inputs; they are not secrets.\n
+The shared-hosting workflow supports a manual SFTP or FTPS transfer of the static build to a confirmed document root such as `public_html`. Confirm the correct protocol and path with the host. Do not assume a generic root or overwrite unrelated site files. The initial workflow intentionally does not delete remote files; plan a reviewed stale-asset cleanup separately.
 
 ## MAC integration roadmap
 
