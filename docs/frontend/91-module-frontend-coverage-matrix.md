@@ -708,3 +708,12 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - Use the reconciled state consistently for readiness, install status, action disabling and confirmation messaging. This prevents a browser-installed app from being presented as not installed when the app-level event state has not yet updated.
 - Add a regression test for the combined state and its UI consequences.
 - Scope boundary: this is install-state accuracy only. It does not implement trusted-device enrollment, encrypted academic-data caching, or durable offline synchronization; those remain backend/API-dependent work.
+
+
+## Learning instructor action accessibility — Phase 217
+
+- The repeated instructor assignment actions now identify the specific assignment by title and stable record identifier: review submissions, publish draft and close assignment.
+- Repeated submission review actions identify the submission and attempt for return-for-revision and mark-reviewed decisions.
+- Existing mutation handlers, lifecycle guards, offering scope checks and response validation remain unchanged.
+- A focused regression test verifies each contextual accessible name and preserves the original click-handler wiring.
+- This is an accessibility improvement to the partial Learning & Teaching assignment workflow. It does not complete course content, attendance, discussions, assessment-to-gradebook linkage or any canonical module.

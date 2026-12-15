@@ -176,3 +176,18 @@ test("student and instructor assignment tables have descriptive captions and exp
  assert.match(workspace, /<caption className="sr-only">Instructor assignment register showing assignment title, publication status, identifier and available review or publication actions<\/caption>/);
  assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 8);
 });
+
+
+test("repeated instructor assignment and submission actions expose contextual accessible names", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.ok(workspace.includes('aria-label={"Review submissions for " + assignment.title + " (" + assignment._id + ")"}'));
+ assert.ok(workspace.includes('aria-label={"Publish draft assignment " + assignment.title + " (" + assignment._id + ")"}'));
+ assert.ok(workspace.includes('aria-label={"Close assignment " + assignment.title + " (" + assignment._id + ")"}'));
+ assert.ok(workspace.includes('aria-label={"Return submission " + submission._id + " attempt " + submission.attempt + " for revision"}'));
+ assert.ok(workspace.includes('aria-label={"Mark submission " + submission._id + " attempt " + submission.attempt + " reviewed"}'));
+ assert.match(workspace, /onClick=\{\(\) => void openSubmissions\(assignment\._id\)\}/);
+ assert.match(workspace, /onClick=\{\(\) => void publishAssignment\(assignment\)\}/);
+ assert.match(workspace, /onClick=\{\(\) => void closeAssignment\(assignment\)\}/);
+ assert.match(workspace, /onClick=\{\(\) => void review\(submission, \"returned\"\)\}/);
+ assert.match(workspace, /onClick=\{\(\) => void review\(submission, \"reviewed\"\)\}/);
+});
