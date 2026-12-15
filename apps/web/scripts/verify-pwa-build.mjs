@@ -16,7 +16,7 @@ for (const asset of [
   "ulms-icon-192.svg",
   "ulms-icon-maskable-512.svg"
 ]) {
-  assert.equal(await exists(asset), true, \`PWA build output is missing \${asset}\`);
+  assert.equal(await exists(asset), true, "PWA build output is missing " + asset);
 }
 
 const manifest = JSON.parse(await readOutput("manifest.webmanifest"));
