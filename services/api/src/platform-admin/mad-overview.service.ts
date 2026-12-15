@@ -1,6 +1,14 @@
 import { ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import { ClientSession } from "mongodb";
+
+type MadOverviewMetrics = {
+  activePlatformGrants: number;
+  pendingPlatformApprovals: number;
+  activeTenantMemberships: number;
+  demoDatasets: { total: number; enabled: number; disabled: number; hidden: number; visible: number; test: number; sandbox: number };
+  platformAdminActions: { success: number; denied: number; failure: number };
+};
 import { MongoService } from "../database/mongo.service";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { evaluatePlatformAdminStepUp } from "./platform-admin-step-up";
@@ -19,7 +27,7 @@ export class MadOverviewService {
       principal: input.principal, requiredAcr: process.env.OIDC_PLATFORM_ADMIN_ACR,
       maxAgeSeconds: Number(process.env.PLATFORM_ADMIN_STEP_UP_MAX_AGE_SECONDS ?? 300), now
     });
-    let result: Awaited<ReturnType<typeof this.readAuthorized>> | null = null;
+    let result: MadOverviewMetrics | null = null;
     let authorized = false;
     let aggregateFailure: ServiceUnavailableException | null = null;
     try {
@@ -57,7 +65,7 @@ export class MadOverviewService {
     return { status: "ready" as const, generatedAt: now.toISOString(), ...result };
   }
 
-  private async readAuthorized(now: Date, actorId: string, session: ClientSession) {
+  private async readAuthorized(now: Date, actorId: string, session: ClientSession): Promise<MadOverviewMetrics> {
     const [activePlatformGrants, pendingPlatformApprovals, activeTenantMemberships, demoDatasets, platformAdminActions] = await Promise.all([
       this.overview.countActivePlatformGrants(now, session),
       this.overview.countPendingApprovals(now, actorId, session),
@@ -68,6 +76,7 @@ export class MadOverviewService {
     if ([activePlatformGrants, pendingPlatformApprovals, activeTenantMemberships].some(value => !Number.isSafeInteger(value) || value < 0) ||
         Object.values(demoDatasets).some(value => !Number.isSafeInteger(value) || value < 0) ||
         Object.values(platformAdminActions).some(value => !Number.isSafeInteger(value) || value < 0) ||
+        activePlatformGrants > 100_000 || pendingPlatformApprovals > 100_000 || activeTenantMemberships > 1_000_000 ||
         demoDatasets.enabled + demoDatasets.disabled !== demoDatasets.total ||
         demoDatasets.hidden + demoDatasets.visible !== demoDatasets.total ||
         demoDatasets.test + demoDatasets.sandbox !== demoDatasets.total) {
