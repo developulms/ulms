@@ -108,7 +108,7 @@ jobs:
           PORT: ${{ inputs.port }}
           REMOTE_DIR: ${{ inputs.remote_dir }}
         run: |
-          lftp -u "$SHARED_USER" "sftp://$SHARED_HOST:$PORT" -e "set sftp:auto-confirm no; mirror --reverse --delete --verbose dist $REMOTE_DIR; bye"
+          lftp -u "$SHARED_USER" "sftp://$SHARED_HOST:$PORT" -e "set sftp:auto-confirm no; mirror --reverse --verbose dist $REMOTE_DIR; bye"
 
       - name: Transfer static frontend using FTPS
         if: inputs.protocol == 'ftps'
