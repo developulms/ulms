@@ -259,7 +259,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
         <h3>Student assignments</h3>
         {state === "loading" ? <p>Loading your assignments…</p> :
           state === "unavailable" ? <p>Student assignment data could not be verified. Sign in with an active student membership and retry.</p> :
-            <div className="table-scroll"><table className="data-table"><thead><tr><th>Assignment</th><th>Due</th><th>Status</th><th>Your work</th></tr></thead>
+            <div className="table-scroll"><table className="data-table"><caption className="sr-only">Student assignment register showing assignment details, due date, publication status and the learner submission and feedback state</caption><thead><tr><th scope="col">Assignment</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Your work</th></tr></thead>
               <tbody>{items.map(assignment => <tr key={assignment._id}>
                 <td><strong>{assignment.title}</strong><p>{assignment.instructions}</p></td>
                 <td>{assignment.dueAt ? <>{new Date(assignment.dueAt).toLocaleString()}{isAssignmentPastDue(assignment.dueAt) && <p className="form-hint" role="status">Deadline passed</p>}</> : "No deadline"}</td>
@@ -292,7 +292,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
             <button type="button" className="btn secondary" disabled={busy || !courseOfferingId.trim()} onClick={() => void loadInstructorAssignments()}>Load offering assignments</button></div>
         </form>
         {instructorAssignments.length > 0 && <div className="table-scroll"><table className="data-table">
-          <thead><tr><th>Assignment</th><th>Status</th><th>Identifier</th><th>Review</th></tr></thead>
+          <caption className="sr-only">Instructor assignment register showing assignment title, publication status, identifier and available review or publication actions</caption><thead><tr><th scope="col">Assignment</th><th scope="col">Status</th><th scope="col">Identifier</th><th scope="col">Review</th></tr></thead>
           <tbody>{instructorAssignments.map(assignment => <tr key={assignment._id}><td>{assignment.title}</td><td>{assignment.status}</td>
             <td><code>{assignment._id}</code></td><td><div className="form-actions"><button type="button" className="btn secondary" disabled={busy}
               onClick={() => void openSubmissions(assignment._id)}>Review submissions</button>{assignment.status === "draft" && <button type="button" className="btn primary" disabled={busy}
