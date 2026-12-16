@@ -89,7 +89,7 @@ test("the overview discovers every workspace outside the personal launcher and f
   assert.match(overview, /Workspace foundation · API pending/);
   assert.match(overview, /verified platform grants, pending demo-data approvals, tenant memberships, demo-data lifecycle counts and recent platform-admin action outcomes/);
   assert.match(overview, /Broader health, resource, finance and alert metrics remain pending authoritative integrations/);
-  assert.match(overview, /partialSlices=new Set<View>\(\["learning","assessment"\]\)/);
+  assert.match(overview, /partialSlices=new Set<View>\(\["learning","assessment","admissions"\]\)/);
 });
 test("role and faculty workspace destinations resolve to real application routes", () => {
   const roleRoutes = Object.values(ROLE_WORKSPACES).flatMap(role =>
