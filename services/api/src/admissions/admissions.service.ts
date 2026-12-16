@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import type { Filter } from "mongodb";
 import { MongoService } from "../database/mongo.service";
@@ -25,6 +25,29 @@ interface ProgramResource extends TenantOwnedDocument {
   status: string;
 }
 
+interface StudentRegistryResource extends ProgramResource {
+  parentResourceType?: string;
+  parentResourceId?: string;
+  createdBy?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+interface TenantStudentIdentityLink extends TenantOwnedDocument {
+  subjectId: string;
+  studentResourceId: string;
+  status: "ACTIVE" | "REVOKED";
+  linkedAt: Date;
+  linkedBy: string;
+}
+
+interface TenantStudentMembership extends TenantOwnedDocument {
+  subjectId: string;
+  status: "active" | "suspended" | "revoked";
+  roles: string[];
+  permissions: string[];
+}
+
 @Injectable()
 export class AdmissionsService {
   constructor(
@@ -43,6 +66,18 @@ export class AdmissionsService {
   }
   private get programs(): TenantMongoCollection<ProgramResource> {
     return this.collections.forCollection<ProgramResource>("tenant_resource_registry");
+  }
+
+  private get studentResources(): TenantMongoCollection<StudentRegistryResource> {
+    return this.collections.forCollection<StudentRegistryResource>("tenant_resource_registry");
+  }
+
+  private get studentIdentityLinks(): TenantMongoCollection<TenantStudentIdentityLink> {
+    return this.collections.forCollection<TenantStudentIdentityLink>("tenant_student_identity_links");
+  }
+
+  private get tenantMemberships(): TenantMongoCollection<TenantStudentMembership> {
+    return this.collections.forCollection<TenantStudentMembership>("tenant_memberships");
   }
 
   private assertId(value: string, label: string): void {
@@ -277,6 +312,141 @@ export class AdmissionsService {
       await this.outbox.append({ eventType: "admissions.application.withdrawn", schemaVersion: 1, aggregateType: "admission-application",
         aggregateId: applicationId, payload: { intakeId: current.intakeId, actorSubjectId: context.subjectId, reason: input.reason.trim() } }, session);
       return this.applicationProjection({ ...current, status: "withdrawn", withdrawnAt: now, withdrawalReason: input.reason.trim(), updatedAt });
+    });
+  }
+
+
+  /**
+   * Complete the admissions-to-student registry hand-off for an applicant who
+   * already has an authenticated, active student tenant membership. Identity
+   * provider account creation and tenant-role grants remain governed by their
+   * own identity workflows; this method never fabricates either.
+   */
+  async provisionAcceptedApplicationStudent(applicationId: string, input: { expectedUpdatedAt: string }) {
+    this.assertId(applicationId, "application identifier");
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+        Object.keys(input).some(key => key !== "expectedUpdatedAt") ||
+        typeof input.expectedUpdatedAt !== "string" ||
+        !Number.isFinite(Date.parse(input.expectedUpdatedAt)) ||
+        new Date(input.expectedUpdatedAt).toISOString() !== input.expectedUpdatedAt) {
+      throw new BadRequestException("A canonical expectedUpdatedAt value is required to provision an accepted application.");
+    }
+    this.authorize("admission-application", applicationId, "admissions.application.provision");
+    const context = this.tenantContext.require();
+
+    return this.mongo.withTransaction(async session => {
+      const application = await this.applications.findOne({ _id: applicationId }, session);
+      if (!application) throw new NotFoundException("Admission application was not found.");
+      if (application.status !== "accepted") {
+        throw new ConflictException("Only an accepted admission application can be provisioned as a student.");
+      }
+      if (application.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+        throw new ConflictException("The accepted application changed; refresh before provisioning.");
+      }
+
+      const membership = await this.tenantMemberships.findOne({
+        subjectId: application.applicantSubjectId,
+        status: "active"
+      }, session);
+      if (!membership || membership.tenantId !== context.tenantId ||
+          !Array.isArray(membership.roles) || !membership.roles.includes("student")) {
+        throw new ForbiddenException(
+          "An active student role membership in this tenant must be provisioned through the identity and access workflow before creating the student link."
+        );
+      }
+
+      const program = await this.programs.findOne({
+        resourceType: "academic_program",
+        resourceId: application.programId,
+        status: "active"
+      }, session);
+      if (!program) throw new ConflictException("The accepted application's academic programme is no longer active.");
+
+      const existingLinks = await this.studentIdentityLinks.find({
+        subjectId: application.applicantSubjectId,
+        status: "ACTIVE"
+      }, session).limit(2).toArray();
+      if (existingLinks.length > 1) {
+        throw new ServiceUnavailableException("The applicant has multiple active student identity links; manual identity reconciliation is required.");
+      }
+      if (existingLinks.length === 1) {
+        const link = existingLinks[0];
+        if (link.tenantId !== context.tenantId || link.subjectId !== application.applicantSubjectId ||
+            typeof link.studentResourceId !== "string" || !link.studentResourceId ||
+            !(link.linkedAt instanceof Date) || !Number.isFinite(link.linkedAt.getTime()) ||
+            typeof link.linkedBy !== "string" || !link.linkedBy) {
+          throw new ServiceUnavailableException("The existing student identity link failed integrity validation.");
+        }
+        const student = await this.studentResources.findOne({
+          resourceType: "student",
+          resourceId: link.studentResourceId,
+          status: "active"
+        }, session);
+        if (!student) throw new ServiceUnavailableException("The existing student identity link has no active student record.");
+        if (student.parentResourceType !== "academic_program" || student.parentResourceId !== application.programId) {
+          throw new ConflictException("The applicant is already linked to a student record in a different academic programme; reconcile the record before provisioning.");
+        }
+        return {
+          applicationId: application._id,
+          programId: application.programId,
+          studentResourceId: student.resourceId,
+          studentDisplayName: student.displayName,
+          provisioned: true,
+          alreadyProvisioned: true
+        };
+      }
+
+      const now = new Date();
+      const student: StudentRegistryResource = {
+        _id: randomUUID(),
+        tenantId: context.tenantId,
+        resourceType: "student",
+        resourceId: randomUUID(),
+        displayName: application.applicantName,
+        parentResourceType: "academic_program",
+        parentResourceId: application.programId,
+        status: "active",
+        createdBy: context.subjectId,
+        createdAt: now,
+        updatedAt: now
+      };
+      await this.studentResources.insertOne(student, session);
+      await this.studentIdentityLinks.insertOne({
+        tenantId: context.tenantId,
+        subjectId: application.applicantSubjectId,
+        studentResourceId: student.resourceId,
+        status: "ACTIVE",
+        linkedAt: now,
+        linkedBy: context.subjectId
+      }, session);
+      await this.outbox.append({
+        eventType: "admissions.application.student.provisioned",
+        schemaVersion: 1,
+        aggregateType: "admission-application",
+        aggregateId: application._id,
+        payload: {
+          programId: application.programId,
+          studentResourceId: student.resourceId,
+          actorSubjectId: context.subjectId,
+          applicantSubjectId: application.applicantSubjectId
+        }
+      }, session);
+
+      return {
+        applicationId: application._id,
+        programId: application.programId,
+        studentResourceId: student.resourceId,
+        studentDisplayName: student.displayName,
+        provisioned: true,
+        alreadyProvisioned: false
+      };
+    }).catch(error => {
+      const code = error && typeof error === "object" && "code" in error
+        ? (error as { code?: unknown }).code : undefined;
+      if (code === 11000) {
+        throw new ConflictException("The applicant's student identity link was created concurrently; refresh and retry to verify the existing link.");
+      }
+      throw error;
     });
   }
 
