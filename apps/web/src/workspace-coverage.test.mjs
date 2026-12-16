@@ -170,3 +170,11 @@ test("institutional resource registry is a routed API-backed workspace with expl
   const workspace = app.split('view==="institutionalResources"')[1]?.split('view==="gradebook"')[0] ?? "";
   assert.match(workspace, /InstitutionalResourceWorkspace/);
 });
+
+test("frontend readiness labels never equate a partial API slice or roadmap progress with a completed workspace", () => {
+  assert.ok(app.includes("API-backed slice · broader lifecycle pending"));
+  assert.ok(app.includes("Partial API coverage · workflows pending"));
+  assert.ok(app.includes("Foundation only · API integration pending"));
+  assert.match(domain, /<Pill tone="amber">Roadmap: \{item\.status\} · acceptance pending<\/Pill>/);
+  assert.doesNotMatch(domain, /tone=\{item\.status===\"In progress\"\?\"green\"/);
+});
