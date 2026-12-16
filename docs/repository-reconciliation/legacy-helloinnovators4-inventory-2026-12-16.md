@@ -6,15 +6,25 @@
 
 ## Snapshot facts
 
-- Legacy tree: 398 paths (recursive tree not truncated).
-- Active tree: 733 paths (recursive tree not truncated; rechecked 2026-12-16 after the latest frontend/API commits).
-- Paths present only in legacy tree: 361.
-- Legacy-only frontend paths: 15.
-- Legacy-only backend paths: 0.
-- Legacy-only documentation paths: 182.
-- Other legacy-only paths: 164.
+**Fresh recursive-tree snapshot:** 2026-12-16, after merge commit `15538e74320cd0c252dfdb301db42e35af463bb9`.
 
-These are path-level differences, not proof that files are obsolete or that content is already reconciled. The active repository has substantially more frontend source paths, while the legacy repository retains a sizeable DOCS archive and phase records. Review content, history, supersession and implementation relevance before porting or closing any item. Preserve the active architecture and current 91-module scope.
+- Legacy tree: **380 blob paths** (tree SHA `e2d9cf477b0500c825548324273a086f9c71e1cc`; not truncated).
+- Active tree: **683 blob paths** (tree SHA `15538e74320cd0c252dfdb301db42e35af463bb9`; not truncated).
+- Paths shared by both trees: **29**.
+- Paths present only in legacy tree: **351**.
+- Legacy-only frontend files under `apps/web/`: **14**.
+- Legacy-only API/backend files under `apps/api/`: **151**.
+- Legacy-only documentation files under `DOCS/`: **182**.
+- Other legacy-only files: **4**.
+
+The earlier snapshot figures (398/733/361, 15 frontend, zero backend) are superseded by this fresh tree comparison. In particular, the prior “zero legacy-only backend” classification was incorrect: the recovered repository uses the `apps/api/` path prefix, not `services/`. These are blob-path differences, not proof that functionality is absent from the active repository or that a file is obsolete. The active repository uses a newer monorepo layout (`services/api/`, `apps/web/`, `docs/`); compare semantics, tests, history and security boundaries before porting or closing any item. Preserve the active architecture and current 91-module scope.
+
+### Content-level spot checks completed
+
+- **Gradebook API:** the recovered `apps/api/src/academic/gradebook.service.ts` uses the earlier `MongoDatabaseService`, `TenantRequestContext` and direct audit-service architecture. The active `services/api/src/academic/gradebook.service.ts` uses `MongoService`, `TenantContextService`, tenant collection factories and the transactional outbox, and contains the current result-release integrity model. Do not copy the legacy service wholesale. Continue comparing individual legacy tests for unique acceptance cases.
+- **Legacy application composition:** the recovered `apps/api/src/app.module.ts` wires a broad set of security, platform-admin, audit and gradebook providers. The active `services/api/src/app.module.ts` has a different modular composition. The old module file is architectural evidence, not a drop-in replacement; each capability must be mapped to an active module and verified against current authorization and tenant-context contracts.
+- **Legacy hosting workspace:** `apps/web/src/HostingDeploymentWorkspace.tsx` is a browser-local readiness planner; it explicitly records that credentials are disconnected and no deployment is executed. The active deployment workflows and `docs/deployment/README.md` provide provider-specific automation boundaries, but MAC-backed provider registry, secret references, environment sync and release orchestration remain unimplemented.
+- **Legacy OIDC provider:** the recovered `OidcSessionProvider.tsx` performs browser-side token parsing/signature checks and stores flow state in session storage. Treat it as historical protocol/test evidence only; do not transplant it without review against the active canonical authentication client and server-side token-validation boundary.
 
 ## Required reconciliation protocol
 
@@ -397,7 +407,7 @@ These are path-level differences, not proof that files are obsolete or that cont
 
 ## Legacy-only frontend path reconciliation — 2026-12-16
 
-The 15 legacy-only frontend paths were compared by path and responsibility against the active frontend tree. The active repository has newer implementations for the principal operational workspaces and test suites. This is a **path-level disposition pass**, not a claim that every legacy test assertion has been semantically ported. Do not delete the legacy source or mark a module complete on this evidence alone.
+The 14 legacy-only frontend paths were compared by path and responsibility against the active frontend tree. The active repository has newer implementations for the principal operational workspaces and test suites. This is a **path-level disposition pass**, not a claim that every legacy test assertion has been semantically ported. Do not delete the legacy source or mark a module complete on this evidence alone.
 
 | Legacy-only path | Active counterpart / evidence | Disposition |
 |---|---|---|
@@ -423,4 +433,4 @@ The 15 legacy-only frontend paths were compared by path and responsibility again
 - [ ] Preserve the legacy OIDC provider and tests as historical evidence until the active authentication implementation's complete protocol and browser acceptance coverage is demonstrated.
 - [ ] Update this register with commit/PR evidence for every port or archival decision.
 
-**Frontend reconciliation status:** all 15 legacy-only frontend paths now have an identified active counterpart or an explicit review decision. Semantic test-assertion reconciliation remains open; no legacy frontend path is silently discarded.
+**Frontend reconciliation status:** all 14 legacy-only frontend paths now have an identified active counterpart or an explicit review decision. Semantic test-assertion reconciliation remains open; no legacy frontend path is silently discarded.
