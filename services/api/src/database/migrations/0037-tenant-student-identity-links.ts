@@ -25,13 +25,20 @@ function stable(value: unknown): string {
   return JSON.stringify(value);
 }
 
+function keyPattern(value: Record<string, unknown>): string {
+  return JSON.stringify(Object.entries(value)
+    .map(([key, direction]) => [key, Number(direction)] as const)
+    .sort(([left], [right]) => left.localeCompare(right)));
+}
+
 async function ensureIndex(
   links: import("mongodb").Collection,
   keys: Record<string, 1 | -1>,
   options: { name: string; unique?: boolean; partialFilterExpression?: Record<string, unknown> }
 ): Promise<void> {
   const existing = await links.listIndexes().toArray();
-  const sameKeys = existing.find(index => stable(index.key) === stable(keys));
+  const expectedPattern = keyPattern(keys);
+  const sameKeys = existing.find(index => keyPattern(index.key as Record<string, unknown>) === expectedPattern);
   if (sameKeys) {
     const compatible =
       Boolean(sameKeys.unique) === Boolean(options.unique) &&
