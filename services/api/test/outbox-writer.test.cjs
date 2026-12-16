@@ -5,6 +5,7 @@ const { OutboxWriter } = require("../dist/events/outbox-writer");
 
 function setup() {
   let inserted;
+  let activityInserted;
   let requestedCollection;
   const context = new TenantContextService();
   const collections = {
@@ -13,7 +14,8 @@ function setup() {
       return {
         insertOne: async (record, session) => {
           assert.equal(record.tenantId, context.tenantId);
-          inserted = { record, session };
+          if (name === "tenant_activity_events") activityInserted = { record, session };
+          else inserted = { record, session };
           return { acknowledged: true, insertedId: record._id };
         }
       };
@@ -24,6 +26,7 @@ function setup() {
     context,
     session: { hasEnded: false, inTransaction: () => true },
     getInserted: () => inserted,
+    getActivityInserted: () => activityInserted,
     getRequestedCollection: () => requestedCollection
   };
 }
@@ -50,6 +53,11 @@ test("outbox writer uses the tenant-scoped collection boundary and requires a tr
   assert.equal(fixture.getInserted().record.status, "pending");
   assert.equal(fixture.getInserted().record.attempts, 0);
   assert.equal(fixture.getInserted().session, fixture.session);
+  assert.equal(fixture.getActivityInserted().record.subjectId, "staff-1");
+  assert.equal(fixture.getActivityInserted().record.eventType, "academic.grade.recorded");
+  assert.equal(fixture.getActivityInserted().record.aggregateId, "grade-1");
+  assert.equal(Object.hasOwn(fixture.getActivityInserted().record, "payload"), false);
+  assert.equal(fixture.getActivityInserted().session, fixture.session);
 });
 
 test("outbox writer rejects a session that is not inside a transaction", async () => {
