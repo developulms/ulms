@@ -9,11 +9,11 @@ test("accepted admissions exposes an explicit, permission-gated student provisio
   assert.match(workspace, /\/provision-student/);
   assert.match(workspace, /item\.status === "accepted" \? <button[\s\S]*?Provision student record/);
   assert.match(workspace, /alreadyProvisioned/);
-  assert.match(workspace, /An active student tenant membership/);
+  assert.match(workspace, /active student tenant membership/);
 });
 
 test("admissions UI keeps identity-provider provisioning and student course registration as separate lifecycle gates", () => {
   assert.match(workspace, /Identity-provider account creation and role grants remain governed by the identity workflow/);
-  assert.match(workspace, /Course enrolment remains a separate student-controlled step/);
+  assert.match(workspace, /course enrolment remains a separate student-controlled step/);
   assert.doesNotMatch(workspace, /Admission accepted\. Student identity, tenant membership, student record and enrolment are not provisioned by this decision/);
 });
