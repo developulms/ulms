@@ -37,3 +37,33 @@ test("every module belongs to a workstream with a registered frontend destinatio
     assert.ok(getModuleWorkspaceRoute(workstream), "Missing frontend destination for " + workstream);
   }
 });
+
+
+test("every catalogue entry has a supported delivery status and actionable acceptance criteria", () => {
+  for (const module of modules) {
+    assert.ok(["In progress", "Planned"].includes(module.status), module.id + " has an unsupported status");
+    assert.ok(typeof module.acceptance === "string" && module.acceptance.trim().length > 0,
+      module.id + " must retain explicit acceptance criteria");
+    assert.ok(Array.isArray(module.dependencies), module.id + " dependencies must be an array");
+  }
+});
+
+test("the complete module dependency graph is acyclic", () => {
+  const byId = new Map(modules.map(module => [module.id, module]));
+  const visiting = new Set();
+  const visited = new Set();
+
+  function visit(id, path = []) {
+    assert.ok(!visiting.has(id), "Dependency cycle detected: " + [...path, id].join(" -> "));
+    if (visited.has(id)) return;
+    const module = byId.get(id);
+    assert.ok(module, "Dependency must resolve before graph traversal: " + id);
+    visiting.add(id);
+    for (const dependency of module.dependencies) visit(dependency, [...path, id]);
+    visiting.delete(id);
+    visited.add(id);
+  }
+
+  for (const module of modules) visit(module.id);
+  assert.equal(visited.size, modules.length, "every catalogue module must be covered by dependency validation");
+});
