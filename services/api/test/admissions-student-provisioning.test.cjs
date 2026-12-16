@@ -14,13 +14,14 @@ function harness({ status = "accepted", membership = true, roles = ["student"], 
   };
   const program = {
     _id: "program-registry-1", tenantId: "tenant-1", resourceType: "academic_program",
-    resourceId: "program-1", displayName: "Computing", status: "active"
+    resourceId: "program-1", displayName: "Computing", status: "active", updatedAt: now
   };
   const studentResources = [];
   const applications = {
     findOne: async filter => filter._id === application._id ? application : null
   };
   const resources = {
+    updateOne: async () => ({ modifiedCount: 1 }),
     findOne: async filter => {
       if (filter.resourceType === "academic_program") return program;
       if (filter.resourceType === "student") return studentResources.find(item =>
@@ -39,8 +40,10 @@ function harness({ status = "accepted", membership = true, roles = ["student"], 
   };
   const memberships = {
     findOne: async filter => membership ? {
-      tenantId: "tenant-1", subjectId: filter.subjectId, status: "active", roles, permissions: []
-    } : null
+      _id: "membership-1", tenantId: "tenant-1", subjectId: filter.subjectId,
+      status: "active", roles, permissions: [], updatedAt: now
+    } : null,
+    updateOne: async () => ({ modifiedCount: 1 })
   };
   const service = new AdmissionsService(
     { withTransaction: async operation => operation({}) },
