@@ -743,3 +743,10 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 - This is a truthful capability boundary, not a delivered handoff. The current admissions decision transaction records the decision and outbox event only. Student self-enrolment separately requires an active student tenant membership and exactly one valid active student identity link.
 - A future handoff must be a privileged, reasoned, idempotent and audited server-side workflow with transactionally consistent student-resource/identity-link creation, tenant membership and identity-provider orchestration, outbox events, concurrency protection, retry/reconciliation and real replica-set/HTTP tenant-isolation acceptance.
 - No module status changes. ACA-006 remains In progress; no full admissions-to-student lifecycle completion is claimed.
+
+
+## Evidence amendment — 16 December 2026
+
+**Additional merged frontend lifecycle reliability slice:** PR #537, squash merge `adde66f59c1c0a2e50df70e2f05afeda3b79c605`, corrects shared authenticated API response handling. HTTP 401 expires the local session, clears active tenant context and authenticated workspace state, and prompts fresh sign-in. HTTP 403 remains an authorization denial and does not destroy a valid session. Regression tests cover the classifier and application cleanup. Exact-head ULMS CI, CodeQL, Dependency Review and Repository Governance passed before merge.
+
+This improves a cross-cutting frontend lifecycle but does not change the 91-module roadmap labels or constitute live identity-provider acceptance. Module completion still requires each module's dedicated API-backed workflow and all lifecycle gates in this matrix.

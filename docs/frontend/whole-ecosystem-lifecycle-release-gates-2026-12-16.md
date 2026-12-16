@@ -87,3 +87,10 @@ A lifecycle is release-ready only when all gates pass:
 - No live authenticated whole-ecosystem deployment is certified by this register. Certification requires the live acceptance evidence above.
 
 This file is a release-gate register, not a claim that the listed gaps have been implemented.
+
+
+## Evidence amendment — authenticated session lifecycle
+
+PR #537 was squash-merged to `main` as `adde66f59c1c0a2e50df70e2f05afeda3b79c605`. The shared frontend client now treats HTTP 401 as expired authentication and HTTP 403 as an authorization denial. Session expiry clears the local session and active tenant context, triggers the existing full authenticated-workspace cleanup, and asks the user to sign in again. A forbidden response leaves the session intact. Focused regression tests were added; exact-head CI, CodeQL, Dependency Review and governance passed.
+
+Release acceptance remains responsible for proving real OIDC refresh/revocation, multi-tab expiry, tenant-switch race cancellation, and live authenticated browser/API behavior. This patch must not be interpreted as a complete production session lifecycle.
