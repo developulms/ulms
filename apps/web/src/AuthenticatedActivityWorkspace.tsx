@@ -53,7 +53,7 @@ export default function AuthenticatedActivityWorkspace({ request }: { request: A
       <button type="button" className="btn secondary" onClick={() => void load()} disabled={state === "loading"}>{state === "loading" ? "Refreshing…" : "Refresh"}</button>
     </div>
     {state === "loading" && <p role="status">Loading your activity…</p>}
-    {state === "unavailable" && <div className="alert" role="alert">{message} This feed requires the activity.read permission and an available tenant activity service.</div>}
+    {state === "unavailable" && <div className="alert" role="alert">{message} This feed requires an authenticated session, an active institution and an available tenant activity service.</div>}
     {state === "ready" && items.length === 0 && <p className="empty-state">No activity has been recorded for this account in the active institution yet.</p>}
     {state === "ready" && items.length > 0 && <ol className="activity-list">
       {items.map(item => <li key={item.eventId}>
