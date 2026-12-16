@@ -394,3 +394,33 @@ These are path-level differences, not proof that files are obsolete or that cont
 - This inventory does not assert that the legacy-only paths are missing functionality in the active repository; equivalent or newer implementations may exist.
 - This inventory does not claim either repository is fully reconciled.
 - No legacy file has been copied or deleted by generating this register.
+
+## Legacy-only frontend path reconciliation — 2026-12-16
+
+The 15 legacy-only frontend paths were compared by path and responsibility against the active frontend tree. The active repository has newer implementations for the principal operational workspaces and test suites. This is a **path-level disposition pass**, not a claim that every legacy test assertion has been semantically ported. Do not delete the legacy source or mark a module complete on this evidence alone.
+
+| Legacy-only path | Active counterpart / evidence | Disposition |
+|---|---|---|
+| `apps/web/src/App.spec.tsx` | Current application shell plus `workspace-coverage.test.mjs`, route and workspace navigation tests | Superseded candidate; compare assertions before archival |
+| `apps/web/src/GradebookWorkspace.test.tsx` | `GradebookWorkspace.tsx`; gradebook lifecycle, contract, score, submission, moderation and release tests | Superseded candidate; retain any unique regression cases |
+| `apps/web/src/HostingDeploymentWorkspace.tsx` | `docs/deployment/README.md`; manual Vercel and SFTP/FTPS deployment workflows | Historical UI design input; not equivalent to a live MAC deployment control plane; review whether a dedicated provider-readiness UI is still required |
+| `apps/web/src/HostingDeploymentWorkspace.test.tsx` | Deployment workflows and deployment documentation; no same-named active UI test | Review with the hosting UI decision; do not claim its local checklist is provider integration |
+| `apps/web/src/MacAuthorizationPolicyConsole.test.tsx` | `MacAuthorizationPolicyConsole.tsx` and `mac-authorization-policy-console.test.mjs` | Superseded candidate; compare unique approval and denial assertions |
+| `apps/web/src/MacDemoDataConsole.test.tsx` | Active MAC demo-data console and `mac-demo-data-console.test.mjs` / contract tests | Superseded candidate; compare lifecycle and authorization assertions |
+| `apps/web/src/MadOperationsOverview.test.tsx` | `MadOperationsOverview.tsx`, `mad-operations-overview.test.mjs`, API service tests | Superseded candidate; compare authorization, stale-response and aggregate-integrity assertions |
+| `apps/web/src/PlannedWorkspace.tsx` | `DomainWorkspace.tsx` and canonical module/workspace route registry | Superseded presentation component; preserve the explicit non-operational boundary |
+| `apps/web/src/StudentReleasedResultsWorkspace.test.tsx` | `StudentReleasedResultsWorkspace.tsx` and `student-released-results-lifecycle.test.mjs` | Superseded candidate; compare student-identity and released-only response assertions |
+| `apps/web/src/TenantDemoFixtureConsumer.test.tsx` | `TenantDemoFixtureConsumer.tsx`, tenant fixture contract/context and HTTP integration tests | Superseded candidate; compare tenant isolation and denial assertions |
+| `apps/web/src/WorkspaceNavigation.tsx` | `workspace-navigation.mjs`, declarations and tests | Superseded navigation model; preserve canonical 91-module catalogue and 16 workstream mappings |
+| `apps/web/src/auth/OidcSessionProvider.tsx` | `auth-client.ts` and active application authentication/session integration | Historical OIDC implementation; do not transplant without protocol/security review |
+| `apps/web/src/auth/OidcSessionProvider.test.tsx` | Current authentication contract and session tests | Review unique PKCE, nonce, issuer/audience and token-verification coverage before archival |
+| `apps/web/src/ui/Primitives.spec.tsx` | `ui/Primitives.tsx` and `ui-primitives-render.test.mjs` | Superseded candidate; compare accessibility and rendering assertions |
+
+### Remaining reconciliation actions
+
+- [ ] Semantically diff each legacy-only test against its active counterpart; port any unique security, authorization, tenant-isolation, accessibility or lifecycle regression before archival.
+- [ ] Decide whether the legacy hosting-readiness UI should be redesigned as a real MAC provider preflight interface. Its former local checklist is not an operational deployment integration.
+- [ ] Preserve the legacy OIDC provider and tests as historical evidence until the active authentication implementation's complete protocol and browser acceptance coverage is demonstrated.
+- [ ] Update this register with commit/PR evidence for every port or archival decision.
+
+**Frontend reconciliation status:** all 15 legacy-only frontend paths now have an identified active counterpart or an explicit review decision. Semantic test-assertion reconciliation remains open; no legacy frontend path is silently discarded.
