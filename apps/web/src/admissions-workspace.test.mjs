@@ -197,3 +197,10 @@ test("admissions UI explicitly distinguishes acceptance from student identity pr
   assert.match(workspace, /grant student tenant membership or enrol the applicant/);
   assert.match(workspace, /admissions-to-student handoff is not yet connected/);
 });
+
+test("accepted admission explicitly discloses that student provisioning and enrolment handoff remain pending", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /item\.status === "accepted" && <small role="note">Admission accepted\./);
+  assert.match(workspace, /Student identity, tenant membership, student record and enrolment are not provisioned by this decision; the handoff remains pending\./);
+  assert.match(workspace, /Student identity, tenant membership, student record and enrolment provisioning have not been completed; the admissions-to-student handoff remains pending\./);
+});
