@@ -18,6 +18,7 @@ test("migration creates a strict tenant-owned identity-link collection and uniqu
     createCollection: async (name, options) => { calls.created.push({ name, options }); },
     command: async command => { calls.commands.push(command); },
     collection: name => ({
+      listIndexes: () => ({ toArray: async () => [] }),
       createIndex: async (keys, options) => { calls.indexes.push({ name, keys, options }); }
     })
   };
@@ -50,7 +51,10 @@ test("migration upgrades an existing collection validator in place without dropp
     listCollections: () => ({ next: async () => ({ name: "tenant_student_identity_links" }) }),
     createCollection: async () => { calls.created += 1; },
     command: async command => { calls.commands.push(command); },
-    collection: () => ({ createIndex: async (keys, options) => { calls.indexes.push({ keys, options }); } })
+    collection: () => ({
+      listIndexes: () => ({ toArray: async () => [] }),
+      createIndex: async (keys, options) => { calls.indexes.push({ keys, options }); }
+    })
   };
 
   await studentIdentityLinksMigration.up(database);
@@ -64,4 +68,39 @@ test("migration upgrades an existing collection validator in place without dropp
     "tenantId", "subjectId", "studentResourceId", "status", "linkedAt", "linkedBy"
   ]);
   assert.equal(calls.indexes.length, 3);
+});
+
+test("migration preserves an equivalent existing index regardless of its historical name", async () => {
+  const calls = [];
+  const existing = [
+    { name: "uq_tenant_student_identity_subject_active", key: { tenantId: 1, subjectId: 1, status: 1 }, unique: true, partialFilterExpression: { status: "ACTIVE" } },
+    { name: "uq_tenant_student_identity_student_active", key: { tenantId: 1, studentResourceId: 1, status: 1 }, unique: true, partialFilterExpression: { status: "ACTIVE" } },
+    { name: "ix_tenant_student_identity_subject_history", key: { tenantId: 1, subjectId: 1, linkedAt: -1 } }
+  ];
+  const database = {
+    listCollections: () => ({ next: async () => ({ name: "tenant_student_identity_links" }) }),
+    command: async () => undefined,
+    collection: () => ({
+      listIndexes: () => ({ toArray: async () => existing }),
+      createIndex: async (keys, options) => { calls.push({ keys, options }); }
+    })
+  };
+
+  await studentIdentityLinksMigration.up(database);
+  assert.equal(calls.length, 0);
+});
+
+test("migration fails closed when an existing index has incompatible uniqueness or partial scope", async () => {
+  const database = {
+    listCollections: () => ({ next: async () => ({ name: "tenant_student_identity_links" }) }),
+    command: async () => undefined,
+    collection: () => ({
+      listIndexes: () => ({ toArray: async () => [
+        { name: "unsafe_existing_index", key: { tenantId: 1, subjectId: 1, status: 1 }, unique: false, partialFilterExpression: { status: "ACTIVE" } }
+      ] }),
+      createIndex: async () => { assert.fail("Conflicting index must not be silently accepted."); }
+    })
+  };
+
+  await assert.rejects(studentIdentityLinksMigration.up(database), /conflicts with existing index/);
 });
