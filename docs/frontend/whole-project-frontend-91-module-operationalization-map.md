@@ -213,3 +213,13 @@ The new branch `feat/authenticated-activity-workspace` adds the first operationa
 - Explicit non-goals: no identity-provider account creation, no role/membership grant, no automatic course selection/enrolment, and no claim of live deployment acceptance.
 
 CI and CodeQL must pass before this branch is eligible for merge. The implementation is not counted as complete until those checks and authenticated MongoDB/HTTP acceptance tests pass.
+
+
+## Authenticated Activity workspace — implementation slice
+
+- **API:** `GET /activity/me?limit=25` is tenant-context and subject scoped and requires the `activity.read` permission. It returns a bounded recent-activity projection for the authenticated subject only.
+- **Projection:** every transactional outbox append also writes a minimal activity record in the same MongoDB transaction. The projection contains the event type, aggregate reference, timestamp and authenticated subject; it deliberately excludes event payloads, credentials and platform audit records.
+- **Storage:** migration `0039` creates a strict tenant-owned activity collection with tenant/subject timeline and unique event indexes.
+- **Frontend:** the primary Activity tab now loads the authenticated feed, validates the response, supports refresh, and reports unavailable/unauthorized states rather than presenting a false empty state.
+- **Security boundary:** platform MAC audit remains separate. Activity is visible only to the event's originating subject in the active tenant, with an explicit permission check.
+- **Acceptance still required:** API/web CI, migration execution on the configured replica set, authenticated browser verification, and cross-tenant/subject authorization-denial tests. Existing historical outbox events are not backfilled by migration `0039`; the projection is populated for new events after deployment.
