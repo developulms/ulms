@@ -8,6 +8,8 @@ import { ActivityService } from "./activity.service";
 export class ActivityController {
   constructor(private readonly activity: ActivityService) {}
 
+  // This is self-service activity: the global tenant guard verifies membership,
+  // and the service query binds every row to the caller subject and active tenant.
   @Get("me")
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
