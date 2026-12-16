@@ -17,18 +17,16 @@ function boundedLimit(value: unknown): number {
 
 @Injectable()
 export class ActivityService {
-  private readonly events;
   constructor(
     private readonly tenantContext: TenantContextService,
-    collections: TenantMongoCollectionFactory
-  ) {
-    this.events = collections.forCollection<TenantActivityEvent>("tenant_activity_events");
-  }
+    private readonly collections: TenantMongoCollectionFactory
+  ) {}
 
   async listMine(limitInput?: unknown) {
     const context = this.tenantContext.require();
     const limit = boundedLimit(limitInput);
-    const items = await this.events.find({ subjectId: context.subjectId })
+    const items = await this.collections.forCollection<TenantActivityEvent>("tenant_activity_events")
+      .find({ subjectId: context.subjectId })
       .sort({ occurredAt: -1, _id: -1 })
       .limit(limit)
       .toArray();
