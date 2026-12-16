@@ -12,10 +12,11 @@ test("student identity-link storage migration follows the existing identity-link
 });
 
 test("migration creates a strict tenant-owned identity-link collection and unique active-link indexes", async () => {
-  const calls = { created: [], indexes: [] };
+  const calls = { created: [], commands: [], indexes: [] };
   const database = {
     listCollections: () => ({ next: async () => null }),
     createCollection: async (name, options) => { calls.created.push({ name, options }); },
+    command: async command => { calls.commands.push(command); },
     collection: name => ({
       createIndex: async (keys, options) => { calls.indexes.push({ name, keys, options }); }
     })
@@ -43,12 +44,24 @@ test("migration creates a strict tenant-owned identity-link collection and uniqu
   assert.deepEqual(calls.indexes[1].options.partialFilterExpression, { status: "ACTIVE" });
 });
 
-test("migration refuses to silently accept a pre-existing identity-link collection with a different validator", async () => {
+test("migration upgrades an existing collection validator in place without dropping data", async () => {
+  const calls = { created: 0, commands: [], indexes: [] };
   const database = {
-    listCollections: () => ({ next: async () => ({ options: { validator: { $jsonSchema: {} }, validationLevel: "strict", validationAction: "error" } }) }),
-    createCollection: async () => { assert.fail("Existing collections must not be recreated."); },
-    collection: () => ({ createIndex: async () => { assert.fail("Indexes must not be added to an unverified schema."); } })
+    listCollections: () => ({ next: async () => ({ name: "tenant_student_identity_links" }) }),
+    createCollection: async () => { calls.created += 1; },
+    command: async command => { calls.commands.push(command); },
+    collection: () => ({ createIndex: async (keys, options) => { calls.indexes.push({ keys, options }); } })
   };
 
-  await assert.rejects(studentIdentityLinksMigration.up(database), /requires the exact strict validator/);
+  await studentIdentityLinksMigration.up(database);
+
+  assert.equal(calls.created, 0);
+  assert.equal(calls.commands.length, 1);
+  assert.equal(calls.commands[0].collMod, "tenant_student_identity_links");
+  assert.equal(calls.commands[0].validationLevel, "strict");
+  assert.equal(calls.commands[0].validationAction, "error");
+  assert.deepEqual(calls.commands[0].validator.$jsonSchema.required, [
+    "tenantId", "subjectId", "studentResourceId", "status", "linkedAt", "linkedBy"
+  ]);
+  assert.equal(calls.indexes.length, 3);
 });
