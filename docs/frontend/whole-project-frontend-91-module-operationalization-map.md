@@ -29,6 +29,26 @@ A module is operational only when evidence exists for all applicable requirement
 - Shared generic workspace routes are not proof of operational domain workflows.
 - Preserve MAD's verified read-only overview and MAC's privileged-control separation; do not invent metrics or elevate frontend-only controls.
 
+## Follow-up evidence from the 16 December repository inspection
+
+The following implementation boundaries were checked against the active source tree after merge commit `df97a34454b9594e7c08f57f00afb87fcb0f05f7`:
+
+- **Admissions decision event:** `AdmissionsService` records the decision and appends `admissions.application.decision.recorded` in the same MongoDB transaction. The payload includes the intake, decision, actor and reason. This is a durable event write, not student provisioning.
+- **Outbox execution:** `OutboxWorkerService` requires a verified privileged worker credential and audit permissions. `OutboxDispatcher` publishes through the configured `OutboxTransport`; the active transport is an HMAC-signed HTTPS webhook. The inspected worker path is a generic publisher and does not contain a domain consumer that creates identity-provider accounts, tenant memberships, student records or enrolments. A successful webhook publish therefore cannot be treated as a completed admission handoff.
+- **Activity security boundary:** the global Activity tab in `apps/web/src/App.tsx` currently renders an empty state. The existing `/platform/mac/audit/events` endpoint is not a substitute: it requires platform-admin step-up and an active platform audit grant, and it returns platform audit data rather than a tenant- and subject-scoped user activity projection. Do not wire ordinary users to this privileged endpoint.
+- **Notifications:** the global notification control is still a disconnected-state notice. No authenticated inbox/read-state and provider delivery lifecycle was evidenced in this inspection.
+- **Deployment:** `.github/workflows/deploy-vercel.yml` and `deploy-shared-hosting.yml` deploy only the static Vite frontend. Both explicitly state that authenticated OIDC, tenant API operations, workers and MongoDB are outside their smoke-test boundary. The deployment guide marks provider accounts and credentials as unconnected; no live authenticated deployment acceptance is established by CI.
+
+### Required implementation sequence for these blockers
+
+1. Define a versioned admission-accepted consumer contract with tenant identity, stable event ID, aggregate identity and schema version; retrieve the authoritative application under a verified system-worker tenant context rather than trusting event payload fields.
+2. Implement idempotent provisioning with explicit states and retry/reconciliation: identity linking/invitation, tenant membership and role grants, student record, programme/cohort placement and enrolment. Persist each step and its failure reason; prevent duplicate identities and enrolments; emit completion/failure events and audit each transition.
+3. Build a separate tenant/subject-scoped activity projection with explicit event allowlisting, retention and redaction. Authorize every read using the active authenticated principal and trusted tenant context. Do not expose platform audit records to ordinary tenant users.
+4. Implement notification inbox/read-state, user preferences, audience authorization, provider dispatch, delivery receipts, retries, deduplication and dead-letter recovery. UI success must follow persisted delivery state, not an optimistic local placeholder.
+5. Extend deployment orchestration beyond static assets: independently deploy and health-check API, worker runtime, MongoDB connectivity/migrations and identity-provider configuration. Then run authenticated browser/API acceptance for at least one tenant lifecycle and the admission-to-enrolment lifecycle.
+
+These are explicit release blockers, not completed features. A worker webhook returning success is evidence of transport delivery only; a frontend shell returning HTTP 200 is evidence of static hosting only.
+
 ## Catalogue-to-frontend route traceability
 
 | Module ID | Workstream | Module | Current route destination (navigation only) | Catalogue status | Dependencies | Acceptance criterion |
