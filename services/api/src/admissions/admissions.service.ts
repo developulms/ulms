@@ -31,7 +31,6 @@ interface StudentRegistryResource extends ProgramResource {
   parentResourceId?: string;
   createdBy?: string;
   createdAt?: Date;
-  updatedAt?: Date;
 }
 
 interface TenantStudentIdentityLink extends TenantOwnedDocument {
