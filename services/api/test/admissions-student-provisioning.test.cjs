@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { ForbiddenException, ConflictException, ServiceUnavailableException } = require("@nestjs/common");
 const { AdmissionsService } = require("../dist/admissions/admissions.service");
 
-function harness({ status = "accepted", membership = true, roles = ["student"], links = [], studentProgramId = "program-1", subjectId = "reviewer-1" } = {}) {
+function harness({ status = "accepted", membership = true, roles = ["student"], links = [], membershipTouch = 1, programTouch = 1, subjectId = "reviewer-1" } = {}) {
   const calls = { resources: [], identityLinks: [], events: [], permissions: [] };
   const now = new Date();
   const application = {
@@ -21,7 +21,7 @@ function harness({ status = "accepted", membership = true, roles = ["student"], 
     findOne: async filter => filter._id === application._id ? application : null
   };
   const resources = {
-    updateOne: async () => ({ modifiedCount: 1 }),
+    updateOne: async () => ({ modifiedCount: programTouch }),
     findOne: async filter => {
       if (filter.resourceType === "academic_program") return program;
       if (filter.resourceType === "student") return studentResources.find(item =>
@@ -43,7 +43,7 @@ function harness({ status = "accepted", membership = true, roles = ["student"], 
       _id: "membership-1", tenantId: "tenant-1", subjectId: filter.subjectId,
       status: "active", roles, permissions: [], updatedAt: now
     } : null,
-    updateOne: async () => ({ modifiedCount: 1 })
+    updateOne: async () => ({ modifiedCount: membershipTouch })
   };
   const service = new AdmissionsService(
     { withTransaction: async operation => operation({}) },
@@ -155,4 +155,26 @@ test("provisioning refuses ambiguous identity links and links to a different pro
     wrongProgram.service.provisionAcceptedApplicationStudent(wrongProgram.application._id, inputFor(wrongProgram.application)),
     ConflictException
   );
+});
+
+test("provisioning aborts if the applicant membership or programme changes concurrently", async () => {
+  const membershipRace = harness({ membershipTouch: 0 });
+  await assert.rejects(
+    membershipRace.service.provisionAcceptedApplicationStudent(
+      membershipRace.application._id, inputFor(membershipRace.application)
+    ),
+    ConflictException
+  );
+  assert.equal(membershipRace.studentResources.length, 0);
+  assert.equal(membershipRace.links.length, 0);
+
+  const programmeRace = harness({ programTouch: 0 });
+  await assert.rejects(
+    programmeRace.service.provisionAcceptedApplicationStudent(
+      programmeRace.application._id, inputFor(programmeRace.application)
+    ),
+    ConflictException
+  );
+  assert.equal(programmeRace.studentResources.length, 0);
+  assert.equal(programmeRace.links.length, 0);
 });
