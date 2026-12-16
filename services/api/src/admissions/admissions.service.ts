@@ -23,6 +23,7 @@ interface ProgramResource extends TenantOwnedDocument {
   resourceId: string;
   displayName: string;
   status: string;
+  updatedAt: Date;
 }
 
 interface StudentRegistryResource extends ProgramResource {
@@ -46,6 +47,7 @@ interface TenantStudentMembership extends TenantOwnedDocument {
   status: "active" | "suspended" | "revoked";
   roles: string[];
   permissions: string[];
+  updatedAt: Date;
 }
 
 @Injectable()
@@ -397,6 +399,30 @@ export class AdmissionsService {
       }
 
       const now = new Date();
+      if (!(membership.updatedAt instanceof Date) || !Number.isFinite(membership.updatedAt.getTime())) {
+        throw new ServiceUnavailableException("The applicant's student membership has no valid concurrency version.");
+      }
+      const membershipUpdatedAt = new Date(Math.max(now.getTime(), membership.updatedAt.getTime() + 1));
+      const membershipTouch = await this.tenantMemberships.updateOne(
+        { _id: membership._id, subjectId: application.applicantSubjectId, status: "active", updatedAt: membership.updatedAt },
+        { $set: { updatedAt: membershipUpdatedAt } },
+        session
+      );
+      if (membershipTouch.modifiedCount !== 1) {
+        throw new ConflictException("The applicant's student membership changed; refresh and retry provisioning.");
+      }
+      if (!(program.updatedAt instanceof Date) || !Number.isFinite(program.updatedAt.getTime())) {
+        throw new ServiceUnavailableException("The academic programme has no valid concurrency version.");
+      }
+      const programUpdatedAt = new Date(Math.max(now.getTime(), program.updatedAt.getTime() + 1));
+      const programTouch = await this.programs.updateOne(
+        { _id: program._id, status: "active", updatedAt: program.updatedAt },
+        { $set: { updatedAt: programUpdatedAt } },
+        session
+      );
+      if (programTouch.modifiedCount !== 1) {
+        throw new ConflictException("The academic programme changed; refresh and retry provisioning.");
+      }
       const student: StudentRegistryResource = {
         _id: randomUUID(),
         tenantId: context.tenantId,
