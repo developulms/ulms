@@ -4,6 +4,7 @@ import { ClientSession, Document } from "mongodb";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { NewOutboxEvent, OutboxEvent } from "./outbox.types";
+import { TenantActivityEvent } from "../activity/activity.types";
 
 const MAX_PAYLOAD_BYTES = 256 * 1024;
 const MAX_PAYLOAD_DEPTH = 32;
@@ -163,6 +164,16 @@ export class OutboxWriter {
       updatedAt: now
     };
 
+    const activity: TenantActivityEvent = {
+      _id: eventId,
+      tenantId,
+      subjectId: this.tenantContext.require().subjectId,
+      eventType: event.eventType,
+      aggregateType: event.aggregateType,
+      aggregateId: event.aggregateId,
+      occurredAt: now
+    };
+    await this.collections.forCollection<TenantActivityEvent>("tenant_activity_events").insertOne(activity, session);
     await this.collections.forCollection<OutboxEvent>("outbox_events").insertOne(record, session);
     return eventId;
   }
