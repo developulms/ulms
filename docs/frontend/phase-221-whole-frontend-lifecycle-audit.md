@@ -70,3 +70,23 @@ Record repository-verified frontend/API boundaries so the whole-project frontend
 ## Deployment evidence boundary
 
 A successful frontend build or static hosting smoke test is not a live authenticated ecosystem deployment. Full lifecycle verification requires configured production OIDC issuer/client, tenant memberships and grants, deployed API and workers, MongoDB replica-set transaction readiness, provider credentials, secure environment configuration, authenticated browser/API acceptance and observable operational health. No such end-to-end live deployment is asserted by this audit.
+## Evidence amendment — 16 December 2026, after the Phase 221 baseline
+
+The original audit above is a dated baseline and its Activity and admissions statements have been superseded by subsequent merged commits. Preserve the historical findings, but use this amendment as the current status:
+
+### Authenticated Activity base slice delivered
+
+- `GET /activity/me?limit=25` returns a bounded projection for the verified authenticated subject in the active tenant.
+- Transactional outbox appends write a minimal activity projection in the same MongoDB transaction; migration `0039-tenant-activity-events.ts` creates tenant/subject timeline and unique-event indexes.
+- `AuthenticatedActivityWorkspace` is mounted in the primary Activity view and validates, loads and refreshes the authenticated feed. It reports unavailable states rather than fabricating a successful empty feed.
+- The projection excludes event payloads, credentials and platform-admin audit records. A user's own activity is not gated by a separate `activity.read` permission; the workspace's unavailable guidance has been corrected accordingly.
+- The base implementation and tests are on `main` at commit `653abe4a07d8905642810769218f140ae1ab5459`; the workspace guidance correction is at `533e9c31a8e46b32b1a08b5df6d41c076b796d10`.
+- Still outstanding: cursor pagination, stale-request cancellation on tenant/session changes, historical backfill and retention policy, authenticated browser acceptance, and explicit cross-subject/cross-tenant denial acceptance.
+
+### Admissions provisioning boundary updated
+
+The accepted-applicant student-record/identity-link provisioning operation was merged in commit `dd275f717f9d0614b38542cf62ddecb1147a9d70`. It is separately authorized and idempotent, requires an existing active student membership and active programme, and transactionally creates the tenant student record, identity link and outbox event. It does not create an identity-provider account, grant membership/roles, or enrol the student in courses. Those remain release gates.
+
+### Remaining lifecycle blockers
+
+Provider-backed notifications/inbox and trusted-device/offline synchronization remain incomplete. Generic workspace routes remain scope surfaces unless their domain workflows have dedicated authenticated APIs, authorization, tenant-safe persistence, audit, tests and live acceptance. CI success is not a substitute for live authenticated deployment acceptance.
