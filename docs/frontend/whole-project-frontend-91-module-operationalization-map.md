@@ -138,3 +138,38 @@ A module is operational only when evidence exists for all applicable requirement
 ## Evidence updates
 
 For each module, add links to the dedicated workspace, API controller/service, OpenAPI operation, migration, authorization policy, tests and runbook. Keep status distinctions explicit: `navigation mapped`, `workspace scaffold`, `API connected`, `integration tested`, `live accepted`. Only the last state satisfies the live ecosystem completion target.
+
+
+## Runtime inventory cross-check (2026-12-16)
+
+A recursive repository-tree inspection was compared with the frontend route map. This is a source-tree inventory, not a runtime deployment test.
+
+### API domains currently present in the source tree
+
+- Academic calendars, organizations, terms, course offerings, curriculum, gradebook, institutional resources and student enrolment.
+- Admissions.
+- Authentication and authorization.
+- MongoDB database access and versioned migrations.
+- Transactional outbox, worker dispatch and webhook transport.
+- Learning assignments.
+- Platform administration: grants, step-up authorization, audit reads, MAD overview and demo-data governance.
+- Tenant context, tenant-scoped MongoDB access and tenant demo fixtures.
+- System-worker identity, credential verification and audit.
+
+### Confirmed source-tree gaps to operationalize
+
+- No Activity domain controller/service/module or Activity-specific persistence migration/test family was found under `services/api/src` or `services/api/test`.
+- No Notifications domain controller/service/module, notification inbox/delivery worker, notification-specific migration or notification integration test family was found under those API paths.
+- No dedicated Activity or Notifications React workspace/component or related frontend test family was found under `apps/web/src`; the current navigation entries route into the shared generic `DomainWorkspace`.
+- The generic `DomainWorkspace` explicitly labels itself “Integration required” and “Not connected · unavailable for transactions”; its workflow tab is “Not executable yet”. It is an honest scope surface, not an operational implementation.
+- The device workspace reports browser capabilities and storage readiness; those signals alone do not establish trusted-device registration, durable server synchronization, conflict handling or revocation.
+
+### Required next implementation gates
+
+1. Define authenticated Activity read contracts using server-derived subject and tenant context; add durable projection/read model, cursor pagination, retention and privacy controls.
+2. Define Notifications preferences, inbox, delivery-attempt and channel contracts; add durable outbox-driven dispatch, idempotency, retries, suppression/consent and delivery observability.
+3. Add dedicated responsive Activity and Notifications workspaces with loading, empty, error, unauthorized, retry, pagination and preference states. Never show a successful delivery state without provider/worker evidence.
+4. Add MongoDB migrations/indexes, tenant-isolation and authorization tests, API contract tests, worker retry/idempotency tests and authenticated end-to-end coverage.
+5. Only then remove the integration-required state for these workspaces and include them in live authenticated acceptance.
+
+This inventory is a verified code-tree observation as of the inspected `main` tree; it does not assert that other deployment branches or external provider systems are absent.
