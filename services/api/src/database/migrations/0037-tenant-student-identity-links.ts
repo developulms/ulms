@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from "node:util";
 import { defineMigration } from "./define-migration";
 
 const identityLinkValidator = {
@@ -17,36 +16,33 @@ const identityLinkValidator = {
   }
 };
 
-function normalizeValidator(value: unknown): unknown {
-  // listCollections returns BSON-backed documents; normalize their prototypes
-  // before comparing while preserving every validator key and constraint.
-  return JSON.parse(JSON.stringify(value)) as unknown;
-}
-
-async function ensureIdentityLinkCollection(database: import("mongodb").Db): Promise<void> {
-  const existing = await database.listCollections({ name: "tenant_student_identity_links" }, { nameOnly: false }).next();
-  if (!existing) {
-    await database.createCollection("tenant_student_identity_links", {
-      validator: identityLinkValidator,
-      validationLevel: "strict",
-      validationAction: "error"
-    });
-    return;
-  }
-
-  if (!existing.options?.validator ||
-      !isDeepStrictEqual(normalizeValidator(existing.options.validator), identityLinkValidator) ||
-      existing.options?.validationLevel !== "strict" ||
-      existing.options?.validationAction !== "error") {
-    throw new Error("Student identity-link migration requires the exact strict validator for tenant_student_identity_links.");
-  }
-}
-
 export const studentIdentityLinksMigration = defineMigration({
   version: "0037",
   name: "create-tenant-student-identity-links",
   async up(database) {
-    await ensureIdentityLinkCollection(database);
+    const existing = await database.listCollections(
+      { name: "tenant_student_identity_links" },
+      { nameOnly: true }
+    ).next();
+
+    if (!existing) {
+      await database.createCollection("tenant_student_identity_links", {
+        validator: identityLinkValidator,
+        validationLevel: "strict",
+        validationAction: "error"
+      });
+    } else {
+      // Reconcile in place; never drop/recreate the collection. collMod
+      // preserves existing documents while enforcing the strict schema
+      // on every subsequent write.
+      await database.command({
+        collMod: "tenant_student_identity_links",
+        validator: identityLinkValidator,
+        validationLevel: "strict",
+        validationAction: "error"
+      });
+    }
+
     const links = database.collection("tenant_student_identity_links");
     await links.createIndex(
       { tenantId: 1, subjectId: 1, status: 1 },
