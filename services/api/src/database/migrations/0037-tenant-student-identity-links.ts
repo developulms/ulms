@@ -17,6 +17,12 @@ const identityLinkValidator = {
   }
 };
 
+function normalizeValidator(value: unknown): unknown {
+  // listCollections returns BSON-backed documents; normalize their prototypes
+  // before comparing while preserving every validator key and constraint.
+  return JSON.parse(JSON.stringify(value)) as unknown;
+}
+
 async function ensureIdentityLinkCollection(database: import("mongodb").Db): Promise<void> {
   const existing = await database.listCollections({ name: "tenant_student_identity_links" }, { nameOnly: false }).next();
   if (!existing) {
@@ -29,7 +35,7 @@ async function ensureIdentityLinkCollection(database: import("mongodb").Db): Pro
   }
 
   if (!existing.options?.validator ||
-      !isDeepStrictEqual(existing.options.validator, identityLinkValidator) ||
+      !isDeepStrictEqual(normalizeValidator(existing.options.validator), identityLinkValidator) ||
       existing.options?.validationLevel !== "strict" ||
       existing.options?.validationAction !== "error") {
     throw new Error("Student identity-link migration requires the exact strict validator for tenant_student_identity_links.");
