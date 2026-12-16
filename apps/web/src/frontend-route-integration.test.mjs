@@ -66,3 +66,9 @@ test("generic domain routes remain an explicit fallback rather than silently rep
       component + " must be resolved before the generic domain fallback");
   }
 });
+
+test("admissions remains visibly partial until acceptance provisions the student lifecycle", () => {
+  const overview = app.slice(app.indexOf("function Overview("));
+  assert.match(overview, /partialSlices=new Set<View>\(\["learning","assessment","admissions"\]\)/);
+  assert.doesNotMatch(overview, /connectedSlices=new Set<View>\([^;]*"admissions"/);
+});
