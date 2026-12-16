@@ -75,6 +75,13 @@ export class AdmissionsController {
     return this.admissions.decideApplication(applicationId, input);
   }
 
+  @Post("applications/:applicationId/provision-student")
+  @RequireAccess({ permissions: ["admissions.application.provision"] })
+  @ApiOperation({ summary: "Create a student registry record and active identity link for an accepted applicant with an existing student tenant membership" })
+  provisionAcceptedApplicationStudent(@Param("applicationId") applicationId: string, @Body() input: { expectedUpdatedAt: string }) {
+    return this.admissions.provisionAcceptedApplicationStudent(applicationId, input);
+  }
+
   @Post("applications/:applicationId/withdraw")
   @RequireAccess({ permissions: ["admissions.application.withdraw"] })
   @ApiOperation({ summary: "Withdraw the authenticated applicant's pending application" })
