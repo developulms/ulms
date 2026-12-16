@@ -215,6 +215,37 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     finally { if (mutation === mutationSequence.current) setSaving(false); }
   }
 
+
+  async function provisionStudent(item: AdmissionApplication) {
+    const mutation = ++mutationSequence.current;
+    setSaving(true); setMessage("");
+    try {
+      const result: unknown = await request(
+        "/admissions/applications/" + encodeURIComponent(item._id) + "/provision-student",
+        { method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ expectedUpdatedAt: item.updatedAt }) }
+      );
+      if (!result || typeof result !== "object" ||
+          (result as { applicationId?: unknown }).applicationId !== item._id ||
+          (result as { programId?: unknown }).programId !== item.programId ||
+          (result as { provisioned?: unknown }).provisioned !== true ||
+          typeof (result as { studentResourceId?: unknown }).studentResourceId !== "string" ||
+          typeof (result as { alreadyProvisioned?: unknown }).alreadyProvisioned !== "boolean") {
+        throw new Error("The student provisioning response failed validation. Refresh before assuming the hand-off completed.");
+      }
+      if (mutation !== mutationSequence.current) return;
+      const provisioned = result as { studentResourceId: string; alreadyProvisioned: boolean };
+      setMessage(provisioned.alreadyProvisioned
+        ? "This applicant is already linked to an active student record in the selected programme."
+        : "Student registry record and authenticated student identity link created transactionally. Course enrolment remains a separate student-controlled workflow.");
+    } catch (error) {
+      if (mutation !== mutationSequence.current) return;
+      setMessage(error instanceof Error ? error.message : "The accepted applicant could not be provisioned as a student.");
+    } finally {
+      if (mutation === mutationSequence.current) setSaving(false);
+    }
+  }
+
   async function withdraw(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!withdrawalTarget || withdrawalReason.trim().length < 5 || withdrawalReason.trim().length > 500) return;
@@ -246,7 +277,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
       <div className="panel-head"><div><p className="eyebrow">ACADEMIC JOURNEY</p><h2>Admissions & applicants</h2>
         <p>Configure programme intakes, accept applications, verify eligibility and record reasoned admission decisions.</p></div>
         <button type="button" className="btn secondary" disabled={loading || saving} onClick={() => void load()}>Refresh</button></div>
-      <p className="inline-note" role="note">Lifecycle boundary: recording an accepted admission decision does not create a student record, provision an identity-provider account, grant student tenant membership or enrol the applicant. The admissions-to-student handoff is not yet connected; an accepted application must not be treated as an active student account.</p>
+      <p className="inline-note" role="note">An accepted decision is not itself a student account. Authorized reviewers can create the tenant student record and identity link only after the applicant has an active student tenant membership. Identity-provider account creation and role grants remain governed by the identity workflow; course enrolment remains a separate student-controlled step.</p>
       <div className="gradebook-metrics">
         <article className="panel metric-card"><span>OPEN INTAKES</span><strong>{availability.intakes ? openIntakes.length : "—"}</strong><small>Application windows</small></article>
         <article className="panel metric-card"><span>APPLICATIONS IN REVIEW</span><strong>{availability.applications ? applications.filter(item => item.status === "under_review").length : "—"}</strong><small>Reviewer queue</small></article>
@@ -294,7 +325,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
       <div className="table-scroll"><table className="data-table"><caption className="sr-only">Applications submitted by the authenticated applicant, including programme, eligibility, status and submission date</caption><thead><tr><th scope="col">Applicant</th><th scope="col">Programme / intake</th><th scope="col">Eligibility</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Action</th></tr></thead>
         <tbody>{myApplications.map(item => <tr key={item._id}><td>{item.applicantName}<br/><small>{item.contactEmail}</small></td><td>{programLabel(item.programId)}<br/><small>{intakeLabel(item.intakeId)}</small></td>
           <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
-          <td><strong>{item.status.toUpperCase()}</strong>{item.status === "accepted" && <small role="note">Admission accepted. Student identity, tenant membership, student record and enrolment are not provisioned by this decision; the handoff remains pending.</small>}{item.decisionReason && <small className="decision-reason">Decision: {item.decisionReason}</small>}{item.withdrawalReason && <small className="decision-reason">Withdrawal: {item.withdrawalReason}</small>}{item.decidedAt && <small>Decision recorded {new Date(item.decidedAt).toLocaleString()}</small>}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
+          <td><strong>{item.status.toUpperCase()}</strong>{item.status === "accepted" && <small role="note">Admission accepted. Student record provisioning requires an active student tenant membership and separate reviewer authorization.</small>}{item.decisionReason && <small className="decision-reason">Decision: {item.decisionReason}</small>}{item.withdrawalReason && <small className="decision-reason">Withdrawal: {item.withdrawalReason}</small>}{item.decidedAt && <small>Decision recorded {new Date(item.decidedAt).toLocaleString()}</small>}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
           <td>{["submitted", "under_review"].includes(item.status) ? <button type="button" className="text-button" disabled={saving} onClick={() => { setWithdrawalTarget(item); setWithdrawalReason(""); }}>Withdraw</button> : <span className="muted">No action</span>}</td></tr>)}
           {myApplications.length === 0 && <tr><td colSpan={6}>{availability.myApplications ? "No applications are linked to the authenticated account." : "Your application list is unavailable or could not be verified. Refresh before relying on this list."}</td></tr>}</tbody></table></div>
     </section>
@@ -312,7 +343,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
           <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
           <td>{item.status.toUpperCase()}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
           <td>{item.status === "submitted" ? <button type="button" className="text-button" disabled={saving} onClick={() => void startReview(item)}>Start review</button> :
-            item.status === "under_review" ? <button type="button" className="text-button" disabled={saving} onClick={() => {setSelected(item);setDecision("accepted");setDecisionReason("");}}>Record decision</button> : <span className="muted">Final</span>}</td></tr>)}
+            item.status === "under_review" ? <button type="button" className="text-button" disabled={saving} onClick={() => {setSelected(item);setDecision("accepted");setDecisionReason("");}}>Record decision</button> : item.status === "accepted" ? <button type="button" className="text-button" disabled={saving} onClick={() => void provisionStudent(item)}>Provision student record</button> : <span className="muted">Final</span>}</td></tr>)}
           {visibleApplications.length === 0 && <tr><td colSpan={7}>{availability.applications ? "No applications are available in the reviewer queue." : "Reviewer queue records are unavailable or could not be verified."}</td></tr>}</tbody></table></div>
     </section>
     {selected && <form className="form-panel" onSubmit={submitDecision}>
