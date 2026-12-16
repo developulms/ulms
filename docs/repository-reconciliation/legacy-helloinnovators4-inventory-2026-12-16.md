@@ -7,7 +7,7 @@
 ## Snapshot facts
 
 - Legacy tree: 398 paths (recursive tree not truncated).
-- Active tree: 729 paths (recursive tree not truncated).
+- Active tree: 733 paths (recursive tree not truncated; rechecked 2026-12-16 after the latest frontend/API commits).
 - Paths present only in legacy tree: 361.
 - Legacy-only frontend paths: 15.
 - Legacy-only backend paths: 0.
