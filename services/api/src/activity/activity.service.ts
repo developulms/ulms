@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { TenantActivityEvent } from "./activity.types";
@@ -6,11 +6,11 @@ import { TenantActivityEvent } from "./activity.types";
 function boundedLimit(value: unknown): number {
   if (value === undefined) return 25;
   if (typeof value !== "string" || !/^(0|[1-9]\d{0,2})$/.test(value)) {
-    throw new Error("Activity page size is invalid.");
+    throw new BadRequestException("Activity page size is invalid.");
   }
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 50) {
-    throw new Error("Activity page size must be between 1 and 50.");
+    throw new BadRequestException("Activity page size must be between 1 and 50.");
   }
   return parsed;
 }
