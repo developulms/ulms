@@ -84,9 +84,9 @@ test("the overview discovers every workspace outside the personal launcher and f
   assert.match(overview, /group\.title!=="MY WORKSPACE"/);
   assert.match(overview, /item\.id!=="mac"&&item\.id!=="mad"/);
   assert.match(overview, /aria-label="All university workspaces"/);
-  assert.match(overview, /API-backed workflow slice/);
-  assert.match(overview, /Partially API-backed · broader workflows pending/);
-  assert.match(overview, /Workspace foundation · API pending/);
+  assert.match(overview, /API-backed slice · broader lifecycle pending/);
+  assert.match(overview, /Partial API coverage · workflows pending/);
+  assert.match(overview, /Foundation only · API integration pending/);
   assert.match(overview, /verified platform grants, pending demo-data approvals, tenant memberships, demo-data lifecycle counts and recent platform-admin action outcomes/);
   assert.match(overview, /Broader health, resource, finance and alert metrics remain pending authoritative integrations/);
   assert.match(overview, /partialSlices=new Set<View>\(\["learning","assessment","admissions"\]\)/);
@@ -169,4 +169,12 @@ test("institutional resource registry is a routed API-backed workspace with expl
   assert.match(app, /view==="institutionalResources"\?<>[\s\S]*?<InstitutionalResourceWorkspace/);
   const workspace = app.split('view==="institutionalResources"')[1]?.split('view==="gradebook"')[0] ?? "";
   assert.match(workspace, /InstitutionalResourceWorkspace/);
+});
+
+test("frontend readiness labels never equate a partial API slice or roadmap progress with a completed workspace", () => {
+  assert.ok(app.includes("API-backed slice · broader lifecycle pending"));
+  assert.ok(app.includes("Partial API coverage · workflows pending"));
+  assert.ok(app.includes("Foundation only · API integration pending"));
+  assert.match(domain, /<Pill tone="amber">Roadmap: \{item\.status\} · acceptance pending<\/Pill>/);
+  assert.doesNotMatch(domain, /tone=\{item\.status===\"In progress\"\?\"green\"/);
 });
