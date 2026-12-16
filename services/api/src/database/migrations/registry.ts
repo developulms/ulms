@@ -35,6 +35,7 @@ import { platformDemoDatasetsMigration } from "./0034-platform-demo-datasets";
 import { platformDemoDataApprovalsMigration } from "./0035-platform-demo-data-approvals";
 import { learningAssignmentsMigration } from "./0036-learning-assignments";
 import { studentIdentityLinksMigration } from "./0037-tenant-student-identity-links";
+import { studentIdentityLinkGeneratedIdMigration } from "./0038-student-identity-link-generated-id";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -74,5 +75,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   platformDemoDatasetsMigration,
   platformDemoDataApprovalsMigration,
   learningAssignmentsMigration,
-  studentIdentityLinksMigration
+  studentIdentityLinksMigration,
+  studentIdentityLinkGeneratedIdMigration
 ];
