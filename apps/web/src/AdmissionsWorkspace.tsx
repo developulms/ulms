@@ -240,7 +240,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
         : "Student registry record and authenticated student identity link created transactionally. Course enrolment remains a separate student-controlled workflow.");
     } catch (error) {
       if (mutation !== mutationSequence.current) return;
-      setMessage(error instanceof Error ? error.message : "The accepted applicant could not be provisioned as a student.");
+      setMessage(error instanceof Error && error.message === "AUTH" ? "Provisioning requires a valid authenticated session, admissions.application.provision permission and the applicant’s active student tenant membership." : error instanceof Error ? error.message : "The accepted applicant could not be provisioned as a student.");
     } finally {
       if (mutation === mutationSequence.current) setSaving(false);
     }
