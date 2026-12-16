@@ -5,7 +5,7 @@ This register keeps the ULMS delivery target at the whole project frontend and e
 
 ## Repository evidence inspected
 - Working repository: `developulms/ulms`, default branch `main`.
-- `services/api/src/app.module.ts` currently wires MongoDB, authentication, tenant context, migrations, outbox, Academic, AcademicOrganization, Admissions, TenantDemoFixture, PlatformAdmin, and Learning modules.
+- `services/api/src/app.module.ts` wires MongoDB, authentication, tenant context, migrations, outbox, Activity, Academic, AcademicOrganization, Admissions, TenantDemoFixture, PlatformAdmin, and Learning modules.
 - `apps/web/src/module-catalog-data.ts` is the canonical 91-record module catalogue. Catalogue presence and roadmap status are not workflow completion.
 - `apps/web/src/AdmissionsWorkspace.tsx` is connected to the admissions API for intake, application, review, decision, and withdrawal operations.
 - `services/api/src/admissions/admissions.controller.ts` enforces explicit permissions for those operations.
@@ -31,7 +31,7 @@ Required end-to-end operation:
 Do not expose a “Create student” success action until the API, worker, provider adapter, tenant authorization, persistence, and integration tests exist.
 
 ### 2. Activity
-The global Activity placeholder must not be presented as a working event feed. Implement an authenticated API projection scoped to the current subject and active tenant, with permission checks, stable cursor pagination, redaction, audit-safe access, and cancellation of stale tenant/session responses. Do not query MongoDB outbox collections directly from the browser and do not substitute platform-admin audit history for a user's activity feed.
+The authenticated Activity base slice is now implemented: `GET /activity/me?limit=25` returns a bounded projection scoped to the verified subject and active tenant; outbox writes project minimal subject activity in the same MongoDB transaction; migration `0039` adds tenant/subject and unique-event indexes; and `AuthenticatedActivityWorkspace` loads and refreshes the feed with response validation and explicit unavailable states. The projection deliberately excludes event payloads and platform audit records. Remaining work: cursor pagination and stable continuation, stale-request cancellation on tenant/session changes, historical event backfill/retention policy, and authenticated browser acceptance including cross-subject and cross-tenant denial. Do not query MongoDB outbox collections directly from the browser or substitute platform-admin audit history for a user's activity feed.
 
 ### 3. Notifications
 A complete lifecycle requires tenant-scoped inbox/read/unread state, preferences and consent, templates, provider/channel configuration, durable dispatch, retries/backoff, dead-letter governance and replay, receipts, suppression/unsubscribe, authorization, and audited administration. An outbox write alone is not delivery. The frontend must distinguish queued, sent, delivered, failed, and suppressed states only when authoritative provider evidence supports them.
@@ -70,8 +70,8 @@ A lifecycle is release-ready only when all gates pass:
 10. **Live acceptance:** authenticated end-to-end tests across frontend, API, identity provider, workers, MongoDB replica set, and required integrations. A CI pass alone is not live-deployment acceptance.
 
 ## Execution order
-1. Close the admissions-to-student handoff with the real identity-provider and academic-enrolment boundaries.
-2. Deliver authenticated tenant/subject Activity projection.
+1. Complete admissions identity-provider onboarding, tenant membership/role grants and subsequent academic enrolment; preserve the separately authorized, idempotent student-record/identity-link provisioning operation already merged.
+2. Extend the delivered Activity base slice with cursor pagination, stale tenant/session cancellation, retention/backfill policy and authenticated browser acceptance.
 3. Deliver notification inbox and provider-backed dispatch lifecycle.
 4. Deliver trusted-device and offline synchronization lifecycle.
 5. Replace generic workspace shells in dependency order, preserving the approved ULMS UI design and MAC/MAD governance.
@@ -80,8 +80,8 @@ A lifecycle is release-ready only when all gates pass:
 8. Deploy only after release gates pass; record the exact deployed commit, environment, test evidence, and rollback reference.
 
 ## Current release posture
-- The admissions intake/application/review/decision/withdrawal slice is API-backed, but admissions-to-student activation is not complete.
-- The Activity, Notifications, and trusted offline-device lifecycles are not complete according to the existing Phase 221 audit.
+- Admissions intake/application/review/decision/withdrawal and a separately authorized, idempotent student-record/identity-link provisioning operation are API-backed. Identity-provider account creation, tenant membership/role grants and subsequent course enrolment remain incomplete.
+- The authenticated Activity base slice is implemented and CI-verified; cursor pagination, stale tenant/session cancellation, historical backfill/retention and live browser acceptance remain outstanding. Notifications and trusted offline-device lifecycles remain incomplete.
 - A 91-module catalogue and route coverage do not mean 91 operational modules.
 - The root API module composition is narrower than the full ecosystem catalogue; each additional domain must be wired, authorized, documented, and tested before its frontend workflow can be called operational.
 - No live authenticated whole-ecosystem deployment is certified by this register. Certification requires the live acceptance evidence above.
