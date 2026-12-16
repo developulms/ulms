@@ -23,7 +23,7 @@ import { academicGradebookDraftScoreEntriesMigration } from "./0022-gradebook-dr
 import { academicGradebookModerationHistoryMigration } from "./0023-gradebook-moderation-history";
 import { academicGradebookGradingSchemesMigration } from "./0024-gradebook-grading-schemes";
 import { academicGradebookResultSnapshotsMigration } from "./0025-gradebook-result-snapshots";
-import { academicGradebookResultReleasesMigration } from "./0026-gradebook-result-releases";
+import { academicGradebookResultReleasesMigration } from "./0026-academic-gradebook-result-releases";
 import { academicCoursesMigration } from "./0027-academic-courses";
 import { academicCurriculaMigration } from "./0028-academic-curricula";
 import { activeEnrollmentUniquenessMigration } from "./0029-active-enrollment-uniqueness";
@@ -34,6 +34,7 @@ import { platformAuditReadCursorIndexMigration } from "./0033-platform-audit-rea
 import { platformDemoDatasetsMigration } from "./0034-platform-demo-datasets";
 import { platformDemoDataApprovalsMigration } from "./0035-platform-demo-data-approvals";
 import { learningAssignmentsMigration } from "./0036-learning-assignments";
+import { studentIdentityLinksMigration } from "./0037-tenant-student-identity-links";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -72,5 +73,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   platformAuditReadCursorIndexMigration,
   platformDemoDatasetsMigration,
   platformDemoDataApprovalsMigration,
-  learningAssignmentsMigration
+  learningAssignmentsMigration,
+  studentIdentityLinksMigration
 ];
