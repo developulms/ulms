@@ -16,6 +16,34 @@ const identityLinkValidator = {
   }
 };
 
+function stable(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return "{" + Object.keys(record).sort().map(key => JSON.stringify(key) + ":" + stable(record[key])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
+async function ensureIndex(
+  links: import("mongodb").Collection,
+  keys: Record<string, 1 | -1>,
+  options: { name: string; unique?: boolean; partialFilterExpression?: Record<string, unknown> }
+): Promise<void> {
+  const existing = await links.listIndexes().toArray();
+  const sameKeys = existing.find(index => stable(index.key) === stable(keys));
+  if (sameKeys) {
+    const compatible =
+      Boolean(sameKeys.unique) === Boolean(options.unique) &&
+      stable(sameKeys.partialFilterExpression ?? null) === stable(options.partialFilterExpression ?? null);
+    if (!compatible) {
+      throw new Error(`Student identity-link index ${options.name} conflicts with existing index ${sameKeys.name}; refusing an unsafe index replacement.`);
+    }
+    return;
+  }
+  await links.createIndex(keys, options);
+}
+
 export const studentIdentityLinksMigration = defineMigration({
   version: "0037",
   name: "create-tenant-student-identity-links",
@@ -32,9 +60,6 @@ export const studentIdentityLinksMigration = defineMigration({
         validationAction: "error"
       });
     } else {
-      // Reconcile in place; never drop/recreate the collection. collMod
-      // preserves existing documents while enforcing the strict schema
-      // on every subsequent write.
       await database.command({
         collMod: "tenant_student_identity_links",
         validator: identityLinkValidator,
@@ -44,25 +69,18 @@ export const studentIdentityLinksMigration = defineMigration({
     }
 
     const links = database.collection("tenant_student_identity_links");
-    await links.createIndex(
-      { tenantId: 1, subjectId: 1, status: 1 },
-      {
-        name: "uq_tenant_student_identity_active_subject",
-        unique: true,
-        partialFilterExpression: { status: "ACTIVE" }
-      }
-    );
-    await links.createIndex(
-      { tenantId: 1, studentResourceId: 1, status: 1 },
-      {
-        name: "uq_tenant_student_identity_active_student",
-        unique: true,
-        partialFilterExpression: { status: "ACTIVE" }
-      }
-    );
-    await links.createIndex(
-      { tenantId: 1, subjectId: 1, linkedAt: -1 },
-      { name: "ix_tenant_student_identity_subject_history" }
-    );
+    await ensureIndex(links, { tenantId: 1, subjectId: 1, status: 1 }, {
+      name: "uq_tenant_student_identity_active_subject",
+      unique: true,
+      partialFilterExpression: { status: "ACTIVE" }
+    });
+    await ensureIndex(links, { tenantId: 1, studentResourceId: 1, status: 1 }, {
+      name: "uq_tenant_student_identity_active_student",
+      unique: true,
+      partialFilterExpression: { status: "ACTIVE" }
+    });
+    await ensureIndex(links, { tenantId: 1, subjectId: 1, linkedAt: -1 }, {
+      name: "ix_tenant_student_identity_subject_history"
+    });
   }
 });
