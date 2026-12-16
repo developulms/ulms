@@ -25,7 +25,7 @@ A module is operational only when evidence exists for all applicable requirement
 - Global Activity is a static empty state, not an authenticated subject/tenant event projection.
 - The notification control reports that delivery is not connected; inbox state and provider-backed delivery are incomplete.
 - Device workspace reports browser capabilities only; trusted-device enrollment, protected offline data, durable synchronization and conflict resolution are not implemented.
-- Admissions intake/review/decision/withdrawal is API-backed, but acceptance does not provision identity, membership, student record or enrolment.
+- Admissions intake/review/decision/withdrawal is API-backed. A separate authorized student-provisioning action is being added for accepted applicants who already have an active student tenant membership; identity-provider account creation, membership/role grants and course enrolment remain separate gates.
 - Shared generic workspace routes are not proof of operational domain workflows.
 - Preserve MAD's verified read-only overview and MAC's privileged-control separation; do not invent metrics or elevate frontend-only controls.
 
@@ -34,6 +34,11 @@ A module is operational only when evidence exists for all applicable requirement
 The following implementation boundaries were checked against the active source tree after merge commit `df97a34454b9594e7c08f57f00afb87fcb0f05f7`:
 
 - **Admissions decision event:** `AdmissionsService` records the decision and appends `admissions.application.decision.recorded` in the same MongoDB transaction. The payload includes the intake, decision, actor and reason. This is a durable event write, not student provisioning.
+
+- **Student identity and enrolment foundations:** the active API already has the `tenant_student_identity_links` collection (migration `0037`), tenant membership checks and student self-enrolment flows in `InstitutionalResourceService`. Self-enrolment requires exactly one valid active identity link and an active tenant membership with the `student` role. These foundations mean admission provisioning must not invent an identity-provider account or grant a role itself.
+- **Identity-link validator compatibility:** the new migration `0038` extends the strict `tenant_student_identity_links` validator to explicitly allow MongoDB-generated ObjectId values (and legacy string IDs) while retaining `additionalProperties: false`; it avoids rewriting historical migration `0037`. A migration test verifies ordering and validator shape.
+- **Accepted-applicant provisioning implementation (branch under review):** `AdmissionsService.provisionAcceptedApplicationStudent` adds a separately authorized `admissions.application.provision` operation. It verifies the accepted application and optimistic version, requires the applicant's existing active student membership and active programme, creates the tenant student registry record and active identity link in one MongoDB transaction, and appends `admissions.application.student.provisioned`. Retries detect an existing matching link and return the existing student record; ambiguous links, wrong-programme links and missing membership fail closed. The React admissions reviewer queue exposes the operation only for accepted applications and validates its response.
+- **Remaining admissions hand-off:** this operation does not create an IdP account, grant tenant membership/roles, or select/enrol courses. It is an explicit authorized step, not an automatic outbox consumer. Identity onboarding/membership provisioning and the later student-controlled course registration lifecycle still require authenticated integration and end-to-end acceptance.
 - **Outbox execution:** `OutboxWorkerService` requires a verified privileged worker credential and audit permissions. `OutboxDispatcher` publishes through the configured `OutboxTransport`; the active transport is an HMAC-signed HTTPS webhook. The inspected worker path is a generic publisher and does not contain a domain consumer that creates identity-provider accounts, tenant memberships, student records or enrolments. A successful webhook publish therefore cannot be treated as a completed admission handoff.
 - **Activity security boundary:** the global Activity tab in `apps/web/src/App.tsx` currently renders an empty state. The existing `/platform/mac/audit/events` endpoint is not a substitute: it requires platform-admin step-up and an active platform audit grant, and it returns platform audit data rather than a tenant- and subject-scoped user activity projection. Do not wire ordinary users to this privileged endpoint.
 - **Notifications:** the global notification control is still a disconnected-state notice. No authenticated inbox/read-state and provider delivery lifecycle was evidenced in this inspection.
@@ -147,7 +152,7 @@ These are explicit release blockers, not completed features. A worker webhook re
 
 ## Execution order
 
-1. Finish admissions acceptance-to-student provisioning, membership and academic enrolment as one idempotent, auditable server-side lifecycle; expose truthful frontend states.
+1. Complete admissions acceptance-to-identity onboarding and tenant membership, retain the new idempotent student-record/identity-link operation, and verify subsequent student-controlled academic enrolment as one auditable lifecycle.
 2. Implement authenticated subject/tenant Activity projection and notification inbox/dispatch lifecycles.
 3. Implement trusted-device enrollment, revocation and policy-governed offline synchronization before caching protected academic data.
 4. Replace generic workspace shells with dedicated vertical slices in dependency order, retaining the existing ULMS responsive multi-card, multi-tabbed design.
@@ -193,3 +198,18 @@ A recursive repository-tree inspection was compared with the frontend route map.
 5. Only then remove the integration-required state for these workspaces and include them in live authenticated acceptance.
 
 This inventory is a verified code-tree observation as of the inspected `main` tree; it does not assert that other deployment branches or external provider systems are absent.
+
+
+## Accepted-applicant provisioning slice — implementation under review
+
+The new branch `feat/authenticated-activity-workspace` adds the first operational admissions hand-off slice:
+
+- API: `POST /admissions/applications/:applicationId/provision-student`, protected by `admissions.application.provision`.
+- Preconditions: accepted application, canonical `expectedUpdatedAt`, active programme, and an existing active tenant membership containing the `student` role.
+- Transaction: tenant student registry record + active subject-to-student identity link + transactional outbox event; migration `0038` makes the strict identity-link validator compatible with MongoDB-generated `_id` values.
+- Retry: existing single identity link to a student record in the same programme is returned without duplicate inserts or duplicate event emission.
+- Fail-closed cases: non-accepted/stale applications, missing student membership, inactive programme, ambiguous identity links, broken links and cross-programme identity reuse.
+- Frontend: accepted reviewer-queue rows expose a “Provision student record” action; the response is validated before success is shown.
+- Explicit non-goals: no identity-provider account creation, no role/membership grant, no automatic course selection/enrolment, and no claim of live deployment acceptance.
+
+CI and CodeQL must pass before this branch is eligible for merge. The implementation is not counted as complete until those checks and authenticated MongoDB/HTTP acceptance tests pass.

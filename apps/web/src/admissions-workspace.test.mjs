@@ -190,17 +190,18 @@ test("all admissions data tables expose descriptive captions and explicit column
 });
 
 
-test("admissions UI explicitly distinguishes acceptance from student identity provisioning and enrolment", async () => {
+test("accepted admission exposes a separate authorized student-record provisioning step", async () => {
   const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(workspace, /recording an accepted admission decision does not create a student record/);
-  assert.match(workspace, /provision an identity-provider account/);
-  assert.match(workspace, /grant student tenant membership or enrol the applicant/);
-  assert.match(workspace, /admissions-to-student handoff is not yet connected/);
+  assert.match(workspace, /async function provisionStudent\(item: AdmissionApplication\)/);
+  assert.match(workspace, /admissions\.application\.provision/);
+  assert.match(workspace, /item\.status === "accepted" \? <button[\s\S]*?Provision student record/);
+  assert.match(workspace, /Identity-provider account creation and role grants remain governed by the identity workflow/);
+  assert.match(workspace, /course enrolment remains a separate student-controlled step/i);
 });
 
-test("accepted admission explicitly discloses that student provisioning and enrolment handoff remain pending", async () => {
+test("applicant-facing accepted status explains the membership and reviewer authorization preconditions", async () => {
   const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
   assert.match(workspace, /item\.status === "accepted" && <small role="note">Admission accepted\./);
-  assert.match(workspace, /Student identity, tenant membership, student record and enrolment are not provisioned by this decision; the handoff remains pending\./);
-  assert.match(workspace, /Student identity, tenant membership, student record and enrolment provisioning have not been completed; the admissions-to-student handoff remains pending\./);
+  assert.match(workspace, /Student record provisioning requires an active student tenant membership and separate reviewer authorization\./);
+  assert.match(workspace, /alreadyProvisioned/);
 });
