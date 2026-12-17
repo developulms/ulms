@@ -49,9 +49,9 @@ The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository gov
 
 [PR #548](https://github.com/developulms/ulms/pull/548) is merged. It adds an allow-listed, read-only academic course tool with strict input validation, current-user domain permission checks, field-minimized results, and transactional tool-execution audit events. The authenticated API exposes tool discovery and execution. CI, CodeQL, dependency review, governance and the production API image checks passed before merge.
 
-## Autonomous model tool execution — implementation in progress
+## Autonomous model tool execution — delivered
 
-Branch `feat/agent-model-tool-loop-phase-230` implements the next integration layer:
+[PR #549](https://github.com/developulms/ulms/pull/549) is merged. It implements the model-to-tool execution integration:
 
 - Extends the provider-neutral model contract with typed function-call messages and tool definitions.
 - Parses OpenAI-compatible tool-call envelopes with strict call-count, identifier, name and argument-size limits.
@@ -62,9 +62,24 @@ Branch `feat/agent-model-tool-loop-phase-230` implements the next integration la
 - Audits tool execution through the privileged worker audit writer, and returns sanitized denial results to the model rather than leaking database or authorization errors.
 - Adds provider, orchestration, tenant-isolation and authorization tests.
 
-The worker tool path intentionally reads only the academic course collection with an explicit tenant filter and projection. It does not enable write-capable tools. The existing authenticated API tool endpoint remains separately governed by the domain service.
+The worker tool path intentionally reads only the academic course collection with an explicit tenant filter and projection. It does not enable write-capable tools. The existing authenticated API tool endpoint remains separately governed by the domain service. All required CI checks passed before merge.
 
 Operational provisioning still needs to apply the updated `ulmsAgentWorker` custom role (including read-only access to `tenant_memberships`, `tenant_registry` and `academic_courses`) on the actual MongoDB deployment before the autonomous read tool can run there. CI tests do not prove that external database role change has been applied.
+
+## Human approval workflow — implementation in progress
+
+Branch `feat/agent-human-approval-workflow-phase-231` adds the durable safety boundary for future side-effecting tools:
+
+- Approval requests are tenant- and conversation-scoped and require `agent.approval.request`.
+- Proposed action arguments are copied as bounded JSON, reject accessor-backed values and dangerous/sensitive property names, and are bound to a SHA-256 payload digest.
+- Requests expire after 15 minutes and publish an outbox event in the same transaction as the approval record.
+- The review queue requires `agent.approval.review`; decisions require MFA and enforce separation of duties (the requester cannot approve their own action).
+- Decisions use compare-and-set updates so concurrent reviewers cannot approve/reject the same request twice.
+- The worker approval gate checks tenant, tool, expiry, independent reviewer and payload integrity, then atomically consumes the approval exactly once.
+- The worker role receives only find/update on `agent_approvals`; it cannot create or delete approval records or write institutional academic data.
+- Migration `0042` adds strict approval document validation and queue/conversation indexes.
+
+This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. The approval permissions must also be provisioned in the tenant authorization policy before reviewers can use the endpoints.
 
 ## Remaining operational delivery gates
 
@@ -83,8 +98,8 @@ The following capabilities are not yet delivered as complete operational feature
 ## External operational prerequisites
 
 Before enabling the agent in a live environment:
-- Apply migrations `0040` and `0041` through the controlled migration process.
-- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions.
+- Apply migrations `0040`, `0041` and `0042` through the controlled migration process.
+- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find`/`update` on `agent_approvals` only for the agent worker.
 - Provision and verify the signed system-worker credential and its `outbox.dispatch`, `audit.write` and `agent.execute` permissions.
 - Configure `AGENT_WORKER_MONGODB_URI` and the model provider secret in the deployment secret manager.
 - Verify provider HTTPS connectivity, model allowlist, limits, timeout and error handling.
