@@ -57,7 +57,7 @@ function isApproval(value: unknown): value is Approval {
   return typeof item.id === "string" && typeof item.conversationId === "string" &&
     typeof item.toolId === "string" && typeof item.summary === "string" &&
     typeof item.requesterId === "string" &&
-    ["PENDING", "APPROVED", "REJECTED", "CONSUMED", "EXPIRED"].includes(String(item.status)) &&
+    ["PENDING", "APPROVED", "REJECTED", "EXPIRED"].includes(String(item.status)) &&
     typeof item.createdAt === "string" && typeof item.expiresAt === "string";
 }
 function isApprovalList(value: unknown): value is Approval[] {
@@ -259,7 +259,7 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
         </> : <div className="agent-empty"><span aria-hidden="true">✧</span><h3>Your Chat Agent workspace</h3><p>Create a conversation to begin.</p></div>}
       </div>
     </div>
-    <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Streaming, governed tools, approvals and persistent agent memory remain subsequent delivery gates. The interface does not simulate an AI response.</p></div>
+    <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Streaming and persistent agent memory remain subsequent delivery gates. Sensitive writes remain disabled until approval consumption is connected to registered write adapters. The interface does not simulate an AI response.</p></div>
     <section className="agent-approval-review" aria-labelledby="agent-approval-heading">
       <div className="agent-approval-heading"><div><h3 id="agent-approval-heading">Pending action approvals</h3><p>Independent review is required before approved actions can be consumed by a worker.</p></div><span className="pill">MFA required</span></div>
       {approvalAccessError && <p className="muted" role="status">{approvalAccessError}</p>}
