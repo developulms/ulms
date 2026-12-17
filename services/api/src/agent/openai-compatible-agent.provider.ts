@@ -195,7 +195,11 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
       if (!Array.isArray(rawCalls) || rawCalls.length < 1 || rawCalls.length > MAX_TOOL_CALLS) {
         throw new ServiceUnavailableException("The configured model provider returned an invalid number of tool calls.");
       }
-      toolCalls = Object.freeze(rawCalls.map(validateToolCall));
+      const parsedCalls = rawCalls.map(validateToolCall);
+      if (new Set(parsedCalls.map(call => call.id)).size !== parsedCalls.length) {
+        throw new ServiceUnavailableException("The configured model provider returned duplicate tool-call identifiers.");
+      }
+      toolCalls = Object.freeze(parsedCalls);
     }
     const content = typeof messageRecord.content === "string" ? messageRecord.content.trim() : "";
     if ((!content && !toolCalls) || content.length > 64_000) {
