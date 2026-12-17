@@ -1,0 +1,65 @@
+import { Document } from "mongodb";
+import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
+
+export type AgentConversationStatus = "active" | "archived";
+export type AgentMessageRole = "user" | "assistant" | "tool";
+
+export interface AgentConversation extends TenantOwnedDocument {
+  _id: string;
+  ownerId: string;
+  title: string;
+  status: AgentConversationStatus;
+  messageCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface AgentMessage extends TenantOwnedDocument {
+  _id: string;
+  conversationId: string;
+  ownerId: string;
+  role: AgentMessageRole;
+  content: string;
+  status: "received" | "processing" | "completed" | "failed";
+  createdAt: Date;
+}
+
+export interface AgentConversationSummary {
+  id: string;
+  title: string;
+  status: AgentConversationStatus;
+  messageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgentMessageView {
+  id: string;
+  conversationId: string;
+  role: AgentMessageRole;
+  content: string;
+  status: AgentMessage["status"];
+  createdAt: string;
+}
+
+export function conversationSummary(value: AgentConversation): AgentConversationSummary {
+  return {
+    id: value._id,
+    title: value.title,
+    status: value.status,
+    messageCount: value.messageCount,
+    createdAt: value.createdAt.toISOString(),
+    updatedAt: value.updatedAt.toISOString()
+  };
+}
+
+export function messageView(value: AgentMessage): AgentMessageView {
+  return {
+    id: value._id,
+    conversationId: value.conversationId,
+    role: value.role,
+    content: value.content,
+    status: value.status,
+    createdAt: value.createdAt.toISOString()
+  };
+}
