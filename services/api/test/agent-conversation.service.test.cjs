@@ -2,6 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
 const { AgentConversationService } = require("../dist/agent/agent-conversation.service");
+const { MongoService } = require("../dist/database/mongo.service");
+const { TenantMongoCollectionFactory } = require("../dist/tenancy/tenant-mongo-collection.factory");
 
 class MemoryCollection {
   constructor() { this.rows = []; }
@@ -95,3 +97,4 @@ test("agent messages reject blank and oversized input", async () => {
     assert.equal(f.messages.rows.length, 0);
   });
 });
+\n\ntest("agent module construction does not require an eagerly connected database", () => {\n  const context = new TenantContextService();\n  const mongo = new MongoService();\n  const collections = new TenantMongoCollectionFactory(mongo, context);\n  assert.doesNotThrow(() => new AgentConversationService(context, collections, mongo, { append: async () => "event-id" }));\n});\n
