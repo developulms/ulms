@@ -306,7 +306,8 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
           messages,
           ...(request.tools?.length ? { tools: request.tools, tool_choice: "auto" } : {}),
           max_tokens: Math.min(request.maxOutputTokens ?? config.maxOutputTokens, config.maxOutputTokens),
-          stream: true
+          stream: true,
+          stream_options: { include_usage: true }
         }),
         redirect: "error",
         credentials: "omit",
