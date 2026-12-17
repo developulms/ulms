@@ -75,7 +75,7 @@ const messageValidator = {
   }
 };
 
-export const agentExecutionCheckpointsMigration = defineMigration({
+export const agentStreamingPartialResponseMigration = defineMigration({
   version: "0048",
   name: "add-agent-streaming-partial-response-checkpoints",
   async up(database: Db) {
