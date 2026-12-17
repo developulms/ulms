@@ -39,7 +39,7 @@ export class AgentWorkerMemoryService {
       if ((row.category !== "preference" && row.category !== "project_context") ||
           typeof row.title !== "string" || typeof row.content !== "string" ||
           !(row.updatedAt instanceof Date) || row.content.length === 0) continue;
-      const required = row.title.length + row.content.length;
+      const required = String(row._id).length + row.category.length + row.title.length + row.content.length +\n        row.updatedAt.toISOString().length + (typeof row.sourceConversationId === "string" ? row.sourceConversationId.length : 0) + 64;
       if (required > remaining) continue;
       result.push(Object.freeze({
         id: String(row._id),
