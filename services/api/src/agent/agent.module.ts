@@ -8,11 +8,13 @@ import { AgentController } from "./agent.controller";
 import { AgentToolController } from "./agent-tool.controller";
 import { AgentConversationService } from "./agent-conversation.service";
 import { AgentToolRegistryService } from "./agent-tool-registry.service";
+import { AgentApprovalController } from "./agent-approval.controller";
+import { AgentApprovalService } from "./agent-approval.service";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule, AgentModelModule, AcademicModule],
-  controllers: [AgentController, AgentToolController],
-  providers: [AgentConversationService, AgentToolRegistryService],
-  exports: [AgentConversationService, AgentToolRegistryService]
+  controllers: [AgentController, AgentToolController, AgentApprovalController],
+  providers: [AgentConversationService, AgentToolRegistryService, AgentApprovalService],
+  exports: [AgentConversationService, AgentToolRegistryService, AgentApprovalService]
 })
 export class AgentModule {}
