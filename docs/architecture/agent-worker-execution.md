@@ -1,6 +1,6 @@
 # ULMS autonomous agent worker execution
 
-Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening, durable per-message execution checkpoints and provider token streaming are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment, admissions intake, linked student self-enrolment, learning assignment, own submission and creator-owned submission review tools. Partial responses are checkpointed under the active lease and exposed only to the authenticated owner while processing. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`; learning assignments require `0036-learning-assignments.ts`, and streaming partial snapshots require migration `0048-agent-streaming-partial-response.ts`. No production deployment or live provider acceptance is claimed.
+Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening, durable per-message execution checkpoints and provider token streaming are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment, admissions intake, linked student self-enrolment, learning assignment, own submission and creator-owned submission review tools. Partial responses are checkpointed under the active lease and exposed only to the authenticated owner while processing. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`; learning assignments require `0036-learning-assignments.ts`, streaming partial snapshots require migration `0048-agent-streaming-partial-response.ts`, and provider-reported token usage records require migration `0049-agent-usage-metering.ts`. No production deployment or live provider acceptance is claimed.
 
 ## Event flow
 
@@ -20,7 +20,7 @@ The worker intentionally uses two database identities. Never reuse the API's `MO
 | Credential | Required scope |
 |---|---|
 | `SYSTEM_WORKER_MONGODB_URI` | Existing `ulmsSystemWorker` role: outbox event claim/update, worker registry/revocation reads, append-only platform audit inserts. |
-| `AGENT_WORKER_MONGODB_URI` | Dedicated `ulmsAgentWorker` role for tenant-scoped agent conversations/messages, read-only tenant membership and tenant registry resolution, read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake, linked student enrolment and learning assignment records and memory, read-only approval records, and insert-only approval-consumption receipts. No platform audit, system-worker credential or outbox lease writes. |
+| `AGENT_WORKER_MONGODB_URI` | Dedicated `ulmsAgentWorker` role for tenant-scoped agent conversations/messages, read-only tenant membership and tenant registry resolution, read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake, linked student enrolment and learning assignment records and memory, read-only approval records, insert-only approval-consumption receipts, and insert-only provider usage records. No platform audit, system-worker credential or outbox lease writes. |
 
 Apply `infra/mongodb/agent-worker-role.js` with an authorized MongoDB administrator, then assign `ulmsAgentWorker` only to a dedicated agent-worker database user. The role script replaces the role's full privilege set so stale grants are not retained.
 
@@ -43,7 +43,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Enablement requirements
 
-- Apply database migrations `0036`, `0041`, `0047` and `0048` before the agent worker handles events. Migration `0036` provisions learning assignments; migration `0047` extends the strict `agent_messages` validator with bounded round, tool-call, tool-result and final-response checkpoints; migration `0048` adds a bounded partial-response snapshot for authenticated token streaming.
+- Apply database migrations `0036`, `0041`, `0047`, `0048` and `0049` before the agent worker handles events. Migration `0036` provisions learning assignments; migration `0047` extends the strict `agent_messages` validator with bounded round, tool-call, tool-result and final-response checkpoints; migration `0048` adds a bounded partial-response snapshot for authenticated token streaming; migration `0049` creates strict tenant-scoped provider usage records and unique per-message/per-round and owner timeline indexes.
 - Provision a separate `ulmsAgentWorker` database user and set `AGENT_WORKER_MONGODB_URI`.
 - Provision the signed system-worker credential with the permissions listed above.
 - Configure provider variables in the deployment secret manager; never expose the API key to the browser.
@@ -52,7 +52,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Remaining product gates
 
-This worker streams provider text deltas into lease-fenced partial-response checkpoints and displays the latest snapshot in the authenticated workspace. It executes bounded, model-selected read-only academic, admissions, student-enrolment, learning-assignment and submission-review tools. The current workspace retains bounded polling for active status and partial-response snapshots, and additionally consumes an authenticated persisted-message event stream with stable `(createdAt, messageId)` replay cursors. This event stream replays committed messages, not provider token deltas; token deltas continue through lease-fenced partial snapshots. Durable multi-message plan orchestration, broader cross-domain tools, multimodal attachments, model routing, cost accounting and MAC/MAD operational controls remain; the Chat Agent is not fully autonomous or production complete until these gates and live acceptance are complete.
+This worker streams provider text deltas into lease-fenced partial-response checkpoints and displays the latest snapshot in the authenticated workspace. It executes bounded, model-selected read-only academic, admissions, student-enrolment, learning-assignment and submission-review tools. The current workspace retains bounded polling for active status and partial-response snapshots, and additionally consumes an authenticated persisted-message event stream with stable `(createdAt, messageId)` replay cursors. This event stream replays committed messages, not provider token deltas; token deltas continue through lease-fenced partial snapshots. Durable multi-message plan orchestration, broader cross-domain tools, multimodal attachments, model routing, monetary cost calculation/rate-card controls and MAC/MAD operational controls remain; the Chat Agent is not fully autonomous or production complete until these gates and live acceptance are complete.
 
 ## MongoDB Atlas provisioning
 
@@ -65,7 +65,7 @@ For an Atlas deployment, create these two custom roles through **Database & Netw
 | `ulmsAgentWorker` | `agent_conversations` | FIND, UPDATE |
 | `ulmsAgentWorker` | `agent_messages` | FIND, INSERT, UPDATE |
 | `ulmsAgentWorker` | `tenant_memberships`, `tenant_registry`, `academic_courses`, `academic_calendars`, `academic_course_offerings`, `academic_organizations`, `academic_grade_assessments`, `admissions_intakes`, `tenant_student_identity_links`, `tenant_resource_registry`, `learning_assignments`, `learning_submissions`, `agent_memory_preferences`, `agent_memories`, `agent_approvals` | FIND |
-| `ulmsAgentWorker` | `agent_approval_consumptions` | INSERT |
+| `ulmsAgentWorker` | `agent_approval_consumptions`, `agent_usage_records` | INSERT |
 | `ulmsSystemWorker` | `outbox_events` | FIND, UPDATE |
 | `ulmsSystemWorker` | `platform_system_workers` | FIND |
 | `ulmsSystemWorker` | `platform_system_worker_revocations` | FIND |
