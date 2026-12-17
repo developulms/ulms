@@ -1,6 +1,6 @@
 # ULMS autonomous agent worker execution
 
-Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow and opt-in memory are merged. The lease-renewal, total-run-deadline and retry-semantics hardening is being rebased onto the latest main branch and must pass CI before merge. No production deployment or live provider acceptance is claimed.
+Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory and lease-renewal/total-run-deadline/retry hardening are merged. The worker currently exposes read-only academic course and academic calendar tools. No production deployment or live provider acceptance is claimed.
 
 ## Event flow
 
