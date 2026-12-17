@@ -191,7 +191,7 @@ export class AgentWorkerToolExecutorService {
           const items = rows.map(item => ({
             id: String(item._id), courseOfferingId: String(item.courseOfferingId),
             title: String(item.title),
-            instructions: typeof item.instructions === "string" ? item.instructions.slice(0, 1200) : "",
+            instructions: typeof item.instructions === "string" ? item.instructions.slice(0, 800) : "",
             dueAt: item.dueAt instanceof Date ? item.dueAt.toISOString() : null,
             status: String(item.status),
             updatedAt: item.updatedAt instanceof Date ? item.updatedAt.toISOString() : null
