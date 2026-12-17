@@ -40,3 +40,12 @@ test("Chat Agent offers cancellation only for pending or processing user message
   assert.match(workspace, /result\.status === "cancelled"/);
   assert.match(workspace, /Cancellation is cooperative/);
 });
+
+test("Chat Agent exposes a separately permission-gated human approval review panel", () => {
+  assert.match(workspace, /"\/agent\/approvals\?limit=50"/);
+  assert.match(workspace, /"\/agent\/approvals\/"\s*\+\s*encodeURIComponent\(approval\.id\)\s*\+\s*"\/decision"/);
+  assert.match(workspace, /window\.confirm\(confirmation\)/);
+  assert.match(workspace, /MFA required/);
+  assert.match(workspace, /this decision does not itself execute the action/);
+  assert.match(workspace, /isApprovalList\(result\)/);
+});

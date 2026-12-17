@@ -29,12 +29,18 @@ export class AgentToolRegistryService {
     private readonly outbox: OutboxWriter
   ) {}
 
+  isApprovalRequired(toolId: string): boolean {
+    const tool = this.listTools().find(candidate => candidate.id === toolId);
+    return Boolean(tool && tool.sideEffect && tool.requiresApproval === true);
+  }
+
   listTools() {
     return [{
       id: TOOL_ID,
       title: "List academic courses",
       description: "Read academic courses in the authenticated institution. Requires academic.course.read.",
       sideEffect: false,
+      requiresApproval: false,
       inputSchema: {
         type: "object",
         additionalProperties: false,

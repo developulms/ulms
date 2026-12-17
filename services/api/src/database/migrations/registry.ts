@@ -39,6 +39,8 @@ import { studentIdentityLinkGeneratedIdMigration } from "./0038-student-identity
 import { tenantActivityEventsMigration } from "./0039-tenant-activity-events";
 import { agentConversationsMigration } from "./0040-agent-conversations";
 import { agentExecutionLeasesMigration } from "./0041-agent-execution-leases";
+import { agentApprovalsMigration } from "./0042-agent-approvals";
+import { agentMessageCancellationMigration } from "./0043-agent-message-cancellation";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -82,5 +84,7 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   studentIdentityLinkGeneratedIdMigration,
   tenantActivityEventsMigration,
   agentConversationsMigration,
-  agentExecutionLeasesMigration
+  agentExecutionLeasesMigration,
+  agentApprovalsMigration,
+  agentMessageCancellationMigration
 ];

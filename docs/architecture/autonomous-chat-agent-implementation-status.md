@@ -12,6 +12,7 @@ The following implementation slices are merged:
 - [PR #542](https://github.com/developulms/ulms/pull/542) — responsive Chat Agent workspace in the authenticated application shell.
 - [PR #543](https://github.com/developulms/ulms/pull/543) — provider-neutral model gateway and disabled-by-default OpenAI-compatible HTTPS adapter.
 - [PR #544](https://github.com/developulms/ulms/pull/544) — durable worker-backed assistant response execution.
+- [PR #553](https://github.com/developulms/ulms/pull/553) — owner-authenticated execution cancellation and worker cancellation checkpoints.
 
 ### Conversation lifecycle
 
@@ -20,6 +21,7 @@ The following implementation slices are merged:
 - `GET /api/agent/conversations/:conversationId` reads an owned conversation.
 - `GET /api/agent/conversations/:conversationId/messages?limit=100` reads its messages.
 - `POST /api/agent/conversations/:conversationId/messages` persists a user message and publishes its outbox event in the same MongoDB transaction.
+- `POST /api/agent/conversations/:conversationId/messages/:messageId/cancel` cancels an owned queued/running user message with cooperative worker checks.
 - Migration `0040` creates strict MongoDB validators and tenant/owner timeline indexes for the conversation and message collections.
 
 Tenant scope comes from the verified server request context, not request-body tenant identifiers. Conversation and message operations are additionally scoped to the authenticated subject. Outbox events contain identifiers and content-length metadata, not message text.
@@ -51,42 +53,44 @@ The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository gov
 
 ## Autonomous model tool execution — delivered
 
-[PR #549](https://github.com/developulms/ulms/pull/549) is merged. It connects OpenAI-compatible model function calls to the durable agent worker:
+[PR #549](https://github.com/developulms/ulms/pull/549) is merged. It implements the model-to-tool execution integration:
 
-- Typed tool-call messages and provider function definitions.
-- Strict provider envelope validation, unique call IDs, argument-size and request-budget checks.
-- Bounded orchestration (four model rounds and eight total tool calls per user message).
-- Fresh tenant membership and permission resolution for every tool call.
-- An allow-listed, read-only academic course adapter with explicit tenant filtering and field projection.
-- Privileged audit events for tool execution and sanitized denial results.
-- Tests for provider parsing, orchestration budgets, authorization, tenant isolation and least-privilege database grants.
+- Extends the provider-neutral model contract with typed function-call messages and tool definitions.
+- Parses OpenAI-compatible tool-call envelopes with strict call-count, identifier, name and argument-size limits.
+- Adds a bounded multi-round execution loop in the durable agent worker (maximum four model rounds and eight tool calls per user turn).
+- Resolves the user's current tenant membership and permissions from the worker's dedicated MongoDB connection before each tool execution; stale permissions are not copied from the original HTTP request.
+- Uses the worker's least-privilege database role to read only tenant membership, active tenant registry records and academic course data; it has no write grant on academic collections.
+- Rechecks `academic.course.read` against a trusted, freshly resolved principal and exact tenant scope before querying courses.
+- Audits tool execution through the privileged worker audit writer, and returns sanitized denial results to the model rather than leaking database or authorization errors.
+- Adds provider, orchestration, tenant-isolation and authorization tests.
 
-The autonomous worker currently exposes only the read-only academic course tool. No write-capable institutional tool is registered or granted.
+The worker tool path intentionally reads only the academic course collection with an explicit tenant filter and projection. It does not enable write-capable tools. The existing authenticated API tool endpoint remains separately governed by the domain service. All required CI checks passed before merge.
 
-Operational provisioning still needs to apply the updated `ulmsAgentWorker` custom role (including read-only access to `tenant_memberships`, `tenant_registry` and `academic_courses`) on the actual MongoDB deployment before the autonomous read tool can run there. CI tests do not prove that external database role change has been applied.
+Operational provisioning still needs to apply the updated `ulmsAgentWorker` custom role (including read-only access to `tenant_memberships`, `tenant_registry`, `academic_courses` and `agent_approvals`, plus insert-only access to `agent_approval_consumptions`) on the actual MongoDB deployment before the autonomous read tool can run there. CI tests do not prove that external database role change has been applied.
 
-## Authenticated execution cancellation — delivered
+## Human approval workflow — implementation in progress
 
-[PR #550](https://github.com/developulms/ulms/pull/550) is merged. It adds:
-- An owner- and tenant-scoped API endpoint to cancel queued or processing user messages.
-- An idempotent terminal `cancelled` message state and processing-lease cleanup.
-- Worker cancellation checks before/after model rounds, before tool calls and before final response persistence.
-- Explicit privileged audit outcomes for cancelled execution.
-- A cancel control in the authenticated Chat Agent workspace, shown only for pending/processing user messages.
+Branch `feat/agent-human-approval-workflow-phase-231` adds the durable safety boundary for future side-effecting tools:
 
-Cancellation currently prevents subsequent tool calls and response commits. The next slice adds provider-side abort for an in-flight HTTPS request.
+- Approval requests are tenant- and conversation-scoped and require `agent.approval.request`.
+- Proposed action arguments are copied as bounded JSON, reject accessor-backed values, dangerous Mongo keys and sensitive property names/values, and are bound to a SHA-256 payload digest.
+- Requests expire after 15 minutes and publish an outbox event in the same transaction as the approval record.
+- The review queue requires `agent.approval.review`; decisions require MFA and enforce separation of duties (the requester cannot approve their own action).
+- Decisions use compare-and-set updates so concurrent reviewers cannot approve/reject the same request twice.
+- The worker approval gate checks tenant, tool, expiry, independent reviewer and payload integrity, then inserts a unique one-time consumption receipt. The worker cannot mutate the approval record.
+- The worker role receives only find on immutable `agent_approvals` and insert-only access to `agent_approval_consumptions`; unique receipt IDs provide one-time semantics without granting the worker permission to mutate the approved payload or decision. It cannot create/delete approval requests or write institutional academic data.
+- Migration `0042` adds strict approval and consumption-receipt validators and queue/conversation indexes.
+- The Chat Agent workspace includes a reviewer queue with explicit confirmation before approve/reject; the API enforces MFA and separation of duties independently of the UI.
 
-## Provider-side cancellation — implementation in progress
-
-Branch `feat/agent-provider-abort-on-cancel-phase-232` adds a bounded cancellation monitor to the durable worker. It passes an `AbortSignal` to the provider gateway, aborts the in-flight request when the owner cancels, and fails closed if the cancellation monitor cannot check message state. The worker then records a cancelled audit outcome and does not commit an assistant response. CI validation is pending.
+This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. The request API rejects tools unless the registry explicitly marks them as side-effecting and approval-required; the current registry contains only a read-only course-list tool. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. Consumption is deliberately at-most-once; a failed action requires a fresh approval rather than silently replaying an approved side effect. The `agent.approval.request` and `agent.approval.review` permissions must be provisioned in the tenant authorization policy before requesters or reviewers can use the endpoints.
 
 ## Remaining operational delivery gates
 
 The following capabilities are not yet delivered as complete operational features. They must be implemented and tested rather than represented by UI-only placeholders:
 
-1. **Expand governed tool coverage.** Add more read-only ULMS adapters across academic, student, staff, finance and library domains, each with typed schemas, current tenant/subject authorization, policy checks, output minimization, audit records and explicit denial tests. Keep write-capable tools disabled until the approval workflow is operational.
-2. **Human approval workflows.** Durable approval requests, authorized approver resolution, expiry, replay protection, decision audit, cancellation and a confirmation UI for sensitive or irreversible actions. A tool must not perform a side effect before approval.
-3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, resumability and recovery after worker restarts. Message-level cancellation is delivered; durable run-level cancellation/checkpoint recovery remains outstanding.
+1. **Governed tool registry and execution.** The first read-only academic tool and bounded model-invoked function-call loop are delivered. Remaining work is to expand real ULMS domain adapters and add per-tool idempotency, stronger output budgets, and end-to-end operational acceptance.
+2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, add requester status/notifications, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
+3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, resumability and recovery after worker restarts.
 4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
 5. **Scoped memory and retrieval.** Tenant/user/session scopes, provenance, source permissions, retention/deletion, retrieval evaluation, data minimization and prompt-injection defenses.
 6. **Multimodal input.** Secure attachment lifecycle, malware/type/size validation, private object storage, extraction isolation, OCR/image/audio processing, retention and authorization.
@@ -97,8 +101,9 @@ The following capabilities are not yet delivered as complete operational feature
 ## External operational prerequisites
 
 Before enabling the agent in a live environment:
-- Apply migrations `0040` and `0041` through the controlled migration process.
-- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions.
+- Apply migrations `0040`, `0041` and `0042` through the controlled migration process.
+- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `agent_approvals` and insert-only access to `agent_approval_consumptions` for the agent worker.
+- Provision the tenant-scoped `agent.approval.request` and `agent.approval.review` permissions; approval decisions also require an MFA-verified principal.
 - Provision and verify the signed system-worker credential and its `outbox.dispatch`, `audit.write` and `agent.execute` permissions.
 - Configure `AGENT_WORKER_MONGODB_URI` and the model provider secret in the deployment secret manager.
 - Verify provider HTTPS connectivity, model allowlist, limits, timeout and error handling.
@@ -119,13 +124,12 @@ No live provider credential, production deployment, or successful real-world mod
 
 ## Next implementation order
 
-1. Expand the governed tool registry with additional read-only ULMS service adapters.
-2. Add durable human approval workflows before enabling any side-effecting tool.
-3. Add durable multi-step run state, checkpoints, cancellation and resumability.
-4. Add authenticated streaming and reconnect/replay.
-5. Add scoped memory/retrieval and secure multimodal attachments.
-6. Complete MAC/MAD operational controls, telemetry, provider metering and live deployment acceptance.
-
+1. Provision agent.approval.request and agent.approval.review permissions; connect one-time approval consumption to explicitly registered write adapters (none are enabled yet).
+2. Add durable multi-step run state, checkpoints, bounded retries and resumability; cooperative message cancellation is already delivered.
+3. Add authenticated streaming and reconnect/replay.
+4. Add scoped memory/retrieval and secure multimodal attachments.
+5. Expand read-only tool adapters and add provider routing, usage/cost metering and quotas.
+6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.
 
 ## Execution cancellation — implementation in progress
 

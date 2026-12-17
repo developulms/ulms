@@ -2,6 +2,24 @@ import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 
 export type AgentConversationStatus = "active" | "archived";
 export type AgentMessageRole = "user" | "assistant" | "tool";
+export type AgentApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
+
+export interface AgentApproval extends TenantOwnedDocument {
+  _id: string;
+  conversationId: string;
+  requesterId: string;
+  toolId: string;
+  summary: string;
+  payloadDigest: string;
+  actionPayload: Readonly<Record<string, unknown>>;
+  status: AgentApprovalStatus;
+  createdAt: Date;
+  updatedAt: Date;
+  expiresAt: Date;
+  decidedBy?: string;
+  decidedAt?: Date;
+  decisionReason?: string;
+}
 
 export interface AgentConversation extends TenantOwnedDocument {
   _id: string;

@@ -26,7 +26,9 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       { resource: { db: databaseName, collection: "agent_messages" }, actions: ["find", "insert", "update"] },
       { resource: { db: databaseName, collection: "tenant_memberships" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "tenant_registry" }, actions: ["find"] },
-      { resource: { db: databaseName, collection: "academic_courses" }, actions: ["find"] }
+      { resource: { db: databaseName, collection: "academic_courses" }, actions: ["find"] },
+      { resource: { db: databaseName, collection: "agent_approvals" }, actions: ["find"] },
+      { resource: { db: databaseName, collection: "agent_approval_consumptions" }, actions: ["insert"] }
     ];
     const existingRole = await adminDb().command({ rolesInfo: { role: roleName, db: databaseName }, showPrivileges: true });
     if (existingRole.roles?.length) {
@@ -34,7 +36,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     } else {
       await adminDb().command({ createRole: roleName, privileges, roles: [] });
     }
-    for (const name of ["agent_conversations", "agent_messages", "tenant_memberships", "tenant_registry", "academic_courses", "platform_audit_events", "outbox_events"]) {
+    for (const name of ["agent_conversations", "agent_messages", "tenant_memberships", "tenant_registry", "academic_courses", "agent_approvals", "agent_approval_consumptions", "platform_audit_events", "outbox_events"]) {
       const exists = await adminDb().listCollections({ name }, { nameOnly: true }).hasNext();
       if (!exists) await adminDb().createCollection(name);
     }
@@ -55,6 +57,12 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     await adminDb().collection("academic_courses").insertOne({
       _id: "course-" + process.pid, tenantId, code: "CS101",
       title: "Computing", credits: 3, status: "active", updatedAt: new Date()
+    });
+    await adminDb().collection("agent_approvals").insertOne({
+      _id: "approval-" + process.pid, tenantId, conversationId: "conversation-" + process.pid,
+      requesterId: subjectId, toolId: "academic.course.write", summary: "Update course",
+      payloadDigest: "a".repeat(64), actionPayload: { title: "Updated" }, status: "APPROVED",
+      createdAt: new Date(), updatedAt: new Date(), expiresAt: new Date(Date.now() + 60000)
     });
     await adminDb().command({
       createUser: userName,
@@ -86,6 +94,29 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     assert.ok(await workerDb.collection("tenant_memberships").findOne({ subjectId, tenantId }));
     assert.ok(await workerDb.collection("tenant_registry").findOne({ slug: tenantId }));
     assert.ok(await workerDb.collection("academic_courses").findOne({ tenantId, code: "CS101" }));
+    assert.ok(await workerDb.collection("agent_approvals").findOne({ _id: "approval-" + process.pid }));
+    await workerDb.collection("agent_approval_consumptions").insertOne({
+      _id: "approval-" + process.pid, tenantId, toolId: "academic.course.write",
+      payloadDigest: "a".repeat(64), consumedAt: new Date(), consumedBy: "agent-worker"
+    });
+    await assert.rejects(
+      workerDb.collection("agent_approval_consumptions").findOne({ _id: "approval-" + process.pid }),
+      error => error && error.code === 13
+    );
+    await assert.rejects(
+      workerDb.collection("agent_approvals").updateOne(
+        { _id: "approval-" + process.pid }, { $set: { actionPayload: { title: "tampered" } } }
+      ),
+      error => error && error.code === 13
+    );
+    await assert.rejects(
+      workerDb.collection("agent_approvals").insertOne({ _id: "unauthorized-" + process.pid }),
+      error => error && error.code === 13
+    );
+    await assert.rejects(
+      workerDb.collection("agent_approvals").deleteOne({ _id: "approval-" + process.pid }),
+      error => error && error.code === 13
+    );
     await assert.rejects(
       workerDb.collection("academic_courses").updateOne({ _id: "course-" + process.pid }, { $set: { title: "tampered" } }),
       error => error && error.code === 13
@@ -113,11 +144,12 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       if (adminConnected) {
         await adminDb().command({ dropUser: userName }).catch(() => undefined);
         await adminDb().command({ dropRole: roleName }).catch(() => undefined);
-        for (const name of ["agent_conversations", "agent_messages", "platform_audit_events", "outbox_events"]) {
+        for (const name of ["agent_conversations", "agent_messages", "agent_approvals", "agent_approval_consumptions", "platform_audit_events", "outbox_events"]) {
           await adminDb().collection(name).deleteMany({ _id: { $in: [
             "conversation-" + process.pid,
             "message-" + process.pid,
-            "assistant-" + process.pid
+            "assistant-" + process.pid,
+            "approval-" + process.pid
           ] } }).catch(() => undefined);
         }
       }
