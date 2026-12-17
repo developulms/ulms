@@ -1,4 +1,3 @@
-import { Document } from "mongodb";
 import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 
 export type AgentConversationStatus = "active" | "archived";
