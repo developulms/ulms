@@ -136,6 +136,7 @@ export class AgentExecutionService {
         }).sort({ createdAt: -1, _id: -1 }).limit(MAX_HISTORY_MESSAGES).toArray();
         history.reverse();
         const result = await this.model.generate({
+          idempotencyKey: messageId,
           messages: [
             { role: "system", content: AGENT_SYSTEM_PROMPT },
             ...history.map(item => ({ role: item.role as "user" | "assistant", content: item.content }))
