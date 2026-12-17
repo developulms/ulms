@@ -147,6 +147,7 @@ async function request<T>(path:string,init?:RequestInit):Promise<T>{
  return response.json() as Promise<T>;
 }
 type AgentStreamHandler = (eventId: string, data: unknown) => void;
+const MAX_AGENT_EVENT_BYTES = 131072;
 async function streamAgentEvents(path: string, signal: AbortSignal, onEvent: AgentStreamHandler): Promise<void> {
  const base=(import.meta.env.VITE_API_BASE_URL as string|undefined)?.replace(/\/$/,"")||"/api";
  const headers=new Headers({ accept: "text/event-stream" });
@@ -169,11 +170,13 @@ async function streamAgentEvents(path: string, signal: AbortSignal, onEvent: Age
  let buffer="";
  let eventId="";
  let eventName="message";
+ let dataBytes=0;
  let dataLines:string[]=[];
  const dispatch=()=>{
   if(dataLines.length&&eventName==="message")onEvent(eventId,JSON.parse(dataLines.join("\n")));
   eventId="";
   eventName="message";
+  dataBytes=0;
   dataLines=[];
  };
  const consumeLine=(raw:string)=>{
@@ -184,15 +187,23 @@ async function streamAgentEvents(path: string, signal: AbortSignal, onEvent: Age
   const field=separator<0?line:line.slice(0,separator);
   let value=separator<0?"":line.slice(separator+1);
   if(value.startsWith(" "))value=value.slice(1);
-  if(field==="id")eventId=value;
+  if(field==="id"){
+   if(value.length>256)throw new Error("STREAM");
+   eventId=value;
+  }
   else if(field==="event")eventName=value;
-  else if(field==="data")dataLines.push(value);
+  else if(field==="data"){
+   dataBytes+=value.length;
+   if(dataBytes>MAX_AGENT_EVENT_BYTES)throw new Error("STREAM");
+   dataLines.push(value);
+  }
  };
  try{
   while(!signal.aborted){
    const chunk=await reader.read();
    if(chunk.done)break;
    buffer+=decoder.decode(chunk.value,{stream:true});
+   if(buffer.length>MAX_AGENT_EVENT_BYTES)throw new Error("STREAM");
    let newline:number;
    while((newline=buffer.indexOf("\n"))>=0){
     consumeLine(buffer.slice(0,newline));
