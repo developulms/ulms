@@ -108,7 +108,10 @@ export class AgentToolRegistryService {
       inputSchema: {
         type: "object", additionalProperties: false,
         required: ["courseOfferingId"],
-        properties: { courseOfferingId: { type: "string", minLength: 1, maxLength: 128 } }
+        properties: {
+          courseOfferingId: { type: "string", minLength: 1, maxLength: 128 },
+          limit: { type: "integer", minimum: 1, maximum: 25, default: 25 }
+        }
       }
     }];
   }
@@ -116,10 +119,14 @@ export class AgentToolRegistryService {
   async execute(toolId: string, rawInput: unknown) {
     if (toolId === ASSESSMENT_TOOL_ID) {
       const input = inputRecord(rawInput);
-      if (Object.keys(input).some(key => key !== "courseOfferingId")) {
+      if (Object.keys(input).some(key => key !== "courseOfferingId" && key !== "limit")) {
         throw new BadRequestException("The gradebook assessment tool received unsupported input properties.");
       }
       const courseOfferingId = input.courseOfferingId;
+      const limit = input.limit === undefined ? 25 : input.limit;
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 25) {
+        throw new BadRequestException("The gradebook assessment result limit must be between 1 and 25.");
+      }
       if (typeof courseOfferingId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(courseOfferingId)) {
         throw new BadRequestException("A valid course offering identifier is required.");
       }
@@ -135,14 +142,13 @@ export class AgentToolRegistryService {
       return {
         toolId: ASSESSMENT_TOOL_ID,
         courseOfferingId,
-        items: result.items.map(item => ({
+        items: result.items.slice(0, limit).map(item => ({
           assessmentId: item._id, name: item.name,
-          ...(item.description ? { description: item.description } : {}),
           maxScore: item.maxScore, weightPercentage: item.weightPercentage, status: item.status,
           ...(item.dueAt ? { dueAt: item.dueAt.toISOString() } : {}),
           createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString()
         })),
-        limit: result.limit
+        limit
       };
     }
     if (toolId === ORGANIZATION_TOOL_ID) {
