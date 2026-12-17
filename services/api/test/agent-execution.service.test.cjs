@@ -116,7 +116,7 @@ function fixture({ configured = true, generate, executeTool, memoryEnabled = fal
     availableAt: now,
     updatedAt: now
   };
-  return { service, messages, conversations, audits, event };
+  return { service, messages, conversations, audits, event, mongo };
 }
 
 test("agent worker persists exactly one assistant response and completes the source message", async () => {
@@ -463,4 +463,59 @@ test("agent worker aborts a model request at the overall execution deadline", as
     ),
     /overall time budget/
   );
+});
+
+
+test("agent worker resumes persisted tool results after interruption without re-executing completed tools", async () => {
+  let generation = 0;
+  let toolExecutions = 0;
+  const f = fixture({
+    generate: async request => {
+      generation += 1;
+      if (generation === 1) return {
+        content: "",
+        model: "test-model",
+        toolCalls: [{ id: "call-resume", name: "academic.courses.list", arguments: "{}" }]
+      };
+      if (generation === 2) throw new Error("provider interruption after tool checkpoint");
+      assert.equal(request.messages.some(message =>
+        message.role === "tool" && message.toolCallId === "call-resume" &&
+        message.content.includes("CS101")
+      ), true);
+      return { content: "Recovered from the saved tool result.", model: "test-model" };
+    },
+    executeTool: async () => {
+      toolExecutions += 1;
+      return { items: [{ code: "CS101" }] };
+    }
+  });
+  await assert.rejects(f.service.process(f.event), /provider interruption/);
+  assert.equal(f.messages.rows[0].status, "received");
+  assert.equal(f.messages.rows[0].executionCheckpoint.rounds[0].toolResults.length, 1);
+  await f.service.process(f.event);
+  assert.equal(generation, 3);
+  assert.equal(toolExecutions, 1);
+  assert.equal(f.messages.rows[0].status, "completed");
+  assert.equal(f.messages.rows.at(-1).content, "Recovered from the saved tool result.");
+  assert.equal("executionCheckpoint" in f.messages.rows[0], false);
+});
+
+test("agent worker reuses a persisted final response after a transactional commit interruption", async () => {
+  let generation = 0;
+  const f = fixture({
+    generate: async () => {
+      generation += 1;
+      return { content: "Persisted final answer.", model: "test-model" };
+    }
+  });
+  f.mongo.withTransaction = async () => { throw new Error("commit interrupted"); };
+  await assert.rejects(f.service.process(f.event), /commit interrupted/);
+  assert.equal(f.messages.rows[0].status, "received");
+  assert.equal(f.messages.rows[0].executionCheckpoint.finalResponse, "Persisted final answer.");
+  f.mongo.withTransaction = async operation => operation({});
+  await f.service.process(f.event);
+  assert.equal(generation, 1);
+  assert.equal(f.messages.rows[0].status, "completed");
+  assert.equal(f.messages.rows.at(-1).content, "Persisted final answer.");
+  assert.equal("executionCheckpoint" in f.messages.rows[0], false);
 });

@@ -4,7 +4,7 @@ import { Collection } from "mongodb";
 import { AgentModelGateway } from "./agent-model-gateway.service";
 import { AgentModelMessage } from "./agent-model.types";
 import { AgentWorkerToolExecutorService } from "./agent-worker-tool-executor.service";
-import { AgentMessage, AgentConversation } from "./agent.types";
+import { AgentMessage, AgentConversation, AgentExecutionCheckpoint, AgentExecutionCheckpointRound } from "./agent.types";
 import { AgentMemoryPreference, AgentMemoryRecord } from "./agent-memory.types";
 import { AgentWorkerMongoService } from "./agent-worker-mongo.service";
 import { SystemWorkerAuditService } from "../system-workers/system-worker-audit.service";
@@ -211,6 +211,24 @@ export class AgentExecutionService {
         executionId,
         leaseOwner
       };
+      const claimedMessage = await messages.findOne(leaseFilter);
+      if (!claimedMessage) throw new Error("The agent execution lease was lost before checkpoint recovery.");
+      let checkpoint: AgentExecutionCheckpoint = claimedMessage.executionCheckpoint ?? {
+        version: 1,
+        rounds: [],
+        updatedAt: new Date()
+      };
+      const persistCheckpoint = async (): Promise<void> => {
+        checkpoint.updatedAt = new Date();
+        const saved = await messages.updateOne(
+          { ...leaseFilter, leaseUntil: { $gt: new Date() } },
+          { $set: { executionCheckpoint: checkpoint } }
+        );
+        if (saved.matchedCount !== 1) {
+          await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
+          throw new Error("The agent execution lease was lost while saving its checkpoint.");
+        }
+      };
       const renewLease = async (): Promise<void> => {
         if (Date.now() >= executionDeadline) {
           throw new Error("The agent execution exceeded its overall time budget.");
@@ -232,7 +250,7 @@ export class AgentExecutionService {
       if (!conversation) {
         const failed = await messages.updateOne(
           leaseFilter,
-          { $set: { status: "failed", errorCode: "conversation_unavailable" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
+          { $set: { status: "failed", errorCode: "conversation_unavailable" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "", executionCheckpoint: "" } }
         );
         if (failed.matchedCount !== 1) throw new Error("The agent execution lease was lost while rejecting an unavailable conversation.");
         await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
@@ -242,7 +260,7 @@ export class AgentExecutionService {
       if (!this.model.isConfigured) {
         const failed = await messages.updateOne(
           leaseFilter,
-          { $set: { status: "failed", errorCode: "provider_unconfigured" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
+          { $set: { status: "failed", errorCode: "provider_unconfigured" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "", executionCheckpoint: "" } }
         );
         if (failed.matchedCount !== 1) throw new Error("The agent execution lease was lost while recording disabled provider state.");
         await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
@@ -294,77 +312,111 @@ export class AgentExecutionService {
         let totalToolCalls = 0;
         let totalToolResultCharacters = 0;
         const maxToolRounds = 4;
-        for (let round = 0; round < maxToolRounds; round += 1) {
-          await renewLease();
-          await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
-          result = await this.generateWithCancellation({
-            idempotencyKey: messageId + ":round:" + round,
-            messages: modelMessages,
-            tools: this.tools.definitions()
-          }, messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner, executionDeadline);
-          await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
-          const calls = result.toolCalls ?? [];
-          if (calls.length === 0) break;
-          if (round === maxToolRounds - 1) {
-            throw new Error("The agent exceeded its bounded tool-round budget.");
-          }
-          modelMessages.push({
-            role: "assistant",
-            content: result.content,
-            toolCalls: calls
-          });
-          for (const call of calls) {
+        if (checkpoint.finalResponse !== undefined) {
+          result = { content: checkpoint.finalResponse, model: "checkpoint-recovery" };
+        } else {
+          for (let round = 0; round < maxToolRounds; round += 1) {
             await renewLease();
             await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
-            if (Date.now() >= executionDeadline) {
-              throw new Error("The agent execution exceeded its overall time budget.");
-            }
-            totalToolCalls += 1;
-            if (totalToolCalls > 8) {
-              throw new Error("The agent exceeded its bounded tool execution budget.");
-            }
-            let toolResult: unknown;
-            let args: unknown;
-            try { args = JSON.parse(call.arguments); }
-            catch { args = null; }
-            if (!args || typeof args !== "object" || Array.isArray(args) ||
-                (Object.getPrototypeOf(args) !== Object.prototype && Object.getPrototypeOf(args) !== null)) {
-              toolResult = { error: "Tool arguments were invalid." };
-            } else {
-              try {
-                toolResult = await this.tools.execute(
-                  call.name,
-                  args,
-                  context.tenantId,
-                  context.subjectId
-                );
-              } catch (error) {
-                if (error instanceof BadRequestException || error instanceof ForbiddenException) {
-                  // Never return internal authorization details to the model.
-                  toolResult = { error: "Tool execution was denied." };
-                } else {
-                  // Database, audit and infrastructure failures must reach the
-                  // outbox retry policy instead of completing with missing data.
-                  throw error;
-                }
+            let savedRound: AgentExecutionCheckpointRound | undefined =
+              checkpoint.rounds.find(item => item.round === round);
+            if (!savedRound) {
+              result = await this.generateWithCancellation({
+                idempotencyKey: messageId + ":round:" + round,
+                messages: modelMessages,
+                tools: this.tools.definitions()
+              }, messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner, executionDeadline);
+              await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
+              const calls = result.toolCalls ?? [];
+              if (totalToolCalls + calls.length > 8) {
+                throw new Error("The agent exceeded its bounded tool execution budget.");
               }
+              if (calls.length === 0) {
+                checkpoint.finalResponse = result.content;
+                await persistCheckpoint();
+                break;
+              }
+              if (round === maxToolRounds - 1) {
+                throw new Error("The agent exceeded its bounded tool-round budget.");
+              }
+              savedRound = {
+                round,
+                assistantContent: result.content,
+                toolCalls: calls.map(call => ({ id: call.id, name: call.name, arguments: call.arguments })),
+                toolResults: []
+              };
+              checkpoint.rounds.push(savedRound);
+              await persistCheckpoint();
             }
-            await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
-            if (Date.now() >= executionDeadline) {
-              throw new Error("The agent execution exceeded its overall time budget.");
+            if (round === maxToolRounds - 1 && savedRound.toolCalls.length > 0) {
+              throw new Error("The agent exceeded its bounded tool-round budget.");
             }
-            const serialized = JSON.stringify(toolResult);
-            const remainingToolBudget = MAX_TOOL_RESULT_TOTAL_CHARACTERS - totalToolResultCharacters;
-            const boundedResult = serialized.length > MAX_TOOL_RESULT_CHARACTERS ||
-              serialized.length > remainingToolBudget
-              ? JSON.stringify({ error: "Tool result exceeded the conversation budget; use a narrower query." })
-              : serialized;
-            totalToolResultCharacters += boundedResult.length;
             modelMessages.push({
-              role: "tool",
-              toolCallId: call.id,
-              content: boundedResult
+              role: "assistant",
+              content: savedRound.assistantContent,
+              toolCalls: savedRound.toolCalls
             });
+            for (const call of savedRound.toolCalls) {
+              await renewLease();
+              await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
+              if (Date.now() >= executionDeadline) {
+                throw new Error("The agent execution exceeded its overall time budget.");
+              }
+              totalToolCalls += 1;
+              if (totalToolCalls > 8) {
+                throw new Error("The agent exceeded its bounded tool execution budget.");
+              }
+              const persistedResult = savedRound.toolResults.find(item => item.toolCallId === call.id);
+              let boundedResult: string;
+              if (persistedResult) {
+                boundedResult = persistedResult.content;
+              } else {
+                let toolResult: unknown;
+                let args: unknown;
+                try { args = JSON.parse(call.arguments); }
+                catch { args = null; }
+                if (!args || typeof args !== "object" || Array.isArray(args) ||
+                    (Object.getPrototypeOf(args) !== Object.prototype && Object.getPrototypeOf(args) !== null)) {
+                  toolResult = { error: "Tool arguments were invalid." };
+                } else {
+                  try {
+                    toolResult = await this.tools.execute(
+                      call.name,
+                      args,
+                      context.tenantId,
+                      context.subjectId
+                    );
+                  } catch (error) {
+                    if (error instanceof BadRequestException || error instanceof ForbiddenException) {
+                      // Never return internal authorization details to the model.
+                      toolResult = { error: "Tool execution was denied." };
+                    } else {
+                      // Database, audit and infrastructure failures must reach the
+                      // outbox retry policy instead of completing with missing data.
+                      throw error;
+                    }
+                  }
+                }
+                await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
+                if (Date.now() >= executionDeadline) {
+                  throw new Error("The agent execution exceeded its overall time budget.");
+                }
+                const serialized = JSON.stringify(toolResult);
+                const remainingToolBudget = MAX_TOOL_RESULT_TOTAL_CHARACTERS - totalToolResultCharacters;
+                boundedResult = serialized.length > MAX_TOOL_RESULT_CHARACTERS ||
+                  serialized.length > remainingToolBudget
+                  ? JSON.stringify({ error: "Tool result exceeded the conversation budget; use a narrower query." })
+                  : serialized;
+                savedRound.toolResults.push({ toolCallId: call.id, content: boundedResult });
+                await persistCheckpoint();
+              }
+              totalToolResultCharacters += boundedResult.length;
+              modelMessages.push({
+                role: "tool",
+                toolCallId: call.id,
+                content: boundedResult
+              });
+            }
           }
         }
         await renewLease();
@@ -388,7 +440,7 @@ export class AgentExecutionService {
         await this.mongo.withTransaction(async session => {
           const completed = await messages.updateOne(
             { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner, leaseUntil: { $gt: new Date() } },
-            { $set: { status: "completed" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "", errorCode: "" } },
+            { $set: { status: "completed" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "", errorCode: "", executionCheckpoint: "" } },
             { session }
           );
           if (completed.matchedCount !== 1) {
@@ -412,6 +464,10 @@ export class AgentExecutionService {
           status: "cancelled"
         });
         if (cancellation || (error instanceof Error && error.name === "AgentExecutionCancelledError")) {
+          await messages.updateOne(
+            { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "cancelled" },
+            { $unset: { executionCheckpoint: "" } }
+          );
           await this.audit.append("agent.execute", "agent_conversation", conversationId, "cancelled");
           return;
         }
@@ -423,7 +479,10 @@ export class AgentExecutionService {
               status: terminalFailure ? "failed" : "received",
               errorCode: "provider_or_execution_error"
             },
-            $unset: { leaseOwner: "", leaseUntil: "", executionId: "" }
+            $unset: {
+              leaseOwner: "", leaseUntil: "", executionId: "",
+              ...(terminalFailure ? { executionCheckpoint: "" } : {})
+            }
           }
         );
         if (released.matchedCount !== 1) {

@@ -44,6 +44,7 @@ import { agentMessageCancellationMigration } from "./0043-agent-message-cancella
 import { agentOptInMemoryMigration } from "./0044-agent-opt-in-memory";
 import { agentApprovalRequesterIndexMigration } from "./0045-agent-approval-requester-index";
 import { admissionsIntakeTimelineIndexMigration } from "./0046-admissions-intake-timeline-index";
+import { agentExecutionCheckpointsMigration } from "./0047-agent-execution-checkpoints";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -92,5 +93,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   agentMessageCancellationMigration,
   agentOptInMemoryMigration,
   agentApprovalRequesterIndexMigration,
-  admissionsIntakeTimelineIndexMigration
+  admissionsIntakeTimelineIndexMigration,
+  agentExecutionCheckpointsMigration
 ];

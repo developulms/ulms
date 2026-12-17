@@ -39,6 +39,8 @@ The tenant registry is a control-plane collection, not a tenant-owned data colle
 
 Migration `0005` adds a forward-only correction to the transactional outbox validator. It preserves the checksum of the original `0002` migration while aligning the validator's aggregate type and identifier bounds with the writer contract (128 and 256 characters). Existing outbox collections receive the strict validator through `collMod`; the migration fails closed if the collection expected from `0002` is missing.
 
+Migration `0047` extends the strict `agent_messages` validator with bounded durable execution checkpoints for model rounds, tool calls/results and final responses. Checkpoints are cleared when a message completes, fails terminally or is cancelled.
+
 ## Index standards
 
 - Define indexes from documented query patterns and access paths.
