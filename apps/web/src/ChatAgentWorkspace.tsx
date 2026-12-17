@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
+type Stream = (path: string, signal: AbortSignal, onEvent: (id: string, data: unknown) => void) => Promise<void>;
 type Conversation = {
   id: string;
   title: string;
@@ -82,7 +83,7 @@ function isApprovalList(value: unknown): value is Approval[] {
   return Array.isArray(value) && value.every(isApproval);
 }
 
-export default function ChatAgentWorkspace({ request }: { request: Request }) {
+export default function ChatAgentWorkspace({ request, stream }: { request: Request; stream?: Stream }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -102,6 +103,8 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
   const [memoryDraft, setMemoryDraft] = useState("");
   const [memoryCategory, setMemoryCategory] = useState<MemoryCategory>("other");
   const [memoryLoading, setMemoryLoading] = useState(true);
+  const [streamReady, setStreamReady] = useState(false);
+  const [streamStartCursor, setStreamStartCursor] = useState<string | null>(null);
 
   const loadConversations = useCallback(async (preferredId?: string | null) => {
     const result: unknown = await request<unknown>("/agent/conversations?limit=50");
@@ -181,18 +184,58 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
   }, [request]);
 
   useEffect(() => {
-    if (!activeId) { setMessages([]); return; }
     let current = true;
+    setStreamReady(false);
+    setStreamStartCursor(null);
+    if (!activeId) { setMessages([]); return () => { current = false; }; }
     // Clear the previous conversation immediately, then apply the response
     // only while this conversation is still selected.
     setMessages([]);
     void loadMessages(activeId).then(result => {
-      if (current) setMessages(result);
+      if (current) {
+        setMessages(result);
+        const last = result[result.length - 1];
+        setStreamStartCursor(last ? last.createdAt + "|" + last.id : null);
+        setStreamReady(true);
+      }
     }).catch(reason => {
       if (current) setError(reason instanceof Error ? reason.message : "Unable to load messages.");
     });
     return () => { current = false; };
   }, [activeId, loadMessages]);
+
+  useEffect(() => {
+    if (!activeId || !stream || !streamReady) return;
+    const controller = new AbortController();
+    let current = true;
+    let cursor = streamStartCursor;
+    const consume = async () => {
+      while (current && !controller.signal.aborted) {
+        const path = "/agent/conversations/" + encodeURIComponent(activeId) + "/events" +
+          (cursor ? "?after=" + encodeURIComponent(cursor) : "");
+        try {
+          await stream(path, controller.signal, (eventId, data) => {
+            if (!current || !eventId || !isMessage(data) || data.conversationId !== activeId) return;
+            cursor = eventId;
+            setMessages(existing => {
+              const index = existing.findIndex(item => item.id === data.id);
+              if (index >= 0) return existing.map(item => item.id === data.id ? data : item);
+              return [...existing, data].sort((left, right) =>
+                left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id)
+              );
+            });
+          });
+        } catch (reason) {
+          if (!current || controller.signal.aborted || (reason instanceof Error && reason.message === "AUTH")) return;
+        }
+        if (current && !controller.signal.aborted) {
+          await new Promise(resolve => window.setTimeout(resolve, 1000));
+        }
+      }
+    };
+    void consume();
+    return () => { current = false; controller.abort(); };
+  }, [activeId, stream, streamReady, streamStartCursor]);
 
   useEffect(() => {
     if (!activeId || !messages.some(item => item.role === "user" && (item.status === "received" || item.status === "processing"))) return;
