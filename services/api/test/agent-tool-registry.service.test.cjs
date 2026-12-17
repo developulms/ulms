@@ -38,7 +38,7 @@ function fixture() {
 test("agent tool registry exposes only the explicitly registered read-only academic tool", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 1);
+  assert.equal(tools.length, 2);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
@@ -91,6 +91,9 @@ test("agent tool registry exposes tenant-authorized academic calendar schedules 
   assert.equal(result.items[0].academicYearCode, "2026");
   assert.equal(result.items[0].terms[0].code, "T1");
   assert.equal("tenantId" in result.items[0], false);
+  assert.equal(f.events.at(-1).eventType, "agent.tool.executed");
+  assert.equal(f.events.at(-1).payload.toolId, "academic.calendars.list");
+  assert.equal(f.events.at(-1).payload.tenantId, "tenant-a");
   await assert.rejects(f.service.execute("academic.calendars.list", { tenantId: "tenant-b" }), /unsupported/);
   await assert.rejects(f.service.execute("academic.calendars.list", { limit: 101 }), /between 1 and 100/);
 });
