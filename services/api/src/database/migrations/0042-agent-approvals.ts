@@ -18,7 +18,7 @@ const approvalValidator = {
       summary: { bsonType: "string", minLength: 1, maxLength: 300 },
       payloadDigest: { bsonType: "string", minLength: 64, maxLength: 64, pattern: "^[a-f0-9]{64}$" },
       actionPayload: { bsonType: "object" },
-      status: { enum: ["PENDING", "APPROVED", "REJECTED", "CONSUMED", "EXPIRED"] },
+      status: { enum: ["PENDING", "APPROVED", "REJECTED", "EXPIRED"] },
       createdAt: { bsonType: "date" },
       updatedAt: { bsonType: "date" },
       expiresAt: { bsonType: "date" },
