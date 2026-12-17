@@ -218,7 +218,7 @@ export class AgentWorkerToolExecutorService {
             { tenantId, studentResourceId: student.resourceId, assignmentId: { $in: assignmentIds } },
             { projection: { _id: 1, assignmentId: 1, responseText: 1, status: 1, attempt: 1, feedback: 1, reviewedAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
           ).limit(20).toArray() : [];
-          const byAssignment = new Map(submissions.map(item => [item.assignmentId, item]));
+          const byAssignment = new Map<string, any>(submissions.map(item => [String(item.assignmentId), item] as const));
           const clip = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
           const items = assignments.map(item => {
             const submission = byAssignment.get(item._id);
