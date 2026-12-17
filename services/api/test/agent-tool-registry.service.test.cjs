@@ -251,7 +251,7 @@ test("agent tool registry exposes bounded learning assignment reads through the 
   assert.deepEqual(f.calls.at(-1), { learningOfferingId: "offering-1" });
   assert.equal(result.items[0].id, "assignment-1");
   assert.equal(result.items[0].title, "Arrays and Algorithms");
-  assert.equal(result.items[0].instructions.length, 1200);
+  assert.equal(result.items[0].instructions.length, 800);
   assert.equal(result.items[0].dueAt, "2026-12-28T12:00:00.000Z");
   assert.equal("tenantId" in result.items[0], false);
   assert.equal("createdBy" in result.items[0], false);
