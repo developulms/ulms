@@ -281,7 +281,7 @@ export class AgentWorkerToolExecutorService {
             typeof id === "string" && enrolledOfferingIds.includes(id)))];
           if (activeOfferingIds.length === 0) {
             await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "succeeded");
-            return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: [], limit: 10 };
+            return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: [], limit: 5 };
           }
           const assignments = await this.mongo.db.collection<{
             _id: string; tenantId: string; courseOfferingId: string; title: string;
@@ -297,7 +297,7 @@ export class AgentWorkerToolExecutorService {
           }>("learning_submissions").find(
             { tenantId, studentResourceId: student.resourceId, assignmentId: { $in: assignmentIds } },
             { projection: { _id: 1, assignmentId: 1, responseText: 1, status: 1, attempt: 1, feedback: 1, reviewedAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
-          ).limit(10).toArray() : [];
+          ).limit(5).toArray() : [];
           const byAssignment = new Map<string, { _id: string; assignmentId: string; responseText: string; status: string; attempt: number; feedback?: string; reviewedAt?: Date; updatedAt: Date }>(
             submissions.map(item => [String(item.assignmentId), item] as const)
           );
