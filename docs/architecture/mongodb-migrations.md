@@ -41,6 +41,8 @@ Migration `0005` adds a forward-only correction to the transactional outbox vali
 
 Migration `0047` extends the strict `agent_messages` validator with bounded durable execution checkpoints for model rounds, tool calls/results and final responses. Checkpoints are cleared when a message completes, fails terminally or is cancelled.
 
+Migration `0048` adds a bounded `partialResponse` snapshot to the execution checkpoint so authenticated conversation reads can expose in-progress provider token output without exposing the checkpoint object.
+
 ## Index standards
 
 - Define indexes from documented query patterns and access paths.
