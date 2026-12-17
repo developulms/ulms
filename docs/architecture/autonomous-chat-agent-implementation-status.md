@@ -45,6 +45,19 @@ PR #544 is merged. It adds:
 
 The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository governance and API container build. This proves the repository checks passed; it does not prove that the external worker credentials, database roles, model provider or production deployment are configured.
 
+## Governed tool registry — implementation in progress
+
+The next implementation slice is on branch `feat/agent-readonly-academic-tools-phase-229` and adds a registered read-only academic course tool:
+
+- `GET /api/agent/tools` advertises the allow-listed tool and its bounded input schema.
+- `POST /api/agent/tools/academic.courses.list/execute` validates the tool ID, rejects unknown properties, and bounds status/limit inputs.
+- The adapter delegates to the existing `CourseOfferingService.listCourses`, preserving its current-user `academic.course.read` authorization and verified tenant context rather than querying collections directly.
+- The response is field-allowlisted to avoid exposing tenant IDs and internal creator metadata.
+- Successful execution emits a tenant/actor-scoped `agent.tool.executed` outbox audit event.
+- Automated tests cover allow-listing, invalid inputs, field minimization and audit metadata.
+
+This is a first executable read-only adapter, not yet a model-invoked tool loop. The worker currently generates plain assistant responses; it does not yet select or call registry tools autonomously. The model contract, durable worker identity/delegation and end-to-end tool invocation remain explicit integration work. No write-capable tool is registered.
+
 ## Remaining operational delivery gates
 
 The following capabilities are not yet delivered as complete operational features. They must be implemented and tested rather than represented by UI-only placeholders:
