@@ -11,7 +11,8 @@ import { AgentToolRegistryService } from "./agent-tool-registry.service";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TOOL_ID = /^[a-z][a-z0-9_.-]{1,127}$/;
 const BLOCKED_KEYS = new Set(["__proto__", "prototype", "constructor"]);
-const SENSITIVE_KEYS = /password|secret|token|authorization|credential|national.?id|passport|bank.?account|phone|mobile|email|birth.?date|home.?address/i;
+const SENSITIVE_KEYS = /password|secret|token|authorization|credential|api.?key|private.?key|national.?id|passport|bank.?account|phone|mobile|email|birth.?date|home.?address/i;
+const SENSITIVE_VALUE = /(?:[^@\\s]+@[^@\\s]+\\.[^@\\s]+)|(?:\\+?\\d[\\d ().-]{7,}\\d)/;
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const MAX_PAYLOAD_DEPTH = 12;
 const MAX_PAYLOAD_NODES = 1000;
@@ -29,6 +30,7 @@ function snapshotPayload(input: unknown): Readonly<Record<string, unknown>> {
     if (value === null || typeof value === "boolean") return value;
     if (typeof value === "string") {
       if (value.length > 4096) throw new BadRequestException("Approval argument strings are too long.");
+      if (SENSITIVE_VALUE.test(value)) throw new BadRequestException("Approval arguments must not contain contact or identity data.");
       bytes += Buffer.byteLength(value, "utf8");
       return value;
     }
