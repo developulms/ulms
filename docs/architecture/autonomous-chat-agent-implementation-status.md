@@ -49,30 +49,44 @@ The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository gov
 
 [PR #548](https://github.com/developulms/ulms/pull/548) is merged. It adds an allow-listed, read-only academic course tool with strict input validation, current-user domain permission checks, field-minimized results, and transactional tool-execution audit events. The authenticated API exposes tool discovery and execution. CI, CodeQL, dependency review, governance and the production API image checks passed before merge.
 
-## Autonomous model tool execution — implementation in progress
+## Autonomous model tool execution — delivered
 
-Branch `feat/agent-model-tool-loop-phase-230` implements the next integration layer:
+[PR #549](https://github.com/developulms/ulms/pull/549) is merged. It connects OpenAI-compatible model function calls to the durable agent worker:
 
-- Extends the provider-neutral model contract with typed function-call messages and tool definitions.
-- Parses OpenAI-compatible tool-call envelopes with strict call-count, identifier, name and argument-size limits.
-- Adds a bounded multi-round execution loop in the durable agent worker (maximum four model rounds and eight tool calls per user turn).
-- Resolves the user's current tenant membership and permissions from the worker's dedicated MongoDB connection before each tool execution; stale permissions are not copied from the original HTTP request.
-- Uses the worker's least-privilege database role to read only tenant membership, active tenant registry records and academic course data; it has no write grant on academic collections.
-- Rechecks `academic.course.read` against a trusted, freshly resolved principal and exact tenant scope before querying courses.
-- Audits tool execution through the privileged worker audit writer, and returns sanitized denial results to the model rather than leaking database or authorization errors.
-- Adds provider, orchestration, tenant-isolation and authorization tests.
+- Typed tool-call messages and provider function definitions.
+- Strict provider envelope validation, unique call IDs, argument-size and request-budget checks.
+- Bounded orchestration (four model rounds and eight total tool calls per user message).
+- Fresh tenant membership and permission resolution for every tool call.
+- An allow-listed, read-only academic course adapter with explicit tenant filtering and field projection.
+- Privileged audit events for tool execution and sanitized denial results.
+- Tests for provider parsing, orchestration budgets, authorization, tenant isolation and least-privilege database grants.
 
-The worker tool path intentionally reads only the academic course collection with an explicit tenant filter and projection. It does not enable write-capable tools. The existing authenticated API tool endpoint remains separately governed by the domain service.
+The autonomous worker currently exposes only the read-only academic course tool. No write-capable institutional tool is registered or granted.
 
 Operational provisioning still needs to apply the updated `ulmsAgentWorker` custom role (including read-only access to `tenant_memberships`, `tenant_registry` and `academic_courses`) on the actual MongoDB deployment before the autonomous read tool can run there. CI tests do not prove that external database role change has been applied.
+
+## Authenticated execution cancellation — delivered
+
+[PR #550](https://github.com/developulms/ulms/pull/550) is merged. It adds:
+- An owner- and tenant-scoped API endpoint to cancel queued or processing user messages.
+- An idempotent terminal `cancelled` message state and processing-lease cleanup.
+- Worker cancellation checks before/after model rounds, before tool calls and before final response persistence.
+- Explicit privileged audit outcomes for cancelled execution.
+- A cancel control in the authenticated Chat Agent workspace, shown only for pending/processing user messages.
+
+Cancellation currently prevents subsequent tool calls and response commits. The next slice adds provider-side abort for an in-flight HTTPS request.
+
+## Provider-side cancellation — implementation in progress
+
+Branch `feat/agent-provider-abort-on-cancel-phase-232` adds a bounded cancellation monitor to the durable worker. It passes an `AbortSignal` to the provider gateway, aborts the in-flight request when the owner cancels, and fails closed if the cancellation monitor cannot check message state. The worker then records a cancelled audit outcome and does not commit an assistant response. CI validation is pending.
 
 ## Remaining operational delivery gates
 
 The following capabilities are not yet delivered as complete operational features. They must be implemented and tested rather than represented by UI-only placeholders:
 
-1. **Governed tool registry and execution.** Typed tool contracts and JSON-schema validation; per-tool tenant/subject authorization; policy checks at execution time; least-privilege adapters; idempotency; audit records; timeouts; output redaction; and explicit denial tests. Initial integrations should be read-only and limited to real ULMS services.
+1. **Expand governed tool coverage.** Add more read-only ULMS adapters across academic, student, staff, finance and library domains, each with typed schemas, current tenant/subject authorization, policy checks, output minimization, audit records and explicit denial tests. Keep write-capable tools disabled until the approval workflow is operational.
 2. **Human approval workflows.** Durable approval requests, authorized approver resolution, expiry, replay protection, decision audit, cancellation and a confirmation UI for sensitive or irreversible actions. A tool must not perform a side effect before approval.
-3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, cancellation, resumability and recovery after worker restarts.
+3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, resumability and recovery after worker restarts. Message-level cancellation is delivered; durable run-level cancellation/checkpoint recovery remains outstanding.
 4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
 5. **Scoped memory and retrieval.** Tenant/user/session scopes, provenance, source permissions, retention/deletion, retrieval evaluation, data minimization and prompt-injection defenses.
 6. **Multimodal input.** Secure attachment lifecycle, malware/type/size validation, private object storage, extraction isolation, OCR/image/audio processing, retention and authorization.
@@ -105,7 +119,7 @@ No live provider credential, production deployment, or successful real-world mod
 
 ## Next implementation order
 
-1. Build the governed tool registry and execution boundary with read-only ULMS service adapters first.
+1. Expand the governed tool registry with additional read-only ULMS service adapters.
 2. Add durable human approval workflows before enabling any side-effecting tool.
 3. Add durable multi-step run state, checkpoints, cancellation and resumability.
 4. Add authenticated streaming and reconnect/replay.
