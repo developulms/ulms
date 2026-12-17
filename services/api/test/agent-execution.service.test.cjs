@@ -45,7 +45,7 @@ class MemoryCollection {
   }
 }
 
-function fixture({ configured = true } = {}) {
+function fixture({ configured = true, generate } = {}) {
   const now = new Date();
   const messages = new MemoryCollection([{
     _id: "11111111-1111-4111-8111-111111111111",
@@ -84,7 +84,7 @@ function fixture({ configured = true } = {}) {
   const audit = { async append(action, resource, id, outcome) { audits.push({ action, resource, id, outcome }); } };
   const model = {
     isConfigured: configured,
-    async generate() { return { content: "The calendar covers the academic year and its scheduled terms.", model: "test-model" }; }
+    async generate() { return generate ? generate() : { content: "The calendar covers the academic year and its scheduled terms.", model: "test-model" }; }
   };
   const service = new AgentExecutionService(mongo, context, worker, audit, model);
   const event = {
@@ -138,4 +138,22 @@ test("agent worker cannot load a message from another tenant", async () => {
   const f = fixture();
   const event = { ...f.event, tenantId: "tenant-b" };
   await assert.rejects(f.service.process(event), /not found/);
+});
+
+
+test("transient provider failures release the message lease for bounded outbox retry", async () => {
+  const f = fixture({ generate: async () => { throw new Error("provider unavailable"); } });
+  await assert.rejects(f.service.process(f.event), /provider unavailable/);
+  assert.equal(f.messages.rows[0].status, "received");
+  assert.equal(f.messages.rows[0].errorCode, "provider_or_execution_error");
+  assert.equal(f.messages.rows.filter(row => row.role === "assistant").length, 0);
+});
+
+test("terminal provider failures mark the user message failed instead of leaving it pending", async () => {
+  const f = fixture({ generate: async () => { throw new Error("provider unavailable"); } });
+  f.event.attempts = 12;
+  await f.service.process(f.event);
+  assert.equal(f.messages.rows[0].status, "failed");
+  assert.equal(f.messages.rows[0].errorCode, "provider_or_execution_error");
+  assert.equal(f.messages.rows.filter(row => row.role === "assistant").length, 0);
 });
