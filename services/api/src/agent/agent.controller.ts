@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Query, Sse, MessageEvent } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Param, Post, Query, Sse } from "@nestjs/common";
+import type { MessageEvent } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AgentConversationService } from "./agent-conversation.service";
 
