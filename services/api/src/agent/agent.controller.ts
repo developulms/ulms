@@ -1,0 +1,64 @@
+import { BadRequestException, Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { AgentConversationService } from "./agent-conversation.service";
+
+function recordBody(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
+    throw new BadRequestException("A JSON object body is required.");
+  }
+  return value as Record<string, unknown>;
+}
+
+function optionalTitle(body: Record<string, unknown>): string | undefined {
+  if (body.title === undefined) return undefined;
+  if (typeof body.title !== "string") throw new BadRequestException("Conversation title must be text.");
+  return body.title;
+}
+
+function requiredContent(body: Record<string, unknown>): string {
+  if (typeof body.content !== "string") throw new BadRequestException("Message content must be text.");
+  return body.content;
+}
+
+function pageSize(value?: string): number | undefined {
+  if (value === undefined) return undefined;
+  if (!/^[1-9]\d{0,2}$/.test(value)) throw new BadRequestException("Limit must be a positive integer.");
+  return Number(value);
+}
+
+@ApiTags("agent")
+@Controller("agent/conversations")
+export class AgentController {
+  constructor(private readonly conversations: AgentConversationService) {}
+
+  @Get()
+  @ApiOperation({ summary: "List the authenticated subject's tenant-scoped agent conversations" })
+  list(@Query("limit") limit?: string) {
+    return this.conversations.listConversations(pageSize(limit));
+  }
+
+  @Post()
+  @ApiOperation({ summary: "Create a tenant-scoped agent conversation" })
+  create(@Body() body: unknown) {
+    return this.conversations.createConversation(optionalTitle(recordBody(body)));
+  }
+
+  @Get(":conversationId")
+  @ApiOperation({ summary: "Read an owned agent conversation" })
+  get(@Param("conversationId") conversationId: string) {
+    return this.conversations.getConversation(conversationId);
+  }
+
+  @Get(":conversationId/messages")
+  @ApiOperation({ summary: "List messages in an owned agent conversation" })
+  messages(@Param("conversationId") conversationId: string, @Query("limit") limit?: string) {
+    return this.conversations.listMessages(conversationId, pageSize(limit));
+  }
+
+  @Post(":conversationId/messages")
+  @ApiOperation({ summary: "Persist a user message and atomically publish its agent event" })
+  submit(@Param("conversationId") conversationId: string, @Body() body: unknown) {
+    return this.conversations.submitMessage(conversationId, requiredContent(recordBody(body)));
+  }
+}
