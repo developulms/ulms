@@ -63,7 +63,8 @@ export class AgentMemoryService {
           tenantId: context.tenantId,
           ownerId: context.subjectId,
           enabled,
-          updatedAt: now
+          updatedAt: now,
+          memoryRevision: 0
         }, session);
       }
       // Disabling memory is a destructive privacy action: stop retrieval and
@@ -110,7 +111,7 @@ export class AgentMemoryService {
       // additions with each other and with disabling consent.
       const locked = await this.preferences.updateOne(
         { _id: preference._id, ownerId: context.subjectId, enabled: true },
-        { $set: { updatedAt: now } },
+        { $set: { updatedAt: now }, $inc: { memoryRevision: 1 } },
         session
       );
       if (locked.matchedCount !== 1) {
