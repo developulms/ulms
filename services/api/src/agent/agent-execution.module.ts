@@ -8,6 +8,7 @@ import { AgentExecutionService } from "./agent-execution.service";
 import { AgentWorkerIdentityService } from "./agent-worker-identity.service";
 import { AgentWorkerToolExecutorService } from "./agent-worker-tool-executor.service";
 import { AgentWorkerApprovalGateService } from "./agent-worker-approval-gate.service";
+import { AgentWorkerMemoryService } from "./agent-worker-memory.service";
 
 @Module({
   imports: [SystemWorkerModule, AgentModelModule, AgentWorkerMongoModule],
@@ -17,6 +18,7 @@ import { AgentWorkerApprovalGateService } from "./agent-worker-approval-gate.ser
     AgentWorkerIdentityService,
     AgentWorkerToolExecutorService,
     AgentWorkerApprovalGateService,
+    AgentWorkerMemoryService,
     AgentExecutionService
   ],
   exports: [AgentExecutionService]
