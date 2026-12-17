@@ -225,3 +225,62 @@ test("agent worker stops before tool execution and response commit when owner ca
   assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
   assert.equal(f.audits.at(-1).outcome, "cancelled");
 });
+
+test("agent worker renews a still-active execution lease before executing a model-selected tool", async () => {
+  let f;
+  let round = 0;
+  let leaseAtToolExecution;
+  f = fixture({
+    generate: async () => {
+      round += 1;
+      if (round === 1) {
+        f.messages.rows[0].leaseUntil = new Date(Date.now() + 1000);
+        return {
+          content: "",
+          model: "test-model",
+          toolCalls: [{ id: "call-lease", name: "academic.courses.list", arguments: "{}" }]
+        };
+      }
+      return { content: "The course list is available.", model: "test-model" };
+    },
+    executeTool: async () => {
+      leaseAtToolExecution = f.messages.rows[0].leaseUntil;
+      return { items: [] };
+    }
+  });
+  await f.service.process(f.event);
+  assert.ok(leaseAtToolExecution instanceof Date);
+  assert.ok(leaseAtToolExecution.getTime() > Date.now() + 180_000);
+  assert.equal(f.messages.rows[0].status, "completed");
+});
+
+test("agent worker refuses to commit after its execution lease expires during model generation", async () => {
+  const f = fixture({
+    generate: async () => {
+      f.messages.rows[0].leaseUntil = new Date(Date.now() - 1000);
+      return { content: "Must not be committed.", model: "test-model" };
+    }
+  });
+  await assert.rejects(f.service.process(f.event), /lease expired or was claimed/);
+  assert.equal(f.messages.rows[0].status, "received");
+  assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
+});
+
+test("agent worker stops when another worker takes ownership of the execution lease", async () => {
+  let toolExecutions = 0;
+  const f = fixture({
+    generate: async () => {
+      f.messages.rows[0].executionId = "44444444-4444-4444-8444-444444444444";
+      f.messages.rows[0].leaseOwner = "other-worker";
+      return {
+        content: "",
+        model: "test-model",
+        toolCalls: [{ id: "call-stale", name: "academic.courses.list", arguments: "{}" }]
+      };
+    },
+    executeTool: async () => { toolExecutions += 1; return { items: [] }; }
+  });
+  await assert.rejects(f.service.process(f.event), /lease was lost while recording the failed attempt/);
+  assert.equal(toolExecutions, 0);
+  assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
+});
