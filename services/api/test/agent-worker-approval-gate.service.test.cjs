@@ -17,6 +17,7 @@ function fixture() {
     expiresAt: new Date(Date.now() + 60000)
   };
   const audits = [];
+  const receipts = new Set();
   const collection = {
     async findOne(filter) {
       return row._id === filter._id && row.tenantId === filter.tenantId &&
@@ -24,16 +25,22 @@ function fixture() {
         row.expiresAt > filter.expiresAt.$gt && row.consumedAt === undefined
         ? { ...row } : null;
     },
-    async updateOne(filter, update) {
-      if (row._id !== filter._id || row.tenantId !== filter.tenantId ||
-          row.toolId !== filter.toolId || row.status !== filter.status ||
-          row.payloadDigest !== filter.payloadDigest || row.expiresAt <= filter.expiresAt.$gt ||
-          row.consumedAt !== undefined || row.decidedBy === row.requesterId) return { matchedCount: 0 };
-      Object.assign(row, update.$set);
-      return { matchedCount: 1 };
+  };
+  const consumptionCollection = {
+    async insertOne(receipt) {
+      if (receipts.has(receipt._id)) {
+        const error = new Error("duplicate key");
+        error.code = 11000;
+        throw error;
+      }
+      receipts.add(receipt._id);
     }
   };
-  const mongo = { db: { collection(name) { assert.equal(name, "agent_approvals"); return collection; } } };
+  const mongo = { db: { collection(name) {
+    if (name === "agent_approvals") return collection;
+    if (name === "agent_approval_consumptions") return consumptionCollection;
+    throw new Error("unexpected collection");
+  } } };
   const worker = {
     require() { return { workerId: "agent-worker" }; },
     assertPermission(permission) {
@@ -41,15 +48,15 @@ function fixture() {
     }
   };
   const audit = { async append(...args) { audits.push(args); } };
-  return { service: new AgentWorkerApprovalGateService(mongo, worker, audit), row, audits };
+  return { service: new AgentWorkerApprovalGateService(mongo, worker, audit), row, audits, receipts };
 }
 
 test("worker consumes a matching approved action exactly once and returns its persisted payload", async () => {
   const f = fixture();
   const payload = await f.service.consume(f.row._id, "tenant-a", "academic.course.update");
   assert.deepEqual(payload, { courseId: "course-1", title: "Approved title" });
-  assert.equal(f.row.status, "CONSUMED");
-  assert.equal(f.row.consumedBy, "agent-worker");
+  assert.equal(f.row.status, "APPROVED");
+  assert.equal(f.receipts.has(f.row._id), true);
   await assert.rejects(f.service.consume(f.row._id, "tenant-a", "academic.course.update"), /unavailable, expired/);
 });
 
@@ -60,5 +67,6 @@ test("worker approval gate rejects wrong tenant, wrong tool and invalid payload 
   f.row.payloadDigest = "f".repeat(64);
   await assert.rejects(f.service.consume(f.row._id, "tenant-a", "academic.course.update"), /integrity verification/);
   assert.equal(f.row.status, "APPROVED");
+  assert.equal(f.receipts.size, 0);
   assert.equal(f.audits.some(item => item[3] === "failed"), true);
 });
