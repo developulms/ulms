@@ -19,6 +19,7 @@ class MemoryCollection {
         const right = value.$gt instanceof Date ? value.$gt.getTime() : value.$gt;
         return left > right;
       }
+      if (row[key] instanceof Date && value instanceof Date) return row[key].getTime() === value.getTime();
       return row[key] === value;
     });
     let rows = this.rows.filter(row => matches(row, filter));
@@ -208,6 +209,8 @@ test("agent message event stream replays only tenant-owned messages after a stab
     const conversation = await f.service.createConversation();
     const first = await f.service.submitMessage(conversation.id, "first");
     const second = await f.service.submitMessage(conversation.id, "second");
+    f.messages.rows[0].createdAt = new Date("2026-01-01T00:00:00.000Z");
+    f.messages.rows[1].createdAt = new Date("2026-01-02T00:00:00.000Z");
     const events = await new Promise((resolve, reject) => {
       const received = [];
       const subscription = f.service.streamMessages(conversation.id).subscribe({
@@ -225,6 +228,7 @@ test("agent message event stream replays only tenant-owned messages after a stab
     assert.equal(events[0].id, first.createdAt + "|" + first.id);
     const cursor = events[1].id;
     const third = await f.service.submitMessage(conversation.id, "third");
+    f.messages.rows[2].createdAt = new Date("2026-01-03T00:00:00.000Z");
     const replayed = await new Promise((resolve, reject) => {
       const received = [];
       const subscription = f.service.streamMessages(conversation.id, cursor).subscribe({
