@@ -224,7 +224,9 @@ export class AgentToolRegistry {
         timer = setTimeout(() => reject(new Error("The agent tool execution timed out.")), definition.timeoutMs);
       });
       const abortPromise = new Promise<never>((_, reject) => {
-        abortListener = () => reject(new ForbiddenException("The agent tool execution was cancelled."));
+        abortListener = () => reject(timeout.aborted && !signal?.aborted
+          ? new Error("The agent tool execution timed out.")
+          : new ForbiddenException("The agent tool execution was cancelled."));
         executionSignal.addEventListener("abort", abortListener, { once: true });
       });
       const output = await Promise.race([
