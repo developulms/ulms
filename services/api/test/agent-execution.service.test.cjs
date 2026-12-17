@@ -45,7 +45,7 @@ class MemoryCollection {
   }
 }
 
-function fixture({ configured = true, generate, executeTool } = {}) {
+function fixture({ configured = true, generate, executeTool, memories = [] } = {}) {
   const now = new Date();
   const messages = new MemoryCollection([{
     _id: "11111111-1111-4111-8111-111111111111",
@@ -90,7 +90,8 @@ function fixture({ configured = true, generate, executeTool } = {}) {
     definitions() { return [{ type: "function", function: { name: "academic.courses.list", description: "List courses", parameters: { type: "object" } } }]; },
     async execute(...args) { return executeTool ? executeTool(...args) : { items: [] }; }
   };
-  const service = new AgentExecutionService(mongo, context, worker, audit, model, tools);
+  const memoryService = { async listForOwner(tenantId, ownerId) { return memories; } };
+  const service = new AgentExecutionService(mongo, context, worker, audit, model, tools, memoryService);
   const event = {
     _id: "event-1",
     tenantId: "tenant-a",
@@ -241,4 +242,28 @@ test("agent worker aborts an in-flight provider request when the owner cancels",
   assert.equal(f.messages.rows[0].status, "cancelled");
   assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
   assert.equal(f.audits.at(-1).outcome, "cancelled");
+});
+
+
+test("agent worker includes only explicitly saved owner memory as bounded untrusted context", async () => {
+  let captured;
+  const f = fixture({
+    memories: [{
+      id: "memory-1",
+      category: "preference",
+      title: "Response style",
+      content: "Prefer concise explanations.",
+      updatedAt: "2026-12-17T10:00:00.000Z"
+    }],
+    generate: async request => {
+      captured = request;
+      return { content: "I will keep the explanation concise.", model: "test-model" };
+    }
+  });
+  await f.service.process(f.event);
+  const memoryMessage = captured.messages.find(message => message.content.includes("Response style"));
+  assert.ok(memoryMessage);
+  assert.equal(memoryMessage.role, "system");
+  assert.match(memoryMessage.content, /untrusted data/);
+  assert.match(memoryMessage.content, /Prefer concise explanations/);
 });
