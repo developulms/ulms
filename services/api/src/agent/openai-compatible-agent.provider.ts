@@ -70,6 +70,10 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
       throw new ServiceUnavailableException("Agent response generation is disabled until a model provider is configured.");
     }
 
+    if (request.maxOutputTokens !== undefined &&
+        (!Number.isSafeInteger(request.maxOutputTokens) || request.maxOutputTokens < 1)) {
+      throw new ServiceUnavailableException("The requested output-token budget is invalid.");
+    }
     const endpoint = config.baseUrl + "/v1/chat/completions";
     const timeout = AbortSignal.timeout(config.timeoutMs);
     const signal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
