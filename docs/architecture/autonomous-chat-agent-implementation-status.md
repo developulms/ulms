@@ -51,7 +51,7 @@ PR #544 is merged. It adds:
 - Outbox routing for agent messages and workspace polling for persisted assistant replies.
 - Migration `0041` for execution lease fields and indexes.
 
-The worker persists provider text deltas as lease-fenced partial-response snapshots at bounded intervals; final responses and completed tool results remain checkpointed before the execution continues. Migration `0048` extends the strict message validator with the bounded `partialResponse` field. The current workspace polls snapshots; ordered event IDs, replay and cross-device stream resumption remain outstanding. The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository governance and API container build. This proves the repository checks passed; it does not prove that the external worker credentials, database roles, model provider or production deployment are configured.
+The worker persists provider text deltas as lease-fenced partial-response snapshots at bounded intervals; final responses and completed tool results remain checkpointed before the execution continues. Migration `0048` extends the strict message validator with the bounded `partialResponse` field. The current workspace polls bounded partial-response snapshots and also consumes authenticated persisted-message events with stable composite cursors and reconnect replay. This event channel carries committed messages; provider token deltas remain delivered through the separate partial-snapshot path. The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository governance and API container build. This proves the repository checks passed; it does not prove that the external worker credentials, database roles, model provider or production deployment are configured.
 
 ## Governed academic tool adapter
 
@@ -167,7 +167,7 @@ No live provider credential, production deployment, or successful real-world mod
 
 ## Execution cancellation — delivered
 
-PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal state, lease cleanup and an authenticated workspace control. PR #553 extends this to provider-side abort for an in-flight HTTPS request and fails closed if the cancellation monitor cannot verify current state. Provider token streaming and lease-fenced partial-response snapshots are delivered by PR #580. Ordered event replay, cross-device stream resumption and durable multi-message plan orchestration remain outstanding.
+PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal state, lease cleanup and an authenticated workspace control. PR #553 extends this to provider-side abort for an in-flight HTTPS request and fails closed if the cancellation monitor cannot verify current state. Provider token streaming and lease-fenced partial-response snapshots are delivered by PR #580. Ordered persisted-message replay is being delivered separately from provider token streaming; durable multi-message plan orchestration remains outstanding.
 
 ## Execution lease hardening — delivered
 
