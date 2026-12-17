@@ -64,7 +64,7 @@ function snapshotPayload(input: unknown): Readonly<Record<string, unknown>> {
       if (keys.some(key => typeof key !== "string")) {
         throw new BadRequestException("Approval arguments must not contain symbol keys.");
       }
-      const result: Record<string, unknown> = Object.create(null);
+      const result: Record<string, unknown> = {};
       for (const key of keys as string[]) {
         const descriptor = Object.getOwnPropertyDescriptor(value, key);
         if (!key || key.length > 128 || BLOCKED_KEYS.has(key) || SENSITIVE_KEYS.test(key) ||
