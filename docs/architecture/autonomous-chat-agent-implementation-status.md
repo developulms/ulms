@@ -70,7 +70,7 @@ This follow-on branch has not yet passed its full CI gate or been merged. The bo
 
 The following capabilities are not yet delivered as complete operational features. They must be implemented and tested rather than represented by UI-only placeholders:
 
-1. **Governed tool registry and execution.** Typed tool contracts and JSON-schema validation; per-tool tenant/subject authorization; policy checks at execution time; least-privilege adapters; idempotency; audit records; timeouts; output redaction; and explicit denial tests. Initial integrations should be read-only and limited to real ULMS services.
+1. **Governed tool registry and execution.** The first authenticated read-only academic course adapter is merged in PR #548. The current follow-on branch adds model function-call parsing, a bounded worker loop, signed worker-to-API transport, current-membership revalidation, active message-lease binding and replay-resistant nonces. Remaining work includes a broader real ULMS read-only adapter catalog, durable run checkpoints, explicit output redaction/size budgets across every adapter, per-tool operational metrics and end-to-end deployment acceptance.
 2. **Human approval workflows.** Durable approval requests, authorized approver resolution, expiry, replay protection, decision audit, cancellation and a confirmation UI for sensitive or irreversible actions. A tool must not perform a side effect before approval.
 3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, cancellation, resumability and recovery after worker restarts.
 4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
