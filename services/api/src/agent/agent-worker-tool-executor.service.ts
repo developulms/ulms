@@ -109,7 +109,10 @@ export class AgentWorkerToolExecutorService {
         parameters: {
           type: "object", additionalProperties: false,
           required: ["courseOfferingId"],
-          properties: { courseOfferingId: { type: "string", minLength: 1, maxLength: 128 } }
+          properties: {
+            courseOfferingId: { type: "string", minLength: 1, maxLength: 128 },
+            limit: { type: "integer", minimum: 1, maximum: 25 }
+          }
         }
       }
     }];
@@ -122,10 +125,14 @@ export class AgentWorkerToolExecutorService {
         throw new BadRequestException("Tool arguments must be a JSON object.");
       }
       const input = rawArguments as Record<string, unknown>;
-      if (Object.keys(input).some(key => key !== "courseOfferingId")) {
+      if (Object.keys(input).some(key => key !== "courseOfferingId" && key !== "limit")) {
         throw new BadRequestException("Tool arguments contain unsupported properties.");
       }
       const courseOfferingId = input.courseOfferingId;
+      const limit = input.limit === undefined ? 25 : input.limit;
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 25) {
+        throw new BadRequestException("The gradebook assessment result limit must be between 1 and 25.");
+      }
       if (typeof courseOfferingId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(courseOfferingId)) {
         throw new BadRequestException("A valid course offering identifier is required.");
       }
@@ -149,18 +156,17 @@ export class AgentWorkerToolExecutorService {
           if (!offering) throw new ForbiddenException("The course offering is not available in the authenticated tenant.");
           const rows = await this.mongo.db.collection("academic_grade_assessments").find(
             { tenantId, courseOfferingId },
-            { projection: { _id: 1, tenantId: 1, courseOfferingId: 1, name: 1, description: 1, maxScore: 1, weightPercentage: 1, dueAt: 1, status: 1, createdAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
-          ).sort({ createdAt: -1, _id: 1 }).limit(100).toArray();
+            { projection: { _id: 1, tenantId: 1, courseOfferingId: 1, name: 1, maxScore: 1, weightPercentage: 1, dueAt: 1, status: 1, createdAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
+          ).sort({ createdAt: -1, _id: 1 }).limit(limit).toArray();
           const items = rows.map(item => ({
             assessmentId: String(item._id), name: String(item.name),
-            ...(typeof item.description === "string" && item.description ? { description: item.description.slice(0, 2000) } : {}),
             maxScore: Number(item.maxScore), weightPercentage: Number(item.weightPercentage), status: String(item.status),
             ...(item.dueAt instanceof Date ? { dueAt: item.dueAt.toISOString() } : {}),
             createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : null,
             updatedAt: item.updatedAt instanceof Date ? item.updatedAt.toISOString() : null
           }));
           await this.audit.append("agent.tool.execute", "gradebook-assessment", ASSESSMENT_TOOL_ID, "succeeded");
-          return { toolId: ASSESSMENT_TOOL_ID, courseOfferingId, items, limit: 100 };
+          return { toolId: ASSESSMENT_TOOL_ID, courseOfferingId, items, limit };
         } catch (error) {
           await this.audit.append("agent.tool.execute", "gradebook-assessment", ASSESSMENT_TOOL_ID, "failed");
           throw error;
