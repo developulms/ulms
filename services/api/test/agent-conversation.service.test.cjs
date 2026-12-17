@@ -12,13 +12,29 @@ class MemoryCollection {
     return this.rows.find(row => Object.entries(filter).every(([key, value]) => row[key] === value)) ?? null;
   }
   find(filter) {
-    let rows = this.rows.filter(row => Object.entries(filter).every(([key, value]) => row[key] === value));
+    const matches = (row, query) => Object.entries(query).every(([key, value]) => {
+      if (key === "$or") return Array.isArray(value) && value.some(clause => matches(row, clause));
+      if (value && typeof value === "object" && "$gt" in value) {
+        const left = row[key] instanceof Date ? row[key].getTime() : row[key];
+        const right = value.$gt instanceof Date ? value.$gt.getTime() : value.$gt;
+        return left > right;
+      }
+      if (row[key] instanceof Date && value instanceof Date) return row[key].getTime() === value.getTime();
+      return row[key] === value;
+    });
+    let rows = this.rows.filter(row => matches(row, filter));
     const cursor = {
       sort(spec) {
-        const [[key, direction]] = Object.entries(spec);
-        rows = [...rows].sort((a, b) => direction < 0
-          ? new Date(b[key]).getTime() - new Date(a[key]).getTime()
-          : new Date(a[key]).getTime() - new Date(b[key]).getTime());
+        const entries = Object.entries(spec);
+        rows = [...rows].sort((a, b) => {
+          for (const [key, direction] of entries) {
+            const left = a[key] instanceof Date ? a[key].getTime() : a[key];
+            const right = b[key] instanceof Date ? b[key].getTime() : b[key];
+            if (left < right) return direction < 0 ? 1 : -1;
+            if (left > right) return direction < 0 ? -1 : 1;
+          }
+          return 0;
+        });
         return cursor;
       },
       limit(count) { rows = rows.slice(0, count); return cursor; },
@@ -61,7 +77,10 @@ function fixture() {
   };
   const events = [];
   const outbox = { async append(event) { events.push(event); return "event-id"; } };
-  const mongo = { async withTransaction(operation) { return operation({}); } };
+  const mongo = {
+    db: { collection(name) { assert.equal(name, "agent_messages"); return messages; } },
+    async withTransaction(operation) { return operation({}); }
+  };
   const service = new AgentConversationService(tenantContext, collections, mongo, outbox);
   return { service, tenantContext, conversations, messages, events };
 }
@@ -181,4 +200,67 @@ test("agent message history returns the latest bounded window in chronological o
   });
   assert.deepEqual(result.latest.map(message => message.id), [result.second.id, result.third.id]);
   assert.deepEqual(result.latest.map(message => message.content), ["second", "third"]);
+});
+
+
+test("agent message event stream replays only tenant-owned messages after a stable cursor", async () => {
+  const f = fixture();
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, async () => {
+    const conversation = await f.service.createConversation();
+    const first = await f.service.submitMessage(conversation.id, "first");
+    const second = await f.service.submitMessage(conversation.id, "second");
+    f.messages.rows[0].createdAt = new Date("2026-01-01T00:00:00.000Z");
+    f.messages.rows[1].createdAt = new Date("2026-01-02T00:00:00.000Z");
+    const events = await new Promise((resolve, reject) => {
+      const received = [];
+      let subscription;
+      const timeout = setTimeout(() => { subscription.unsubscribe(); reject(new Error("message event stream timed out")); }, 2500);
+      subscription = f.service.streamMessages(conversation.id).subscribe({
+        next: event => {
+          if (event.type !== "message") return;
+          received.push(event);
+          if (received.length === 2) { clearTimeout(timeout); subscription.unsubscribe(); resolve(received); }
+        },
+        error: error => { clearTimeout(timeout); reject(error); }
+      });
+    });
+    assert.equal(events[0].data.id, first.id);
+    assert.equal(events[1].data.id, second.id);
+    assert.equal(events[0].id, "2026-01-01T00:00:00.000Z|" + first.id);
+    const cursor = events[1].id;
+    const third = await f.service.submitMessage(conversation.id, "third");
+    f.messages.rows[2].createdAt = new Date("2026-01-03T00:00:00.000Z");
+    const replayed = await new Promise((resolve, reject) => {
+      const received = [];
+      let subscription;
+      const timeout = setTimeout(() => { subscription.unsubscribe(); reject(new Error("message replay timed out")); }, 2500);
+      subscription = f.service.streamMessages(conversation.id, cursor).subscribe({
+        next: event => {
+          if (event.type !== "message") return;
+          received.push(event);
+          if (received.length === 1) { clearTimeout(timeout); subscription.unsubscribe(); resolve(received); }
+        },
+        error: error => { clearTimeout(timeout); reject(error); }
+      });
+    });
+    assert.deepEqual(replayed.map(event => event.data.id), [third.id]);
+    return { conversation, first, second, third };
+  });
+  await assert.rejects(
+    f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-b" }, async () => {
+      const stream = f.service.streamMessages(result.conversation.id);
+      await new Promise((resolve, reject) => stream.subscribe({ next: resolve, error: reject }));
+    }),
+    /conversation is unavailable/
+  );
+});
+
+test("agent message event stream rejects malformed replay cursors", async () => {
+  const f = fixture();
+  await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, async () => {
+    await assert.rejects(
+      async () => f.service.streamMessages("00000000-0000-4000-8000-000000000000", "not-a-cursor"),
+      /message event cursor/
+    );
+  });
 });
