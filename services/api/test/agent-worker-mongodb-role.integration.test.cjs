@@ -30,6 +30,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       { resource: { db: databaseName, collection: "tenant_student_identity_links" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "tenant_resource_registry" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "academic_courses" }, actions: ["find"] },
+      { resource: { db: databaseName, collection: "academic_curricula" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "academic_calendars" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "academic_course_offerings" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "academic_organizations" }, actions: ["find"] },
@@ -48,7 +49,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     } else {
       await adminDb().command({ createRole: roleName, privileges, roles: [] });
     }
-    for (const name of ["agent_conversations", "agent_messages", "agent_usage_records", "tenant_memberships", "tenant_registry", "tenant_student_identity_links", "tenant_resource_registry", "academic_courses", "academic_calendars", "academic_course_offerings", "academic_organizations", "academic_grade_assessments", "admissions_intakes", "learning_assignments", "learning_submissions", "agent_approvals", "agent_approval_consumptions", "agent_memory_preferences", "agent_memories", "platform_audit_events", "outbox_events"]) {
+    for (const name of ["agent_conversations", "agent_messages", "agent_usage_records", "tenant_memberships", "tenant_registry", "tenant_student_identity_links", "tenant_resource_registry", "academic_courses", "academic_curricula", "academic_calendars", "academic_course_offerings", "academic_organizations", "academic_grade_assessments", "admissions_intakes", "learning_assignments", "learning_submissions", "agent_approvals", "agent_approval_consumptions", "agent_memory_preferences", "agent_memories", "platform_audit_events", "outbox_events"]) {
       const exists = await adminDb().listCollections({ name }, { nameOnly: true }).hasNext();
       if (!exists) await adminDb().createCollection(name);
     }
@@ -107,6 +108,13 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     await adminDb().collection("academic_organizations").insertOne({
       _id: "organization-" + process.pid, tenantId, code: "CAMP", name: "Main Campus",
       type: "campus", parentId: null, ancestorIds: [], depth: 0, status: "active", updatedAt: new Date()
+    });
+    await adminDb().collection("academic_curricula").insertOne({
+      _id: "curriculum-" + process.pid, tenantId, programId: "program-" + process.pid,
+      version: 1, title: "Bachelor of Computing", effectiveFrom: "2026-01-01",
+      requirements: [{ courseId: "CS101", requirementType: "required", credits: 3 }],
+      status: "published", createdBy: subjectId, updatedBy: subjectId,
+      createdAt: new Date(), updatedAt: new Date()
     });
     await adminDb().collection("academic_calendars").insertOne({
       _id: "calendar-" + process.pid, tenantId, academicYearCode: "2026",
@@ -191,6 +199,11 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       error => error && error.code === 13
     );
     assert.ok(await workerDb.collection("academic_courses").findOne({ tenantId, code: "CS101" }));
+    assert.ok(await workerDb.collection("academic_curricula").findOne({ tenantId, programId: "program-" + process.pid }));
+    await assert.rejects(
+      workerDb.collection("academic_curricula").updateOne({ _id: "curriculum-" + process.pid }, { $set: { title: "tampered" } }),
+      error => error && error.code === 13
+    );
     assert.ok(await workerDb.collection("academic_calendars").findOne({ tenantId, academicYearCode: "2026" }));
     assert.ok(await workerDb.collection("academic_course_offerings").findOne({ tenantId, code: "CS101-T1" }));
     assert.ok(await workerDb.collection("academic_organizations").findOne({ tenantId, code: "CAMP" }));
@@ -302,6 +315,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
         await adminDb().collection("tenant_student_identity_links").deleteMany({ subjectId }).catch(() => undefined);
         await adminDb().collection("tenant_resource_registry").deleteMany({ _id: { $in: ["student-resource-" + process.pid, "enrollment-resource-" + process.pid] } }).catch(() => undefined);
         await adminDb().collection("academic_courses").deleteMany({ _id: "course-" + process.pid }).catch(() => undefined);
+        await adminDb().collection("academic_curricula").deleteMany({ _id: "curriculum-" + process.pid }).catch(() => undefined);
         await adminDb().collection("academic_calendars").deleteMany({ _id: "calendar-" + process.pid }).catch(() => undefined);
         await adminDb().collection("academic_course_offerings").deleteMany({ _id: "offering-" + process.pid }).catch(() => undefined);
         await adminDb().collection("academic_organizations").deleteMany({ _id: "organization-" + process.pid }).catch(() => undefined);
