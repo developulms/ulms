@@ -82,7 +82,8 @@ export class AgentConversationService {
     const rows = await this.messages.find({
       conversationId,
       ownerId: context.subjectId
-    }).sort({ createdAt: 1, _id: 1 }).limit(boundedLimit).toArray();
+    }).sort({ createdAt: -1, _id: -1 }).limit(boundedLimit).toArray();
+    rows.reverse();
     return rows.map(messageView);
   }
 
