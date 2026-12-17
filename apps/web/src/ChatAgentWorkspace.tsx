@@ -288,7 +288,7 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
       {approvals.length === 0 && !approvalAccessError
         ? <p className="muted">No pending approvals are assigned to your current review permissions.</p>
         : <div className="agent-approval-list">{approvals.map(approval => <article className="agent-approval-card" key={approval.id}>
-            <div><b>{approval.summary}</b><small>{approval.toolId} · Requested {new Date(approval.createdAt).toLocaleString()}</small><small>Expires {new Date(approval.expiresAt).toLocaleString()}</small></div>
+            <div><b>{approval.summary}</b><small>{approval.toolId} · Requested by {approval.requesterId}</small><small>Requested {new Date(approval.createdAt).toLocaleString()}</small><small>Expires {new Date(approval.expiresAt).toLocaleString()}</small></div>
             <div className="agent-approval-actions">
               <button type="button" className="btn primary" disabled={approvalBusyId !== null} onClick={() => void decideApproval(approval, "APPROVED")}>{approvalBusyId === approval.id ? "Saving…" : "Approve"}</button>
               <button type="button" className="btn" disabled={approvalBusyId !== null} onClick={() => void decideApproval(approval, "REJECTED")}>Reject</button>
