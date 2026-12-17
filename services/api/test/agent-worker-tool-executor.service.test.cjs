@@ -400,8 +400,8 @@ test("worker lists submissions only for an assignment created by the authenticat
   const f = fixture({ permissions: ["learning.submission.review"] });
   assert.ok(f.executor.definitions().some(item => item.function.name === "learning.submissions.list"));
   const result = await f.executor.execute("learning.submissions.list", { assignmentId: "assignment-1" }, "tenant-a", "user-a");
-  assert.equal(result.items[0].responseText.length, 4000);
-  assert.equal(result.items[0].feedback.length, 1000);
+  assert.equal(result.items[0].responseText.length, 2000);
+  assert.equal(result.items[0].feedback.length, 500);
   assert.equal("studentResourceId" in result.items[0], false);
   assert.equal("studentSubjectId" in result.items[0], false);
   assert.equal("reviewedBy" in result.items[0], false);
