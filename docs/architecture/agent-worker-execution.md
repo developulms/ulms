@@ -1,6 +1,6 @@
 # ULMS autonomous agent worker execution
 
-Status: worker execution is proposed in [PR #544](https://github.com/developulms/ulms/pull/544). The provider gateway is merged; this worker path must pass CI and be deployed with its dedicated credentials before assistant responses are considered operational.
+Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow and opt-in memory are merged. The lease-renewal, total-run-deadline and retry-semantics hardening is being rebased onto the latest main branch and must pass CI before merge. No production deployment or live provider acceptance is claimed.
 
 ## Event flow
 
@@ -20,7 +20,7 @@ The worker intentionally uses two database identities. Never reuse the API's `MO
 | Credential | Required scope |
 |---|---|
 | `SYSTEM_WORKER_MONGODB_URI` | Existing `ulmsSystemWorker` role: outbox event claim/update, worker registry/revocation reads, append-only platform audit inserts. |
-| `AGENT_WORKER_MONGODB_URI` | New `ulmsAgentWorker` role: read/update conversations; read/insert/update messages. No platform audit, worker credential, revocation, or outbox lease access. |
+| `AGENT_WORKER_MONGODB_URI` | Dedicated `ulmsAgentWorker` role for tenant-scoped agent conversations/messages, read-only tenant membership and tenant registry resolution, read-only academic course records and memory, read-only approval records, and insert-only approval-consumption receipts. No platform audit, system-worker credential or outbox lease writes. |
 
 Apply `infra/mongodb/agent-worker-role.js` with an authorized MongoDB administrator, then assign `ulmsAgentWorker` only to a dedicated agent-worker database user. The role script replaces the role's full privilege set so stale grants are not retained.
 
@@ -64,9 +64,22 @@ For an Atlas deployment, create these two custom roles through **Database & Netw
 |---|---|---|
 | `ulmsAgentWorker` | `agent_conversations` | FIND, UPDATE |
 | `ulmsAgentWorker` | `agent_messages` | FIND, INSERT, UPDATE |
+| `ulmsAgentWorker` | `tenant_memberships`, `tenant_registry`, `academic_courses`, `agent_memory_preferences`, `agent_memories`, `agent_approvals` | FIND |
+| `ulmsAgentWorker` | `agent_approval_consumptions` | INSERT |
 | `ulmsSystemWorker` | `outbox_events` | FIND, UPDATE |
 | `ulmsSystemWorker` | `platform_system_workers` | FIND |
 | `ulmsSystemWorker` | `platform_system_worker_revocations` | FIND |
 | `ulmsSystemWorker` | `platform_audit_events` | INSERT |
 
 Then create separate database users and assign only their corresponding custom roles. Do not grant `Atlas Admin`, `readWriteAnyDatabase`, or any database-wide role to either worker. Atlas custom-role changes can take time to deploy on some cluster tiers; verify effective permissions before starting the worker.
+
+
+## User-controlled memory and approvals
+
+The merged memory feature is disabled by default. When a user explicitly enables it, the worker may read only that user's unexpired entries in the active tenant. Memory content is bounded and treated as untrusted reference data. Disabling consent transactionally removes the user's saved entries. Apply migration `0044` and grant the worker read-only access to `agent_memory_preferences` and `agent_memories` before enabling it.
+
+The merged approval workflow stores tenant/conversation-scoped proposals, enforces requester/reviewer separation of duties and MFA for decisions, expires requests, and supports a one-time worker consumption receipt. No write-capable institutional tool is currently registered. The worker receives find-only access to `agent_approvals` and insert-only access to `agent_approval_consumptions`; the approval gate must be connected immediately before each future write adapter.
+
+## Lease hardening
+
+The pending rebased lease-hardening slice renews the four-minute message lease before model/tool work, verifies execution ID and lease owner after provider/tool calls, aborts provider requests on cancellation or lease loss, and requires an unexpired matching lease in the final transaction. A 210-second total run deadline remains below the five-minute outbox lease. Transient database/audit/infrastructure errors must propagate to the outbox retry policy; only user input/authorization denials are sanitized for the model.

@@ -12,7 +12,10 @@ The following implementation slices are merged:
 - [PR #542](https://github.com/developulms/ulms/pull/542) — responsive Chat Agent workspace in the authenticated application shell.
 - [PR #543](https://github.com/developulms/ulms/pull/543) — provider-neutral model gateway and disabled-by-default OpenAI-compatible HTTPS adapter.
 - [PR #544](https://github.com/developulms/ulms/pull/544) — durable worker-backed assistant response execution.
-- [PR #553](https://github.com/developulms/ulms/pull/553) — owner-authenticated execution cancellation and worker cancellation checkpoints.
+- [PR #553](https://github.com/developulms/ulms/pull/553) — provider-side abort for owner cancellation.
+- [PR #556](https://github.com/developulms/ulms/pull/556) — durable human approval workflow and reviewer UI.
+- [PR #559](https://github.com/developulms/ulms/pull/559) — explicit tenant/owner-scoped opt-in persistent memory.
+- [PR #550](https://github.com/developulms/ulms/pull/550) — owner-authenticated execution cancellation.
 
 ### Conversation lifecycle
 
@@ -68,9 +71,9 @@ The worker tool path intentionally reads only the academic course collection wit
 
 Operational provisioning still needs to apply the updated `ulmsAgentWorker` custom role (including read-only access to `tenant_memberships`, `tenant_registry`, `academic_courses` and `agent_approvals`, plus insert-only access to `agent_approval_consumptions`) on the actual MongoDB deployment before the autonomous read tool can run there. CI tests do not prove that external database role change has been applied.
 
-## Human approval workflow — implementation in progress
+## Human approval workflow — delivered (no write-capable tool enabled)
 
-Branch `feat/agent-human-approval-workflow-phase-231` adds the durable safety boundary for future side-effecting tools:
+[PR #556](https://github.com/developulms/ulms/pull/556) is merged and adds the durable safety boundary for future side-effecting tools:
 
 - Approval requests are tenant- and conversation-scoped and require `agent.approval.request`.
 - Proposed action arguments are copied as bounded JSON, reject accessor-backed values, dangerous Mongo keys and sensitive property names/values, and are bound to a SHA-256 payload digest.
@@ -84,9 +87,9 @@ Branch `feat/agent-human-approval-workflow-phase-231` adds the durable safety bo
 
 This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. The request API rejects tools unless the registry explicitly marks them as side-effecting and approval-required; the current registry contains only a read-only course-list tool. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. Consumption is deliberately at-most-once; a failed action requires a fresh approval rather than silently replaying an approved side effect. The `agent.approval.request` and `agent.approval.review` permissions must be provisioned in the tenant authorization policy before requesters or reviewers can use the endpoints.
 
-## Opt-in persistent memory — implementation in progress
+## Opt-in persistent memory — delivered; deployment provisioning remains
 
-Branch `feat/agent-opt-in-memory-phase-234` adds explicit user-controlled memory scoped to the active tenant and authenticated subject:
+[PR #559](https://github.com/developulms/ulms/pull/559) is merged and adds explicit user-controlled memory scoped to the active tenant and authenticated subject:
 
 - Memory is disabled by default and requires explicit opt-in.
 - Only user-authored entries are stored; there is no automatic extraction.
@@ -97,7 +100,7 @@ Branch `feat/agent-opt-in-memory-phase-234` adds explicit user-controlled memory
 - The agent-worker role receives read-only access to the memory collections.
 - Migration `0044` creates strict schemas, unique owner preference indexing, timeline indexing and TTL retention.
 
-CI validation is pending. Apply migration `0044` and update the agent-worker custom role before enabling memory in a live deployment.
+The required CI checks passed before merge. Apply migration `0044` and update the agent-worker custom role before enabling memory in a live deployment.
 
 ### Saved-memory API
 
@@ -114,7 +117,7 @@ The following capabilities are not yet delivered as complete operational feature
 2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, add requester status/notifications, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
 3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, resumability and recovery after worker restarts.
 4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
-5. **Advanced memory and retrieval.** Session/project scopes, richer provenance, source permissions, retrieval evaluation, data minimization and continuous prompt-injection defenses. Initial explicit tenant/user opt-in memory is in implementation in this branch.
+5. **Advanced memory and retrieval.** Session/project scopes, richer provenance, source permissions, retrieval evaluation, data minimization and continuous prompt-injection defenses. Initial explicit tenant/user opt-in memory is delivered in PR #559.
 6. **Multimodal input.** Secure attachment lifecycle, malware/type/size validation, private object storage, extraction isolation, OCR/image/audio processing, retention and authorization.
 7. **Provider operations.** Multiple-provider routing, secret-manager/MAC references, model allowlists, health checks, token/cost metering, per-tenant quotas, circuit breakers and fallback policy.
 8. **Safety and operations.** Abuse controls, rate limits, prompt/tool injection defenses, structured traces, privacy-safe logs, metrics, alerts, backup/restore and incident runbooks.
@@ -123,8 +126,8 @@ The following capabilities are not yet delivered as complete operational feature
 ## External operational prerequisites
 
 Before enabling the agent in a live environment:
-- Apply migrations `0040`, `0041` and `0042` through the controlled migration process.
-- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `agent_approvals` and insert-only access to `agent_approval_consumptions` for the agent worker.
+- Apply migrations `0040`, `0041`, `0042` and `0044` through the controlled migration process.
+- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `tenant_memberships`, `tenant_registry`, `academic_courses`, `agent_memory_preferences`, `agent_memories` and `agent_approvals`, plus insert-only access to `agent_approval_consumptions` for the agent worker.
 - Provision the tenant-scoped `agent.approval.request` and `agent.approval.review` permissions; approval decisions also require an MFA-verified principal.
 - Provision and verify the signed system-worker credential and its `outbox.dispatch`, `audit.write` and `agent.execute` permissions.
 - Configure `AGENT_WORKER_MONGODB_URI` and the model provider secret in the deployment secret manager.
@@ -153,8 +156,10 @@ No live provider credential, production deployment, or successful real-world mod
 5. Expand read-only tool adapters and add provider routing, usage/cost metering and quotas.
 6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.
 
-## Execution cancellation — implementation in progress
+## Execution cancellation — delivered
 
-Branch `feat/agent-execution-cancellation-phase-231` adds owner-authenticated cancellation for queued or processing user messages. Cancellation is tenant- and conversation-scoped, idempotent, records a terminal cancellation state, and clears a processing lease. The durable worker checks for cancellation before model rounds, after model responses, before each tool call, and before final response persistence. Cancelled work is audited and does not commit an assistant response. The authenticated Chat Agent workspace exposes a cancel control only while a user message is pending or processing.
+PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal state, lease cleanup and an authenticated workspace control. PR #553 extends this to provider-side abort for an in-flight HTTPS request and fails closed if the cancellation monitor cannot verify current state. Durable run-level cancellation/checkpoint recovery and streaming reconnect remain outstanding.
 
-Cancellation is cooperative rather than an immediate provider-side abort: an in-flight provider HTTP request may finish before the worker observes the cancellation, but subsequent tool calls and final persistence are blocked. Provider transport abort, streaming and resumable checkpoints remain separate delivery gates.
+## Execution lease hardening — rebased implementation under validation
+
+The follow-up lease-hardening implementation renews the message lease before model/tool rounds, checks execution ID and lease ownership after each asynchronous operation, aborts provider work when cancellation or lease loss is detected, and requires a matching unexpired lease in the final response transaction. It caps the total run at 210 seconds below the outbox lease duration and propagates transient infrastructure failures to the retry policy. This is not counted as delivered until the rebased pull request passes all required checks and is merged.

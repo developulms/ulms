@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { ForbiddenException } = require("@nestjs/common");
 const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
 const { AgentExecutionService } = require("../dist/agent/agent-execution.service");
 
@@ -290,4 +291,149 @@ test("agent worker does not retrieve or inject memories when user consent is dis
   });
   await f.service.process(f.event);
   assert.equal(requests[0].messages.some(message => message.content.includes("Private saved preference")), false);
+});
+
+
+test("agent worker renews a still-active execution lease before executing a model-selected tool", async () => {
+  let f;
+  let round = 0;
+  let leaseAtToolExecution;
+  f = fixture({
+    generate: async () => {
+      round += 1;
+      if (round === 1) {
+        f.messages.rows[0].leaseUntil = new Date(Date.now() + 1000);
+        return {
+          content: "",
+          model: "test-model",
+          toolCalls: [{ id: "call-lease", name: "academic.courses.list", arguments: "{}" }]
+        };
+      }
+      return { content: "The course list is available.", model: "test-model" };
+    },
+    executeTool: async () => {
+      leaseAtToolExecution = f.messages.rows[0].leaseUntil;
+      return { items: [] };
+    }
+  });
+  await f.service.process(f.event);
+  assert.ok(leaseAtToolExecution instanceof Date);
+  assert.ok(leaseAtToolExecution.getTime() > Date.now() + 180_000);
+  assert.equal(f.messages.rows[0].status, "completed");
+});
+
+test("agent worker refuses to commit after its execution lease expires during model generation", async () => {
+  const f = fixture({
+    generate: async () => {
+      f.messages.rows[0].leaseUntil = new Date(Date.now() - 1000);
+      return { content: "Must not be committed.", model: "test-model" };
+    }
+  });
+  await assert.rejects(f.service.process(f.event), /lease expired or was claimed/);
+  assert.equal(f.messages.rows[0].status, "received");
+  assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
+});
+
+test("agent worker stops when another worker takes ownership of the execution lease", async () => {
+  let toolExecutions = 0;
+  const f = fixture({
+    generate: async () => {
+      f.messages.rows[0].executionId = "44444444-4444-4444-8444-444444444444";
+      f.messages.rows[0].leaseOwner = "other-worker";
+      return {
+        content: "",
+        model: "test-model",
+        toolCalls: [{ id: "call-stale", name: "academic.courses.list", arguments: "{}" }]
+      };
+    },
+    executeTool: async () => { toolExecutions += 1; return { items: [] }; }
+  });
+  await assert.rejects(f.service.process(f.event), /lease was lost while recording the failed attempt/);
+  assert.equal(toolExecutions, 0);
+  assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
+});
+
+test("agent worker retries transient tool infrastructure failures instead of hiding them from the outbox", async () => {
+  const f = fixture({
+    generate: async () => ({
+      content: "",
+      model: "test-model",
+      toolCalls: [{ id: "call-db", name: "academic.courses.list", arguments: "{}" }]
+    }),
+    executeTool: async () => { throw new Error("database unavailable"); }
+  });
+  await assert.rejects(f.service.process(f.event), /database unavailable/);
+  assert.equal(f.messages.rows[0].status, "received");
+  assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
+});
+
+test("agent worker returns a sanitized denial to the model for user authorization failures", async () => {
+  const requests = [];
+  const f = fixture({
+    generate: async request => {
+      requests.push(request);
+      if (requests.length === 1) {
+        return {
+          content: "",
+          model: "test-model",
+          toolCalls: [{ id: "call-forbidden", name: "academic.courses.list", arguments: "{}" }]
+        };
+      }
+      return { content: "I cannot access that course information with the current permissions.", model: "test-model" };
+    },
+    executeTool: async () => { throw new ForbiddenException("private permission details"); }
+  });
+  await f.service.process(f.event);
+  const toolMessage = requests[1].messages.find(message => message.role === "tool");
+  assert.match(toolMessage.content, /Tool execution was denied/);
+  assert.doesNotMatch(toolMessage.content, /private permission details/);
+  assert.equal(f.messages.rows.at(-1).status, "completed");
+});
+
+test("agent worker does not invoke a tool when model arguments are not a JSON object", async () => {
+  let executed = false;
+  const requests = [];
+  const f = fixture({
+    generate: async request => {
+      requests.push(request);
+      if (requests.length === 1) {
+        return {
+          content: "",
+          model: "test-model",
+          toolCalls: [{ id: "call-invalid", name: "academic.courses.list", arguments: "[]" }]
+        };
+      }
+      return { content: "The tool arguments were invalid.", model: "test-model" };
+    },
+    executeTool: async () => { executed = true; return { items: [] }; }
+  });
+  await f.service.process(f.event);
+  assert.equal(executed, false);
+  assert.match(requests[1].messages.find(message => message.role === "tool").content, /arguments were invalid/);
+});
+
+test("agent worker aborts a model request at the overall execution deadline", async () => {
+  const f = fixture({
+    generate: request => new Promise((_resolve, reject) => {
+      request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
+    })
+  });
+  const row = f.messages.rows[0];
+  row.status = "processing";
+  row.executionId = "33333333-3333-4333-8333-333333333333";
+  row.leaseOwner = "agent-worker:deadline";
+  row.leaseUntil = new Date(Date.now() + 240_000);
+  await assert.rejects(
+    f.service.generateWithCancellation(
+      { messages: [{ role: "user", content: "test" }] },
+      f.messages,
+      row._id,
+      row.tenantId,
+      row.ownerId,
+      row.executionId,
+      row.leaseOwner,
+      Date.now() + 10
+    ),
+    /overall time budget/
+  );
 });
