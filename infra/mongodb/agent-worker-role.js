@@ -19,7 +19,8 @@ const privileges = [
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "tenant_memberships" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "tenant_registry" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_courses" }, actions: ["find"] },
-  { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "agent_approvals" }, actions: ["find", "update"] }
+  { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "agent_approvals" }, actions: ["find"] },
+  { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "agent_approval_consumptions" }, actions: ["insert"] }
 ];
 
 const existing = agentDb.getRole(roleName, { showPrivileges: true });
