@@ -66,13 +66,13 @@ export class AgentModelGateway {
       const result = await this.provider.generate(request);
       if (result.content) await deliverDelta(result.content);
       return result;
-    }, error => !deltaHandlerFailed && error instanceof ServiceUnavailableException);
+    }, error => !deltaHandlerFailed && error instanceof Error);
   }
 
   private async invoke<T>(
     request: AgentModelRequest,
     operation: () => Promise<T>,
-    countsAsProviderFailure: (error: unknown) => boolean = error => error instanceof ServiceUnavailableException
+    countsAsProviderFailure: (error: unknown) => boolean = error => error instanceof Error
   ): Promise<T> {
     if (!this.provider.isConfigured()) {
       throw new ServiceUnavailableException("The ULMS agent model gateway is not configured.");
