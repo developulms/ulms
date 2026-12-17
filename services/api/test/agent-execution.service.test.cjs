@@ -45,7 +45,7 @@ class MemoryCollection {
   }
 }
 
-function fixture({ configured = true, generate } = {}) {
+function fixture({ configured = true, generate, toolClient } = {}) {
   const now = new Date();
   const messages = new MemoryCollection([{
     _id: "11111111-1111-4111-8111-111111111111",
@@ -84,9 +84,13 @@ function fixture({ configured = true, generate } = {}) {
   const audit = { async append(action, resource, id, outcome) { audits.push({ action, resource, id, outcome }); } };
   const model = {
     isConfigured: configured,
-    async generate() { return generate ? generate() : { content: "The calendar covers the academic year and its scheduled terms.", model: "test-model" }; }
+    async generate(request) { return generate ? generate(request) : { content: "The calendar covers the academic year and its scheduled terms.", model: "test-model" }; }
   };
-  const service = new AgentExecutionService(mongo, context, worker, audit, model);
+  const tools = toolClient ?? {
+    async listTools() { return []; },
+    async execute() { throw new Error("No tools are configured in this fixture."); }
+  };
+  const service = new AgentExecutionService(mongo, context, worker, audit, model, tools);
   const event = {
     _id: "event-1",
     tenantId: "tenant-a",
@@ -156,4 +160,90 @@ test("terminal provider failures mark the user message failed instead of leaving
   assert.equal(f.messages.rows[0].status, "failed");
   assert.equal(f.messages.rows[0].errorCode, "provider_or_execution_error");
   assert.equal(f.messages.rows.filter(row => row.role === "assistant").length, 0);
+});
+
+test("agent worker executes only advertised read-only model tool calls and returns tool results to the model", async () => {
+  const modelRequests = [];
+  const invocations = [];
+  const toolClient = {
+    async listTools() {
+      return [{
+        type: "function",
+        function: {
+          name: "academic.courses.list",
+          description: "List academic courses in the authenticated institution.",
+          parameters: {
+            type: "object",
+            properties: { status: { type: "string" }, limit: { type: "integer" } },
+            additionalProperties: false
+          }
+        }
+      }];
+    },
+    async execute(invocation) {
+      invocations.push(invocation);
+      return { toolId: invocation.toolId, items: [{ code: "CS101", title: "Introduction to Computing" }], limit: 25 };
+    }
+  };
+  const f = fixture({
+    toolClient,
+    generate: async request => {
+      modelRequests.push(request);
+      if (modelRequests.length === 1) {
+        return {
+          content: "",
+          model: "test-model",
+          toolCalls: [{
+            id: "call-1",
+            type: "function",
+            function: {
+              name: "academic.courses.list",
+              arguments: "{\"status\":\"active\",\"limit\":25}"
+            }
+          }]
+        };
+      }
+      return { content: "The institution has an active course named Introduction to Computing (CS101).", model: "test-model" };
+    }
+  });
+  await f.service.process(f.event);
+  assert.equal(invocations.length, 1);
+  assert.equal(invocations[0].toolId, "academic.courses.list");
+  assert.equal(invocations[0].tenantId, "tenant-a");
+  assert.equal(invocations[0].subjectId, "user-a");
+  assert.equal(invocations[0].messageId, f.event.payload.messageId);
+  assert.equal(modelRequests[0].tools[0].function.name, "academic.courses.list");
+  assert.equal(modelRequests[1].messages.at(-1).role, "tool");
+  assert.match(modelRequests[1].messages.at(-1).content, /Introduction to Computing/);
+  assert.match(f.messages.rows.find(row => row.role === "assistant").content, /CS101/);
+});
+
+test("agent worker never executes a model-requested tool outside the server-advertised allow-list", async () => {
+  const invocations = [];
+  const toolClient = {
+    async listTools() {
+      return [{
+        type: "function",
+        function: { name: "academic.courses.list", description: "Read courses.", parameters: { type: "object", additionalProperties: false, properties: {} } }
+      }];
+    },
+    async execute(invocation) { invocations.push(invocation); return {}; }
+  };
+  const f = fixture({
+    toolClient,
+    generate: async request => request.messages.some(message => message.role === "tool")
+      ? { content: "The requested tool is not available.", model: "test-model" }
+      : {
+          content: "",
+          model: "test-model",
+          toolCalls: [{
+            id: "call-unknown",
+            type: "function",
+            function: { name: "academic.grades.release", arguments: "{}" }
+          }]
+        }
+  });
+  await f.service.process(f.event);
+  assert.equal(invocations.length, 0);
+  assert.match(f.messages.rows.find(row => row.role === "assistant").content, /not available/);
 });
