@@ -4,7 +4,7 @@ import { Collection } from "mongodb";
 import { AgentModelGateway } from "./agent-model-gateway.service";
 import { AgentModelMessage } from "./agent-model.types";
 import { AgentWorkerToolExecutorService } from "./agent-worker-tool-executor.service";
-import { AgentMessage, AgentConversation } from "./agent.types";
+import { AgentMessage, AgentConversation, AgentExecutionCheckpoint, AgentExecutionCheckpointRound } from "./agent.types";
 import { AgentMemoryPreference, AgentMemoryRecord } from "./agent-memory.types";
 import { AgentWorkerMongoService } from "./agent-worker-mongo.service";
 import { SystemWorkerAuditService } from "../system-workers/system-worker-audit.service";
@@ -211,6 +211,23 @@ export class AgentExecutionService {
         executionId,
         leaseOwner
       };
+      const claimedMessage = await messages.findOne(leaseFilter);
+      if (!claimedMessage) throw new Error("The agent execution lease was lost before checkpoint recovery.");
+      let checkpoint: AgentExecutionCheckpoint = claimedMessage.executionCheckpoint ?? {
+        version: 1,
+        rounds: [],
+        updatedAt: new Date()
+      };
+      const persistCheckpoint = async (): Promise<void> => {
+        checkpoint.updatedAt = new Date();
+        const saved = await messages.updateOne(
+          { ...leaseFilter, leaseUntil: { $gt: new Date() } },
+          { $set: { executionCheckpoint: checkpoint } }
+        );
+        if (saved.matchedCount !== 1) {
+          throw new Error("The agent execution lease was lost while saving its checkpoint.");
+        }
+      };
       const renewLease = async (): Promise<void> => {
         if (Date.now() >= executionDeadline) {
           throw new Error("The agent execution exceeded its overall time budget.");
@@ -232,7 +249,7 @@ export class AgentExecutionService {
       if (!conversation) {
         const failed = await messages.updateOne(
           leaseFilter,
-          { $set: { status: "failed", errorCode: "conversation_unavailable" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
+          { $set: { status: "failed", errorCode: "conversation_unavailable" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "", executionCheckpoint: "" } }
         );
         if (failed.matchedCount !== 1) throw new Error("The agent execution lease was lost while rejecting an unavailable conversation.");
         await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
@@ -242,7 +259,7 @@ export class AgentExecutionService {
       if (!this.model.isConfigured) {
         const failed = await messages.updateOne(
           leaseFilter,
-          { $set: { status: "failed", errorCode: "provider_unconfigured" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
+          { $set: { status: "failed", errorCode: "provider_unconfigured" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "", executionCheckpoint: "" } }
         );
         if (failed.matchedCount !== 1) throw new Error("The agent execution lease was lost while recording disabled provider state.");
         await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
