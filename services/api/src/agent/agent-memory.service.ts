@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { MongoService } from "../database/mongo.service";
+import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
@@ -21,7 +22,8 @@ export class AgentMemoryService {
   constructor(
     private readonly tenantContext: TenantContextService,
     private readonly collections: TenantMongoCollectionFactory,
-    private readonly mongo: MongoService
+    private readonly mongo: MongoService,
+    private readonly outbox: OutboxWriter
   ) {}
 
   private get preferences(): TenantMongoCollection<AgentMemoryPreference> {
@@ -69,7 +71,16 @@ export class AgentMemoryService {
       }
       // Disabling memory is a destructive privacy action: stop retrieval and
       // erase all saved entries in the same replica-set transaction.
-      if (!enabled) await this.memories.deleteMany({ ownerId: context.subjectId }, session);
+      const deleted = !enabled
+        ? await this.memories.deleteMany({ ownerId: context.subjectId }, session)
+        : { deletedCount: 0 };
+      await this.outbox.append({
+        eventType: "agent.memory.preference.updated",
+        schemaVersion: 1,
+        aggregateType: "agent_memory_preference",
+        aggregateId: context.subjectId,
+        payload: { ownerId: context.subjectId, enabled, deletedCount: deleted.deletedCount }
+      }, session);
     });
     return this.getState();
   }
@@ -118,6 +129,19 @@ export class AgentMemoryService {
         throw new ForbiddenException("Saved memory consent changed before the entry could be stored.");
       }
       await this.memories.insertOne(memory, session);
+      await this.outbox.append({
+        eventType: "agent.memory.created",
+        schemaVersion: 1,
+        aggregateType: "agent_memory",
+        aggregateId: memory._id,
+        payload: {
+          ownerId: context.subjectId,
+          memoryId: memory._id,
+          category: memory.category,
+          contentLength: memory.content.length,
+          expiresAt: memory.expiresAt.toISOString()
+        }
+      }, session);
     });
     return agentMemoryView(memory);
   }
@@ -127,14 +151,36 @@ export class AgentMemoryService {
       throw new BadRequestException("A valid memory identifier is required.");
     }
     const context = this.tenantContext.require();
-    const result = await this.memories.deleteOne({ _id: memoryId, ownerId: context.subjectId });
-    if (result.deletedCount !== 1) throw new NotFoundException("The saved memory is unavailable.");
+    await this.mongo.withTransaction(async session => {
+      const result = await this.memories.deleteOne({ _id: memoryId, ownerId: context.subjectId }, session);
+      if (result.deletedCount !== 1) throw new NotFoundException("The saved memory is unavailable.");
+      await this.outbox.append({
+        eventType: "agent.memory.deleted",
+        schemaVersion: 1,
+        aggregateType: "agent_memory",
+        aggregateId: memoryId,
+        payload: { ownerId: context.subjectId, memoryId }
+      }, session);
+    });
     return { deleted: true, id: memoryId };
   }
 
   async clear() {
     const context = this.tenantContext.require();
-    const result = await this.memories.deleteMany({ ownerId: context.subjectId });
-    return { deletedCount: result.deletedCount };
+    let deletedCount = 0;
+    await this.mongo.withTransaction(async session => {
+      const result = await this.memories.deleteMany({ ownerId: context.subjectId }, session);
+      deletedCount = result.deletedCount;
+      if (deletedCount > 0) {
+        await this.outbox.append({
+          eventType: "agent.memory.cleared",
+          schemaVersion: 1,
+          aggregateType: "agent_memory",
+          aggregateId: context.subjectId,
+          payload: { ownerId: context.subjectId, deletedCount }
+        }, session);
+      }
+    });
+    return { deletedCount };
   }
 }
