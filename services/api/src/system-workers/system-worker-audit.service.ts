@@ -4,7 +4,7 @@ import { SystemWorkerMongoService } from "./system-worker-mongo.service";
 import { ClientSession, Document } from "mongodb";
 import { SystemWorkerContextService } from "./system-worker-context.service";
 
-export type SystemWorkerAuditOutcome = "started" | "succeeded" | "failed";
+export type SystemWorkerAuditOutcome = "started" | "succeeded" | "failed" | "cancelled";
 
 export interface SystemWorkerAuditRecord extends Document {
   readonly _id: string;
@@ -46,7 +46,7 @@ export class SystemWorkerAuditService {
     this.workerContext.assertPermission("audit.write");
     if (!isBoundedIdentifier(action) || !isBoundedIdentifier(resourceType) ||
         !isBoundedIdentifier(resourceId) ||
-        !["started", "succeeded", "failed"].includes(outcome)) {
+        !["started", "succeeded", "failed", "cancelled"].includes(outcome)) {
       throw new ForbiddenException("The system-worker audit record is invalid.");
     }
 

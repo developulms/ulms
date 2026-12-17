@@ -143,3 +143,24 @@ test("agent conversations cannot cross tenant boundaries even for the same subje
   );
   assert.equal(tenantBConversations.length, 0);
 });
+
+
+test("agent message cancellation is tenant and owner scoped and idempotent", async () => {
+  const f = fixture();
+  const created = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, async () => {
+    const conversation = await f.service.createConversation();
+    const message = await f.service.submitMessage(conversation.id, "Please summarize the courses.");
+    const cancelled = await f.service.cancelMessage(conversation.id, message.id);
+    const repeated = await f.service.cancelMessage(conversation.id, message.id);
+    return { conversation, message, cancelled, repeated };
+  });
+  assert.equal(created.cancelled.status, "cancelled");
+  assert.equal(created.repeated.status, "cancelled");
+  assert.equal(f.messages.rows[0].errorCode, "cancelled_by_user");
+  await assert.rejects(
+    f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-b" }, () =>
+      f.service.cancelMessage(created.conversation.id, created.message.id)
+    ),
+    /conversation is unavailable/
+  );
+});

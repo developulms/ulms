@@ -133,6 +133,40 @@ export class AgentConversationService {
     return messageView(message);
   }
 
+  async cancelMessage(conversationId: string, messageId: string) {
+    const context = this.tenantContext.require();
+    await this.requireOwnedConversation(conversationId);
+    if (typeof messageId !== "string" || !/^[0-9a-f-]{36}$/i.test(messageId)) {
+      throw new BadRequestException("A valid message identifier is required.");
+    }
+    const filter = {
+      _id: messageId,
+      tenantId: context.tenantId,
+      conversationId,
+      ownerId: context.subjectId,
+      role: "user" as const
+    };
+    const now = new Date();
+    let updated = await this.messages.updateOne(
+      { ...filter, status: "received" },
+      { $set: { status: "cancelled", cancelledAt: now, errorCode: "cancelled_by_user" } }
+    );
+    if (updated.matchedCount !== 1) {
+      updated = await this.messages.updateOne(
+        { ...filter, status: "processing" },
+        {
+          $set: { status: "cancelled", cancelledAt: now, errorCode: "cancelled_by_user" },
+          $unset: { leaseOwner: "", leaseUntil: "", executionId: "" }
+        }
+      );
+    }
+    const message = await this.messages.findOne(filter);
+    if (!message) throw new NotFoundException("The message is unavailable.");
+    // Idempotent cancellation: already-completed/failed messages remain terminal
+    // and are returned unchanged; only received/processing messages transition.
+    return messageView(message);
+  }
+
   private async requireOwnedConversation(conversationId: string): Promise<AgentConversation> {
     if (typeof conversationId !== "string" || !/^[0-9a-f-]{36}$/i.test(conversationId)) {
       throw new BadRequestException("A valid conversation identifier is required.");

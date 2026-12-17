@@ -137,3 +137,21 @@ test("system-worker context revalidates credential expiry during a long-running 
     assert.throws(() => context.assertPermission("audit.write"), UnauthorizedException);
   });
 });
+
+
+test("system-worker audit writer records explicit cancellation outcomes", async () => {
+  let inserted;
+  const mongo = {
+    db: {
+      collection: () => ({
+        insertOne: async record => { inserted = record; }
+      })
+    }
+  };
+  const context = contextFor(async () => validIdentity());
+  const audit = new SystemWorkerAuditService(mongo, context);
+  await context.runVerified("signed-token", async () => {
+    await audit.append("agent.execute", "agent_conversation", "conversation-123", "cancelled");
+  });
+  assert.equal(inserted.outcome, "cancelled");
+});
