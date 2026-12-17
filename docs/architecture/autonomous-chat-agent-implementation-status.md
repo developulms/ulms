@@ -56,7 +56,15 @@ The next implementation slice is on branch `feat/agent-readonly-academic-tools-p
 - Successful execution emits a tenant/actor-scoped `agent.tool.executed` outbox audit event.
 - Automated tests cover allow-listing, invalid inputs, field minimization and audit metadata.
 
-This is a first executable read-only adapter, not yet a model-invoked tool loop. The worker currently generates plain assistant responses; it does not yet select or call registry tools autonomously. The model contract, durable worker identity/delegation and end-to-end tool invocation remain explicit integration work. No write-capable tool is registered.
+PR #548 is merged. The current follow-on implementation on branch `feat/agent-autonomous-tool-calling-phase-230` connects the provider-neutral model contract to a bounded tool-call loop:
+- Provider requests carry only server-advertised function definitions; provider responses are parsed with bounded call counts, argument sizes and strict JSON-object validation.
+- The worker runs at most four model/tool rounds and eight total tool calls per user message. Unknown tool names are never executed.
+- The worker calls a signed HTTPS-only internal API using `ULMS_AGENT_INTERNAL_API_BASE_URL` and `ULMS_AGENT_INTERNAL_TOOL_SECRET`. The shared secret is server-side only and is never sent to the browser.
+- The API verifies the HMAC signature, timestamp and one-time nonce; checks that the referenced user message still holds the active execution lease; re-resolves the user's current active tenant membership; and delegates to the existing domain service so `academic.course.read` is re-authorized at execution time.
+- Tool request nonces are tenant-scoped, uniquely keyed and expire through migration `0042`.
+- Only the existing read-only `academic.courses.list` tool is eligible. Tool output is returned to the model as untrusted data; the worker persists only the final assistant response.
+
+This follow-on branch has not yet passed its full CI gate or been merged. The bounded loop is not yet a durable multi-step run/checkpoint system. No write-capable tool is registered; sensitive side effects remain blocked until human approvals and durable idempotency are implemented.
 
 ## Remaining operational delivery gates
 
@@ -75,10 +83,10 @@ The following capabilities are not yet delivered as complete operational feature
 ## External operational prerequisites
 
 Before enabling the agent in a live environment:
-- Apply migrations `0040` and `0041` through the controlled migration process.
+- Apply migrations `0040`, `0041` and `0042` through the controlled migration process.
 - Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions.
 - Provision and verify the signed system-worker credential and its `outbox.dispatch`, `audit.write` and `agent.execute` permissions.
-- Configure `AGENT_WORKER_MONGODB_URI` and the model provider secret in the deployment secret manager.
+- Configure `AGENT_WORKER_MONGODB_URI`, the model provider secret, `ULMS_AGENT_INTERNAL_API_BASE_URL` (HTTPS API base including the `/api` prefix), and a high-entropy `ULMS_AGENT_INTERNAL_TOOL_SECRET` in both API and agent-worker deployment secret stores.
 - Verify provider HTTPS connectivity, model allowlist, limits, timeout and error handling.
 - Keep `ULMS_AGENT_ENABLED=false` until all prerequisites and authenticated acceptance tests pass.
 
@@ -97,9 +105,9 @@ No live provider credential, production deployment, or successful real-world mod
 
 ## Next implementation order
 
-1. Build the governed tool registry and execution boundary with read-only ULMS service adapters first.
-2. Add durable human approval workflows before enabling any side-effecting tool.
-3. Add durable multi-step run state, checkpoints, cancellation and resumability.
+1. Merge and deploy the bounded model-invoked read-only tool loop after CI and authenticated end-to-end acceptance.
+2. Add durable multi-step run state, checkpoints, cancellation and resumability; the current tool loop is bounded but in-memory.
+3. Add durable human approval workflows before registering any side-effecting tool.
 4. Add authenticated streaming and reconnect/replay.
 5. Add scoped memory/retrieval and secure multimodal attachments.
 6. Complete MAC/MAD operational controls, telemetry, provider metering and live deployment acceptance.
