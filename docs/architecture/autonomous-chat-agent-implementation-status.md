@@ -82,7 +82,21 @@ Branch `feat/agent-human-approval-workflow-phase-231` adds the durable safety bo
 - Migration `0042` adds strict approval and consumption-receipt validators and queue/conversation indexes.
 - The Chat Agent workspace includes a reviewer queue with explicit confirmation before approve/reject; the API enforces MFA and separation of duties independently of the UI.
 
-This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. The request API rejects tools unless the registry explicitly marks them as side-effecting and approval-required; the current registry contains only a read-only course-list tool. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. Consumption is deliberately at-most-once; a failed action requires a fresh approval rather than silently replaying an approved side effect. The `agent.approval.request` and `agent.approval.review` permissions must be provisioned in the tenant authorization policy before requesters or reviewers can use the endpoints.
+This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. The request API rejects tools unless the registry explicitly marks them as side-effecting and approval-required; the current registry contains only a read-only course-list tool. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. Consumption is deliberately at-most-once; a failed action requires a fresh approval rather than silently replaying an approved side effect. The `agent.approval.request` and `agent.approval.review` permissions must be provisioned in the tenant authorization policy before requesters or reviewers can use the endpoints. The `agent.memory.manage` permission must also be provisioned before saved memory can be used.
+
+## Explicit scoped memory — implementation in progress
+
+Branch `feat/agent-scoped-memory-phase-232` adds user-controlled, tenant-scoped saved memory:
+
+- Users explicitly save a bounded preference or project-context record; no conversation content is automatically promoted into memory.
+- API list/create/delete endpoints require `agent.memory.manage` and scope every operation to the authenticated tenant and subject.
+- Memory text rejects contact identifiers and credential-like values; titles/content are bounded, categories are allow-listed, and optional source conversations must be owned by the requester.
+- Each memory expires after 90 days; migration `0044` adds strict validation, owner-scope indexes and a TTL index.
+- The worker reads only active, unexpired memories for the exact tenant and owner, with a maximum of 20 records and 5,000 context characters.
+- Saved content is presented to the model as untrusted optional context, not as executable instructions. Users can inspect and delete each memory in the Chat Agent workspace.
+- The agent worker database role receives find-only access to `agent_memories`; it cannot create, update or delete memory records.
+
+This is explicit user-saved context, not autonomous long-term learning. The `agent.memory.manage` permission must be provisioned before the memory endpoints and UI can be used. Cross-conversation retrieval, semantic search, automatic memory suggestions and memory evaluation are not included in this slice.
 
 ## Remaining operational delivery gates
 
@@ -92,7 +106,7 @@ The following capabilities are not yet delivered as complete operational feature
 2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, add requester status/notifications, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
 3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, resumability and recovery after worker restarts.
 4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
-5. **Scoped memory and retrieval.** Tenant/user/session scopes, provenance, source permissions, retention/deletion, retrieval evaluation, data minimization and prompt-injection defenses.
+5. **Scoped memory and retrieval.** Explicit user-scoped saved memory is implemented in PR #557; remaining work includes semantic retrieval, evaluation, source-permission-aware retrieval and broader memory lifecycle controls.
 6. **Multimodal input.** Secure attachment lifecycle, malware/type/size validation, private object storage, extraction isolation, OCR/image/audio processing, retention and authorization.
 7. **Provider operations.** Multiple-provider routing, secret-manager/MAC references, model allowlists, health checks, token/cost metering, per-tenant quotas, circuit breakers and fallback policy.
 8. **Safety and operations.** Abuse controls, rate limits, prompt/tool injection defenses, structured traces, privacy-safe logs, metrics, alerts, backup/restore and incident runbooks.
@@ -103,7 +117,7 @@ The following capabilities are not yet delivered as complete operational feature
 Before enabling the agent in a live environment:
 - Apply migrations `0040`, `0041` and `0042` through the controlled migration process.
 - Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `agent_approvals` and insert-only access to `agent_approval_consumptions` for the agent worker.
-- Provision the tenant-scoped `agent.approval.request` and `agent.approval.review` permissions; approval decisions also require an MFA-verified principal.
+- Provision the tenant-scoped `agent.approval.request`, `agent.approval.review` and `agent.memory.manage` permissions; approval decisions also require an MFA-verified principal.
 - Provision and verify the signed system-worker credential and its `outbox.dispatch`, `audit.write` and `agent.execute` permissions.
 - Configure `AGENT_WORKER_MONGODB_URI` and the model provider secret in the deployment secret manager.
 - Verify provider HTTPS connectivity, model allowlist, limits, timeout and error handling.
