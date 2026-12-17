@@ -35,7 +35,7 @@ function fixture() {
   };
 }
 
-test("agent tool registry exposes only the explicitly registered read-only academic tool", () => {
+test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
   assert.equal(tools.length, 2);
