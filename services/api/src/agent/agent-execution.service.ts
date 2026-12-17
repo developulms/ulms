@@ -199,6 +199,9 @@ export class AgentExecutionService {
             finalContent = result.content;
             break;
           }
+          if (round === MAX_TOOL_ROUNDS - 1) {
+            throw new Error("The agent execution exceeded its bounded tool-planning rounds.");
+          }
           if (toolDefinitions.length === 0) {
             throw new Error("The model requested a tool but no governed tools are available.");
           }
@@ -270,9 +273,6 @@ export class AgentExecutionService {
                 content: JSON.stringify({ error: "tool_execution_denied" })
               });
             }
-          }
-          if (round === MAX_TOOL_ROUNDS - 1) {
-            throw new Error("The agent execution exceeded its bounded tool-planning rounds.");
           }
         }
         if (!finalContent.trim()) {
