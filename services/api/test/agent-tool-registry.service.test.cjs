@@ -24,6 +24,14 @@ function fixture() {
           updatedAt: new Date("2026-12-17T10:00:00.000Z")
         }]
       };
+    },
+    async listOfferings(status, limit) {
+      calls.push({ offeringStatus: status, offeringLimit: limit });
+      return { limit, items: [{
+        _id: "offering-1", code: "CS101-T1", title: "Computing — Term One",
+        courseId: "course-1", academicTermId: "calendar-1:T1", organizationId: "department-a",
+        status: "active", maxEnrollment: 80, updatedAt: new Date("2026-12-17T11:00:00.000Z")
+      }] };
     }
   };
   const calendars = { async list(limit) { return [{ _id: "calendar-1", academicYearCode: "2026", name: "Academic Year 2026", timezone: "Africa/Kampala", startDate: new Date("2026-01-01T00:00:00.000Z"), endDate: new Date("2026-12-31T23:59:59.000Z"), status: "published", terms: [{ code: "T1", name: "Term One", startDate: new Date("2026-01-01T00:00:00.000Z"), endDate: new Date("2026-04-30T23:59:59.000Z"), status: "completed" }] }].slice(0, limit); } };
@@ -38,7 +46,7 @@ function fixture() {
 test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 2);
+  assert.equal(tools.length, 3);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
@@ -96,4 +104,27 @@ test("agent tool registry exposes tenant-authorized academic calendar schedules 
   assert.equal(f.events.at(-1).payload.tenantId, "tenant-a");
   await assert.rejects(f.service.execute("academic.calendars.list", { tenantId: "tenant-b" }), /unsupported/);
   await assert.rejects(f.service.execute("academic.calendars.list", { limit: 101 }), /between 1 and 100/);
+});
+
+
+test("agent tool registry exposes bounded, read-only academic course offerings", async () => {
+  const f = fixture();
+  const tool = f.service.listTools().find(candidate => candidate.id === "academic.course-offerings.list");
+  assert.ok(tool);
+  assert.equal(tool.sideEffect, false);
+  assert.equal(tool.requiresApproval, false);
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "staff-a" }, () =>
+    f.service.execute("academic.course-offerings.list", { status: "active", limit: 20 })
+  );
+  assert.deepEqual(f.calls.at(-1), { offeringStatus: "active", offeringLimit: 20 });
+  assert.deepEqual(result.items[0], {
+    id: "offering-1", code: "CS101-T1", title: "Computing — Term One",
+    courseId: "course-1", academicTermId: "calendar-1:T1", organizationId: "department-a",
+    status: "active", maxEnrollment: 80, updatedAt: "2026-12-17T11:00:00.000Z"
+  });
+  assert.equal("tenantId" in result.items[0], false);
+  assert.equal(f.events.at(-1).payload.toolId, "academic.course-offerings.list");
+  await assert.rejects(f.service.execute("academic.course-offerings.list", { tenantId: "tenant-b" }), /unsupported/);
+  await assert.rejects(f.service.execute("academic.course-offerings.list", { status: "unknown" }), /status filter/);
+  await assert.rejects(f.service.execute("academic.course-offerings.list", { limit: 101 }), /between 1 and 100/);
 });
