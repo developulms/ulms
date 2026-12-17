@@ -87,15 +87,7 @@ function fixture({ permissions = ["academic.course.read"], membership = true } =
         };
       }
     },
-    tenant_resource_registry: {
-      async findOne(filter, options) {
-        queries.push({ collection: "tenant_resource_registry", filter, options });
-        return filter.resourceType === "course_offering" && filter.status === "active"
-          ? { _id: "resource-1", tenantId: filter.tenantId, resourceId: filter.resourceId, status: "active" }
-          : null;
-      }
-    },
-    learning_assignments: {
+remove broad resource registry mock    learning_assignments: {
       find(filter, options) {
         queries.push({ collection: "learning_assignments", filter, options });
         return {
@@ -302,8 +294,8 @@ test("worker tool executor exposes tenant-scoped learning assignments only with 
   assert.equal(result.items[0].instructions, "Solve the supplied problems.");
   assert.equal("tenantId" in result.items[0], false);
   assert.equal("createdBy" in result.items[0], false);
-  const offering = f.queries.find(item => item.collection === "tenant_resource_registry");
-  assert.deepEqual(offering.filter, { tenantId: "tenant-a", resourceType: "course_offering", resourceId: "offering-1", status: "active" });
+  const offering = f.queries.find(item => item.collection === "academic_course_offerings.findOne");
+  assert.deepEqual(offering.filter, { _id: "offering-1", tenantId: "tenant-a", status: "active" });
   assert.equal(offering.options.maxTimeMS, 5000);
   const query = f.queries.find(item => item.collection === "learning_assignments");
   assert.deepEqual(query.filter, { tenantId: "tenant-a", courseOfferingId: "offering-1" });
