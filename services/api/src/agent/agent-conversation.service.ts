@@ -8,7 +8,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import type { Filter } from "mongodb";
 import { Observable, from, switchMap } from "rxjs";
 import type { MessageEvent } from "@nestjs/common";
-import { AgentConversation, AgentMessage, conversationSummary, messageView } from "./agent.types";
+import { AgentConversation, AgentMessage, AgentUsageRecord, conversationSummary, messageView } from "./agent.types";
 
 const MAX_MESSAGE_LENGTH = 16_000;
 const MAX_TITLE_LENGTH = 120;
@@ -30,6 +30,10 @@ export class AgentConversationService {
 
   private get messages(): TenantMongoCollection<AgentMessage> {
     return this.collections.forCollection<AgentMessage>("agent_messages");
+  }
+
+  private get usageRecords(): TenantMongoCollection<AgentUsageRecord> {
+    return this.collections.forCollection<AgentUsageRecord>("agent_usage_records");
   }
 
   async createConversation(title?: string) {
@@ -71,6 +75,36 @@ export class AgentConversationService {
       status: "active"
     }).sort({ updatedAt: -1, _id: -1 }).limit(boundedLimit).toArray();
     return rows.map(conversationSummary);
+  }
+
+  async listMyUsage(limit = DEFAULT_PAGE_SIZE) {
+    const boundedLimit = this.pageSize(limit);
+    const context = this.tenantContext.require();
+    const rows = await this.usageRecords.find({ ownerId: context.subjectId })
+      .sort({ createdAt: -1, _id: -1 }).limit(boundedLimit).toArray();
+    const sum = (key: "inputTokens" | "outputTokens" | "totalTokens") =>
+      rows.reduce((total, row) => total + (typeof row[key] === "number" ? row[key]! : 0), 0);
+    const count = (key: "inputTokens" | "outputTokens" | "totalTokens") =>
+      rows.filter(row => typeof row[key] === "number").length;
+    return {
+      items: rows.map(row => ({
+        id: row._id,
+        provider: row.provider,
+        model: row.model,
+        round: row.round,
+        ...(row.inputTokens === undefined ? {} : { inputTokens: row.inputTokens }),
+        ...(row.outputTokens === undefined ? {} : { outputTokens: row.outputTokens }),
+        ...(row.totalTokens === undefined ? {} : { totalTokens: row.totalTokens }),
+        createdAt: row.createdAt.toISOString()
+      })),
+      limit: boundedLimit,
+      recordCount: rows.length,
+      totals: {
+        inputTokens: sum("inputTokens"), outputTokens: sum("outputTokens"), totalTokens: sum("totalTokens"),
+        inputTokenRecords: count("inputTokens"), outputTokenRecords: count("outputTokens"),
+        totalTokenRecords: count("totalTokens")
+      }
+    };
   }
 
   async getConversation(conversationId: string) {
