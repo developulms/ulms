@@ -176,7 +176,7 @@ export class AgentToolRegistryService {
       return { toolId: LEARNING_ASSIGNMENT_TOOL_ID, courseOfferingId,
         items: result.items.slice(0, limit).map(item => ({
           id: item._id, courseOfferingId: item.courseOfferingId, title: item.title,
-          instructions: item.instructions.slice(0, 1200), dueAt: item.dueAt,
+          instructions: item.instructions.slice(0, 800), dueAt: item.dueAt,
           status: item.status, updatedAt: item.updatedAt
         })), limit };
     }
