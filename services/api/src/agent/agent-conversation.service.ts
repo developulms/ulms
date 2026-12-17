@@ -14,17 +14,19 @@ const MAX_PAGE_SIZE = 100;
 
 @Injectable()
 export class AgentConversationService {
-  private readonly conversations: TenantMongoCollection<AgentConversation>;
-  private readonly messages: TenantMongoCollection<AgentMessage>;
-
   constructor(
     private readonly tenantContext: TenantContextService,
-    collections: TenantMongoCollectionFactory,
+    private readonly collections: TenantMongoCollectionFactory,
     private readonly mongo: MongoService,
     private readonly outbox: OutboxWriter
-  ) {
-    this.conversations = collections.forCollection<AgentConversation>("agent_conversations");
-    this.messages = collections.forCollection<AgentMessage>("agent_messages");
+  ) {}
+
+  private get conversations(): TenantMongoCollection<AgentConversation> {
+    return this.collections.forCollection<AgentConversation>("agent_conversations");
+  }
+
+  private get messages(): TenantMongoCollection<AgentMessage> {
+    return this.collections.forCollection<AgentMessage>("agent_messages");
   }
 
   async createConversation(title?: string) {
