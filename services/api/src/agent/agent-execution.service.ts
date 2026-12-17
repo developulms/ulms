@@ -93,7 +93,7 @@ export class AgentExecutionService {
       });
       if (!existing) throw new Error("The referenced tenant-scoped user message was not found.");
       if (existing.status === "completed" || existing.status === "failed" || existing.status === "cancelled") {
-        await this.audit.append("agent.execute", "agent_conversation", conversationId, "succeeded");
+        await this.audit.append("agent.execute", "agent_conversation", conversationId, existing.status === "cancelled" ? "cancelled" : "succeeded");
         return;
       }
 
