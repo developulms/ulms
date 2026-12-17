@@ -24,6 +24,7 @@ The following implementation slices are merged:
 - `POST /api/agent/conversations` creates a conversation.
 - `GET /api/agent/conversations/:conversationId` reads an owned conversation.
 - `GET /api/agent/conversations/:conversationId/messages?limit=100` reads the latest bounded message window in chronological order, so active workspaces do not silently display only the oldest messages in a long conversation.
+- Worker model history also clips any persisted assistant reply to the provider's 16,000-character per-message limit, retaining the newest tail so a long prior response cannot make the next turn fail.
 - `POST /api/agent/conversations/:conversationId/messages` persists a user message and publishes its outbox event in the same MongoDB transaction.
 - `POST /api/agent/conversations/:conversationId/messages/:messageId/cancel` cancels an owned queued/running user message with cooperative worker checks.
 - Migration `0040` creates strict MongoDB validators and tenant/owner timeline indexes for the conversation and message collections.

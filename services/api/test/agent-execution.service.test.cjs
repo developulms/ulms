@@ -130,6 +130,33 @@ test("agent worker persists exactly one assistant response and completes the sou
   assert.equal(f.audits.at(-1).outcome, "succeeded");
 });
 
+test("agent worker bounds oversized persisted assistant history to the provider per-message limit", async () => {
+  const requests = [];
+  const f = fixture({
+    generate: async request => {
+      requests.push(request);
+      return { content: "The next turn completed.", model: "test-model" };
+    }
+  });
+  const previousAssistant = "x".repeat(19_999) + "LATEST-REPLY-TAIL";
+  f.messages.rows.push({
+    _id: "33333333-3333-4333-8333-333333333333",
+    tenantId: "tenant-a",
+    conversationId: "22222222-2222-4222-8222-222222222222",
+    ownerId: "user-a",
+    role: "assistant",
+    content: previousAssistant,
+    status: "completed",
+    createdAt: new Date(f.messages.rows[0].createdAt.getTime() - 1000)
+  });
+  await f.service.process(f.event);
+  const priorReply = requests[0].messages.find(message => message.role === "assistant");
+  assert.ok(priorReply);
+  assert.equal(priorReply.content.length, 16_000);
+  assert.ok(priorReply.content.endsWith("LATEST-REPLY-TAIL"));
+  assert.equal(f.messages.rows.at(-1).content, "The next turn completed.");
+});
+
 test("replayed agent events are idempotent after a committed assistant response", async () => {
   const f = fixture();
   await f.service.process(f.event);
