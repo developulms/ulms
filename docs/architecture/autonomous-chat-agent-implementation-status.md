@@ -11,7 +11,8 @@ The following implementation slices are merged:
 - [PR #540](https://github.com/developulms/ulms/pull/540) — authenticated, tenant- and owner-scoped conversation lifecycle.
 - [PR #542](https://github.com/developulms/ulms/pull/542) — responsive Chat Agent workspace in the authenticated application shell.
 - [PR #543](https://github.com/developulms/ulms/pull/543) — provider-neutral model gateway and disabled-by-default OpenAI-compatible HTTPS adapter.
-- [PR #544](https://github.com/developulms/ulms/pull/544) — durable worker-backed assistant response execution.\n- [PR #553](https://github.com/developulms/ulms/pull/553) — owner-authenticated execution cancellation and worker cancellation checkpoints.
+- [PR #544](https://github.com/developulms/ulms/pull/544) — durable worker-backed assistant response execution.
+- [PR #553](https://github.com/developulms/ulms/pull/553) — owner-authenticated execution cancellation and worker cancellation checkpoints.
 
 ### Conversation lifecycle
 
@@ -19,7 +20,8 @@ The following implementation slices are merged:
 - `POST /api/agent/conversations` creates a conversation.
 - `GET /api/agent/conversations/:conversationId` reads an owned conversation.
 - `GET /api/agent/conversations/:conversationId/messages?limit=100` reads its messages.
-- `POST /api/agent/conversations/:conversationId/messages` persists a user message and publishes its outbox event in the same MongoDB transaction.\n- `POST /api/agent/conversations/:conversationId/messages/:messageId/cancel` cancels an owned queued/running user message with cooperative worker checks.
+- `POST /api/agent/conversations/:conversationId/messages` persists a user message and publishes its outbox event in the same MongoDB transaction.
+- `POST /api/agent/conversations/:conversationId/messages/:messageId/cancel` cancels an owned queued/running user message with cooperative worker checks.
 - Migration `0040` creates strict MongoDB validators and tenant/owner timeline indexes for the conversation and message collections.
 
 Tenant scope comes from the verified server request context, not request-body tenant identifiers. Conversation and message operations are additionally scoped to the authenticated subject. Outbox events contain identifiers and content-length metadata, not message text.
@@ -77,7 +79,8 @@ Branch `feat/agent-human-approval-workflow-phase-231` adds the durable safety bo
 - Decisions use compare-and-set updates so concurrent reviewers cannot approve/reject the same request twice.
 - The worker approval gate checks tenant, tool, expiry, independent reviewer and payload integrity, then inserts a unique one-time consumption receipt. The worker cannot mutate the approval record.
 - The worker role receives only find on immutable `agent_approvals` and insert-only access to `agent_approval_consumptions`; unique receipt IDs provide one-time semantics without granting the worker permission to mutate the approved payload or decision. It cannot create/delete approval requests or write institutional academic data.
-- Migration `0042` adds strict approval and consumption-receipt validators and queue/conversation indexes.\n- The Chat Agent workspace includes a reviewer queue with explicit confirmation before approve/reject; the API enforces MFA and separation of duties independently of the UI.
+- Migration `0042` adds strict approval and consumption-receipt validators and queue/conversation indexes.
+- The Chat Agent workspace includes a reviewer queue with explicit confirmation before approve/reject; the API enforces MFA and separation of duties independently of the UI.
 
 This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. The request API rejects tools unless the registry explicitly marks them as side-effecting and approval-required; the current registry contains only a read-only course-list tool. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. Consumption is deliberately at-most-once; a failed action requires a fresh approval rather than silently replaying an approved side effect. The `agent.approval.request` and `agent.approval.review` permissions must be provisioned in the tenant authorization policy before requesters or reviewers can use the endpoints.
 
@@ -99,7 +102,8 @@ The following capabilities are not yet delivered as complete operational feature
 
 Before enabling the agent in a live environment:
 - Apply migrations `0040`, `0041` and `0042` through the controlled migration process.
-- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `agent_approvals` and insert-only access to `agent_approval_consumptions` for the agent worker.\n- Provision the tenant-scoped `agent.approval.request` and `agent.approval.review` permissions; approval decisions also require an MFA-verified principal.
+- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `agent_approvals` and insert-only access to `agent_approval_consumptions` for the agent worker.
+- Provision the tenant-scoped `agent.approval.request` and `agent.approval.review` permissions; approval decisions also require an MFA-verified principal.
 - Provision and verify the signed system-worker credential and its `outbox.dispatch`, `audit.write` and `agent.execute` permissions.
 - Configure `AGENT_WORKER_MONGODB_URI` and the model provider secret in the deployment secret manager.
 - Verify provider HTTPS connectivity, model allowlist, limits, timeout and error handling.
@@ -125,8 +129,10 @@ No live provider credential, production deployment, or successful real-world mod
 3. Add authenticated streaming and reconnect/replay.
 4. Add scoped memory/retrieval and secure multimodal attachments.
 5. Expand read-only tool adapters and add provider routing, usage/cost metering and quotas.
-6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.\n\n## Execution cancellation — implementation in progress
+6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.
+
+## Execution cancellation — implementation in progress
 
 Branch `feat/agent-execution-cancellation-phase-231` adds owner-authenticated cancellation for queued or processing user messages. Cancellation is tenant- and conversation-scoped, idempotent, records a terminal cancellation state, and clears a processing lease. The durable worker checks for cancellation before model rounds, after model responses, before each tool call, and before final response persistence. Cancelled work is audited and does not commit an assistant response. The authenticated Chat Agent workspace exposes a cancel control only while a user message is pending or processing.
 
-Cancellation is cooperative rather than an immediate provider-side abort: an in-flight provider HTTP request may finish before the worker observes the cancellation, but subsequent tool calls and final persistence are blocked. Provider transport abort, streaming and resumable checkpoints remain separate delivery gates.\n
+Cancellation is cooperative rather than an immediate provider-side abort: an in-flight provider HTTP request may finish before the worker observes the cancellation, but subsequent tool calls and final persistence are blocked. Provider transport abort, streaming and resumable checkpoints remain separate delivery gates.
