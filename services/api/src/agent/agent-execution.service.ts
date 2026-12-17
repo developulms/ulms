@@ -118,6 +118,15 @@ export class AgentExecutionService {
         executionId,
         leaseOwner
       };
+      const renewLease = async (): Promise<void> => {
+        const renewed = await messages.updateOne(
+          { ...leaseFilter, leaseUntil: { $gt: new Date() } },
+          { $set: { leaseUntil: new Date(Date.now() + 240_000) } }
+        );
+        if (renewed.matchedCount !== 1) {
+          throw new Error("The agent execution lease expired or was claimed by another worker.");
+        }
+      };
       const conversation = await conversations.findOne({
         _id: conversationId,
         tenantId: context.tenantId,
@@ -177,6 +186,7 @@ export class AgentExecutionService {
         let finalContent = "";
         let toolCallCount = 0;
         for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
+          await renewLease();
           this.workerContext.assertPermission("agent.execute");
           const result = await this.model.generate({
             idempotencyKey: messageId + ":round:" + round,
@@ -227,6 +237,7 @@ export class AgentExecutionService {
               });
               continue;
             }
+            await renewLease();
             this.workerContext.assertPermission("agent.execute");
             this.workerContext.assertPermission("audit.write");
             try {
@@ -262,6 +273,7 @@ export class AgentExecutionService {
         if (!finalContent.trim()) {
           throw new Error("The model did not produce a final assistant response.");
         }
+        await renewLease();
         this.workerContext.assertPermission("agent.execute");
         this.workerContext.assertPermission("audit.write");
         const assistantMessage: AgentMessage = {
@@ -277,7 +289,7 @@ export class AgentExecutionService {
 
         await this.mongo.withTransaction(async session => {
           const completed = await messages.updateOne(
-            { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner },
+            { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner, leaseUntil: { $gt: new Date() } },
             { $set: { status: "completed" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "", errorCode: "" } },
             { session }
           );
