@@ -8,6 +8,11 @@ const usageValidator = {
       "_id", "tenantId", "ownerId", "conversationId", "messageId",
       "round", "provider", "model", "usageSource", "createdAt"
     ],
+    anyOf: [
+      { required: ["inputTokens"] },
+      { required: ["outputTokens"] },
+      { required: ["totalTokens"] }
+    ],
     additionalProperties: false,
     properties: {
       _id: { bsonType: "string", minLength: 1, maxLength: 128 },
