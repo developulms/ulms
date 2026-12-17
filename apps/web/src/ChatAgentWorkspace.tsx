@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
 type Conversation = {
@@ -16,6 +16,7 @@ type Message = {
   content: string;
   status: "received" | "processing" | "completed" | "failed" | "cancelled";
   createdAt: string;
+  streamingContent?: string;
 };
 type MemoryCategory = "preference" | "profile" | "project" | "other";
 type AgentMemory = { id: string; content: string; category: MemoryCategory; createdAt: string; expiresAt: string };
@@ -47,7 +48,8 @@ function isMessage(value: unknown): value is Message {
     ["user", "assistant", "tool"].includes(String(item.role)) &&
     typeof item.content === "string" &&
     ["received", "processing", "completed", "failed", "cancelled"].includes(String(item.status)) &&
-    typeof item.createdAt === "string";
+    typeof item.createdAt === "string" &&
+    (item.streamingContent === undefined || typeof item.streamingContent === "string");
 }
 function isConversationList(value: unknown): value is Conversation[] {
   return Array.isArray(value) && value.every(isConversation);
@@ -201,7 +203,7 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
       }).catch(reason => {
         if (current) setError(reason instanceof Error ? reason.message : "Unable to refresh agent messages.");
       });
-    }, 2000);
+    }, 750);
     return () => { current = false; window.clearInterval(timer); };
   }, [activeId, messages, loadMessages]);
 
@@ -385,15 +387,22 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
           <div className="agent-chat-heading"><div><h3>{activeConversation.title}</h3><p>Private to your authenticated account and selected institution</p></div><span className="pill green">Tenant scoped</span></div>
           <div className="agent-message-list" aria-live="polite" aria-relevant="additions text">
             {messages.length === 0 ? <div className="agent-empty"><span aria-hidden="true">✧</span><h3>Start a conversation</h3><p>Ask a question or describe a task. Your message will be stored securely.</p></div>
-              : messages.map(item => <article key={item.id} className={"agent-message " + item.role}>
-                  <div className="agent-message-meta"><b>{item.role === "user" ? "You" : item.role === "assistant" ? "ULMS Agent" : "Tool"}</b><small>{new Date(item.createdAt).toLocaleString()}</small></div>
-                  <p>{item.content}</p>
-                  <div className="agent-message-actions">
-                    <small className="agent-message-status">{item.status}</small>
-                    {item.role === "user" && (item.status === "received" || item.status === "processing") &&
-                      <button type="button" className="btn secondary" onClick={() => void cancelMessage(item)}>Cancel execution</button>}
-                  </div>
-                </article>)}
+              : messages.map(item => <Fragment key={item.id}>
+                  <article className={"agent-message " + item.role}>
+                    <div className="agent-message-meta"><b>{item.role === "user" ? "You" : item.role === "assistant" ? "ULMS Agent" : "Tool"}</b><small>{new Date(item.createdAt).toLocaleString()}</small></div>
+                    <p>{item.content}</p>
+                    <div className="agent-message-actions">
+                      <small className="agent-message-status">{item.status}</small>
+                      {item.role === "user" && (item.status === "received" || item.status === "processing") &&
+                        <button type="button" className="btn secondary" onClick={() => void cancelMessage(item)}>Cancel execution</button>}
+                    </div>
+                  </article>
+                  {item.streamingContent && <article className="agent-message assistant agent-streaming" aria-live="polite">
+                    <div className="agent-message-meta"><b>ULMS Agent</b><small>Live response</small></div>
+                    <p>{item.streamingContent}</p>
+                    <div className="agent-message-actions"><small className="agent-message-status">streaming</small></div>
+                  </article>}
+                </Fragment>)}
           </div>
           <form className="agent-composer" onSubmit={sendMessage}>
             <label className="sr-only" htmlFor="agent-message-input">Your message</label>
@@ -403,7 +412,7 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
         </> : <div className="agent-empty"><span aria-hidden="true">✧</span><h3>Your Chat Agent workspace</h3><p>Create a conversation to begin.</p></div>}
       </div>
     </div>
-    <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Cancellation is cooperative: the worker checks before each model round, tool call and final commit. Streaming and persistent agent memory remain subsequent delivery gates. Sensitive writes remain disabled until approval consumption is connected to registered write adapters. The interface does not simulate an AI response.</p></div>
+    <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Cancellation is cooperative: the worker checks before each model round, tool call and final commit. Provider token deltas are checkpointed and displayed while the worker is active; reconnect restores the latest saved partial response. Ordered event replay and full multi-message plan orchestration remain subsequent delivery gates. Persistent memory is opt-in, and sensitive writes remain disabled until approval consumption is connected to registered write adapters. The interface does not simulate an AI response.</p></div>
     <section className="agent-approval-review" aria-labelledby="agent-my-approval-heading">
       <div className="agent-approval-heading"><div><h3 id="agent-my-approval-heading">My action requests</h3><p>Request status refreshes automatically. Approval authorizes a future registered worker action; it does not confirm execution.</p></div></div>
       {myApprovals.length === 0
