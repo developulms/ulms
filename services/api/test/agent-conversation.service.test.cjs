@@ -173,6 +173,9 @@ test("agent message history returns the latest bounded window in chronological o
     const first = await f.service.submitMessage(conversation.id, "first");
     const second = await f.service.submitMessage(conversation.id, "second");
     const third = await f.service.submitMessage(conversation.id, "third");
+    f.messages.rows[0].createdAt = new Date("2026-01-01T00:00:00.000Z");
+    f.messages.rows[1].createdAt = new Date("2026-01-02T00:00:00.000Z");
+    f.messages.rows[2].createdAt = new Date("2026-01-03T00:00:00.000Z");
     const latest = await f.service.listMessages(conversation.id, 2);
     return { first, second, third, latest };
   });
