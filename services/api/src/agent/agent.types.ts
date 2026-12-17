@@ -19,7 +19,7 @@ export interface AgentMessage extends TenantOwnedDocument {
   ownerId: string;
   role: AgentMessageRole;
   content: string;
-  status: "received" | "processing" | "completed" | "failed";
+  status: "received" | "processing" | "completed" | "failed" | "cancelled";
   createdAt: Date;
   executionId?: string;
   leaseOwner?: string;
