@@ -1,0 +1,106 @@
+import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
+import { AuthorizationService } from "../authorization/authorization.service";
+import { SystemWorkerAuditService } from "../system-workers/system-worker-audit.service";
+import { SystemWorkerContextService } from "../system-workers/system-worker-context.service";
+import { TenantContextService } from "../tenancy/tenant-context.service";
+import { AgentWorkerMongoService } from "./agent-worker-mongo.service";
+import { AgentWorkerIdentityService } from "./agent-worker-identity.service";
+
+const TOOL_ID = "academic.courses.list";
+const STATUSES = ["draft", "active", "archived"] as const;
+
+function parseInput(raw: unknown): { status: string; limit: number } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new BadRequestException("Tool arguments must be a JSON object.");
+  }
+  const prototype = Object.getPrototypeOf(raw);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new BadRequestException("Tool arguments must be a plain JSON object.");
+  }
+  const input = raw as Record<string, unknown>;
+  if (Object.keys(input).some(key => key !== "status" && key !== "limit")) {
+    throw new BadRequestException("Tool arguments contain unsupported properties.");
+  }
+  const status = input.status === undefined ? "all" : input.status;
+  const limit = input.limit === undefined ? 50 : input.limit;
+  if (typeof status !== "string" || (status !== "all" && !STATUSES.includes(status as typeof STATUSES[number]))) {
+    throw new BadRequestException("The course status filter is invalid.");
+  }
+  if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+    throw new BadRequestException("The course result limit must be between 1 and 100.");
+  }
+  return { status, limit };
+}
+
+@Injectable()
+export class AgentWorkerToolExecutorService {
+  constructor(
+    private readonly mongo: AgentWorkerMongoService,
+    private readonly identities: AgentWorkerIdentityService,
+    private readonly tenantContext: TenantContextService,
+    private readonly authorization: AuthorizationService,
+    private readonly workerContext: SystemWorkerContextService,
+    private readonly audit: SystemWorkerAuditService
+  ) {}
+
+  definitions() {
+    return [{
+      type: "function" as const,
+      function: {
+        name: TOOL_ID,
+        description: "List academic courses in the authenticated institution. Requires academic.course.read.",
+        parameters: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            status: { type: "string", enum: ["all", ...STATUSES] },
+            limit: { type: "integer", minimum: 1, maximum: 100 }
+          }
+        }
+      }
+    }];
+  }
+
+  async execute(toolId: string, rawArguments: unknown, tenantId: string, subjectId: string) {
+    if (toolId !== TOOL_ID) throw new BadRequestException("The requested agent tool is not registered.");
+    const { status, limit } = parseInput(rawArguments);
+    const principal = await this.identities.resolve(subjectId, tenantId);
+    if (!principal) throw new ForbiddenException("The user's current tenant membership could not be verified.");
+    return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
+      this.authorization.assertCurrentAllowed(
+        { type: "academic-course", tenantId },
+        "academic.course.read",
+        { requiredPermissions: ["academic.course.read"] }
+      );
+      this.workerContext.require();
+      this.workerContext.assertPermission("agent.execute");
+      this.workerContext.assertPermission("audit.write");
+      await this.audit.append("agent.tool.execute", "academic-course", TOOL_ID, "started");
+      try {
+        const filter: Record<string, unknown> = { tenantId };
+        if (status !== "all") filter.status = status;
+        const rows = await this.mongo.db.collection("academic_courses").find(filter, {
+          projection: {
+            _id: 1, tenantId: 1, code: 1, title: 1, credits: 1,
+            status: 1, departmentId: 1, updatedAt: 1
+          },
+          maxTimeMS: 5000
+        }).sort({ title: 1, _id: 1 }).limit(limit).toArray();
+        const items = rows.map(course => ({
+          id: String(course._id),
+          code: String(course.code),
+          title: String(course.title),
+          credits: Number(course.credits),
+          status: String(course.status),
+          ...(typeof course.departmentId === "string" ? { departmentId: course.departmentId } : {}),
+          updatedAt: course.updatedAt instanceof Date ? course.updatedAt.toISOString() : null
+        }));
+        await this.audit.append("agent.tool.execute", "academic-course", TOOL_ID, "succeeded");
+        return { toolId: TOOL_ID, items, limit };
+      } catch (error) {
+        await this.audit.append("agent.tool.execute", "academic-course", TOOL_ID, "failed");
+        throw error;
+      }
+    });
+  }
+}
