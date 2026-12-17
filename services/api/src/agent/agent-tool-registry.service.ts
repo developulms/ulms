@@ -7,6 +7,8 @@ import { AcademicCalendarService } from "../academic/academic-calendar.service";
 
 const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
+const OFFERING_TOOL_ID = "academic.course-offerings.list";
+const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const COURSE_STATUSES = ["draft", "active", "archived"] as const;
 
 type CourseStatus = typeof COURSE_STATUSES[number];
@@ -63,6 +65,20 @@ export class AgentToolRegistryService {
         additionalProperties: false,
         properties: { limit: { type: "integer", minimum: 1, maximum: 100, default: 25 } }
       }
+    }, {
+      id: OFFERING_TOOL_ID,
+      title: "List academic course offerings",
+      description: "Read course offerings and their academic term assignments in the authenticated institution. Requires academic.course-offering.read.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          status: { type: "string", enum: ["all", ...OFFERING_STATUSES], default: "all" },
+          limit: { type: "integer", minimum: 1, maximum: 100, default: 50 }
+        }
+      }
     }];
   }
 
@@ -112,6 +128,39 @@ export class AgentToolRegistryService {
           }))
         })),
         limit
+      };
+    }
+    if (toolId === OFFERING_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).some(key => key !== "status" && key !== "limit")) {
+        throw new BadRequestException("The academic course offering tool received unsupported input properties.");
+      }
+      const status = input.status === undefined ? "all" : input.status;
+      const limit = input.limit === undefined ? 50 : input.limit;
+      if (typeof status !== "string" || (status !== "all" && !OFFERING_STATUSES.includes(status as typeof OFFERING_STATUSES[number]))) {
+        throw new BadRequestException("The academic course offering status filter is invalid.");
+      }
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new BadRequestException("The academic course offering result limit must be between 1 and 100.");
+      }
+      const result = await this.courses.listOfferings(status, limit);
+      const context = this.tenantContext.require();
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "agent.tool.executed", schemaVersion: 1, aggregateType: "agent_tool",
+          aggregateId: OFFERING_TOOL_ID,
+          payload: { toolId: OFFERING_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId, resultCount: result.items.length, sideEffect: false }
+        }, session);
+      });
+      return {
+        toolId: OFFERING_TOOL_ID,
+        items: result.items.map(offering => ({
+          id: offering._id, code: offering.code, title: offering.title, courseId: offering.courseId,
+          academicTermId: offering.academicTermId, organizationId: offering.organizationId,
+          status: offering.status, ...(offering.maxEnrollment !== undefined ? { maxEnrollment: offering.maxEnrollment } : {}),
+          updatedAt: offering.updatedAt.toISOString()
+        })),
+        limit: result.limit
       };
     }
     if (toolId !== TOOL_ID) throw new BadRequestException("The requested agent tool is not registered.");
