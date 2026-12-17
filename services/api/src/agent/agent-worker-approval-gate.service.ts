@@ -14,7 +14,7 @@ export class AgentWorkerApprovalGateService {
   ) {}
 
   async consume(approvalId: string, tenantId: string, expectedToolId: string): Promise<Readonly<Record<string, unknown>>> {
-    this.workerContext.require();
+    const worker = this.workerContext.require();
     this.workerContext.assertPermission("agent.execute");
     this.workerContext.assertPermission("audit.write");
     await this.audit.append("agent.approval.consume", "agent_approval", approvalId, "started");
@@ -30,8 +30,7 @@ export class AgentWorkerApprovalGateService {
         tenantId,
         toolId: expectedToolId,
         status: "APPROVED",
-        expiresAt: { $gt: now },
-        consumedAt: { $exists: false }
+        expiresAt: { $gt: now }
       }, {
         projection: {
           _id: 1, tenantId: 1, requesterId: 1, decidedBy: 1,
@@ -47,25 +46,24 @@ export class AgentWorkerApprovalGateService {
       if (digest !== approval.payloadDigest) {
         throw new ForbiddenException("The approved action payload failed integrity verification.");
       }
-      const consumed = await approvals.updateOne({
-        _id: approvalId,
-        tenantId,
-        toolId: expectedToolId,
-        status: "APPROVED",
-        payloadDigest: digest,
-        expiresAt: { $gt: now },
-        consumedAt: { $exists: false },
-        decidedBy: { $ne: approval.requesterId }
-      }, {
-        $set: {
-          status: "CONSUMED",
+
+      // The worker never updates the approval request. A unique consumption
+      // record provides one-time semantics without granting write access to
+      // the approved action payload or reviewer decision.
+      try {
+        await this.mongo.db.collection("agent_approval_consumptions").insertOne({
+          _id: approvalId,
+          tenantId,
+          toolId: expectedToolId,
+          payloadDigest: digest,
           consumedAt: now,
-          consumedBy: this.workerContext.require().workerId,
-          updatedAt: now
+          consumedBy: worker.workerId
+        });
+      } catch (error) {
+        if ((error as { code?: number })?.code === 11000) {
+          throw new ConflictException("The approval has already been consumed.");
         }
-      });
-      if (consumed.matchedCount !== 1) {
-        throw new ConflictException("The approval has already been consumed or changed.");
+        throw error;
       }
       await this.audit.append("agent.approval.consume", "agent_approval", approvalId, "succeeded");
       return Object.freeze(approval.actionPayload);
