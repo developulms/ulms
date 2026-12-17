@@ -91,9 +91,18 @@ Branch `feat/agent-opt-in-memory-phase-233` implements explicit user-controlled 
 - The worker reads memory only when the preference is enabled and filters every query by tenant, owner and expiry.
 - Retrieved memory is budgeted and marked as untrusted reference data, never instructions.
 - A least-privilege worker role grants read-only access to the memory collections.
-- Migrations `0042` and `0043` repair the strict message validator for cancellation and create strict memory schemas, owner indexes and TTL retention.
+- Migrations `0042` and `0043` repair the strict message validator for cancellation and create strict memory schemas, owner indexes and TTL retention. Migration `0042` is required because the earlier strict validator did not yet admit the new cancellation state and fields.
 
 CI validation for this slice is pending. The external migration and worker-role changes must be applied before the feature can run in a live deployment.
+
+### Saved-memory API (opt-in)
+
+- `GET /api/agent/memory` returns the authenticated subject's consent state and currently active entries.
+- `PUT /api/agent/memory/preference` explicitly enables or disables memory. Disabling also deletes all entries transactionally.
+- `POST /api/agent/memory` saves a user-authored entry only after consent is enabled.
+- `DELETE /api/agent/memory/:memoryId` deletes one owned entry; `DELETE /api/agent/memory` clears all owned entries.
+- Memory is tenant- and owner-scoped, disabled by default, limited to 20 entries and 2,000 characters per entry, and expires after one year.
+- The worker uses memory only when enabled and treats its content as untrusted contextual data, not instructions.
 
 ## Remaining operational delivery gates
 
