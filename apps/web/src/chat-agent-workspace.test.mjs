@@ -24,3 +24,10 @@ test("Chat Agent does not fabricate assistant output while provider execution is
   assert.match(workspace, /does not simulate an AI response/);
   assert.match(workspace, /Waiting for the configured agent worker to process it/);
 });
+
+test("Chat Agent ignores stale message loads after conversation changes or polling cleanup", () => {
+  assert.match(workspace, /Promise<Message\[\]>/);
+  assert.match(workspace, /if \(current\) setMessages\(result\)/);
+  assert.match(workspace, /return \(\) => \{ current = false; window\.clearInterval\(timer\); \}/);
+  assert.match(workspace, /setMessages\(\[\]\);\s*void loadMessages\(activeId\)\.then/);
+});
