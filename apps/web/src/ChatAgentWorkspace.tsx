@@ -294,6 +294,7 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
     if (!window.confirm("Delete this saved memory? Future agent executions will no longer receive it.")) return;
     setMemoryBusy(true);
     setMemoryNotice("");
+    setMemoryAccessError("");
     try {
       await request<unknown>("/agent/memories/" + encodeURIComponent(memory.id), { method: "DELETE" });
       setMemories(current => current.filter(item => item.id !== memory.id));
