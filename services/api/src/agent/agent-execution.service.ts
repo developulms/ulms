@@ -242,7 +242,7 @@ export class AgentExecutionService {
                 input: safeArguments
               });
               const toolContent = JSON.stringify(output);
-              if (toolContent.length > MAX_TOOL_OUTPUT_CHARACTERS) {
+              if (typeof toolContent !== "string" || toolContent.length > MAX_TOOL_OUTPUT_CHARACTERS) {
                 throw new Error("The governed tool output exceeded its model-context limit.");
               }
               modelMessages.push({ role: "tool", toolCallId: call.id, content: toolContent });
