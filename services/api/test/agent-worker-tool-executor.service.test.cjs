@@ -294,8 +294,8 @@ test("worker tool executor exposes tenant-scoped learning assignments only with 
   assert.equal(result.items[0].instructions, "Solve the supplied problems.");
   assert.equal("tenantId" in result.items[0], false);
   assert.equal("createdBy" in result.items[0], false);
-  const offering = f.queries.find(item => item.collection === "academic_course_offerings.findOne");
-  assert.deepEqual(offering.filter, { _id: "offering-1", tenantId: "tenant-a", status: "active" });
+  const offering = f.queries.find(item => item.collection === "tenant_resource_registry");
+  assert.deepEqual(offering.filter, { tenantId: "tenant-a", resourceType: "course_offering", resourceId: "offering-1", status: "active" });
   assert.equal(offering.options.maxTimeMS, 5000);
   const query = f.queries.find(item => item.collection === "learning_assignments");
   assert.deepEqual(query.filter, { tenantId: "tenant-a", courseOfferingId: "offering-1" });
