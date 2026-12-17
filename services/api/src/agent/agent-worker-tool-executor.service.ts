@@ -12,6 +12,7 @@ const OFFERING_TOOL_ID = "academic.course-offerings.list";
 const ORGANIZATION_TOOL_ID = "academic.organizations.list";
 const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
 const ADMISSIONS_INTAKE_TOOL_ID = "admissions.intakes.list";
+const MY_ENROLLMENTS_TOOL_ID = "academic.enrollments.mine.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const STATUSES = ["draft", "active", "archived"] as const;
 
@@ -130,10 +131,78 @@ export class AgentWorkerToolExecutorService {
           }
         }
       }
+    }, {
+      type: "function" as const,
+      function: {
+        name: MY_ENROLLMENTS_TOOL_ID,
+        description: "Read only the authenticated student's own active and archived course enrolments. Requires an active student identity link and academic.enrollment.self.read.",
+        parameters: { type: "object", additionalProperties: false, properties: {} }
+      }
     }];
   }
 
   async execute(toolId: string, rawArguments: unknown, tenantId: string, subjectId: string) {
+    if (toolId === MY_ENROLLMENTS_TOOL_ID) {
+      if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
+          (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null) ||
+          Object.keys(rawArguments as Record<string, unknown>).length !== 0) {
+        throw new BadRequestException("The self-enrolment tool does not accept input properties.");
+      }
+      const principal = await this.identities.resolve(subjectId, tenantId);
+      if (!principal || !principal.roles.includes("student")) {
+        throw new ForbiddenException("An active student tenant membership is required for self-service enrolment.");
+      }
+      return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
+        this.authorization.assertCurrentAllowed(
+          { type: "student-enrollment-list", id: subjectId, tenantId },
+          "academic.enrollment.self.read",
+          { requiredPermissions: ["academic.enrollment.self.read"] }
+        );
+        this.workerContext.require();
+        this.workerContext.assertPermission("agent.execute");
+        this.workerContext.assertPermission("audit.write");
+        await this.audit.append("agent.tool.execute", "student-enrollment", MY_ENROLLMENTS_TOOL_ID, "started");
+        try {
+          const links = await this.mongo.db.collection("tenant_student_identity_links").find(
+            { tenantId, subjectId, status: "ACTIVE" },
+            { projection: { _id: 0, tenantId: 1, subjectId: 1, studentResourceId: 1, linkedAt: 1, linkedBy: 1 }, maxTimeMS: 5000 }
+          ).limit(2).toArray();
+          if (links.length !== 1 || links[0].tenantId !== tenantId || links[0].subjectId !== subjectId ||
+              typeof links[0].studentResourceId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(links[0].studentResourceId) ||
+              !(links[0].linkedAt instanceof Date) || !Number.isFinite(links[0].linkedAt.getTime()) ||
+              typeof links[0].linkedBy !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(links[0].linkedBy)) {
+            throw new ForbiddenException("A single valid active student identity link is required.");
+          }
+          const student = await this.mongo.db.collection("tenant_resource_registry").findOne(
+            { tenantId, resourceType: "student", resourceId: links[0].studentResourceId, status: "active" },
+            { projection: { _id: 0, tenantId: 1, resourceId: 1, status: 1 }, maxTimeMS: 5000 }
+          );
+          if (!student) throw new ForbiddenException("The linked active student record was not found in this tenant.");
+          this.authorization.assertCurrentAllowed(
+            { type: "student", id: student.resourceId, tenantId, attributes: { status: student.status } },
+            "academic.enrollment.self.read",
+            { requiredPermissions: ["academic.enrollment.self.read"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+          );
+          const rows = await this.mongo.db.collection("tenant_resource_registry").find(
+            { tenantId, resourceType: "enrollment", studentResourceId: student.resourceId },
+            { projection: { _id: 0, tenantId: 1, resourceId: 1, displayName: 1, parentResourceType: 1, parentResourceId: 1, status: 1, createdAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
+          ).sort({ createdAt: -1, resourceId: 1 }).limit(100).toArray();
+          const items = rows.map(item => ({
+            resourceId: String(item.resourceId), displayName: String(item.displayName),
+            parentResourceType: item.parentResourceType === undefined ? undefined : String(item.parentResourceType),
+            parentResourceId: item.parentResourceId === undefined ? undefined : String(item.parentResourceId),
+            status: String(item.status),
+            createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : null,
+            updatedAt: item.updatedAt instanceof Date ? item.updatedAt.toISOString() : null
+          }));
+          await this.audit.append("agent.tool.execute", "student-enrollment", MY_ENROLLMENTS_TOOL_ID, "succeeded");
+          return { toolId: MY_ENROLLMENTS_TOOL_ID, items, limit: 100 };
+        } catch (error) {
+          await this.audit.append("agent.tool.execute", "student-enrollment", MY_ENROLLMENTS_TOOL_ID, "failed");
+          throw error;
+        }
+      });
+    }
     if (toolId === ADMISSIONS_INTAKE_TOOL_ID) {
       if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
           (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {
