@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { randomUUID } from "node:crypto";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
+import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { AgentConversation, AgentMessage, conversationSummary, messageView } from "./agent.types";
@@ -13,8 +14,8 @@ const MAX_PAGE_SIZE = 100;
 
 @Injectable()
 export class AgentConversationService {
-  private readonly conversations;
-  private readonly messages;
+  private readonly conversations: TenantMongoCollection<AgentConversation>;
+  private readonly messages: TenantMongoCollection<AgentMessage>;
 
   constructor(
     private readonly tenantContext: TenantContextService,
