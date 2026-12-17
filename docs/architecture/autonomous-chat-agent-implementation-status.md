@@ -45,18 +45,26 @@ PR #544 is merged. It adds:
 
 The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository governance and API container build. This proves the repository checks passed; it does not prove that the external worker credentials, database roles, model provider or production deployment are configured.
 
-## Governed tool registry — implementation in progress
+## Governed academic tool adapter
 
-The next implementation slice is on branch `feat/agent-readonly-academic-tools-phase-229` and adds a registered read-only academic course tool:
+[PR #548](https://github.com/developulms/ulms/pull/548) is merged. It adds an allow-listed, read-only academic course tool with strict input validation, current-user domain permission checks, field-minimized results, and transactional tool-execution audit events. The authenticated API exposes tool discovery and execution. CI, CodeQL, dependency review, governance and the production API image checks passed before merge.
 
-- `GET /api/agent/tools` advertises the allow-listed tool and its bounded input schema.
-- `POST /api/agent/tools/academic.courses.list/execute` validates the tool ID, rejects unknown properties, and bounds status/limit inputs.
-- The adapter delegates to the existing `CourseOfferingService.listCourses`, preserving its current-user `academic.course.read` authorization and verified tenant context rather than querying collections directly.
-- The response is field-allowlisted to avoid exposing tenant IDs and internal creator metadata.
-- Successful execution emits a tenant/actor-scoped `agent.tool.executed` outbox audit event.
-- Automated tests cover allow-listing, invalid inputs, field minimization and audit metadata.
+## Autonomous model tool execution — implementation in progress
 
-This is a first executable read-only adapter, not yet a model-invoked tool loop. The worker currently generates plain assistant responses; it does not yet select or call registry tools autonomously. The model contract, durable worker identity/delegation and end-to-end tool invocation remain explicit integration work. No write-capable tool is registered.
+Branch `feat/agent-model-tool-loop-phase-230` implements the next integration layer:
+
+- Extends the provider-neutral model contract with typed function-call messages and tool definitions.
+- Parses OpenAI-compatible tool-call envelopes with strict call-count, identifier, name and argument-size limits.
+- Adds a bounded multi-round execution loop in the durable agent worker (maximum four model rounds and eight tool calls per user turn).
+- Resolves the user's current tenant membership and permissions from the worker's dedicated MongoDB connection before each tool execution; stale permissions are not copied from the original HTTP request.
+- Uses the worker's least-privilege database role to read only tenant membership, active tenant registry records and academic course data; it has no write grant on academic collections.
+- Rechecks `academic.course.read` against a trusted, freshly resolved principal and exact tenant scope before querying courses.
+- Audits tool execution through the privileged worker audit writer, and returns sanitized denial results to the model rather than leaking database or authorization errors.
+- Adds provider, orchestration, tenant-isolation and authorization tests.
+
+The worker tool path intentionally reads only the academic course collection with an explicit tenant filter and projection. It does not enable write-capable tools. The existing authenticated API tool endpoint remains separately governed by the domain service.
+
+Operational provisioning still needs to apply the updated `ulmsAgentWorker` custom role (including read-only access to `tenant_memberships`, `tenant_registry` and `academic_courses`) on the actual MongoDB deployment before the autonomous read tool can run there. CI tests do not prove that external database role change has been applied.
 
 ## Remaining operational delivery gates
 
