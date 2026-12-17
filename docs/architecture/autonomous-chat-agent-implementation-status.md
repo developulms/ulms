@@ -71,15 +71,15 @@ Operational provisioning still needs to apply the updated `ulmsAgentWorker` cust
 Branch `feat/agent-human-approval-workflow-phase-231` adds the durable safety boundary for future side-effecting tools:
 
 - Approval requests are tenant- and conversation-scoped and require `agent.approval.request`.
-- Proposed action arguments are copied as bounded JSON, reject accessor-backed values and dangerous/sensitive property names, and are bound to a SHA-256 payload digest.
+- Proposed action arguments are copied as bounded JSON, reject accessor-backed values, dangerous Mongo keys and sensitive property names/values, and are bound to a SHA-256 payload digest.
 - Requests expire after 15 minutes and publish an outbox event in the same transaction as the approval record.
 - The review queue requires `agent.approval.review`; decisions require MFA and enforce separation of duties (the requester cannot approve their own action).
 - Decisions use compare-and-set updates so concurrent reviewers cannot approve/reject the same request twice.
-- The worker approval gate checks tenant, tool, expiry, independent reviewer and payload integrity, then atomically consumes the approval exactly once.
+- The worker approval gate checks tenant, tool, expiry, independent reviewer and payload integrity, then inserts a unique one-time consumption receipt. The worker cannot mutate the approval record.
 - The worker role receives only find on immutable `agent_approvals` and insert-only access to `agent_approval_consumptions`; unique receipt IDs provide one-time semantics without granting the worker permission to mutate the approved payload or decision. It cannot create/delete approval requests or write institutional academic data.
-- Migration `0042` adds strict approval document validation and queue/conversation indexes.
+- Migration `0042` adds strict approval and consumption-receipt validators and queue/conversation indexes.\n- The Chat Agent workspace includes a reviewer queue with explicit confirmation before approve/reject; the API enforces MFA and separation of duties independently of the UI.
 
-This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. Consumption is deliberately at-most-once; a failed action requires a fresh approval rather than silently replaying an approved side effect. The approval permissions must also be provisioned in the tenant authorization policy before reviewers can use the endpoints.
+This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. The request API rejects tools unless the registry explicitly marks them as side-effecting and approval-required; the current registry contains only a read-only course-list tool. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. Consumption is deliberately at-most-once; a failed action requires a fresh approval rather than silently replaying an approved side effect. The `agent.approval.request` and `agent.approval.review` permissions must be provisioned in the tenant authorization policy before requesters or reviewers can use the endpoints.
 
 ## Remaining operational delivery gates
 
@@ -99,7 +99,7 @@ The following capabilities are not yet delivered as complete operational feature
 
 Before enabling the agent in a live environment:
 - Apply migrations `0040`, `0041` and `0042` through the controlled migration process.
-- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `agent_approvals` and insert-only access to `agent_approval_consumptions` for the agent worker.
+- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `agent_approvals` and insert-only access to `agent_approval_consumptions` for the agent worker.\n- Provision the tenant-scoped `agent.approval.request` and `agent.approval.review` permissions; approval decisions also require an MFA-verified principal.
 - Provision and verify the signed system-worker credential and its `outbox.dispatch`, `audit.write` and `agent.execute` permissions.
 - Configure `AGENT_WORKER_MONGODB_URI` and the model provider secret in the deployment secret manager.
 - Verify provider HTTPS connectivity, model allowlist, limits, timeout and error handling.
