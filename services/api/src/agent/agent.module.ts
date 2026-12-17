@@ -4,6 +4,7 @@ import { TenantContextModule } from "../tenancy/tenant-context.module";
 import { OutboxModule } from "../events/outbox.module";
 import { AcademicModule } from "../academic/academic.module";
 import { AdmissionsModule } from "../admissions/admissions.module";
+import { LearningModule } from "../learning/learning.module";
 import { AcademicOrganizationModule } from "../academic/academic-organization.module";
 import { AgentModelModule } from "./agent-model.module";
 import { AgentController } from "./agent.controller";
@@ -16,7 +17,7 @@ import { AgentMemoryController } from "./agent-memory.controller";
 import { AgentMemoryService } from "./agent-memory.service";
 
 @Module({
-  imports: [MongoModule, TenantContextModule, OutboxModule, AgentModelModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule],
+  imports: [MongoModule, TenantContextModule, OutboxModule, AgentModelModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, LearningModule],
   controllers: [AgentController, AgentToolController, AgentApprovalController, AgentMemoryController],
   providers: [AgentConversationService, AgentToolRegistryService, AgentApprovalService, AgentMemoryService],
   exports: [AgentConversationService, AgentToolRegistryService, AgentApprovalService, AgentMemoryService]
