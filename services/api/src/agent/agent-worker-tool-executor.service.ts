@@ -10,6 +10,7 @@ const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
 const OFFERING_TOOL_ID = "academic.course-offerings.list";
 const ORGANIZATION_TOOL_ID = "academic.organizations.list";
+const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const STATUSES = ["draft", "active", "archived"] as const;
 
@@ -100,10 +101,72 @@ export class AgentWorkerToolExecutorService {
           }
         }
       }
+    }, {
+      type: "function" as const,
+      function: {
+        name: ASSESSMENT_TOOL_ID,
+        description: "List gradebook assessment definitions and publication status for a course offering in the authenticated institution. Requires academic.gradebook.read.",
+        parameters: {
+          type: "object", additionalProperties: false,
+          required: ["courseOfferingId"],
+          properties: { courseOfferingId: { type: "string", minLength: 1, maxLength: 128 } }
+        }
+      }
     }];
   }
 
   async execute(toolId: string, rawArguments: unknown, tenantId: string, subjectId: string) {
+    if (toolId === ASSESSMENT_TOOL_ID) {
+      if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
+          (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {
+        throw new BadRequestException("Tool arguments must be a JSON object.");
+      }
+      const input = rawArguments as Record<string, unknown>;
+      if (Object.keys(input).some(key => key !== "courseOfferingId")) {
+        throw new BadRequestException("Tool arguments contain unsupported properties.");
+      }
+      const courseOfferingId = input.courseOfferingId;
+      if (typeof courseOfferingId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(courseOfferingId)) {
+        throw new BadRequestException("A valid course offering identifier is required.");
+      }
+      const principal = await this.identities.resolve(subjectId, tenantId);
+      if (!principal) throw new ForbiddenException("The user's current tenant membership could not be verified.");
+      return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
+        this.authorization.assertCurrentAllowed(
+          { type: "course-offering", id: courseOfferingId, tenantId, attributes: { status: "active" } },
+          "academic.gradebook.assessment.list",
+          { requiredPermissions: ["academic.gradebook.read"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+        );
+        this.workerContext.require();
+        this.workerContext.assertPermission("agent.execute");
+        this.workerContext.assertPermission("audit.write");
+        await this.audit.append("agent.tool.execute", "gradebook-assessment", ASSESSMENT_TOOL_ID, "started");
+        try {
+          const offering = await this.mongo.db.collection("academic_course_offerings").findOne(
+            { _id: courseOfferingId, tenantId, status: "active" },
+            { projection: { _id: 1, tenantId: 1 }, maxTimeMS: 5000 }
+          );
+          if (!offering) throw new ForbiddenException("The course offering is not available in the authenticated tenant.");
+          const rows = await this.mongo.db.collection("academic_grade_assessments").find(
+            { tenantId, courseOfferingId },
+            { projection: { _id: 1, tenantId: 1, courseOfferingId: 1, name: 1, description: 1, maxScore: 1, weightPercentage: 1, dueAt: 1, status: 1, createdAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
+          ).sort({ createdAt: -1, _id: 1 }).limit(100).toArray();
+          const items = rows.map(item => ({
+            assessmentId: String(item._id), name: String(item.name),
+            ...(typeof item.description === "string" && item.description ? { description: item.description.slice(0, 2000) } : {}),
+            maxScore: Number(item.maxScore), weightPercentage: Number(item.weightPercentage), status: String(item.status),
+            ...(item.dueAt instanceof Date ? { dueAt: item.dueAt.toISOString() } : {}),
+            createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : null,
+            updatedAt: item.updatedAt instanceof Date ? item.updatedAt.toISOString() : null
+          }));
+          await this.audit.append("agent.tool.execute", "gradebook-assessment", ASSESSMENT_TOOL_ID, "succeeded");
+          return { toolId: ASSESSMENT_TOOL_ID, courseOfferingId, items, limit: 100 };
+        } catch (error) {
+          await this.audit.append("agent.tool.execute", "gradebook-assessment", ASSESSMENT_TOOL_ID, "failed");
+          throw error;
+        }
+      });
+    }
     if (toolId === ORGANIZATION_TOOL_ID) {
       if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
           (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {
