@@ -11,7 +11,7 @@ export interface AgentModelProviderConfiguration {
 
 function requiredString(value: string | undefined, label: string, maximum: number): string {
   const normalized = value?.trim();
-  if (!normalized || normalized.length > maximum) {
+  if (!normalized || normalized.length > maximum || /[\\u0000-\\u001f\\u007f]/.test(normalized)) {
     throw new Error(`ULMS agent provider configuration requires a valid ${label}.`);
   }
   return normalized;
