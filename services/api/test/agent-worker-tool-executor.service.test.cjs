@@ -5,7 +5,7 @@ const { AuthorizationService } = require("../dist/authorization/authorization.se
 const { AgentWorkerIdentityService } = require("../dist/agent/agent-worker-identity.service");
 const { AgentWorkerToolExecutorService } = require("../dist/agent/agent-worker-tool-executor.service");
 
-function fixture({ permissions = ["academic.course.read"], membership = true, roles = ["lecturer"], studentLinks = [] } = {}) {
+function fixture({ permissions = ["academic.course.read"], membership = true, roles = ["lecturer"], studentLinks = [], assignmentOwner = "user-a" } = {}) {
   const queries = [];
   const audits = [];
   const collections = {
@@ -111,6 +111,10 @@ function fixture({ permissions = ["academic.course.read"], membership = true, ro
       }
     },
     learning_assignments: {
+      async findOne(filter, options) {
+        queries.push({ collection: "learning_assignments.findOne", filter, options });
+        return { _id: filter._id, tenantId: filter.tenantId, createdBy: assignmentOwner, courseOfferingId: "offering-1" };
+      },
       find(filter, options) {
         queries.push({ collection: "learning_assignments", filter, options });
         return {
@@ -389,4 +393,29 @@ test("worker lists only published assignments for the student's active offerings
   const denied = fixture({ permissions: ["academic.enrollment.self.read"], roles: ["student"], studentLinks });
   await assert.rejects(denied.executor.execute("learning.assignments.mine.list", {}, "tenant-a", "user-a"), /lacks a required permission/);
   await assert.rejects(f.executor.execute("learning.assignments.mine.list", { studentId: "student-b" }, "tenant-a", "user-a"), /does not accept/);
+});
+
+
+test("worker lists submissions only for an assignment created by the authenticated instructor", async () => {
+  const f = fixture({ permissions: ["learning.submission.review"] });
+  assert.ok(f.executor.definitions().some(item => item.function.name === "learning.submissions.list"));
+  const result = await f.executor.execute("learning.submissions.list", { assignmentId: "assignment-1" }, "tenant-a", "user-a");
+  assert.equal(result.items[0].responseText.length, 4000);
+  assert.equal(result.items[0].feedback.length, 1000);
+  assert.equal("studentResourceId" in result.items[0], false);
+  assert.equal("studentSubjectId" in result.items[0], false);
+  assert.equal("reviewedBy" in result.items[0], false);
+  assert.deepEqual(f.queries.find(q => q.collection === "learning_assignments.findOne").filter,
+    { _id: "assignment-1", tenantId: "tenant-a" });
+  assert.deepEqual(f.queries.find(q => q.collection === "learning_submissions").filter,
+    { tenantId: "tenant-a", assignmentId: "assignment-1" });
+  assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
+  const denied = fixture({ permissions: ["learning.assignment.read"] });
+  await assert.rejects(denied.executor.execute("learning.submissions.list", { assignmentId: "assignment-1" }, "tenant-a", "user-a"), /lacks a required permission/);
+  assert.equal(denied.queries.some(q => q.collection === "learning_assignments.findOne"), false);
+  const otherCreator = fixture({ permissions: ["learning.submission.review"], assignmentOwner: "lecturer-b" });
+  await assert.rejects(otherCreator.executor.execute("learning.submissions.list", { assignmentId: "assignment-1" }, "tenant-a", "user-a"), /Only the authenticated creator/);
+  assert.equal(otherCreator.queries.some(q => q.collection === "learning_submissions"), false);
+  await assert.rejects(f.executor.execute("learning.submissions.list", { assignmentId: "../tenant-b" }, "tenant-a", "user-a"), /assignment identifier/);
+  await assert.rejects(f.executor.execute("learning.submissions.list", { assignmentId: "assignment-1", tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
 });
