@@ -4,7 +4,7 @@ import { AgentConversationService } from "./agent-conversation.service";
 
 function pageSize(value?: string): number | undefined {
   if (value === undefined) return undefined;
-  if (!/^[1-9]\\d{0,2}$/.test(value)) {
+  if (!/^[1-9]\d{0,2}$/.test(value)) {
     throw new BadRequestException("Limit must be a positive integer.");
   }
   return Number(value);
