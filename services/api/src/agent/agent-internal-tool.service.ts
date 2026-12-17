@@ -6,7 +6,6 @@ import {
   UnauthorizedException
 } from "@nestjs/common";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { MongoService } from "../database/mongo.service";
 import { MongoIdentityDirectory } from "../authentication/mongo-identity-directory";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
@@ -88,7 +87,6 @@ function validateEnvelope(value: unknown): AgentToolExecutionEnvelope {
 @Injectable()
 export class AgentInternalToolService {
   constructor(
-    private readonly mongo: MongoService,
     private readonly identities: MongoIdentityDirectory,
     private readonly tenantContext: TenantContextService,
     private readonly collections: TenantMongoCollectionFactory,
@@ -185,7 +183,10 @@ export class AgentInternalToolService {
           expiresAt: new Date(Date.now() + 5 * 60_000)
         });
       } catch (error) {
-        if (plainRecord(error) && error.code === 11000) {
+        const code = error && typeof error === "object"
+          ? Object.getOwnPropertyDescriptor(error, "code")?.value
+          : undefined;
+        if (code === 11000) {
           throw new UnauthorizedException("The internal agent-tool request has already been used.");
         }
         throw error;
