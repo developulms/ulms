@@ -179,9 +179,9 @@ export class AgentWorkerToolExecutorService {
         this.workerContext.assertPermission("audit.write");
         await this.audit.append("agent.tool.execute", "learning-assignment", LEARNING_ASSIGNMENT_TOOL_ID, "started");
         try {
-          const offering = await this.mongo.db.collection<{ _id: string; tenantId: string; status: string }>("academic_course_offerings").findOne(
-            { _id: courseOfferingId, tenantId, status: "active" },
-            { projection: { _id: 1, tenantId: 1, status: 1 }, maxTimeMS: 5000 }
+          const offering = await this.mongo.db.collection<{ tenantId: string; resourceType: string; resourceId: string; status: string }>("tenant_resource_registry").findOne(
+            { tenantId, resourceType: "course_offering", resourceId: courseOfferingId, status: "active" },
+            { projection: { tenantId: 1, resourceType: 1, resourceId: 1, status: 1 }, maxTimeMS: 5000 }
           );
           if (!offering) throw new ForbiddenException("The course offering is not available in the authenticated tenant.");
           const rows = await this.mongo.db.collection("learning_assignments").find(
