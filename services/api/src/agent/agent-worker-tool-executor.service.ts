@@ -185,7 +185,9 @@ export class AgentWorkerToolExecutorService {
             { tenantId, resourceType: "student", resourceId: links[0].studentResourceId, status: "active" },
             { projection: { _id: 0, tenantId: 1, resourceId: 1, status: 1 }, maxTimeMS: 5000 }
           );
-          if (!student) throw new ForbiddenException("The linked active student record was not found in this tenant.");
+          if (!student || student.tenantId !== tenantId || student.resourceId !== links[0].studentResourceId || student.status !== "active") {
+            throw new ForbiddenException("The linked active student record was not found in this tenant.");
+          }
           this.authorization.assertCurrentAllowed(
             { type: "student", id: student.resourceId, tenantId, attributes: { status: student.status } },
             "learning.assignment.self.read",
