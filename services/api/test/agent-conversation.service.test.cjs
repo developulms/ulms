@@ -39,7 +39,26 @@ function fixture() {
   const tenantContext = new TenantContextService();
   const conversations = new MemoryCollection();
   const messages = new MemoryCollection();
-  const collections = { forCollection(name) { return name === "agent_conversations" ? conversations : messages; } };
+  const collections = {
+    forCollection(name) {
+      const collection = name === "agent_conversations" ? conversations : messages;
+      return {
+        insertOne(value, session) {
+          assert.equal(value.tenantId, tenantContext.require().tenantId);
+          return collection.insertOne(value, session);
+        },
+        findOne(filter) {
+          return collection.findOne({ ...filter, tenantId: tenantContext.require().tenantId });
+        },
+        find(filter) {
+          return collection.find({ ...filter, tenantId: tenantContext.require().tenantId });
+        },
+        updateOne(filter, update, session) {
+          return collection.updateOne({ ...filter, tenantId: tenantContext.require().tenantId }, update, session);
+        }
+      };
+    }
+  };
   const events = [];
   const outbox = { async append(event) { events.push(event); return "event-id"; } };
   const mongo = { async withTransaction(operation) { return operation({}); } };
@@ -104,4 +123,23 @@ test("agent module construction does not require an eagerly connected database",
   const mongo = new MongoService();
   const collections = new TenantMongoCollectionFactory(mongo, context);
   assert.doesNotThrow(() => new AgentConversationService(context, collections, mongo, { append: async () => "event-id" }));
+});
+
+
+test("agent conversations cannot cross tenant boundaries even for the same subject", async () => {
+  const f = fixture();
+  const created = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, () =>
+    f.service.createConversation("Private to tenant A")
+  );
+  await assert.rejects(
+    f.tenantContext.run({ tenantId: "tenant-b", subjectId: "user-a" }, () =>
+      f.service.getConversation(created.id)
+    ),
+    /conversation is unavailable/
+  );
+  const tenantBConversations = await f.tenantContext.run(
+    { tenantId: "tenant-b", subjectId: "user-a" },
+    () => f.service.listConversations()
+  );
+  assert.equal(tenantBConversations.length, 0);
 });
