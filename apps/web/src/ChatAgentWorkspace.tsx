@@ -64,10 +64,10 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
     return nextId;
   }, [request, activeId]);
 
-  const loadMessages = useCallback(async (conversationId: string) => {
+  const loadMessages = useCallback(async (conversationId: string): Promise<Message[]> => {
     const result: unknown = await request<unknown>("/agent/conversations/" + encodeURIComponent(conversationId) + "/messages?limit=100");
     if (!isMessageList(result)) throw new Error("The message response failed integrity validation.");
-    setMessages(result);
+    return result;
   }, [request]);
 
   useEffect(() => {
@@ -80,11 +80,8 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
       setConversations(result);
       const first = result[0]?.id ?? null;
       setActiveId(first);
-      if (first) return request<unknown>("/agent/conversations/" + encodeURIComponent(first) + "/messages?limit=100").then(value => {
-        if (!current) return;
-        if (!isMessageList(value)) throw new Error("The message response failed integrity validation.");
-        setMessages(value);
-      });
+      // The active-conversation effect owns message loading. Keeping one
+      // request path avoids duplicate fetches and stale initial responses.
       setMessages([]);
     }).catch(reason => {
       if (current) setError(reason instanceof Error ? reason.message : "Unable to load conversations.");
@@ -95,7 +92,12 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
   useEffect(() => {
     if (!activeId) { setMessages([]); return; }
     let current = true;
-    void loadMessages(activeId).catch(reason => {
+    // Clear the previous conversation immediately, then apply the response
+    // only while this conversation is still selected.
+    setMessages([]);
+    void loadMessages(activeId).then(result => {
+      if (current) setMessages(result);
+    }).catch(reason => {
       if (current) setError(reason instanceof Error ? reason.message : "Unable to load messages.");
     });
     return () => { current = false; };
@@ -103,10 +105,15 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
 
   useEffect(() => {
     if (!activeId || !messages.some(item => item.role === "user" && (item.status === "received" || item.status === "processing"))) return;
+    let current = true;
     const timer = window.setInterval(() => {
-      void loadMessages(activeId).catch(reason => setError(reason instanceof Error ? reason.message : "Unable to refresh agent messages."));
+      void loadMessages(activeId).then(result => {
+        if (current) setMessages(result);
+      }).catch(reason => {
+        if (current) setError(reason instanceof Error ? reason.message : "Unable to refresh agent messages.");
+      });
     }, 2000);
-    return () => window.clearInterval(timer);
+    return () => { current = false; window.clearInterval(timer); };
   }, [activeId, messages, loadMessages]);
 
   async function createConversation(event: FormEvent) {
