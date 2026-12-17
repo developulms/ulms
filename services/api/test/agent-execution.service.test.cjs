@@ -248,3 +248,43 @@ test("agent worker never executes a model-requested tool outside the server-adve
   assert.equal(invocations.length, 0);
   assert.match(f.messages.rows.find(row => row.role === "assistant").content, /not available/);
 });
+
+test("agent worker stops autonomous planning at its bounded round limit", async () => {
+  let modelCalls = 0;
+  const invocations = [];
+  const toolClient = {
+    async listTools() {
+      return [{
+        type: "function",
+        function: {
+          name: "academic.courses.list",
+          description: "Read academic courses.",
+          parameters: { type: "object", properties: {}, additionalProperties: false }
+        }
+      }];
+    },
+    async execute(invocation) {
+      invocations.push(invocation);
+      return { toolId: invocation.toolId, items: [], limit: 1 };
+    }
+  };
+  const f = fixture({
+    toolClient,
+    generate: async () => {
+      modelCalls += 1;
+      return {
+        content: "",
+        model: "test-model",
+        toolCalls: [{
+          id: "call-" + modelCalls,
+          type: "function",
+          function: { name: "academic.courses.list", arguments: "{}" }
+        }]
+      };
+    }
+  });
+  await assert.rejects(f.service.process(f.event), /bounded tool-planning rounds/);
+  assert.equal(modelCalls, 4);
+  assert.equal(invocations.length, 3);
+  assert.equal(f.messages.rows[0].status, "received");
+});
