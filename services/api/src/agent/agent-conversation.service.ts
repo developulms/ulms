@@ -150,14 +150,14 @@ export class AgentConversationService {
     const now = new Date();
     let updated = await this.messages.updateOne(
       { ...filter, status: "received" },
-      { $set: { status: "cancelled", cancelledAt: now, errorCode: "cancelled_by_user" } }
+      { $set: { status: "cancelled", cancelledAt: now, errorCode: "cancelled_by_user" }, $unset: { executionCheckpoint: "" } }
     );
     if (updated.matchedCount !== 1) {
       updated = await this.messages.updateOne(
         { ...filter, status: "processing" },
         {
           $set: { status: "cancelled", cancelledAt: now, errorCode: "cancelled_by_user" },
-          $unset: { leaseOwner: "", leaseUntil: "", executionId: "" }
+          $unset: { leaseOwner: "", leaseUntil: "", executionId: "", executionCheckpoint: "" }
         }
       );
     }
