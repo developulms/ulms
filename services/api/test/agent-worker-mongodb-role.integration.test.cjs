@@ -58,6 +58,15 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       _id: "course-" + process.pid, tenantId, code: "CS101",
       title: "Computing", credits: 3, status: "active", updatedAt: new Date()
     });
+    await adminDb().collection("agent_memory_preferences").insertOne({
+      _id: "memory-pref-" + process.pid, tenantId, ownerId: subjectId,
+      enabled: true, updatedAt: new Date()
+    });
+    await adminDb().collection("agent_memories").insertOne({
+      _id: "memory-" + process.pid, tenantId, ownerId: subjectId,
+      content: "Prefers concise explanations.", category: "preference",
+      createdAt: new Date(), expiresAt: new Date(Date.now() + 86400000)
+    });
     await adminDb().command({
       createUser: userName,
       pwd: password,
@@ -88,6 +97,16 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     assert.ok(await workerDb.collection("tenant_memberships").findOne({ subjectId, tenantId }));
     assert.ok(await workerDb.collection("tenant_registry").findOne({ slug: tenantId }));
     assert.ok(await workerDb.collection("academic_courses").findOne({ tenantId, code: "CS101" }));
+    assert.equal((await workerDb.collection("agent_memory_preferences").findOne({ tenantId, ownerId: subjectId })).enabled, true);
+    assert.equal((await workerDb.collection("agent_memories").findOne({ tenantId, ownerId: subjectId })).content, "Prefers concise explanations.");
+    await assert.rejects(
+      workerDb.collection("agent_memories").updateOne({ _id: "memory-" + process.pid }, { $set: { content: "tampered" } }),
+      error => error && error.code === 13
+    );
+    await assert.rejects(
+      workerDb.collection("agent_memory_preferences").updateOne({ _id: "memory-pref-" + process.pid }, { $set: { enabled: false } }),
+      error => error && error.code === 13
+    );
     await assert.rejects(
       workerDb.collection("academic_courses").updateOne({ _id: "course-" + process.pid }, { $set: { title: "tampered" } }),
       error => error && error.code === 13
@@ -127,6 +146,8 @@ test("agent worker database role grants conversation writes and narrowly scoped 
         await adminDb().collection("tenant_memberships").deleteMany({ subjectId }).catch(() => undefined);
         await adminDb().collection("tenant_registry").deleteMany({ slug: tenantId }).catch(() => undefined);
         await adminDb().collection("academic_courses").deleteMany({ _id: "course-" + process.pid }).catch(() => undefined);
+        await adminDb().collection("agent_memory_preferences").deleteMany({ ownerId: subjectId }).catch(() => undefined);
+        await adminDb().collection("agent_memories").deleteMany({ ownerId: subjectId }).catch(() => undefined);
       }
       await admin.close();
     }
