@@ -184,7 +184,8 @@ export class AgentInternalToolService {
         role: "user",
         status: "processing",
         executionId: envelope.executionId,
-        leaseOwner: envelope.leaseOwner
+        leaseOwner: envelope.leaseOwner,
+        leaseUntil: { $gt: new Date() }
       });
       if (!message) {
         throw new ForbiddenException("The agent tool request is not bound to the active message execution lease.");
