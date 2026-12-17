@@ -305,9 +305,9 @@ test("agent tool registry delegates self-assignment reads and bounds student-vis
     f.service.execute("learning.assignments.mine.list", {})
   );
   assert.deepEqual(f.calls.at(-1), { selfAssignments: true });
-  assert.equal(result.items[0].instructions.length, 1200);
-  assert.equal(result.items[0].submission.responseText.length, 2000);
-  assert.equal(result.items[0].submission.feedback.length, 500);
+  assert.equal(result.items[0].instructions.length, 800);
+  assert.equal(result.items[0].submission.responseText.length, 1200);
+  assert.equal(result.items[0].submission.feedback.length, 400);
   assert.equal(result.items[0].submission.status, "submitted");
   assert.equal("reviewedBy" in result.items[0].submission, false);
   assert.equal(f.events.at(-1).payload.toolId, "learning.assignments.mine.list");
