@@ -204,7 +204,7 @@ export class AgentExecutionService {
           }
           modelMessages.push({
             role: "assistant",
-            content: result.content,
+            content: "",
             toolCalls: result.toolCalls
           });
           for (const call of result.toolCalls) {
