@@ -11,6 +11,7 @@ const CALENDAR_TOOL_ID = "academic.calendars.list";
 const OFFERING_TOOL_ID = "academic.course-offerings.list";
 const ORGANIZATION_TOOL_ID = "academic.organizations.list";
 const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
+const ADMISSIONS_INTAKE_TOOL_ID = "admissions.intakes.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const STATUSES = ["draft", "active", "archived"] as const;
 
@@ -115,10 +116,82 @@ export class AgentWorkerToolExecutorService {
           }
         }
       }
+    }, {
+      type: "function" as const,
+      function: {
+        name: ADMISSIONS_INTAKE_TOOL_ID,
+        description: "List admissions intake windows and eligibility criteria in the authenticated institution. Requires admissions.intake.read.",
+        parameters: {
+          type: "object", additionalProperties: false,
+          properties: {
+            programId: { type: "string", minLength: 1, maxLength: 128 },
+            status: { type: "string", enum: ["all", "draft", "open", "closed"] },
+            limit: { type: "integer", minimum: 1, maximum: 50 }
+          }
+        }
+      }
     }];
   }
 
   async execute(toolId: string, rawArguments: unknown, tenantId: string, subjectId: string) {
+    if (toolId === ADMISSIONS_INTAKE_TOOL_ID) {
+      if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
+          (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {
+        throw new BadRequestException("Tool arguments must be a JSON object.");
+      }
+      const input = rawArguments as Record<string, unknown>;
+      if (Object.keys(input).some(key => !["programId", "status", "limit"].includes(key))) {
+        throw new BadRequestException("Tool arguments contain unsupported properties.");
+      }
+      const programId = input.programId;
+      const status = input.status === undefined || input.status === "all" ? undefined : input.status;
+      const limit = input.limit === undefined ? 25 : input.limit;
+      if (programId !== undefined && (typeof programId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(programId))) {
+        throw new BadRequestException("A valid academic programme identifier is required.");
+      }
+      if (status !== undefined && (typeof status !== "string" || !["draft", "open", "closed"].includes(status))) {
+        throw new BadRequestException("The admissions intake status filter is invalid.");
+      }
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw new BadRequestException("The admissions intake result limit must be between 1 and 50.");
+      }
+      const principal = await this.identities.resolve(subjectId, tenantId);
+      if (!principal) throw new ForbiddenException("The user's current tenant membership could not be verified.");
+      return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
+        this.authorization.assertCurrentAllowed(
+          { type: "admissions-intake-list", id: tenantId, tenantId },
+          "admissions.intake.read",
+          { requiredPermissions: ["admissions.intake.read"] }
+        );
+        this.workerContext.require();
+        this.workerContext.assertPermission("agent.execute");
+        this.workerContext.assertPermission("audit.write");
+        await this.audit.append("agent.tool.execute", "admissions-intake", ADMISSIONS_INTAKE_TOOL_ID, "started");
+        try {
+          const filter: { tenantId: string; programId?: string; status?: string } = { tenantId };
+          if (programId !== undefined) filter.programId = programId;
+          if (status !== undefined) filter.status = status;
+          const rows = await this.mongo.db.collection("admissions_intakes").find(filter, {
+            projection: { _id: 1, tenantId: 1, programId: 1, code: 1, name: 1, opensAt: 1, closesAt: 1,
+              minimumQualificationScore: 1, acceptedQualificationCodes: 1, status: 1, createdAt: 1, updatedAt: 1 },
+            maxTimeMS: 5000
+          }).sort({ opensAt: -1, _id: 1 }).limit(limit).toArray();
+          const items = rows.map(item => ({
+            id: String(item._id), programId: String(item.programId), code: String(item.code), name: String(item.name),
+            opensAt: item.opensAt instanceof Date ? item.opensAt.toISOString() : null,
+            closesAt: item.closesAt instanceof Date ? item.closesAt.toISOString() : null,
+            minimumQualificationScore: Number(item.minimumQualificationScore),
+            acceptedQualificationCodes: Array.isArray(item.acceptedQualificationCodes) ? item.acceptedQualificationCodes.slice(0, 50).map(String) : [],
+            status: String(item.status), updatedAt: item.updatedAt instanceof Date ? item.updatedAt.toISOString() : null
+          }));
+          await this.audit.append("agent.tool.execute", "admissions-intake", ADMISSIONS_INTAKE_TOOL_ID, "succeeded");
+          return { toolId: ADMISSIONS_INTAKE_TOOL_ID, items, limit };
+        } catch (error) {
+          await this.audit.append("agent.tool.execute", "admissions-intake", ADMISSIONS_INTAKE_TOOL_ID, "failed");
+          throw error;
+        }
+      });
+    }
     if (toolId === ASSESSMENT_TOOL_ID) {
       if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
           (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {

@@ -48,6 +48,7 @@ Migration `0005` adds a forward-only correction to the transactional outbox vali
 - Review index build cost and deployment impact before production rollout.
 - Do not add speculative or duplicate indexes.
 - Record index changes in versioned migrations.
+- Admissions intake listing uses `ix_admissions_intake_timeline` (`tenantId`, `opensAt` descending, `_id`) so tenant-scoped timeline reads can use the bounded sort without scanning across intake statuses.
 
 ## Rollback and recovery
 
