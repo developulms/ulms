@@ -23,8 +23,18 @@ type Approval = {
   toolId: string;
   summary: string;
   requesterId: string;
-  status: "PENDING" | "APPROVED" | "REJECTED" | "CONSUMED" | "EXPIRED";
+  status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
   createdAt: string;
+  expiresAt: string;
+};
+type Memory = {
+  id: string;
+  title: string;
+  content: string;
+  category: "preference" | "project_context";
+  sourceConversationId?: string;
+  createdAt: string;
+  updatedAt: string;
   expiresAt: string;
 };
 
@@ -63,6 +73,18 @@ function isApproval(value: unknown): value is Approval {
 function isApprovalList(value: unknown): value is Approval[] {
   return Array.isArray(value) && value.every(isApproval);
 }
+function isMemory(value: unknown): value is Memory {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === "string" && typeof item.title === "string" &&
+    typeof item.content === "string" &&
+    (item.category === "preference" || item.category === "project_context") &&
+    typeof item.createdAt === "string" && typeof item.updatedAt === "string" &&
+    typeof item.expiresAt === "string";
+}
+function isMemoryList(value: unknown): value is Memory[] {
+  return Array.isArray(value) && value.every(isMemory);
+}
 
 export default function ChatAgentWorkspace({ request }: { request: Request }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -78,6 +100,13 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
   const [approvalAccessError, setApprovalAccessError] = useState("");
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
   const [approvalNotice, setApprovalNotice] = useState("");
+  const [memories, setMemories] = useState<Memory[]>([]);
+  const [memoryAccessError, setMemoryAccessError] = useState("");
+  const [memoryTitle, setMemoryTitle] = useState("");
+  const [memoryContent, setMemoryContent] = useState("");
+  const [memoryCategory, setMemoryCategory] = useState<Memory["category"]>("preference");
+  const [memoryBusy, setMemoryBusy] = useState(false);
+  const [memoryNotice, setMemoryNotice] = useState("");
 
   const loadConversations = useCallback(async (preferredId?: string | null) => {
     const result: unknown = await request<unknown>("/agent/conversations?limit=50");
@@ -126,6 +155,22 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
       if (current) {
         setApprovals([]);
         setApprovalAccessError("Approval review is unavailable for this account or institution.");
+      }
+    });
+    return () => { current = false; };
+  }, [request]);
+
+  useEffect(() => {
+    let current = true;
+    void request<unknown>("/agent/memories").then(result => {
+      if (!current) return;
+      if (!isMemoryList(result)) throw new Error("The saved-memory response failed integrity validation.");
+      setMemories(result);
+      setMemoryAccessError("");
+    }).catch(() => {
+      if (current) {
+        setMemories([]);
+        setMemoryAccessError("Saved memory management is unavailable for this account or institution.");
       }
     });
     return () => { current = false; };
@@ -217,6 +262,49 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
   }
 
 
+  async function saveMemory(event: FormEvent) {
+    event.preventDefault();
+    if (memoryBusy || !memoryTitle.trim() || !memoryContent.trim()) return;
+    setMemoryBusy(true);
+    setMemoryNotice("");
+    setMemoryAccessError("");
+    try {
+      const result: unknown = await request<unknown>("/agent/memories", {
+        method: "POST",
+        body: JSON.stringify({
+          title: memoryTitle,
+          content: memoryContent,
+          category: memoryCategory,
+          ...(activeId ? { sourceConversationId: activeId } : {})
+        })
+      });
+      if (!isMemory(result)) throw new Error("The server returned an invalid saved-memory record.");
+      setMemories(current => [result, ...current.filter(item => item.id !== result.id)].slice(0, 25));
+      setMemoryTitle("");
+      setMemoryContent("");
+      setMemoryNotice("Saved. This memory may be used as context in your future conversations and expires automatically.");
+    } catch (reason) {
+      setMemoryAccessError(reason instanceof Error ? reason.message : "Unable to save this memory.");
+    } finally {
+      setMemoryBusy(false);
+    }
+  }
+
+  async function deleteMemory(memory: Memory) {
+    if (!window.confirm("Delete this saved memory? Future agent executions will no longer receive it.")) return;
+    setMemoryBusy(true);
+    setMemoryNotice("");
+    try {
+      await request<unknown>("/agent/memories/" + encodeURIComponent(memory.id), { method: "DELETE" });
+      setMemories(current => current.filter(item => item.id !== memory.id));
+      setMemoryNotice("Saved memory deleted.");
+    } catch (reason) {
+      setMemoryAccessError(reason instanceof Error ? reason.message : "Unable to delete this memory.");
+    } finally {
+      setMemoryBusy(false);
+    }
+  }
+
   async function decideApproval(approval: Approval, decision: "APPROVED" | "REJECTED") {
     const confirmation = decision === "APPROVED"
       ? "Approve this proposed action? Approval authorizes a registered worker to consume it once; this decision does not itself execute the action."
@@ -295,6 +383,29 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
             </div>
           </article>)}</div>}
       {approvalNotice && <p className="success-note" role="status">{approvalNotice}</p>}
+    </section>
+    <section className="agent-memory-panel" aria-labelledby="agent-memory-heading">
+      <div className="agent-approval-heading"><div><h3 id="agent-memory-heading">Saved context</h3><p>Only memories you explicitly save are used. They are private to your account and institution, and expire after 90 days.</p></div><span className="pill">User controlled</span></div>
+      {memoryAccessError && <p className="muted" role="status">{memoryAccessError}</p>}
+      <form className="agent-memory-form" onSubmit={saveMemory}>
+        <label htmlFor="agent-memory-title">Title</label>
+        <input id="agent-memory-title" value={memoryTitle} maxLength={80} onChange={event => setMemoryTitle(event.target.value)} placeholder="e.g. Response style" disabled={memoryBusy}/>
+        <label htmlFor="agent-memory-category">Category</label>
+        <select id="agent-memory-category" value={memoryCategory} onChange={event => setMemoryCategory(event.target.value as Memory["category"])} disabled={memoryBusy}>
+          <option value="preference">Preference</option>
+          <option value="project_context">Project context</option>
+        </select>
+        <label htmlFor="agent-memory-content">What should the agent remember?</label>
+        <textarea id="agent-memory-content" value={memoryContent} maxLength={1200} rows={3} onChange={event => setMemoryContent(event.target.value)} placeholder="Save a preference or useful project context…" disabled={memoryBusy}/>
+        <div className="agent-memory-form-footer"><small>Do not save passwords, access tokens, contact details or other sensitive information. Maximum 25 active memories.</small><button className="btn primary" type="submit" disabled={memoryBusy || !memoryTitle.trim() || !memoryContent.trim()}>{memoryBusy ? "Saving…" : "Save memory"}</button></div>
+      </form>
+      {memories.length === 0 && !memoryAccessError
+        ? <p className="muted">You have not saved any context yet.</p>
+        : <div className="agent-memory-list">{memories.map(memory => <article className="agent-memory-card" key={memory.id}>
+            <div><b>{memory.title}</b><small>{memory.category === "preference" ? "Preference" : "Project context"} · Expires {new Date(memory.expiresAt).toLocaleDateString()}</small><p>{memory.content}</p></div>
+            <button type="button" className="btn" disabled={memoryBusy} onClick={() => void deleteMemory(memory)}>Delete</button>
+          </article>)}</div>}
+      {memoryNotice && <p className="success-note" role="status">{memoryNotice}</p>}
     </section>
     {notice && <p className="success-note" role="status">{notice}</p>}
     {error && <p className="alert" role="alert">{error}</p>}
