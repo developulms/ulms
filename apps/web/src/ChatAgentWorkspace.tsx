@@ -213,7 +213,7 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
         body: JSON.stringify({ decision })
       });
       setApprovals(current => current.filter(item => item.id !== approval.id));
-      setApprovalNotice("Approval " + action + "ed and recorded in the institutional audit trail.");
+      setApprovalNotice("Approval " + (decision === "APPROVED" ? "approved" : "rejected") + " and recorded in the institutional audit trail.");
     } catch (reason) {
       setApprovalAccessError(reason instanceof Error ? reason.message : "Unable to record the approval decision.");
     } finally {
