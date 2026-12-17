@@ -20,7 +20,7 @@ The worker intentionally uses two database identities. Never reuse the API's `MO
 | Credential | Required scope |
 |---|---|
 | `SYSTEM_WORKER_MONGODB_URI` | Existing `ulmsSystemWorker` role: outbox event claim/update, worker registry/revocation reads, append-only platform audit inserts. |
-| `AGENT_WORKER_MONGODB_URI` | Dedicated `ulmsAgentWorker` role for tenant-scoped agent conversations/messages, read-only tenant membership and tenant registry resolution, read-only academic course records and memory, read-only approval records, and insert-only approval-consumption receipts. No platform audit, system-worker credential or outbox lease writes. |
+| `AGENT_WORKER_MONGODB_URI` | Dedicated `ulmsAgentWorker` role for tenant-scoped agent conversations/messages, read-only tenant membership and tenant registry resolution, read-only academic course and calendar records and memory, read-only approval records, and insert-only approval-consumption receipts. No platform audit, system-worker credential or outbox lease writes. |
 
 Apply `infra/mongodb/agent-worker-role.js` with an authorized MongoDB administrator, then assign `ulmsAgentWorker` only to a dedicated agent-worker database user. The role script replaces the role's full privilege set so stale grants are not retained.
 
@@ -64,7 +64,7 @@ For an Atlas deployment, create these two custom roles through **Database & Netw
 |---|---|---|
 | `ulmsAgentWorker` | `agent_conversations` | FIND, UPDATE |
 | `ulmsAgentWorker` | `agent_messages` | FIND, INSERT, UPDATE |
-| `ulmsAgentWorker` | `tenant_memberships`, `tenant_registry`, `academic_courses`, `agent_memory_preferences`, `agent_memories`, `agent_approvals` | FIND |
+| `ulmsAgentWorker` | `tenant_memberships`, `tenant_registry`, `academic_courses`, `academic_calendars`, `agent_memory_preferences`, `agent_memories`, `agent_approvals` | FIND |
 | `ulmsAgentWorker` | `agent_approval_consumptions` | INSERT |
 | `ulmsSystemWorker` | `outbox_events` | FIND, UPDATE |
 | `ulmsSystemWorker` | `platform_system_workers` | FIND |
@@ -82,4 +82,4 @@ The merged approval workflow stores tenant/conversation-scoped proposals, enforc
 
 ## Lease hardening
 
-The pending rebased lease-hardening slice renews the four-minute message lease before model/tool work, verifies execution ID and lease owner after provider/tool calls, aborts provider requests on cancellation or lease loss, and requires an unexpired matching lease in the final transaction. A 210-second total run deadline remains below the five-minute outbox lease. Transient database/audit/infrastructure errors must propagate to the outbox retry policy; only user input/authorization denials are sanitized for the model.
+Merged lease hardening renews the four-minute message lease before model/tool work, verifies execution ID and lease owner after provider/tool calls, aborts provider requests on cancellation or lease loss, and requires an unexpired matching lease in the final transaction. A 210-second total run deadline remains below the five-minute outbox lease. Transient database/audit/infrastructure errors propagate to the outbox retry policy; only user input/authorization denials are sanitized for the model.
