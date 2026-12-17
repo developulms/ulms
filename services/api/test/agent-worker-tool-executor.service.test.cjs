@@ -87,7 +87,7 @@ function fixture({ permissions = ["academic.course.read"], membership = true } =
         };
       }
     },
-remove broad resource registry mock    learning_assignments: {
+    learning_assignments: {
       find(filter, options) {
         queries.push({ collection: "learning_assignments", filter, options });
         return {
