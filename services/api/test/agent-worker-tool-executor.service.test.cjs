@@ -5,7 +5,7 @@ const { AuthorizationService } = require("../dist/authorization/authorization.se
 const { AgentWorkerIdentityService } = require("../dist/agent/agent-worker-identity.service");
 const { AgentWorkerToolExecutorService } = require("../dist/agent/agent-worker-tool-executor.service");
 
-function fixture({ permissions = ["academic.course.read"], membership = true } = {}) {
+function fixture({ permissions = ["academic.course.read"], membership = true, roles = ["lecturer"], studentLinks = [] } = {}) {
   const queries = [];
   const audits = [];
   const collections = {
@@ -16,9 +16,29 @@ function fixture({ permissions = ["academic.course.read"], membership = true } =
           subjectId: filter.subjectId,
           tenantId: filter.tenantId,
           status: "active",
-          roles: ["lecturer"],
+          roles,
           permissions
         } : null;
+      }
+    },
+    tenant_student_identity_links: {
+      find(filter, options) {
+        queries.push({ collection: "tenant_student_identity_links", filter, options });
+        return { limit() { return this; }, async toArray() { return studentLinks; } };
+      }
+    },
+    tenant_resource_registry: {
+      async findOne(filter, options) {
+        queries.push({ collection: "tenant_resource_registry.findOne", filter, options });
+        return filter.resourceType === "student" ? { tenantId: filter.tenantId, resourceId: filter.resourceId, status: "active" } : null;
+      },
+      find(filter, options) {
+        queries.push({ collection: "tenant_resource_registry", filter, options });
+        return { sort() { return this; }, limit() { return this; }, async toArray() {
+          return [{ tenantId: filter.tenantId, resourceType: "enrollment", resourceId: "enrollment-1", displayName: "CS101-T1",
+            parentResourceType: "course_offering", parentResourceId: "offering-1", status: "active",
+            createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-02T00:00:00.000Z"), createdBy: "staff-secret" }];
+        } };
       }
     },
     tenant_registry: {
@@ -267,4 +287,26 @@ test("worker tool executor exposes tenant-scoped admissions intake metadata only
   await assert.rejects(f.executor.execute("admissions.intakes.list", { programId: "../tenant-b" }, "tenant-a", "user-a"), /programme identifier/);
   await assert.rejects(f.executor.execute("admissions.intakes.list", { status: "pending" }, "tenant-a", "user-a"), /status filter/);
   await assert.rejects(f.executor.execute("admissions.intakes.list", { limit: 51 }, "tenant-a", "user-a"), /between 1 and 50/);
+});
+
+
+test("worker returns only enrolments for the authenticated student's unique active identity link", async () => {
+  const studentLinks = [{ tenantId: "tenant-a", subjectId: "user-a", studentResourceId: "student-a",
+    linkedAt: new Date("2026-01-01T00:00:00.000Z"), linkedBy: "registrar-a" }];
+  const f = fixture({ permissions: ["academic.enrollment.self.read"], roles: ["student"], studentLinks });
+  const result = await f.executor.execute("academic.enrollments.mine.list", {}, "tenant-a", "user-a");
+  assert.equal(result.items[0].resourceId, "enrollment-1");
+  assert.equal("createdBy" in result.items[0], false);
+  assert.deepEqual(f.queries.find(q => q.collection === "tenant_student_identity_links").filter,
+    { tenantId: "tenant-a", subjectId: "user-a", status: "ACTIVE" });
+  assert.deepEqual(f.queries.find(q => q.collection === "tenant_resource_registry").filter,
+    { tenantId: "tenant-a", resourceType: "enrollment", studentResourceId: "student-a" });
+  assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
+  const notStudent = fixture({ permissions: ["academic.enrollment.self.read"], roles: ["lecturer"], studentLinks });
+  await assert.rejects(notStudent.executor.execute("academic.enrollments.mine.list", {}, "tenant-a", "user-a"), /student tenant membership/);
+  const noPermission = fixture({ roles: ["student"], studentLinks });
+  await assert.rejects(noPermission.executor.execute("academic.enrollments.mine.list", {}, "tenant-a", "user-a"), /lacks a required permission/);
+  const ambiguous = fixture({ permissions: ["academic.enrollment.self.read"], roles: ["student"], studentLinks: [...studentLinks, ...studentLinks] });
+  await assert.rejects(ambiguous.executor.execute("academic.enrollments.mine.list", {}, "tenant-a", "user-a"), /single valid active student identity link/);
+  await assert.rejects(f.executor.execute("academic.enrollments.mine.list", { studentId: "student-b" }, "tenant-a", "user-a"), /does not accept/);
 });

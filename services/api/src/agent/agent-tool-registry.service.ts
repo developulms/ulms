@@ -7,6 +7,7 @@ import { AcademicCalendarService } from "../academic/academic-calendar.service";
 import { AcademicOrganizationService } from "../academic/academic-organization.service";
 import { GradebookService } from "../academic/gradebook.service";
 import { AdmissionsService } from "../admissions/admissions.service";
+import { InstitutionalResourceService } from "../academic/institutional-resource.service";
 
 const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
@@ -14,6 +15,7 @@ const OFFERING_TOOL_ID = "academic.course-offerings.list";
 const ORGANIZATION_TOOL_ID = "academic.organizations.list";
 const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
 const ADMISSIONS_INTAKE_TOOL_ID = "admissions.intakes.list";
+const MY_ENROLLMENTS_TOOL_ID = "academic.enrollments.mine.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const COURSE_STATUSES = ["draft", "active", "archived"] as const;
 
@@ -38,6 +40,7 @@ export class AgentToolRegistryService {
     private readonly organizations: AcademicOrganizationService,
     private readonly gradebook: GradebookService,
     private readonly admissions: AdmissionsService,
+    private readonly enrollments: InstitutionalResourceService,
     private readonly tenantContext: TenantContextService,
     private readonly mongo: MongoService,
     private readonly outbox: OutboxWriter
@@ -130,10 +133,27 @@ export class AgentToolRegistryService {
           limit: { type: "integer", minimum: 1, maximum: 50, default: 25 }
         }
       }
+    }, {
+      id: MY_ENROLLMENTS_TOOL_ID,
+      title: "List my course enrolments",
+      description: "Read only the authenticated student's own active and archived course enrolments. Requires an active student identity link and academic.enrollment.self.read.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: { type: "object", additionalProperties: false, properties: {} }
     }];
   }
 
   async execute(toolId: string, rawInput: unknown) {
+    if (toolId === MY_ENROLLMENTS_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).length !== 0) throw new BadRequestException("The self-enrolment tool does not accept input properties.");
+      const result = await this.enrollments.listMyEnrollments();
+      return { toolId: MY_ENROLLMENTS_TOOL_ID, items: result.items.map(item => ({
+        resourceId: item.resourceId, displayName: item.displayName,
+        parentResourceType: item.parentResourceType, parentResourceId: item.parentResourceId,
+        status: item.status, createdAt: item.createdAt, updatedAt: item.updatedAt
+      })), limit: result.limit };
+    }
     if (toolId === ADMISSIONS_INTAKE_TOOL_ID) {
       const input = inputRecord(rawInput);
       if (Object.keys(input).some(key => !["programId", "status", "limit"].includes(key))) {
