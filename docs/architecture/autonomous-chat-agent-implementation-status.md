@@ -120,9 +120,9 @@ No live provider credential, production deployment, or successful real-world mod
 
 ## Next implementation order
 
-1. Build the governed tool registry and execution boundary with read-only ULMS service adapters first.
-2. Add durable human approval workflows before enabling any side-effecting tool.
-3. Add durable multi-step run state, checkpoints, cancellation and resumability.
-4. Add authenticated streaming and reconnect/replay.
-5. Add scoped memory/retrieval and secure multimodal attachments.
-6. Complete MAC/MAD operational controls, telemetry, provider metering and live deployment acceptance.
+1. Provision agent.approval.request and agent.approval.review permissions; connect one-time approval consumption to explicitly registered write adapters (none are enabled yet).
+2. Add durable multi-step run state, checkpoints, cancellation and resumability.
+3. Add authenticated streaming and reconnect/replay.
+4. Add scoped memory/retrieval and secure multimodal attachments.
+5. Expand read-only tool adapters and add provider routing, usage/cost metering and quotas.
+6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.
