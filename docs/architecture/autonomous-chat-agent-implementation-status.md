@@ -15,6 +15,7 @@ The following implementation slices are merged:
 - [PR #553](https://github.com/developulms/ulms/pull/553) — provider-side abort for owner cancellation.
 - [PR #556](https://github.com/developulms/ulms/pull/556) — durable human approval workflow and reviewer UI.
 - [PR #559](https://github.com/developulms/ulms/pull/559) — explicit tenant/owner-scoped opt-in persistent memory.
+- [PR #557](https://github.com/developulms/ulms/pull/557) — execution lease renewal, stale-worker fencing, provider abort on lease loss and transient-failure retry hardening.
 - [PR #550](https://github.com/developulms/ulms/pull/550) — owner-authenticated execution cancellation.
 
 ### Conversation lifecycle
@@ -160,6 +161,6 @@ No live provider credential, production deployment, or successful real-world mod
 
 PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal state, lease cleanup and an authenticated workspace control. PR #553 extends this to provider-side abort for an in-flight HTTPS request and fails closed if the cancellation monitor cannot verify current state. Durable run-level cancellation/checkpoint recovery and streaming reconnect remain outstanding.
 
-## Execution lease hardening — rebased implementation under validation
+## Execution lease hardening — delivered
 
-The follow-up lease-hardening implementation renews the message lease before model/tool rounds, checks execution ID and lease ownership after each asynchronous operation, aborts provider work when cancellation or lease loss is detected, and requires a matching unexpired lease in the final response transaction. It caps the total run at 210 seconds below the outbox lease duration and propagates transient infrastructure failures to the retry policy. This is not counted as delivered until the rebased pull request passes all required checks and is merged.
+[PR #557](https://github.com/developulms/ulms/pull/557) is merged. The worker renews its four-minute message lease before model rounds, tool calls and final response commit; revalidates execution ID, lease owner and expiry after asynchronous work; aborts provider requests when cancellation or lease loss is detected; and requires a matching unexpired lease in the final transactional completion update. The total execution deadline is capped at 210 seconds, below the five-minute outbox lease. Transient database, audit and infrastructure failures propagate to the outbox retry policy, while user-input and authorization denials are sanitized. The PR head passed ULMS CI, CodeQL, dependency review, repository governance and production API image build. This is repository validation, not live deployment acceptance.
