@@ -1,6 +1,6 @@
 # ULMS autonomous agent worker execution
 
-Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow and opt-in memory are merged. The lease-renewal, total-run-deadline and retry-semantics hardening is being rebased onto the latest main branch and must pass CI before merge. No production deployment or live provider acceptance is claimed.
+Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow and opt-in memory are merged. PR #557 has merged after all required CI checks passed, delivering lease renewal, total-run-deadline and retry-semantics hardening. No production deployment or live provider acceptance is claimed.
 
 ## Event flow
 
@@ -82,4 +82,4 @@ The merged approval workflow stores tenant/conversation-scoped proposals, enforc
 
 ## Lease hardening
 
-The pending rebased lease-hardening slice renews the four-minute message lease before model/tool work, verifies execution ID and lease owner after provider/tool calls, aborts provider requests on cancellation or lease loss, and requires an unexpired matching lease in the final transaction. A 210-second total run deadline remains below the five-minute outbox lease. Transient database/audit/infrastructure errors must propagate to the outbox retry policy; only user input/authorization denials are sanitized for the model.
+PR #557 delivers lease renewal before model/tool work, verifies execution ID and lease owner after provider/tool calls, aborts provider requests on cancellation or lease loss, and requires an unexpired matching lease in the final transaction. A 210-second total run deadline remains below the five-minute outbox lease. Transient database/audit/infrastructure errors propagate to the outbox retry policy; only user input/authorization denials are sanitized for the model.
