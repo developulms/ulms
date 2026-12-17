@@ -180,3 +180,24 @@ test("approval decisions are single-use and expired requests leave the review qu
   assert.equal(pending.length, 0);
   assert.equal(f.approvals.rows.find(row => row._id === expiring.id).status, "EXPIRED");
 });
+
+
+test("approval payload snapshots reject accessor-backed array elements without invoking getters", async () => {
+  const f = fixture();
+  const args = [];
+  let getterInvoked = false;
+  Object.defineProperty(args, "0", {
+    enumerable: true,
+    get() { getterInvoked = true; return "unsafe"; }
+  });
+  args.length = 1;
+  await assert.rejects(f.run("requester", ["agent.approval.request"], false, () =>
+    f.service.request({
+      conversationId: "22222222-2222-4222-8222-222222222222",
+      toolId: "academic.course.update",
+      summary: "Update course",
+      arguments: { values: args }
+    })
+  ), /data values only/);
+  assert.equal(getterInvoked, false);
+});
