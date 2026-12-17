@@ -1,6 +1,6 @@
 # ULMS autonomous agent worker execution
 
-Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory and lease-renewal/total-run-deadline/retry hardening are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment and admissions intake tools. No production deployment or live provider acceptance is claimed.
+Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory and lease-renewal/total-run-deadline/retry hardening are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment and admissions intake tools. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`. No production deployment or live provider acceptance is claimed.
 
 ## Event flow
 
