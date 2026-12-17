@@ -585,6 +585,32 @@ test("agent worker records provider-reported token usage once per model round wi
   assert.equal("cost" in f.usageRecords.rows[0], false);
 });
 
+test("agent usage metering is idempotent when a worker retries after the record was persisted", async () => {
+  const f = fixture({
+    generate: async () => ({
+      content: "Recovered after a retry.",
+      model: "test-model",
+      usage: { inputTokens: 80, outputTokens: 20, totalTokens: 100 }
+    })
+  });
+  const insert = f.usageRecords.insertOne.bind(f.usageRecords);
+  let interrupt = true;
+  f.usageRecords.insertOne = async record => {
+    const result = await insert(record);
+    if (interrupt) {
+      interrupt = false;
+      throw new Error("simulated worker interruption after usage persistence");
+    }
+    return result;
+  };
+  await assert.rejects(f.service.process(f.event), /simulated worker interruption/);
+  assert.equal(f.usageRecords.rows.length, 1);
+  assert.equal(f.messages.rows[0].status, "received");
+  await f.service.process(f.event);
+  assert.equal(f.messages.rows[0].status, "completed");
+  assert.equal(f.usageRecords.rows.length, 1);
+});
+
 test("agent worker records each provider-reported tool round independently", async () => {
   let round = 0;
   const f = fixture({
