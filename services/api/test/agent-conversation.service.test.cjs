@@ -97,4 +97,11 @@ test("agent messages reject blank and oversized input", async () => {
     assert.equal(f.messages.rows.length, 0);
   });
 });
-\n\ntest("agent module construction does not require an eagerly connected database", () => {\n  const context = new TenantContextService();\n  const mongo = new MongoService();\n  const collections = new TenantMongoCollectionFactory(mongo, context);\n  assert.doesNotThrow(() => new AgentConversationService(context, collections, mongo, { append: async () => "event-id" }));\n});\n
+
+
+test("agent module construction does not require an eagerly connected database", () => {
+  const context = new TenantContextService();
+  const mongo = new MongoService();
+  const collections = new TenantMongoCollectionFactory(mongo, context);
+  assert.doesNotThrow(() => new AgentConversationService(context, collections, mongo, { append: async () => "event-id" }));
+});
