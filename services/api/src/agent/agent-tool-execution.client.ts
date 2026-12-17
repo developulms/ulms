@@ -69,8 +69,9 @@ export class AgentToolExecutionClient {
     let url: URL;
     try { url = new URL(rawUrl); }
     catch { throw new ServiceUnavailableException("ULMS_AGENT_INTERNAL_API_BASE_URL is invalid."); }
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) {
-      throw new ServiceUnavailableException("The internal agent API must use HTTPS without embedded credentials.");
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
+        !url.pathname.replace(/\/$/, "").endsWith("/api")) {
+      throw new ServiceUnavailableException("The internal agent API must use HTTPS, include the /api prefix and contain no embedded credentials.");
     }
     return { baseUrl: url.toString().replace(/\/$/, ""), secret };
   }
