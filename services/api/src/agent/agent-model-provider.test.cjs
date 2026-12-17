@@ -23,8 +23,8 @@ async function withEnvironment(values, operation) {
   }
 }
 
-test("agent provider is disabled by default and exposes no secret material", () => {
-  withEnvironment({}, () => {
+test("agent provider is disabled by default and exposes no secret material", async () => {
+  await withEnvironment({}, () => {
     const configuration = new AgentModelConfigurationService();
     const provider = new OpenAiCompatibleAgentProvider(configuration, async () => {
       throw new Error("fetch must not run while disabled");
@@ -36,7 +36,7 @@ test("agent provider is disabled by default and exposes no secret material", () 
 });
 
 test("provider configuration rejects insecure URLs and invalid budgets", async () => {
-  withEnvironment({
+  await withEnvironment({
     ULMS_AGENT_ENABLED: "true",
     ULMS_AGENT_PROVIDER: "openai-compatible",
     ULMS_AGENT_BASE_URL: "http://provider.example",
@@ -45,7 +45,7 @@ test("provider configuration rejects insecure URLs and invalid budgets", async (
   }, () => {
     assert.throws(() => new AgentModelConfigurationService().current, /HTTPS/);
   });
-  withEnvironment({
+  await withEnvironment({
     ULMS_AGENT_ENABLED: "true",
     ULMS_AGENT_PROVIDER: "openai-compatible",
     ULMS_AGENT_BASE_URL: "https://provider.example",
