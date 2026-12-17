@@ -1,4 +1,4 @@
-import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { Collection } from "mongodb";
 import { AgentModelGateway } from "./agent-model-gateway.service";
@@ -230,22 +230,30 @@ export class AgentExecutionService {
               throw new Error("The agent exceeded its bounded tool execution budget.");
             }
             let toolResult: unknown;
-            try {
-              const args: unknown = JSON.parse(call.arguments);
-              if (!args || typeof args !== "object" || Array.isArray(args) ||
-                  (Object.getPrototypeOf(args) !== Object.prototype && Object.getPrototypeOf(args) !== null)) {
-                throw new Error("Tool arguments must be a JSON object.");
+            let args: unknown;
+            try { args = JSON.parse(call.arguments); }
+            catch { args = null; }
+            if (!args || typeof args !== "object" || Array.isArray(args) ||
+                (Object.getPrototypeOf(args) !== Object.prototype && Object.getPrototypeOf(args) !== null)) {
+              toolResult = { error: "Tool arguments were invalid." };
+            } else {
+              try {
+                toolResult = await this.tools.execute(
+                  call.name,
+                  args,
+                  context.tenantId,
+                  context.subjectId
+                );
+              } catch (error) {
+                if (error instanceof BadRequestException || error instanceof ForbiddenException) {
+                  // Never return internal authorization details to the model.
+                  toolResult = { error: "Tool execution was denied." };
+                } else {
+                  // Database, audit and infrastructure failures must reach the
+                  // outbox retry policy instead of completing with missing data.
+                  throw error;
+                }
               }
-              toolResult = await this.tools.execute(
-                call.name,
-                args,
-                context.tenantId,
-                context.subjectId
-              );
-            } catch {
-              // Never return internal authorization, database or provider details
-              // to the model. The model receives only a stable denial result.
-              toolResult = { error: "Tool execution was denied or unavailable." };
             }
             await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
             const serialized = JSON.stringify(toolResult);
