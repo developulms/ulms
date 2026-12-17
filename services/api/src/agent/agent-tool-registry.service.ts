@@ -4,10 +4,12 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { CourseOfferingService } from "../academic/course-offering.service";
 import { AcademicCalendarService } from "../academic/academic-calendar.service";
+import { AcademicOrganizationService } from "../academic/academic-organization.service";
 
 const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
 const OFFERING_TOOL_ID = "academic.course-offerings.list";
+const ORGANIZATION_TOOL_ID = "academic.organizations.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const COURSE_STATUSES = ["draft", "active", "archived"] as const;
 
@@ -29,6 +31,7 @@ export class AgentToolRegistryService {
   constructor(
     private readonly courses: CourseOfferingService,
     private readonly calendars: AcademicCalendarService,
+    private readonly organizations: AcademicOrganizationService,
     private readonly tenantContext: TenantContextService,
     private readonly mongo: MongoService,
     private readonly outbox: OutboxWriter
@@ -79,10 +82,54 @@ export class AgentToolRegistryService {
           limit: { type: "integer", minimum: 1, maximum: 100, default: 50 }
         }
       }
+    }, {
+      id: ORGANIZATION_TOOL_ID,
+      title: "List academic organizations",
+      description: "Read campus, faculty, school and department units in the authenticated institution. Requires academic.organization.read.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        properties: {
+          parentId: { type: "string", minLength: 1, maxLength: 128 },
+          status: { type: "string", enum: ["active", "archived"], default: "active" },
+          limit: { type: "integer", minimum: 1, maximum: 100, default: 100 }
+        }
+      }
     }];
   }
 
   async execute(toolId: string, rawInput: unknown) {
+    if (toolId === ORGANIZATION_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).some(key => !["parentId", "status", "limit"].includes(key))) {
+        throw new BadRequestException("The academic organization tool received unsupported input properties.");
+      }
+      const parentId = input.parentId;
+      const status = input.status === undefined ? "active" : input.status;
+      const limit = input.limit === undefined ? 100 : input.limit;
+      if (parentId !== undefined && (typeof parentId !== "string" || parentId.length < 1 || parentId.length > 128)) {
+        throw new BadRequestException("The academic organization parent identifier is invalid.");
+      }
+      if (status !== "active" && status !== "archived") throw new BadRequestException("The academic organization status is invalid.");
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new BadRequestException("The academic organization result limit must be between 1 and 100.");
+      }
+      const items = await this.organizations.listChildren(parentId, status, limit);
+      const context = this.tenantContext.require();
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "agent.tool.executed", schemaVersion: 1, aggregateType: "agent_tool",
+          aggregateId: ORGANIZATION_TOOL_ID,
+          payload: { toolId: ORGANIZATION_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId, resultCount: items.length, sideEffect: false }
+        }, session);
+      });
+      return { toolId: ORGANIZATION_TOOL_ID, items: items.map(item => ({
+        id: item._id, code: item.code, name: item.name, type: item.type, parentId: item.parentId,
+        ancestorIds: item.ancestorIds, depth: item.depth, status: item.status,
+        updatedAt: item.updatedAt.toISOString()
+      })), limit };
+    }
     if (toolId === CALENDAR_TOOL_ID) {
       const input = inputRecord(rawInput);
       if (Object.keys(input).some(key => key !== "limit")) {
