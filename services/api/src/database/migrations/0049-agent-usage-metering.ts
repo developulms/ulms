@@ -20,9 +20,9 @@ const usageValidator = {
       model: { bsonType: "string", minLength: 1, maxLength: 128 },
       providerRequestId: { bsonType: "string", maxLength: 256 },
       usageSource: { enum: ["provider-reported"] },
-      inputTokens: { bsonType: ["int", "long"], minimum: 0, maximum: 1000000000 },
-      outputTokens: { bsonType: ["int", "long"], minimum: 0, maximum: 1000000000 },
-      totalTokens: { bsonType: ["int", "long"], minimum: 0, maximum: 1000000000 },
+      inputTokens: { bsonType: ["int", "long", "double"], minimum: 0, maximum: 1000000000 },
+      outputTokens: { bsonType: ["int", "long", "double"], minimum: 0, maximum: 1000000000 },
+      totalTokens: { bsonType: ["int", "long", "double"], minimum: 0, maximum: 1000000000 },
       createdAt: { bsonType: "date" }
     }
   }
