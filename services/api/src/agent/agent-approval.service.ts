@@ -75,7 +75,10 @@ function snapshotPayload(input: unknown): Readonly<Record<string, unknown>> {
     throw new BadRequestException("Approval arguments must be a JSON object.");
   }
   const result = visit(input, 0) as Readonly<Record<string, unknown>>;
-  if (bytes > MAX_PAYLOAD_BYTES) throw new BadRequestException("Approval arguments exceed the 16 KiB limit.");
+  const serialized = JSON.stringify(result);
+  if (bytes > MAX_PAYLOAD_BYTES || Buffer.byteLength(serialized, "utf8") > MAX_PAYLOAD_BYTES) {
+    throw new BadRequestException("Approval arguments exceed the 16 KiB limit.");
+  }
   return result;
 }
 
