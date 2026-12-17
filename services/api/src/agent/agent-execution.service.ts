@@ -107,7 +107,7 @@ export class AgentExecutionService {
         tenantId: context.tenantId,
         conversationId,
         ownerId: context.subjectId,
-        status: "processing",
+        status: "processing" as const,
         executionId,
         leaseOwner
       };
