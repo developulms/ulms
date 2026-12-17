@@ -16,7 +16,7 @@ The following implementation slices are merged:
 - [PR #556](https://github.com/developulms/ulms/pull/556) — durable human approval workflow and reviewer UI.
 - [PR #559](https://github.com/developulms/ulms/pull/559) — explicit tenant/owner-scoped opt-in persistent memory.
 - [PR #557](https://github.com/developulms/ulms/pull/557) — execution lease renewal, stale-worker fencing, provider abort on lease loss and transient-failure retry hardening.
-- [PR #580](https://github.com/developulms/ulms/pull/580) — provider token streaming and authenticated partial-response snapshots.
+- [PR #580](https://github.com/developulms/ulms/pull/580) — provider token streaming and authenticated partial-response snapshots.\n- [PR #584](https://github.com/developulms/ulms/pull/584) — authenticated persisted-message SSE with composite replay cursors.
 - [PR #550](https://github.com/developulms/ulms/pull/550) — owner-authenticated execution cancellation.
 
 ### Conversation lifecycle
@@ -24,7 +24,7 @@ The following implementation slices are merged:
 - `GET /api/agent/conversations?limit=50` lists the authenticated subject's active conversations in the selected tenant.
 - `POST /api/agent/conversations` creates a conversation.
 - `GET /api/agent/conversations/:conversationId` reads an owned conversation.
-- `GET /api/agent/conversations/:conversationId/messages?limit=100` reads the latest bounded message window in chronological order, so active workspaces do not silently display only the oldest messages in a long conversation.
+- `GET /api/agent/conversations/:conversationId/messages?limit=100` reads the latest bounded message window in chronological order, so active workspaces do not silently display only the oldest messages in a long conversation.\n- `GET /api/agent/conversations/:conversationId/events?after=createdAt|messageId` streams newly persisted messages as authenticated SSE, with a tenant/owner-scoped composite replay cursor and bounded 100-message polling batches.
 - Worker model history also clips any persisted assistant reply to the provider's 16,000-character per-message limit, retaining the newest tail so a long prior response cannot make the next turn fail.
 - `POST /api/agent/conversations/:conversationId/messages` persists a user message and publishes its outbox event in the same MongoDB transaction.
 - `POST /api/agent/conversations/:conversationId/messages/:messageId/cancel` cancels an owned queued/running user message with cooperative worker checks.
@@ -34,7 +34,7 @@ Tenant scope comes from the verified server request context, not request-body te
 
 ### Authenticated workspace
 
-The Chat Agent workspace is mounted in the existing Governed agents & automation area. It uses the authenticated API client, validates response shapes, clears tenant-specific visible state on tenant changes, and polls for worker results. While a response is active, it polls authenticated message reads every 750 milliseconds and displays only the current owner's persisted partial response while the message remains processing. It does not fabricate assistant responses.
+The Chat Agent workspace is mounted in the existing Governed agents & automation area. It uses the authenticated API client, validates response shapes, clears tenant-specific visible state on tenant changes, and polls for in-progress message updates. While a response is active, it consumes authenticated replayable message events for new persisted messages, reconnects from the last composite cursor and deduplicates by message ID. It retains 750-millisecond authenticated message polling to refresh provider partial-response snapshots on the currently processing user message. It does not fabricate assistant responses.
 
 ### Provider gateway
 
@@ -123,7 +123,7 @@ The following capabilities are not yet delivered as complete operational feature
 1. **Governed tool registry and execution.** The bounded model-invoked function-call loop and ten read-only domain tools are delivered: five institution-wide academic tools (`academic.courses.list`, `academic.calendars.list`, `academic.course-offerings.list`, `academic.organizations.list` and `academic.gradebook.assessments.list`), `admissions.intakes.list`, `academic.enrollments.mine.list` for a uniquely linked authenticated student, and `learning.assignments.list` for authorized course-offering assignments plus `learning.assignments.mine.list` for each student's own enrolled-course assignments and submission (five results maximum; instructions, responses and feedback are separately bounded), and `learning.submissions.list` for the authenticated creator's own assignment-review queue. Calendar reads require current `academic.calendar.read` authorization and a dedicated worker `find` grant on `academic_calendars`; remaining work is to expand real ULMS domain adapters and add per-tool idempotency, stronger output budgets, and end-to-end operational acceptance.
 2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
 3. **Multi-step agent runs.** Per-message checkpoints for model rounds, tool-call definitions, completed tool results and final responses are delivered. Transient worker/provider failures resume from saved checkpoints; cancellation and terminal outcomes clear checkpoint data. Remaining work is durable multi-message plan orchestration, richer step timelines and authenticated run-status visibility.
-4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
+4. **Streaming operations.** Ordered persisted-message replay and provider partial-response snapshots are delivered; complete event backpressure, long-running cross-device acceptance, cancellation and no cross-tenant event leakage remain operational acceptance gates.
 5. **Advanced memory and retrieval.** Session/project scopes, richer provenance, source permissions, retrieval evaluation, data minimization and continuous prompt-injection defenses. Initial explicit tenant/user opt-in memory is delivered in PR #559.
 6. **Multimodal input.** Secure attachment lifecycle, malware/type/size validation, private object storage, extraction isolation, OCR/image/audio processing, retention and authorization.
 7. **Provider operations.** Multiple-provider routing, secret-manager/MAC references, model allowlists, health checks, token/cost metering, per-tenant quotas, circuit breakers and fallback policy.
@@ -160,14 +160,14 @@ No live provider credential, production deployment, or successful real-world mod
 
 1. Provision agent.approval.request and agent.approval.review permissions; connect one-time approval consumption to explicitly registered write adapters (none are enabled yet).
 2. Add durable multi-step run state, checkpoints, bounded retries and resumability; cooperative message cancellation is already delivered.
-3. Add ordered streaming event IDs, replay and cross-device resumption; basic provider token streaming and polling snapshots are already delivered.
+3. Complete durable multi-message plan orchestration and production streaming backpressure/reconnect acceptance; authenticated persisted-message replay and provider partial-response snapshots are already delivered.
 4. Add scoped memory/retrieval and secure multimodal attachments.
 5. Expand read-only tool adapters and add provider routing, usage/cost metering and quotas.
 6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.
 
 ## Execution cancellation — delivered
 
-PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal state, lease cleanup and an authenticated workspace control. PR #553 extends this to provider-side abort for an in-flight HTTPS request and fails closed if the cancellation monitor cannot verify current state. Provider token streaming and lease-fenced partial-response snapshots are delivered by PR #580. Ordered event replay, cross-device stream resumption and durable multi-message plan orchestration remain outstanding.
+PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal state, lease cleanup and an authenticated workspace control. PR #553 extends this to provider-side abort for an in-flight HTTPS request and fails closed if the cancellation monitor cannot verify current state. Provider token streaming and lease-fenced partial-response snapshots are delivered by PR #580; PR #584 adds authenticated replayable persisted-message SSE with tenant/owner-scoped cursors. Durable multi-message plan orchestration and production backpressure/cross-device acceptance remain outstanding.
 
 ## Execution lease hardening — delivered
 
