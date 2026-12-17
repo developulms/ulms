@@ -1,6 +1,6 @@
 # ULMS autonomous agent worker execution
 
-Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening and durable per-message execution checkpoints are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment, admissions intake, linked student self-enrolment, learning assignment, own submission and creator-owned submission review tools. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`. No production deployment or live provider acceptance is claimed.
+Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening, durable per-message execution checkpoints and provider token streaming are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment, admissions intake, linked student self-enrolment, learning assignment, own submission and creator-owned submission review tools. Partial responses are checkpointed under the active lease and exposed only to the authenticated owner while processing. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`; learning assignments require `0036-learning-assignments.ts`, and streaming partial snapshots require migration `0048-agent-streaming-partial-response.ts`. No production deployment or live provider acceptance is claimed.
 
 ## Event flow
 
@@ -9,7 +9,7 @@ Status: the worker execution, model-selected read-only tool loop, provider-side 
 3. The standalone outbox worker verifies its short-lived signed system-worker credential, resolves permissions from the platform worker registry, claims the outbox event with a lease and appends worker audit records.
 4. `AgentAwareOutboxTransport` routes the agent event to `AgentExecutionService`. Non-agent events continue through the HTTPS webhook transport; conversation-created events are acknowledged internally.
 5. The agent worker establishes a tenant context from the trusted server-generated outbox record and uses a separate MongoDB identity with narrowly scoped collection-level access to `agent_conversations` and `agent_messages`, tenant membership/registry reads, academic course/calendar/course offering/organization/gradebook assessment/admissions intake, linked student self-enrolment and learning assignment reads, approval reads/one-time consumption inserts, and opt-in memory reads.
-6. The worker claims the user message with a four-minute execution lease, loads only that owner's recent messages in that tenant, restores saved model-round/tool-result checkpoints and calls the disabled-by-default model gateway. Each completed tool result and final response is checkpointed under the current lease before continuing; retries resume from the last saved result rather than repeating completed read tools.
+6. The worker claims the user message with a four-minute execution lease, loads only that owner's recent messages in that tenant, restores saved model-round/tool-result checkpoints and calls the disabled-by-default model gateway. Provider text deltas are streamed to the authenticated workspace and partial-response snapshots are persisted under the current lease, throttled to at least 512 new characters or 750 milliseconds. Each completed tool result and final response is checkpointed before continuing; retries clear incomplete partial output and resume from the last saved completed result rather than repeating completed read tools.
 7. On success, one MongoDB transaction marks the user message completed, inserts the assistant response and increments the conversation message count. The worker then records the success audit.
 8. Transient execution failures release the message lease and return the event to the outbox retry policy. Replayed events skip already completed or failed messages.
 
@@ -39,11 +39,11 @@ The worker credential must be short-lived and validated against the configured i
 - `completed`: assistant response committed; replay is idempotent.
 - `failed`: terminal failure such as unavailable conversation or provider intentionally disabled.
 
-The outbox's lease and retry policy remains the outer delivery guarantee. A worker crash can repeat the current model request if it failed before its response was checkpointed; the stable message ID and round number form the provider idempotency key. Completed tool results and a saved final response are reused after recovery. Only one assistant response can be committed for a completed message.
+The outbox's lease and retry policy remains the outer delivery guarantee. A worker crash can repeat the current model request if it failed before its response was checkpointed; the stable message ID and round number form the provider idempotency key. The latest partial response is visible only while the message is processing and can be recovered when reopening that conversation. Completed tool results and a saved final response are reused after recovery. Only one assistant response can be committed for a completed message.
 
 ## Enablement requirements
 
-- Apply database migrations `0041` and `0047` before the agent worker handles events. Migration `0047` extends the strict `agent_messages` validator with bounded round, tool-call, tool-result and final-response checkpoints.
+- Apply database migrations `0036`, `0041`, `0047` and `0048` before the agent worker handles events. Migration `0036` provisions learning assignments; migration `0047` extends the strict `agent_messages` validator with bounded round, tool-call, tool-result and final-response checkpoints; migration `0048` adds a bounded partial-response snapshot for authenticated token streaming.
 - Provision a separate `ulmsAgentWorker` database user and set `AGENT_WORKER_MONGODB_URI`.
 - Provision the signed system-worker credential with the permissions listed above.
 - Configure provider variables in the deployment secret manager; never expose the API key to the browser.
@@ -52,7 +52,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Remaining product gates
 
-This worker generates text responses and executes bounded, model-selected read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake and own-student enrolment and learning-assignment tools. It does not yet provide token streaming, durable multi-step run/checkpoint recovery, broad cross-domain tool coverage, multimodal attachments, model routing, cost accounting or MAC/MAD operational controls. These remain required before the Chat Agent can be described as fully autonomous or production complete.
+This worker streams provider text deltas into lease-fenced partial-response checkpoints and displays the latest snapshot in the authenticated workspace. It executes bounded, model-selected read-only academic, admissions, student-enrolment, learning-assignment and submission-review tools. The current workspace polls authenticated message reads every 750 milliseconds while a response is active and retrieves the latest persisted partial snapshot; it does not yet replay every delta as an ordered event stream. Cross-device event replay, durable multi-message plan orchestration, broader cross-domain tools, multimodal attachments, model routing, cost accounting and MAC/MAD operational controls remain; the Chat Agent is not fully autonomous or production complete until these gates and live acceptance are complete.
 
 ## MongoDB Atlas provisioning
 
