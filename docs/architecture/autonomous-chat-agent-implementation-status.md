@@ -69,7 +69,7 @@ The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository gov
 - Audits tool execution through the privileged worker audit writer, and returns sanitized denial results to the model rather than leaking database or authorization errors.
 - Adds provider, orchestration, tenant-isolation and authorization tests.
 
-The worker tool path intentionally reads only the academic course collection with an explicit tenant filter and projection. It does not enable write-capable tools. The existing authenticated API tool endpoint remains separately governed by the domain service. All required CI checks passed before merge.
+The worker tool path intentionally reads only the academic course, academic calendar and course offering collections, each with an explicit tenant filter and minimized projection. It does not enable write-capable tools. The existing authenticated API tool endpoint remains separately governed by the domain service. All required CI checks passed before merge.
 
 Operational provisioning still needs to apply the updated `ulmsAgentWorker` custom role (including read-only access to `tenant_memberships`, `tenant_registry`, `academic_courses`, `academic_calendars`, `academic_course_offerings` and `agent_approvals`, plus insert-only access to `agent_approval_consumptions`) on the actual MongoDB deployment before the autonomous read tool can run there. CI tests do not prove that external database role change has been applied.
 
