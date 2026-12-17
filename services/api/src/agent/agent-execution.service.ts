@@ -169,6 +169,8 @@ export class AgentExecutionService {
             ...boundedHistory.map(item => ({ role: item.role as "user" | "assistant", content: item.content }))
           ]
         });
+        this.workerContext.assertPermission("agent.execute");
+        this.workerContext.assertPermission("audit.write");
         const assistantMessage: AgentMessage = {
           _id: randomUUID(),
           tenantId: context.tenantId,
