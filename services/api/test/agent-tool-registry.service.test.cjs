@@ -35,10 +35,15 @@ function fixture() {
     }
   };
   const calendars = { async list(limit) { return [{ _id: "calendar-1", academicYearCode: "2026", name: "Academic Year 2026", timezone: "Africa/Kampala", startDate: new Date("2026-01-01T00:00:00.000Z"), endDate: new Date("2026-12-31T23:59:59.000Z"), status: "published", terms: [{ code: "T1", name: "Term One", startDate: new Date("2026-01-01T00:00:00.000Z"), endDate: new Date("2026-04-30T23:59:59.000Z"), status: "completed" }] }].slice(0, limit); } };
+  const organizations = { async listChildren(parentId, status, limit) {
+    calls.push({ parentId, organizationStatus: status, organizationLimit: limit });
+    return [{ _id: "org-1", code: "CAMP", name: "Main Campus", type: "campus", parentId: null,
+      ancestorIds: [], depth: 0, status: "active", updatedAt: new Date("2026-12-17T12:00:00.000Z") }].slice(0, limit);
+  } };
   const mongo = { async withTransaction(operation) { return operation({}); } };
   const outbox = { async append(event) { events.push(event); } };
   return {
-    service: new AgentToolRegistryService(courses, calendars, tenantContext, mongo, outbox),
+    service: new AgentToolRegistryService(courses, calendars, organizations, tenantContext, mongo, outbox),
     tenantContext, calls, events
   };
 }
@@ -46,7 +51,7 @@ function fixture() {
 test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 3);
+  assert.equal(tools.length, 4);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
@@ -127,4 +132,27 @@ test("agent tool registry exposes bounded, read-only academic course offerings",
   await assert.rejects(f.service.execute("academic.course-offerings.list", { tenantId: "tenant-b" }), /unsupported/);
   await assert.rejects(f.service.execute("academic.course-offerings.list", { status: "unknown" }), /status filter/);
   await assert.rejects(f.service.execute("academic.course-offerings.list", { limit: 101 }), /between 1 and 100/);
+});
+
+
+test("agent tool registry exposes bounded academic organization hierarchy reads", async () => {
+  const f = fixture();
+  const tool = f.service.listTools().find(candidate => candidate.id === "academic.organizations.list");
+  assert.ok(tool);
+  assert.equal(tool.sideEffect, false);
+  assert.equal(tool.requiresApproval, false);
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "staff-a" }, () =>
+    f.service.execute("academic.organizations.list", { status: "active", limit: 15 })
+  );
+  assert.deepEqual(f.calls.at(-1), { parentId: undefined, organizationStatus: "active", organizationLimit: 15 });
+  assert.deepEqual(result.items[0], {
+    id: "org-1", code: "CAMP", name: "Main Campus", type: "campus", parentId: null,
+    ancestorIds: [], depth: 0, status: "active", updatedAt: "2026-12-17T12:00:00.000Z"
+  });
+  assert.equal("tenantId" in result.items[0], false);
+  assert.equal(f.events.at(-1).payload.toolId, "academic.organizations.list");
+  await assert.rejects(f.service.execute("academic.organizations.list", { tenantId: "tenant-b" }), /unsupported/);
+  await assert.rejects(f.service.execute("academic.organizations.list", { parentId: "" }), /parent identifier/);
+  await assert.rejects(f.service.execute("academic.organizations.list", { status: "deleted" }), /status is invalid/);
+  await assert.rejects(f.service.execute("academic.organizations.list", { limit: 101 }), /between 1 and 100/);
 });
