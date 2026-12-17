@@ -10,6 +10,8 @@ test("agent worker database role grants conversation writes and narrowly scoped 
   const databaseName = (process.env.SYSTEM_WORKER_MONGODB_AUTH_TEST_DATABASE ?? "ulms_worker_auth_integration_test") + "_agent_worker";
   const roleName = "ulmsAgentWorker";
   const userName = "agent_worker_ci_" + process.pid;
+  const tenantId = "tenant-" + process.pid;
+  const subjectId = "user-" + process.pid;
   const password = randomUUID() + randomUUID();
   const admin = new MongoClient(adminUri);
   let worker;
@@ -44,14 +46,14 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       ownerId: "user-a", role: "user", content: "hello", status: "received", createdAt: new Date()
     });
     await adminDb().collection("tenant_memberships").insertOne({
-      subjectId: "user-a", tenantId: "tenant-a", status: "active",
+      subjectId, tenantId, status: "active",
       roles: ["lecturer"], permissions: ["academic.course.read"]
     });
     await adminDb().collection("tenant_registry").insertOne({
-      _id: "tenant-" + process.pid, slug: "tenant-a", status: "active"
+      _id: "tenant-registry-" + process.pid, slug: tenantId, status: "active"
     });
     await adminDb().collection("academic_courses").insertOne({
-      _id: "course-" + process.pid, tenantId: "tenant-a", code: "CS101",
+      _id: "course-" + process.pid, tenantId, code: "CS101",
       title: "Computing", credits: 3, status: "active", updatedAt: new Date()
     });
     await adminDb().command({
@@ -81,9 +83,9 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     });
     assert.ok(await workerDb.collection("agent_messages").findOne({ _id: "assistant-" + process.pid }));
 
-    assert.ok(await workerDb.collection("tenant_memberships").findOne({ subjectId: "user-a", tenantId: "tenant-a" }));
-    assert.ok(await workerDb.collection("tenant_registry").findOne({ slug: "tenant-a" }));
-    assert.ok(await workerDb.collection("academic_courses").findOne({ tenantId: "tenant-a", code: "CS101" }));
+    assert.ok(await workerDb.collection("tenant_memberships").findOne({ subjectId, tenantId }));
+    assert.ok(await workerDb.collection("tenant_registry").findOne({ slug: tenantId }));
+    assert.ok(await workerDb.collection("academic_courses").findOne({ tenantId, code: "CS101" }));
     await assert.rejects(
       workerDb.collection("academic_courses").updateOne({ _id: "course-" + process.pid }, { $set: { title: "tampered" } }),
       error => error && error.code === 13
@@ -118,6 +120,11 @@ test("agent worker database role grants conversation writes and narrowly scoped 
             "assistant-" + process.pid
           ] } }).catch(() => undefined);
         }
+      }
+      if (adminConnected) {
+        await adminDb().collection("tenant_memberships").deleteMany({ subjectId }).catch(() => undefined);
+        await adminDb().collection("tenant_registry").deleteMany({ slug: tenantId }).catch(() => undefined);
+        await adminDb().collection("academic_courses").deleteMany({ _id: "course-" + process.pid }).catch(() => undefined);
       }
       await admin.close();
     }
