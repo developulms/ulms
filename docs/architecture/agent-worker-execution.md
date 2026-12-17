@@ -2,6 +2,17 @@
 
 Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening, durable per-message execution checkpoints and provider token streaming are merged. The worker currently exposes read-only academic course, academic calendar, academic curriculum, course offering, organization, gradebook assessment, admissions intake, linked student self-enrolment, learning assignment, own submission and creator-owned submission review tools. Partial responses are checkpointed under the active lease and exposed only to the authenticated owner while processing. Provider-reported input, output and total token counts are stored once per model round in the append-only `agent_usage_records` collection; monetary cost is not fabricated without a governed rate card. The authenticated `GET /api/agent/usage/mine` endpoint exposes only the current subject's tenant-scoped recent token totals and model-round summaries to the Chat Agent workspace; it never returns prompts, completions or another user's records. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`; learning assignments require `0036-learning-assignments.ts`, streaming partial snapshots require migration `0048-agent-streaming-partial-response.ts`, and provider-reported token usage records require migration `0049-agent-usage-metering.ts`. No production deployment or live provider acceptance is claimed.
 
+## Provider circuit breaker
+
+The model gateway tracks consecutive provider failures in process memory. Three consecutive provider-call failures open the circuit by default; after 30 seconds, one half-open probe is allowed. A successful probe closes the circuit and resets the failure counter. Caller cancellation and downstream partial-checkpoint persistence failures do not count as provider failures.
+
+| Environment variable | Default | Bounds |
+|---|---:|---:|
+| `ULMS_AGENT_CIRCUIT_FAILURE_THRESHOLD` | `3` | integer 1–10 |
+| `ULMS_AGENT_CIRCUIT_RESET_TIMEOUT_MS` | `30000` | integer 1000–300000 |
+
+The authenticated `GET /api/agent/status` endpoint returns only whether the provider is configured and the local circuit state/failure count/retry delay. It never returns credentials. This breaker is process-local; it is not a distributed circuit state or provider failover mechanism. Multi-provider routing and shared health state remain future work.
+
 ## Event flow
 
 1. The authenticated API stores a user message in `agent_messages` and increments the owning conversation's message count.
@@ -52,7 +63,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Remaining product gates
 
-This worker streams provider text deltas into lease-fenced partial-response checkpoints and displays the latest snapshot in the authenticated workspace. It executes bounded, model-selected read-only academic, admissions, student-enrolment, learning-assignment and submission-review tools. The current workspace retains bounded polling for active status and partial-response snapshots, and additionally consumes an authenticated persisted-message event stream with stable `(createdAt, messageId)` replay cursors. This event stream replays committed messages, not provider token deltas; token deltas continue through lease-fenced partial snapshots. Durable multi-message plan orchestration, broader cross-domain tools, multimodal attachments, model routing, monetary cost calculation/rate-card controls and MAC/MAD operational controls remain; the Chat Agent is not fully autonomous or production complete until these gates and live acceptance are complete.
+This worker streams provider text deltas into lease-fenced partial-response checkpoints and displays the latest snapshot in the authenticated workspace. It executes bounded, model-selected read-only academic, admissions, student-enrolment, learning-assignment and submission-review tools. The current workspace retains bounded polling for active status and partial-response snapshots, and additionally consumes an authenticated persisted-message event stream with stable `(createdAt, messageId)` replay cursors. The model gateway uses a process-local provider circuit breaker (default: three consecutive provider failures, 30-second cooldown, one half-open recovery probe) and exposes non-secret availability state through authenticated `GET /api/agent/status`. This event stream replays committed messages, not provider token deltas; token deltas continue through lease-fenced partial snapshots. Durable multi-message plan orchestration, broader cross-domain tools, multimodal attachments, model routing, monetary cost calculation/rate-card controls and MAC/MAD operational controls remain; the Chat Agent is not fully autonomous or production complete until these gates and live acceptance are complete.
 
 ## MongoDB Atlas provisioning
 

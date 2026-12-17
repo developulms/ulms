@@ -16,10 +16,11 @@ import { AgentApprovalService } from "./agent-approval.service";
 import { AgentMemoryController } from "./agent-memory.controller";
 import { AgentMemoryService } from "./agent-memory.service";
 import { AgentUsageController } from "./agent-usage.controller";
+import { AgentModelStatusController } from "./agent-model-status.controller";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule, AgentModelModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, LearningModule],
-  controllers: [AgentController, AgentToolController, AgentApprovalController, AgentMemoryController, AgentUsageController],
+  controllers: [AgentController, AgentToolController, AgentApprovalController, AgentMemoryController, AgentUsageController, AgentModelStatusController],
   providers: [AgentConversationService, AgentToolRegistryService, AgentApprovalService, AgentMemoryService],
   exports: [AgentConversationService, AgentToolRegistryService, AgentApprovalService, AgentMemoryService]
 })
