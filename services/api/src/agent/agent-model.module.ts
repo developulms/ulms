@@ -18,6 +18,6 @@ import { OpenAiCompatibleAgentProvider } from "./openai-compatible-agent.provide
     },
     AgentModelGateway
   ],
-  exports: [AGENT_MODEL_PROVIDER, AgentModelGateway, AgentModelConfigurationService]
+  exports: [AGENT_MODEL_PROVIDER, AgentModelGateway, AgentModelConfigurationService, "ULMS_AGENT_FETCH"]
 })
 export class AgentModelModule {}
