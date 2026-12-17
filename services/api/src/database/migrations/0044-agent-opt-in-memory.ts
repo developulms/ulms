@@ -11,7 +11,8 @@ const preferenceValidator = {
       tenantId: { bsonType: "string", minLength: 1, maxLength: 128 },
       ownerId: { bsonType: "string", minLength: 1, maxLength: 128 },
       enabled: { bsonType: "bool" },
-      updatedAt: { bsonType: "date" }
+      updatedAt: { bsonType: "date" },
+      memoryRevision: { bsonType: "int", minimum: 0 }
     }
   }
 };
