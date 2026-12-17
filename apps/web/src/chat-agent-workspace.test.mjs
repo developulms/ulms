@@ -69,6 +69,8 @@ test("Chat Agent reconnects to authenticated replayable message events after the
   assert.match(app, /headers\.set\("authorization","Bearer "\+token\)/);
   assert.match(app, /headers\.set\("x-tenant-id",tenantId\)/);
   assert.match(app, /accept: "text\/event-stream"/);
+  assert.match(app, /MAX_AGENT_EVENT_BYTES = 131072/);
+  assert.match(app, /dataBytes>MAX_AGENT_EVENT_BYTES/);
   assert.match(workspace, /streamStartCursor/);
   assert.match(workspace, /createdAt \+ "\|" \+ last\.id/);
   assert.match(workspace, /\/events/);
