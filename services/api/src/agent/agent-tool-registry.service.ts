@@ -145,7 +145,7 @@ export class AgentToolRegistryService {
       if (programId !== undefined && (typeof programId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(programId))) {
         throw new BadRequestException("A valid academic programme identifier is required.");
       }
-      if (status !== undefined && !["draft", "open", "closed"].includes(String(status))) {
+      if (status !== undefined && (typeof status !== "string" || !["draft", "open", "closed"].includes(status))) {
         throw new BadRequestException("The admissions intake status filter is invalid.");
       }
       if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 50) {
