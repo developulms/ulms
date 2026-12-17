@@ -6,6 +6,7 @@ import { AgentModelMessage } from "./agent-model.types";
 import { AgentWorkerToolExecutorService } from "./agent-worker-tool-executor.service";
 import { AgentMessage, AgentConversation } from "./agent.types";
 import { AgentMemoryPreference, AgentMemoryRecord } from "./agent-memory.types";
+import { AgentUsageEvent } from "./agent-usage.types";
 import { AgentWorkerMongoService } from "./agent-worker-mongo.service";
 import { SystemWorkerAuditService } from "../system-workers/system-worker-audit.service";
 import { SystemWorkerContextService } from "../system-workers/system-worker-context.service";
@@ -29,6 +30,49 @@ function payloadRecord(value: unknown): Record<string, unknown> | null {
 @Injectable()
 export class AgentExecutionService {
   private readonly logger = new Logger(AgentExecutionService.name);
+
+  private async recordUsage(
+    messageId: string,
+    conversationId: string,
+    tenantId: string,
+    ownerId: string,
+    round: number,
+    result: Awaited<ReturnType<AgentModelGateway["generate"]>>
+  ): Promise<void> {
+    const usage = result.usage;
+    if (!usage) return;
+    const inputTokens = usage.inputTokens ?? 0;
+    const outputTokens = usage.outputTokens ?? 0;
+    const totalTokens = usage.totalTokens ?? inputTokens + outputTokens;
+    const values = [inputTokens, outputTokens, totalTokens];
+    if (values.some(value => !Number.isSafeInteger(value) || value < 0 || value > 2_147_483_647) ||
+        !Number.isInteger(round) || round < 0 || round > 3 ||
+        typeof result.model !== "string" || !result.model || result.model.length > 128) {
+      throw new Error("The model provider returned invalid usage metadata.");
+    }
+    const occurredAt = new Date();
+    const event: AgentUsageEvent = {
+      _id: messageId + ":" + round,
+      tenantId,
+      ownerId,
+      conversationId,
+      messageId,
+      round,
+      model: result.model,
+      ...(result.providerRequestId ? { providerRequestId: result.providerRequestId.slice(0, 256) } : {}),
+      inputTokens,
+      outputTokens,
+      totalTokens,
+      occurredAt,
+      expiresAt: new Date(occurredAt.getTime() + 365 * 24 * 60 * 60 * 1000)
+    };
+    try {
+      await this.mongo.db.collection<AgentUsageEvent>("agent_usage_events").insertOne(event);
+    } catch (error) {
+      if ((error as { code?: number })?.code === 11000) return;
+      throw error;
+    }
+  }
 
   private async loadApprovedMemory(tenantId: string, ownerId: string): Promise<string> {
     const now = new Date();
@@ -266,6 +310,7 @@ export class AgentExecutionService {
             messages: modelMessages,
             tools: this.tools.definitions()
           }, messages, messageId, context.tenantId, context.subjectId);
+          await this.recordUsage(messageId, conversationId, context.tenantId, context.subjectId, round, result);
           await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId);
           const calls = result.toolCalls ?? [];
           if (calls.length === 0) break;
