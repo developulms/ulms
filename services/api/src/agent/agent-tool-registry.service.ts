@@ -77,6 +77,22 @@ export class AgentToolRegistryService {
         throw new BadRequestException("The academic calendar result limit must be between 1 and 100.");
       }
       const calendars = await this.calendars.list(limit);
+      const context = this.tenantContext.require();
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "agent.tool.executed",
+          schemaVersion: 1,
+          aggregateType: "agent_tool",
+          aggregateId: CALENDAR_TOOL_ID,
+          payload: {
+            toolId: CALENDAR_TOOL_ID,
+            tenantId: context.tenantId,
+            actorSubjectId: context.subjectId,
+            resultCount: calendars.length,
+            sideEffect: false
+          }
+        }, session);
+      });
       return {
         toolId: CALENDAR_TOOL_ID,
         items: calendars.map(calendar => ({
