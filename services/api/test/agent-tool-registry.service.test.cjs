@@ -34,6 +34,17 @@ function fixture() {
       }] };
     }
   };
+  const curricula = { async list(programId) {
+    calls.push({ curriculumProgramId: programId });
+    return { programId, items: [{
+      _id: "curriculum-1", programId, version: 3, title: "Bachelor of Computing",
+      description: "Versioned undergraduate curriculum", effectiveFrom: "2026-01-01",
+      effectiveTo: null, requirements: [{ courseId: "CS101" }, { courseId: "CS102" }],
+      status: "published", createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-12-01T00:00:00.000Z"), publishedAt: new Date("2026-01-02T00:00:00.000Z"),
+      createdBy: "registrar-secret", updatedBy: "staff-secret", publishedBy: "approver-secret"
+    }] };
+  } };
   const calendars = { async list(limit) { return [{ _id: "calendar-1", academicYearCode: "2026", name: "Academic Year 2026", timezone: "Africa/Kampala", startDate: new Date("2026-01-01T00:00:00.000Z"), endDate: new Date("2026-12-31T23:59:59.000Z"), status: "published", terms: [{ code: "T1", name: "Term One", startDate: new Date("2026-01-01T00:00:00.000Z"), endDate: new Date("2026-04-30T23:59:59.000Z"), status: "completed" }] }].slice(0, limit); } };
   const organizations = { async listChildren(parentId, status, limit) {
     calls.push({ parentId, organizationStatus: status, organizationLimit: limit });
@@ -90,7 +101,7 @@ function fixture() {
   const mongo = { async withTransaction(operation) { return operation({}); } };
   const outbox = { async append(event) { events.push(event); } };
   return {
-    service: new AgentToolRegistryService(courses, calendars, organizations, gradebook, admissions, enrollments, learning, tenantContext, mongo, outbox),
+    service: new AgentToolRegistryService(courses, curricula, calendars, organizations, gradebook, admissions, enrollments, learning, tenantContext, mongo, outbox),
     tenantContext, calls, events
   };
 }
@@ -98,7 +109,7 @@ function fixture() {
 test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 10);
+  assert.equal(tools.length, 11);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
@@ -343,4 +354,32 @@ test("agent tool registry delegates creator-owned submission review reads and bo
   assert.equal(result.limit, 10);
   await assert.rejects(f.service.execute("learning.submissions.list", {}), /assignment identifier/);
   await assert.rejects(f.service.execute("learning.submissions.list", { assignmentId: "assignment-1", tenantId: "tenant-b" }), /unsupported/);
+});
+
+
+test("academic curriculum tool delegates to the domain service and returns bounded summaries only", async () => {
+  const f = fixture();
+  const tool = f.service.listTools().find(candidate => candidate.id === "academic.curricula.list");
+  assert.ok(tool);
+  assert.equal(tool.sideEffect, false);
+  assert.equal(tool.requiresApproval, false);
+  assert.deepEqual(tool.inputSchema.required, ["programId"]);
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "registrar-a" }, () =>
+    f.service.execute("academic.curricula.list", { programId: "program-1", limit: 10 })
+  );
+  assert.deepEqual(f.calls[0], { curriculumProgramId: "program-1" });
+  assert.deepEqual(result.items[0], {
+    id: "curriculum-1", programId: "program-1", version: 3, title: "Bachelor of Computing",
+    description: "Versioned undergraduate curriculum", effectiveFrom: "2026-01-01",
+    effectiveTo: null, requirementCount: 2, status: "published",
+    createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z",
+    publishedAt: "2026-01-02T00:00:00.000Z"
+  });
+  assert.equal("requirements" in result.items[0], false);
+  assert.equal("createdBy" in result.items[0], false);
+  assert.equal("updatedBy" in result.items[0], false);
+  assert.equal(f.events.at(-1).payload.toolId, "academic.curricula.list");
+  await assert.rejects(f.service.execute("academic.curricula.list", { programId: "../tenant-b" }), /programme identifier/);
+  await assert.rejects(f.service.execute("academic.curricula.list", { programId: "program-1", limit: 51 }), /between 1 and 50/);
+  await assert.rejects(f.service.execute("academic.curricula.list", { programId: "program-1", tenantId: "tenant-b" }), /unsupported/);
 });
