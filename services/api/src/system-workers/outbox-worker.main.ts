@@ -18,8 +18,8 @@ async function main(): Promise<void> {
   if (!credential || credential !== credential.trim() || credential.length > 8192) {
     throw new Error("SYSTEM_WORKER_CREDENTIAL must be injected by the deployment secret manager.");
   }
-  if (process.env.ULMS_AGENT_ENABLED === "true" && !process.env.AGENT_WORKER_MONGODB_URI) {
-    throw new Error("AGENT_WORKER_MONGODB_URI is required when ULMS_AGENT_ENABLED=true.");
+  if (!process.env.AGENT_WORKER_MONGODB_URI) {
+    throw new Error("AGENT_WORKER_MONGODB_URI is required by the agent-aware outbox runtime.");
   }
   if (!process.env.SYSTEM_WORKER_MONGODB_URI) {
     throw new Error("SYSTEM_WORKER_MONGODB_URI must be provided; the worker never uses the API database URI.");
