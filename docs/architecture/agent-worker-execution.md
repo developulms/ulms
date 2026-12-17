@@ -2,6 +2,17 @@
 
 Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening, durable per-message execution checkpoints and provider token streaming are merged. The worker currently exposes read-only academic course, academic calendar, academic curriculum, course offering, organization, gradebook assessment, admissions intake, linked student self-enrolment, learning assignment, own submission and creator-owned submission review tools. Partial responses are checkpointed under the active lease and exposed only to the authenticated owner while processing. Provider-reported input, output and total token counts are stored once per model round in the append-only `agent_usage_records` collection; monetary cost is not fabricated without a governed rate card. The authenticated `GET /api/agent/usage/mine` endpoint exposes only the current subject's tenant-scoped recent token totals and model-round summaries to the Chat Agent workspace; it never returns prompts, completions or another user's records. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`; learning assignments require `0036-learning-assignments.ts`, streaming partial snapshots require migration `0048-agent-streaming-partial-response.ts`, and provider-reported token usage records require migration `0049-agent-usage-metering.ts`. No production deployment or live provider acceptance is claimed.
 
+## Provider circuit breaker
+
+The model gateway tracks consecutive provider failures in process memory. Three consecutive provider `ServiceUnavailable` failures open the circuit by default; after 30 seconds, one half-open probe is allowed. A successful probe closes the circuit and resets the failure counter. Caller cancellation and downstream partial-checkpoint persistence failures do not count as provider failures.
+
+| Environment variable | Default | Bounds |
+|---|---:|---:|
+| `ULMS_AGENT_CIRCUIT_FAILURE_THRESHOLD` | `3` | integer 1–10 |
+| `ULMS_AGENT_CIRCUIT_RESET_TIMEOUT_MS` | `30000` | integer 1000–300000 |
+
+The authenticated `GET /api/agent/status` endpoint returns only whether the provider is configured and the local circuit state/failure count/retry delay. It never returns credentials. This breaker is process-local; it is not a distributed circuit state or provider failover mechanism. Multi-provider routing and shared health state remain future work.
+
 ## Event flow
 
 1. The authenticated API stores a user message in `agent_messages` and increments the owning conversation's message count.
