@@ -46,7 +46,15 @@ function snapshotPayload(input: unknown): Readonly<Record<string, unknown>> {
             Reflect.ownKeys(value).length !== value.length + 1) {
           throw new BadRequestException("Approval argument arrays must be dense native arrays.");
         }
-        return Object.freeze(value.map(item => visit(item, depth + 1)));
+        const result: unknown[] = [];
+        for (let index = 0; index < value.length; index += 1) {
+          const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+          if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) {
+            throw new BadRequestException("Approval argument arrays must contain data values only.");
+          }
+          result.push(visit(descriptor.value, depth + 1));
+        }
+        return Object.freeze(result);
       }
       const prototype = Object.getPrototypeOf(value);
       if (prototype !== Object.prototype && prototype !== null) {
