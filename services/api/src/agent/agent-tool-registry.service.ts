@@ -5,11 +5,13 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { CourseOfferingService } from "../academic/course-offering.service";
 import { AcademicCalendarService } from "../academic/academic-calendar.service";
 import { AcademicOrganizationService } from "../academic/academic-organization.service";
+import { GradebookService } from "../academic/gradebook.service";
 
 const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
 const OFFERING_TOOL_ID = "academic.course-offerings.list";
 const ORGANIZATION_TOOL_ID = "academic.organizations.list";
+const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const COURSE_STATUSES = ["draft", "active", "archived"] as const;
 
@@ -32,6 +34,7 @@ export class AgentToolRegistryService {
     private readonly courses: CourseOfferingService,
     private readonly calendars: AcademicCalendarService,
     private readonly organizations: AcademicOrganizationService,
+    private readonly gradebook: GradebookService,
     private readonly tenantContext: TenantContextService,
     private readonly mongo: MongoService,
     private readonly outbox: OutboxWriter
@@ -96,10 +99,58 @@ export class AgentToolRegistryService {
           limit: { type: "integer", minimum: 1, maximum: 100, default: 100 }
         }
       }
+    }, {
+      id: ASSESSMENT_TOOL_ID,
+      title: "List gradebook assessments",
+      description: "Read assessment definitions and publication status for a course offering in the authenticated institution. Requires academic.gradebook.read.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        required: ["courseOfferingId"],
+        properties: {
+          courseOfferingId: { type: "string", minLength: 1, maxLength: 128 },
+          limit: { type: "integer", minimum: 1, maximum: 25, default: 25 }
+        }
+      }
     }];
   }
 
   async execute(toolId: string, rawInput: unknown) {
+    if (toolId === ASSESSMENT_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).some(key => key !== "courseOfferingId" && key !== "limit")) {
+        throw new BadRequestException("The gradebook assessment tool received unsupported input properties.");
+      }
+      const courseOfferingId = input.courseOfferingId;
+      const limit = input.limit === undefined ? 25 : input.limit;
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 25) {
+        throw new BadRequestException("The gradebook assessment result limit must be between 1 and 25.");
+      }
+      if (typeof courseOfferingId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(courseOfferingId)) {
+        throw new BadRequestException("A valid course offering identifier is required.");
+      }
+      const result = await this.gradebook.listAssessments(courseOfferingId);
+      const context = this.tenantContext.require();
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "agent.tool.executed", schemaVersion: 1, aggregateType: "agent_tool",
+          aggregateId: ASSESSMENT_TOOL_ID,
+          payload: { toolId: ASSESSMENT_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId, resultCount: result.items.length, sideEffect: false }
+        }, session);
+      });
+      return {
+        toolId: ASSESSMENT_TOOL_ID,
+        courseOfferingId,
+        items: result.items.slice(0, limit).map(item => ({
+          assessmentId: item._id, name: item.name,
+          maxScore: item.maxScore, weightPercentage: item.weightPercentage, status: item.status,
+          ...(item.dueAt ? { dueAt: item.dueAt.toISOString() } : {}),
+          createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString()
+        })),
+        limit
+      };
+    }
     if (toolId === ORGANIZATION_TOOL_ID) {
       const input = inputRecord(rawInput);
       if (Object.keys(input).some(key => !["parentId", "status", "limit"].includes(key))) {
