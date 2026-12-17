@@ -93,15 +93,16 @@ test("webhook transport rejects non-success provider responses for retry", async
   }
 });
 
-test("webhook transport fails closed on missing or weak secret and non-HTTPS URL", () => {
+test("webhook transport validates configuration only when webhook delivery is requested", async () => {
   clearConfiguration();
-  assert.throws(() => new WebhookOutboxTransport(), /URL must be configured/);
+  const transport = new WebhookOutboxTransport();
+  await assert.rejects(transport.publish(event), /URL must be configured/);
   process.env.ULMS_OUTBOX_WEBHOOK_URL = "http://events.example.test";
   process.env.ULMS_OUTBOX_WEBHOOK_SECRET = "test-secret-with-at-least-32-bytes-long";
-  assert.throws(() => new WebhookOutboxTransport(), /canonical HTTPS URL/);
+  await assert.rejects(transport.publish(event), /canonical HTTPS URL/);
   process.env.ULMS_OUTBOX_WEBHOOK_URL = "https://events.example.test";
   process.env.ULMS_OUTBOX_WEBHOOK_SECRET = "short";
-  assert.throws(() => new WebhookOutboxTransport(), /32 and 4096/);
+  await assert.rejects(transport.publish(event), /32 and 4096/);
   clearConfiguration();
 });
 

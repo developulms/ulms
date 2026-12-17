@@ -20,7 +20,7 @@ test("Chat Agent workspace uses authenticated conversation APIs and validates re
 });
 
 test("Chat Agent does not fabricate assistant output while provider execution is unavailable", () => {
-  assert.match(workspace, /assistant execution pending/);
+  assert.match(workspace, /agent execution depends on provider and worker configuration/);
   assert.match(workspace, /does not simulate an AI response/);
-  assert.match(workspace, /Assistant response generation is not enabled yet/);
+  assert.match(workspace, /Waiting for the configured agent worker to process it/);
 });

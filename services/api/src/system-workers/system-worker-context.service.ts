@@ -122,6 +122,9 @@ export class SystemWorkerContextService {
   require(): SystemWorkerIdentity {
     const identity = this.current();
     if (!identity) throw new ForbiddenException("A verified system-worker identity is required.");
+    if (identity.expiresAt <= Date.now()) {
+      throw new UnauthorizedException("The verified system-worker credential has expired.");
+    }
     return identity;
   }
 

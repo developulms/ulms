@@ -8,6 +8,7 @@ export interface AgentModelMessage {
 export interface AgentModelRequest {
   readonly messages: readonly AgentModelMessage[];
   readonly maxOutputTokens?: number;
+  readonly idempotencyKey?: string;
   readonly signal?: AbortSignal;
 }
 

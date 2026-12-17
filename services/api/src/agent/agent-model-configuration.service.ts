@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, OnModuleInit } from "@nestjs/common";
 
 export interface AgentModelProviderConfiguration {
   readonly provider: "openai-compatible";
@@ -18,7 +18,12 @@ function requiredString(value: string | undefined, label: string, maximum: numbe
 }
 
 @Injectable()
-export class AgentModelConfigurationService {
+export class AgentModelConfigurationService implements OnModuleInit {
+  onModuleInit(): void {
+    // Validate enabled provider settings during startup; disabled remains safe.
+    void this.current;
+  }
+
   get current(): AgentModelProviderConfiguration | null {
     const provider = process.env.ULMS_AGENT_PROVIDER?.trim();
     if (!provider || process.env.ULMS_AGENT_ENABLED !== "true") return null;

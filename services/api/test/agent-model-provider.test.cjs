@@ -77,9 +77,10 @@ test("provider sends bounded messages with secret only in authorization header a
       }), { status: 200, headers: { "content-type": "application/json" } });
     };
     const provider = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), fetcher);
-    const result = await provider.generate({ messages: [{ role: "user", content: "hello" }] });
+    const result = await provider.generate({ idempotencyKey: "message-123", messages: [{ role: "user", content: "hello" }] });
     assert.equal(captured.url, "https://provider.example/v1/chat/completions");
     assert.equal(captured.init.headers.authorization, "Bearer test-secret-key-long-enough");
+    assert.equal(captured.init.headers["idempotency-key"], "message-123");
     assert.equal(captured.init.redirect, "error");
     assert.equal(captured.init.credentials, "omit");
     assert.equal(result.content, "Hello from the provider.");

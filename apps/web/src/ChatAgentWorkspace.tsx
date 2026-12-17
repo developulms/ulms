@@ -101,6 +101,14 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
     return () => { current = false; };
   }, [activeId, loadMessages]);
 
+  useEffect(() => {
+    if (!activeId || !messages.some(item => item.role === "user" && (item.status === "received" || item.status === "processing"))) return;
+    const timer = window.setInterval(() => {
+      void loadMessages(activeId).catch(reason => setError(reason instanceof Error ? reason.message : "Unable to refresh agent messages."));
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [activeId, messages, loadMessages]);
+
   async function createConversation(event: FormEvent) {
     event.preventDefault();
     if (sending) return;
@@ -134,7 +142,7 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
       setMessages(current => [...current, result]);
       setDraft("");
       await loadConversations(activeId);
-      setNotice("Your message is securely saved. Assistant response generation is not enabled yet.");
+      setNotice("Your message is saved. Waiting for the configured agent worker to process it.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to send the message.");
     } finally { setSending(false); }
@@ -178,7 +186,7 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
         </> : <div className="agent-empty"><span aria-hidden="true">✧</span><h3>Your Chat Agent workspace</h3><p>Create a conversation to begin.</p></div>}
       </div>
     </div>
-    <div className="agent-runtime-notice"><b>Runtime status: conversation storage active · assistant execution pending.</b><p>Provider routing, streaming responses, autonomous tools, approvals and persistent agent memory are not yet connected. The interface does not simulate an AI response.</p></div>
+    <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Streaming, governed tools, approvals and persistent agent memory remain subsequent delivery gates. The interface does not simulate an AI response.</p></div>
     {notice && <p className="success-note" role="status">{notice}</p>}
     {error && <p className="alert" role="alert">{error}</p>}
   </section>;

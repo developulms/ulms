@@ -44,7 +44,7 @@ function readConfiguration(environment: NodeJS.ProcessEnv): {
  */
 @Injectable()
 export class WebhookOutboxTransport implements OutboxTransport {
-  private readonly config = readConfiguration(process.env);
+  private get config() { return readConfiguration(process.env); }
 
   async publish(event: Readonly<OutboxEvent>): Promise<void> {
     if (!event || typeof event._id !== "string" || !event._id ||

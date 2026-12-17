@@ -19,6 +19,10 @@ Tenant identifiers are never accepted from request bodies. Tenant scope is deriv
 
 The API PR passed the repository's TypeScript typecheck, workspace build, full API/web test workflow, CodeQL, dependency review, repository governance and API container build.
 
+## Model-provider gateway
+
+The provider-neutral model gateway and disabled-by-default OpenAI-compatible HTTPS adapter are merged in PR [#543](https://github.com/developulms/ulms/pull/543). The adapter keeps credentials server-side, enforces HTTPS, request/response size bounds, timeouts, cancellation, idempotency keys and sanitized provider errors. It does not generate user-facing responses on its own.
+
 ## Web workspace
 
 This branch adds the responsive Chat Agent workspace under the existing Governed agents & automation navigation:
@@ -30,12 +34,16 @@ This branch adds the responsive Chat Agent workspace under the existing Governed
 
 The web workspace is proposed in PR #542 and is not yet merged.
 
+## Worker execution phase
+
+The durable worker-backed response path is proposed in [PR #544](https://github.com/developulms/ulms/pull/544). It adds a dedicated agent-worker MongoDB identity, a verified system-worker permission gate, tenant-scoped message loading, execution leases, idempotent response commits, outbox routing and UI polling. It is not operational until the PR passes CI, is merged, migration 0041 is applied, the two dedicated worker database users and signed worker credential are provisioned, and provider configuration is deliberately enabled.
+
 ## Not yet operational
 
 Persisted conversation handling is not the same as an autonomous assistant. The following are still explicit delivery gates:
 
-1. **Model-provider gateway:** provider-neutral contracts, secure provider configuration and secret references, model routing, timeouts, bounded retries, token/cost budgets and health checks.
-2. **Agent runtime and workers:** durable event consumption, run state, planning/execution checkpoints, cancellation, resumability, retry/dead-letter handling and idempotency.
+1. **Model-provider gateway:** provider-neutral contracts and a disabled-by-default HTTPS adapter are merged. Multiple-provider routing, secret-manager/MAC references, token/cost metering and health checks remain.
+2. **Agent runtime and workers:** single-response outbox execution and lease-based idempotency are being implemented. Multi-step run state, planning/execution checkpoints, cancellation and resumability remain.
 3. **Responses and streaming:** assistant message generation, incremental delivery, reconnect/replay, error states and cancellation.
 4. **Governed tools:** typed tool registry, tenant/subject authorization, least-privilege execution, schemas, audit evidence, idempotency and policy enforcement.
 5. **Human approvals:** approval queue and explicit confirmation for sensitive or irreversible actions.
