@@ -60,7 +60,14 @@ function fixture() {
       status: "open", updatedAt: "2026-11-20T00:00:00.000Z", createdBy: "admissions-secret"
     }] };
   } };
-  const learning = { async listAssignments(courseOfferingId) {
+  const learning = { async listMyAssignments() {
+    calls.push({ selfAssignments: true });
+    return { limit: 200, items: [{ _id: "assignment-1", courseOfferingId: "offering-1",
+      title: "Final project", instructions: "x".repeat(2500), dueAt: "2026-12-20T00:00:00.000Z",
+      status: "published", createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-02T00:00:00.000Z",
+      submission: { _id: "submission-1", responseText: "y".repeat(4500), status: "submitted", attempt: 2,
+        feedback: "z".repeat(1200), reviewedAt: null, updatedAt: "2026-12-03T00:00:00.000Z" } }] };
+  }, async listAssignments(courseOfferingId) {
     calls.push({ learningOfferingId: courseOfferingId });
     return { limit: 100, items: [{
       _id: "assignment-1", courseOfferingId, title: "Arrays and Algorithms",
@@ -81,7 +88,7 @@ function fixture() {
 test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 8);
+  assert.equal(tools.length, 9);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
@@ -284,4 +291,25 @@ test("agent tool registry exposes bounded learning assignment reads through the 
   await assert.rejects(f.service.execute("learning.assignments.list", {}), /course offering identifier/);
   await assert.rejects(f.service.execute("learning.assignments.list", { courseOfferingId: "offering-1", tenantId: "tenant-b" }), /unsupported/);
   await assert.rejects(f.service.execute("learning.assignments.list", { courseOfferingId: "offering-1", limit: 6 }), /between 1 and 5/);
+});
+
+
+test("agent tool registry delegates self-assignment reads and bounds student-visible content", async () => {
+  const f = fixture();
+  const tool = f.service.listTools().find(candidate => candidate.id === "learning.assignments.mine.list");
+  assert.ok(tool);
+  assert.equal(tool.sideEffect, false);
+  assert.equal(tool.requiresApproval, false);
+  assert.equal(tool.inputSchema.additionalProperties, false);
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "student-a" }, () =>
+    f.service.execute("learning.assignments.mine.list", {})
+  );
+  assert.deepEqual(f.calls.at(-1), { selfAssignments: true });
+  assert.equal(result.items[0].instructions.length, 1200);
+  assert.equal(result.items[0].submission.responseText.length, 2000);
+  assert.equal(result.items[0].submission.feedback.length, 500);
+  assert.equal(result.items[0].submission.status, "submitted");
+  assert.equal("reviewedBy" in result.items[0].submission, false);
+  assert.equal(f.events.at(-1).payload.toolId, "learning.assignments.mine.list");
+  await assert.rejects(f.service.execute("learning.assignments.mine.list", { studentId: "student-b" }), /does not accept/);
 });
