@@ -1,6 +1,7 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Put, Query } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AgentConversationService } from "./agent-conversation.service";
+import { AgentMemoryService } from "./agent-memory.service";
 
 function recordBody(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
@@ -30,7 +31,46 @@ function pageSize(value?: string): number | undefined {
 @ApiTags("agent")
 @Controller("agent/conversations")
 export class AgentController {
-  constructor(private readonly conversations: AgentConversationService) {}
+  constructor(
+    private readonly conversations: AgentConversationService,
+    private readonly memory: AgentMemoryService
+  ) {}
+
+  @Get("/memory")
+  @ApiOperation({ summary: "Read the authenticated subject's opt-in agent memory state" })
+  memoryState() {
+    return this.memory.getState();
+  }
+
+  @Put("/memory/preference")
+  @ApiOperation({ summary: "Enable or disable tenant-scoped saved agent memory" })
+  setMemoryPreference(@Body() body: unknown) {
+    const value = recordBody(body).enabled;
+    if (typeof value !== "boolean") throw new BadRequestException("Memory enabled must be a boolean.");
+    return this.memory.setEnabled(value);
+  }
+
+  @Post("/memory")
+  @ApiOperation({ summary: "Save an explicit user-approved agent memory entry" })
+  addMemory(@Body() body: unknown) {
+    const record = recordBody(body);
+    if (typeof record.content !== "string") throw new BadRequestException("Memory content must be text.");
+    const category = record.category === undefined ? "other" : record.category;
+    if (typeof category !== "string") throw new BadRequestException("Memory category must be text.");
+    return this.memory.add(record.content, category as "preference" | "profile" | "project" | "other");
+  }
+
+  @Delete("/memory")
+  @ApiOperation({ summary: "Delete all saved agent memories for the authenticated subject" })
+  clearMemory() {
+    return this.memory.clear();
+  }
+
+  @Delete("/memory/:memoryId")
+  @ApiOperation({ summary: "Delete one saved agent memory owned by the authenticated subject" })
+  removeMemory(@Param("memoryId") memoryId: string) {
+    return this.memory.remove(memoryId);
+  }
 
   @Get()
   @ApiOperation({ summary: "List the authenticated subject's tenant-scoped agent conversations" })
