@@ -342,7 +342,7 @@ export class AgentWorkerToolExecutorService {
           const enrolledOfferingIds = [...new Set(enrollments.map(item => item.parentResourceId).filter((id): id is string => typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id)))];
           if (enrolledOfferingIds.length === 0) {
             await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "succeeded");
-            return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: [], limit: 20 };
+            return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: [], limit: 5 };
           }
           const activeOfferings = await this.mongo.db.collection("tenant_resource_registry").find(
             { tenantId, resourceType: "course_offering", resourceId: { $in: enrolledOfferingIds }, status: "active" },
@@ -351,7 +351,7 @@ export class AgentWorkerToolExecutorService {
           const activeOfferingIds = [...new Set(activeOfferings.map(item => item.resourceId).filter((id): id is string => typeof id === "string" && enrolledOfferingIds.includes(id)))];
           if (activeOfferingIds.length === 0) {
             await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "succeeded");
-            return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: [], limit: 20 };
+            return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: [], limit: 5 };
           }
           const assignments = await this.mongo.db.collection<{
             _id: string; tenantId: string; courseOfferingId: string; title: string;
@@ -359,7 +359,7 @@ export class AgentWorkerToolExecutorService {
           }>("learning_assignments").find(
             { tenantId, courseOfferingId: { $in: activeOfferingIds }, status: { $in: ["published", "closed"] } },
             { projection: { _id: 1, tenantId: 1, courseOfferingId: 1, title: 1, instructions: 1, dueAt: 1, status: 1, createdAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
-          ).sort({ createdAt: -1, _id: 1 }).limit(20).toArray();
+          ).sort({ createdAt: -1, _id: 1 }).limit(5).toArray();
           const assignmentIds = assignments.map(item => item._id);
           const submissions = assignmentIds.length ? await this.mongo.db.collection<{
             _id: string; assignmentId: string; responseText: string; status: string;
@@ -367,29 +367,29 @@ export class AgentWorkerToolExecutorService {
           }>("learning_submissions").find(
             { tenantId, studentResourceId: student.resourceId, assignmentId: { $in: assignmentIds } },
             { projection: { _id: 1, assignmentId: 1, responseText: 1, status: 1, attempt: 1, feedback: 1, reviewedAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
-          ).limit(20).toArray() : [];
+          ).limit(5).toArray() : [];
           const byAssignment = new Map<string, any>(submissions.map(item => [String(item.assignmentId), item] as const));
           const clip = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
           const items = assignments.map(item => {
             const submission = byAssignment.get(item._id);
             return {
               id: String(item._id), courseOfferingId: String(item.courseOfferingId),
-              title: clip(item.title, 160), instructions: clip(item.instructions, 2000),
+              title: clip(item.title, 160), instructions: clip(item.instructions, 800),
               dueAt: item.dueAt instanceof Date ? item.dueAt.toISOString() : null,
               status: String(item.status),
               createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : null,
               updatedAt: item.updatedAt instanceof Date ? item.updatedAt.toISOString() : null,
               submission: submission ? {
-                id: String(submission._id), responseText: clip(submission.responseText, 4000),
+                id: String(submission._id), responseText: clip(submission.responseText, 1200),
                 status: String(submission.status), attempt: Number(submission.attempt),
-                feedback: submission.feedback === undefined ? null : clip(submission.feedback, 1000),
+                feedback: submission.feedback === undefined ? null : clip(submission.feedback, 400),
                 reviewedAt: submission.reviewedAt instanceof Date ? submission.reviewedAt.toISOString() : null,
                 updatedAt: submission.updatedAt instanceof Date ? submission.updatedAt.toISOString() : null
               } : null
             };
           });
           await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "succeeded");
-          return { toolId: MY_ASSIGNMENTS_TOOL_ID, items, limit: 20 };
+          return { toolId: MY_ASSIGNMENTS_TOOL_ID, items, limit: 5 };
         } catch (error) {
           await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "failed");
           throw error;

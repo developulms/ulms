@@ -316,10 +316,10 @@ test("agent tool registry delegates self-assignment reads and bounds model-visib
   assert.equal(f.events.at(-1).eventType, "agent.tool.executed");
   assert.equal(f.events.at(-1).payload.toolId, "learning.assignments.mine.list");
   assert.equal(f.events.at(-1).payload.sideEffect, false);
-  assert.equal(result.items[0].instructions.length, 2000);
-  assert.equal(result.items[0].submission.responseText.length, 4000);
-  assert.equal(result.items[0].submission.feedback.length, 1000);
-  assert.equal(result.limit, 20);
+  assert.equal(result.items[0].instructions.length, 800);
+  assert.equal(result.items[0].submission.responseText.length, 1200);
+  assert.equal(result.items[0].submission.feedback.length, 400);
+  assert.equal(result.limit, 5);
   await assert.rejects(f.service.execute("learning.assignments.mine.list", { studentId: "student-b" }), /does not accept/);
 });
 
