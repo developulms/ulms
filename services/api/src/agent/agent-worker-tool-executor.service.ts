@@ -13,6 +13,7 @@ const ORGANIZATION_TOOL_ID = "academic.organizations.list";
 const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
 const ADMISSIONS_INTAKE_TOOL_ID = "admissions.intakes.list";
 const MY_ENROLLMENTS_TOOL_ID = "academic.enrollments.mine.list";
+const MY_ASSIGNMENTS_TOOL_ID = "learning.assignments.mine.list";
 const LEARNING_ASSIGNMENT_TOOL_ID = "learning.assignments.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const STATUSES = ["draft", "active", "archived"] as const;
@@ -153,6 +154,13 @@ export class AgentWorkerToolExecutorService {
         description: "Read only the authenticated student's own active and archived course enrolments. Requires an active student identity link and academic.enrollment.self.read.",
         parameters: { type: "object", additionalProperties: false, properties: {} }
       }
+    }, {
+      type: "function" as const,
+      function: {
+        name: MY_ASSIGNMENTS_TOOL_ID,
+        description: "Read published and closed assignments for the authenticated student's active course enrolments, including only that student's own submission status and feedback. Requires learning.assignment.self.read.",
+        parameters: { type: "object", additionalProperties: false, properties: {} }
+      }
     }];
   }
 
@@ -208,6 +216,110 @@ export class AgentWorkerToolExecutorService {
           return { toolId: LEARNING_ASSIGNMENT_TOOL_ID, courseOfferingId, items, limit };
         } catch (error) {
           await this.audit.append("agent.tool.execute", "learning-assignment", LEARNING_ASSIGNMENT_TOOL_ID, "failed");
+          throw error;
+        }
+      });
+    }
+    if (toolId === MY_ASSIGNMENTS_TOOL_ID) {
+      if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
+          (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null) ||
+          Object.keys(rawArguments as Record<string, unknown>).length !== 0) {
+        throw new BadRequestException("The self-assignment tool does not accept input properties.");
+      }
+      const principal = await this.identities.resolve(subjectId, tenantId);
+      if (!principal || !Array.isArray(principal.roles) || !principal.roles.includes("student")) {
+        throw new ForbiddenException("An active student tenant membership is required for self-service learning access.");
+      }
+      return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
+        this.authorization.assertCurrentAllowed(
+          { type: "student-learning-assignments", id: subjectId, tenantId },
+          "learning.assignment.self.read",
+          { requiredPermissions: ["learning.assignment.self.read"] }
+        );
+        this.workerContext.require();
+        this.workerContext.assertPermission("agent.execute");
+        this.workerContext.assertPermission("audit.write");
+        await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "started");
+        try {
+          const links = await this.mongo.db.collection("tenant_student_identity_links").find(
+            { tenantId, subjectId, status: "ACTIVE" },
+            { projection: { _id: 0, tenantId: 1, subjectId: 1, studentResourceId: 1, linkedAt: 1, linkedBy: 1 }, maxTimeMS: 5000 }
+          ).limit(2).toArray();
+          if (links.length !== 1 || links[0].tenantId !== tenantId || links[0].subjectId !== subjectId ||
+              typeof links[0].studentResourceId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(links[0].studentResourceId) ||
+              !(links[0].linkedAt instanceof Date) || !Number.isFinite(links[0].linkedAt.getTime()) ||
+              typeof links[0].linkedBy !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(links[0].linkedBy)) {
+            throw new ForbiddenException("A single valid active student identity link is required.");
+          }
+          const student = await this.mongo.db.collection("tenant_resource_registry").findOne(
+            { tenantId, resourceType: "student", resourceId: links[0].studentResourceId, status: "active" },
+            { projection: { _id: 0, tenantId: 1, resourceId: 1, status: 1 }, maxTimeMS: 5000 }
+          );
+          if (!student || student.tenantId !== tenantId || student.resourceId !== links[0].studentResourceId || student.status !== "active") {
+            throw new ForbiddenException("The linked active student record was not found in this tenant.");
+          }
+          this.authorization.assertCurrentAllowed(
+            { type: "student", id: student.resourceId, tenantId, attributes: { status: student.status } },
+            "learning.assignment.self.read",
+            { requiredPermissions: ["learning.assignment.self.read"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
+          );
+          const enrollments = await this.mongo.db.collection("tenant_resource_registry").find(
+            { tenantId, resourceType: "enrollment", studentResourceId: student.resourceId, status: "active" },
+            { projection: { _id: 0, parentResourceId: 1 }, maxTimeMS: 5000 }
+          ).limit(200).toArray();
+          const enrolledOfferingIds = [...new Set(enrollments.map(item => item.parentResourceId).filter((id): id is string => typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id)))];
+          if (enrolledOfferingIds.length === 0) {
+            await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "succeeded");
+            return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: [], limit: 20 };
+          }
+          const activeOfferings = await this.mongo.db.collection("tenant_resource_registry").find(
+            { tenantId, resourceType: "course_offering", resourceId: { $in: enrolledOfferingIds }, status: "active" },
+            { projection: { _id: 0, resourceId: 1 }, maxTimeMS: 5000 }
+          ).limit(200).toArray();
+          const activeOfferingIds = [...new Set(activeOfferings.map(item => item.resourceId).filter((id): id is string => typeof id === "string" && enrolledOfferingIds.includes(id)))];
+          if (activeOfferingIds.length === 0) {
+            await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "succeeded");
+            return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: [], limit: 20 };
+          }
+          const assignments = await this.mongo.db.collection<{
+            _id: string; tenantId: string; courseOfferingId: string; title: string;
+            instructions: string; dueAt?: Date; status: string; createdAt: Date; updatedAt: Date
+          }>("learning_assignments").find(
+            { tenantId, courseOfferingId: { $in: activeOfferingIds }, status: { $in: ["published", "closed"] } },
+            { projection: { _id: 1, tenantId: 1, courseOfferingId: 1, title: 1, instructions: 1, dueAt: 1, status: 1, createdAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
+          ).sort({ createdAt: -1, _id: 1 }).limit(20).toArray();
+          const assignmentIds = assignments.map(item => item._id);
+          const submissions = assignmentIds.length ? await this.mongo.db.collection<{
+            _id: string; assignmentId: string; responseText: string; status: string;
+            attempt: number; feedback?: string; reviewedAt?: Date; updatedAt: Date
+          }>("learning_submissions").find(
+            { tenantId, studentResourceId: student.resourceId, assignmentId: { $in: assignmentIds } },
+            { projection: { _id: 1, assignmentId: 1, responseText: 1, status: 1, attempt: 1, feedback: 1, reviewedAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
+          ).limit(20).toArray() : [];
+          const byAssignment = new Map<string, any>(submissions.map(item => [String(item.assignmentId), item] as const));
+          const clip = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
+          const items = assignments.map(item => {
+            const submission = byAssignment.get(item._id);
+            return {
+              id: String(item._id), courseOfferingId: String(item.courseOfferingId),
+              title: clip(item.title, 160), instructions: clip(item.instructions, 2000),
+              dueAt: item.dueAt instanceof Date ? item.dueAt.toISOString() : null,
+              status: String(item.status),
+              createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : null,
+              updatedAt: item.updatedAt instanceof Date ? item.updatedAt.toISOString() : null,
+              submission: submission ? {
+                id: String(submission._id), responseText: clip(submission.responseText, 4000),
+                status: String(submission.status), attempt: Number(submission.attempt),
+                feedback: submission.feedback === undefined ? null : clip(submission.feedback, 1000),
+                reviewedAt: submission.reviewedAt instanceof Date ? submission.reviewedAt.toISOString() : null,
+                updatedAt: submission.updatedAt instanceof Date ? submission.updatedAt.toISOString() : null
+              } : null
+            };
+          });
+          await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "succeeded");
+          return { toolId: MY_ASSIGNMENTS_TOOL_ID, items, limit: 20 };
+        } catch (error) {
+          await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "failed");
           throw error;
         }
       });

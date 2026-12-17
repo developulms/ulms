@@ -1,6 +1,6 @@
 # ULMS autonomous agent worker execution
 
-Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening and durable per-message execution checkpoints are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment, admissions intake, linked student self-enrolment and learning assignment tools. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`. No production deployment or live provider acceptance is claimed.
+Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening and durable per-message execution checkpoints are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment, admissions intake, linked student self-enrolment, learning assignment and own submission tools. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`. No production deployment or live provider acceptance is claimed.
 
 ## Event flow
 
@@ -52,7 +52,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Remaining product gates
 
-This worker generates text responses and executes bounded, model-selected read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake and own-student enrolment tools. It does not yet provide token streaming, durable multi-step run/checkpoint recovery, broad cross-domain tool coverage, multimodal attachments, model routing, cost accounting or MAC/MAD operational controls. These remain required before the Chat Agent can be described as fully autonomous or production complete.
+This worker generates text responses and executes bounded, model-selected read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake and own-student enrolment and learning-assignment tools. It does not yet provide token streaming, durable multi-step run/checkpoint recovery, broad cross-domain tool coverage, multimodal attachments, model routing, cost accounting or MAC/MAD operational controls. These remain required before the Chat Agent can be described as fully autonomous or production complete.
 
 ## MongoDB Atlas provisioning
 
@@ -64,7 +64,7 @@ For an Atlas deployment, create these two custom roles through **Database & Netw
 |---|---|---|
 | `ulmsAgentWorker` | `agent_conversations` | FIND, UPDATE |
 | `ulmsAgentWorker` | `agent_messages` | FIND, INSERT, UPDATE |
-| `ulmsAgentWorker` | `tenant_memberships`, `tenant_registry`, `academic_courses`, `academic_calendars`, `academic_course_offerings`, `academic_organizations`, `academic_grade_assessments`, `admissions_intakes`, `tenant_student_identity_links`, `tenant_resource_registry`, `learning_assignments`, `agent_memory_preferences`, `agent_memories`, `agent_approvals` | FIND |
+| `ulmsAgentWorker` | `tenant_memberships`, `tenant_registry`, `academic_courses`, `academic_calendars`, `academic_course_offerings`, `academic_organizations`, `academic_grade_assessments`, `admissions_intakes`, `tenant_student_identity_links`, `tenant_resource_registry`, `learning_assignments`, `learning_submissions`, `agent_memory_preferences`, `agent_memories`, `agent_approvals` | FIND |
 | `ulmsAgentWorker` | `agent_approval_consumptions` | INSERT |
 | `ulmsSystemWorker` | `outbox_events` | FIND, UPDATE |
 | `ulmsSystemWorker` | `platform_system_workers` | FIND |
