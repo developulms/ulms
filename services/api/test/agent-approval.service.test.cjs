@@ -89,6 +89,33 @@ function fixture() {
   return { service, approvals, events, run };
 }
 
+test("requesters can read only their own approval status and expired requests are finalized", async () => {
+  const f = fixture();
+  const first = await f.run("requester", ["agent.approval.request"], false, () =>
+    f.service.request({
+      conversationId: "22222222-2222-4222-8222-222222222222",
+      toolId: "academic.course.update",
+      summary: "Update course",
+      arguments: { title: "Updated" }
+    })
+  );
+  const second = await f.run("other-requester", ["agent.approval.request"], false, () =>
+    f.service.request({
+      conversationId: "22222222-2222-4222-8222-222222222222",
+      toolId: "academic.course.update",
+      summary: "Other request",
+      arguments: { title: "Other" }
+    })
+  );
+  const own = await f.run("requester", ["agent.approval.request"], false, () => f.service.listRequested());
+  assert.deepEqual(own.map(item => item.id), [first.id]);
+  f.approvals.rows.find(row => row._id === first.id).expiresAt = new Date(Date.now() - 1000);
+  const expired = await f.run("requester", ["agent.approval.request"], false, () => f.service.listRequested());
+  assert.equal(expired[0].status, "EXPIRED");
+  assert.equal(f.approvals.rows.find(row => row._id === second.id).status, "PENDING");
+  await assert.rejects(f.run("requester", [], false, () => f.service.listRequested()), /lacks a required permission/);
+});
+
 test("approval request stores a bounded digest-bound payload and publishes its outbox event", async () => {
   const f = fixture();
   const result = await f.run("requester", ["agent.approval.request"], false, () =>
