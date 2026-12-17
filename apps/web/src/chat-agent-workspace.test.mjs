@@ -31,3 +31,12 @@ test("Chat Agent ignores stale message loads after conversation changes or polli
   assert.match(workspace, /return \(\) => \{ current = false; window\.clearInterval\(timer\); \}/);
   assert.match(workspace, /setMessages\(\[\]\);\s*void loadMessages\(activeId\)\.then/);
 });
+
+
+test("Chat Agent offers cancellation only for pending or processing user messages", () => {
+  assert.match(workspace, /"cancelled"\]/);
+  assert.match(workspace, /\/messages\/" \+ encodeURIComponent\(message\.id\) \+ "\/cancel"/);
+  assert.match(workspace, /Cancel execution/);
+  assert.match(workspace, /result\.status === "cancelled"/);
+  assert.match(workspace, /Cancellation is cooperative/);
+});

@@ -1,5 +1,6 @@
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { Collection } from "mongodb";
 import { AgentModelGateway } from "./agent-model-gateway.service";
 import { AgentModelMessage } from "./agent-model.types";
 import { AgentWorkerToolExecutorService } from "./agent-worker-tool-executor.service";
@@ -26,6 +27,25 @@ function payloadRecord(value: unknown): Record<string, unknown> | null {
 @Injectable()
 export class AgentExecutionService {
   private readonly logger = new Logger(AgentExecutionService.name);
+
+  private async assertNotCancelled(
+    messages: Collection<AgentMessage>,
+    messageId: string,
+    tenantId: string,
+    ownerId: string
+  ): Promise<void> {
+    const cancelled = await messages.findOne({
+      _id: messageId,
+      tenantId,
+      ownerId,
+      status: "cancelled"
+    });
+    if (cancelled) {
+      const error = new Error("The agent execution was cancelled by its owner.");
+      error.name = "AgentExecutionCancelledError";
+      throw error;
+    }
+  }
 
   constructor(
     private readonly mongo: AgentWorkerMongoService,
@@ -72,8 +92,8 @@ export class AgentExecutionService {
         role: "user"
       });
       if (!existing) throw new Error("The referenced tenant-scoped user message was not found.");
-      if (existing.status === "completed" || existing.status === "failed") {
-        await this.audit.append("agent.execute", "agent_conversation", conversationId, "succeeded");
+      if (existing.status === "completed" || existing.status === "failed" || existing.status === "cancelled") {
+        await this.audit.append("agent.execute", "agent_conversation", conversationId, existing.status === "cancelled" ? "cancelled" : "succeeded");
         return;
       }
 
@@ -176,11 +196,13 @@ export class AgentExecutionService {
         let totalToolResultCharacters = 0;
         const maxToolRounds = 4;
         for (let round = 0; round < maxToolRounds; round += 1) {
+          await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId);
           result = await this.model.generate({
             idempotencyKey: messageId + ":round:" + round,
             messages: modelMessages,
             tools: this.tools.definitions()
           });
+          await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId);
           const calls = result.toolCalls ?? [];
           if (calls.length === 0) break;
           modelMessages.push({
@@ -189,6 +211,7 @@ export class AgentExecutionService {
             toolCalls: calls
           });
           for (const call of calls) {
+            await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId);
             totalToolCalls += 1;
             if (totalToolCalls > 8) {
               throw new Error("The agent exceeded its bounded tool execution budget.");
@@ -228,6 +251,7 @@ export class AgentExecutionService {
             throw new Error("The agent exceeded its bounded tool-round budget.");
           }
         }
+        await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId);
         if (!result || result.toolCalls?.length) {
           throw new Error("The agent did not produce a final assistant response.");
         }
@@ -264,6 +288,10 @@ export class AgentExecutionService {
           }
         });
       } catch (error) {
+        if (error instanceof Error && error.name === "AgentExecutionCancelledError") {
+          await this.audit.append("agent.execute", "agent_conversation", conversationId, "cancelled");
+          return;
+        }
         const terminalFailure = Number.isInteger(event.attempts) && event.attempts >= 12;
         const released = await messages.updateOne(
           { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner },

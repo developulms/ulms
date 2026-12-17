@@ -14,7 +14,7 @@ type Message = {
   conversationId: string;
   role: "user" | "assistant" | "tool";
   content: string;
-  status: "received" | "processing" | "completed" | "failed";
+  status: "received" | "processing" | "completed" | "failed" | "cancelled";
   createdAt: string;
 };
 
@@ -32,7 +32,7 @@ function isMessage(value: unknown): value is Message {
   return typeof item.id === "string" && typeof item.conversationId === "string" &&
     ["user", "assistant", "tool"].includes(String(item.role)) &&
     typeof item.content === "string" &&
-    ["received", "processing", "completed", "failed"].includes(String(item.status)) &&
+    ["received", "processing", "completed", "failed", "cancelled"].includes(String(item.status)) &&
     typeof item.createdAt === "string";
 }
 function isConversationList(value: unknown): value is Conversation[] {
@@ -135,6 +135,25 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
     } finally { setSending(false); }
   }
 
+  async function cancelMessage(message: Message) {
+    if (message.role !== "user" || (message.status !== "received" && message.status !== "processing")) return;
+    setError(""); setNotice("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/agent/conversations/" + encodeURIComponent(message.conversationId) +
+        "/messages/" + encodeURIComponent(message.id) + "/cancel",
+        { method: "POST" }
+      );
+      if (!isMessage(result)) throw new Error("The server returned an invalid cancellation result.");
+      setMessages(current => current.map(item => item.id === result.id ? result : item));
+      setNotice(result.status === "cancelled"
+        ? "Execution cancelled. No further tool calls or response will be committed."
+        : "This message had already reached a terminal state and could not be cancelled.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to cancel this execution.");
+    }
+  }
+
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
     if (!activeId || !draft.trim() || sending) return;
@@ -182,7 +201,11 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
               : messages.map(item => <article key={item.id} className={"agent-message " + item.role}>
                   <div className="agent-message-meta"><b>{item.role === "user" ? "You" : item.role === "assistant" ? "ULMS Agent" : "Tool"}</b><small>{new Date(item.createdAt).toLocaleString()}</small></div>
                   <p>{item.content}</p>
-                  <small className="agent-message-status">{item.status}</small>
+                  <div className="agent-message-actions">
+                    <small className="agent-message-status">{item.status}</small>
+                    {item.role === "user" && (item.status === "received" || item.status === "processing") &&
+                      <button type="button" className="btn secondary" onClick={() => void cancelMessage(item)}>Cancel execution</button>}
+                  </div>
                 </article>)}
           </div>
           <form className="agent-composer" onSubmit={sendMessage}>
@@ -193,7 +216,7 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
         </> : <div className="agent-empty"><span aria-hidden="true">✧</span><h3>Your Chat Agent workspace</h3><p>Create a conversation to begin.</p></div>}
       </div>
     </div>
-    <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Streaming, governed tools, approvals and persistent agent memory remain subsequent delivery gates. The interface does not simulate an AI response.</p></div>
+    <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Cancellation is cooperative: the worker checks before each model round, tool call and final commit. Streaming, approvals and persistent agent memory remain subsequent delivery gates. The interface does not simulate an AI response.</p></div>
     {notice && <p className="success-note" role="status">{notice}</p>}
     {error && <p className="alert" role="alert">{error}</p>}
   </section>;
