@@ -156,12 +156,9 @@ No live provider credential, production deployment, or successful real-world mod
 5. Expand read-only tool adapters and add provider routing, usage/cost metering and quotas.
 6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.
 
-## Execution cancellation — implementation in progress
+## Execution cancellation — delivered
 
-Branch `feat/agent-execution-cancellation-phase-231` adds owner-authenticated cancellation for queued or processing user messages. Cancellation is tenant- and conversation-scoped, idempotent, records a terminal cancellation state, and clears a processing lease. The durable worker checks for cancellation before model rounds, after model responses, before each tool call, and before final response persistence. Cancelled work is audited and does not commit an assistant response. The authenticated Chat Agent workspace exposes a cancel control only while a user message is pending or processing.
-
-Cancellation is cooperative rather than an immediate provider-side abort: an in-flight provider HTTP request may finish before the worker observes the cancellation, but subsequent tool calls and final persistence are blocked. Provider transport abort, streaming and resumable checkpoints remain separate delivery gates.
-
+PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal state, lease cleanup and an authenticated workspace control. PR #553 extends this to provider-side abort for an in-flight HTTPS request and fails closed if the cancellation monitor cannot verify current state. Durable run-level cancellation/checkpoint recovery and streaming reconnect remain outstanding.
 
 ## Execution lease hardening — rebased implementation under validation
 
