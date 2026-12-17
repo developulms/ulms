@@ -1,5 +1,5 @@
 import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
-import { AgentModelProvider, AgentModelRequest, AgentModelResult, AgentModelToolCall } from "./agent-model.types";
+import { AgentModelDeltaHandler, AgentModelProvider, AgentModelRequest, AgentModelResult, AgentModelToolCall } from "./agent-model.types";
 import { AgentModelConfigurationService } from "./agent-model-configuration.service";
 
 const MAX_MESSAGES = 64;
@@ -57,6 +57,145 @@ function validateToolCall(value: unknown): AgentModelToolCall {
     throw new ServiceUnavailableException("The model provider returned an invalid tool call.");
   }
   return Object.freeze({ id: record.id, name: functionRecord.name, arguments: functionRecord.arguments });
+}
+
+
+
+interface StreamingToolCall {
+  id?: string;
+  name: string;
+  arguments: string;
+}
+
+async function readBoundedEventStream(
+  response: Response,
+  onDelta: AgentModelDeltaHandler,
+  fallbackModel: string
+): Promise<AgentModelResult> {
+  if (!response.body) throw new ServiceUnavailableException("The model provider returned an empty stream.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  const toolParts = new Map<number, StreamingToolCall>();
+  let content = "";
+  let buffer = "";
+  let dataLines: string[] = [];
+  let totalBytes = 0;
+  let complete = false;
+  let model = fallbackModel;
+  let providerRequestId: string | undefined;
+  let usage: AgentModelResult["usage"];
+
+  const consumeData = async (data: string): Promise<void> => {
+    if (data === "[DONE]") {
+      complete = true;
+      return;
+    }
+    let payload: unknown;
+    try { payload = JSON.parse(data); }
+    catch { throw new ServiceUnavailableException("The model provider returned an invalid streaming event."); }
+    if (!plainRecord(payload)) throw new ServiceUnavailableException("The model provider returned an invalid streaming event.");
+    if (plainRecord(payload.error)) throw new ServiceUnavailableException("The configured model provider stream failed.");
+    if (typeof payload.id === "string") providerRequestId = payload.id.slice(0, 128);
+    if (typeof payload.model === "string") model = payload.model.slice(0, 128);
+    if (plainRecord(payload.usage)) {
+      usage = {
+        ...(Number.isSafeInteger(payload.usage.prompt_tokens) ? { inputTokens: payload.usage.prompt_tokens as number } : {}),
+        ...(Number.isSafeInteger(payload.usage.completion_tokens) ? { outputTokens: payload.usage.completion_tokens as number } : {}),
+        ...(Number.isSafeInteger(payload.usage.total_tokens) ? { totalTokens: payload.usage.total_tokens as number } : {})
+      };
+    }
+    const choices = payload.choices;
+    if (!Array.isArray(choices) || !choices.length || !plainRecord(choices[0])) return;
+    const delta = choices[0].delta;
+    if (!plainRecord(delta)) return;
+    if (typeof delta.content === "string" && delta.content.length) {
+      content += delta.content;
+      if (content.length > 64_000) throw new ServiceUnavailableException("The model provider returned an oversized streaming completion.");
+      await onDelta(delta.content);
+    }
+    if (Array.isArray(delta.tool_calls)) {
+      for (let position = 0; position < delta.tool_calls.length; position += 1) {
+        const part = delta.tool_calls[position];
+        if (!plainRecord(part)) throw new ServiceUnavailableException("The model provider returned an invalid streaming tool call.");
+        const index = Number.isSafeInteger(part.index) ? part.index as number : position;
+        if (index < 0 || index >= MAX_TOOL_CALLS) throw new ServiceUnavailableException("The model provider returned too many streaming tool calls.");
+        const current = toolParts.get(index) ?? { name: "", arguments: "" };
+        if (typeof part.id === "string") current.id = part.id;
+        if (plainRecord(part.function)) {
+          if (typeof part.function.name === "string") current.name += part.function.name;
+          if (typeof part.function.arguments === "string") current.arguments += part.function.arguments;
+        }
+        if (current.name.length > 128 || current.arguments.length > 16_384 ||
+            (current.id !== undefined && current.id.length > 128)) {
+          throw new ServiceUnavailableException("The model provider returned an oversized streaming tool call.");
+        }
+        toolParts.set(index, current);
+      }
+    }
+  };
+
+  const consumeLine = async (rawLine: string): Promise<void> => {
+    const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
+    if (line === "") {
+      if (dataLines.length) {
+        await consumeData(dataLines.join("\n"));
+        dataLines = [];
+      }
+    } else if (line.startsWith("data:")) {
+      dataLines.push(line.slice(5).trimStart());
+    }
+  };
+
+  try {
+    while (!complete) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_RESPONSE_BYTES) {
+        throw new ServiceUnavailableException("The model provider stream exceeded the configured response limit.");
+      }
+      buffer += decoder.decode(value, { stream: true });
+      let newline = buffer.indexOf("\n");
+      while (newline >= 0) {
+        const line = buffer.slice(0, newline);
+        buffer = buffer.slice(newline + 1);
+        await consumeLine(line);
+        if (complete) break;
+        newline = buffer.indexOf("\n");
+      }
+    }
+    buffer += decoder.decode();
+    if (!complete && buffer.length) await consumeLine(buffer);
+    if (!complete && dataLines.length) await consumeData(dataLines.join("\n"));
+    if (!complete) throw new ServiceUnavailableException("The model provider stream ended before completion.");
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+
+  const parsedCalls = [...toolParts.entries()].sort((a, b) => a[0] - b[0]).map(([, part]) =>
+    validateToolCall({
+      id: part.id,
+      type: "function",
+      function: { name: part.name, arguments: part.arguments }
+    })
+  );
+  if (new Set(parsedCalls.map(call => call.id)).size !== parsedCalls.length) {
+    throw new ServiceUnavailableException("The model provider returned duplicate tool-call identifiers.");
+  }
+  const normalizedContent = content.trim();
+  if ((!normalizedContent && parsedCalls.length === 0) || normalizedContent.length > 64_000) {
+    throw new ServiceUnavailableException("The configured model provider returned an empty or oversized completion.");
+  }
+  return Object.freeze({
+    content: normalizedContent,
+    model,
+    ...(providerRequestId ? { providerRequestId } : {}),
+    ...(usage ? { usage: Object.freeze(usage) } : {}),
+    ...(parsedCalls.length ? { toolCalls: Object.freeze(parsedCalls) } : {})
+  });
 }
 
 function validateRequest(request: AgentModelRequest): void {
@@ -123,6 +262,68 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
 
   isConfigured(): boolean {
     return this.configuration.current !== null;
+  }
+
+  async generateStream(request: AgentModelRequest, onDelta: AgentModelDeltaHandler): Promise<AgentModelResult> {
+    validateRequest(request);
+    const config = this.configuration.current;
+    if (!config) {
+      throw new ServiceUnavailableException("Agent response generation is disabled until a model provider is configured.");
+    }
+    if (request.idempotencyKey !== undefined &&
+        (typeof request.idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.idempotencyKey))) {
+      throw new ServiceUnavailableException("The requested idempotency key is invalid.");
+    }
+    if (request.maxOutputTokens !== undefined &&
+        (!Number.isSafeInteger(request.maxOutputTokens) || request.maxOutputTokens < 1)) {
+      throw new ServiceUnavailableException("The requested output-token budget is invalid.");
+    }
+    const endpoint = config.baseUrl + "/v1/chat/completions";
+    const timeout = AbortSignal.timeout(config.timeoutMs);
+    const signal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
+    const messages = request.messages.map(message => ({
+      role: message.role,
+      content: message.content,
+      ...(message.toolCallId ? { tool_call_id: message.toolCallId } : {}),
+      ...(message.toolCalls ? { tool_calls: message.toolCalls.map(call => ({
+        id: call.id,
+        type: "function",
+        function: { name: call.name, arguments: call.arguments }
+      })) } : {})
+    }));
+    let response: Response;
+    try {
+      response = await this.fetcher(endpoint, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + config.apiKey,
+          "content-type": "application/json",
+          accept: "text/event-stream",
+          ...(request.idempotencyKey ? { "idempotency-key": request.idempotencyKey } : {})
+        },
+        body: JSON.stringify({
+          model: config.model,
+          messages,
+          ...(request.tools?.length ? { tools: request.tools, tool_choice: "auto" } : {}),
+          max_tokens: Math.min(request.maxOutputTokens ?? config.maxOutputTokens, config.maxOutputTokens),
+          stream: true
+        }),
+        redirect: "error",
+        credentials: "omit",
+        cache: "no-store",
+        signal
+      });
+    } catch {
+      throw new ServiceUnavailableException("The configured model provider request failed or timed out.");
+    }
+    if (!response.ok) {
+      throw new ServiceUnavailableException(
+        response.status === 429
+          ? "The configured model provider rate limit was reached."
+          : "The configured model provider rejected the streaming request."
+      );
+    }
+    return readBoundedEventStream(response, onDelta, config.model);
   }
 
   async generate(request: AgentModelRequest): Promise<AgentModelResult> {
