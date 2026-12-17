@@ -334,13 +334,13 @@ test("agent tool registry delegates creator-owned submission review reads and bo
     f.service.execute("learning.submissions.list", { assignmentId: "assignment-1" })
   );
   assert.deepEqual(f.calls.at(-1), { learningSubmissionsAssignmentId: "assignment-1" });
-  assert.equal(result.items[0].responseText.length, 4000);
-  assert.equal(result.items[0].feedback.length, 1000);
+  assert.equal(result.items[0].responseText.length, 2000);
+  assert.equal(result.items[0].feedback.length, 500);
   assert.equal("studentResourceId" in result.items[0], false);
   assert.equal("studentSubjectId" in result.items[0], false);
   assert.equal("reviewedBy" in result.items[0], false);
   assert.equal(f.events.at(-1).payload.toolId, "learning.submissions.list");
-  assert.equal(result.limit, 25);
+  assert.equal(result.limit, 10);
   await assert.rejects(f.service.execute("learning.submissions.list", {}), /assignment identifier/);
   await assert.rejects(f.service.execute("learning.submissions.list", { assignmentId: "assignment-1", tenantId: "tenant-b" }), /unsupported/);
 });
