@@ -73,7 +73,8 @@ function fixture() {
   const mongo = { async withTransaction(operation) { return operation({}); } };
   const outbox = { async append(event) { events.push(event); } };
   const authorization = new AuthorizationService(context);
-  const service = new AgentApprovalService(context, collections, mongo, outbox, authorization);
+  const registry = { isApprovalRequired(toolId) { return toolId === "academic.course.update"; } };
+  const service = new AgentApprovalService(context, collections, mongo, outbox, authorization, registry);
   const run = (subjectId, permissions, mfaVerified, operation) => context.run({
     tenantId: "tenant-a",
     subjectId,
