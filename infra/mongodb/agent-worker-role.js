@@ -27,6 +27,7 @@ const privileges = [
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_grade_assessments" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "admissions_intakes" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "learning_assignments" }, actions: ["find"] },
+  { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "learning_submissions" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "agent_approvals" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "agent_approval_consumptions" }, actions: ["insert"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "agent_memory_preferences" }, actions: ["find"] },
