@@ -31,3 +31,13 @@ test("Chat Agent ignores stale message loads after conversation changes or polli
   assert.match(workspace, /return \(\) => \{ current = false; window\.clearInterval\(timer\); \}/);
   assert.match(workspace, /setMessages\(\[\]\);\s*void loadMessages\(activeId\)\.then/);
 });
+
+
+test("Chat Agent exposes a separately permission-gated human approval review panel", () => {
+  assert.match(workspace, /"\/agent\/approvals\?limit=50"/);
+  assert.match(workspace, /"\/agent\/approvals\/"\s*\+\s*encodeURIComponent\(approval\.id\)\s*\+\s*"\/decision"/);
+  assert.match(workspace, /window\.confirm\(confirmation\)/);
+  assert.match(workspace, /MFA required/);
+  assert.match(workspace, /this decision does not itself execute the action/);
+  assert.match(workspace, /isApprovalList\(result\)/);
+});
