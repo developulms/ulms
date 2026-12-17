@@ -37,8 +37,9 @@ function fixture({ permissions = ["academic.course.read"], membership = true, ro
       find(filter, options) {
         queries.push({ collection: "tenant_resource_registry", filter, options });
         return { sort() { return this; }, limit() { return this; }, async toArray() {
+          if (filter.resourceType === "course_offering") return [{ tenantId: filter.tenantId, resourceType: "course_offering", resourceId: "offering-1", status: "active" }];
           return [{ tenantId: filter.tenantId, resourceType: "enrollment", resourceId: "enrollment-1", displayName: "CS101-T1",
-            parentResourceType: "course_offering", parentResourceId: "offering-1", status: "active",
+            parentResourceType: "course_offering", parentResourceId: "offering-1", studentResourceId: "student-a", status: "active",
             createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-02T00:00:00.000Z"), createdBy: "staff-secret" }];
         } };
       }
@@ -123,6 +124,17 @@ function fixture({ permissions = ["academic.course.read"], membership = true, ro
               createdBy: "lecturer-secret" }];
           }
         };
+      }
+    },
+    learning_submissions: {
+      find(filter, options) {
+        queries.push({ collection: "learning_submissions", filter, options });
+        return { limit() { return this; }, async toArray() {
+          return [{ _id: "submission-1", tenantId: filter.tenantId, studentResourceId: filter.studentResourceId,
+            assignmentId: "assignment-1", responseText: "y".repeat(4500), status: "submitted", attempt: 2,
+            feedback: "z".repeat(1200), reviewedAt: new Date("2026-12-03T00:00:00.000Z"),
+            updatedAt: new Date("2026-12-03T00:00:00.000Z"), reviewedBy: "staff-secret" }];
+        } };
       }
     },
     academic_grade_assessments: {
@@ -351,4 +363,28 @@ test("worker tool executor exposes tenant-scoped learning assignments only with 
   await assert.rejects(f.executor.execute("learning.assignments.list", { courseOfferingId: "offering-1", tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
   await assert.rejects(f.executor.execute("learning.assignments.list", { courseOfferingId: "../tenant-b" }, "tenant-a", "user-a"), /course offering identifier/);
   await assert.rejects(f.executor.execute("learning.assignments.list", { courseOfferingId: "offering-1", limit: 6 }, "tenant-a", "user-a"), /between 1 and 5/);
+});
+
+
+test("worker returns only published assignments for the student's active offerings and own bounded submission", async () => {
+  const studentLinks = [{ tenantId: "tenant-a", subjectId: "user-a", studentResourceId: "student-a",
+    linkedAt: new Date("2026-01-01T00:00:00.000Z"), linkedBy: "registrar-a" }];
+  const f = fixture({ permissions: ["learning.assignment.self.read"], roles: ["student"], studentLinks });
+  const result = await f.executor.execute("learning.assignments.mine.list", {}, "tenant-a", "user-a");
+  assert.equal(result.items[0].id, "assignment-1");
+  assert.equal(result.items[0].instructions.length, 1200);
+  assert.equal(result.items[0].submission.responseText.length, 2000);
+  assert.equal(result.items[0].submission.feedback.length, 500);
+  assert.equal("createdBy" in result.items[0], false);
+  assert.equal("reviewedBy" in result.items[0].submission, false);
+  assert.deepEqual(f.queries.find(q => q.collection === "learning_assignments").filter, {
+    tenantId: "tenant-a", courseOfferingId: { $in: ["offering-1"] }, status: { $in: ["published", "closed"] }
+  });
+  assert.deepEqual(f.queries.find(q => q.collection === "learning_submissions").filter, {
+    tenantId: "tenant-a", studentResourceId: "student-a", assignmentId: { $in: ["assignment-1"] }
+  });
+  assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
+  const denied = fixture({ permissions: ["academic.enrollment.self.read"], roles: ["student"], studentLinks });
+  await assert.rejects(denied.executor.execute("learning.assignments.mine.list", {}, "tenant-a", "user-a"), /lacks a required permission/);
+  await assert.rejects(f.executor.execute("learning.assignments.mine.list", { studentId: "student-b" }, "tenant-a", "user-a"), /does not accept/);
 });
