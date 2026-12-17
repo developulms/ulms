@@ -40,3 +40,15 @@ test("Chat Agent offers cancellation only for pending or processing user message
   assert.match(workspace, /result\.status === "cancelled"/);
   assert.match(workspace, /Cancellation is cooperative/);
 });
+
+
+test("Chat Agent exposes explicit opt-in memory controls and authenticated owner-scoped memory APIs", () => {
+  assert.match(workspace, /request<unknown>\("\/agent\/memory"\)/);
+  assert.match(workspace, /"\/agent\/memory\/preference"/);
+  assert.match(workspace, /method:\s*"PUT"/);
+  assert.match(workspace, /"\/agent\/memory"\s*,\s*\{/);
+  assert.match(workspace, /"\/agent\/memory\/" \+ encodeURIComponent\(memoryId\)/);
+  assert.match(workspace, /Enable saved memory/);
+  assert.match(workspace, /Only entries you explicitly save are reused/);
+  assert.match(workspace, /Turning memory off deletes all entries immediately/);
+});
