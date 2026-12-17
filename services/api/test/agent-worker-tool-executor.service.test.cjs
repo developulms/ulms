@@ -227,4 +227,5 @@ test("worker tool executor exposes tenant-scoped gradebook assessment metadata o
   assert.equal(denied.queries.some(item => item.collection === "academic_grade_assessments"), false);
   await assert.rejects(f.executor.execute("academic.gradebook.assessments.list", { courseOfferingId: "offering-1", tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
   await assert.rejects(f.executor.execute("academic.gradebook.assessments.list", { courseOfferingId: "../tenant-b" }, "tenant-a", "user-a"), /course offering identifier/);
+  await assert.rejects(f.executor.execute("academic.gradebook.assessments.list", { courseOfferingId: "offering-1", limit: 26 }, "tenant-a", "user-a"), /between 1 and 25/);
 });
