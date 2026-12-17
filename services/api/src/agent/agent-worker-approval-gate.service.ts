@@ -51,7 +51,7 @@ export class AgentWorkerApprovalGateService {
       // record provides one-time semantics without granting write access to
       // the approved action payload or reviewer decision.
       try {
-        await this.mongo.db.collection("agent_approval_consumptions").insertOne({
+        await this.mongo.db.collection<{ _id: string; tenantId: string; toolId: string; payloadDigest: string; consumedAt: Date; consumedBy: string }>("agent_approval_consumptions").insertOne({
           _id: approvalId,
           tenantId,
           toolId: expectedToolId,
