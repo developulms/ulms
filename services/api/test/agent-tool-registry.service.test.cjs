@@ -177,7 +177,7 @@ test("agent tool registry exposes field-minimized gradebook assessment reads thr
   );
   assert.deepEqual(f.calls.at(-1), { assessmentOfferingId: "offering-1" });
   assert.deepEqual(result.items[0], {
-    assessmentId: "assessment-1", name: "Final Examination", description: "End of term assessment",
+    assessmentId: "assessment-1", name: "Final Examination",
     maxScore: 100, weightPercentage: 60, status: "published",
     dueAt: "2026-12-20T12:00:00.000Z", createdAt: "2026-11-01T00:00:00.000Z",
     updatedAt: "2026-12-01T00:00:00.000Z"
@@ -188,4 +188,5 @@ test("agent tool registry exposes field-minimized gradebook assessment reads thr
   assert.equal(f.events.at(-1).payload.toolId, "academic.gradebook.assessments.list");
   await assert.rejects(f.service.execute("academic.gradebook.assessments.list", {}), /course offering identifier/);
   await assert.rejects(f.service.execute("academic.gradebook.assessments.list", { courseOfferingId: "offering-1", tenantId: "tenant-b" }), /unsupported/);
+  await assert.rejects(f.service.execute("academic.gradebook.assessments.list", { courseOfferingId: "offering-1", limit: 26 }), /between 1 and 25/);
 });
