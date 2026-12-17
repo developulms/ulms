@@ -8,6 +8,8 @@ import { AgentWorkerIdentityService } from "./agent-worker-identity.service";
 
 const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
+const OFFERING_TOOL_ID = "academic.course-offerings.list";
+const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const STATUSES = ["draft", "active", "archived"] as const;
 
 function parseInput(raw: unknown): { status: string; limit: number } {
@@ -70,6 +72,19 @@ export class AgentWorkerToolExecutorService {
           properties: { limit: { type: "integer", minimum: 1, maximum: 100 } }
         }
       }
+    }, {
+      type: "function" as const,
+      function: {
+        name: OFFERING_TOOL_ID,
+        description: "List academic course offerings and term assignments in the authenticated institution. Requires academic.course-offering.read.",
+        parameters: {
+          type: "object", additionalProperties: false,
+          properties: {
+            status: { type: "string", enum: ["all", ...OFFERING_STATUSES] },
+            limit: { type: "integer", minimum: 1, maximum: 100 }
+          }
+        }
+      }
     }];
   }
 
@@ -127,6 +142,57 @@ export class AgentWorkerToolExecutorService {
           return { toolId: CALENDAR_TOOL_ID, items, limit };
         } catch (error) {
           await this.audit.append("agent.tool.execute", "academic-calendar", CALENDAR_TOOL_ID, "failed");
+          throw error;
+        }
+      });
+    }
+    if (toolId === OFFERING_TOOL_ID) {
+      if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
+          (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {
+        throw new BadRequestException("Tool arguments must be a JSON object.");
+      }
+      const input = rawArguments as Record<string, unknown>;
+      if (Object.keys(input).some(key => key !== "status" && key !== "limit")) {
+        throw new BadRequestException("Tool arguments contain unsupported properties.");
+      }
+      const status = input.status === undefined ? "all" : input.status;
+      const limit = input.limit === undefined ? 50 : input.limit;
+      if (typeof status !== "string" || (status !== "all" && !OFFERING_STATUSES.includes(status as typeof OFFERING_STATUSES[number]))) {
+        throw new BadRequestException("The course offering status filter is invalid.");
+      }
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new BadRequestException("The course offering result limit must be between 1 and 100.");
+      }
+      const principal = await this.identities.resolve(subjectId, tenantId);
+      if (!principal) throw new ForbiddenException("The user's current tenant membership could not be verified.");
+      return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
+        this.authorization.assertCurrentAllowed(
+          { type: "course-offering", tenantId }, "academic.course-offering.read",
+          { requiredPermissions: ["academic.course-offering.read"] }
+        );
+        this.workerContext.require();
+        this.workerContext.assertPermission("agent.execute");
+        this.workerContext.assertPermission("audit.write");
+        await this.audit.append("agent.tool.execute", "course-offering", OFFERING_TOOL_ID, "started");
+        try {
+          const filter: Record<string, unknown> = { tenantId };
+          if (status !== "all") filter.status = status;
+          const rows = await this.mongo.db.collection("academic_course_offerings").find(filter, {
+            projection: { _id: 1, tenantId: 1, code: 1, title: 1, courseId: 1, academicTermId: 1,
+              organizationId: 1, status: 1, maxEnrollment: 1, updatedAt: 1 },
+            maxTimeMS: 5000
+          }).sort({ updatedAt: -1, _id: 1 }).limit(limit).toArray();
+          const items = rows.map(offering => ({
+            id: String(offering._id), code: String(offering.code), title: String(offering.title),
+            courseId: String(offering.courseId), academicTermId: String(offering.academicTermId),
+            organizationId: String(offering.organizationId), status: String(offering.status),
+            ...(offering.maxEnrollment !== undefined ? { maxEnrollment: offering.maxEnrollment } : {}),
+            updatedAt: offering.updatedAt instanceof Date ? offering.updatedAt.toISOString() : null
+          }));
+          await this.audit.append("agent.tool.execute", "course-offering", OFFERING_TOOL_ID, "succeeded");
+          return { toolId: OFFERING_TOOL_ID, items, limit };
+        } catch (error) {
+          await this.audit.append("agent.tool.execute", "course-offering", OFFERING_TOOL_ID, "failed");
           throw error;
         }
       });

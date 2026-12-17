@@ -1,7 +1,7 @@
 // ULMS agent-worker MongoDB role (mongosh; self-managed MongoDB only).
 // Atlas users must create the equivalent custom role in Database Access > Custom Roles.
 // This role is limited to agent conversations/messages, current tenant membership lookup,
-// academic course/calendar reads, approval consumption and user-consented memory reads. It cannot write institutional data or access arbitrary collections.
+// academic course/calendar/offering reads, approval consumption and user-consented memory reads. It cannot write institutional data or access arbitrary collections.
 //
 // Apply only after AGENT_WORKER_MONGODB_URI has been provisioned:
 // mongosh "$ULMS_AGENT_WORKER_MONGODB_ADMIN_URI" --eval 'var ULMS_AGENT_WORKER_DB_NAME = "ulms"' --file infra/mongodb/agent-worker-role.js
@@ -20,6 +20,7 @@ const privileges = [
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "tenant_registry" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_courses" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_calendars" }, actions: ["find"] },
+  { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_course_offerings" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "agent_approvals" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "agent_approval_consumptions" }, actions: ["insert"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "agent_memory_preferences" }, actions: ["find"] },

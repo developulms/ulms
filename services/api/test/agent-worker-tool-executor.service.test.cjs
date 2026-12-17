@@ -37,6 +37,21 @@ function fixture({ permissions = ["academic.course.read"], membership = true } =
         };
       }
     },
+    academic_course_offerings: {
+      find(filter, options) {
+        queries.push({ collection: "academic_course_offerings", filter, options });
+        return {
+          sort() { return this; },
+          limit() { return this; },
+          async toArray() {
+            return [{ _id: "offering-1", tenantId: filter.tenantId, code: "CS101-T1",
+              title: "Computing — Term One", courseId: "course-1", academicTermId: "calendar-1:T1",
+              organizationId: "department-a", status: "active", maxEnrollment: 80,
+              updatedAt: new Date("2026-12-17T11:00:00.000Z") }];
+          }
+        };
+      }
+    },
     academic_courses: {
       find(filter, options) {
         queries.push({ collection: "academic_courses", filter, options });
@@ -113,4 +128,25 @@ test("worker tool executor exposes academic calendars only after current tenant 
   assert.equal(denied.queries.some(item => item.collection === "academic_calendars"), false);
   await assert.rejects(f.executor.execute("academic.calendars.list", { tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
   await assert.rejects(f.executor.execute("academic.calendars.list", { limit: 101 }, "tenant-a", "user-a"), /between 1 and 100/);
+});
+
+
+test("worker tool executor exposes tenant-scoped course offerings only with current permission", async () => {
+  const f = fixture({ permissions: ["academic.course.read", "academic.course-offering.read"] });
+  const definitions = f.executor.definitions();
+  assert.ok(definitions.some(item => item.function.name === "academic.course-offerings.list"));
+  const result = await f.executor.execute("academic.course-offerings.list", { status: "active", limit: 12 }, "tenant-a", "user-a");
+  assert.equal(result.items[0].academicTermId, "calendar-1:T1");
+  assert.equal(result.items[0].maxEnrollment, 80);
+  assert.equal("tenantId" in result.items[0], false);
+  const query = f.queries.find(item => item.collection === "academic_course_offerings");
+  assert.deepEqual(query.filter, { tenantId: "tenant-a", status: "active" });
+  assert.equal(query.options.maxTimeMS, 5000);
+  assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
+  const denied = fixture({ permissions: ["academic.course.read"] });
+  await assert.rejects(denied.executor.execute("academic.course-offerings.list", {}, "tenant-a", "user-a"), /lacks a required permission/);
+  assert.equal(denied.queries.some(item => item.collection === "academic_course_offerings"), false);
+  await assert.rejects(f.executor.execute("academic.course-offerings.list", { tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
+  await assert.rejects(f.executor.execute("academic.course-offerings.list", { status: "invalid" }, "tenant-a", "user-a"), /status filter/);
+  await assert.rejects(f.executor.execute("academic.course-offerings.list", { limit: 101 }, "tenant-a", "user-a"), /between 1 and 100/);
 });
