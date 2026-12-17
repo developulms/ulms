@@ -71,30 +71,6 @@ export class AgentExecutionService {
         return;
       }
 
-      const conversation = await conversations.findOne({
-        _id: conversationId,
-        tenantId: context.tenantId,
-        ownerId: context.subjectId,
-        status: "active"
-      });
-      if (!conversation) {
-        await messages.updateOne(
-          { _id: messageId, tenantId: context.tenantId, conversationId, ownerId: context.subjectId, status: { $in: ["received", "processing"] } },
-          { $set: { status: "failed", errorCode: "conversation_unavailable" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
-        );
-        await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
-        return;
-      }
-
-      if (!this.model.isConfigured) {
-        await messages.updateOne(
-          { _id: messageId, tenantId: context.tenantId, conversationId, ownerId: context.subjectId, status: { $in: ["received", "processing"] } },
-          { $set: { status: "failed", errorCode: "provider_unconfigured" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
-        );
-        await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
-        return;
-      }
-
       const now = new Date();
       const executionId = randomUUID();
       const leaseOwner = identity.workerId + ":" + identity.correlationId;
@@ -124,6 +100,41 @@ export class AgentExecutionService {
         const current = await messages.findOne({ _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId });
         if (current?.status === "completed" || current?.status === "failed") return;
         throw new Error("The agent message is currently leased by another execution.");
+      }
+
+      const leaseFilter = {
+        _id: messageId,
+        tenantId: context.tenantId,
+        conversationId,
+        ownerId: context.subjectId,
+        status: "processing",
+        executionId,
+        leaseOwner
+      };
+      const conversation = await conversations.findOne({
+        _id: conversationId,
+        tenantId: context.tenantId,
+        ownerId: context.subjectId,
+        status: "active"
+      });
+      if (!conversation) {
+        const failed = await messages.updateOne(
+          leaseFilter,
+          { $set: { status: "failed", errorCode: "conversation_unavailable" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
+        );
+        if (failed.matchedCount !== 1) throw new Error("The agent execution lease was lost while rejecting an unavailable conversation.");
+        await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
+        return;
+      }
+
+      if (!this.model.isConfigured) {
+        const failed = await messages.updateOne(
+          leaseFilter,
+          { $set: { status: "failed", errorCode: "provider_unconfigured" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
+        );
+        if (failed.matchedCount !== 1) throw new Error("The agent execution lease was lost while recording disabled provider state.");
+        await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
+        return;
       }
 
       try {
