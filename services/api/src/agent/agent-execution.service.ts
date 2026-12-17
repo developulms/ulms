@@ -246,7 +246,8 @@ export class AgentExecutionService {
                 throw new Error("The governed tool output exceeded its model-context limit.");
               }
               modelMessages.push({ role: "tool", toolCallId: call.id, content: toolContent });
-            } catch {
+            } catch (error) {
+              if (error instanceof ServiceUnavailableException) throw error;
               modelMessages.push({
                 role: "tool",
                 toolCallId: call.id,
