@@ -197,3 +197,31 @@ test("provider forwards caller cancellation to its outbound HTTPS request", asyn
   });
 });
 
+
+test("provider rejects duplicate or non-function tool-call identifiers", async () => {
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://provider.example",
+    ULMS_AGENT_API_KEY: "test-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "test-model"
+  }, async () => {
+    const duplicate = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async () =>
+      new Response(JSON.stringify({
+        choices: [{ message: { content: "", tool_calls: [
+          { id: "call-1", type: "function", function: { name: "academic.courses.list", arguments: "{}" } },
+          { id: "call-1", type: "function", function: { name: "academic.courses.list", arguments: "{}" } }
+        ] } }]
+      }), { status: 200 })
+    );
+    await assert.rejects(duplicate.generate({ messages: [{ role: "user", content: "List courses" }] }), /duplicate tool-call identifiers/);
+    const wrongType = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async () =>
+      new Response(JSON.stringify({
+        choices: [{ message: { content: "", tool_calls: [
+          { id: "call-2", type: "custom", function: { name: "academic.courses.list", arguments: "{}" } }
+        ] } }]
+      }), { status: 200 })
+    );
+    await assert.rejects(wrongType.generate({ messages: [{ role: "user", content: "List courses" }] }), /invalid tool call/);
+  });
+});
