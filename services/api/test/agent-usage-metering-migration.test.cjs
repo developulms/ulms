@@ -28,6 +28,11 @@ test("agent usage migration creates strict tenant-scoped records and idempotent 
   assert.equal(properties.tenantId.maxLength, 128);
   assert.equal(properties.inputTokens.maximum, 1_000_000_000);
   assert.equal(properties.outputTokens.maximum, 1_000_000_000);
+  assert.deepEqual(collectionOptions.validator.$jsonSchema.anyOf, [
+    { required: ["inputTokens"] },
+    { required: ["outputTokens"] },
+    { required: ["totalTokens"] }
+  ]);
   assert.equal(indexes.length, 2);
   assert.equal(indexes[0].options.unique, true);
   assert.equal(indexes[0].options.name, "uq_agent_usage_message_round");
