@@ -13,6 +13,7 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { OutboxEvent } from "../events/outbox.types";
 
 const MAX_HISTORY_MESSAGES = 30;
+const MAX_HISTORY_MESSAGE_CHARACTERS = 16_000;
 const MAX_HISTORY_CHARACTERS = 40_000;
 const MAX_TOOL_RESULT_CHARACTERS = 6_000;
 const MAX_TOOL_RESULT_TOTAL_CHARACTERS = 12_000;
@@ -261,11 +262,17 @@ export class AgentExecutionService {
         let remainingCharacters = MAX_HISTORY_CHARACTERS;
         for (let index = history.length - 1; index >= 0; index -= 1) {
           const item = history[index];
-          if (item.content.length <= remainingCharacters) {
-            boundedHistory.unshift(item);
-            remainingCharacters -= item.content.length;
+          // The provider adapter enforces a 16k per-message limit even though
+          // persisted assistant replies may be larger. Keep the newest tail of
+          // each oversized message so a long reply cannot poison the next turn.
+          const content = item.content.length > MAX_HISTORY_MESSAGE_CHARACTERS
+            ? item.content.slice(-MAX_HISTORY_MESSAGE_CHARACTERS)
+            : item.content;
+          if (content.length <= remainingCharacters) {
+            boundedHistory.unshift(content === item.content ? item : { ...item, content });
+            remainingCharacters -= content.length;
           } else if (boundedHistory.length === 0 && remainingCharacters > 0) {
-            boundedHistory.unshift({ ...item, content: item.content.slice(-remainingCharacters) });
+            boundedHistory.unshift({ ...item, content: content.slice(-remainingCharacters) });
             remainingCharacters = 0;
             break;
           } else {
