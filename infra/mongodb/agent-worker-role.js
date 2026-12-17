@@ -1,4 +1,8 @@
-// ULMS agent-worker MongoDB role (mongosh).
+// ULMS agent-worker MongoDB role (mongosh; self-managed MongoDB only).
+//
+// IMPORTANT: MongoDB Atlas does not accept db.createRole() via mongosh. On Atlas, create this custom role
+// through Database & Network Access > Custom Roles (or Atlas CLI/Administration API) using the
+// collection privileges below. Apply this script only to self-managed MongoDB deployments.
 //
 // Apply with a privileged MongoDB administrator after the dedicated
 // AGENT_WORKER_MONGODB_URI runtime and database user have been provisioned.
