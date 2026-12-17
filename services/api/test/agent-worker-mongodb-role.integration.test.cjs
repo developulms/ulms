@@ -26,7 +26,9 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       { resource: { db: databaseName, collection: "agent_messages" }, actions: ["find", "insert", "update"] },
       { resource: { db: databaseName, collection: "tenant_memberships" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "tenant_registry" }, actions: ["find"] },
-      { resource: { db: databaseName, collection: "academic_courses" }, actions: ["find"] }
+      { resource: { db: databaseName, collection: "academic_courses" }, actions: ["find"] },
+      { resource: { db: databaseName, collection: "agent_memory_preferences" }, actions: ["find"] },
+      { resource: { db: databaseName, collection: "agent_memories" }, actions: ["find"] }
     ];
     const existingRole = await adminDb().command({ rolesInfo: { role: roleName, db: databaseName }, showPrivileges: true });
     if (existingRole.roles?.length) {
@@ -34,7 +36,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     } else {
       await adminDb().command({ createRole: roleName, privileges, roles: [] });
     }
-    for (const name of ["agent_conversations", "agent_messages", "tenant_memberships", "tenant_registry", "academic_courses", "platform_audit_events", "outbox_events"]) {
+    for (const name of ["agent_conversations", "agent_messages", "tenant_memberships", "tenant_registry", "academic_courses", "agent_memory_preferences", "agent_memories", "platform_audit_events", "outbox_events"]) {
       const exists = await adminDb().listCollections({ name }, { nameOnly: true }).hasNext();
       if (!exists) await adminDb().createCollection(name);
     }
