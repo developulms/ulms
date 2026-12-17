@@ -4,6 +4,32 @@ export type AgentConversationStatus = "active" | "archived";
 export type AgentMessageRole = "user" | "assistant" | "tool";
 export type AgentApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
 
+export type AgentMemoryCategory = "preference" | "project_context";
+
+export interface AgentMemory extends TenantOwnedDocument {
+  _id: string;
+  ownerId: string;
+  title: string;
+  content: string;
+  category: AgentMemoryCategory;
+  sourceConversationId?: string;
+  status: "active";
+  createdAt: Date;
+  updatedAt: Date;
+  expiresAt: Date;
+}
+
+export interface AgentMemoryView {
+  id: string;
+  title: string;
+  content: string;
+  category: AgentMemoryCategory;
+  sourceConversationId?: string;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt: string;
+}
+
 export interface AgentApproval extends TenantOwnedDocument {
   _id: string;
   conversationId: string;
