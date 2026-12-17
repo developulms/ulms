@@ -13,12 +13,12 @@ const messageValidator = {
       ownerId: { bsonType: "string", minLength: 1, maxLength: 128 },
       role: { enum: ["user", "assistant", "tool"] },
       content: { bsonType: "string", minLength: 1, maxLength: 64000 },
-      status: { enum: ["received", "processing", "completed", "failed", "cancelled"] },
+      status: { enum: ["received", "processing", "completed", "failed"] },
       createdAt: { bsonType: "date" },
       executionId: { bsonType: "string", minLength: 36, maxLength: 36 },
       leaseOwner: { bsonType: "string", minLength: 1, maxLength: 256 },
       leaseUntil: { bsonType: "date" },
-      errorCode: { enum: ["conversation_unavailable", "provider_unconfigured", "provider_or_execution_error", "cancelled_by_user"] }
+      errorCode: { enum: ["conversation_unavailable", "provider_unconfigured", "provider_or_execution_error"] }
     }
   }
 };
