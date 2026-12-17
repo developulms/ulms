@@ -1,6 +1,6 @@
 # ULMS autonomous agent worker execution
 
-Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening and durable per-message execution checkpoints are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment, admissions intake and linked student self-enrolment tools. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`. No production deployment or live provider acceptance is claimed.
+Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening and durable per-message execution checkpoints are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment, admissions intake, linked student self-enrolment and learning assignment tools. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`. No production deployment or live provider acceptance is claimed.
 
 ## Event flow
 
@@ -8,7 +8,7 @@ Status: the worker execution, model-selected read-only tool loop, provider-side 
 2. In the same API MongoDB transaction, the API writes `agent.message.received` to the transactional outbox. The event contains the tenant ID, conversation/message IDs and owner ID; it does not contain message text.
 3. The standalone outbox worker verifies its short-lived signed system-worker credential, resolves permissions from the platform worker registry, claims the outbox event with a lease and appends worker audit records.
 4. `AgentAwareOutboxTransport` routes the agent event to `AgentExecutionService`. Non-agent events continue through the HTTPS webhook transport; conversation-created events are acknowledged internally.
-5. The agent worker establishes a tenant context from the trusted server-generated outbox record and uses a separate MongoDB identity with narrowly scoped collection-level access to `agent_conversations` and `agent_messages`, tenant membership/registry reads, academic course/calendar/course offering/organization/gradebook assessment/admissions intake and linked student self-enrolment reads, approval reads/one-time consumption inserts, and opt-in memory reads.
+5. The agent worker establishes a tenant context from the trusted server-generated outbox record and uses a separate MongoDB identity with narrowly scoped collection-level access to `agent_conversations` and `agent_messages`, tenant membership/registry reads, academic course/calendar/course offering/organization/gradebook assessment/admissions intake, linked student self-enrolment and learning assignment reads, approval reads/one-time consumption inserts, and opt-in memory reads.
 6. The worker claims the user message with a four-minute execution lease, loads only that owner's recent messages in that tenant, restores saved model-round/tool-result checkpoints and calls the disabled-by-default model gateway. Each completed tool result and final response is checkpointed under the current lease before continuing; retries resume from the last saved result rather than repeating completed read tools.
 7. On success, one MongoDB transaction marks the user message completed, inserts the assistant response and increments the conversation message count. The worker then records the success audit.
 8. Transient execution failures release the message lease and return the event to the outbox retry policy. Replayed events skip already completed or failed messages.
@@ -20,7 +20,7 @@ The worker intentionally uses two database identities. Never reuse the API's `MO
 | Credential | Required scope |
 |---|---|
 | `SYSTEM_WORKER_MONGODB_URI` | Existing `ulmsSystemWorker` role: outbox event claim/update, worker registry/revocation reads, append-only platform audit inserts. |
-| `AGENT_WORKER_MONGODB_URI` | Dedicated `ulmsAgentWorker` role for tenant-scoped agent conversations/messages, read-only tenant membership and tenant registry resolution, read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake and linked student enrolment records and memory, read-only approval records, and insert-only approval-consumption receipts. No platform audit, system-worker credential or outbox lease writes. |
+| `AGENT_WORKER_MONGODB_URI` | Dedicated `ulmsAgentWorker` role for tenant-scoped agent conversations/messages, read-only tenant membership and tenant registry resolution, read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake, linked student enrolment and learning assignment records and memory, read-only approval records, and insert-only approval-consumption receipts. No platform audit, system-worker credential or outbox lease writes. |
 
 Apply `infra/mongodb/agent-worker-role.js` with an authorized MongoDB administrator, then assign `ulmsAgentWorker` only to a dedicated agent-worker database user. The role script replaces the role's full privilege set so stale grants are not retained.
 
@@ -64,7 +64,7 @@ For an Atlas deployment, create these two custom roles through **Database & Netw
 |---|---|---|
 | `ulmsAgentWorker` | `agent_conversations` | FIND, UPDATE |
 | `ulmsAgentWorker` | `agent_messages` | FIND, INSERT, UPDATE |
-| `ulmsAgentWorker` | `tenant_memberships`, `tenant_registry`, `academic_courses`, `academic_calendars`, `academic_course_offerings`, `academic_organizations`, `academic_grade_assessments`, `admissions_intakes`, `tenant_student_identity_links`, `tenant_resource_registry`, `agent_memory_preferences`, `agent_memories`, `agent_approvals` | FIND |
+| `ulmsAgentWorker` | `tenant_memberships`, `tenant_registry`, `academic_courses`, `academic_calendars`, `academic_course_offerings`, `academic_organizations`, `academic_grade_assessments`, `admissions_intakes`, `tenant_student_identity_links`, `tenant_resource_registry`, `learning_assignments`, `agent_memory_preferences`, `agent_memories`, `agent_approvals` | FIND |
 | `ulmsAgentWorker` | `agent_approval_consumptions` | INSERT |
 | `ulmsSystemWorker` | `outbox_events` | FIND, UPDATE |
 | `ulmsSystemWorker` | `platform_system_workers` | FIND |
