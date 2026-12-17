@@ -1,6 +1,6 @@
 # ULMS autonomous agent worker execution
 
-Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening and durable per-message execution checkpoints are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment, admissions intake and linked student self-enrolment tools. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`. No production deployment or live provider acceptance is claimed.
+Status: the worker execution, model-selected read-only tool loop, provider-side cancellation, approval workflow, opt-in memory, lease-renewal/total-run-deadline/retry hardening and durable per-message execution checkpoints are merged. The worker currently exposes read-only academic course, academic calendar, course offering, organization, gradebook assessment, admissions intake, linked student self-enrolment and learning assignment tools. Admissions intake listing is supported by migration `0046-admissions-intake-timeline-index.ts`. No production deployment or live provider acceptance is claimed.
 
 ## Event flow
 
@@ -8,7 +8,7 @@ Status: the worker execution, model-selected read-only tool loop, provider-side 
 2. In the same API MongoDB transaction, the API writes `agent.message.received` to the transactional outbox. The event contains the tenant ID, conversation/message IDs and owner ID; it does not contain message text.
 3. The standalone outbox worker verifies its short-lived signed system-worker credential, resolves permissions from the platform worker registry, claims the outbox event with a lease and appends worker audit records.
 4. `AgentAwareOutboxTransport` routes the agent event to `AgentExecutionService`. Non-agent events continue through the HTTPS webhook transport; conversation-created events are acknowledged internally.
-5. The agent worker establishes a tenant context from the trusted server-generated outbox record and uses a separate MongoDB identity with narrowly scoped collection-level access to `agent_conversations` and `agent_messages`, tenant membership/registry reads, academic course/calendar/course offering/organization/gradebook assessment/admissions intake and linked student self-enrolment reads, approval reads/one-time consumption inserts, and opt-in memory reads.
+5. The agent worker establishes a tenant context from the trusted server-generated outbox record and uses a separate MongoDB identity with narrowly scoped collection-level access to `agent_conversations` and `agent_messages`, tenant membership/registry reads, academic course/calendar/course offering/organization/gradebook assessment/admissions intake, linked student self-enrolment and learning assignment reads, approval reads/one-time consumption inserts, and opt-in memory reads.
 6. The worker claims the user message with a four-minute execution lease, loads only that owner's recent messages in that tenant, restores saved model-round/tool-result checkpoints and calls the disabled-by-default model gateway. Each completed tool result and final response is checkpointed under the current lease before continuing; retries resume from the last saved result rather than repeating completed read tools.
 7. On success, one MongoDB transaction marks the user message completed, inserts the assistant response and increments the conversation message count. The worker then records the success audit.
 8. Transient execution failures release the message lease and return the event to the outbox retry policy. Replayed events skip already completed or failed messages.
@@ -20,7 +20,7 @@ The worker intentionally uses two database identities. Never reuse the API's `MO
 | Credential | Required scope |
 |---|---|
 | `SYSTEM_WORKER_MONGODB_URI` | Existing `ulmsSystemWorker` role: outbox event claim/update, worker registry/revocation reads, append-only platform audit inserts. |
-| `AGENT_WORKER_MONGODB_URI` | Dedicated `ulmsAgentWorker` role for tenant-scoped agent conversations/messages, read-only tenant membership and tenant registry resolution, read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake and linked student enrolment records and memory, read-only approval records, and insert-only approval-consumption receipts. No platform audit, system-worker credential or outbox lease writes. |
+| `AGENT_WORKER_MONGODB_URI` | Dedicated `ulmsAgentWorker` role for tenant-scoped agent conversations/messages, read-only tenant membership and tenant registry resolution, read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake, linked student enrolment and learning assignment records and memory, read-only approval records, and insert-only approval-consumption receipts. No platform audit, system-worker credential or outbox lease writes. |
 
 Apply `infra/mongodb/agent-worker-role.js` with an authorized MongoDB administrator, then assign `ulmsAgentWorker` only to a dedicated agent-worker database user. The role script replaces the role's full privilege set so stale grants are not retained.
 
@@ -43,7 +43,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Enablement requirements
 
-- Apply database migrations `0041` and `0047` before the agent worker handles events. Migration `0047` extends the strict `agent_messages` validator with bounded round, tool-call, tool-result and final-response checkpoints.
+- Apply database migrations `0036`, `0041` and `0047` before the learning and checkpointed agent worker handles events. Migration `0047` extends the strict `agent_messages` validator with bounded round, tool-call, tool-result and final-response checkpoints.
 - Provision a separate `ulmsAgentWorker` database user and set `AGENT_WORKER_MONGODB_URI`.
 - Provision the signed system-worker credential with the permissions listed above.
 - Configure provider variables in the deployment secret manager; never expose the API key to the browser.
@@ -52,7 +52,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Remaining product gates
 
-This worker generates text responses and executes bounded, model-selected read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake and own-student enrolment tools. It does not yet provide token streaming, durable multi-step run/checkpoint recovery, broad cross-domain tool coverage, multimodal attachments, model routing, cost accounting or MAC/MAD operational controls. These remain required before the Chat Agent can be described as fully autonomous or production complete.
+This worker generates text responses and executes bounded, model-selected read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake, own-student enrolment and learning assignment tools. Durable per-message model-round/tool-result/final-response checkpoints are implemented; token streaming, durable multi-message plan orchestration and run-status visibility, broader cross-domain tool coverage, multimodal attachments, model routing, cost accounting and MAC/MAD operational controls remain. These remain required before the Chat Agent can be described as fully autonomous or production complete.
 
 ## MongoDB Atlas provisioning
 
