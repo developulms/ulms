@@ -158,6 +158,14 @@ export class AgentToolRegistryService {
       const input = inputRecord(rawInput);
       if (Object.keys(input).length !== 0) throw new BadRequestException("The self-assignment tool does not accept input properties.");
       const result = await this.learning.listMyAssignments();
+      const context = this.tenantContext.require();
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "agent.tool.executed", schemaVersion: 1, aggregateType: "agent_tool",
+          aggregateId: MY_ASSIGNMENTS_TOOL_ID,
+          payload: { toolId: MY_ASSIGNMENTS_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId, resultCount: result.items.length, sideEffect: false }
+        }, session);
+      });
       const clip = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
       return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: result.items.slice(0, 20).map(item => ({
         id: item._id, courseOfferingId: item.courseOfferingId,
