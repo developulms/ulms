@@ -6,6 +6,7 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AgentApproval, AgentConversation } from "./agent.types";
+import { AgentToolRegistryService } from "./agent-tool-registry.service";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TOOL_ID = /^[a-z][a-z0-9_.-]{1,127}$/;
@@ -67,7 +68,7 @@ function snapshotPayload(input: unknown): Readonly<Record<string, unknown>> {
       const result: Record<string, unknown> = {};
       for (const key of keys as string[]) {
         const descriptor = Object.getOwnPropertyDescriptor(value, key);
-        if (!key || key.length > 128 || BLOCKED_KEYS.has(key) || SENSITIVE_KEYS.test(key) ||
+        if (!key || key.length > 128 || BLOCKED_KEYS.has(key) || key.startsWith("$") || key.includes(".") || SENSITIVE_KEYS.test(key) ||
             !descriptor || descriptor.enumerable !== true || !("value" in descriptor)) {
           throw new BadRequestException("Approval arguments contain a forbidden or unsupported property.");
         }
@@ -122,7 +123,8 @@ export class AgentApprovalService {
     private readonly collections: TenantMongoCollectionFactory,
     private readonly mongo: MongoService,
     private readonly outbox: OutboxWriter,
-    private readonly authorization: AuthorizationService
+    private readonly authorization: AuthorizationService,
+    private readonly toolRegistry: AgentToolRegistryService
   ) {}
 
   private get approvals() {
@@ -143,6 +145,9 @@ export class AgentApprovalService {
     if (typeof input.conversationId !== "string" || !UUID.test(input.conversationId) ||
         typeof input.toolId !== "string" || !TOOL_ID.test(input.toolId)) {
       throw new BadRequestException("A valid conversation and registered tool identifier are required.");
+    }
+    if (!this.toolRegistry.isApprovalRequired(input.toolId)) {
+      throw new BadRequestException("The requested tool is not registered as an approval-required side-effecting action.");
     }
     const summary = safeSummary(input.summary);
     const actionPayload = snapshotPayload(input.arguments);
