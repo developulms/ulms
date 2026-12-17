@@ -52,7 +52,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Remaining product gates
 
-This worker generates a single text assistant response. It does not yet provide token streaming, multi-step planning, tool registry/execution, human approvals, scoped long-term memory/retrieval, multimodal attachments, model routing, cost accounting or MAC/MAD operational controls. These remain required before the Chat Agent can be described as fully autonomous or production complete.
+This worker generates text responses and executes bounded, model-selected read-only academic course and calendar tools. It does not yet provide token streaming, durable multi-step run/checkpoint recovery, broad cross-domain tool coverage, multimodal attachments, model routing, cost accounting or MAC/MAD operational controls. These remain required before the Chat Agent can be described as fully autonomous or production complete.
 
 ## MongoDB Atlas provisioning
 
