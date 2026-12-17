@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { ForbiddenException } = require("@nestjs/common");
 const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
 const { AgentExecutionService } = require("../dist/agent/agent-execution.service");
 
