@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Param, Post, Query, Sse, MessageEvent } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AgentConversationService } from "./agent-conversation.service";
 
@@ -54,6 +54,12 @@ export class AgentController {
   @ApiOperation({ summary: "List messages in an owned agent conversation" })
   messages(@Param("conversationId") conversationId: string, @Query("limit") limit?: string) {
     return this.conversations.listMessages(conversationId, pageSize(limit));
+  }
+
+  @Sse(":conversationId/events")
+  @ApiOperation({ summary: "Stream and replay newly persisted messages for an owned conversation" })
+  events(@Param("conversationId") conversationId: string, @Query("after") after?: string): import("rxjs").Observable<MessageEvent> {
+    return this.conversations.streamMessages(conversationId, after);
   }
 
   @Post(":conversationId/messages/:messageId/cancel")
