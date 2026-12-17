@@ -164,7 +164,9 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
           model: config.model,
           messages: request.messages.map(message => ({
             role: message.role,
-            content: message.content,
+            content: message.role === "assistant" && message.toolCalls?.length && !message.content
+              ? null
+              : message.content,
             ...(message.toolCallId ? { tool_call_id: message.toolCallId } : {}),
             ...(message.toolCalls ? { tool_calls: message.toolCalls } : {})
           })),
