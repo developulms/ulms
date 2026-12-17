@@ -62,3 +62,15 @@ test("Chat Agent exposes explicit opt-in memory controls beside human approval r
   assert.match(workspace, /Turning memory off deletes all entries immediately/);
   assert.match(workspace, /Approval review is unavailable/);
 });
+
+
+test("Chat Agent uses authenticated replayable message events with bounded reconnect behavior", () => {
+  assert.match(app, /async function streamAgentEvents/);
+  assert.match(app, /accept:\s*"text\/event-stream"/);
+  assert.match(app, /stream=\{streamAgentEvents\}/);
+  assert.match(workspace, /\/events/);
+  assert.match(workspace, /await stream\(path, controller\.signal/);
+  assert.match(workspace, /cursor = eventId/);
+  assert.match(workspace, /controller\.abort\(\)/);
+  assert.match(workspace, /setMessages\(existing =>/);
+});
