@@ -49,3 +49,14 @@ test("Chat Agent exposes a separately permission-gated human approval review pan
   assert.match(workspace, /this decision does not itself execute the action/);
   assert.match(workspace, /isApprovalList\(result\)/);
 });
+
+
+test("Chat Agent exposes explicit save, review and delete controls for private expiring memory", () => {
+  assert.match(workspace, /"\/agent\/memories"/);
+  assert.match(workspace, /"\/agent\/memories\/"\s*\+\s*encodeURIComponent\(memory\.id\)/);
+  assert.match(workspace, /What should the agent remember\?/);
+  assert.match(workspace, /Only memories you explicitly save are used/);
+  assert.match(workspace, /expires after 90 days/);
+  assert.match(workspace, /Do not save passwords, access tokens, contact details/);
+  assert.match(workspace, /isMemoryList\(result\)/);
+});
