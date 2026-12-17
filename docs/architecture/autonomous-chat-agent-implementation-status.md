@@ -36,7 +36,7 @@ The web workspace is proposed in PR #542 and is not yet merged.
 
 ## Worker execution phase
 
-The durable worker-backed response path is being implemented in the current agent worker execution branch. It adds a dedicated agent-worker MongoDB identity, a verified system-worker permission gate, tenant-scoped message loading, execution leases, idempotent response commits, outbox routing and UI polling. It is not operational until this branch passes CI, is merged, migrations are applied, the two dedicated worker database users and signed worker credential are provisioned, and provider configuration is deliberately enabled.
+The durable worker-backed response path is proposed in [PR #544](https://github.com/developulms/ulms/pull/544). It adds a dedicated agent-worker MongoDB identity, a verified system-worker permission gate, tenant-scoped message loading, execution leases, idempotent response commits, outbox routing and UI polling. It is not operational until the PR passes CI, is merged, migration 0041 is applied, the two dedicated worker database users and signed worker credential are provisioned, and provider configuration is deliberately enabled.
 
 ## Not yet operational
 
