@@ -126,3 +126,14 @@ test("system-worker audit writer rejects malformed event fields", async () => {
     await assert.rejects(audit.append(" ", "outbox-event", "event-123", "started"), ForbiddenException);
   });
 });
+
+test("system-worker context revalidates credential expiry during a long-running batch", async () => {
+  const identity = validIdentity({ expiresAt: Date.now() + 40 });
+  const context = contextFor(async () => identity);
+  await context.runVerified("signed-token", async () => {
+    context.assertPermission("outbox.dispatch");
+    await new Promise(resolve => setTimeout(resolve, 60));
+    assert.throws(() => context.require(), UnauthorizedException);
+    assert.throws(() => context.assertPermission("audit.write"), UnauthorizedException);
+  });
+});
