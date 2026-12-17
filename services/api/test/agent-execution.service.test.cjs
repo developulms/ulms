@@ -11,6 +11,7 @@ function matches(row, filter) {
     if (expected && typeof expected === "object" && !Array.isArray(expected)) {
       if (expected.$in && !expected.$in.includes(actual)) return false;
       if (expected.$lt && !(actual instanceof Date && actual < expected.$lt)) return false;
+      if (expected.$gt && !(actual instanceof Date && actual > expected.$gt)) return false;
     } else if (actual !== expected) return false;
   }
   return true;
