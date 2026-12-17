@@ -12,6 +12,7 @@ const OFFERING_TOOL_ID = "academic.course-offerings.list";
 const ORGANIZATION_TOOL_ID = "academic.organizations.list";
 const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
 const ADMISSIONS_INTAKE_TOOL_ID = "admissions.intakes.list";
+const CURRICULUM_TOOL_ID = "academic.curricula.list";
 const MY_ENROLLMENTS_TOOL_ID = "academic.enrollments.mine.list";
 const MY_ASSIGNMENTS_TOOL_ID = "learning.assignments.mine.list";
 const LEARNING_SUBMISSIONS_TOOL_ID = "learning.submissions.list";
@@ -117,6 +118,20 @@ export class AgentWorkerToolExecutorService {
           properties: {
             courseOfferingId: { type: "string", minLength: 1, maxLength: 128 },
             limit: { type: "integer", minimum: 1, maximum: 25 }
+          }
+        }
+      }
+    }, {
+      type: "function" as const,
+      function: {
+        name: CURRICULUM_TOOL_ID,
+        description: "List versioned curriculum summaries for an active academic programme in the authenticated institution. Requires academic.curriculum.read.",
+        parameters: {
+          type: "object", additionalProperties: false,
+          required: ["programId"],
+          properties: {
+            programId: { type: "string", minLength: 1, maxLength: 128 },
+            limit: { type: "integer", minimum: 1, maximum: 50 }
           }
         }
       }
@@ -453,6 +468,84 @@ export class AgentWorkerToolExecutorService {
           return { toolId: MY_ENROLLMENTS_TOOL_ID, items, limit: 100 };
         } catch (error) {
           await this.audit.append("agent.tool.execute", "student-enrollment", MY_ENROLLMENTS_TOOL_ID, "failed");
+          throw error;
+        }
+      });
+    }
+    if (toolId === CURRICULUM_TOOL_ID) {
+      if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
+          (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {
+        throw new BadRequestException("Tool arguments must be a JSON object.");
+      }
+      const input = rawArguments as Record<string, unknown>;
+      if (Object.keys(input).some(key => key !== "programId" && key !== "limit")) {
+        throw new BadRequestException("Tool arguments contain unsupported properties.");
+      }
+      const programId = input.programId;
+      const limit = input.limit === undefined ? 20 : input.limit;
+      if (typeof programId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(programId)) {
+        throw new BadRequestException("A valid academic programme identifier is required.");
+      }
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw new BadRequestException("The academic curriculum result limit must be between 1 and 50.");
+      }
+      const principal = await this.identities.resolve(subjectId, tenantId);
+      if (!principal) throw new ForbiddenException("The user's current tenant membership could not be verified.");
+      return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
+        this.authorization.assertCurrentAllowed(
+          { type: "academic-program-curriculum", id: programId, tenantId },
+          "academic.curriculum.read",
+          { requiredPermissions: ["academic.curriculum.read"] }
+        );
+        this.workerContext.require();
+        this.workerContext.assertPermission("agent.execute");
+        this.workerContext.assertPermission("audit.write");
+        await this.audit.append("agent.tool.execute", "academic-curriculum", CURRICULUM_TOOL_ID, "started");
+        try {
+          const program = await this.mongo.db.collection("tenant_resource_registry").findOne(
+            { tenantId, resourceType: "academic_program", resourceId: programId, status: "active" },
+            { projection: { _id: 0, tenantId: 1, resourceId: 1, status: 1 }, maxTimeMS: 5000 }
+          );
+          if (!program || program.tenantId !== tenantId || program.resourceId !== programId || program.status !== "active") {
+            throw new NotFoundException("The active academic programme was not found in this tenant.");
+          }
+          const rows = await this.mongo.db.collection("academic_curricula").find(
+            { tenantId, programId },
+            { projection: {
+              _id: 1, tenantId: 1, programId: 1, version: 1, title: 1, description: 1,
+              effectiveFrom: 1, effectiveTo: 1, requirements: 1, status: 1,
+              createdAt: 1, updatedAt: 1, publishedAt: 1, retiredAt: 1
+            }, maxTimeMS: 5000 }
+          ).sort({ version: -1, _id: 1 }).limit(limit).toArray();
+          const items = rows.map(item => {
+            if (item.tenantId !== tenantId || item.programId !== programId ||
+                typeof item._id !== "string" || typeof item.version !== "number" ||
+                !Number.isInteger(item.version) || item.version < 1 ||
+                typeof item.title !== "string" || item.title.length < 2 || item.title.length > 160 ||
+                typeof item.effectiveFrom !== "string" ||
+                !["draft", "published", "retired"].includes(String(item.status)) ||
+                !Array.isArray(item.requirements) || item.requirements.length > 500 ||
+                !(item.createdAt instanceof Date) || !Number.isFinite(item.createdAt.getTime()) ||
+                !(item.updatedAt instanceof Date) || !Number.isFinite(item.updatedAt.getTime())) {
+              throw new ForbiddenException("A curriculum record is invalid or outside the verified tenant.");
+            }
+            return {
+              id: item._id, programId: item.programId, version: item.version, title: item.title,
+              ...(typeof item.description === "string" ? { description: item.description } : {}),
+              effectiveFrom: item.effectiveFrom,
+              effectiveTo: typeof item.effectiveTo === "string" || item.effectiveTo === null ? item.effectiveTo : undefined,
+              requirementCount: item.requirements.length, status: item.status,
+              createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString(),
+              ...(item.publishedAt instanceof Date && Number.isFinite(item.publishedAt.getTime())
+                ? { publishedAt: item.publishedAt.toISOString() } : {}),
+              ...(item.retiredAt instanceof Date && Number.isFinite(item.retiredAt.getTime())
+                ? { retiredAt: item.retiredAt.toISOString() } : {})
+            };
+          });
+          await this.audit.append("agent.tool.execute", "academic-curriculum", CURRICULUM_TOOL_ID, "succeeded");
+          return { toolId: CURRICULUM_TOOL_ID, programId, items, limit };
+        } catch (error) {
+          await this.audit.append("agent.tool.execute", "academic-curriculum", CURRICULUM_TOOL_ID, "failed");
           throw error;
         }
       });
