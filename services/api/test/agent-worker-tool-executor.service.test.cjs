@@ -118,7 +118,7 @@ function fixture({ permissions = ["academic.course.read"], membership = true, ro
           limit(value) { this.resultLimit = value; return this; },
           async toArray() {
             return [{ _id: "assignment-1", tenantId: filter.tenantId, courseOfferingId: filter.courseOfferingId,
-              title: "Arrays and Algorithms", instructions: "Solve the supplied problems.",
+              title: "Arrays and Algorithms", instructions: typeof filter.courseOfferingId === "string" ? "Solve the supplied problems." : "x".repeat(2500),
               dueAt: new Date("2026-12-28T12:00:00.000Z"), status: "published",
               createdAt: new Date("2026-12-10T00:00:00.000Z"), updatedAt: new Date("2026-12-15T00:00:00.000Z"),
               createdBy: "lecturer-secret" }];
