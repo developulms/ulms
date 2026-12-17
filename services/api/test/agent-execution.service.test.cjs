@@ -551,12 +551,16 @@ test("agent worker persists bounded provider token deltas while a response is st
 
 test("agent worker records provider-reported token usage once per model round without inventing monetary cost", async () => {
   const f = fixture({
-    generate: async () => ({
-      content: "Usage was recorded.",
-      model: "test-model",
-      providerRequestId: "provider-request-1",
-      usage: { inputTokens: 120, outputTokens: 35, totalTokens: 155 }
-    })
+    generateStream: async (_request, onDelta) => {
+      await onDelta("Usage was ");
+      await onDelta("recorded.");
+      return {
+        content: "Usage was recorded.",
+        model: "test-model",
+        providerRequestId: "provider-request-1",
+        usage: { inputTokens: 120, outputTokens: 35, totalTokens: 155 }
+      };
+    }
   });
   await f.service.process(f.event);
   assert.equal(f.usageRecords.rows.length, 1);
