@@ -120,3 +120,13 @@ test("outbox worker validates batch bounds before creating an audit record", asy
   assert.equal(state.dispatchCalls, 0);
   assert.deepEqual(state.auditRecords, []);
 });
+
+test("outbox batch requires agent.execute before claiming any work", async () => {
+  const state = setup({ permissions: ["outbox.dispatch", "audit.write"] });
+  await assert.rejects(
+    state.worker.dispatchBatch("signed-worker-credential"),
+    ForbiddenException
+  );
+  assert.equal(state.dispatchCalls, 0);
+  assert.deepEqual(state.auditRecords, []);
+});
