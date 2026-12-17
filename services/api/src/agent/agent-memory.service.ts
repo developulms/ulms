@@ -81,18 +81,7 @@ export class AgentMemoryService {
       throw new BadRequestException(`Memory content must contain 1–${MAX_MEMORY_LENGTH} characters.`);
     }
     if (!CATEGORIES.includes(category)) throw new BadRequestException("The memory category is invalid.");
-    const preference = await this.preferences.findOne({ ownerId: context.subjectId });
-    if (preference?.enabled !== true) {
-      throw new ForbiddenException("Enable saved memory before adding a memory entry.");
-    }
     const now = new Date();
-    const activeCount = await this.memories.countDocuments({
-      ownerId: context.subjectId,
-      expiresAt: { $gt: now }
-    });
-    if (activeCount >= MAX_MEMORY_ITEMS) {
-      throw new BadRequestException(`Saved memory is limited to ${MAX_MEMORY_ITEMS} entries. Delete an entry before adding another.`);
-    }
     const memory: AgentMemoryRecord = {
       _id: randomUUID(),
       tenantId: context.tenantId,
@@ -102,7 +91,33 @@ export class AgentMemoryService {
       createdAt: now,
       expiresAt: new Date(now.getTime() + MEMORY_RETENTION_DAYS * 24 * 60 * 60 * 1000)
     };
-    await this.memories.insertOne(memory);
+    await this.mongo.withTransaction(async session => {
+      const preference = await this.preferences.findOne({
+        ownerId: context.subjectId,
+        enabled: true
+      }, session);
+      if (!preference) {
+        throw new ForbiddenException("Enable saved memory before adding a memory entry.");
+      }
+      const activeCount = await this.memories.countDocuments({
+        ownerId: context.subjectId,
+        expiresAt: { $gt: now }
+      }, session);
+      if (activeCount >= MAX_MEMORY_ITEMS) {
+        throw new BadRequestException(`Saved memory is limited to ${MAX_MEMORY_ITEMS} entries. Delete an entry before adding another.`);
+      }
+      // Touch the preference row in the same transaction to serialize concurrent
+      // additions with each other and with disabling consent.
+      const locked = await this.preferences.updateOne(
+        { _id: preference._id, ownerId: context.subjectId, enabled: true },
+        { $set: { updatedAt: now } },
+        session
+      );
+      if (locked.matchedCount !== 1) {
+        throw new ForbiddenException("Saved memory consent changed before the entry could be stored.");
+      }
+      await this.memories.insertOne(memory, session);
+    });
     return agentMemoryView(memory);
   }
 
