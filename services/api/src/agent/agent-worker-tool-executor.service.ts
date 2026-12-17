@@ -271,7 +271,7 @@ export class AgentWorkerToolExecutorService {
             typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id)))];
           if (enrolledOfferingIds.length === 0) {
             await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "succeeded");
-            return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: [], limit: 10 };
+            return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: [], limit: 5 };
           }
           const activeOfferings = await this.mongo.db.collection("tenant_resource_registry").find(
             { tenantId, resourceType: "course_offering", resourceId: { $in: enrolledOfferingIds }, status: "active" },
@@ -289,7 +289,7 @@ export class AgentWorkerToolExecutorService {
           }>("learning_assignments").find(
             { tenantId, courseOfferingId: { $in: activeOfferingIds }, status: { $in: ["published", "closed"] } },
             { projection: { _id: 1, tenantId: 1, courseOfferingId: 1, title: 1, instructions: 1, dueAt: 1, status: 1, createdAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
-          ).sort({ createdAt: -1, _id: 1 }).limit(10).toArray();
+          ).sort({ createdAt: -1, _id: 1 }).limit(5).toArray();
           const assignmentIds = assignments.map(item => item._id);
           const submissions = assignmentIds.length ? await this.mongo.db.collection<{
             _id: string; assignmentId: string; responseText: string; status: string;
@@ -306,22 +306,22 @@ export class AgentWorkerToolExecutorService {
             const submission = byAssignment.get(item._id);
             return {
               id: String(item._id), courseOfferingId: String(item.courseOfferingId),
-              title: clip(item.title, 160), instructions: clip(item.instructions, 1200),
+              title: clip(item.title, 160), instructions: clip(item.instructions, 800),
               dueAt: item.dueAt instanceof Date ? item.dueAt.toISOString() : null,
               status: String(item.status),
               createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : null,
               updatedAt: item.updatedAt instanceof Date ? item.updatedAt.toISOString() : null,
               submission: submission ? {
-                id: String(submission._id), responseText: clip(submission.responseText, 2000),
+                id: String(submission._id), responseText: clip(submission.responseText, 1200),
                 status: String(submission.status), attempt: Number(submission.attempt),
-                feedback: submission.feedback === undefined ? null : clip(submission.feedback, 500),
+                feedback: submission.feedback === undefined ? null : clip(submission.feedback, 400),
                 reviewedAt: submission.reviewedAt instanceof Date ? submission.reviewedAt.toISOString() : null,
                 updatedAt: submission.updatedAt instanceof Date ? submission.updatedAt.toISOString() : null
               } : null
             };
           });
           await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "succeeded");
-          return { toolId: MY_ASSIGNMENTS_TOOL_ID, items, limit: 10 };
+          return { toolId: MY_ASSIGNMENTS_TOOL_ID, items, limit: 5 };
         } catch (error) {
           await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "failed");
           throw error;
