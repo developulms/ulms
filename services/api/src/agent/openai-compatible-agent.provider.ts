@@ -70,6 +70,10 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
       throw new ServiceUnavailableException("Agent response generation is disabled until a model provider is configured.");
     }
 
+    if (request.idempotencyKey !== undefined &&
+        (typeof request.idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.idempotencyKey))) {
+      throw new ServiceUnavailableException("The requested idempotency key is invalid.");
+    }
     if (request.maxOutputTokens !== undefined &&
         (!Number.isSafeInteger(request.maxOutputTokens) || request.maxOutputTokens < 1)) {
       throw new ServiceUnavailableException("The requested output-token budget is invalid.");
@@ -84,7 +88,8 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
         headers: {
           authorization: "Bearer " + config.apiKey,
           "content-type": "application/json",
-          accept: "application/json"
+          accept: "application/json",
+          ...(request.idempotencyKey ? { "idempotency-key": request.idempotencyKey } : {})
         },
         body: JSON.stringify({
           model: config.model,
