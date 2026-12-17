@@ -185,7 +185,7 @@ export class AgentExecutionService {
         });
       } catch (error) {
         const terminalFailure = Number.isInteger(event.attempts) && event.attempts >= 12;
-        await messages.updateOne(
+        const released = await messages.updateOne(
           { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner },
           {
             $set: {
@@ -195,6 +195,9 @@ export class AgentExecutionService {
             $unset: { leaseOwner: "", leaseUntil: "", executionId: "" }
           }
         );
+        if (released.matchedCount !== 1) {
+          throw new Error("The agent execution lease was lost while recording the failed attempt.");
+        }
         await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
         if (terminalFailure) {
           this.logger.warn("Agent execution reached its bounded retry limit and was marked failed.");
