@@ -201,12 +201,12 @@ export class AgentToolRegistryService {
       });
       const clip = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
       return { toolId: LEARNING_SUBMISSIONS_TOOL_ID, assignmentId,
-        items: result.items.slice(0, 25).map(item => ({
+        items: result.items.slice(0, 10).map(item => ({
           id: item._id, assignmentId: item.assignmentId, courseOfferingId: item.courseOfferingId,
-          responseText: clip(item.responseText, 4000), status: item.status, attempt: item.attempt,
-          feedback: item.feedback ? clip(item.feedback, 1000) : null,
+          responseText: clip(item.responseText, 2000), status: item.status, attempt: item.attempt,
+          feedback: item.feedback ? clip(item.feedback, 500) : null,
           reviewedAt: item.reviewedAt ?? null, createdAt: item.createdAt, updatedAt: item.updatedAt
-        })), limit: 25 };
+        })), limit: 10 };
     }
     if (toolId === MY_ASSIGNMENTS_TOOL_ID) {
       const input = inputRecord(rawInput);
