@@ -24,7 +24,7 @@ export interface AgentMessage extends TenantOwnedDocument {
   executionId?: string;
   leaseOwner?: string;
   leaseUntil?: Date;
-  errorCode?: "conversation_unavailable" | "provider_unconfigured" | "provider_or_execution_error";
+  errorCode?: "conversation_unavailable" | "provider_unconfigured" | "provider_or_execution_error" | "cancelled_by_user";
 }
 
 export interface AgentConversationSummary {
