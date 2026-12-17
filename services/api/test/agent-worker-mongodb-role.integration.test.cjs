@@ -148,7 +148,8 @@ test("agent worker database role grants conversation writes and narrowly scoped 
           await adminDb().collection(name).deleteMany({ _id: { $in: [
             "conversation-" + process.pid,
             "message-" + process.pid,
-            "assistant-" + process.pid
+            "assistant-" + process.pid,
+            "approval-" + process.pid
           ] } }).catch(() => undefined);
         }
       }
