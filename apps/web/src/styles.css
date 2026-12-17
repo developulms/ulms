@@ -352,3 +352,5 @@
 .agent-approval-card small{color:var(--muted,#64748b);font-size:.75rem}
 .agent-approval-actions{display:flex;gap:8px;flex-shrink:0}
 @media(max-width:640px){.agent-approval-card{align-items:stretch;flex-direction:column}.agent-approval-actions{width:100%}.agent-approval-actions .btn{flex:1}}
+
+.agent-message-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
