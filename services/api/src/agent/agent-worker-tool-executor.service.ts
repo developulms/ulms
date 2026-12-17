@@ -217,8 +217,9 @@ export class AgentWorkerToolExecutorService {
             status: string; attempt: number; feedback?: string; reviewedAt?: Date; createdAt: Date; updatedAt: Date
           }>("learning_submissions").find(
             { tenantId, assignmentId },
-            { projection: { _id: 1, assignmentId: 1, courseOfferingId: 1, responseText: 1, status: 1, attempt: 1, feedback: 1, reviewedAt: 1, createdAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
-          ).sort({ createdAt: 1, _id: 1 }).limit(10).toArray();
+            { projection: { _id: 1, assignmentId: 1, courseOfferingId: 1, responseText: 1, status: 1, attempt: 1, feedback: 1, reviewedAt: 1, createdAt: 1, updatedAt: 1 },
+              maxTimeMS: 5000, sort: { createdAt: 1, _id: 1 }, limit: 10 }
+          ).toArray();
           const clip = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
           const items = rows.map(item => ({
             id: item._id, assignmentId: item.assignmentId, courseOfferingId: item.courseOfferingId,
