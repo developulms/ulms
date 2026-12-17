@@ -3,6 +3,8 @@ import { OutboxDispatcher } from "../events/outbox.dispatcher";
 import { OutboxRepository } from "../events/outbox.repository";
 import { OUTBOX_TRANSPORT } from "../events/outbox.types";
 import { WebhookOutboxTransport } from "../events/webhook-outbox.transport";
+import { AgentExecutionModule } from "../agent/agent-execution.module";
+import { AgentAwareOutboxTransport } from "../agent/agent-aware-outbox.transport";
 import { OutboxWorkerService } from "../events/outbox-worker.service";
 import { SystemWorkerModule } from "./system-worker.module";
 
@@ -12,13 +14,14 @@ import { SystemWorkerModule } from "./system-worker.module";
  * access is provided only by SystemWorkerMongoModule via its worker-only URI.
  */
 @Module({
-  imports: [SystemWorkerModule],
+  imports: [SystemWorkerModule, AgentExecutionModule],
   providers: [
     OutboxRepository,
     OutboxDispatcher,
     OutboxWorkerService,
     WebhookOutboxTransport,
-    { provide: OUTBOX_TRANSPORT, useExisting: WebhookOutboxTransport }
+    AgentAwareOutboxTransport,
+    { provide: OUTBOX_TRANSPORT, useExisting: AgentAwareOutboxTransport }
   ]
 })
 export class OutboxRuntimeModule {}
