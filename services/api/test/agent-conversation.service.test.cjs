@@ -213,33 +213,35 @@ test("agent message event stream replays only tenant-owned messages after a stab
     f.messages.rows[1].createdAt = new Date("2026-01-02T00:00:00.000Z");
     const events = await new Promise((resolve, reject) => {
       const received = [];
-      const subscription = f.service.streamMessages(conversation.id).subscribe({
+      let subscription;
+      const timeout = setTimeout(() => { subscription.unsubscribe(); reject(new Error("message event stream timed out")); }, 2500);
+      subscription = f.service.streamMessages(conversation.id).subscribe({
         next: event => {
           if (event.type !== "message") return;
           received.push(event);
-          if (received.length === 2) { subscription.unsubscribe(); resolve(received); }
+          if (received.length === 2) { clearTimeout(timeout); subscription.unsubscribe(); resolve(received); }
         },
-        error: reject
+        error: error => { clearTimeout(timeout); reject(error); }
       });
-      setTimeout(() => { subscription.unsubscribe(); reject(new Error("message event stream timed out")); }, 2500);
     });
     assert.equal(events[0].data.id, first.id);
     assert.equal(events[1].data.id, second.id);
-    assert.equal(events[0].id, first.createdAt + "|" + first.id);
+    assert.equal(events[0].id, "2026-01-01T00:00:00.000Z|" + first.id);
     const cursor = events[1].id;
     const third = await f.service.submitMessage(conversation.id, "third");
     f.messages.rows[2].createdAt = new Date("2026-01-03T00:00:00.000Z");
     const replayed = await new Promise((resolve, reject) => {
       const received = [];
-      const subscription = f.service.streamMessages(conversation.id, cursor).subscribe({
+      let subscription;
+      const timeout = setTimeout(() => { subscription.unsubscribe(); reject(new Error("message replay timed out")); }, 2500);
+      subscription = f.service.streamMessages(conversation.id, cursor).subscribe({
         next: event => {
           if (event.type !== "message") return;
           received.push(event);
-          if (received.length === 1) { subscription.unsubscribe(); resolve(received); }
+          if (received.length === 1) { clearTimeout(timeout); subscription.unsubscribe(); resolve(received); }
         },
-        error: reject
+        error: error => { clearTimeout(timeout); reject(error); }
       });
-      setTimeout(() => { subscription.unsubscribe(); reject(new Error("message replay timed out")); }, 2500);
     });
     assert.deepEqual(replayed.map(event => event.data.id), [third.id]);
     return { conversation, first, second, third };
