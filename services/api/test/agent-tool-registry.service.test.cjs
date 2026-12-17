@@ -75,3 +75,19 @@ test("academic course tool rejects unknown tools, extra properties and invalid b
   assert.equal(f.calls.length, 0);
   assert.equal(f.events.length, 0);
 });
+
+test("academic course tool rejects accessors and symbol properties without evaluating getters", async () => {
+  const f = fixture();
+  let getterCalled = false;
+  const accessorInput = {};
+  Object.defineProperty(accessorInput, "status", {
+    enumerable: true,
+    get() { getterCalled = true; throw new Error("getter must not run"); }
+  });
+  await assert.rejects(f.service.execute("academic.courses.list", accessorInput), /enumerable JSON data values/);
+  const symbolInput = { status: "active" };
+  symbolInput[Symbol("unexpected")] = "value";
+  await assert.rejects(f.service.execute("academic.courses.list", symbolInput), /unsupported properties/);
+  assert.equal(getterCalled, false);
+  assert.equal(f.calls.length, 0);
+});
