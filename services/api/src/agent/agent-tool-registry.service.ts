@@ -6,12 +6,14 @@ import { CourseOfferingService } from "../academic/course-offering.service";
 import { AcademicCalendarService } from "../academic/academic-calendar.service";
 import { AcademicOrganizationService } from "../academic/academic-organization.service";
 import { GradebookService } from "../academic/gradebook.service";
+import { AdmissionsService } from "../admissions/admissions.service";
 
 const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
 const OFFERING_TOOL_ID = "academic.course-offerings.list";
 const ORGANIZATION_TOOL_ID = "academic.organizations.list";
 const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
+const ADMISSIONS_INTAKE_TOOL_ID = "admissions.intakes.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const COURSE_STATUSES = ["draft", "active", "archived"] as const;
 
@@ -35,6 +37,7 @@ export class AgentToolRegistryService {
     private readonly calendars: AcademicCalendarService,
     private readonly organizations: AcademicOrganizationService,
     private readonly gradebook: GradebookService,
+    private readonly admissions: AdmissionsService,
     private readonly tenantContext: TenantContextService,
     private readonly mongo: MongoService,
     private readonly outbox: OutboxWriter
@@ -113,10 +116,58 @@ export class AgentToolRegistryService {
           limit: { type: "integer", minimum: 1, maximum: 25, default: 25 }
         }
       }
+    }, {
+      id: ADMISSIONS_INTAKE_TOOL_ID,
+      title: "List admissions intakes",
+      description: "Read admissions intake windows and eligibility criteria in the authenticated institution. Requires admissions.intake.read.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        properties: {
+          programId: { type: "string", minLength: 1, maxLength: 128 },
+          status: { type: "string", enum: ["all", "draft", "open", "closed"], default: "all" },
+          limit: { type: "integer", minimum: 1, maximum: 50, default: 25 }
+        }
+      }
     }];
   }
 
   async execute(toolId: string, rawInput: unknown) {
+    if (toolId === ADMISSIONS_INTAKE_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).some(key => !["programId", "status", "limit"].includes(key))) {
+        throw new BadRequestException("The admissions intake tool received unsupported input properties.");
+      }
+      const programId = input.programId;
+      const status = input.status === undefined || input.status === "all" ? undefined : input.status;
+      const limit = input.limit === undefined ? 25 : input.limit;
+      if (programId !== undefined && (typeof programId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(programId))) {
+        throw new BadRequestException("A valid academic programme identifier is required.");
+      }
+      if (status !== undefined && !["draft", "open", "closed"].includes(String(status))) {
+        throw new BadRequestException("The admissions intake status filter is invalid.");
+      }
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw new BadRequestException("The admissions intake result limit must be between 1 and 50.");
+      }
+      const result = await this.admissions.listIntakes({ programId: programId as string | undefined, status: status as string | undefined, limit });
+      const context = this.tenantContext.require();
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "agent.tool.executed", schemaVersion: 1, aggregateType: "agent_tool",
+          aggregateId: ADMISSIONS_INTAKE_TOOL_ID,
+          payload: { toolId: ADMISSIONS_INTAKE_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId, resultCount: result.items.length, sideEffect: false }
+        }, session);
+      });
+      return { toolId: ADMISSIONS_INTAKE_TOOL_ID, items: result.items.map(item => ({
+        id: item._id, programId: item.programId, code: item.code, name: item.name,
+        opensAt: item.opensAt, closesAt: item.closesAt,
+        minimumQualificationScore: item.minimumQualificationScore,
+        acceptedQualificationCodes: item.acceptedQualificationCodes,
+        status: item.status, updatedAt: item.updatedAt
+      })), limit };
+    }
     if (toolId === ASSESSMENT_TOOL_ID) {
       const input = inputRecord(rawInput);
       if (Object.keys(input).some(key => key !== "courseOfferingId" && key !== "limit")) {
