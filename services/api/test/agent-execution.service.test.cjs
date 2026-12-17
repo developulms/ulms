@@ -344,3 +344,35 @@ test("agent worker does not invoke a tool when model arguments are not a JSON ob
   assert.equal(executed, false);
   assert.match(requests[1].messages.find(message => message.role === "tool").content, /arguments were invalid/);
 });
+
+
+test("agent worker stops before tool execution and response commit when owner cancels during model generation", async () => {
+  const f = fixture({
+    generate: async () => {
+      f.messages.rows[0].status = "cancelled";
+      return { content: "This must not be committed.", model: "test-model" };
+    }
+  });
+  await f.service.process(f.event);
+  assert.equal(f.messages.rows[0].status, "cancelled");
+  assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
+  assert.equal(f.audits.at(-1).outcome, "cancelled");
+});
+
+
+test("agent worker aborts an in-flight provider request when the owner cancels", async () => {
+  let observedSignal;
+  const f = fixture({
+    generate: request => new Promise((resolve, reject) => {
+      observedSignal = request.signal;
+      request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
+      setTimeout(() => { f.messages.rows[0].status = "cancelled"; }, 20);
+    })
+  });
+  await f.service.process(f.event);
+  assert.equal(observedSignal instanceof AbortSignal, true);
+  assert.equal(observedSignal.aborted, true);
+  assert.equal(f.messages.rows[0].status, "cancelled");
+  assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
+  assert.equal(f.audits.at(-1).outcome, "cancelled");
+});
