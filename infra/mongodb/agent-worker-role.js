@@ -23,7 +23,6 @@ const privileges = [
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "tenant_resource_registry" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_courses" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_curricula" }, actions: ["find"] },
-  { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_curricula" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_calendars" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_course_offerings" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_organizations" }, actions: ["find"] },
