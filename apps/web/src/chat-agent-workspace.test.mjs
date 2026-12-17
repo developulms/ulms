@@ -33,6 +33,14 @@ test("Chat Agent ignores stale message loads after conversation changes or polli
 });
 
 
+test("Chat Agent offers cancellation only for pending or processing user messages", () => {
+  assert.match(workspace, /"cancelled"\]/);
+  assert.match(workspace, /\/messages\/" \+ encodeURIComponent\(message\.id\) \+ "\/cancel"/);
+  assert.match(workspace, /Cancel execution/);
+  assert.match(workspace, /result\.status === "cancelled"/);
+  assert.match(workspace, /Cancellation is cooperative/);
+});
+
 test("Chat Agent exposes a separately permission-gated human approval review panel", () => {
   assert.match(workspace, /"\/agent\/approvals\?limit=50"/);
   assert.match(workspace, /"\/agent\/approvals\/"\s*\+\s*encodeURIComponent\(approval\.id\)\s*\+\s*"\/decision"/);
