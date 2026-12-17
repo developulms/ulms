@@ -161,6 +161,6 @@ test("agent message cancellation is tenant and owner scoped and idempotent", asy
     f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-b" }, () =>
       f.service.cancelMessage(created.conversation.id, created.message.id)
     ),
-    /message is unavailable/
+    /conversation is unavailable/
   );
 });
