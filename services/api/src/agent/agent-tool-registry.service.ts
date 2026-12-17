@@ -161,7 +161,7 @@ export class AgentToolRegistryService {
     }, {
       id: MY_ASSIGNMENTS_TOOL_ID,
       title: "List my learning assignments",
-      description: "Read published assignments for the authenticated student's active course enrolments, including only that student's own submission status and feedback. Requires learning.assignment.self.read.",
+      description: "Read published and closed assignments for the authenticated student's active course enrolments, including only that student's own submission status and feedback. Requires learning.assignment.self.read.",
       sideEffect: false,
       requiresApproval: false,
       inputSchema: { type: "object", additionalProperties: false, properties: {} }
