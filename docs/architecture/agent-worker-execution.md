@@ -53,3 +53,20 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 ## Remaining product gates
 
 This worker generates a single text assistant response. It does not yet provide token streaming, multi-step planning, tool registry/execution, human approvals, scoped long-term memory/retrieval, multimodal attachments, model routing, cost accounting or MAC/MAD operational controls. These remain required before the Chat Agent can be described as fully autonomous or production complete.
+
+## MongoDB Atlas provisioning
+
+The mongosh role script is for self-managed MongoDB only. Atlas custom database roles must be created through the Atlas UI, Atlas CLI or Atlas Administration API; Atlas rolls back role changes made through unsupported direct shell commands. See the [Atlas custom database roles guide](https://www.mongodb.com/docs/atlas/security-add-mongodb-roles/).
+
+For an Atlas deployment, create these two custom roles through **Database & Network Access → Custom Roles**. Use no inherited roles and scope each privilege to the exact `ulms` collection:
+
+| Custom role | Collection | Atlas actions |
+|---|---|---|
+| `ulmsAgentWorker` | `agent_conversations` | FIND, UPDATE |
+| `ulmsAgentWorker` | `agent_messages` | FIND, INSERT, UPDATE |
+| `ulmsSystemWorker` | `outbox_events` | FIND, UPDATE |
+| `ulmsSystemWorker` | `platform_system_workers` | FIND |
+| `ulmsSystemWorker` | `platform_system_worker_revocations` | FIND |
+| `ulmsSystemWorker` | `platform_audit_events` | INSERT |
+
+Then create separate database users and assign only their corresponding custom roles. Do not grant `Atlas Admin`, `readWriteAnyDatabase`, or any database-wide role to either worker. Atlas custom-role changes can take time to deploy on some cluster tiers; verify effective permissions before starting the worker.
