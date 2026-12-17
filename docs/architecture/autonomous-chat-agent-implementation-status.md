@@ -88,9 +88,9 @@ This approval infrastructure is not yet wired to any write-capable tool, because
 
 The following capabilities are not yet delivered as complete operational features. They must be implemented and tested rather than represented by UI-only placeholders:
 
-1. **Governed tool registry and execution.** The first read-only academic tool and bounded model-invoked function-call loop are delivered. Remaining work is to expand real ULMS domain adapters and add per-tool idempotency, cancellation, stronger output budgets, and end-to-end operational acceptance.
-2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, add requester status/notifications and cancellation, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
-3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, cancellation, resumability and recovery after worker restarts.
+1. **Governed tool registry and execution.** The first read-only academic tool and bounded model-invoked function-call loop are delivered. Remaining work is to expand real ULMS domain adapters and add per-tool idempotency, stronger output budgets, and end-to-end operational acceptance.
+2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, add requester status/notifications, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
+3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, resumability and recovery after worker restarts.
 4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
 5. **Scoped memory and retrieval.** Tenant/user/session scopes, provenance, source permissions, retention/deletion, retrieval evaluation, data minimization and prompt-injection defenses.
 6. **Multimodal input.** Secure attachment lifecycle, malware/type/size validation, private object storage, extraction isolation, OCR/image/audio processing, retention and authorization.
@@ -125,7 +125,7 @@ No live provider credential, production deployment, or successful real-world mod
 ## Next implementation order
 
 1. Provision agent.approval.request and agent.approval.review permissions; connect one-time approval consumption to explicitly registered write adapters (none are enabled yet).
-2. Add durable multi-step run state, checkpoints, cancellation and resumability.
+2. Add durable multi-step run state, checkpoints, bounded retries and resumability; cooperative message cancellation is already delivered.
 3. Add authenticated streaming and reconnect/replay.
 4. Add scoped memory/retrieval and secure multimodal attachments.
 5. Expand read-only tool adapters and add provider routing, usage/cost metering and quotas.
