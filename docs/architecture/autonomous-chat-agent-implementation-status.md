@@ -16,7 +16,8 @@ The following implementation slices are merged:
 - [PR #556](https://github.com/developulms/ulms/pull/556) — durable human approval workflow and reviewer UI.
 - [PR #559](https://github.com/developulms/ulms/pull/559) — explicit tenant/owner-scoped opt-in persistent memory.
 - [PR #557](https://github.com/developulms/ulms/pull/557) — execution lease renewal, stale-worker fencing, provider abort on lease loss and transient-failure retry hardening.
-- [PR #580](https://github.com/developulms/ulms/pull/580) — provider token streaming and authenticated partial-response snapshots.\n- [PR #584](https://github.com/developulms/ulms/pull/584) — authenticated persisted-message SSE with composite replay cursors.
+- [PR #580](https://github.com/developulms/ulms/pull/580) — provider token streaming and authenticated partial-response snapshots.
+- [PR #584](https://github.com/developulms/ulms/pull/584) — authenticated persisted-message SSE with composite replay cursors.
 - [PR #550](https://github.com/developulms/ulms/pull/550) — owner-authenticated execution cancellation.
 
 ### Conversation lifecycle
@@ -24,7 +25,8 @@ The following implementation slices are merged:
 - `GET /api/agent/conversations?limit=50` lists the authenticated subject's active conversations in the selected tenant.
 - `POST /api/agent/conversations` creates a conversation.
 - `GET /api/agent/conversations/:conversationId` reads an owned conversation.
-- `GET /api/agent/conversations/:conversationId/messages?limit=100` reads the latest bounded message window in chronological order, so active workspaces do not silently display only the oldest messages in a long conversation.\n- `GET /api/agent/conversations/:conversationId/events?after=createdAt|messageId` streams newly persisted messages as authenticated SSE, with a tenant/owner-scoped composite replay cursor and bounded 100-message polling batches.
+- `GET /api/agent/conversations/:conversationId/messages?limit=100` reads the latest bounded message window in chronological order, so active workspaces do not silently display only the oldest messages in a long conversation.
+- `GET /api/agent/conversations/:conversationId/events?after=createdAt|messageId` streams newly persisted messages as authenticated SSE, with a tenant/owner-scoped composite replay cursor and bounded 100-message polling batches.
 - Worker model history also clips any persisted assistant reply to the provider's 16,000-character per-message limit, retaining the newest tail so a long prior response cannot make the next turn fail.
 - `POST /api/agent/conversations/:conversationId/messages` persists a user message and publishes its outbox event in the same MongoDB transaction.
 - `POST /api/agent/conversations/:conversationId/messages/:messageId/cancel` cancels an owned queued/running user message with cooperative worker checks.
