@@ -171,7 +171,8 @@ test("agent worker database role grants conversation writes and narrowly scoped 
             "conversation-" + process.pid,
             "message-" + process.pid,
             "assistant-" + process.pid,
-            "approval-" + process.pid
+            "approval-" + process.pid,
+            "memory-" + process.pid
           ] } }).catch(() => undefined);
         }
       }
