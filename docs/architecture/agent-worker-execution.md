@@ -56,7 +56,7 @@ This worker generates a single text assistant response. It does not yet provide 
 
 ## MongoDB Atlas provisioning
 
-The mongosh role script is for self-managed MongoDB only. Atlas custom database roles must be created through the Atlas UI, Atlas CLI or Atlas Administration API; Atlas rolls back role changes made through unsupported direct shell commands. See the [Atlas custom database roles guide](https://www.mongodb.com/docs/atlas/security-add-mongodb-roles/).
+Both mongosh role scripts, `infra/mongodb/system-worker-role.js` and `infra/mongodb/agent-worker-role.js`, are for self-managed MongoDB only. Atlas custom database roles must be created through the Atlas UI, Atlas CLI or Atlas Administration API; Atlas rolls back role changes made through unsupported direct shell commands. See the [Atlas custom database roles guide](https://www.mongodb.com/docs/atlas/security-add-mongodb-roles/).
 
 For an Atlas deployment, create these two custom roles through **Database & Network Access → Custom Roles**. Use no inherited roles and scope each privilege to the exact `ulms` collection:
 
