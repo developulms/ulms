@@ -171,7 +171,6 @@ export class AgentExecutionService {
             throw new Error("The conversation changed before the assistant response could be committed.");
           }
         });
-        await this.audit.append("agent.execute", "agent_conversation", conversationId, "succeeded");
       } catch (error) {
         await messages.updateOne(
           { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner },
@@ -181,6 +180,9 @@ export class AgentExecutionService {
         this.logger.warn("Agent execution failed; the outbox will retry using its bounded retry policy.");
         throw error;
       }
+      // Keep success-audit failures outside the generation/commit catch block:
+      // a committed assistant message must never be reset and regenerated.
+      await this.audit.append("agent.execute", "agent_conversation", conversationId, "succeeded");
     });
   }
 }
