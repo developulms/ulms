@@ -28,6 +28,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       { resource: { db: databaseName, collection: "tenant_registry" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "academic_courses" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "academic_calendars" }, actions: ["find"] },
+      { resource: { db: databaseName, collection: "academic_course_offerings" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "agent_approvals" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "agent_approval_consumptions" }, actions: ["insert"] },
       { resource: { db: databaseName, collection: "agent_memory_preferences" }, actions: ["find"] },
@@ -39,7 +40,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     } else {
       await adminDb().command({ createRole: roleName, privileges, roles: [] });
     }
-    for (const name of ["agent_conversations", "agent_messages", "tenant_memberships", "tenant_registry", "academic_courses", "academic_calendars", "agent_approvals", "agent_approval_consumptions", "agent_memory_preferences", "agent_memories", "platform_audit_events", "outbox_events"]) {
+    for (const name of ["agent_conversations", "agent_messages", "tenant_memberships", "tenant_registry", "academic_courses", "academic_calendars", "academic_course_offerings", "agent_approvals", "agent_approval_consumptions", "agent_memory_preferences", "agent_memories", "platform_audit_events", "outbox_events"]) {
       const exists = await adminDb().listCollections({ name }, { nameOnly: true }).hasNext();
       if (!exists) await adminDb().createCollection(name);
     }
@@ -60,6 +61,11 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     await adminDb().collection("academic_courses").insertOne({
       _id: "course-" + process.pid, tenantId, code: "CS101",
       title: "Computing", credits: 3, status: "active", updatedAt: new Date()
+    });
+    await adminDb().collection("academic_course_offerings").insertOne({
+      _id: "offering-" + process.pid, tenantId, code: "CS101-T1", title: "Computing — Term One",
+      courseId: "course-" + process.pid, academicTermId: "calendar-" + process.pid + ":T1",
+      organizationId: "department-" + process.pid, status: "active", maxEnrollment: 80, updatedAt: new Date()
     });
     await adminDb().collection("academic_calendars").insertOne({
       _id: "calendar-" + process.pid, tenantId, academicYearCode: "2026",
@@ -113,6 +119,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     assert.ok(await workerDb.collection("tenant_registry").findOne({ slug: tenantId }));
     assert.ok(await workerDb.collection("academic_courses").findOne({ tenantId, code: "CS101" }));
     assert.ok(await workerDb.collection("academic_calendars").findOne({ tenantId, academicYearCode: "2026" }));
+    assert.ok(await workerDb.collection("academic_course_offerings").findOne({ tenantId, code: "CS101-T1" }));
     assert.equal((await workerDb.collection("agent_memory_preferences").findOne({ tenantId, ownerId: subjectId })).enabled, true);
     assert.equal((await workerDb.collection("agent_memories").findOne({ tenantId, ownerId: subjectId })).content, "Prefers concise explanations.");
     await assert.rejects(
@@ -148,6 +155,10 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     );
     await assert.rejects(
       workerDb.collection("academic_courses").updateOne({ _id: "course-" + process.pid }, { $set: { title: "tampered" } }),
+      error => error && error.code === 13
+    );
+    await assert.rejects(
+      workerDb.collection("academic_course_offerings").updateOne({ _id: "offering-" + process.pid }, { $set: { title: "tampered" } }),
       error => error && error.code === 13
     );
     await assert.rejects(
@@ -191,6 +202,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
         await adminDb().collection("tenant_registry").deleteMany({ slug: tenantId }).catch(() => undefined);
         await adminDb().collection("academic_courses").deleteMany({ _id: "course-" + process.pid }).catch(() => undefined);
         await adminDb().collection("academic_calendars").deleteMany({ _id: "calendar-" + process.pid }).catch(() => undefined);
+        await adminDb().collection("academic_course_offerings").deleteMany({ _id: "offering-" + process.pid }).catch(() => undefined);
         await adminDb().collection("agent_memory_preferences").deleteMany({ ownerId: subjectId }).catch(() => undefined);
         await adminDb().collection("agent_memories").deleteMany({ ownerId: subjectId }).catch(() => undefined);
       }
