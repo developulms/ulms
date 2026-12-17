@@ -73,6 +73,16 @@ function validateRequest(request: AgentModelRequest): void {
       throw new ServiceUnavailableException("The agent request contains invalid assistant tool calls.");
     }
     total += message.content.length;
+    if (message.toolCalls) {
+      for (const call of message.toolCalls) {
+        if (!call || typeof call.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(call.id) ||
+            typeof call.name !== "string" || !TOOL_NAME_PATTERN.test(call.name) ||
+            typeof call.arguments !== "string" || call.arguments.length > 16_384) {
+          throw new ServiceUnavailableException("The agent request contains an invalid tool call.");
+        }
+        total += call.id.length + call.name.length + call.arguments.length;
+      }
+    }
     if (total > MAX_INPUT_CHARACTERS) {
       throw new ServiceUnavailableException("The agent request exceeds the input budget.");
     }
