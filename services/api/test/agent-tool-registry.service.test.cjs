@@ -47,6 +47,16 @@ function fixture() {
       dueAt: new Date("2026-12-20T12:00:00.000Z"), createdAt: new Date("2026-11-01T00:00:00.000Z"),
       updatedAt: new Date("2026-12-01T00:00:00.000Z"), createdBy: "staff-secret", scoreWriteGuardRevision: 4 }] };
   } };
+  const learning = { async listAssignments(courseOfferingId) {
+    calls.push({ learningOfferingId: courseOfferingId });
+    return { limit: 100, items: [{
+      _id: "assignment-1", courseOfferingId, title: "Arrays and Algorithms",
+      instructions: " ".repeat(1300) + "END-OF-INSTRUCTIONS",
+      dueAt: "2026-12-28T12:00:00.000Z", status: "published",
+      createdAt: new Date("2026-12-10T00:00:00.000Z"),
+      updatedAt: "2026-12-15T00:00:00.000Z", createdBy: "lecturer-secret"
+    }] };
+  } };
   const enrollments = { async listMyEnrollments() {
     calls.push({ selfEnrollments: true });
     return { limit: 100, items: [{ resourceId: "enrollment-1", displayName: "CS101-T1", parentResourceType: "course_offering", parentResourceId: "offering-1", status: "active", createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-02T00:00:00.000Z", createdBy: "staff-secret" }] };
@@ -63,7 +73,7 @@ function fixture() {
   const mongo = { async withTransaction(operation) { return operation({}); } };
   const outbox = { async append(event) { events.push(event); } };
   return {
-    service: new AgentToolRegistryService(courses, calendars, organizations, gradebook, admissions, enrollments, tenantContext, mongo, outbox),
+    service: new AgentToolRegistryService(courses, calendars, organizations, gradebook, admissions, enrollments, learning, tenantContext, mongo, outbox),
     tenantContext, calls, events
   };
 }
@@ -71,7 +81,7 @@ function fixture() {
 test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 7);
+  assert.equal(tools.length, 8);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
@@ -250,4 +260,28 @@ test("agent tool registry delegates self-enrollment reads to the authenticated s
   });
   assert.equal("createdBy" in result.items[0], false);
   await assert.rejects(f.service.execute("academic.enrollments.mine.list", { studentId: "student-b" }), /does not accept/);
+});
+
+
+test("agent tool registry exposes bounded learning assignment reads through the domain service", async () => {
+  const f = fixture();
+  const tool = f.service.listTools().find(candidate => candidate.id === "learning.assignments.list");
+  assert.ok(tool);
+  assert.equal(tool.sideEffect, false);
+  assert.equal(tool.requiresApproval, false);
+  assert.deepEqual(tool.inputSchema.required, ["courseOfferingId"]);
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "lecturer-a" }, () =>
+    f.service.execute("learning.assignments.list", { courseOfferingId: "offering-1", limit: 3 })
+  );
+  assert.deepEqual(f.calls.at(-1), { learningOfferingId: "offering-1" });
+  assert.equal(result.items[0].id, "assignment-1");
+  assert.equal(result.items[0].title, "Arrays and Algorithms");
+  assert.equal(result.items[0].instructions.length, 800);
+  assert.equal(result.items[0].dueAt, "2026-12-28T12:00:00.000Z");
+  assert.equal("tenantId" in result.items[0], false);
+  assert.equal("createdBy" in result.items[0], false);
+  assert.equal(f.events.at(-1).payload.toolId, "learning.assignments.list");
+  await assert.rejects(f.service.execute("learning.assignments.list", {}), /course offering identifier/);
+  await assert.rejects(f.service.execute("learning.assignments.list", { courseOfferingId: "offering-1", tenantId: "tenant-b" }), /unsupported/);
+  await assert.rejects(f.service.execute("learning.assignments.list", { courseOfferingId: "offering-1", limit: 6 }), /between 1 and 5/);
 });
