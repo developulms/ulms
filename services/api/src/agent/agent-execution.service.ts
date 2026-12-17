@@ -9,6 +9,7 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { OutboxEvent } from "../events/outbox.types";
 
 const MAX_HISTORY_MESSAGES = 30;
+const MAX_HISTORY_CHARACTERS = 56_000;
 const AGENT_SYSTEM_PROMPT = "You are the ULMS institutional assistant. Be accurate, concise, respectful and transparent about uncertainty. Do not claim to have accessed institutional records or performed actions unless an authorized ULMS tool has actually provided that information or completed the action. Never invent student, staff, financial, academic or institutional records. Ask for clarification when a request is ambiguous.";
 
 function payloadRecord(value: unknown): Record<string, unknown> | null {
@@ -146,11 +147,26 @@ export class AgentExecutionService {
           status: { $in: ["received", "processing", "completed"] }
         }).sort({ createdAt: -1, _id: -1 }).limit(MAX_HISTORY_MESSAGES).toArray();
         history.reverse();
+        const boundedHistory: AgentMessage[] = [];
+        let remainingCharacters = MAX_HISTORY_CHARACTERS;
+        for (let index = history.length - 1; index >= 0; index -= 1) {
+          const item = history[index];
+          if (item.content.length <= remainingCharacters) {
+            boundedHistory.unshift(item);
+            remainingCharacters -= item.content.length;
+          } else if (boundedHistory.length === 0 && remainingCharacters > 0) {
+            boundedHistory.unshift({ ...item, content: item.content.slice(-remainingCharacters) });
+            remainingCharacters = 0;
+            break;
+          } else {
+            break;
+          }
+        }
         const result = await this.model.generate({
           idempotencyKey: messageId,
           messages: [
             { role: "system", content: AGENT_SYSTEM_PROMPT },
-            ...history.map(item => ({ role: item.role as "user" | "assistant", content: item.content }))
+            ...boundedHistory.map(item => ({ role: item.role as "user" | "assistant", content: item.content }))
           ]
         });
         const assistantMessage: AgentMessage = {
