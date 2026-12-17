@@ -14,4 +14,5 @@ test("agent memory migration registers strict consent and memory validators with
   assert.match(migration, /additionalProperties: false/);
   assert.match(migration, /unique: true/);
   assert.match(migration, /expireAfterSeconds: 0/);
+  assert.match(migration, /memoryRevision: \{ bsonType: "int"/);
 });
