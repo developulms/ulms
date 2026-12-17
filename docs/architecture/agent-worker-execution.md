@@ -4,7 +4,7 @@ Status: the worker execution, model-selected read-only tool loop, provider-side 
 
 ## Provider circuit breaker
 
-The model gateway tracks consecutive provider failures in process memory. Three consecutive provider `ServiceUnavailable` failures open the circuit by default; after 30 seconds, one half-open probe is allowed. A successful probe closes the circuit and resets the failure counter. Caller cancellation and downstream partial-checkpoint persistence failures do not count as provider failures.
+The model gateway tracks consecutive provider failures in process memory. Three consecutive provider-call failures open the circuit by default; after 30 seconds, one half-open probe is allowed. A successful probe closes the circuit and resets the failure counter. Caller cancellation and downstream partial-checkpoint persistence failures do not count as provider failures.
 
 | Environment variable | Default | Bounds |
 |---|---:|---:|
