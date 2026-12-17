@@ -286,7 +286,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       if (adminConnected) {
         await adminDb().command({ dropUser: userName }).catch(() => undefined);
         await adminDb().command({ dropRole: roleName }).catch(() => undefined);
-        for (const name of ["agent_conversations", "agent_messages", "agent_approvals", "agent_approval_consumptions", "platform_audit_events", "outbox_events"]) {
+        for (const name of ["agent_conversations", "agent_messages", "agent_usage_records", "agent_approvals", "agent_approval_consumptions", "platform_audit_events", "outbox_events"]) {
           await adminDb().collection(name).deleteMany({ _id: { $in: [
             "conversation-" + process.pid,
             "message-" + process.pid,
