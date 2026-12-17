@@ -1,0 +1,55 @@
+# ULMS autonomous agent worker execution
+
+Status: implementation proposed in the agent worker execution phase. The provider gateway is merged; the worker path must pass CI and be deployed with its dedicated credentials before assistant responses are considered operational.
+
+## Event flow
+
+1. The authenticated API stores a user message in `agent_messages` and increments the owning conversation's message count.
+2. In the same API MongoDB transaction, the API writes `agent.message.received` to the transactional outbox. The event contains the tenant ID, conversation/message IDs and owner ID; it does not contain message text.
+3. The standalone outbox worker verifies its short-lived signed system-worker credential, resolves permissions from the platform worker registry, claims the outbox event with a lease and appends worker audit records.
+4. `AgentAwareOutboxTransport` routes the agent event to `AgentExecutionService`. Non-agent events continue through the HTTPS webhook transport; conversation-created events are acknowledged internally.
+5. The agent worker establishes a tenant context from the trusted server-generated outbox record and uses a separate MongoDB identity with collection-level access only to `agent_conversations` and `agent_messages`.
+6. The worker claims the user message with a four-minute execution lease, loads only that owner's recent messages in that tenant, and calls the disabled-by-default model gateway.
+7. On success, one MongoDB transaction marks the user message completed, inserts the assistant response and increments the conversation message count. The worker then records the success audit.
+8. Transient execution failures release the message lease and return the event to the outbox retry policy. Replayed events skip already completed or failed messages.
+
+## Separate identities and permissions
+
+The worker intentionally uses two database identities. Never reuse the API's `MONGODB_URI`.
+
+| Credential | Required scope |
+|---|---|
+| `SYSTEM_WORKER_MONGODB_URI` | Existing `ulmsSystemWorker` role: outbox event claim/update, worker registry/revocation reads, append-only platform audit inserts. |
+| `AGENT_WORKER_MONGODB_URI` | New `ulmsAgentWorker` role: read/update conversations; read/insert/update messages. No platform audit, worker credential, revocation, or outbox lease access. |
+
+Apply `infra/mongodb/agent-worker-role.js` with an authorized MongoDB administrator, then assign `ulmsAgentWorker` only to a dedicated agent-worker database user. The role script replaces the role's full privilege set so stale grants are not retained.
+
+The signed system-worker assignment must include all three permissions:
+
+- `outbox.dispatch`
+- `audit.write`
+- `agent.execute`
+
+The worker credential must be short-lived and validated against the configured issuer, audience, JWKS and revocation registry. The worker never trusts permissions from the message or browser.
+
+## Message state and recovery
+
+- `received`: durable user message accepted by the API.
+- `processing`: claimed by one worker execution with `executionId`, `leaseOwner` and `leaseUntil`.
+- `completed`: assistant response committed; replay is idempotent.
+- `failed`: terminal failure such as unavailable conversation or provider intentionally disabled.
+
+The outbox's lease and retry policy remains the outer delivery guarantee. A worker crash can cause a provider request to be repeated after lease expiry; the stable message ID is sent as an idempotency key to providers that support it. Only one assistant response can be committed for a completed message.
+
+## Enablement requirements
+
+- Apply database migration `0041` before the agent worker handles events.
+- Provision a separate `ulmsAgentWorker` database user and set `AGENT_WORKER_MONGODB_URI`.
+- Provision the signed system-worker credential with the permissions listed above.
+- Configure provider variables in the deployment secret manager; never expose the API key to the browser.
+- Set `ULMS_AGENT_ENABLED=true` only after all credentials, role grants, provider limits and worker runtime are validated.
+- Keep `ULMS_AGENT_ENABLED=false` by default. When disabled, the worker marks the accepted user message failed with a non-sensitive status rather than generating a fabricated response.
+
+## Remaining product gates
+
+This worker generates a single text assistant response. It does not yet provide token streaming, multi-step planning, tool registry/execution, human approvals, scoped long-term memory/retrieval, multimodal attachments, model routing, cost accounting or MAC/MAD operational controls. These remain required before the Chat Agent can be described as fully autonomous or production complete.
