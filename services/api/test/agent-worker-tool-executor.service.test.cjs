@@ -38,6 +38,10 @@ function fixture({ permissions = ["academic.course.read"], membership = true } =
       }
     },
     academic_course_offerings: {
+      async findOne(filter, options) {
+        queries.push({ collection: "academic_course_offerings.findOne", filter, options });
+        return filter.status === "active" ? { _id: filter._id, tenantId: filter.tenantId } : null;
+      },
       find(filter, options) {
         queries.push({ collection: "academic_course_offerings", filter, options });
         return {
@@ -62,6 +66,22 @@ function fixture({ permissions = ["academic.course.read"], membership = true } =
             return [{ _id: "org-1", tenantId: filter.tenantId, code: "CAMP", name: "Main Campus",
               type: "campus", parentId: filter.parentId, ancestorIds: [], depth: 0,
               status: filter.status, updatedAt: new Date("2026-12-17T12:00:00.000Z") }];
+          }
+        };
+      }
+    },
+    academic_grade_assessments: {
+      find(filter, options) {
+        queries.push({ collection: "academic_grade_assessments", filter, options });
+        return {
+          sort() { return this; },
+          limit() { return this; },
+          async toArray() {
+            return [{ _id: "assessment-1", tenantId: filter.tenantId, courseOfferingId: filter.courseOfferingId,
+              name: "Final Examination", description: "End of term assessment", maxScore: 100,
+              weightPercentage: 60, status: "published", dueAt: new Date("2026-12-20T12:00:00.000Z"),
+              createdAt: new Date("2026-11-01T00:00:00.000Z"), updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+              createdBy: "staff-secret", updatedBy: "staff-secret", scoreWriteGuardRevision: 4 }];
           }
         };
       }
@@ -184,4 +204,27 @@ test("worker tool executor exposes tenant-scoped organization hierarchy reads on
   await assert.rejects(f.executor.execute("academic.organizations.list", { parentId: "" }, "tenant-a", "user-a"), /parent identifier/);
   await assert.rejects(f.executor.execute("academic.organizations.list", { status: "deleted" }, "tenant-a", "user-a"), /status is invalid/);
   await assert.rejects(f.executor.execute("academic.organizations.list", { limit: 101 }, "tenant-a", "user-a"), /between 1 and 100/);
+});
+
+
+test("worker tool executor exposes tenant-scoped gradebook assessment metadata only with current permission", async () => {
+  const f = fixture({ permissions: ["academic.course.read", "academic.gradebook.read"] });
+  assert.ok(f.executor.definitions().some(item => item.function.name === "academic.gradebook.assessments.list"));
+  const result = await f.executor.execute("academic.gradebook.assessments.list", { courseOfferingId: "offering-1" }, "tenant-a", "user-a");
+  assert.equal(result.items[0].name, "Final Examination");
+  assert.equal(result.items[0].status, "published");
+  assert.equal("tenantId" in result.items[0], false);
+  assert.equal("createdBy" in result.items[0], false);
+  assert.equal("scoreWriteGuardRevision" in result.items[0], false);
+  const offering = f.queries.find(item => item.collection === "academic_course_offerings.findOne");
+  assert.deepEqual(offering.filter, { _id: "offering-1", tenantId: "tenant-a", status: "active" });
+  const query = f.queries.find(item => item.collection === "academic_grade_assessments");
+  assert.deepEqual(query.filter, { tenantId: "tenant-a", courseOfferingId: "offering-1" });
+  assert.equal(query.options.maxTimeMS, 5000);
+  assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
+  const denied = fixture({ permissions: ["academic.course.read"] });
+  await assert.rejects(denied.executor.execute("academic.gradebook.assessments.list", { courseOfferingId: "offering-1" }, "tenant-a", "user-a"), /lacks a required permission/);
+  assert.equal(denied.queries.some(item => item.collection === "academic_grade_assessments"), false);
+  await assert.rejects(f.executor.execute("academic.gradebook.assessments.list", { courseOfferingId: "offering-1", tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
+  await assert.rejects(f.executor.execute("academic.gradebook.assessments.list", { courseOfferingId: "../tenant-b" }, "tenant-a", "user-a"), /course offering identifier/);
 });
