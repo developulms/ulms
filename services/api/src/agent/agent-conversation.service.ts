@@ -1,0 +1,150 @@
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
+import { TenantContextService } from "../tenancy/tenant-context.service";
+import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
+import { MongoService } from "../database/mongo.service";
+import { OutboxWriter } from "../events/outbox-writer";
+import { AgentConversation, AgentMessage, conversationSummary, messageView } from "./agent.types";
+
+const MAX_MESSAGE_LENGTH = 16_000;
+const MAX_TITLE_LENGTH = 120;
+const DEFAULT_PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 100;
+
+@Injectable()
+export class AgentConversationService {
+  private readonly conversations;
+  private readonly messages;
+
+  constructor(
+    private readonly tenantContext: TenantContextService,
+    collections: TenantMongoCollectionFactory,
+    private readonly mongo: MongoService,
+    private readonly outbox: OutboxWriter
+  ) {
+    this.conversations = collections.forCollection<AgentConversation>("agent_conversations");
+    this.messages = collections.forCollection<AgentMessage>("agent_messages");
+  }
+
+  async createConversation(title?: string) {
+    const context = this.tenantContext.require();
+    const normalizedTitle = (title ?? "New conversation").trim();
+    if (!normalizedTitle || normalizedTitle.length > MAX_TITLE_LENGTH) {
+      throw new BadRequestException(`Conversation title must contain 1–${MAX_TITLE_LENGTH} characters.`);
+    }
+    const now = new Date();
+    const conversation: AgentConversation = {
+      _id: randomUUID(),
+      tenantId: context.tenantId,
+      ownerId: context.subjectId,
+      title: normalizedTitle,
+      status: "active",
+      messageCount: 0,
+      createdAt: now,
+      updatedAt: now
+    };
+
+    await this.mongo.withTransaction(async (session) => {
+      await this.conversations.insertOne(conversation, session);
+      await this.outbox.append({
+        eventType: "agent.conversation.created",
+        schemaVersion: 1,
+        aggregateType: "agent_conversation",
+        aggregateId: conversation._id,
+        payload: { conversationId: conversation._id, ownerId: context.subjectId }
+      }, session);
+    });
+    return conversationSummary(conversation);
+  }
+
+  async listConversations(limit = DEFAULT_PAGE_SIZE) {
+    const boundedLimit = this.pageSize(limit);
+    const context = this.tenantContext.require();
+    const rows = await this.conversations.find({
+      ownerId: context.subjectId,
+      status: "active"
+    }).sort({ updatedAt: -1, _id: -1 }).limit(boundedLimit).toArray();
+    return rows.map(conversationSummary);
+  }
+
+  async getConversation(conversationId: string) {
+    const conversation = await this.requireOwnedConversation(conversationId);
+    return conversationSummary(conversation);
+  }
+
+  async listMessages(conversationId: string, limit = DEFAULT_PAGE_SIZE) {
+    const boundedLimit = this.pageSize(limit);
+    const context = this.tenantContext.require();
+    await this.requireOwnedConversation(conversationId);
+    const rows = await this.messages.find({
+      conversationId,
+      ownerId: context.subjectId
+    }).sort({ createdAt: 1, _id: 1 }).limit(boundedLimit).toArray();
+    return rows.map(messageView);
+  }
+
+  async submitMessage(conversationId: string, content: string) {
+    const context = this.tenantContext.require();
+    if (typeof content !== "string") throw new BadRequestException("Message content must be text.");
+    const normalizedContent = content.trim();
+    if (!normalizedContent || normalizedContent.length > MAX_MESSAGE_LENGTH) {
+      throw new BadRequestException(`Message content must contain 1–${MAX_MESSAGE_LENGTH} characters.`);
+    }
+    await this.requireOwnedConversation(conversationId);
+    const now = new Date();
+    const message: AgentMessage = {
+      _id: randomUUID(),
+      tenantId: context.tenantId,
+      conversationId,
+      ownerId: context.subjectId,
+      role: "user",
+      content: normalizedContent,
+      status: "received",
+      createdAt: now
+    };
+
+    await this.mongo.withTransaction(async (session) => {
+      await this.messages.insertOne(message, session);
+      const updated = await this.conversations.updateOne(
+        { _id: conversationId, ownerId: context.subjectId, status: "active" },
+        { $set: { updatedAt: now }, $inc: { messageCount: 1 } },
+        session
+      );
+      if (updated.matchedCount !== 1) {
+        throw new NotFoundException("The conversation is unavailable.");
+      }
+      await this.outbox.append({
+        eventType: "agent.message.received",
+        schemaVersion: 1,
+        aggregateType: "agent_conversation",
+        aggregateId: conversationId,
+        payload: {
+          conversationId,
+          messageId: message._id,
+          ownerId: context.subjectId,
+          contentLength: normalizedContent.length
+        }
+      }, session);
+    });
+
+    return messageView(message);
+  }
+
+  private async requireOwnedConversation(conversationId: string): Promise<AgentConversation> {
+    if (typeof conversationId !== "string" || !/^[0-9a-f-]{36}$/i.test(conversationId)) {
+      throw new BadRequestException("A valid conversation identifier is required.");
+    }
+    const context = this.tenantContext.require();
+    const conversation = await this.conversations.findOne({
+      _id: conversationId,
+      ownerId: context.subjectId
+    });
+    if (!conversation) throw new NotFoundException("The conversation is unavailable.");
+    return conversation;
+  }
+
+  private pageSize(value: number): number {
+    if (!Number.isInteger(value) || value < 1) return DEFAULT_PAGE_SIZE;
+    return Math.min(value, MAX_PAGE_SIZE);
+  }
+}
