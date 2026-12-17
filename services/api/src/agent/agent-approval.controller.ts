@@ -21,6 +21,12 @@ function parseLimit(value?: string): number {
 export class AgentApprovalController {
   constructor(private readonly approvals: AgentApprovalService) {}
 
+  @Get("mine")
+  @ApiOperation({ summary: "List the authenticated requester's own approval decisions and pending requests" })
+  mine(@Query("limit") limit?: string) {
+    return this.approvals.listRequested(parseLimit(limit));
+  }
+
   @Get()
   @ApiOperation({ summary: "List pending agent actions awaiting an authorized reviewer" })
   list(@Query("limit") limit?: string) {

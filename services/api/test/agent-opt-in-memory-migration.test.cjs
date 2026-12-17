@@ -16,3 +16,12 @@ test("agent memory migration registers strict consent and memory validators with
   assert.match(migration, /expireAfterSeconds: 0/);
   assert.match(migration, /memoryRevision: \{ bsonType: "int"/);
 });
+
+test("agent requester status index migration is registered and tenant/requester scoped", () => {
+  const root = path.join(__dirname, "../src");
+  const registry = fs.readFileSync(path.join(root, "database/migrations/registry.ts"), "utf8");
+  const migration = fs.readFileSync(path.join(root, "database/migrations/0045-agent-approval-requester-index.ts"), "utf8");
+  assert.match(registry, /agentApprovalRequesterIndexMigration/);
+  assert.match(migration, /version: "0045"/);
+  assert.match(migration, /tenantId: 1, requesterId: 1, createdAt: -1, _id: -1/);
+});

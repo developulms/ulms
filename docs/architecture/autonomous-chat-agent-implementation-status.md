@@ -83,10 +83,14 @@ Operational provisioning still needs to apply the updated `ulmsAgentWorker` cust
 - Decisions use compare-and-set updates so concurrent reviewers cannot approve/reject the same request twice.
 - The worker approval gate checks tenant, tool, expiry, independent reviewer and payload integrity, then inserts a unique one-time consumption receipt. The worker cannot mutate the approval record.
 - The worker role receives only find on immutable `agent_approvals` and insert-only access to `agent_approval_consumptions`; unique receipt IDs provide one-time semantics without granting the worker permission to mutate the approved payload or decision. It cannot create/delete approval requests or write institutional academic data.
-- Migration `0042` adds strict approval and consumption-receipt validators and queue/conversation indexes.
+- Migration `0042` adds strict approval and consumption-receipt validators and queue/conversation indexes. Migration `0045` adds a tenant/requester timeline index for the requester status endpoint.
 - The Chat Agent workspace includes a reviewer queue with explicit confirmation before approve/reject; the API enforces MFA and separation of duties independently of the UI.
 
 This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. The request API rejects tools unless the registry explicitly marks them as side-effecting and approval-required; the current registry contains only a read-only course-list tool. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. Consumption is deliberately at-most-once; a failed action requires a fresh approval rather than silently replaying an approved side effect. The `agent.approval.request` and `agent.approval.review` permissions must be provisioned in the tenant authorization policy before requesters or reviewers can use the endpoints.
+
+## Requester approval status — delivered
+
+The authenticated `GET /api/agent/approvals/mine` endpoint returns only requests created by the current subject in the verified tenant, including pending, approved, rejected and expired decisions. It requires `agent.approval.request`, bounds results to 100, and finalizes expired pending requests. The workspace refreshes this list periodically and displays decision time and reviewer note when available. This does not claim that an approved action was executed.
 
 ## Opt-in persistent memory — delivered; deployment provisioning remains
 
@@ -115,7 +119,7 @@ The required CI checks passed before merge. Apply migration `0044` and update th
 The following capabilities are not yet delivered as complete operational features. They must be implemented and tested rather than represented by UI-only placeholders:
 
 1. **Governed tool registry and execution.** The first read-only academic tool and bounded model-invoked function-call loop are delivered. Remaining work is to expand real ULMS domain adapters and add per-tool idempotency, stronger output budgets, and end-to-end operational acceptance.
-2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, add requester status/notifications, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
+2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
 3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, resumability and recovery after worker restarts.
 4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
 5. **Advanced memory and retrieval.** Session/project scopes, richer provenance, source permissions, retrieval evaluation, data minimization and continuous prompt-injection defenses. Initial explicit tenant/user opt-in memory is delivered in PR #559.
@@ -127,7 +131,7 @@ The following capabilities are not yet delivered as complete operational feature
 ## External operational prerequisites
 
 Before enabling the agent in a live environment:
-- Apply migrations `0040`, `0041`, `0042`, `0043` and `0044` through the controlled migration process. Migration `0043-agent-message-cancellation.ts` is part of the registered sequence and must not be skipped.
+- Apply migrations `0040`, `0041`, `0042`, `0043`, `0044` and `0045` through the controlled migration process. Migration `0043-agent-message-cancellation.ts` is part of the registered sequence and must not be skipped.
 - Provision the dedicated `ulmsAgentWorker` MongoDB custom role from `infra/mongodb/agent-worker-role.js` (self-managed MongoDB) or create the equivalent collection-level custom role in Atlas. Assign it only to a dedicated agent-worker database user; never reuse API or system-worker credentials. The role permits scoped conversation/message processing, current membership/tenant/course/approval/memory reads, and insert-only approval-consumption receipts; it does not grant institutional academic writes.
 - Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `tenant_memberships`, `tenant_registry`, `academic_courses`, `agent_memory_preferences`, `agent_memories` and `agent_approvals`, plus insert-only access to `agent_approval_consumptions` for the agent worker.
 - Provision the tenant-scoped `agent.approval.request` and `agent.approval.review` permissions; approval decisions also require an MFA-verified principal.

@@ -217,6 +217,24 @@ export class AgentApprovalService {
     return rows.map(approvalView);
   }
 
+  async listRequested(limit = 50) {
+    const context = this.tenantContext.require();
+    this.authorization.assertCurrentAllowed(
+      { type: "agent-approval", tenantId: context.tenantId },
+      "agent.approval.request",
+      { requiredPermissions: ["agent.approval.request"] }
+    );
+    const boundedLimit = Number.isInteger(limit) && limit >= 1 ? Math.min(limit, 100) : 50;
+    const now = new Date();
+    await this.approvals.updateMany(
+      { requesterId: context.subjectId, status: "PENDING", expiresAt: { $lte: now } },
+      { $set: { status: "EXPIRED", updatedAt: now } }
+    );
+    const rows = await this.approvals.find({ requesterId: context.subjectId })
+      .sort({ createdAt: -1, _id: -1 }).limit(boundedLimit).toArray();
+    return rows.map(approvalView);
+  }
+
   async decide(approvalId: string, decision: "APPROVED" | "REJECTED", reason?: string) {
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
