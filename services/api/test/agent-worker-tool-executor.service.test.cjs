@@ -372,9 +372,9 @@ test("worker returns only published assignments for the student's active offerin
   const f = fixture({ permissions: ["learning.assignment.self.read"], roles: ["student"], studentLinks });
   const result = await f.executor.execute("learning.assignments.mine.list", {}, "tenant-a", "user-a");
   assert.equal(result.items[0].id, "assignment-1");
-  assert.equal(result.items[0].instructions.length, 1200);
-  assert.equal(result.items[0].submission.responseText.length, 2000);
-  assert.equal(result.items[0].submission.feedback.length, 500);
+  assert.equal(result.items[0].instructions.length, 800);
+  assert.equal(result.items[0].submission.responseText.length, 1200);
+  assert.equal(result.items[0].submission.feedback.length, 400);
   assert.equal("createdBy" in result.items[0], false);
   assert.equal("reviewedBy" in result.items[0].submission, false);
   assert.deepEqual(f.queries.find(q => q.collection === "learning_assignments").filter, {
