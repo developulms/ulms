@@ -150,7 +150,6 @@ export class AgentConversationService {
           polling = true;
           try {
             const filter: Filter<AgentMessage> = {
-              tenantId: context.tenantId,
               conversationId,
               ownerId: context.subjectId
             };
@@ -160,11 +159,10 @@ export class AgentConversationService {
                 { createdAt: currentCursor.createdAt, _id: { $gt: currentCursor.id } }
               ];
             }
-            const rows = await this.mongo.db.collection<AgentMessage>("agent_messages")
-              .find(filter)
+            const rows = await this.tenantContext.run(context, () => this.messages.find(filter)
               .sort({ createdAt: 1, _id: 1 })
               .limit(100)
-              .toArray();
+              .toArray());
             for (const row of rows) {
               if (!active) break;
               const id = row.createdAt.toISOString() + "|" + row._id;
