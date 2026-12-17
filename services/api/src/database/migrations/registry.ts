@@ -46,6 +46,7 @@ import { agentApprovalRequesterIndexMigration } from "./0045-agent-approval-requ
 import { admissionsIntakeTimelineIndexMigration } from "./0046-admissions-intake-timeline-index";
 import { agentExecutionCheckpointsMigration } from "./0047-agent-execution-checkpoints";
 import { agentStreamingPartialResponseMigration } from "./0048-agent-streaming-partial-response";
+import { agentUsageMeteringMigration } from "./0049-agent-usage-metering";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -96,5 +97,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   agentApprovalRequesterIndexMigration,
   admissionsIntakeTimelineIndexMigration,
   agentExecutionCheckpointsMigration,
-  agentStreamingPartialResponseMigration
+  agentStreamingPartialResponseMigration,
+  agentUsageMeteringMigration
 ];
