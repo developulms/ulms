@@ -13,10 +13,12 @@ test("agent worker database role grants only conversation and message collection
   const password = randomUUID() + randomUUID();
   const admin = new MongoClient(adminUri);
   let worker;
+  let adminConnected = false;
   const adminDb = () => admin.db(databaseName);
 
   try {
     await admin.connect();
+    adminConnected = true;
     const privileges = [
       { resource: { db: databaseName, collection: "agent_conversations" }, actions: ["find", "update"] },
       { resource: { db: databaseName, collection: "agent_messages" }, actions: ["find", "insert", "update"] }
@@ -80,7 +82,7 @@ test("agent worker database role grants only conversation and message collection
   } finally {
     if (worker) await worker.close();
     if (admin) {
-      if (admin.topology?.isConnected()) {
+      if (adminConnected) {
         await adminDb().command({ dropUser: userName }).catch(() => undefined);
         await adminDb().command({ dropRole: roleName }).catch(() => undefined);
         for (const name of ["agent_conversations", "agent_messages", "platform_audit_events", "outbox_events"]) {
