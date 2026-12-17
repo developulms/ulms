@@ -13,6 +13,12 @@ Status: the worker execution, model-selected read-only tool loop, provider-side 
 7. On success, one MongoDB transaction marks the user message completed, inserts the assistant response and increments the conversation message count. The worker then records the success audit.
 8. Transient execution failures release the message lease and return the event to the outbox retry policy. Replayed events skip already completed or failed messages.
 
+## Authenticated persisted-message stream
+
+The authenticated conversation API exposes `GET /api/agent/conversations/:conversationId/events?after=createdAt|messageId` as server-sent events. The stream verifies conversation ownership before subscribing and applies the authenticated tenant, conversation and owner filters to every poll. It emits only newly persisted message records, ordered by `createdAt` and `_id`, with a composite replay cursor (`createdAt|messageId`). Clients reconnect using the last cursor; each poll is bounded to 100 messages, overlapping polls are prevented, and heartbeat events keep idle connections alive. The web client uses authenticated fetch streaming (bearer token and active tenant headers), reconnects from the last event cursor, deduplicates messages and retains the existing 750-millisecond polling path for in-progress message updates and provider partial-response snapshots.
+
+This is durable message-event streaming, distinct from provider token-delta streaming. Provider token deltas are checkpointed on the active user message; the workspace continues polling the message endpoint to refresh that in-progress snapshot.
+
 ## Separate identities and permissions
 
 The worker intentionally uses two database identities. Never reuse the API's `MONGODB_URI`.
