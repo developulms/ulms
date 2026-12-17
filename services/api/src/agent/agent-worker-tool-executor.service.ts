@@ -9,6 +9,7 @@ import { AgentWorkerIdentityService } from "./agent-worker-identity.service";
 const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
 const OFFERING_TOOL_ID = "academic.course-offerings.list";
+const ORGANIZATION_TOOL_ID = "academic.organizations.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const STATUSES = ["draft", "active", "archived"] as const;
 
@@ -85,10 +86,75 @@ export class AgentWorkerToolExecutorService {
           }
         }
       }
+    }, {
+      type: "function" as const,
+      function: {
+        name: ORGANIZATION_TOOL_ID,
+        description: "List campus, faculty, school and department units in the authenticated institution. Requires academic.organization.read.",
+        parameters: {
+          type: "object", additionalProperties: false,
+          properties: {
+            parentId: { type: "string", minLength: 1, maxLength: 128 },
+            status: { type: "string", enum: ["active", "archived"] },
+            limit: { type: "integer", minimum: 1, maximum: 100 }
+          }
+        }
+      }
     }];
   }
 
   async execute(toolId: string, rawArguments: unknown, tenantId: string, subjectId: string) {
+    if (toolId === ORGANIZATION_TOOL_ID) {
+      if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
+          (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {
+        throw new BadRequestException("Tool arguments must be a JSON object.");
+      }
+      const input = rawArguments as Record<string, unknown>;
+      if (Object.keys(input).some(key => !["parentId", "status", "limit"].includes(key))) {
+        throw new BadRequestException("Tool arguments contain unsupported properties.");
+      }
+      const parentId = input.parentId;
+      const status = input.status === undefined ? "active" : input.status;
+      const limit = input.limit === undefined ? 100 : input.limit;
+      if (parentId !== undefined && (typeof parentId !== "string" || parentId.length < 1 || parentId.length > 128)) {
+        throw new BadRequestException("The academic organization parent identifier is invalid.");
+      }
+      if (status !== "active" && status !== "archived") throw new BadRequestException("The academic organization status is invalid.");
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new BadRequestException("The academic organization result limit must be between 1 and 100.");
+      }
+      const principal = await this.identities.resolve(subjectId, tenantId);
+      if (!principal) throw new ForbiddenException("The user's current tenant membership could not be verified.");
+      return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
+        this.authorization.assertCurrentAllowed(
+          { type: "academic-organization", tenantId }, "academic.organization.list",
+          { requiredPermissions: ["academic.organization.read"] }
+        );
+        this.workerContext.require();
+        this.workerContext.assertPermission("agent.execute");
+        this.workerContext.assertPermission("audit.write");
+        await this.audit.append("agent.tool.execute", "academic-organization", ORGANIZATION_TOOL_ID, "started");
+        try {
+          const filter: Record<string, unknown> = { tenantId, parentId: parentId ?? null, status };
+          const rows = await this.mongo.db.collection("academic_organizations").find(filter, {
+            projection: { _id: 1, tenantId: 1, code: 1, name: 1, type: 1, parentId: 1, ancestorIds: 1, depth: 1, status: 1, updatedAt: 1 },
+            maxTimeMS: 5000
+          }).sort({ type: 1, name: 1, _id: 1 }).limit(limit).toArray();
+          const items = rows.map(organization => ({
+            id: String(organization._id), code: String(organization.code), name: String(organization.name),
+            type: String(organization.type), parentId: typeof organization.parentId === "string" ? organization.parentId : null,
+            ancestorIds: Array.isArray(organization.ancestorIds) ? organization.ancestorIds.slice(0, 4).map(String) : [],
+            depth: Number(organization.depth), status: String(organization.status),
+            updatedAt: organization.updatedAt instanceof Date ? organization.updatedAt.toISOString() : null
+          }));
+          await this.audit.append("agent.tool.execute", "academic-organization", ORGANIZATION_TOOL_ID, "succeeded");
+          return { toolId: ORGANIZATION_TOOL_ID, items, limit };
+        } catch (error) {
+          await this.audit.append("agent.tool.execute", "academic-organization", ORGANIZATION_TOOL_ID, "failed");
+          throw error;
+        }
+      });
+    }
     if (toolId === CALENDAR_TOOL_ID) {
       if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
           (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {

@@ -8,6 +8,7 @@ import { AcademicOrganizationService } from "./academic-organization.service";
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
   controllers: [AcademicOrganizationController],
-  providers: [AcademicOrganizationService]
+  providers: [AcademicOrganizationService],
+  exports: [AcademicOrganizationService]
 })
 export class AcademicOrganizationModule {}

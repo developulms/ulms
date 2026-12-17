@@ -52,6 +52,20 @@ function fixture({ permissions = ["academic.course.read"], membership = true } =
         };
       }
     },
+    academic_organizations: {
+      find(filter, options) {
+        queries.push({ collection: "academic_organizations", filter, options });
+        return {
+          sort() { return this; },
+          limit() { return this; },
+          async toArray() {
+            return [{ _id: "org-1", tenantId: filter.tenantId, code: "CAMP", name: "Main Campus",
+              type: "campus", parentId: filter.parentId, ancestorIds: [], depth: 0,
+              status: filter.status, updatedAt: new Date("2026-12-17T12:00:00.000Z") }];
+          }
+        };
+      }
+    },
     academic_courses: {
       find(filter, options) {
         queries.push({ collection: "academic_courses", filter, options });
@@ -149,4 +163,25 @@ test("worker tool executor exposes tenant-scoped course offerings only with curr
   await assert.rejects(f.executor.execute("academic.course-offerings.list", { tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
   await assert.rejects(f.executor.execute("academic.course-offerings.list", { status: "invalid" }, "tenant-a", "user-a"), /status filter/);
   await assert.rejects(f.executor.execute("academic.course-offerings.list", { limit: 101 }, "tenant-a", "user-a"), /between 1 and 100/);
+});
+
+
+test("worker tool executor exposes tenant-scoped organization hierarchy reads only with current permission", async () => {
+  const f = fixture({ permissions: ["academic.course.read", "academic.organization.read"] });
+  assert.ok(f.executor.definitions().some(item => item.function.name === "academic.organizations.list"));
+  const result = await f.executor.execute("academic.organizations.list", { status: "active", limit: 20 }, "tenant-a", "user-a");
+  assert.equal(result.items[0].name, "Main Campus");
+  assert.equal(result.items[0].type, "campus");
+  assert.equal("tenantId" in result.items[0], false);
+  const query = f.queries.find(item => item.collection === "academic_organizations");
+  assert.deepEqual(query.filter, { tenantId: "tenant-a", parentId: null, status: "active" });
+  assert.equal(query.options.maxTimeMS, 5000);
+  assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
+  const denied = fixture({ permissions: ["academic.course.read"] });
+  await assert.rejects(denied.executor.execute("academic.organizations.list", {}, "tenant-a", "user-a"), /lacks a required permission/);
+  assert.equal(denied.queries.some(item => item.collection === "academic_organizations"), false);
+  await assert.rejects(f.executor.execute("academic.organizations.list", { tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
+  await assert.rejects(f.executor.execute("academic.organizations.list", { parentId: "" }, "tenant-a", "user-a"), /parent identifier/);
+  await assert.rejects(f.executor.execute("academic.organizations.list", { status: "deleted" }, "tenant-a", "user-a"), /status is invalid/);
+  await assert.rejects(f.executor.execute("academic.organizations.list", { limit: 101 }, "tenant-a", "user-a"), /between 1 and 100/);
 });
