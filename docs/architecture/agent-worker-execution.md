@@ -43,7 +43,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Enablement requirements
 
-- Apply database migrations `0041` and `0047` before the agent worker handles events. Migration `0047` extends the strict `agent_messages` validator with bounded round, tool-call, tool-result and final-response checkpoints.
+- Apply database migrations `0041`, `0047` and `0048` before the agent worker handles events. Migration `0047` adds bounded durable round/tool/final checkpoints; migration `0048` adds a 64,000-character partial-response snapshot used by provider token streaming.
 - Provision a separate `ulmsAgentWorker` database user and set `AGENT_WORKER_MONGODB_URI`.
 - Provision the signed system-worker credential with the permissions listed above.
 - Configure provider variables in the deployment secret manager; never expose the API key to the browser.
@@ -52,7 +52,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Remaining product gates
 
-This worker generates text responses and executes bounded, model-selected read-only academic course, calendar, course offering, organization, gradebook assessment, admissions intake and own-student enrolment tools. It does not yet provide token streaming, durable multi-step run/checkpoint recovery, broad cross-domain tool coverage, multimodal attachments, model routing, cost accounting or MAC/MAD operational controls. These remain required before the Chat Agent can be described as fully autonomous or production complete.
+This worker streams provider text deltas into lease-fenced, bounded message checkpoints and displays the latest partial response in the authenticated workspace; retries clear and regenerate incomplete rounds, while completed tool results/final responses are recovered from checkpoints. It also executes bounded, model-selected read-only academic, admissions, student-enrolment and learning tools. Ordered event replay, durable multi-message plan orchestration, multimodal attachments, model routing, cost accounting and MAC/MAD operational controls remain outstanding; the Chat Agent must not be described as fully autonomous or production complete until those gates and live acceptance are complete.
 
 ## MongoDB Atlas provisioning
 
