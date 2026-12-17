@@ -132,7 +132,7 @@ The following capabilities are not yet delivered as complete operational feature
 ## External operational prerequisites
 
 Before enabling the agent in a live environment:
-- Apply migrations `0040` through `0047` through the controlled migration process. Migration `0043-agent-message-cancellation.ts` is part of the registered sequence and must not be skipped; migration `0046-admissions-intake-timeline-index.ts` adds the tenant-leading index used by bounded admissions intake reads; migration `0047-agent-execution-checkpoints.ts` enables strict bounded durable execution checkpoints.
+- Apply migrations `0040` through `0048` through the controlled migration process. Migration `0043-agent-message-cancellation.ts` is part of the registered sequence and must not be skipped; migration `0046-admissions-intake-timeline-index.ts` adds the tenant-leading index used by bounded admissions intake reads; migration `0047-agent-execution-checkpoints.ts` enables strict bounded durable execution checkpoints.
 - Provision the dedicated `ulmsAgentWorker` MongoDB custom role from `infra/mongodb/agent-worker-role.js` (self-managed MongoDB) or create the equivalent collection-level custom role in Atlas. Assign it only to a dedicated agent-worker database user; never reuse API or system-worker credentials. The role permits scoped conversation/message processing, current membership/tenant/course/approval/memory reads, and insert-only approval-consumption receipts; it does not grant institutional academic writes.
 - Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `tenant_memberships`, `tenant_registry`, `academic_courses`, `academic_calendars`, `academic_course_offerings`, `academic_organizations`, `academic_grade_assessments`, `admissions_intakes`, `tenant_student_identity_links`, `tenant_resource_registry`, `learning_assignments`, `agent_memory_preferences`, `agent_memories` and `agent_approvals`, plus insert-only access to `agent_approval_consumptions` for the agent worker.
 - Provision the tenant-scoped `agent.approval.request` and `agent.approval.review` permissions; approval decisions also require an MFA-verified principal.
@@ -159,14 +159,14 @@ No live provider credential, production deployment, or successful real-world mod
 
 1. Provision agent.approval.request and agent.approval.review permissions; connect one-time approval consumption to explicitly registered write adapters (none are enabled yet).
 2. Add durable multi-step run state, checkpoints, bounded retries and resumability; cooperative message cancellation is already delivered.
-3. Add authenticated streaming and reconnect/replay.
+3. Add authenticated ordered event replay and reconnect/resume. Provider token streaming and persisted partial-response snapshots are delivered; durable sequence IDs, replayable tool/status events and robust cross-device stream resumption remain.
 4. Add scoped memory/retrieval and secure multimodal attachments.
 5. Expand read-only tool adapters and add provider routing, usage/cost metering and quotas.
 6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.
 
 ## Execution cancellation — delivered
 
-PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal state, lease cleanup and an authenticated workspace control. PR #553 extends this to provider-side abort for an in-flight HTTPS request and fails closed if the cancellation monitor cannot verify current state. Durable run-level cancellation/checkpoint recovery and streaming reconnect remain outstanding.
+PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal state, lease cleanup and an authenticated workspace control. PR #553 extends this to provider-side abort for an in-flight HTTPS request and fails closed if the cancellation monitor cannot verify current state. Durable per-message checkpoints and provider token streaming are delivered. Ordered event replay, cross-device stream resumption and durable multi-message plan orchestration remain outstanding.
 
 ## Execution lease hardening — delivered
 
