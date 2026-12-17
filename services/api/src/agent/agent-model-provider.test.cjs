@@ -10,11 +10,11 @@ const ENV_KEYS = [
   "ULMS_AGENT_MAX_OUTPUT_TOKENS"
 ];
 
-function withEnvironment(values, operation) {
+async function withEnvironment(values, operation) {
   const previous = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
   for (const key of ENV_KEYS) delete process.env[key];
   Object.assign(process.env, values);
-  try { return operation(); }
+  try { return await operation(); }
   finally {
     for (const key of ENV_KEYS) {
       if (previous[key] === undefined) delete process.env[key];
@@ -35,7 +35,7 @@ test("agent provider is disabled by default and exposes no secret material", () 
   });
 });
 
-test("provider configuration rejects insecure URLs and invalid budgets", () => {
+test("provider configuration rejects insecure URLs and invalid budgets", async () => {
   withEnvironment({
     ULMS_AGENT_ENABLED: "true",
     ULMS_AGENT_PROVIDER: "openai-compatible",
