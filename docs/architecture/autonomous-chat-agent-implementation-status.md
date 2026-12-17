@@ -127,9 +127,11 @@ The following capabilities are not yet delivered as complete operational feature
 ## External operational prerequisites
 
 Before enabling the agent in a live environment:
-- Apply migrations `0040`, `0041`, `0042` and `0044` through the controlled migration process.
+- Apply migrations `0040`, `0041`, `0042`, `0043` and `0044` through the controlled migration process. Migration `0043-agent-message-cancellation.ts` is part of the registered sequence and must not be skipped.
+- Provision the dedicated `ulmsAgentWorker` MongoDB custom role from `infra/mongodb/agent-worker-role.js` (self-managed MongoDB) or create the equivalent collection-level custom role in Atlas. Assign it only to a dedicated agent-worker database user; never reuse API or system-worker credentials. The role permits scoped conversation/message processing, current membership/tenant/course/approval/memory reads, and insert-only approval-consumption receipts; it does not grant institutional academic writes.
 - Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `tenant_memberships`, `tenant_registry`, `academic_courses`, `agent_memory_preferences`, `agent_memories` and `agent_approvals`, plus insert-only access to `agent_approval_consumptions` for the agent worker.
 - Provision the tenant-scoped `agent.approval.request` and `agent.approval.review` permissions; approval decisions also require an MFA-verified principal.
+- Verify the actual tenant authorization policy grants those permissions only to intended requester/reviewer roles; the presence of the approval endpoints and reviewer UI does not provision policy grants.
 - Provision and verify the signed system-worker credential and its `outbox.dispatch`, `audit.write` and `agent.execute` permissions.
 - Configure `AGENT_WORKER_MONGODB_URI` and the model provider secret in the deployment secret manager.
 - Verify provider HTTPS connectivity, model allowlist, limits, timeout and error handling.
