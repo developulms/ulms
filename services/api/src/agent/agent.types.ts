@@ -31,6 +31,25 @@ export interface AgentConversation extends TenantOwnedDocument {
   updatedAt: Date;
 }
 
+export interface AgentExecutionCheckpointToolResult {
+  toolCallId: string;
+  content: string;
+}
+
+export interface AgentExecutionCheckpointRound {
+  round: number;
+  assistantContent: string;
+  toolCalls: Array<{ id: string; name: string; arguments: string }>;
+  toolResults: AgentExecutionCheckpointToolResult[];
+}
+
+export interface AgentExecutionCheckpoint {
+  version: 1;
+  rounds: AgentExecutionCheckpointRound[];
+  finalResponse?: string;
+  updatedAt: Date;
+}
+
 export interface AgentMessage extends TenantOwnedDocument {
   _id: string;
   conversationId: string;
@@ -43,6 +62,7 @@ export interface AgentMessage extends TenantOwnedDocument {
   leaseOwner?: string;
   leaseUntil?: Date;
   errorCode?: "conversation_unavailable" | "provider_unconfigured" | "provider_or_execution_error" | "cancelled_by_user";
+  executionCheckpoint?: AgentExecutionCheckpoint;
 }
 
 export interface AgentConversationSummary {
