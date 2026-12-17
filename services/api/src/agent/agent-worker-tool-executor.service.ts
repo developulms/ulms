@@ -522,9 +522,9 @@ export class AgentWorkerToolExecutorService {
                 typeof item._id !== "string" || typeof item.version !== "number" ||
                 !Number.isInteger(item.version) || item.version < 1 ||
                 typeof item.title !== "string" || item.title.length < 2 || item.title.length > 160 ||
-                typeof item.effectiveFrom !== "string" || !/^\d{4}-\\d{2}-\\d{2}$/.test(item.effectiveFrom) ||
+                typeof item.effectiveFrom !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.effectiveFrom) ||
                 (item.effectiveTo !== undefined && item.effectiveTo !== null &&
-                  (typeof item.effectiveTo !== "string" || !/^\d{4}-\\d{2}-\\d{2}$/.test(item.effectiveTo))) ||
+                  (typeof item.effectiveTo !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.effectiveTo))) ||
                 !["draft", "published", "retired"].includes(String(item.status)) ||
                 !Array.isArray(item.requirements) || item.requirements.length > 500 ||
                 !(item.createdAt instanceof Date) || !Number.isFinite(item.createdAt.getTime()) ||
