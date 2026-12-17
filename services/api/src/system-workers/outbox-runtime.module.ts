@@ -11,7 +11,8 @@ import { SystemWorkerModule } from "./system-worker.module";
 /**
  * Standalone worker dependency graph. Deliberately excludes AppModule,
  * MongoModule, HTTP controllers and tenant request guards. Privileged database
- * access is provided only by SystemWorkerMongoModule via its worker-only URI.
+ * outbox/audit access is provided by SystemWorkerMongoModule and agent-record
+ * access by AgentWorkerMongoModule, each using a distinct least-privilege URI.
  */
 @Module({
   imports: [SystemWorkerModule, AgentExecutionModule],
