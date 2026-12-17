@@ -193,9 +193,14 @@ export class AgentToolRegistry {
     const executionSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
     if (executionSignal.aborted) throw new ForbiddenException("The agent tool execution was cancelled.");
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let abortListener: (() => void) | undefined;
     try {
       const timeoutPromise = new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error("The agent tool execution timed out.")), definition.timeoutMs);
+      });
+      const abortPromise = new Promise<never>((_, reject) => {
+        abortListener = () => reject(new ForbiddenException("The agent tool execution was cancelled."));
+        executionSignal.addEventListener("abort", abortListener, { once: true });
       });
       const output = await Promise.race([
         definition.execute(args, Object.freeze({
@@ -203,11 +208,13 @@ export class AgentToolRegistry {
           subjectId: context.subjectId,
           signal: executionSignal
         })),
-        timeoutPromise
+        timeoutPromise,
+        abortPromise
       ]);
       return Object.freeze({ tool: definition.name, output: safeOutput(output) });
     } finally {
       if (timer) clearTimeout(timer);
+      if (abortListener) executionSignal.removeEventListener("abort", abortListener);
     }
   }
 }
