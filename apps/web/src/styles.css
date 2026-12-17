@@ -340,3 +340,15 @@
 .agent-runtime-notice{padding:13px 16px;border:1px solid var(--border,#dbe2ea);border-radius:12px;background:var(--surface-raised,#f8fafc)}
 .agent-runtime-notice p{margin:5px 0 0;color:var(--muted,#64748b)}
 @media(max-width:760px){.agent-layout{grid-template-columns:1fr}.agent-conversation-list{max-height:220px;overflow:auto}.agent-chat-panel{min-height:480px}.agent-message{max-width:96%}.agent-new-conversation{width:100%}}
+
+.agent-approval-review{display:grid;gap:12px;padding:16px;border:1px solid var(--border,#dbe2ea);border-radius:14px;background:var(--surface,#fff)}
+.agent-approval-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.agent-approval-heading h3{margin:0 0 4px;font-size:1rem}
+.agent-approval-heading p{margin:0;color:var(--muted,#64748b);font-size:.85rem}
+.agent-approval-list{display:grid;gap:10px}
+.agent-approval-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px;border:1px solid var(--border,#dbe2ea);border-radius:10px;background:var(--surface-raised,#f8fafc)}
+.agent-approval-card>div:first-child{display:grid;gap:4px;min-width:0}
+.agent-approval-card b{overflow-wrap:anywhere}
+.agent-approval-card small{color:var(--muted,#64748b);font-size:.75rem}
+.agent-approval-actions{display:flex;gap:8px;flex-shrink:0}
+@media(max-width:640px){.agent-approval-card{align-items:stretch;flex-direction:column}.agent-approval-actions{width:100%}.agent-approval-actions .btn{flex:1}}
