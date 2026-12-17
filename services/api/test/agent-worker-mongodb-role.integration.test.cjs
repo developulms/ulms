@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { MongoClient } = require("mongodb");
 const { randomUUID } = require("node:crypto");
 
-test("agent worker database role grants only conversation and message collection actions", {
+test("agent worker database role grants conversation writes and narrowly scoped institutional reads", {
   skip: !process.env.SYSTEM_WORKER_MONGODB_AUTH_TEST_ADMIN_URI
 }, async () => {
   const adminUri = process.env.SYSTEM_WORKER_MONGODB_AUTH_TEST_ADMIN_URI;
@@ -21,7 +21,10 @@ test("agent worker database role grants only conversation and message collection
     adminConnected = true;
     const privileges = [
       { resource: { db: databaseName, collection: "agent_conversations" }, actions: ["find", "update"] },
-      { resource: { db: databaseName, collection: "agent_messages" }, actions: ["find", "insert", "update"] }
+      { resource: { db: databaseName, collection: "agent_messages" }, actions: ["find", "insert", "update"] },
+      { resource: { db: databaseName, collection: "tenant_memberships" }, actions: ["find"] },
+      { resource: { db: databaseName, collection: "tenant_registry" }, actions: ["find"] },
+      { resource: { db: databaseName, collection: "academic_courses" }, actions: ["find"] }
     ];
     const existingRole = await adminDb().command({ rolesInfo: { role: roleName, db: databaseName }, showPrivileges: true });
     if (existingRole.roles?.length) {
@@ -29,7 +32,7 @@ test("agent worker database role grants only conversation and message collection
     } else {
       await adminDb().command({ createRole: roleName, privileges, roles: [] });
     }
-    for (const name of ["agent_conversations", "agent_messages", "platform_audit_events", "outbox_events"]) {
+    for (const name of ["agent_conversations", "agent_messages", "tenant_memberships", "tenant_registry", "academic_courses", "platform_audit_events", "outbox_events"]) {
       const exists = await adminDb().listCollections({ name }, { nameOnly: true }).hasNext();
       if (!exists) await adminDb().createCollection(name);
     }
@@ -39,6 +42,17 @@ test("agent worker database role grants only conversation and message collection
     await adminDb().collection("agent_messages").insertOne({
       _id: "message-" + process.pid, tenantId: "tenant-a", conversationId: "conversation-" + process.pid,
       ownerId: "user-a", role: "user", content: "hello", status: "received", createdAt: new Date()
+    });
+    await adminDb().collection("tenant_memberships").insertOne({
+      subjectId: "user-a", tenantId: "tenant-a", status: "active",
+      roles: ["lecturer"], permissions: ["academic.course.read"]
+    });
+    await adminDb().collection("tenant_registry").insertOne({
+      _id: "tenant-" + process.pid, slug: "tenant-a", status: "active"
+    });
+    await adminDb().collection("academic_courses").insertOne({
+      _id: "course-" + process.pid, tenantId: "tenant-a", code: "CS101",
+      title: "Computing", credits: 3, status: "active", updatedAt: new Date()
     });
     await adminDb().command({
       createUser: userName,
@@ -66,6 +80,18 @@ test("agent worker database role grants only conversation and message collection
       ownerId: "user-a", role: "assistant", content: "hello back", status: "completed", createdAt: new Date()
     });
     assert.ok(await workerDb.collection("agent_messages").findOne({ _id: "assistant-" + process.pid }));
+
+    assert.ok(await workerDb.collection("tenant_memberships").findOne({ subjectId: "user-a", tenantId: "tenant-a" }));
+    assert.ok(await workerDb.collection("tenant_registry").findOne({ slug: "tenant-a" }));
+    assert.ok(await workerDb.collection("academic_courses").findOne({ tenantId: "tenant-a", code: "CS101" }));
+    await assert.rejects(
+      workerDb.collection("academic_courses").updateOne({ _id: "course-" + process.pid }, { $set: { title: "tampered" } }),
+      error => error && error.code === 13
+    );
+    await assert.rejects(
+      workerDb.collection("tenant_memberships").updateOne({ subjectId: "user-a" }, { $set: { permissions: ["*"] } }),
+      error => error && error.code === 13
+    );
 
     await assert.rejects(
       workerDb.collection("platform_audit_events").findOne({}),
