@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { ForbiddenException } = require("@nestjs/common");
 const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
 const { AgentExecutionService } = require("../dist/agent/agent-execution.service");
 
@@ -283,4 +284,63 @@ test("agent worker stops when another worker takes ownership of the execution le
   await assert.rejects(f.service.process(f.event), /lease was lost while recording the failed attempt/);
   assert.equal(toolExecutions, 0);
   assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
+});
+
+test("agent worker retries transient tool infrastructure failures instead of hiding them from the outbox", async () => {
+  const f = fixture({
+    generate: async () => ({
+      content: "",
+      model: "test-model",
+      toolCalls: [{ id: "call-db", name: "academic.courses.list", arguments: "{}" }]
+    }),
+    executeTool: async () => { throw new Error("database unavailable"); }
+  });
+  await assert.rejects(f.service.process(f.event), /database unavailable/);
+  assert.equal(f.messages.rows[0].status, "received");
+  assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
+});
+
+test("agent worker returns a sanitized denial to the model for user authorization failures", async () => {
+  const requests = [];
+  const f = fixture({
+    generate: async request => {
+      requests.push(request);
+      if (requests.length === 1) {
+        return {
+          content: "",
+          model: "test-model",
+          toolCalls: [{ id: "call-forbidden", name: "academic.courses.list", arguments: "{}" }]
+        };
+      }
+      return { content: "I cannot access that course information with the current permissions.", model: "test-model" };
+    },
+    executeTool: async () => { throw new ForbiddenException("private permission details"); }
+  });
+  await f.service.process(f.event);
+  const toolMessage = requests[1].messages.find(message => message.role === "tool");
+  assert.match(toolMessage.content, /Tool execution was denied/);
+  assert.doesNotMatch(toolMessage.content, /private permission details/);
+  assert.equal(f.messages.rows.at(-1).status, "completed");
+});
+
+test("agent worker does not invoke a tool when model arguments are not a JSON object", async () => {
+  let executed = false;
+  const requests = [];
+  const f = fixture({
+    generate: async request => {
+      requests.push(request);
+      if (requests.length === 1) {
+        return {
+          content: "",
+          model: "test-model",
+          toolCalls: [{ id: "call-invalid", name: "academic.courses.list", arguments: "[]" }]
+        };
+      }
+      return { content: "The tool arguments were invalid.", model: "test-model" };
+    },
+    executeTool: async () => { executed = true; return { items: [] }; }
+  });
+  await f.service.process(f.event);
+  assert.equal(executed, false);
+  assert.match(requests[1].messages.find(message => message.role === "tool").content, /arguments were invalid/);
 });
