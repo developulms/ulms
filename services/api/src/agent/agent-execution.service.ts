@@ -28,6 +28,37 @@ function payloadRecord(value: unknown): Record<string, unknown> | null {
 export class AgentExecutionService {
   private readonly logger = new Logger(AgentExecutionService.name);
 
+  private async generateWithCancellation(
+    request: Parameters<AgentModelGateway["generate"]>[0],
+    messages: Collection<AgentMessage>,
+    messageId: string,
+    tenantId: string,
+    ownerId: string
+  ): Promise<Awaited<ReturnType<AgentModelGateway["generate"]>>> {
+    const controller = new AbortController();
+    let polling = false;
+    const monitor = setInterval(() => {
+      if (polling || controller.signal.aborted) return;
+      polling = true;
+      void messages.findOne({
+        _id: messageId,
+        tenantId,
+        ownerId,
+        status: "cancelled"
+      }).then(cancelled => {
+        if (cancelled) controller.abort(new Error("The agent execution was cancelled by its owner."));
+      }).catch(() => {
+        // Fail closed on a lost cancellation monitor: abort this provider call.
+        controller.abort(new Error("The agent cancellation monitor became unavailable."));
+      }).finally(() => { polling = false; });
+    }, 250);
+    try {
+      return await this.model.generate({ ...request, signal: controller.signal });
+    } finally {
+      clearInterval(monitor);
+    }
+  }
+
   private async assertNotCancelled(
     messages: Collection<AgentMessage>,
     messageId: string,
@@ -197,11 +228,11 @@ export class AgentExecutionService {
         const maxToolRounds = 4;
         for (let round = 0; round < maxToolRounds; round += 1) {
           await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId);
-          result = await this.model.generate({
+          result = await this.generateWithCancellation({
             idempotencyKey: messageId + ":round:" + round,
             messages: modelMessages,
             tools: this.tools.definitions()
-          });
+          }, messages, messageId, context.tenantId, context.subjectId);
           await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId);
           const calls = result.toolCalls ?? [];
           if (calls.length === 0) break;
@@ -288,7 +319,13 @@ export class AgentExecutionService {
           }
         });
       } catch (error) {
-        if (error instanceof Error && error.name === "AgentExecutionCancelledError") {
+        const cancellation = await messages.findOne({
+          _id: messageId,
+          tenantId: context.tenantId,
+          ownerId: context.subjectId,
+          status: "cancelled"
+        });
+        if (cancellation || (error instanceof Error && error.name === "AgentExecutionCancelledError")) {
           await this.audit.append("agent.execute", "agent_conversation", conversationId, "cancelled");
           return;
         }

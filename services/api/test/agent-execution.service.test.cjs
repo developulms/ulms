@@ -224,3 +224,21 @@ test("agent worker stops before tool execution and response commit when owner ca
   assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
   assert.equal(f.audits.at(-1).outcome, "cancelled");
 });
+
+
+test("agent worker aborts an in-flight provider request when the owner cancels", async () => {
+  let observedSignal;
+  const f = fixture({
+    generate: request => new Promise((resolve, reject) => {
+      observedSignal = request.signal;
+      request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
+      setTimeout(() => { f.messages.rows[0].status = "cancelled"; }, 20);
+    })
+  });
+  await f.service.process(f.event);
+  assert.equal(observedSignal instanceof AbortSignal, true);
+  assert.equal(observedSignal.aborted, true);
+  assert.equal(f.messages.rows[0].status, "cancelled");
+  assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
+  assert.equal(f.audits.at(-1).outcome, "cancelled");
+});
