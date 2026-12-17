@@ -73,7 +73,7 @@ export class AgentExecutionService {
 
       const now = new Date();
       const executionId = randomUUID();
-      const leaseOwner = identity.workerId + ":" + identity.correlationId;
+      const leaseOwner = identity.workerId + ":" + randomUUID();
       const claim = await messages.updateOne(
         {
           _id: messageId,
