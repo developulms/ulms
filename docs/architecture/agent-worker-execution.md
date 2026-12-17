@@ -1,6 +1,6 @@
 # ULMS autonomous agent worker execution
 
-Status: worker execution is proposed in [PR #544](https://github.com/developulms/ulms/pull/544). The provider gateway is merged; this worker path must pass CI and be deployed with its dedicated credentials before assistant responses are considered operational.
+Status: worker execution in [PR #544](https://github.com/developulms/ulms/pull/544) and the read-only academic adapter in [PR #548](https://github.com/developulms/ulms/pull/548) are merged. Bounded model-invoked tool calling is under implementation in branch `feat/agent-autonomous-tool-calling-phase-230`; it is not considered operational until its CI checks, migrations, shared HMAC secret and authenticated end-to-end deployment acceptance pass.
 
 ## Event flow
 
@@ -43,16 +43,16 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Enablement requirements
 
-- Apply database migration `0041` before the agent worker handles events.
+- Apply database migrations `0041` and `0042` before enabling autonomous tool execution.
 - Provision a separate `ulmsAgentWorker` database user and set `AGENT_WORKER_MONGODB_URI`.
 - Provision the signed system-worker credential with the permissions listed above.
-- Configure provider variables in the deployment secret manager; never expose the API key to the browser.
+- Configure provider variables, `ULMS_AGENT_INTERNAL_API_BASE_URL` and `ULMS_AGENT_INTERNAL_TOOL_SECRET` in the deployment secret manager; never expose any of these secrets to the browser.
 - Set `ULMS_AGENT_ENABLED=true` only after all credentials, role grants, provider limits and worker runtime are validated.
 - Keep `ULMS_AGENT_ENABLED=false` by default. When disabled, the worker marks the accepted user message failed with a non-sensitive status rather than generating a fabricated response.
 
 ## Remaining product gates
 
-This worker generates a single text assistant response. It does not yet provide token streaming, multi-step planning, tool registry/execution, human approvals, scoped long-term memory/retrieval, multimodal attachments, model routing, cost accounting or MAC/MAD operational controls. These remain required before the Chat Agent can be described as fully autonomous or production complete.
+The worker now has a bounded model-selected tool-call loop in the follow-on branch, but only one read-only academic adapter is registered. The current loop has no durable run checkpoints or resumable per-step state. It does not yet provide token streaming, human approvals, write-capable tools, scoped long-term memory/retrieval, multimodal attachments, model routing, cost accounting or MAC/MAD operational controls. These remain required before the Chat Agent can be described as fully autonomous or production complete.
 
 ## MongoDB Atlas provisioning
 
