@@ -23,7 +23,8 @@ test("agent-aware outbox router handles agent events internally and delegates ot
   const calls = [];
   const transport = new AgentAwareOutboxTransport(
     { async process(value) { calls.push(["agent", value.eventType]); } },
-    { async publish(value) { calls.push(["webhook", value.eventType]); } }
+    { async publish(value) { calls.push(["webhook", value.eventType]); } },
+    { require() {}, assertPermission() {} }
   );
   await transport.publish(event("agent.conversation.created"));
   await transport.publish(event("agent.message.received"));
