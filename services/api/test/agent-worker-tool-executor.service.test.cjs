@@ -135,7 +135,7 @@ function fixture({ permissions = ["academic.course.read"], membership = true, ro
     learning_submissions: {
       find(filter, options) {
         queries.push({ collection: "learning_submissions", filter, options });
-        return { limit() { return this; }, async toArray() {
+        return { sort() { return this; }, limit() { return this; }, async toArray() {
           return [{ _id: "submission-1", tenantId: filter.tenantId, studentResourceId: filter.studentResourceId,
             assignmentId: "assignment-1", responseText: "y".repeat(4500), status: "submitted", attempt: 2,
             feedback: "z".repeat(1200), reviewedAt: new Date("2026-12-03T00:00:00.000Z"),
