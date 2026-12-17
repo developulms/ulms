@@ -25,7 +25,7 @@ const messageValidator = {
         required: ["version", "rounds", "updatedAt"],
         additionalProperties: false,
         properties: {
-          version: { bsonType: "int", enum: [1] },
+          version: { bsonType: ["int", "long", "double"], enum: [1] },
           rounds: {
             bsonType: "array",
             maxItems: 4,
@@ -34,7 +34,7 @@ const messageValidator = {
               required: ["round", "assistantContent", "toolCalls", "toolResults"],
               additionalProperties: false,
               properties: {
-                round: { bsonType: "int", minimum: 0, maximum: 3 },
+                round: { bsonType: ["int", "long", "double"], enum: [0, 1, 2, 3] },
                 assistantContent: { bsonType: "string", maxLength: 64000 },
                 toolCalls: {
                   bsonType: "array",
