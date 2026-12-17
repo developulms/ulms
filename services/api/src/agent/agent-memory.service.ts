@@ -9,7 +9,7 @@ import { AgentConversation, AgentMemory, AgentMemoryCategory, AgentMemoryView } 
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CONTACT_VALUE = /(?:[^@\s]+@[^@\s]+\.[^@\s]+)|(?:\+?\d[\d ().-]{8,}\d)/;
-const CREDENTIAL_TEXT = /(?:password|api.?key|access.?token|private.?key|client.?secret)\s*[:=]/i;
+const CREDENTIAL_TEXT = /\b(?:password|api.?key|access.?token|private.?key|client.?secret|passport number|national.?id(?: number)?|bank account(?: number)?|phone number|email address|home address|date of birth)\b/i;
 const MAX_ACTIVE_MEMORIES = 25;
 const MAX_TITLE_LENGTH = 80;
 const MAX_CONTENT_LENGTH = 1200;
