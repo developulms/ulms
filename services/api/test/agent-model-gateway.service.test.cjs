@@ -8,7 +8,8 @@ const result = { content: "Hello back.", model: "test-model" };
 
 async function withEnvironment(values, operation) {
   const previous = new Map();
-  for (const [key, value] of Object.entries(values)) {
+  const settings = { ULMS_AGENT_CIRCUIT_FAILURE_THRESHOLD: 3, ULMS_AGENT_CIRCUIT_RESET_TIMEOUT_MS: 30000, ...values };
+  for (const [key, value] of Object.entries(settings)) {
     previous.set(key, process.env[key]);
     process.env[key] = String(value);
   }
