@@ -481,8 +481,12 @@ export class AcademicOrganizationService {
 
   async listChildren(
     parentId?: string,
-    status: AcademicOrganizationStatus = "active"
+    status: AcademicOrganizationStatus = "active",
+    limit = 100
   ): Promise<AcademicOrganizationDocument[]> {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new BadRequestException("Organization result limit must be between 1 and 100.");
+    }
     if (status !== "active" && status !== "archived") {
       throw new BadRequestException("Organization status must be active or archived.");
     }
@@ -493,6 +497,6 @@ export class AcademicOrganizationService {
       { requiredPermissions: ["academic.organization.read"] }
     );
     return this.organizations.find({ parentId: parentId ?? null, status })
-      .sort({ type: 1, name: 1 }).limit(100).toArray();
+      .sort({ type: 1, name: 1 }).limit(limit).toArray();
   }
 }
