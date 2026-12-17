@@ -38,6 +38,6 @@ import { AcademicCurriculumService } from "./curriculum.service";
     GradebookService,
     InstitutionalResourceService
   ],
-  exports: [CourseOfferingService]
+  exports: [CourseOfferingService, AcademicCalendarService]
 })
 export class AcademicModule {}
