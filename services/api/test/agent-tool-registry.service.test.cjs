@@ -87,3 +87,36 @@ test("tool registry rejects unsafe output fields and duplicate tool registration
   );
   assert.throws(() => f.registry.register(definition()), /already registered/);
 });
+
+test("tool registry enforces its execution timeout even when an adapter ignores cancellation", async () => {
+  const f = fixture();
+  const slow = new AgentToolRegistry(f.tenant);
+  slow.register(definition({
+    name: "slow_read",
+    timeoutMs: 100,
+    async execute() { return new Promise(() => {}); }
+  }));
+  await assert.rejects(
+    f.tenant.run(f.context, () => slow.execute("slow_read", { academicYear: "2026/2027" })),
+    /timed out/
+  );
+});
+
+test("tool registry propagates caller cancellation and stops awaiting the adapter", async () => {
+  const f = fixture();
+  const controller = new AbortController();
+  const cancellable = new AgentToolRegistry(f.tenant);
+  cancellable.register(definition({
+    name: "cancellable_read",
+    async execute(_input, context) {
+      return new Promise((resolve, reject) => {
+        context.signal.addEventListener("abort", () => reject(new Error("adapter aborted")), { once: true });
+      });
+    }
+  }));
+  const pending = f.tenant.run(f.context, () =>
+    cancellable.execute("cancellable_read", { academicYear: "2026/2027" }, controller.signal)
+  );
+  controller.abort();
+  await assert.rejects(pending, /cancelled/);
+});
