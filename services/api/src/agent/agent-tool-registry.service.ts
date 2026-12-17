@@ -3,6 +3,7 @@ import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { CourseOfferingService } from "../academic/course-offering.service";
+import { AcademicCurriculumService } from "../academic/curriculum.service";
 import { AcademicCalendarService } from "../academic/academic-calendar.service";
 import { AcademicOrganizationService } from "../academic/academic-organization.service";
 import { GradebookService } from "../academic/gradebook.service";
@@ -12,6 +13,7 @@ import { LearningService } from "../learning/learning.service";
 
 const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
+const CURRICULUM_TOOL_ID = "academic.curricula.list";
 const OFFERING_TOOL_ID = "academic.course-offerings.list";
 const ORGANIZATION_TOOL_ID = "academic.organizations.list";
 const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
@@ -40,6 +42,7 @@ function inputRecord(value: unknown): Record<string, unknown> {
 export class AgentToolRegistryService {
   constructor(
     private readonly courses: CourseOfferingService,
+    private readonly curricula: AcademicCurriculumService,
     private readonly calendars: AcademicCalendarService,
     private readonly organizations: AcademicOrganizationService,
     private readonly gradebook: GradebookService,
@@ -69,6 +72,20 @@ export class AgentToolRegistryService {
         properties: {
           status: { type: "string", enum: ["all", ...COURSE_STATUSES], default: "all" },
           limit: { type: "integer", minimum: 1, maximum: 100, default: 50 }
+        }
+      }
+    }, {
+      id: CURRICULUM_TOOL_ID,
+      title: "List academic programme curricula",
+      description: "Read versioned curriculum summaries for an active academic programme in the authenticated institution. Requires academic.curriculum.read.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        required: ["programId"],
+        properties: {
+          programId: { type: "string", minLength: 1, maxLength: 128 },
+          limit: { type: "integer", minimum: 1, maximum: 50, default: 20 }
         }
       }
     }, {
@@ -370,6 +387,39 @@ export class AgentToolRegistryService {
         id: item._id, code: item.code, name: item.name, type: item.type, parentId: item.parentId,
         ancestorIds: item.ancestorIds, depth: item.depth, status: item.status,
         updatedAt: item.updatedAt.toISOString()
+      })), limit };
+    }
+    if (toolId === CURRICULUM_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).some(key => key !== "programId" && key !== "limit")) {
+        throw new BadRequestException("The academic curriculum tool received unsupported input properties.");
+      }
+      const programId = input.programId;
+      const limit = input.limit === undefined ? 20 : input.limit;
+      if (typeof programId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(programId)) {
+        throw new BadRequestException("A valid academic programme identifier is required.");
+      }
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw new BadRequestException("The academic curriculum result limit must be between 1 and 50.");
+      }
+      const result = await this.curricula.list(programId);
+      const items = result.items.slice(0, limit);
+      const context = this.tenantContext.require();
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "agent.tool.executed", schemaVersion: 1, aggregateType: "agent_tool",
+          aggregateId: CURRICULUM_TOOL_ID,
+          payload: { toolId: CURRICULUM_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId,
+            programId, resultCount: items.length, sideEffect: false }
+        }, session);
+      });
+      return { toolId: CURRICULUM_TOOL_ID, programId, items: items.map(item => ({
+        id: item._id, programId: item.programId, version: item.version, title: item.title,
+        description: item.description, effectiveFrom: item.effectiveFrom, effectiveTo: item.effectiveTo,
+        requirementCount: item.requirements.length, status: item.status,
+        createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString(),
+        ...(item.publishedAt ? { publishedAt: item.publishedAt.toISOString() } : {}),
+        ...(item.retiredAt ? { retiredAt: item.retiredAt.toISOString() } : {})
       })), limit };
     }
     if (toolId === CALENDAR_TOOL_ID) {
