@@ -9,6 +9,8 @@ type Conversation = {
   createdAt: string;
   updatedAt: string;
 };
+type MemoryCategory = "preference" | "profile" | "project" | "other";
+type AgentMemory = { id: string; content: string; category: MemoryCategory; createdAt: string; expiresAt: string };
 type Message = {
   id: string;
   conversationId: string;
@@ -35,6 +37,18 @@ function isMessage(value: unknown): value is Message {
     ["received", "processing", "completed", "failed", "cancelled"].includes(String(item.status)) &&
     typeof item.createdAt === "string";
 }
+function isMemory(value: unknown): value is AgentMemory {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === "string" && typeof item.content === "string" &&
+    ["preference", "profile", "project", "other"].includes(String(item.category)) &&
+    typeof item.createdAt === "string" && typeof item.expiresAt === "string";
+}
+function isMemoryState(value: unknown): value is { enabled: boolean; items: AgentMemory[] } {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.enabled === "boolean" && Array.isArray(item.items) && item.items.every(isMemory);
+}
 function isConversationList(value: unknown): value is Conversation[] {
   return Array.isArray(value) && value.every(isConversation);
 }
@@ -52,6 +66,11 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [memoryEnabled, setMemoryEnabled] = useState(false);
+  const [memories, setMemories] = useState<AgentMemory[]>([]);
+  const [memoryDraft, setMemoryDraft] = useState("");
+  const [memoryCategory, setMemoryCategory] = useState<MemoryCategory>("other");
+  const [memoryLoading, setMemoryLoading] = useState(true);
 
   const loadConversations = useCallback(async (preferredId?: string | null) => {
     const result: unknown = await request<unknown>("/agent/conversations?limit=50");
@@ -86,6 +105,18 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
     }).catch(reason => {
       if (current) setError(reason instanceof Error ? reason.message : "Unable to load conversations.");
     }).finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [request]);
+
+  useEffect(() => {
+    let current = true;
+    setMemoryLoading(true);
+    void request<unknown>("/agent/memory").then(result => {
+      if (!isMemoryState(result)) throw new Error("The saved-memory response failed integrity validation.");
+      if (current) { setMemoryEnabled(result.enabled); setMemories(result.items); }
+    }).catch(reason => {
+      if (current) setError(reason instanceof Error ? reason.message : "Unable to load saved memory.");
+    }).finally(() => { if (current) setMemoryLoading(false); });
     return () => { current = false; };
   }, [request]);
 
@@ -133,6 +164,57 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to create the conversation.");
     } finally { setSending(false); }
+  }
+
+  async function updateMemoryPreference(enabled: boolean) {
+    setError(""); setNotice("");
+    try {
+      const result: unknown = await request<unknown>("/agent/memory/preference", {
+        method: "PUT",
+        body: JSON.stringify({ enabled })
+      });
+      if (!isMemoryState(result)) throw new Error("The saved-memory preference response is invalid.");
+      setMemoryEnabled(result.enabled);
+      setMemories(result.items);
+      setNotice(result.enabled
+        ? "Saved memory is enabled. Only entries you explicitly save are used as context."
+        : "Saved memory is disabled and all saved entries have been deleted.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to update saved-memory consent.");
+    }
+  }
+
+  async function saveMemory(event: FormEvent) {
+    event.preventDefault();
+    if (!memoryEnabled || !memoryDraft.trim()) return;
+    setError(""); setNotice("");
+    try {
+      const result: unknown = await request<unknown>("/agent/memory", {
+        method: "POST",
+        body: JSON.stringify({ content: memoryDraft.trim(), category: memoryCategory })
+      });
+      if (!isMemory(result)) throw new Error("The server returned an invalid memory entry.");
+      setMemories(current => [result, ...current]);
+      setMemoryDraft("");
+      setNotice("Saved memory entry. It will be included only while memory remains enabled.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to save this memory.");
+    }
+  }
+
+  async function deleteMemory(memoryId: string) {
+    setError(""); setNotice("");
+    try {
+      const result: unknown = await request<unknown>("/agent/memory/" + encodeURIComponent(memoryId), { method: "DELETE" });
+      if (!result || typeof result !== "object" || (result as Record<string, unknown>).deleted !== true ||
+          (result as Record<string, unknown>).id !== memoryId) {
+        throw new Error("The server returned an invalid memory deletion result.");
+      }
+      setMemories(current => current.filter(item => item.id !== memoryId));
+      setNotice("Saved memory entry deleted.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete this memory.");
+    }
   }
 
   async function cancelMessage(message: Message) {
@@ -185,6 +267,29 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
       </form>
     </div>
     <div className="agent-layout">
+    <section className="agent-memory-panel" aria-label="Saved agent memory">
+      <div className="agent-memory-heading">
+        <div><h3>Saved memory</h3><p>Memory is off by default. Only entries you explicitly save are reused, within this institution and your account.</p></div>
+        <label><input type="checkbox" checked={memoryEnabled} disabled={memoryLoading} onChange={event => void updateMemoryPreference(event.target.checked)}/> Enable saved memory</label>
+      </div>
+      {memoryEnabled && <>
+        <form className="agent-memory-form" onSubmit={saveMemory}>
+          <label className="sr-only" htmlFor="agent-memory-input">Memory entry</label>
+          <input id="agent-memory-input" value={memoryDraft} maxLength={2000} onChange={event => setMemoryDraft(event.target.value)} placeholder="Save a preference or useful project context…" />
+          <label className="sr-only" htmlFor="agent-memory-category">Memory category</label>
+          <select id="agent-memory-category" value={memoryCategory} onChange={event => setMemoryCategory(event.target.value as MemoryCategory)}>
+            <option value="preference">Preference</option><option value="profile">Profile</option><option value="project">Project</option><option value="other">Other</option>
+          </select>
+          <button className="btn secondary" type="submit" disabled={!memoryDraft.trim()}>Save memory</button>
+        </form>
+        <ul className="agent-memory-list">
+          {memories.map(item => <li key={item.id}><span><b>{item.category}</b> · {item.content}<small>Expires {new Date(item.expiresAt).toLocaleDateString()}</small></span><button type="button" className="btn secondary" onClick={() => void deleteMemory(item.id)}>Delete</button></li>)}
+          {memories.length === 0 && <li className="muted">No saved memory entries.</li>}
+        </ul>
+        <p className="muted">Entries expire automatically after one year. Turning memory off deletes all entries immediately.</p>
+      </>}
+    </section>
+
       <aside className="agent-conversation-list" aria-label="Conversation history">
         <h3>Conversations</h3>
         {loading ? <p className="loading" role="status">Loading conversations…</p> : conversations.length === 0
