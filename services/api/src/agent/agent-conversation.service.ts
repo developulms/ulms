@@ -5,9 +5,9 @@ import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
-import { Filter } from "mongodb";
+import type { Filter } from "mongodb";
 import { Observable, from, switchMap } from "rxjs";
-import { MessageEvent } from "@nestjs/common";
+import type { MessageEvent } from "@nestjs/common";
 import { AgentConversation, AgentMessage, conversationSummary, messageView } from "./agent.types";
 
 const MAX_MESSAGE_LENGTH = 16_000;
