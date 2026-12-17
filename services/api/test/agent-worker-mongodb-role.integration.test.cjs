@@ -47,7 +47,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     } else {
       await adminDb().command({ createRole: roleName, privileges, roles: [] });
     }
-    for (const name of ["agent_conversations", "agent_messages", "tenant_memberships", "tenant_registry", "tenant_student_identity_links", "tenant_resource_registry", "learning_assignments", "learning_submissions", "academic_courses", "academic_calendars", "academic_course_offerings", "academic_organizations", "academic_grade_assessments", "admissions_intakes", "learning_assignments", "agent_approvals", "agent_approval_consumptions", "agent_memory_preferences", "agent_memories", "platform_audit_events", "outbox_events"]) {
+    for (const name of ["agent_conversations", "agent_messages", "tenant_memberships", "tenant_registry", "tenant_student_identity_links", "tenant_resource_registry", "learning_assignments", "learning_submissions", "academic_courses", "academic_calendars", "academic_course_offerings", "academic_organizations", "academic_grade_assessments", "admissions_intakes", "agent_approvals", "agent_approval_consumptions", "agent_memory_preferences", "agent_memories", "platform_audit_events", "outbox_events"]) {
       const exists = await adminDb().listCollections({ name }, { nameOnly: true }).hasNext();
       if (!exists) await adminDb().createCollection(name);
     }
