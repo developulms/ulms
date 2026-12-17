@@ -52,7 +52,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Remaining product gates
 
-This worker streams provider text deltas into lease-fenced partial-response checkpoints and displays the latest snapshot in the authenticated workspace. It executes bounded, model-selected read-only academic, admissions, student-enrolment, learning-assignment and own-submission tools. Ordered event replay, cross-device stream resumption, durable multi-message plan orchestration, broader cross-domain tools, multimodal attachments, model routing, cost accounting and MAC/MAD operational controls remain; the Chat Agent is not fully autonomous or production complete until these gates and live acceptance are complete.
+This worker streams provider text deltas into lease-fenced partial-response checkpoints and displays the latest snapshot in the authenticated workspace. It executes bounded, model-selected read-only academic, admissions, student-enrolment, learning-assignment and own-submission tools. The current workspace retrieves the latest persisted partial snapshot through authenticated message reads; it does not yet replay every delta as an ordered event stream. Cross-device event replay, durable multi-message plan orchestration, broader cross-domain tools, multimodal attachments, model routing, cost accounting and MAC/MAD operational controls remain; the Chat Agent is not fully autonomous or production complete until these gates and live acceptance are complete.
 
 ## MongoDB Atlas provisioning
 
