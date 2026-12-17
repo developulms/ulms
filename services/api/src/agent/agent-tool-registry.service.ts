@@ -3,8 +3,10 @@ import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { CourseOfferingService } from "../academic/course-offering.service";
+import { AcademicCalendarService } from "../academic/academic-calendar.service";
 
 const TOOL_ID = "academic.courses.list";
+const CALENDAR_TOOL_ID = "academic.calendars.list";
 const COURSE_STATUSES = ["draft", "active", "archived"] as const;
 
 type CourseStatus = typeof COURSE_STATUSES[number];
@@ -24,6 +26,7 @@ function inputRecord(value: unknown): Record<string, unknown> {
 export class AgentToolRegistryService {
   constructor(
     private readonly courses: CourseOfferingService,
+    private readonly calendars: AcademicCalendarService,
     private readonly tenantContext: TenantContextService,
     private readonly mongo: MongoService,
     private readonly outbox: OutboxWriter
@@ -49,10 +52,52 @@ export class AgentToolRegistryService {
           limit: { type: "integer", minimum: 1, maximum: 100, default: 50 }
         }
       }
+    }, {
+      id: CALENDAR_TOOL_ID,
+      title: "List academic calendars",
+      description: "Read academic calendars and term schedules in the authenticated institution. Requires academic.calendar.read.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: { limit: { type: "integer", minimum: 1, maximum: 100, default: 25 } }
+      }
     }];
   }
 
   async execute(toolId: string, rawInput: unknown) {
+    if (toolId === CALENDAR_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).some(key => key !== "limit")) {
+        throw new BadRequestException("The academic calendar tool received unsupported input properties.");
+      }
+      const limit = input.limit === undefined ? 25 : input.limit;
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new BadRequestException("The academic calendar result limit must be between 1 and 100.");
+      }
+      const calendars = await this.calendars.list(limit);
+      return {
+        toolId: CALENDAR_TOOL_ID,
+        items: calendars.map(calendar => ({
+          id: calendar._id,
+          academicYearCode: calendar.academicYearCode,
+          name: calendar.name,
+          timezone: calendar.timezone,
+          startDate: calendar.startDate.toISOString(),
+          endDate: calendar.endDate.toISOString(),
+          status: calendar.status,
+          terms: calendar.terms.map(term => ({
+            code: term.code,
+            name: term.name,
+            startDate: term.startDate.toISOString(),
+            endDate: term.endDate.toISOString(),
+            status: term.status
+          }))
+        })),
+        limit
+      };
+    }
     if (toolId !== TOOL_ID) throw new BadRequestException("The requested agent tool is not registered.");
     const input = inputRecord(rawInput);
     if (Object.keys(input).some(key => key !== "status" && key !== "limit")) {
