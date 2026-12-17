@@ -164,3 +164,21 @@ test("agent message cancellation is tenant and owner scoped and idempotent", asy
     /conversation is unavailable/
   );
 });
+
+
+test("agent message history returns the latest bounded window in chronological order", async () => {
+  const f = fixture();
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, async () => {
+    const conversation = await f.service.createConversation();
+    const first = await f.service.submitMessage(conversation.id, "first");
+    const second = await f.service.submitMessage(conversation.id, "second");
+    const third = await f.service.submitMessage(conversation.id, "third");
+    f.messages.rows[0].createdAt = new Date("2026-01-01T00:00:00.000Z");
+    f.messages.rows[1].createdAt = new Date("2026-01-02T00:00:00.000Z");
+    f.messages.rows[2].createdAt = new Date("2026-01-03T00:00:00.000Z");
+    const latest = await f.service.listMessages(conversation.id, 2);
+    return { first, second, third, latest };
+  });
+  assert.deepEqual(result.latest.map(message => message.id), [result.second.id, result.third.id]);
+  assert.deepEqual(result.latest.map(message => message.content), ["second", "third"]);
+});
