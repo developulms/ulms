@@ -48,6 +48,9 @@ export class AgentModelGateway {
   }
 
   generate(request: AgentModelRequest): Promise<AgentModelResult> {
+    if (!this.provider.isConfigured()) {
+      throw new ServiceUnavailableException("The ULMS agent model gateway is not configured.");
+    }
     return this.invoke(request, () => this.provider.generate(request));
   }
 
