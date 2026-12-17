@@ -18,6 +18,7 @@ class MemoryCollection {
     const row = this.rows.find(item => matches(item, filter));
     if (!row) return { matchedCount: 0 };
     Object.assign(row, update.$set ?? {});
+    for (const [key, amount] of Object.entries(update.$inc ?? {})) row[key] = (row[key] ?? 0) + amount;
     return { matchedCount: 1 };
   }
   async deleteOne(filter) {
