@@ -105,3 +105,66 @@ test("provider rejects rate limits and invalid input without exposing provider r
     await assert.rejects(provider.generate({ messages: Array.from({ length: 65 }, () => ({ role: "user", content: "x" })) }), /message limits/);
   });
 });
+
+
+test("provider advertises bounded tools and parses function-call envelopes without executing them", async () => {
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://provider.example",
+    ULMS_AGENT_API_KEY: "test-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "test-model"
+  }, async () => {
+    let captured;
+    const provider = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async (_url, init) => {
+      captured = JSON.parse(init.body);
+      return new Response(JSON.stringify({
+        model: "test-model",
+        choices: [{
+          message: {
+            content: "",
+            tool_calls: [{
+              id: "call-1",
+              type: "function",
+              function: { name: "academic.courses.list", arguments: "{\\"status\\":\\"active\\",\\"limit\\":10}" }
+            }]
+          }
+        }]
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    const result = await provider.generate({
+      messages: [{ role: "user", content: "List active courses." }],
+      tools: [{
+        type: "function",
+        function: {
+          name: "academic.courses.list",
+          description: "List courses.",
+          parameters: { type: "object", additionalProperties: false }
+        }
+      }]
+    });
+    assert.equal(captured.tool_choice, "auto");
+    assert.equal(captured.tools[0].function.name, "academic.courses.list");
+    assert.equal(result.content, "");
+    assert.deepEqual(result.toolCalls, [{
+      id: "call-1",
+      name: "academic.courses.list",
+      arguments: "{\\"status\\":\\"active\\",\\"limit\\":10}"
+    }]);
+  });
+});
+
+test("provider rejects malformed and oversized model tool-call envelopes", async () => {
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://provider.example",
+    ULMS_AGENT_API_KEY: "test-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "test-model"
+  }, async () => {
+    const malformed = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async () =>
+      new Response(JSON.stringify({ choices: [{ message: { content: "", tool_calls: [{ id: "x", function: { name: "bad name", arguments: "{}" } }] } }] }), { status: 200 })
+    );
+    await assert.rejects(malformed.generate({ messages: [{ role: "user", content: "run" }] }), /invalid tool call/);
+  });
+});
