@@ -76,11 +76,12 @@ function validateRequest(request: AgentModelRequest): void {
     const names = new Set<string>();
     for (const tool of request.tools) {
       const fn = tool?.function;
+      const serializedParameters = fn && plainRecord(fn.parameters) ? JSON.stringify(fn.parameters) : undefined;
       if (tool?.type !== "function" || !fn ||
           typeof fn.name !== "string" || !/^[a-z][a-z0-9_.-]{2,127}$/.test(fn.name) ||
           typeof fn.description !== "string" || !fn.description.trim() || fn.description.length > 512 ||
-          !plainRecord(fn.parameters) || JSON.stringify(fn.parameters).length > 16_384 ||
-          names.has(fn.name)) {
+          !plainRecord(fn.parameters) || typeof serializedParameters !== "string" ||
+          serializedParameters.length > 16_384 || names.has(fn.name)) {
         throw new ServiceUnavailableException("The agent request contains an invalid tool definition.");
       }
       names.add(fn.name);
