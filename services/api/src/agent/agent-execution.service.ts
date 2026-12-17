@@ -328,6 +328,9 @@ export class AgentExecutionService {
               }, messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner, executionDeadline);
               await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
               const calls = result.toolCalls ?? [];
+              if (totalToolCalls + calls.length > 8) {
+                throw new Error("The agent exceeded its bounded tool execution budget.");
+              }
               if (calls.length === 0) {
                 checkpoint.finalResponse = result.content;
                 await persistCheckpoint();
