@@ -14,7 +14,7 @@ type Message = {
   conversationId: string;
   role: "user" | "assistant" | "tool";
   content: string;
-  status: "received" | "processing" | "completed" | "failed";
+  status: "received" | "processing" | "completed" | "failed" | "cancelled";
   createdAt: string;
 };
 
