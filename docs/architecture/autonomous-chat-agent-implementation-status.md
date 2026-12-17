@@ -71,7 +71,7 @@ The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository gov
 
 The worker tool path intentionally reads only the academic course, academic calendar, course offering, organization, gradebook assessment, admissions intake and learning assignment collections, each with an explicit tenant filter and minimized projection. It does not enable write-capable tools. The existing authenticated API tool endpoint remains separately governed by the domain service. All required CI checks passed before merge.
 
-Operational provisioning still needs to apply the updated `ulmsAgentWorker` custom role (including read-only access to `tenant_memberships`, `tenant_registry`, `academic_courses`, `academic_calendars`, `academic_course_offerings`, `academic_organizations`, `academic_grade_assessments`, `admissions_intakes`, `learning_assignments` and `agent_approvals`, plus insert-only access to `agent_approval_consumptions`) on the actual MongoDB deployment before the autonomous read tool can run there. CI tests do not prove that external database role change has been applied.
+Operational provisioning still needs to apply the updated `ulmsAgentWorker` custom role (including read-only access to `tenant_memberships`, `tenant_registry`, `tenant_resource_registry`, `academic_courses`, `academic_calendars`, `academic_course_offerings`, `academic_organizations`, `academic_grade_assessments`, `admissions_intakes`, `learning_assignments` and `agent_approvals`, plus insert-only access to `agent_approval_consumptions`) on the actual MongoDB deployment before the autonomous read tool can run there. CI tests do not prove that external database role change has been applied.
 
 ## Human approval workflow — delivered (no write-capable tool enabled)
 
