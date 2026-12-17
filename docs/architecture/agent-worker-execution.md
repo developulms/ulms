@@ -83,3 +83,10 @@ The merged approval workflow stores tenant/conversation-scoped proposals, enforc
 ## Lease hardening
 
 Merged lease hardening renews the four-minute message lease before model/tool work, verifies execution ID and lease owner after provider/tool calls, aborts provider requests on cancellation or lease loss, and requires an unexpired matching lease in the final transaction. A 210-second total run deadline remains below the five-minute outbox lease. Transient database/audit/infrastructure errors propagate to the outbox retry policy; only user input/authorization denials are sanitized for the model.
+
+
+## Authenticated persisted-message stream
+
+The authenticated conversation API exposes `GET /api/agent/conversations/:conversationId/events` as server-sent events. The stream verifies conversation ownership before subscribing and applies the authenticated tenant, conversation and owner filters to every poll. It emits only newly persisted message records, ordered by `createdAt` and `_id`, with a composite replay cursor (`createdAt|messageId`). Clients reconnect using the last cursor; each poll is bounded to 100 messages, overlapping polls are prevented, and heartbeat events keep idle connections alive. The web client uses authenticated fetch streaming (bearer token and active tenant headers), reconnects from the last event cursor, deduplicates messages and retains the existing bounded polling path for message-status refresh.
+
+This is durable message-event streaming, not provider token-delta streaming. The provider adapters still return a completed response before the assistant message is persisted; partial token streaming remains a separate capability.
