@@ -105,3 +105,89 @@ test("provider rejects rate limits and invalid input without exposing provider r
     await assert.rejects(provider.generate({ messages: Array.from({ length: 65 }, () => ({ role: "user", content: "x" })) }), /message limits/);
   });
 });
+
+test("provider returns bounded function tool calls and serializes the explicit allow-list", async () => {
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://provider.example",
+    ULMS_AGENT_API_KEY: "test-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "test-model"
+  }, async () => {
+    let captured;
+    const fetcher = async (_url, init) => {
+      captured = JSON.parse(init.body);
+      return new Response(JSON.stringify({
+        id: "request-tools",
+        model: "test-model",
+        choices: [{
+          message: {
+            content: null,
+            tool_calls: [{
+              id: "call-1",
+              type: "function",
+              function: {
+                name: "academic.courses.list",
+                arguments: "{\"status\":\"active\",\"limit\":25}"
+              }
+            }]
+          }
+        }],
+        usage: { prompt_tokens: 30, completion_tokens: 12, total_tokens: 42 }
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    };
+    const provider = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), fetcher);
+    const tools = [{
+      type: "function",
+      function: {
+        name: "academic.courses.list",
+        description: "List academic courses for the authenticated institution.",
+        parameters: {
+          type: "object",
+          properties: { status: { type: "string" }, limit: { type: "integer" } },
+          additionalProperties: false
+        }
+      }
+    }];
+    const result = await provider.generate({
+      idempotencyKey: "message-123:round:0",
+      messages: [{ role: "user", content: "List active courses." }],
+      tools
+    });
+    assert.equal(captured.tool_choice, "auto");
+    assert.equal(captured.tools[0].function.name, "academic.courses.list");
+    assert.equal(result.content, "");
+    assert.equal(result.toolCalls[0].function.name, "academic.courses.list");
+    assert.equal(result.toolCalls[0].function.arguments, "{\"status\":\"active\",\"limit\":25}");
+    assert.equal(result.usage.totalTokens, 42);
+  });
+});
+
+test("provider rejects malformed, duplicate and oversized tool calls", async () => {
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://provider.example",
+    ULMS_AGENT_API_KEY: "test-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "test-model"
+  }, async () => {
+    const malformed = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async () =>
+      new Response(JSON.stringify({
+        choices: [{ message: { content: null, tool_calls: [{
+          id: "call-1", type: "function",
+          function: { name: "academic.courses.list", arguments: "{not-json" }
+        }] } }]
+      }), { status: 200 })
+    );
+    await assert.rejects(malformed.generate({ messages: [{ role: "user", content: "List courses" }] }), /malformed tool arguments/);
+    const duplicate = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async () =>
+      new Response(JSON.stringify({
+        choices: [{ message: { content: null, tool_calls: [
+          { id: "call-1", type: "function", function: { name: "academic.courses.list", arguments: "{}" } },
+          { id: "call-1", type: "function", function: { name: "academic.courses.list", arguments: "{}" } }
+        ] } }]
+      }), { status: 200 })
+    );
+    await assert.rejects(duplicate.generate({ messages: [{ role: "user", content: "List courses" }] }), /invalid tool call/);
+  });
+});
