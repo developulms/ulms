@@ -191,3 +191,41 @@ test("provider rejects malformed, duplicate and oversized tool calls", async () 
     await assert.rejects(duplicate.generate({ messages: [{ role: "user", content: "List courses" }] }), /invalid tool call/);
   });
 });
+
+test("provider serializes assistant tool-call and tool-result messages in protocol order", async () => {
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://provider.example",
+    ULMS_AGENT_API_KEY: "test-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "test-model"
+  }, async () => {
+    let captured;
+    const provider = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async (_url, init) => {
+      captured = JSON.parse(init.body);
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: "The course list is available." } }]
+      }), { status: 200 });
+    });
+    await provider.generate({
+      messages: [
+        { role: "user", content: "List courses." },
+        {
+          role: "assistant",
+          content: "",
+          toolCalls: [{
+            id: "call-1",
+            type: "function",
+            function: { name: "academic.courses.list", arguments: "{}" }
+          }]
+        },
+        { role: "tool", toolCallId: "call-1", content: "{\"items\":[]}" }
+      ]
+    });
+    assert.equal(captured.messages[1].role, "assistant");
+    assert.equal(captured.messages[1].content, null);
+    assert.equal(captured.messages[1].tool_calls[0].id, "call-1");
+    assert.equal(captured.messages[2].role, "tool");
+    assert.equal(captured.messages[2].tool_call_id, "call-1");
+  });
+});
