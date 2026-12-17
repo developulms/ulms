@@ -197,3 +197,30 @@ test("provider rejects duplicate or non-function tool-call identifiers", async (
     await assert.rejects(wrongType.generate({ messages: [{ role: "user", content: "List courses" }] }), /invalid tool call/);
   });
 });
+
+
+test("provider forwards caller cancellation to its outbound HTTPS request", async () => {
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://provider.example",
+    ULMS_AGENT_API_KEY: "test-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "test-model"
+  }, async () => {
+    let observedSignal;
+    const provider = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async (_url, init) => {
+      observedSignal = init.signal;
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () => reject(new Error("request aborted")), { once: true });
+      });
+    });
+    const controller = new AbortController();
+    const pending = provider.generate({
+      messages: [{ role: "user", content: "hello" }],
+      signal: controller.signal
+    });
+    controller.abort(new Error("cancelled by owner"));
+    await assert.rejects(pending, /provider request failed or timed out/);
+    assert.equal(observedSignal.aborted, true);
+  });
+});
