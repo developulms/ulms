@@ -111,6 +111,14 @@ test("approval request rejects sensitive argument fields and missing request per
   await assert.rejects(f.run("requester", ["agent.approval.request"], false, () =>
     f.service.request({
       conversationId: "22222222-2222-4222-8222-222222222222",
+      toolId: "academic.courses.list",
+      summary: "Read courses",
+      arguments: { limit: 10 }
+    })
+  ), /not registered as an approval-required/);
+  await assert.rejects(f.run("requester", ["agent.approval.request"], false, () =>
+    f.service.request({
+      conversationId: "22222222-2222-4222-8222-222222222222",
       toolId: "academic.course.update",
       summary: "Update course",
       arguments: { apiToken: "must-not-persist" }
