@@ -11,7 +11,9 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { OutboxEvent } from "../events/outbox.types";
 
 const MAX_HISTORY_MESSAGES = 30;
-const MAX_HISTORY_CHARACTERS = 56_000;
+const MAX_HISTORY_CHARACTERS = 40_000;
+const MAX_TOOL_RESULT_CHARACTERS = 6_000;
+const MAX_TOOL_RESULT_TOTAL_CHARACTERS = 12_000;
 const AGENT_SYSTEM_PROMPT = "You are the ULMS institutional assistant. Be accurate, concise, respectful and transparent about uncertainty. Do not claim to have accessed institutional records or performed actions unless an authorized ULMS tool has actually provided that information or completed the action. Never invent student, staff, financial, academic or institutional records. Ask for clarification when a request is ambiguous.";
 
 function payloadRecord(value: unknown): Record<string, unknown> | null {
@@ -171,6 +173,7 @@ export class AgentExecutionService {
         ];
         let result: Awaited<ReturnType<AgentModelGateway["generate"]>> | undefined;
         let totalToolCalls = 0;
+        let totalToolResultCharacters = 0;
         const maxToolRounds = 4;
         for (let round = 0; round < maxToolRounds; round += 1) {
           result = await this.model.generate({
@@ -209,12 +212,16 @@ export class AgentExecutionService {
               toolResult = { error: "Tool execution was denied or unavailable." };
             }
             const serialized = JSON.stringify(toolResult);
+            const remainingToolBudget = MAX_TOOL_RESULT_TOTAL_CHARACTERS - totalToolResultCharacters;
+            const boundedResult = serialized.length > MAX_TOOL_RESULT_CHARACTERS ||
+              serialized.length > remainingToolBudget
+              ? JSON.stringify({ error: "Tool result exceeded the conversation budget; use a narrower query." })
+              : serialized;
+            totalToolResultCharacters += boundedResult.length;
             modelMessages.push({
               role: "tool",
               toolCallId: call.id,
-              content: serialized.length > 32_000
-                ? JSON.stringify({ error: "Tool result exceeded the response budget." })
-                : serialized
+              content: boundedResult
             });
           }
           if (round === maxToolRounds - 1) {
