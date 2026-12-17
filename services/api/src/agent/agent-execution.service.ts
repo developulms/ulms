@@ -332,14 +332,17 @@ export class AgentExecutionService {
               checkpoint.partialResponse = "";
               await persistCheckpoint();
               let persistedPartialLength = 0;
+              let lastPartialPersistAt = Date.now();
               const onDelta: AgentModelDeltaHandler = async delta => {
                 checkpoint.partialResponse = (checkpoint.partialResponse ?? "") + delta;
                 if (checkpoint.partialResponse.length > 64_000) {
                   throw new Error("The agent streaming response exceeded its output budget.");
                 }
-                if (checkpoint.partialResponse.length - persistedPartialLength >= 128) {
+                if (checkpoint.partialResponse.length - persistedPartialLength >= 512 ||
+                    Date.now() - lastPartialPersistAt >= 750) {
                   await persistCheckpoint();
                   persistedPartialLength = checkpoint.partialResponse.length;
+                  lastPartialPersistAt = Date.now();
                 }
               };
               result = await this.generateWithCancellation({
