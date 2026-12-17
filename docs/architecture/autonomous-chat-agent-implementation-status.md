@@ -15,7 +15,7 @@ The following implementation slices are merged:
 - [PR #553](https://github.com/developulms/ulms/pull/553) — provider-side abort for owner cancellation.
 - [PR #556](https://github.com/developulms/ulms/pull/556) — durable human approval workflow and reviewer UI.
 - [PR #559](https://github.com/developulms/ulms/pull/559) — explicit tenant/owner-scoped opt-in persistent memory.
-- [PR #557](https://github.com/developulms/ulms/pull/557) — execution lease renewal, stale-worker fencing, provider abort on lease loss and transient-failure retry hardening.
+- [PR #557](https://github.com/developulms/ulms/pull/557) — execution lease renewal, stale-worker fencing, provider abort on lease loss and transient-failure retry hardening.\n- [PR #580](https://github.com/developulms/ulms/pull/580) — provider token streaming and authenticated partial-response snapshots.
 - [PR #550](https://github.com/developulms/ulms/pull/550) — owner-authenticated execution cancellation.
 
 ### Conversation lifecycle
@@ -33,11 +33,11 @@ Tenant scope comes from the verified server request context, not request-body te
 
 ### Authenticated workspace
 
-The Chat Agent workspace is mounted in the existing Governed agents & automation area. It uses the authenticated API client, validates response shapes, clears tenant-specific visible state on tenant changes, and polls for worker results. It does not fabricate assistant responses.
+The Chat Agent workspace is mounted in the existing Governed agents & automation area. It uses the authenticated API client, validates response shapes, clears tenant-specific visible state on tenant changes, and polls for worker results. While a response is active, it polls authenticated message reads every 750 milliseconds and displays only the current owner's persisted partial response while the message remains processing. It does not fabricate assistant responses.
 
 ### Provider gateway
 
-The provider-neutral model contract and OpenAI-compatible HTTPS adapter keep credentials server-side and enforce HTTPS, bounded request/response sizes, timeouts, cancellation, idempotency keys and sanitized provider errors. Provider execution remains disabled until explicitly configured.
+The provider-neutral model contract and OpenAI-compatible HTTPS adapter keep credentials server-side and enforce HTTPS, bounded request/response sizes, timeouts, cancellation, idempotency keys and sanitized provider errors. Provider execution remains disabled until explicitly configured. The OpenAI-compatible adapter also supports bounded server-side SSE token streaming, validates streamed tool-call fragments, enforces response/output limits and propagates cancellation.
 
 ### Durable worker execution
 
@@ -50,7 +50,7 @@ PR #544 is merged. It adds:
 - Outbox routing for agent messages and workspace polling for persisted assistant replies.
 - Migration `0041` for execution lease fields and indexes.
 
-The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository governance and API container build. This proves the repository checks passed; it does not prove that the external worker credentials, database roles, model provider or production deployment are configured.
+The worker persists provider text deltas as lease-fenced partial-response snapshots at bounded intervals; final responses and completed tool results remain checkpointed before the execution continues. Migration `0048` extends the strict message validator with the bounded `partialResponse` field. The current workspace polls snapshots; ordered event IDs, replay and cross-device stream resumption remain outstanding. The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository governance and API container build. This proves the repository checks passed; it does not prove that the external worker credentials, database roles, model provider or production deployment are configured.
 
 ## Governed academic tool adapter
 
@@ -132,7 +132,7 @@ The following capabilities are not yet delivered as complete operational feature
 ## External operational prerequisites
 
 Before enabling the agent in a live environment:
-- Apply migrations `0040` through `0047` through the controlled migration process. Migration `0043-agent-message-cancellation.ts` is part of the registered sequence and must not be skipped; migration `0046-admissions-intake-timeline-index.ts` adds the tenant-leading index used by bounded admissions intake reads; migration `0047-agent-execution-checkpoints.ts` enables strict bounded durable execution checkpoints.
+- Apply migrations `0040` through `0048` through the controlled migration process. Migration `0043-agent-message-cancellation.ts` is part of the registered sequence and must not be skipped; migration `0046-admissions-intake-timeline-index.ts` adds the tenant-leading index used by bounded admissions intake reads; migration `0047-agent-execution-checkpoints.ts` enables strict bounded durable execution checkpoints; migration `0048-agent-streaming-partial-response.ts` adds bounded partial-response snapshots for authenticated token streaming.
 - Provision the dedicated `ulmsAgentWorker` MongoDB custom role from `infra/mongodb/agent-worker-role.js` (self-managed MongoDB) or create the equivalent collection-level custom role in Atlas. Assign it only to a dedicated agent-worker database user; never reuse API or system-worker credentials. The role permits scoped conversation/message processing, current membership/tenant/course/approval/memory reads, and insert-only approval-consumption receipts; it does not grant institutional academic writes.
 - Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `tenant_memberships`, `tenant_registry`, `academic_courses`, `academic_calendars`, `academic_course_offerings`, `academic_organizations`, `academic_grade_assessments`, `admissions_intakes`, `tenant_student_identity_links`, `tenant_resource_registry`, `learning_assignments`, `learning_submissions`, `agent_memory_preferences`, `agent_memories` and `agent_approvals`, plus insert-only access to `agent_approval_consumptions` for the agent worker.
 - Provision the tenant-scoped `agent.approval.request` and `agent.approval.review` permissions; approval decisions also require an MFA-verified principal.
@@ -159,14 +159,14 @@ No live provider credential, production deployment, or successful real-world mod
 
 1. Provision agent.approval.request and agent.approval.review permissions; connect one-time approval consumption to explicitly registered write adapters (none are enabled yet).
 2. Add durable multi-step run state, checkpoints, bounded retries and resumability; cooperative message cancellation is already delivered.
-3. Add authenticated streaming and reconnect/replay.
+3. Add ordered streaming event IDs, replay and cross-device resumption; basic provider token streaming and polling snapshots are already delivered.
 4. Add scoped memory/retrieval and secure multimodal attachments.
 5. Expand read-only tool adapters and add provider routing, usage/cost metering and quotas.
 6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.
 
 ## Execution cancellation — delivered
 
-PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal state, lease cleanup and an authenticated workspace control. PR #553 extends this to provider-side abort for an in-flight HTTPS request and fails closed if the cancellation monitor cannot verify current state. Durable run-level cancellation/checkpoint recovery and streaming reconnect remain outstanding.
+PR #550 adds tenant- and owner-scoped message cancellation, idempotent terminal state, lease cleanup and an authenticated workspace control. PR #553 extends this to provider-side abort for an in-flight HTTPS request and fails closed if the cancellation monitor cannot verify current state. Provider token streaming and lease-fenced partial-response snapshots are delivered by PR #580. Ordered event replay, cross-device stream resumption and durable multi-message plan orchestration remain outstanding.
 
 ## Execution lease hardening — delivered
 
