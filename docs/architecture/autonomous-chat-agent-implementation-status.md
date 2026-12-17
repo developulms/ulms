@@ -11,7 +11,7 @@ The following implementation slices are merged:
 - [PR #540](https://github.com/developulms/ulms/pull/540) — authenticated, tenant- and owner-scoped conversation lifecycle.
 - [PR #542](https://github.com/developulms/ulms/pull/542) — responsive Chat Agent workspace in the authenticated application shell.
 - [PR #543](https://github.com/developulms/ulms/pull/543) — provider-neutral model gateway and disabled-by-default OpenAI-compatible HTTPS adapter.
-- [PR #544](https://github.com/developulms/ulms/pull/544) — durable worker-backed assistant response execution.
+- [PR #544](https://github.com/developulms/ulms/pull/544) — durable worker-backed assistant response execution.\n- [PR #553](https://github.com/developulms/ulms/pull/553) — owner-authenticated execution cancellation and worker cancellation checkpoints.
 
 ### Conversation lifecycle
 
@@ -19,7 +19,7 @@ The following implementation slices are merged:
 - `POST /api/agent/conversations` creates a conversation.
 - `GET /api/agent/conversations/:conversationId` reads an owned conversation.
 - `GET /api/agent/conversations/:conversationId/messages?limit=100` reads its messages.
-- `POST /api/agent/conversations/:conversationId/messages` persists a user message and publishes its outbox event in the same MongoDB transaction.
+- `POST /api/agent/conversations/:conversationId/messages` persists a user message and publishes its outbox event in the same MongoDB transaction.\n- `POST /api/agent/conversations/:conversationId/messages/:messageId/cancel` cancels an owned queued/running user message with cooperative worker checks.
 - Migration `0040` creates strict MongoDB validators and tenant/owner timeline indexes for the conversation and message collections.
 
 Tenant scope comes from the verified server request context, not request-body tenant identifiers. Conversation and message operations are additionally scoped to the authenticated subject. Outbox events contain identifiers and content-length metadata, not message text.
@@ -125,4 +125,8 @@ No live provider credential, production deployment, or successful real-world mod
 3. Add authenticated streaming and reconnect/replay.
 4. Add scoped memory/retrieval and secure multimodal attachments.
 5. Expand read-only tool adapters and add provider routing, usage/cost metering and quotas.
-6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.
+6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.\n\n## Execution cancellation — implementation in progress
+
+Branch `feat/agent-execution-cancellation-phase-231` adds owner-authenticated cancellation for queued or processing user messages. Cancellation is tenant- and conversation-scoped, idempotent, records a terminal cancellation state, and clears a processing lease. The durable worker checks for cancellation before model rounds, after model responses, before each tool call, and before final response persistence. Cancelled work is audited and does not commit an assistant response. The authenticated Chat Agent workspace exposes a cancel control only while a user message is pending or processing.
+
+Cancellation is cooperative rather than an immediate provider-side abort: an in-flight provider HTTP request may finish before the worker observes the cancellation, but subsequent tool calls and final persistence are blocked. Provider transport abort, streaming and resumable checkpoints remain separate delivery gates.\n
