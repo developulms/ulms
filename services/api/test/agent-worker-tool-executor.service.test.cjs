@@ -30,7 +30,7 @@ function fixture({ permissions = ["academic.course.read"], membership = true, ro
     tenant_resource_registry: {
       async findOne(filter, options) {
         queries.push({ collection: "tenant_resource_registry.findOne", filter, options });
-        return filter.resourceType === "student" || filter.resourceType === "course_offering"
+        return filter.resourceType === "student" || filter.resourceType === "course_offering" || filter.resourceType === "academic_program"
           ? { tenantId: filter.tenantId, resourceType: filter.resourceType, resourceId: filter.resourceId, status: "active" }
           : null;
       },
@@ -48,6 +48,24 @@ function fixture({ permissions = ["academic.course.read"], membership = true, ro
       async findOne(filter) {
         queries.push({ collection: "tenant_registry", filter });
         return { slug: filter.slug, status: "active" };
+      }
+    },
+    academic_curricula: {
+      find(filter, options) {
+        queries.push({ collection: "academic_curricula", filter, options });
+        return {
+          sort(spec) { queries.push({ collection: "academic_curricula.sort", spec }); return this; },
+          limit(value) { queries.push({ collection: "academic_curricula.limit", value }); return this; },
+          async toArray() {
+            return [{ _id: "curriculum-1", tenantId: filter.tenantId, programId: filter.programId,
+              version: 3, title: "Bachelor of Computing", description: "Versioned curriculum",
+              effectiveFrom: "2026-01-01", effectiveTo: null,
+              requirements: [{ courseId: "CS101" }, { courseId: "CS102" }],
+              status: "published", createdAt: new Date("2026-01-01T00:00:00.000Z"),
+              updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+              publishedAt: new Date("2026-01-02T00:00:00.000Z"), createdBy: "registrar-secret", updatedBy: "staff-secret" }];
+          }
+        };
       }
     },
     academic_calendars: {
@@ -420,4 +438,29 @@ test("worker lists submissions only for an assignment created by the authenticat
   assert.equal(otherCreator.queries.some(q => q.collection === "learning_submissions"), false);
   await assert.rejects(f.executor.execute("learning.submissions.list", { assignmentId: "../tenant-b" }, "tenant-a", "user-a"), /assignment identifier/);
   await assert.rejects(f.executor.execute("learning.submissions.list", { assignmentId: "assignment-1", tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
+});
+
+
+test("worker tool executor lists only tenant-scoped academic curriculum summaries with current permission", async () => {
+  const f = fixture({ permissions: ["academic.curriculum.read"] });
+  assert.ok(f.executor.definitions().some(item => item.function.name === "academic.curricula.list"));
+  const result = await f.executor.execute("academic.curricula.list", { programId: "program-1", limit: 10 }, "tenant-a", "user-a");
+  assert.equal(result.items[0].title, "Bachelor of Computing");
+  assert.equal(result.items[0].requirementCount, 2);
+  assert.equal("requirements" in result.items[0], false);
+  assert.equal("createdBy" in result.items[0], false);
+  assert.deepEqual(f.queries.find(item => item.collection === "tenant_resource_registry.findOne").filter,
+    { tenantId: "tenant-a", resourceType: "academic_program", resourceId: "program-1", status: "active" });
+  const query = f.queries.find(item => item.collection === "academic_curricula");
+  assert.deepEqual(query.filter, { tenantId: "tenant-a", programId: "program-1" });
+  assert.equal(query.options.maxTimeMS, 5000);
+  assert.deepEqual(f.queries.find(item => item.collection === "academic_curricula.sort").spec, { version: -1, _id: 1 });
+  assert.equal(f.queries.find(item => item.collection === "academic_curricula.limit").value, 10);
+  assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
+  const denied = fixture();
+  await assert.rejects(denied.executor.execute("academic.curricula.list", { programId: "program-1" }, "tenant-a", "user-a"), /lacks a required permission/);
+  assert.equal(denied.queries.some(item => item.collection === "academic_curricula"), false);
+  await assert.rejects(f.executor.execute("academic.curricula.list", { programId: "../tenant-b" }, "tenant-a", "user-a"), /programme identifier/);
+  await assert.rejects(f.executor.execute("academic.curricula.list", { programId: "program-1", limit: 51 }, "tenant-a", "user-a"), /between 1 and 50/);
+  await assert.rejects(f.executor.execute("academic.curricula.list", { programId: "program-1", tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
 });
