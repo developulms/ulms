@@ -168,7 +168,7 @@ export class AgentWorkerToolExecutorService {
         this.workerContext.assertPermission("audit.write");
         await this.audit.append("agent.tool.execute", "admissions-intake", ADMISSIONS_INTAKE_TOOL_ID, "started");
         try {
-          const filter: Record<string, unknown> = { tenantId };
+          const filter: { tenantId: string; programId?: string; status?: string } = { tenantId };
           if (programId !== undefined) filter.programId = programId;
           if (status !== undefined) filter.status = status;
           const rows = await this.mongo.db.collection("admissions_intakes").find(filter, {
