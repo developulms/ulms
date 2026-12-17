@@ -28,6 +28,42 @@ function payloadRecord(value: unknown): Record<string, unknown> | null {
 export class AgentExecutionService {
   private readonly logger = new Logger(AgentExecutionService.name);
 
+  private async generateWithCancellation(
+    request: Parameters<AgentModelGateway["generate"]>[0],
+    messages: Collection<AgentMessage>,
+    messageId: string,
+    tenantId: string,
+    ownerId: string,
+    executionId: string,
+    leaseOwner: string
+  ): Promise<Awaited<ReturnType<AgentModelGateway["generate"]>>> {
+    const controller = new AbortController();
+    let polling = false;
+    const monitor = setInterval(() => {
+      if (polling || controller.signal.aborted) return;
+      polling = true;
+      void messages.findOne({ _id: messageId, tenantId, ownerId }).then(current => {
+        if (current?.status === "cancelled") {
+          controller.abort(new Error("The agent execution was cancelled by its owner."));
+          return;
+        }
+        if (!current || current.status !== "processing" ||
+            current.executionId !== executionId || current.leaseOwner !== leaseOwner ||
+            !(current.leaseUntil instanceof Date) || current.leaseUntil.getTime() <= Date.now()) {
+          controller.abort(new Error("The agent execution lease expired or was claimed by another worker."));
+        }
+      }).catch(() => {
+        // Fail closed on a lost cancellation/lease monitor: abort this provider call.
+        controller.abort(new Error("The agent execution monitor became unavailable."));
+      }).finally(() => { polling = false; });
+    }, 250);
+    try {
+      return await this.model.generate({ ...request, signal: controller.signal });
+    } finally {
+      clearInterval(monitor);
+    }
+  }
+
   private async assertNotCancelled(
     messages: Collection<AgentMessage>,
     messageId: string,
@@ -209,11 +245,11 @@ export class AgentExecutionService {
         for (let round = 0; round < maxToolRounds; round += 1) {
           await renewLease();
           await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
-          result = await this.model.generate({
+          result = await this.generateWithCancellation({
             idempotencyKey: messageId + ":round:" + round,
             messages: modelMessages,
             tools: this.tools.definitions()
-          });
+          }, messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
           await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
           const calls = result.toolCalls ?? [];
           if (calls.length === 0) break;
