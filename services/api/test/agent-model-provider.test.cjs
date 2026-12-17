@@ -126,7 +126,7 @@ test("provider advertises bounded tools and parses function-call envelopes witho
             tool_calls: [{
               id: "call-1",
               type: "function",
-              function: { name: "academic.courses.list", arguments: "{\\"status\\":\\"active\\",\\"limit\\":10}" }
+              function: { name: "academic.courses.list", arguments: JSON.stringify({ status: "active", limit: 10 })status\\":\\"active\\",\\"limit\\":10}" }
             }]
           }
         }]
@@ -149,7 +149,7 @@ test("provider advertises bounded tools and parses function-call envelopes witho
     assert.deepEqual(result.toolCalls, [{
       id: "call-1",
       name: "academic.courses.list",
-      arguments: "{\\"status\\":\\"active\\",\\"limit\\":10}"
+      arguments: JSON.stringify({ status: "active", limit: 10 })status\\":\\"active\\",\\"limit\\":10}"
     }]);
   });
 });
@@ -163,7 +163,7 @@ test("provider rejects malformed and oversized model tool-call envelopes", async
     ULMS_AGENT_MODEL: "test-model"
   }, async () => {
     const malformed = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async () =>
-      new Response(JSON.stringify({ choices: [{ message: { content: "", tool_calls: [{ id: "x", function: { name: "bad name", arguments: "{}" } }] } }] }), { status: 200 })
+      new Response(JSON.stringify({ choices: [{ message: { content: "", tool_calls: [{ id: "x", function: { name: "bad name", arguments: JSON.stringify({ status: "active", limit: 10 }) } }] } }] }), { status: 200 })
     );
     await assert.rejects(malformed.generate({ messages: [{ role: "user", content: "run" }] }), /invalid tool call/);
   });
