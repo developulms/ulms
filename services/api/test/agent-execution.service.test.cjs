@@ -29,7 +29,15 @@ class MemoryCollection {
     for (const [key, amount] of Object.entries(update.$inc ?? {})) row[key] = (row[key] ?? 0) + amount;
     return { matchedCount: 1, modifiedCount: 1 };
   }
-  async insertOne(row) { this.rows.push({ ...row }); return { acknowledged: true }; }
+  async insertOne(row) {
+    if (this.rows.some(item => item._id === row._id)) {
+      const error = new Error("duplicate key");
+      error.code = 11000;
+      throw error;
+    }
+    this.rows.push({ ...row });
+    return { acknowledged: true };
+  }
   find(filter) {
     let rows = this.rows.filter(row => matches(row, filter));
     const cursor = {
@@ -72,6 +80,7 @@ function fixture({ configured = true, generate, generateStream, executeTool, mem
   const collections = {
     agent_messages: messages,
     agent_conversations: conversations,
+    agent_usage_records: new MemoryCollection(),
     agent_memory_preferences: new MemoryCollection(memoryEnabled ? [{ _id: "memory-pref-1", tenantId: "tenant-a", ownerId: "user-a", enabled: true }] : []),
     agent_memories: new MemoryCollection(memoryItems)
   };
@@ -117,7 +126,7 @@ function fixture({ configured = true, generate, generateStream, executeTool, mem
     availableAt: now,
     updatedAt: now
   };
-  return { service, messages, conversations, audits, event, mongo, model };
+  return { service, messages, conversations, audits, event, mongo, model, usageRecords: collections.agent_usage_records };
 }
 
 test("agent worker persists exactly one assistant response and completes the source message", async () => {
@@ -537,4 +546,97 @@ test("agent worker persists bounded provider token deltas while a response is st
   assert.equal(f.messages.rows[0].status, "completed");
   assert.equal(f.messages.rows.at(-1).content, "Live token ".repeat(59) + "Live token");
   assert.equal("executionCheckpoint" in f.messages.rows[0], false);
+});
+
+
+test("agent worker records provider-reported token usage once per model round without inventing monetary cost", async () => {
+  const f = fixture({
+    generateStream: async (_request, onDelta) => {
+      await onDelta("Usage was ");
+      await onDelta("recorded.");
+      return {
+        content: "Usage was recorded.",
+        model: "test-model",
+        providerRequestId: "provider-request-1",
+        usage: { inputTokens: 120, outputTokens: 35, totalTokens: 155 }
+      };
+    }
+  });
+  await f.service.process(f.event);
+  assert.equal(f.usageRecords.rows.length, 1);
+  assert.deepEqual(f.usageRecords.rows[0], {
+    _id: "11111111-1111-4111-8111-111111111111:0",
+    tenantId: "tenant-a",
+    ownerId: "user-a",
+    conversationId: "22222222-2222-4222-8222-222222222222",
+    messageId: "11111111-1111-4111-8111-111111111111",
+    round: 0,
+    provider: "openai-compatible",
+    model: "test-model",
+    providerRequestId: "provider-request-1",
+    usageSource: "provider-reported",
+    inputTokens: 120,
+    outputTokens: 35,
+    totalTokens: 155,
+    createdAt: f.usageRecords.rows[0].createdAt
+  });
+  await f.service.process(f.event);
+  assert.equal(f.usageRecords.rows.length, 1);
+  assert.equal("cost" in f.usageRecords.rows[0], false);
+});
+
+test("agent usage metering is idempotent when a worker retries after the record was persisted", async () => {
+  const f = fixture({
+    generate: async () => ({
+      content: "Recovered after a retry.",
+      model: "test-model",
+      usage: { inputTokens: 80, outputTokens: 20, totalTokens: 100 }
+    })
+  });
+  const insert = f.usageRecords.insertOne.bind(f.usageRecords);
+  let interrupt = true;
+  f.usageRecords.insertOne = async record => {
+    const result = await insert(record);
+    if (interrupt) {
+      interrupt = false;
+      throw new Error("simulated worker interruption after usage persistence");
+    }
+    return result;
+  };
+  await assert.rejects(f.service.process(f.event), /simulated worker interruption/);
+  assert.equal(f.usageRecords.rows.length, 1);
+  assert.equal(f.messages.rows[0].status, "received");
+  await f.service.process(f.event);
+  assert.equal(f.messages.rows[0].status, "completed");
+  assert.equal(f.usageRecords.rows.length, 1);
+});
+
+test("agent worker records each provider-reported tool round independently", async () => {
+  let round = 0;
+  const f = fixture({
+    generate: async () => {
+      round += 1;
+      return round === 1
+        ? { content: "", model: "test-model", usage: { inputTokens: 90, outputTokens: 12, totalTokens: 102 },
+            toolCalls: [{ id: "call-usage", name: "academic.courses.list", arguments: "{}" }] }
+        : { content: "Finished.", model: "test-model", usage: { inputTokens: 140, outputTokens: 18, totalTokens: 158 } };
+    }
+  });
+  await f.service.process(f.event);
+  assert.deepEqual(f.usageRecords.rows.map(item => [item.round, item.totalTokens]), [[0, 102], [1, 158]]);
+});
+
+test("agent worker omits usage records when provider usage is absent or invalid", async () => {
+  const absent = fixture();
+  await absent.service.process(absent.event);
+  assert.equal(absent.usageRecords.rows.length, 0);
+  const invalid = fixture({
+    generate: async () => ({
+      content: "Completed without fabricated metering.",
+      model: "test-model",
+      usage: { inputTokens: -1, outputTokens: 12 }
+    })
+  });
+  await invalid.service.process(invalid.event);
+  assert.equal(invalid.usageRecords.rows.length, 0);
 });

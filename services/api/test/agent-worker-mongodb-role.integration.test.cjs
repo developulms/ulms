@@ -24,6 +24,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     const privileges = [
       { resource: { db: databaseName, collection: "agent_conversations" }, actions: ["find", "update"] },
       { resource: { db: databaseName, collection: "agent_messages" }, actions: ["find", "insert", "update"] },
+      { resource: { db: databaseName, collection: "agent_usage_records" }, actions: ["insert"] },
       { resource: { db: databaseName, collection: "tenant_memberships" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "tenant_registry" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "tenant_student_identity_links" }, actions: ["find"] },
@@ -47,7 +48,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     } else {
       await adminDb().command({ createRole: roleName, privileges, roles: [] });
     }
-    for (const name of ["agent_conversations", "agent_messages", "tenant_memberships", "tenant_registry", "tenant_student_identity_links", "tenant_resource_registry", "academic_courses", "academic_calendars", "academic_course_offerings", "academic_organizations", "academic_grade_assessments", "admissions_intakes", "learning_assignments", "learning_submissions", "agent_approvals", "agent_approval_consumptions", "agent_memory_preferences", "agent_memories", "platform_audit_events", "outbox_events"]) {
+    for (const name of ["agent_conversations", "agent_messages", "agent_usage_records", "tenant_memberships", "tenant_registry", "tenant_student_identity_links", "tenant_resource_registry", "academic_courses", "academic_calendars", "academic_course_offerings", "academic_organizations", "academic_grade_assessments", "admissions_intakes", "learning_assignments", "learning_submissions", "agent_approvals", "agent_approval_consumptions", "agent_memory_preferences", "agent_memories", "platform_audit_events", "outbox_events"]) {
       const exists = await adminDb().listCollections({ name }, { nameOnly: true }).hasNext();
       if (!exists) await adminDb().createCollection(name);
     }
@@ -162,6 +163,21 @@ test("agent worker database role grants conversation writes and narrowly scoped 
     });
     assert.ok(await workerDb.collection("agent_messages").findOne({ _id: "assistant-" + process.pid }));
 
+    await workerDb.collection("agent_usage_records").insertOne({
+      _id: "usage-" + process.pid, tenantId, ownerId: subjectId,
+      conversationId: "conversation-" + process.pid, messageId: "message-" + process.pid,
+      round: 0, provider: "openai-compatible", model: "test-model",
+      usageSource: "provider-reported", inputTokens: 120, outputTokens: 30, totalTokens: 150,
+      createdAt: new Date()
+    });
+    await assert.rejects(
+      workerDb.collection("agent_usage_records").findOne({ _id: "usage-" + process.pid }),
+      error => error && error.code === 13
+    );
+    await assert.rejects(
+      workerDb.collection("agent_usage_records").updateOne({ _id: "usage-" + process.pid }, { $set: { totalTokens: 0 } }),
+      error => error && error.code === 13
+    );
     assert.ok(await workerDb.collection("tenant_memberships").findOne({ subjectId, tenantId }));
     assert.ok(await workerDb.collection("tenant_registry").findOne({ slug: tenantId }));
     assert.ok(await workerDb.collection("tenant_student_identity_links").findOne({ tenantId, subjectId, status: "ACTIVE" }));
@@ -270,10 +286,11 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       if (adminConnected) {
         await adminDb().command({ dropUser: userName }).catch(() => undefined);
         await adminDb().command({ dropRole: roleName }).catch(() => undefined);
-        for (const name of ["agent_conversations", "agent_messages", "agent_approvals", "agent_approval_consumptions", "platform_audit_events", "outbox_events"]) {
+        for (const name of ["agent_conversations", "agent_messages", "agent_usage_records", "agent_approvals", "agent_approval_consumptions", "platform_audit_events", "outbox_events"]) {
           await adminDb().collection(name).deleteMany({ _id: { $in: [
             "conversation-" + process.pid,
             "message-" + process.pid,
+            "usage-" + process.pid,
             "assistant-" + process.pid,
             "approval-" + process.pid
           ] } }).catch(() => undefined);

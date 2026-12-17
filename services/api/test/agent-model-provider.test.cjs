@@ -261,6 +261,30 @@ test("provider streams bounded assistant deltas and assembles the final response
   });
 });
 
+test("provider requests and normalizes usage metadata from streamed completions", async () => {
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://provider.example",
+    ULMS_AGENT_API_KEY: "test-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "test-model"
+  }, async () => {
+    let captured;
+    const body = [
+      "data: " + JSON.stringify({ id: "usage-stream-1", model: "test-model", choices: [{ delta: { content: "Metered response." } }] }) + "\n\n",
+      "data: " + JSON.stringify({ id: "usage-stream-1", model: "test-model", choices: [], usage: { prompt_tokens: 80, completion_tokens: 12, total_tokens: 92 } }) + "\n\n",
+      "data: [DONE]\n\n"
+    ].join("");
+    const provider = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async (_url, init) => {
+      captured = JSON.parse(init.body);
+      return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+    });
+    const result = await provider.generateStream({ messages: [{ role: "user", content: "Respond." }] }, () => undefined);
+    assert.deepEqual(captured.stream_options, { include_usage: true });
+    assert.deepEqual(result.usage, { inputTokens: 80, outputTokens: 12, totalTokens: 92 });
+  });
+});
+
 test("provider assembles streamed tool-call argument fragments without executing them", async () => {
   await withEnvironment({
     ULMS_AGENT_ENABLED: "true",
