@@ -37,12 +37,12 @@ export interface AgentMessage extends TenantOwnedDocument {
   ownerId: string;
   role: AgentMessageRole;
   content: string;
-  status: "received" | "processing" | "completed" | "failed";
+  status: "received" | "processing" | "completed" | "failed" | "cancelled";
   createdAt: Date;
   executionId?: string;
   leaseOwner?: string;
   leaseUntil?: Date;
-  errorCode?: "conversation_unavailable" | "provider_unconfigured" | "provider_or_execution_error";
+  errorCode?: "conversation_unavailable" | "provider_unconfigured" | "provider_or_execution_error" | "cancelled_by_user";
 }
 
 export interface AgentConversationSummary {
