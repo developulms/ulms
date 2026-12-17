@@ -47,6 +47,7 @@ export interface AgentExecutionCheckpoint {
   version: 1;
   rounds: AgentExecutionCheckpointRound[];
   finalResponse?: string;
+  partialResponse?: string;
   updatedAt: Date;
 }
 
@@ -81,6 +82,7 @@ export interface AgentMessageView {
   content: string;
   status: AgentMessage["status"];
   createdAt: string;
+  streamingContent?: string;
 }
 
 export function conversationSummary(value: AgentConversation): AgentConversationSummary {
@@ -101,6 +103,9 @@ export function messageView(value: AgentMessage): AgentMessageView {
     role: value.role,
     content: value.content,
     status: value.status,
-    createdAt: value.createdAt.toISOString()
+    createdAt: value.createdAt.toISOString(),
+    ...(value.status === "processing" && value.executionCheckpoint?.partialResponse
+      ? { streamingContent: value.executionCheckpoint.partialResponse }
+      : {})
   };
 }
