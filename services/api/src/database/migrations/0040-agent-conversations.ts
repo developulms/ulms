@@ -1,3 +1,4 @@
+import { Db } from "mongodb";
 import { defineMigration } from "./define-migration";
 
 const conversationValidator = {
@@ -36,7 +37,7 @@ const messageValidator = {
   }
 };
 
-async function ensureCollection(database: Parameters<Parameters<typeof defineMigration>[0]["up"]>[0], name: string, validator: object) {
+async function ensureCollection(database: Db, name: string, validator: object) {
   const existing = await database.listCollections({ name }, { nameOnly: true }).next();
   if (!existing) {
     await database.createCollection(name, {
