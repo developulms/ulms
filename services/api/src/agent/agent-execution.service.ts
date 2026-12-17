@@ -1,5 +1,6 @@
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { Collection } from "mongodb";
 import { AgentModelGateway } from "./agent-model-gateway.service";
 import { AgentModelMessage } from "./agent-model.types";
 import { AgentWorkerToolExecutorService } from "./agent-worker-tool-executor.service";
@@ -28,7 +29,7 @@ export class AgentExecutionService {
   private readonly logger = new Logger(AgentExecutionService.name);
 
   private async assertNotCancelled(
-    messages: ReturnType<AgentWorkerMongoService["db"]["collection"]>,
+    messages: Collection<AgentMessage>,
     messageId: string,
     tenantId: string,
     ownerId: string
