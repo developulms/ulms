@@ -17,6 +17,16 @@ type Message = {
   status: "received" | "processing" | "completed" | "failed";
   createdAt: string;
 };
+type Approval = {
+  id: string;
+  conversationId: string;
+  toolId: string;
+  summary: string;
+  requesterId: string;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CONSUMED" | "EXPIRED";
+  createdAt: string;
+  expiresAt: string;
+};
 
 function isConversation(value: unknown): value is Conversation {
   if (!value || typeof value !== "object") return false;
@@ -41,6 +51,18 @@ function isConversationList(value: unknown): value is Conversation[] {
 function isMessageList(value: unknown): value is Message[] {
   return Array.isArray(value) && value.every(isMessage);
 }
+function isApproval(value: unknown): value is Approval {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === "string" && typeof item.conversationId === "string" &&
+    typeof item.toolId === "string" && typeof item.summary === "string" &&
+    typeof item.requesterId === "string" &&
+    ["PENDING", "APPROVED", "REJECTED", "CONSUMED", "EXPIRED"].includes(String(item.status)) &&
+    typeof item.createdAt === "string" && typeof item.expiresAt === "string";
+}
+function isApprovalList(value: unknown): value is Approval[] {
+  return Array.isArray(value) && value.every(isApproval);
+}
 
 export default function ChatAgentWorkspace({ request }: { request: Request }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -52,6 +74,10 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [approvals, setApprovals] = useState<Approval[]>([]);
+  const [approvalAccessError, setApprovalAccessError] = useState("");
+  const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
+  const [approvalNotice, setApprovalNotice] = useState("");
 
   const loadConversations = useCallback(async (preferredId?: string | null) => {
     const result: unknown = await request<unknown>("/agent/conversations?limit=50");
@@ -86,6 +112,22 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
     }).catch(reason => {
       if (current) setError(reason instanceof Error ? reason.message : "Unable to load conversations.");
     }).finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [request]);
+
+  useEffect(() => {
+    let current = true;
+    void request<unknown>("/agent/approvals?limit=50").then(result => {
+      if (!current) return;
+      if (!isApprovalList(result)) throw new Error("The approval queue response failed integrity validation.");
+      setApprovals(result);
+      setApprovalAccessError("");
+    }).catch(() => {
+      if (current) {
+        setApprovals([]);
+        setApprovalAccessError("Approval review is unavailable for this account or institution.");
+      }
+    });
     return () => { current = false; };
   }, [request]);
 
@@ -155,6 +197,30 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
     } finally { setSending(false); }
   }
 
+
+  async function decideApproval(approval: Approval, decision: "APPROVED" | "REJECTED") {
+    const action = decision === "APPROVED" ? "approve" : "reject";
+    const confirmation = decision === "APPROVED"
+      ? "Approve this proposed action? Approval authorizes a registered worker to consume it once; this decision does not itself execute the action."
+      : "Reject this proposed action?";
+    if (!window.confirm(confirmation)) return;
+    setApprovalBusyId(approval.id);
+    setApprovalNotice("");
+    setApprovalAccessError("");
+    try {
+      await request<unknown>("/agent/approvals/" + encodeURIComponent(approval.id) + "/decision", {
+        method: "POST",
+        body: JSON.stringify({ decision })
+      });
+      setApprovals(current => current.filter(item => item.id !== approval.id));
+      setApprovalNotice("Approval " + action + "ed and recorded in the institutional audit trail.");
+    } catch (reason) {
+      setApprovalAccessError(reason instanceof Error ? reason.message : "Unable to record the approval decision.");
+    } finally {
+      setApprovalBusyId(null);
+    }
+  }
+
   const activeConversation = conversations.find(item => item.id === activeId);
   return <section className="agent-workspace" aria-label="Autonomous Chat Agent">
     <div className="agent-toolbar">
@@ -194,6 +260,20 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
       </div>
     </div>
     <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Streaming, governed tools, approvals and persistent agent memory remain subsequent delivery gates. The interface does not simulate an AI response.</p></div>
+    <section className="agent-approval-review" aria-labelledby="agent-approval-heading">
+      <div className="agent-approval-heading"><div><h3 id="agent-approval-heading">Pending action approvals</h3><p>Independent review is required before approved actions can be consumed by a worker.</p></div><span className="pill">MFA required</span></div>
+      {approvalAccessError && <p className="muted" role="status">{approvalAccessError}</p>}
+      {approvals.length === 0 && !approvalAccessError
+        ? <p className="muted">No pending approvals are assigned to your current review permissions.</p>
+        : <div className="agent-approval-list">{approvals.map(approval => <article className="agent-approval-card" key={approval.id}>
+            <div><b>{approval.summary}</b><small>{approval.toolId} · Requested {new Date(approval.createdAt).toLocaleString()}</small><small>Expires {new Date(approval.expiresAt).toLocaleString()}</small></div>
+            <div className="agent-approval-actions">
+              <button type="button" className="btn primary" disabled={approvalBusyId !== null} onClick={() => void decideApproval(approval, "APPROVED")}>{approvalBusyId === approval.id ? "Saving…" : "Approve"}</button>
+              <button type="button" className="btn" disabled={approvalBusyId !== null} onClick={() => void decideApproval(approval, "REJECTED")}>Reject</button>
+            </div>
+          </article>)}</div>}
+      {approvalNotice && <p className="success-note" role="status">{approvalNotice}</p>}
+    </section>
     {notice && <p className="success-note" role="status">{notice}</p>}
     {error && <p className="alert" role="alert">{error}</p>}
   </section>;
