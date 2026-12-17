@@ -8,6 +8,7 @@ import { AdmissionsService } from "./admissions.service";
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
   controllers: [AdmissionsController],
-  providers: [AdmissionsService]
+  providers: [AdmissionsService],
+  exports: [AdmissionsService]
 })
 export class AdmissionsModule {}
