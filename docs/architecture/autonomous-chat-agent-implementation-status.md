@@ -76,9 +76,24 @@ Operational provisioning still needs to apply the updated `ulmsAgentWorker` cust
 
 Cancellation currently prevents subsequent tool calls and response commits. The next slice adds provider-side abort for an in-flight HTTPS request.
 
-## Provider-side cancellation — implementation in progress
+## Provider-side cancellation — delivered
 
-Branch `feat/agent-provider-abort-on-cancel-phase-232` adds a bounded cancellation monitor to the durable worker. It passes an `AbortSignal` to the provider gateway, aborts the in-flight request when the owner cancels, and fails closed if the cancellation monitor cannot check message state. The worker then records a cancelled audit outcome and does not commit an assistant response. CI validation is pending.
+[PR #553](https://github.com/developulms/ulms/pull/553) is merged. The durable worker monitors the tenant/owner-scoped cancellation state while a provider request is in flight and passes a caller-controlled `AbortSignal` through the provider-neutral gateway to the HTTPS request. It aborts active provider work when the owner cancels and fails closed if the cancellation monitor cannot verify state. Worker and provider tests verify the abort path. The full workspace tests, CodeQL, dependency review, governance and production API image checks passed.
+
+## Opt-in persistent memory — implementation in progress
+
+Branch `feat/agent-opt-in-memory-phase-233` implements explicit user-controlled memory scoped to the active tenant and authenticated subject:
+
+- Memory is disabled by default and requires an explicit opt-in setting.
+- Only entries the user manually saves are stored; there is no automatic extraction of personal or institutional facts.
+- Entries are bounded to 20 per user and 2,000 characters each, categorized, and expire after one year.
+- Users can list and delete individual entries; disabling memory deletes all entries in the same transaction.
+- The worker reads memory only when the preference is enabled and filters every query by tenant, owner and expiry.
+- Retrieved memory is budgeted and marked as untrusted reference data, never instructions.
+- A least-privilege worker role grants read-only access to the memory collections.
+- Migrations `0042` and `0043` repair the strict message validator for cancellation and create strict memory schemas, owner indexes and TTL retention.
+
+CI validation for this slice is pending. The external migration and worker-role changes must be applied before the feature can run in a live deployment.
 
 ## Remaining operational delivery gates
 
@@ -88,7 +103,7 @@ The following capabilities are not yet delivered as complete operational feature
 2. **Human approval workflows.** Durable approval requests, authorized approver resolution, expiry, replay protection, decision audit, cancellation and a confirmation UI for sensitive or irreversible actions. A tool must not perform a side effect before approval.
 3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, resumability and recovery after worker restarts. Message-level cancellation is delivered; durable run-level cancellation/checkpoint recovery remains outstanding.
 4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
-5. **Scoped memory and retrieval.** Tenant/user/session scopes, provenance, source permissions, retention/deletion, retrieval evaluation, data minimization and prompt-injection defenses.
+5. **Advanced memory and retrieval.** Session/project scopes, richer provenance, source permissions, retrieval evaluation, data minimization and continuous prompt-injection defenses. Initial explicit tenant/user opt-in memory with expiry and deletion is being implemented in this branch.
 6. **Multimodal input.** Secure attachment lifecycle, malware/type/size validation, private object storage, extraction isolation, OCR/image/audio processing, retention and authorization.
 7. **Provider operations.** Multiple-provider routing, secret-manager/MAC references, model allowlists, health checks, token/cost metering, per-tenant quotas, circuit breakers and fallback policy.
 8. **Safety and operations.** Abuse controls, rate limits, prompt/tool injection defenses, structured traces, privacy-safe logs, metrics, alerts, backup/restore and incident runbooks.
@@ -97,8 +112,8 @@ The following capabilities are not yet delivered as complete operational feature
 ## External operational prerequisites
 
 Before enabling the agent in a live environment:
-- Apply migrations `0040` and `0041` through the controlled migration process.
-- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions.
+- Apply migrations `0040` through `0043` through the controlled migration process.
+- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including read-only access to `agent_memory_preferences` and `agent_memories` for the agent worker.
 - Provision and verify the signed system-worker credential and its `outbox.dispatch`, `audit.write` and `agent.execute` permissions.
 - Configure `AGENT_WORKER_MONGODB_URI` and the model provider secret in the deployment secret manager.
 - Verify provider HTTPS connectivity, model allowlist, limits, timeout and error handling.
