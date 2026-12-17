@@ -1,11 +1,13 @@
 import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { AgentModelProvider, AgentModelRequest, AgentModelResult, AgentModelToolCall } from "./agent-model.types";
 import { AgentModelConfigurationService } from "./agent-model-configuration.service";
-import { AgentModelProvider, AgentModelRequest, AgentModelResult } from "./agent-model.types";
 
 const MAX_MESSAGES = 64;
 const MAX_MESSAGE_LENGTH = 16_000;
 const MAX_INPUT_CHARACTERS = 64_000;
 const MAX_RESPONSE_BYTES = 512 * 1024;
+const MAX_TOOL_CALLS = 4;
+const TOOL_NAME_PATTERN = /^[a-z][a-z0-9_.-]{1,127}$/;
 
 async function readBoundedJson(response: Response): Promise<unknown> {
   if (!response.body) throw new Error("The model provider returned an empty response.");
@@ -32,6 +34,24 @@ async function readBoundedJson(response: Response): Promise<unknown> {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
+function validateToolCall(value: unknown): AgentModelToolCall {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new ServiceUnavailableException("The model provider returned an invalid tool call.");
+  }
+  const record = value as Record<string, unknown>;
+  const fn = record.function;
+  if (typeof record.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(record.id) ||
+      !fn || typeof fn !== "object" || Array.isArray(fn)) {
+    throw new ServiceUnavailableException("The model provider returned an invalid tool call.");
+  }
+  const functionRecord = fn as Record<string, unknown>;
+  if (typeof functionRecord.name !== "string" || !TOOL_NAME_PATTERN.test(functionRecord.name) ||
+      typeof functionRecord.arguments !== "string" || functionRecord.arguments.length > 16_384) {
+    throw new ServiceUnavailableException("The model provider returned an invalid tool call.");
+  }
+  return Object.freeze({ id: record.id, name: functionRecord.name, arguments: functionRecord.arguments });
+}
+
 function validateRequest(request: AgentModelRequest): void {
   if (!request || !Array.isArray(request.messages) ||
       Object.getPrototypeOf(request.messages) !== Array.prototype ||
@@ -40,15 +60,26 @@ function validateRequest(request: AgentModelRequest): void {
   }
   let total = 0;
   for (const message of request.messages) {
-    if (!message || !["system", "user", "assistant"].includes(message.role) ||
-        typeof message.content !== "string" || !message.content.trim() ||
-        message.content.length > MAX_MESSAGE_LENGTH) {
+    if (!message || !["system", "user", "assistant", "tool"].includes(message.role) ||
+        typeof message.content !== "string" || message.content.length > MAX_MESSAGE_LENGTH ||
+        (message.role !== "assistant" && !message.content.trim())) {
       throw new ServiceUnavailableException("The agent request contains an invalid message.");
+    }
+    if (message.role === "tool" && (!message.toolCallId || !/^[A-Za-z0-9_-]{1,128}$/.test(message.toolCallId))) {
+      throw new ServiceUnavailableException("The agent request contains an invalid tool result.");
+    }
+    if (message.toolCalls && (message.role !== "assistant" || message.toolCalls.length < 1 ||
+        message.toolCalls.length > MAX_TOOL_CALLS)) {
+      throw new ServiceUnavailableException("The agent request contains invalid assistant tool calls.");
     }
     total += message.content.length;
     if (total > MAX_INPUT_CHARACTERS) {
       throw new ServiceUnavailableException("The agent request exceeds the input budget.");
     }
+  }
+  if (request.tools && (request.tools.length > 16 ||
+      request.tools.some(tool => tool.type !== "function" || !TOOL_NAME_PATTERN.test(tool.function.name)))) {
+    throw new ServiceUnavailableException("The agent tool definitions exceed supported limits.");
   }
 }
 
@@ -81,6 +112,16 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
     const endpoint = config.baseUrl + "/v1/chat/completions";
     const timeout = AbortSignal.timeout(config.timeoutMs);
     const signal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
+    const messages = request.messages.map(message => ({
+      role: message.role,
+      content: message.content,
+      ...(message.toolCallId ? { tool_call_id: message.toolCallId } : {}),
+      ...(message.toolCalls ? { tool_calls: message.toolCalls.map(call => ({
+        id: call.id,
+        type: "function",
+        function: { name: call.name, arguments: call.arguments }
+      })) } : {})
+    }));
     let response: Response;
     try {
       response = await this.fetcher(endpoint, {
@@ -93,7 +134,11 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
         },
         body: JSON.stringify({
           model: config.model,
-          messages: request.messages,
+          messages,
+          ...(request.tools?.length ? {
+            tools: request.tools,
+            tool_choice: "auto"
+          } : {}),
           max_tokens: Math.min(request.maxOutputTokens ?? config.maxOutputTokens, config.maxOutputTokens),
           stream: false
         }),
@@ -130,13 +175,20 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
     }
     const choice = choices[0] as Record<string, unknown>;
     const message = choice.message;
-    if (!message || typeof message !== "object" ||
-        typeof (message as Record<string, unknown>).content !== "string") {
+    if (!message || typeof message !== "object") {
       throw new ServiceUnavailableException("The configured model provider returned an unsupported completion format.");
     }
-
-    const content = ((message as Record<string, unknown>).content as string).trim();
-    if (!content || content.length > 64_000) {
+    const messageRecord = message as Record<string, unknown>;
+    const rawCalls = messageRecord.tool_calls;
+    let toolCalls: readonly AgentModelToolCall[] | undefined;
+    if (rawCalls !== undefined) {
+      if (!Array.isArray(rawCalls) || rawCalls.length < 1 || rawCalls.length > MAX_TOOL_CALLS) {
+        throw new ServiceUnavailableException("The configured model provider returned an invalid number of tool calls.");
+      }
+      toolCalls = Object.freeze(rawCalls.map(validateToolCall));
+    }
+    const content = typeof messageRecord.content === "string" ? messageRecord.content.trim() : "";
+    if ((!content && !toolCalls) || content.length > 64_000) {
       throw new ServiceUnavailableException("The configured model provider returned an empty or oversized completion.");
     }
     const usageRecord = record.usage && typeof record.usage === "object"
@@ -152,7 +204,8 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
       content,
       model: typeof record.model === "string" ? record.model.slice(0, 128) : config.model,
       ...(typeof record.id === "string" ? { providerRequestId: record.id.slice(0, 128) } : {}),
-      ...(usage ? { usage: Object.freeze(usage) } : {})
+      ...(usage ? { usage: Object.freeze(usage) } : {}),
+      ...(toolCalls ? { toolCalls } : {})
     });
   }
 }
