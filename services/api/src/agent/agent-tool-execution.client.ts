@@ -150,7 +150,7 @@ export class AgentToolExecutionClient {
 
   async execute(invocation: AgentToolInvocation): Promise<unknown> {
     const body = JSON.stringify(invocation);
-    if (Buffer.byteLength(body, "utf8") > 24 * 1024) {
+    if (typeof body !== "string" || Buffer.byteLength(body, "utf8") > 24 * 1024) {
       throw new ServiceUnavailableException("The agent-tool request exceeded its payload limit.");
     }
     const result = await this.request("POST", EXECUTE_PATH, body);
