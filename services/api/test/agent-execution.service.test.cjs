@@ -45,7 +45,7 @@ class MemoryCollection {
   }
 }
 
-function fixture({ configured = true, generate } = {}) {
+function fixture({ configured = true, generate, executeTool } = {}) {
   const now = new Date();
   const messages = new MemoryCollection([{
     _id: "11111111-1111-4111-8111-111111111111",
@@ -84,9 +84,13 @@ function fixture({ configured = true, generate } = {}) {
   const audit = { async append(action, resource, id, outcome) { audits.push({ action, resource, id, outcome }); } };
   const model = {
     isConfigured: configured,
-    async generate() { return generate ? generate() : { content: "The calendar covers the academic year and its scheduled terms.", model: "test-model" }; }
+    async generate(request) { return generate ? generate(request) : { content: "The calendar covers the academic year and its scheduled terms.", model: "test-model" }; }
   };
-  const service = new AgentExecutionService(mongo, context, worker, audit, model);
+  const tools = {
+    definitions() { return [{ type: "function", function: { name: "academic.courses.list", description: "List courses", parameters: { type: "object" } } }]; },
+    async execute(...args) { return executeTool ? executeTool(...args) : { items: [] }; }
+  };
+  const service = new AgentExecutionService(mongo, context, worker, audit, model, tools);
   const event = {
     _id: "event-1",
     tenantId: "tenant-a",
@@ -156,4 +160,53 @@ test("terminal provider failures mark the user message failed instead of leaving
   assert.equal(f.messages.rows[0].status, "failed");
   assert.equal(f.messages.rows[0].errorCode, "provider_or_execution_error");
   assert.equal(f.messages.rows.filter(row => row.role === "assistant").length, 0);
+});
+
+
+test("agent worker autonomously executes bounded authorized model tool calls before its final response", async () => {
+  const toolCalls = [];
+  const requests = [];
+  let round = 0;
+  const f = fixture({
+    generate: async request => {
+      requests.push(request);
+      round += 1;
+      if (round === 1) return {
+        content: "",
+        model: "test-model",
+        toolCalls: [{ id: "call-1", name: "academic.courses.list", arguments: JSON.stringify({ status: "active", limit: 10 }) }]
+      };
+      return { content: "There are two active courses.", model: "test-model" };
+    },
+    executeTool: async (...args) => {
+      toolCalls.push(args);
+      return { toolId: "academic.courses.list", items: [{ code: "CS101" }, { code: "MA101" }], limit: 10 };
+    }
+  });
+  await f.service.process(f.event);
+  assert.equal(toolCalls.length, 1);
+  assert.deepEqual(toolCalls[0], [
+    "academic.courses.list",
+    { status: "active", limit: 10 },
+    "tenant-a",
+    "user-a"
+  ]);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].tools[0].function.name, "academic.courses.list");
+  assert.equal(requests[1].messages.some(message => message.role === "tool" && message.toolCallId === "call-1"), true);
+  assert.equal(f.messages.rows.at(-1).role, "assistant");
+  assert.equal(f.messages.rows.at(-1).content, "There are two active courses.");
+});
+
+test("agent worker caps autonomous tool rounds and never commits a tool-call-only response", async () => {
+  const f = fixture({
+    generate: async () => ({
+      content: "",
+      model: "test-model",
+      toolCalls: [{ id: "call-loop", name: "academic.courses.list", arguments: "{}" }]
+    })
+  });
+  await assert.rejects(f.service.process(f.event), /tool-round budget/);
+  assert.equal(f.messages.rows.some(row => row.role === "assistant"), false);
+  assert.equal(f.messages.rows[0].status, "received");
 });
