@@ -7,6 +7,7 @@ export interface AgentMemoryPreference extends TenantOwnedDocument {
   ownerId: string;
   enabled: boolean;
   updatedAt: Date;
+  memoryRevision?: number;
 }
 
 export interface AgentMemoryRecord extends TenantOwnedDocument {
