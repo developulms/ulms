@@ -88,6 +88,10 @@ Operational provisioning still needs to apply the updated `ulmsAgentWorker` cust
 
 This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. The request API rejects tools unless the registry explicitly marks them as side-effecting and approval-required; the current registry contains only a read-only course-list tool. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. Consumption is deliberately at-most-once; a failed action requires a fresh approval rather than silently replaying an approved side effect. The `agent.approval.request` and `agent.approval.review` permissions must be provisioned in the tenant authorization policy before requesters or reviewers can use the endpoints.
 
+## Requester approval status — delivered
+
+The authenticated `GET /api/agent/approvals/mine` endpoint returns only requests created by the current subject in the verified tenant, including pending, approved, rejected and expired decisions. It requires `agent.approval.request`, bounds results to 100, and finalizes expired pending requests. The workspace refreshes this list periodically and displays decision time and reviewer note when available. This does not claim that an approved action was executed.
+
 ## Opt-in persistent memory — delivered; deployment provisioning remains
 
 [PR #559](https://github.com/developulms/ulms/pull/559) is merged and adds explicit user-controlled memory scoped to the active tenant and authenticated subject:
@@ -115,7 +119,7 @@ The required CI checks passed before merge. Apply migration `0044` and update th
 The following capabilities are not yet delivered as complete operational features. They must be implemented and tested rather than represented by UI-only placeholders:
 
 1. **Governed tool registry and execution.** The first read-only academic tool and bounded model-invoked function-call loop are delivered. Remaining work is to expand real ULMS domain adapters and add per-tool idempotency, stronger output budgets, and end-to-end operational acceptance.
-2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, add requester status/notifications, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
+2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
 3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, resumability and recovery after worker restarts.
 4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
 5. **Advanced memory and retrieval.** Session/project scopes, richer provenance, source permissions, retrieval evaluation, data minimization and continuous prompt-injection defenses. Initial explicit tenant/user opt-in memory is delivered in PR #559.
