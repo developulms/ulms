@@ -1,12 +1,13 @@
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException
 } from "@nestjs/common";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { MongoIdentityDirectory } from "../authentication/mongo-identity-directory";
+import { TRUSTED_IDENTITY_DIRECTORY, TrustedIdentityDirectory } from "../authentication/trusted-identity-directory";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
@@ -87,7 +88,7 @@ function validateEnvelope(value: unknown): AgentToolExecutionEnvelope {
 @Injectable()
 export class AgentInternalToolService {
   constructor(
-    private readonly identities: MongoIdentityDirectory,
+    @Inject(TRUSTED_IDENTITY_DIRECTORY) private readonly identities: TrustedIdentityDirectory,
     private readonly tenantContext: TenantContextService,
     private readonly collections: TenantMongoCollectionFactory,
     private readonly tools: AgentToolRegistryService
