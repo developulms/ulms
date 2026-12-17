@@ -149,7 +149,7 @@ export class AgentWorkerToolExecutorService {
         throw new BadRequestException("The self-enrolment tool does not accept input properties.");
       }
       const principal = await this.identities.resolve(subjectId, tenantId);
-      if (!principal || !principal.roles.includes("student")) {
+      if (!principal || !Array.isArray(principal.roles) || !principal.roles.includes("student")) {
         throw new ForbiddenException("An active student tenant membership is required for self-service enrolment.");
       }
       return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
