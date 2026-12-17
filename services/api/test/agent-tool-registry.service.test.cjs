@@ -40,10 +40,17 @@ function fixture() {
     return [{ _id: "org-1", code: "CAMP", name: "Main Campus", type: "campus", parentId: null,
       ancestorIds: [], depth: 0, status: "active", updatedAt: new Date("2026-12-17T12:00:00.000Z") }].slice(0, limit);
   } };
+  const gradebook = { async listAssessments(courseOfferingId) {
+    calls.push({ assessmentOfferingId: courseOfferingId });
+    return { limit: 100, items: [{ _id: "assessment-1", courseOfferingId, name: "Final Examination",
+      description: "End of term assessment", maxScore: 100, weightPercentage: 60, status: "published",
+      dueAt: new Date("2026-12-20T12:00:00.000Z"), createdAt: new Date("2026-11-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-12-01T00:00:00.000Z"), createdBy: "staff-secret", scoreWriteGuardRevision: 4 }] };
+  } };
   const mongo = { async withTransaction(operation) { return operation({}); } };
   const outbox = { async append(event) { events.push(event); } };
   return {
-    service: new AgentToolRegistryService(courses, calendars, organizations, tenantContext, mongo, outbox),
+    service: new AgentToolRegistryService(courses, calendars, organizations, gradebook, tenantContext, mongo, outbox),
     tenantContext, calls, events
   };
 }
@@ -51,7 +58,7 @@ function fixture() {
 test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 4);
+  assert.equal(tools.length, 5);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
@@ -155,4 +162,30 @@ test("agent tool registry exposes bounded academic organization hierarchy reads"
   await assert.rejects(f.service.execute("academic.organizations.list", { parentId: "" }), /parent identifier/);
   await assert.rejects(f.service.execute("academic.organizations.list", { status: "deleted" }), /status is invalid/);
   await assert.rejects(f.service.execute("academic.organizations.list", { limit: 101 }), /between 1 and 100/);
+});
+
+
+test("agent tool registry exposes field-minimized gradebook assessment reads through the domain service", async () => {
+  const f = fixture();
+  const tool = f.service.listTools().find(candidate => candidate.id === "academic.gradebook.assessments.list");
+  assert.ok(tool);
+  assert.equal(tool.sideEffect, false);
+  assert.equal(tool.requiresApproval, false);
+  assert.deepEqual(tool.inputSchema.required, ["courseOfferingId"]);
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "staff-a" }, () =>
+    f.service.execute("academic.gradebook.assessments.list", { courseOfferingId: "offering-1" })
+  );
+  assert.deepEqual(f.calls.at(-1), { assessmentOfferingId: "offering-1" });
+  assert.deepEqual(result.items[0], {
+    assessmentId: "assessment-1", name: "Final Examination", description: "End of term assessment",
+    maxScore: 100, weightPercentage: 60, status: "published",
+    dueAt: "2026-12-20T12:00:00.000Z", createdAt: "2026-11-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z"
+  });
+  assert.equal("tenantId" in result.items[0], false);
+  assert.equal("createdBy" in result.items[0], false);
+  assert.equal("scoreWriteGuardRevision" in result.items[0], false);
+  assert.equal(f.events.at(-1).payload.toolId, "academic.gradebook.assessments.list");
+  await assert.rejects(f.service.execute("academic.gradebook.assessments.list", {}), /course offering identifier/);
+  await assert.rejects(f.service.execute("academic.gradebook.assessments.list", { courseOfferingId: "offering-1", tenantId: "tenant-b" }), /unsupported/);
 });
