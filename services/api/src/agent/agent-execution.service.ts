@@ -184,11 +184,22 @@ export class AgentExecutionService {
           }
         });
       } catch (error) {
+        const terminalFailure = Number.isInteger(event.attempts) && event.attempts >= 12;
         await messages.updateOne(
           { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner },
-          { $set: { status: "received", errorCode: "provider_or_execution_error" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
+          {
+            $set: {
+              status: terminalFailure ? "failed" : "received",
+              errorCode: "provider_or_execution_error"
+            },
+            $unset: { leaseOwner: "", leaseUntil: "", executionId: "" }
+          }
         );
         await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
+        if (terminalFailure) {
+          this.logger.warn("Agent execution reached its bounded retry limit and was marked failed.");
+          return;
+        }
         this.logger.warn("Agent execution failed; the outbox will retry using its bounded retry policy.");
         throw error;
       }
