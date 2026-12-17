@@ -7,7 +7,7 @@ test("agent worker database role grants only conversation and message collection
   skip: !process.env.SYSTEM_WORKER_MONGODB_AUTH_TEST_ADMIN_URI
 }, async () => {
   const adminUri = process.env.SYSTEM_WORKER_MONGODB_AUTH_TEST_ADMIN_URI;
-  const databaseName = process.env.SYSTEM_WORKER_MONGODB_AUTH_TEST_DATABASE ?? "ulms_worker_auth_integration_test";
+  const databaseName = (process.env.SYSTEM_WORKER_MONGODB_AUTH_TEST_DATABASE ?? "ulms_worker_auth_integration_test") + "_agent_worker";
   const roleName = "ulmsAgentWorker";
   const userName = "agent_worker_ci_" + process.pid;
   const password = randomUUID() + randomUUID();
