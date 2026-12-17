@@ -7,7 +7,7 @@ const workspace = await readFile(new URL("./ChatAgentWorkspace.tsx", import.meta
 
 test("Chat Agent workspace is mounted on the governed agents route with tenant-bound state", () => {
   assert.match(app, /import ChatAgentWorkspace from "\.\/ChatAgentWorkspace"/);
-  assert.match(app, /view==="agents"\?<><Heading view=\{view\}\/><ChatAgentWorkspace key=\{activeTenant\|\|"no-active-tenant"\} request=\{request\}\/>/);
+  assert.match(app, /view==="agents"\?<><Heading view=\{view\}\/><ChatAgentWorkspace key=\{activeTenant\|\|"no-active-tenant"\} request=\{request\} stream=\{streamAgentEvents\}\/>/);
 });
 
 test("Chat Agent workspace uses authenticated conversation APIs and validates returned data", () => {
@@ -61,4 +61,19 @@ test("Chat Agent exposes explicit opt-in memory controls beside human approval r
   assert.match(workspace, /Only entries you explicitly save are reused/);
   assert.match(workspace, /Turning memory off deletes all entries immediately/);
   assert.match(workspace, /Approval review is unavailable/);
+});
+
+
+test("Chat Agent reconnects to authenticated replayable message events after the latest loaded message", () => {
+  assert.match(app, /function streamAgentEvents\(path: string, signal: AbortSignal/);
+  assert.match(app, /headers\.set\("authorization","Bearer "\+token\)/);
+  assert.match(app, /headers\.set\("x-tenant-id",tenantId\)/);
+  assert.match(app, /accept: "text\/event-stream"/);
+  assert.match(app, /MAX_AGENT_EVENT_BYTES = 131072/);
+  assert.match(app, /dataBytes>MAX_AGENT_EVENT_BYTES/);
+  assert.match(workspace, /streamStartCursor/);
+  assert.match(workspace, /createdAt \+ "\|" \+ last\.id/);
+  assert.match(workspace, /\/events/);
+  assert.match(workspace, /data\.conversationId !== activeId/);
+  assert.match(workspace, /controller\.abort\(\)/);
 });

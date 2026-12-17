@@ -5,6 +5,9 @@ import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
+import type { Filter } from "mongodb";
+import { Observable, from, switchMap } from "rxjs";
+import type { MessageEvent } from "@nestjs/common";
 import { AgentConversation, AgentMessage, conversationSummary, messageView } from "./agent.types";
 
 const MAX_MESSAGE_LENGTH = 16_000;
@@ -132,6 +135,77 @@ export class AgentConversationService {
     });
 
     return messageView(message);
+  }
+
+  streamMessages(conversationId: string, after?: string): Observable<MessageEvent> {
+    const context = this.tenantContext.require();
+    const cursor = this.parseMessageCursor(after);
+    return from(this.requireOwnedConversation(conversationId)).pipe(
+      switchMap(() => new Observable<MessageEvent>(subscriber => {
+        let active = true;
+        let polling = false;
+        let currentCursor = cursor;
+        const poll = async () => {
+          if (!active || polling) return;
+          polling = true;
+          try {
+            const filter: Filter<AgentMessage> = {
+              conversationId,
+              ownerId: context.subjectId
+            };
+            if (currentCursor) {
+              filter.$or = [
+                { createdAt: { $gt: currentCursor.createdAt } },
+                { createdAt: currentCursor.createdAt, _id: { $gt: currentCursor.id } }
+              ];
+            }
+            const rows = await this.tenantContext.run(context, () => this.messages.find(filter)
+              .sort({ createdAt: 1, _id: 1 })
+              .limit(100)
+              .toArray());
+            for (const row of rows) {
+              if (!active) break;
+              const id = row.createdAt.toISOString() + "|" + row._id;
+              subscriber.next({ id, type: "message", data: messageView(row) });
+              currentCursor = { createdAt: row.createdAt, id: row._id };
+            }
+          } catch (error) {
+            subscriber.error(error);
+          } finally {
+            polling = false;
+          }
+        };
+        const pollTimer = setInterval(() => { void poll(); }, 1000);
+        const heartbeatTimer = setInterval(() => {
+          if (active) subscriber.next({ type: "heartbeat", data: { at: new Date().toISOString() } });
+        }, 15000);
+        void poll();
+        return () => {
+          active = false;
+          clearInterval(pollTimer);
+          clearInterval(heartbeatTimer);
+        };
+      }))
+    );
+  }
+
+  private parseMessageCursor(value?: string): { createdAt: Date; id: string } | undefined {
+    if (value === undefined || value === "") return undefined;
+    if (typeof value !== "string" || value.length > 256) {
+      throw new BadRequestException("The message event cursor is invalid.");
+    }
+    const separator = value.indexOf("|");
+    if (separator < 1 || separator === value.length - 1) {
+      throw new BadRequestException("The message event cursor is invalid.");
+    }
+    const timestamp = value.slice(0, separator);
+    const id = value.slice(separator + 1);
+    const createdAt = new Date(timestamp);
+    if (!Number.isFinite(createdAt.getTime()) || createdAt.toISOString() !== timestamp ||
+        !/^[0-9a-f-]{36}$/i.test(id)) {
+      throw new BadRequestException("The message event cursor is invalid.");
+    }
+    return { createdAt, id };
   }
 
   async cancelMessage(conversationId: string, messageId: string) {
