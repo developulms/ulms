@@ -18,6 +18,7 @@ const LIST_PATH = "/agent/internal/tools";
 const EXECUTE_PATH = "/agent/internal/tools/execute";
 const MAX_CLOCK_SKEW_MS = 30_000;
 const MAX_BODY_BYTES = 24 * 1024;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 interface AgentToolRequestNonce extends TenantOwnedDocument {
   readonly _id: string;
@@ -73,13 +74,30 @@ function validateEnvelope(value: unknown): AgentToolExecutionEnvelope {
       throw new BadRequestException("The tool execution envelope contains an invalid identifier.");
     }
   }
-  if (!/^[0-9a-f-]{36}$/i.test(value.messageId as string) ||
-      !/^[0-9a-f-]{36}$/i.test(value.conversationId as string) ||
-      !/^[0-9a-f-]{36}$/i.test(value.executionId as string) ||
+  if (!UUID.test(value.messageId as string) ||
+      !UUID.test(value.conversationId as string) ||
+      !UUID.test(value.executionId as string) ||
       !/^[A-Za-z0-9._:-]{1,128}$/.test(value.toolCallId as string) ||
       !/^[a-z][a-z0-9_.-]{2,127}$/.test(value.toolId as string) ||
-      !plainRecord(value.input) || Object.keys(value.input).length > 32 ||
-      Buffer.byteLength(JSON.stringify(value), "utf8") > MAX_BODY_BYTES) {
+      !plainRecord(value.input)) {
+    throw new BadRequestException("The tool execution envelope is outside its supported limits.");
+  }
+  const inputKeys = Reflect.ownKeys(value.input);
+  if (inputKeys.length > 32 || inputKeys.some(key => typeof key !== "string")) {
+    throw new BadRequestException("The tool input contains unsupported properties.");
+  }
+  for (const key of inputKeys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value.input, key);
+    const item = descriptor?.value;
+    if (!key || key.length > 64 || !descriptor?.enumerable ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value") ||
+        !(typeof item === "boolean" ||
+          (typeof item === "string" && item.length <= 512) ||
+          (typeof item === "number" && Number.isFinite(item)))) {
+      throw new BadRequestException("The tool input must contain bounded scalar JSON values.");
+    }
+  }
+  if (Buffer.byteLength(JSON.stringify(value), "utf8") > MAX_BODY_BYTES) {
     throw new BadRequestException("The tool execution envelope is outside its supported limits.");
   }
   return value as unknown as AgentToolExecutionEnvelope;
@@ -112,7 +130,7 @@ export class AgentInternalToolService {
   ): void {
     if (!timestamp || !/^\d{13}$/.test(timestamp) ||
         Math.abs(Date.now() - Number(timestamp)) > MAX_CLOCK_SKEW_MS ||
-        !nonce || !/^[0-9a-f-]{36}$/i.test(nonce) ||
+        !nonce || !UUID.test(nonce) ||
         !signature || !/^[a-f0-9]{64}$/.test(signature)) {
       throw new UnauthorizedException("The internal agent-tool request is not authenticated.");
     }
