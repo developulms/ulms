@@ -21,6 +21,10 @@ export interface AgentMessage extends TenantOwnedDocument {
   content: string;
   status: "received" | "processing" | "completed" | "failed";
   createdAt: Date;
+  executionId?: string;
+  leaseOwner?: string;
+  leaseUntil?: Date;
+  errorCode?: "conversation_unavailable" | "provider_unconfigured" | "provider_or_execution_error";
 }
 
 export interface AgentConversationSummary {
