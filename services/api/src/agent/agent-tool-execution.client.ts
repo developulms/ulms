@@ -1,4 +1,4 @@
-import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { ForbiddenException, Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { createHmac, randomUUID } from "node:crypto";
 import { AgentModelToolDefinition } from "./agent-model.types";
 
@@ -103,6 +103,9 @@ export class AgentToolExecutionClient {
       throw new ServiceUnavailableException("The internal ULMS agent-tool request failed or timed out.");
     }
     if (!response.ok) {
+      if (response.status === 400 || response.status === 403) {
+        throw new ForbiddenException("The current user is not authorized to execute this agent tool.");
+      }
       throw new ServiceUnavailableException("The internal ULMS agent-tool service rejected the request.");
     }
     try { return await readBoundedJson(response); }
