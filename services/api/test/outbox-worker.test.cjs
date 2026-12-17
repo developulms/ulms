@@ -12,7 +12,7 @@ function identity(overrides = {}) {
     correlationId: "batch-correlation-1",
     issuedAt: now,
     expiresAt: now + 60_000,
-    permissions: ["outbox.dispatch", "audit.write"],
+    permissions: ["outbox.dispatch", "audit.write", "agent.execute"],
     ...overrides
   };
 }
@@ -54,7 +54,7 @@ test("outbox batch requires a verified worker and records started/succeeded audi
 });
 
 test("outbox batch rejects missing worker permission before audit or dispatch", async () => {
-  const state = setup({ permissions: ["audit.write"] });
+  const state = setup({ permissions: ["audit.write", "agent.execute"] });
   await assert.rejects(
     state.worker.dispatchBatch("signed-worker-credential"),
     ForbiddenException
@@ -64,7 +64,7 @@ test("outbox batch rejects missing worker permission before audit or dispatch", 
 });
 
 test("outbox batch requires explicit audit.write permission before dispatch", async () => {
-  const state = setup({ permissions: ["outbox.dispatch"] });
+  const state = setup({ permissions: ["outbox.dispatch", "agent.execute"] });
   await assert.rejects(
     state.worker.dispatchBatch("signed-worker-credential"),
     ForbiddenException
