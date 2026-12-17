@@ -8,6 +8,7 @@ import { LearningService } from "./learning.service";
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
   controllers: [LearningController],
-  providers: [LearningService]
+  providers: [LearningService],
+  exports: [LearningService]
 })
 export class LearningModule {}
