@@ -5,7 +5,7 @@ const { AuthorizationService } = require("../dist/authorization/authorization.se
 const { AgentWorkerIdentityService } = require("../dist/agent/agent-worker-identity.service");
 const { AgentWorkerToolExecutorService } = require("../dist/agent/agent-worker-tool-executor.service");
 
-function fixture({ permissions = ["academic.course.read"], membership = true, roles = ["lecturer"], studentLinks = [] } = {}) {
+function fixture({ permissions = ["academic.course.read"], membership = true, roles = ["lecturer"], studentLinks = [], studentExists = true } = {}) {
   const queries = [];
   const audits = [];
   const collections = {
@@ -30,7 +30,7 @@ function fixture({ permissions = ["academic.course.read"], membership = true, ro
     tenant_resource_registry: {
       async findOne(filter, options) {
         queries.push({ collection: "tenant_resource_registry.findOne", filter, options });
-        return filter.resourceType === "student" ? { tenantId: filter.tenantId, resourceId: filter.resourceId, status: "active" } : null;
+        return filter.resourceType === "student" && studentExists ? { tenantId: filter.tenantId, resourceId: filter.resourceId, status: "active" } : null;
       },
       find(filter, options) {
         queries.push({ collection: "tenant_resource_registry", filter, options });
@@ -299,13 +299,23 @@ test("worker returns only enrolments for the authenticated student's unique acti
   assert.equal("createdBy" in result.items[0], false);
   assert.deepEqual(f.queries.find(q => q.collection === "tenant_student_identity_links").filter,
     { tenantId: "tenant-a", subjectId: "user-a", status: "ACTIVE" });
-  assert.deepEqual(f.queries.find(q => q.collection === "tenant_resource_registry").filter,
+  const enrollmentQuery = f.queries.find(q => q.collection === "tenant_resource_registry");
+  assert.deepEqual(enrollmentQuery.filter,
     { tenantId: "tenant-a", resourceType: "enrollment", studentResourceId: "student-a" });
+  assert.equal(enrollmentQuery.options.maxTimeMS, 5000);
+  assert.deepEqual(enrollmentQuery.options.projection, {
+    _id: 0, tenantId: 1, resourceId: 1, displayName: 1, parentResourceType: 1,
+    parentResourceId: 1, status: 1, createdAt: 1, updatedAt: 1
+  });
   assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
   const notStudent = fixture({ permissions: ["academic.enrollment.self.read"], roles: ["lecturer"], studentLinks });
   await assert.rejects(notStudent.executor.execute("academic.enrollments.mine.list", {}, "tenant-a", "user-a"), /student tenant membership/);
   const noPermission = fixture({ roles: ["student"], studentLinks });
   await assert.rejects(noPermission.executor.execute("academic.enrollments.mine.list", {}, "tenant-a", "user-a"), /lacks a required permission/);
+  const missingLink = fixture({ permissions: ["academic.enrollment.self.read"], roles: ["student"] });
+  await assert.rejects(missingLink.executor.execute("academic.enrollments.mine.list", {}, "tenant-a", "user-a"), /single valid active student identity link/);
+  const missingStudent = fixture({ permissions: ["academic.enrollment.self.read"], roles: ["student"], studentLinks, studentExists: false });
+  await assert.rejects(missingStudent.executor.execute("academic.enrollments.mine.list", {}, "tenant-a", "user-a"), /linked active student record/);
   const ambiguous = fixture({ permissions: ["academic.enrollment.self.read"], roles: ["student"], studentLinks: [...studentLinks, ...studentLinks] });
   await assert.rejects(ambiguous.executor.execute("academic.enrollments.mine.list", {}, "tenant-a", "user-a"), /single valid active student identity link/);
   await assert.rejects(f.executor.execute("academic.enrollments.mine.list", { studentId: "student-b" }, "tenant-a", "user-a"), /does not accept/);
