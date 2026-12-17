@@ -6,13 +6,6 @@ const LIST_PATH = "/agent/internal/tools";
 const EXECUTE_PATH = "/agent/internal/tools/execute";
 const MAX_RESPONSE_BYTES = 256 * 1024;
 
-interface AgentToolDescriptor {
-  readonly id: string;
-  readonly description: string;
-  readonly sideEffect: boolean;
-  readonly inputSchema: Readonly<Record<string, unknown>>;
-}
-
 export interface AgentToolInvocation {
   readonly messageId: string;
   readonly conversationId: string;
