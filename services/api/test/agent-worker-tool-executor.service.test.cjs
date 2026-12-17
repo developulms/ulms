@@ -30,7 +30,9 @@ function fixture({ permissions = ["academic.course.read"], membership = true, ro
     tenant_resource_registry: {
       async findOne(filter, options) {
         queries.push({ collection: "tenant_resource_registry.findOne", filter, options });
-        return filter.resourceType === "student" ? { tenantId: filter.tenantId, resourceId: filter.resourceId, status: "active" } : null;
+        return filter.resourceType === "student" || filter.resourceType === "course_offering"
+          ? { tenantId: filter.tenantId, resourceType: filter.resourceType, resourceId: filter.resourceId, status: "active" }
+          : null;
       },
       find(filter, options) {
         queries.push({ collection: "tenant_resource_registry", filter, options });
