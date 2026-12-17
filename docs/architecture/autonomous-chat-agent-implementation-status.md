@@ -84,6 +84,28 @@ Branch `feat/agent-human-approval-workflow-phase-231` adds the durable safety bo
 
 This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. The request API rejects tools unless the registry explicitly marks them as side-effecting and approval-required; the current registry contains only a read-only course-list tool. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. Consumption is deliberately at-most-once; a failed action requires a fresh approval rather than silently replaying an approved side effect. The `agent.approval.request` and `agent.approval.review` permissions must be provisioned in the tenant authorization policy before requesters or reviewers can use the endpoints.
 
+## Opt-in persistent memory — implementation in progress
+
+Branch `feat/agent-opt-in-memory-phase-234` adds explicit user-controlled memory scoped to the active tenant and authenticated subject:
+
+- Memory is disabled by default and requires explicit opt-in.
+- Only user-authored entries are stored; there is no automatic extraction.
+- Entries are limited to 20 per user and 2,000 characters each, categorized, and expire after one year.
+- Users can list and delete individual entries; disabling memory deletes all entries in the same transaction.
+- The worker retrieves memory only when consent is enabled and filters every query by tenant, owner and expiry.
+- Retrieved memory is bounded and passed as untrusted user context, not instructions.
+- The agent-worker role receives read-only access to the memory collections.
+- Migration `0044` creates strict schemas, unique owner preference indexing, timeline indexing and TTL retention.
+
+CI validation is pending. Apply migration `0044` and update the agent-worker custom role before enabling memory in a live deployment.
+
+### Saved-memory API
+
+- `GET /api/agent/memory` returns the authenticated subject's consent state and active entries.
+- `PUT /api/agent/memory/preference` enables or disables memory. Disabling also deletes all entries transactionally.
+- `POST /api/agent/memory` saves a user-authored entry only after consent is enabled.
+- `DELETE /api/agent/memory/:memoryId` deletes one owned entry; `DELETE /api/agent/memory` clears all owned entries.
+
 ## Remaining operational delivery gates
 
 The following capabilities are not yet delivered as complete operational features. They must be implemented and tested rather than represented by UI-only placeholders:
@@ -92,7 +114,7 @@ The following capabilities are not yet delivered as complete operational feature
 2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, add requester status/notifications, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
 3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, resumability and recovery after worker restarts.
 4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
-5. **Scoped memory and retrieval.** Tenant/user/session scopes, provenance, source permissions, retention/deletion, retrieval evaluation, data minimization and prompt-injection defenses.
+5. **Advanced memory and retrieval.** Session/project scopes, richer provenance, source permissions, retrieval evaluation, data minimization and continuous prompt-injection defenses. Initial explicit tenant/user opt-in memory is in implementation in this branch.
 6. **Multimodal input.** Secure attachment lifecycle, malware/type/size validation, private object storage, extraction isolation, OCR/image/audio processing, retention and authorization.
 7. **Provider operations.** Multiple-provider routing, secret-manager/MAC references, model allowlists, health checks, token/cost metering, per-tenant quotas, circuit breakers and fallback policy.
 8. **Safety and operations.** Abuse controls, rate limits, prompt/tool injection defenses, structured traces, privacy-safe logs, metrics, alerts, backup/restore and incident runbooks.
