@@ -1,6 +1,6 @@
 # ULMS autonomous agent worker execution
 
-Status: implementation proposed in the agent worker execution phase. The provider gateway is merged; the worker path must pass CI and be deployed with its dedicated credentials before assistant responses are considered operational.
+Status: worker execution is proposed in [PR #544](https://github.com/developulms/ulms/pull/544). The provider gateway is merged; this worker path must pass CI and be deployed with its dedicated credentials before assistant responses are considered operational.
 
 ## Event flow
 
