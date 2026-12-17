@@ -526,15 +526,15 @@ test("agent worker persists bounded provider token deltas while a response is st
   let observedPartial = "";
   const f = fixture({
     generateStream: async (_request, onDelta) => {
-      const delta = "Live token ".repeat(15);
+      const delta = "Live token ".repeat(60);
       await onDelta(delta);
       observedPartial = f.messages.rows[0].executionCheckpoint.partialResponse;
       return { content: delta.trim(), model: "test-model" };
     }
   });
   await f.service.process(f.event);
-  assert.ok(observedPartial.length >= 128);
+  assert.ok(observedPartial.length >= 512);
   assert.equal(f.messages.rows[0].status, "completed");
-  assert.equal(f.messages.rows.at(-1).content, "Live token ".repeat(14) + "Live token");
+  assert.equal(f.messages.rows.at(-1).content, "Live token ".repeat(59) + "Live token");
   assert.equal("executionCheckpoint" in f.messages.rows[0], false);
 });
