@@ -47,7 +47,7 @@ class MemoryCollection {
   }
 }
 
-function fixture({ configured = true, generate, executeTool, memoryEnabled = false, memoryItems = [] } = {}) {
+function fixture({ configured = true, generate, generateStream, executeTool, memoryEnabled = false, memoryItems = [] } = {}) {
   const now = new Date();
   const messages = new MemoryCollection([{
     _id: "11111111-1111-4111-8111-111111111111",
@@ -91,7 +91,8 @@ function fixture({ configured = true, generate, executeTool, memoryEnabled = fal
   const audit = { async append(action, resource, id, outcome) { audits.push({ action, resource, id, outcome }); } };
   const model = {
     isConfigured: configured,
-    async generate(request) { return generate ? generate(request) : { content: "The calendar covers the academic year and its scheduled terms.", model: "test-model" }; }
+    async generate(request) { return generate ? generate(request) : { content: "The calendar covers the academic year and its scheduled terms.", model: "test-model" }; },
+    ...(generateStream ? { async generateStream(request, onDelta) { return generateStream(request, onDelta); } } : {})
   };
   const tools = {
     definitions() { return [{ type: "function", function: { name: "academic.courses.list", description: "List courses", parameters: { type: "object" } } }]; },
@@ -116,7 +117,7 @@ function fixture({ configured = true, generate, executeTool, memoryEnabled = fal
     availableAt: now,
     updatedAt: now
   };
-  return { service, messages, conversations, audits, event, mongo };
+  return { service, messages, conversations, audits, event, mongo, model };
 }
 
 test("agent worker persists exactly one assistant response and completes the source message", async () => {
@@ -517,5 +518,23 @@ test("agent worker reuses a persisted final response after a transactional commi
   assert.equal(generation, 1);
   assert.equal(f.messages.rows[0].status, "completed");
   assert.equal(f.messages.rows.at(-1).content, "Persisted final answer.");
+  assert.equal("executionCheckpoint" in f.messages.rows[0], false);
+});
+
+
+test("agent worker persists bounded provider token deltas while a response is streaming", async () => {
+  let observedPartial = "";
+  const f = fixture({
+    generateStream: async (_request, onDelta) => {
+      const delta = "Live token ".repeat(60);
+      await onDelta(delta);
+      observedPartial = f.messages.rows[0].executionCheckpoint.partialResponse;
+      return { content: delta.trim(), model: "test-model" };
+    }
+  });
+  await f.service.process(f.event);
+  assert.ok(observedPartial.length >= 512);
+  assert.equal(f.messages.rows[0].status, "completed");
+  assert.equal(f.messages.rows.at(-1).content, "Live token ".repeat(59) + "Live token");
   assert.equal("executionCheckpoint" in f.messages.rows[0], false);
 });

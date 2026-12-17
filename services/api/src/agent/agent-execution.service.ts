@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, Logger, ServiceUna
 import { randomUUID } from "node:crypto";
 import { Collection } from "mongodb";
 import { AgentModelGateway } from "./agent-model-gateway.service";
+import { AgentModelDeltaHandler } from "./agent-model.types";
 import { AgentModelMessage } from "./agent-model.types";
 import { AgentWorkerToolExecutorService } from "./agent-worker-tool-executor.service";
 import { AgentMessage, AgentConversation, AgentExecutionCheckpoint, AgentExecutionCheckpointRound } from "./agent.types";
@@ -64,7 +65,8 @@ export class AgentExecutionService {
     ownerId: string,
     executionId: string,
     leaseOwner: string,
-    deadlineAt: number
+    deadlineAt: number,
+    onDelta?: AgentModelDeltaHandler
   ): Promise<Awaited<ReturnType<AgentModelGateway["generate"]>>> {
     const remainingMs = deadlineAt - Date.now();
     if (remainingMs <= 0) throw new Error("The agent execution exceeded its overall time budget.");
@@ -92,6 +94,12 @@ export class AgentExecutionService {
       }).finally(() => { polling = false; });
     }, 250);
     try {
+      if (typeof this.model.generateStream === "function") {
+        return await this.model.generateStream(
+          { ...request, signal: controller.signal },
+          onDelta ?? (() => undefined)
+        );
+      }
       return await this.model.generate({ ...request, signal: controller.signal });
     } finally {
       clearInterval(monitor);
@@ -321,11 +329,28 @@ export class AgentExecutionService {
             let savedRound: AgentExecutionCheckpointRound | undefined =
               checkpoint.rounds.find(item => item.round === round);
             if (!savedRound) {
+              checkpoint.partialResponse = "";
+              await persistCheckpoint();
+              let persistedPartialLength = 0;
+              let lastPartialPersistAt = Date.now();
+              const onDelta: AgentModelDeltaHandler = async delta => {
+                checkpoint.partialResponse = (checkpoint.partialResponse ?? "") + delta;
+                if (checkpoint.partialResponse.length > 64_000) {
+                  throw new Error("The agent streaming response exceeded its output budget.");
+                }
+                if (checkpoint.partialResponse.length - persistedPartialLength >= 512 ||
+                    Date.now() - lastPartialPersistAt >= 750) {
+                  await persistCheckpoint();
+                  persistedPartialLength = checkpoint.partialResponse.length;
+                  lastPartialPersistAt = Date.now();
+                }
+              };
               result = await this.generateWithCancellation({
                 idempotencyKey: messageId + ":round:" + round,
                 messages: modelMessages,
                 tools: this.tools.definitions()
-              }, messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner, executionDeadline);
+              }, messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner, executionDeadline, onDelta);
+              if ((checkpoint.partialResponse?.length ?? 0) > persistedPartialLength) await persistCheckpoint();
               await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
               const calls = result.toolCalls ?? [];
               if (totalToolCalls + calls.length > 8) {
@@ -333,6 +358,7 @@ export class AgentExecutionService {
               }
               if (calls.length === 0) {
                 checkpoint.finalResponse = result.content;
+                delete checkpoint.partialResponse;
                 await persistCheckpoint();
                 break;
               }
@@ -346,6 +372,7 @@ export class AgentExecutionService {
                 toolResults: []
               };
               checkpoint.rounds.push(savedRound);
+              delete checkpoint.partialResponse;
               await persistCheckpoint();
             }
             if (round === maxToolRounds - 1 && savedRound.toolCalls.length > 0) {

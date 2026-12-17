@@ -225,3 +225,90 @@ test("provider rejects duplicate or non-function tool-call identifiers", async (
     await assert.rejects(wrongType.generate({ messages: [{ role: "user", content: "List courses" }] }), /invalid tool call/);
   });
 });
+
+
+test("provider streams bounded assistant deltas and assembles the final response", async () => {
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://provider.example",
+    ULMS_AGENT_API_KEY: "test-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "test-model"
+  }, async () => {
+    let captured;
+    const events = [
+      { id: "stream-request-1", model: "test-model", choices: [{ delta: { role: "assistant", content: "Hello " } }] },
+      { id: "stream-request-1", model: "test-model", choices: [{ delta: { content: "from a live stream." } }] }
+    ];
+    const body = events.map(event => "data: " + JSON.stringify(event) + "\n\n").join("") + "data: [DONE]\n\n";
+    const provider = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async (url, init) => {
+      captured = { url, init };
+      return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+    });
+    const deltas = [];
+    const result = await provider.generateStream({
+      idempotencyKey: "message-stream-1:round:0",
+      messages: [{ role: "user", content: "Say hello." }]
+    }, delta => { deltas.push(delta); });
+    assert.equal(captured.url, "https://provider.example/v1/chat/completions");
+    assert.equal(captured.init.headers.accept, "text/event-stream");
+    assert.equal(captured.init.headers["idempotency-key"], "message-stream-1:round:0");
+    assert.equal(JSON.parse(captured.init.body).stream, true);
+    assert.deepEqual(deltas, ["Hello ", "from a live stream."]);
+    assert.equal(result.content, "Hello from a live stream.");
+    assert.equal(result.providerRequestId, "stream-request-1");
+    assert.equal(result.model, "test-model");
+  });
+});
+
+test("provider assembles streamed tool-call argument fragments without executing them", async () => {
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://provider.example",
+    ULMS_AGENT_API_KEY: "test-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "test-model"
+  }, async () => {
+    const events = [
+      { choices: [{ delta: { tool_calls: [{ index: 0, id: "call-stream-1", type: "function", function: { name: "academic.courses.list", arguments: "{\"status\":" } }] } }] },
+      { choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: "\"active\"}" } }] } }] }
+    ];
+    const body = events.map(event => "data: " + JSON.stringify(event) + "\n\n").join("") + "data: [DONE]\n\n";
+    const provider = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async () =>
+      new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } })
+    );
+    const result = await provider.generateStream({ messages: [{ role: "user", content: "List active courses." }] }, () => undefined);
+    assert.equal(result.content, "");
+    assert.deepEqual(result.toolCalls, [{
+      id: "call-stream-1", name: "academic.courses.list", arguments: "{\"status\":\"active\"}"
+    }]);
+  });
+});
+
+test("provider rejects incomplete streaming responses instead of committing partial output", async () => {
+  await withEnvironment({
+    ULMS_AGENT_ENABLED: "true",
+    ULMS_AGENT_PROVIDER: "openai-compatible",
+    ULMS_AGENT_BASE_URL: "https://provider.example",
+    ULMS_AGENT_API_KEY: "test-secret-key-long-enough",
+    ULMS_AGENT_MODEL: "test-model"
+  }, async () => {
+    const body = "data: " + JSON.stringify({ choices: [{ delta: { content: "partial" } }] }) + "\n\n";
+    const provider = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async () =>
+      new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } })
+    );
+    await assert.rejects(provider.generateStream({ messages: [{ role: "user", content: "Continue." }] }, () => undefined), /ended before completion/);
+  });
+});
+
+test("model gateway falls back to a non-streaming provider while preserving delta callbacks", async () => {
+  const provider = {
+    isConfigured: () => true,
+    async generate() { return { content: "Fallback response.", model: "fallback-model" }; }
+  };
+  const gateway = new AgentModelGateway(provider);
+  const deltas = [];
+  const result = await gateway.generateStream({ messages: [{ role: "user", content: "hello" }] }, delta => deltas.push(delta));
+  assert.deepEqual(deltas, ["Fallback response."]);
+  assert.equal(result.content, "Fallback response.");
+});
