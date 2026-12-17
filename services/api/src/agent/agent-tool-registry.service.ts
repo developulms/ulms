@@ -7,6 +7,7 @@ import { AcademicCalendarService } from "../academic/academic-calendar.service";
 import { AcademicOrganizationService } from "../academic/academic-organization.service";
 import { GradebookService } from "../academic/gradebook.service";
 import { AdmissionsService } from "../admissions/admissions.service";
+import { LearningService } from "../learning/learning.service";
 
 const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
@@ -14,6 +15,7 @@ const OFFERING_TOOL_ID = "academic.course-offerings.list";
 const ORGANIZATION_TOOL_ID = "academic.organizations.list";
 const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
 const ADMISSIONS_INTAKE_TOOL_ID = "admissions.intakes.list";
+const LEARNING_ASSIGNMENT_TOOL_ID = "learning.assignments.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const COURSE_STATUSES = ["draft", "active", "archived"] as const;
 
@@ -38,6 +40,7 @@ export class AgentToolRegistryService {
     private readonly organizations: AcademicOrganizationService,
     private readonly gradebook: GradebookService,
     private readonly admissions: AdmissionsService,
+    private readonly learning: LearningService,
     private readonly tenantContext: TenantContextService,
     private readonly mongo: MongoService,
     private readonly outbox: OutboxWriter
@@ -130,10 +133,53 @@ export class AgentToolRegistryService {
           limit: { type: "integer", minimum: 1, maximum: 50, default: 25 }
         }
       }
+    }, {
+      id: LEARNING_ASSIGNMENT_TOOL_ID,
+      title: "List learning assignments",
+      description: "Read assignments for an active course offering in the authenticated institution. Requires learning.assignment.read.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        required: ["courseOfferingId"],
+        properties: {
+          courseOfferingId: { type: "string", minLength: 1, maxLength: 128 },
+          limit: { type: "integer", minimum: 1, maximum: 5, default: 5 }
+        }
+      }
     }];
   }
 
   async execute(toolId: string, rawInput: unknown) {
+    if (toolId === LEARNING_ASSIGNMENT_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).some(key => key !== "courseOfferingId" && key !== "limit")) {
+        throw new BadRequestException("The learning assignment tool received unsupported input properties.");
+      }
+      const courseOfferingId = input.courseOfferingId;
+      const limit = input.limit === undefined ? 5 : input.limit;
+      if (typeof courseOfferingId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(courseOfferingId)) {
+        throw new BadRequestException("A valid course offering identifier is required.");
+      }
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 5) {
+        throw new BadRequestException("The learning assignment result limit must be between 1 and 5.");
+      }
+      const result = await this.learning.listAssignments(courseOfferingId);
+      const context = this.tenantContext.require();
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "agent.tool.executed", schemaVersion: 1, aggregateType: "agent_tool",
+          aggregateId: LEARNING_ASSIGNMENT_TOOL_ID,
+          payload: { toolId: LEARNING_ASSIGNMENT_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId, resultCount: Math.min(result.items.length, limit), sideEffect: false }
+        }, session);
+      });
+      return { toolId: LEARNING_ASSIGNMENT_TOOL_ID, courseOfferingId,
+        items: result.items.slice(0, limit).map(item => ({
+          id: item._id, courseOfferingId: item.courseOfferingId, title: item.title,
+          instructions: item.instructions.slice(0, 1200), dueAt: item.dueAt,
+          status: item.status, updatedAt: item.updatedAt
+        })), limit };
+    }
     if (toolId === ADMISSIONS_INTAKE_TOOL_ID) {
       const input = inputRecord(rawInput);
       if (Object.keys(input).some(key => !["programId", "status", "limit"].includes(key))) {
