@@ -80,7 +80,7 @@ export class AgentConversationService {
   async listMyUsage(limit = DEFAULT_PAGE_SIZE) {
     const boundedLimit = this.pageSize(limit);
     const context = this.tenantContext.require();
-    const rows = await this.usageRecords.find({ ownerId: context.subjectId })
+    const rows = await this.usageRecords.find({ tenantId: context.tenantId, ownerId: context.subjectId })
       .sort({ createdAt: -1, _id: -1 }).limit(boundedLimit).toArray();
     const sum = (key: "inputTokens" | "outputTokens" | "totalTokens") =>
       rows.reduce((total, row) => total + (typeof row[key] === "number" ? row[key]! : 0), 0);
