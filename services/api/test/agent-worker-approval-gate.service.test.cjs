@@ -57,7 +57,7 @@ test("worker consumes a matching approved action exactly once and returns its pe
   assert.deepEqual(payload, { courseId: "course-1", title: "Approved title" });
   assert.equal(f.row.status, "APPROVED");
   assert.equal(f.receipts.has(f.row._id), true);
-  await assert.rejects(f.service.consume(f.row._id, "tenant-a", "academic.course.update"), /unavailable, expired/);
+  await assert.rejects(f.service.consume(f.row._id, "tenant-a", "academic.course.update"), /already been consumed/);
 });
 
 test("worker approval gate rejects wrong tenant, wrong tool and invalid payload digest", async () => {
