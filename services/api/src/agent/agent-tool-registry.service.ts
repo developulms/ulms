@@ -17,6 +17,17 @@ function inputRecord(value: unknown): Record<string, unknown> {
   if (prototype !== Object.prototype && prototype !== null) {
     throw new BadRequestException("Tool input must be a plain JSON object.");
   }
+  const keys = Reflect.ownKeys(value);
+  if (keys.length > 32 || keys.some(key => typeof key !== "string")) {
+    throw new BadRequestException("Tool input contains unsupported properties.");
+  }
+  for (const key of keys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !descriptor.enumerable ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new BadRequestException("Tool input must contain enumerable JSON data values.");
+    }
+  }
   return value as Record<string, unknown>;
 }
 
