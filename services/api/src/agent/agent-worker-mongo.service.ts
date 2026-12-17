@@ -54,6 +54,9 @@ export class AgentWorkerMongoService implements OnModuleInit, OnModuleDestroy {
       let result!: T;
       await session.withTransaction(async () => {
         result = await operation(session);
+      }, {
+        readConcern: { level: "snapshot" },
+        writeConcern: { w: "majority" }
       });
       return result;
     } finally {
