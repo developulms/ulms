@@ -218,6 +218,17 @@ export class AgentExecutionService {
               });
               continue;
             }
+            const safeArguments = payloadRecord(input);
+            if (!safeArguments) {
+              modelMessages.push({
+                role: "tool",
+                toolCallId: call.id,
+                content: JSON.stringify({ error: "invalid_tool_arguments" })
+              });
+              continue;
+            }
+            this.workerContext.assertPermission("agent.execute");
+            this.workerContext.assertPermission("audit.write");
             try {
               const output = await this.tools.execute({
                 messageId,
@@ -228,7 +239,7 @@ export class AgentExecutionService {
                 leaseOwner,
                 toolCallId: call.id,
                 toolId: call.function.name,
-                input: input as Readonly<Record<string, unknown>>
+                input: safeArguments
               });
               const toolContent = JSON.stringify(output);
               if (toolContent.length > MAX_TOOL_OUTPUT_CHARACTERS) {
