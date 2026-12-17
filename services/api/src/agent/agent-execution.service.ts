@@ -347,7 +347,13 @@ export class AgentExecutionService {
           }
         });
       } catch (error) {
-        if (error instanceof Error && error.name === "AgentExecutionCancelledError") {
+        const cancellation = await messages.findOne({
+          _id: messageId,
+          tenantId: context.tenantId,
+          ownerId: context.subjectId,
+          status: "cancelled"
+        });
+        if (cancellation || (error instanceof Error && error.name === "AgentExecutionCancelledError")) {
           await this.audit.append("agent.execute", "agent_conversation", conversationId, "cancelled");
           return;
         }
