@@ -44,9 +44,12 @@ export interface AgentModelResult {
   readonly toolCalls?: readonly AgentModelToolCall[];
 }
 
+export type AgentModelDeltaHandler = (delta: string) => void | Promise<void>;
+
 export interface AgentModelProvider {
   isConfigured(): boolean;
   generate(request: AgentModelRequest): Promise<AgentModelResult>;
+  generateStream?(request: AgentModelRequest, onDelta: AgentModelDeltaHandler): Promise<AgentModelResult>;
 }
 
 export const AGENT_MODEL_PROVIDER = Symbol("AGENT_MODEL_PROVIDER");
