@@ -9,9 +9,11 @@ Status: worker execution in [PR #544](https://github.com/developulms/ulms/pull/5
 3. The standalone outbox worker verifies its short-lived signed system-worker credential, resolves permissions from the platform worker registry, claims the outbox event with a lease and appends worker audit records.
 4. `AgentAwareOutboxTransport` routes the agent event to `AgentExecutionService`. Non-agent events continue through the HTTPS webhook transport; conversation-created events are acknowledged internally.
 5. The agent worker establishes a tenant context from the trusted server-generated outbox record and uses a separate MongoDB identity with collection-level access only to `agent_conversations` and `agent_messages`.
-6. The worker claims the user message with a four-minute execution lease, loads only that owner's recent messages in that tenant, and calls the disabled-by-default model gateway.
-7. On success, one MongoDB transaction marks the user message completed, inserts the assistant response and increments the conversation message count. The worker then records the success audit.
-8. Transient execution failures release the message lease and return the event to the outbox retry policy. Replayed events skip already completed or failed messages.
+6. The worker claims the user message with a four-minute execution lease and loads only that owner's recent messages in that tenant.
+7. When the internal tool transport is configured, the worker fetches the server allow-list and supplies it to the model provider. The model may request only advertised functions. The worker bounds orchestration to four rounds/eight calls and invokes the API through a signed HTTPS request bound to the current message execution lease.
+8. The API verifies the HMAC, timestamp and one-time nonce; verifies the active message/conversation lease; resolves current active tenant membership; and delegates to the existing academic domain service, which rechecks `academic.course.read`. The API records the tool audit event through the transactional outbox.
+9. On success, one MongoDB transaction marks the user message completed, inserts the final assistant response and increments the conversation message count. Intermediate tool calls are not persisted as final messages; worker recovery/checkpoints remain a follow-on feature.
+10. Transient execution failures release the message lease and return the event to the outbox retry policy. Replayed events skip already completed or failed messages.
 
 ## Separate identities and permissions
 
@@ -21,6 +23,8 @@ The worker intentionally uses two database identities. Never reuse the API's `MO
 |---|---|
 | `SYSTEM_WORKER_MONGODB_URI` | Existing `ulmsSystemWorker` role: outbox event claim/update, worker registry/revocation reads, append-only platform audit inserts. |
 | `AGENT_WORKER_MONGODB_URI` | New `ulmsAgentWorker` role: read/update conversations; read/insert/update messages. No platform audit, worker credential, revocation, or outbox lease access. |
+| `ULMS_AGENT_INTERNAL_TOOL_SECRET` | Shared high-entropy HMAC secret held only by API and agent worker; signs internal tool discovery/execution calls. Never expose it to the browser. |
+| `ULMS_AGENT_INTERNAL_API_BASE_URL` | HTTPS API base URL including the `/api` prefix; used only by the agent worker. |
 
 Apply `infra/mongodb/agent-worker-role.js` with an authorized MongoDB administrator, then assign `ulmsAgentWorker` only to a dedicated agent-worker database user. The role script replaces the role's full privilege set so stale grants are not retained.
 
@@ -43,7 +47,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Enablement requirements
 
-- Apply database migrations `0041` and `0042` before enabling autonomous tool execution.
+- Apply database migration `0041` for execution leases and migration `0042` for expiring, unique tool-request nonces before enabling autonomous tool execution.
 - Provision a separate `ulmsAgentWorker` database user and set `AGENT_WORKER_MONGODB_URI`.
 - Provision the signed system-worker credential with the permissions listed above.
 - Configure provider variables, `ULMS_AGENT_INTERNAL_API_BASE_URL` and `ULMS_AGENT_INTERNAL_TOOL_SECRET` in the deployment secret manager; never expose any of these secrets to the browser.
