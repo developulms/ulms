@@ -27,6 +27,12 @@ function fixture({ permissions = ["academic.course.read"], membership = true } =
         return { slug: filter.slug, status: "active" };
       }
     },
+    tenant_resource_registry: {
+      async findOne(filter, options) {
+        queries.push({ collection: "tenant_resource_registry", filter, options });
+        return { tenantId: filter.tenantId, resourceType: filter.resourceType, resourceId: filter.resourceId, status: filter.status };
+      }
+    },
     academic_calendars: {
       find(filter, options) {
         queries.push({ collection: "academic_calendars", filter, options });
