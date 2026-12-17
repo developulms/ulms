@@ -177,7 +177,9 @@ export class AgentWorkerToolExecutorService {
             { tenantId, resourceType: "student", resourceId: links[0].studentResourceId, status: "active" },
             { projection: { _id: 0, tenantId: 1, resourceId: 1, status: 1 }, maxTimeMS: 5000 }
           );
-          if (!student) throw new ForbiddenException("The linked active student record was not found in this tenant.");
+          if (!student || student.tenantId !== tenantId || student.resourceId !== links[0].studentResourceId || student.status !== "active") {
+            throw new ForbiddenException("The linked active student record was not found in this tenant.");
+          }
           this.authorization.assertCurrentAllowed(
             { type: "student", id: student.resourceId, tenantId, attributes: { status: student.status } },
             "academic.enrollment.self.read",
@@ -187,14 +189,24 @@ export class AgentWorkerToolExecutorService {
             { tenantId, resourceType: "enrollment", studentResourceId: student.resourceId },
             { projection: { _id: 0, tenantId: 1, resourceId: 1, displayName: 1, parentResourceType: 1, parentResourceId: 1, status: 1, createdAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
           ).sort({ createdAt: -1, resourceId: 1 }).limit(100).toArray();
-          const items = rows.map(item => ({
-            resourceId: String(item.resourceId), displayName: String(item.displayName),
-            parentResourceType: item.parentResourceType === undefined ? undefined : String(item.parentResourceType),
-            parentResourceId: item.parentResourceId === undefined ? undefined : String(item.parentResourceId),
-            status: String(item.status),
-            createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : null,
-            updatedAt: item.updatedAt instanceof Date ? item.updatedAt.toISOString() : null
-          }));
+          const items = rows.map(item => {
+            if (item.tenantId !== tenantId || item.resourceType !== undefined && item.resourceType !== "enrollment" ||
+                typeof item.resourceId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(item.resourceId) ||
+                typeof item.displayName !== "string" || !item.displayName.trim() || item.displayName.length > 256 ||
+                typeof item.status !== "string" || !(item.createdAt instanceof Date) ||
+                !Number.isFinite(item.createdAt.getTime()) || !(item.updatedAt instanceof Date) ||
+                !Number.isFinite(item.updatedAt.getTime())) {
+              throw new ForbiddenException("An enrolment record is invalid or outside the verified tenant.");
+            }
+            return {
+              resourceId: item.resourceId, displayName: item.displayName,
+              parentResourceType: item.parentResourceType === undefined ? undefined : String(item.parentResourceType),
+              parentResourceId: item.parentResourceId === undefined ? undefined : String(item.parentResourceId),
+              status: item.status,
+              createdAt: item.createdAt.toISOString(),
+              updatedAt: item.updatedAt.toISOString()
+            };
+          });
           await this.audit.append("agent.tool.execute", "student-enrollment", MY_ENROLLMENTS_TOOL_ID, "succeeded");
           return { toolId: MY_ENROLLMENTS_TOOL_ID, items, limit: 100 };
         } catch (error) {
