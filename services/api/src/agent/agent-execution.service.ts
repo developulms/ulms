@@ -32,18 +32,20 @@ export class AgentExecutionService {
     messages: Collection<AgentMessage>,
     messageId: string,
     tenantId: string,
-    ownerId: string
+    ownerId: string,
+    executionId: string,
+    leaseOwner: string
   ): Promise<void> {
-    const cancelled = await messages.findOne({
-      _id: messageId,
-      tenantId,
-      ownerId,
-      status: "cancelled"
-    });
-    if (cancelled) {
+    const current = await messages.findOne({ _id: messageId, tenantId, ownerId });
+    if (current?.status === "cancelled") {
       const error = new Error("The agent execution was cancelled by its owner.");
       error.name = "AgentExecutionCancelledError";
       throw error;
+    }
+    if (!current || current.status !== "processing" ||
+        current.executionId !== executionId || current.leaseOwner !== leaseOwner ||
+        !(current.leaseUntil instanceof Date) || current.leaseUntil.getTime() <= Date.now()) {
+      throw new Error("The agent execution lease expired or was claimed by another worker.");
     }
   }
 
@@ -137,6 +139,15 @@ export class AgentExecutionService {
         executionId,
         leaseOwner
       };
+      const renewLease = async (): Promise<void> => {
+        const renewed = await messages.updateOne(
+          { ...leaseFilter, leaseUntil: { $gt: new Date() } },
+          { $set: { leaseUntil: new Date(Date.now() + 240_000) } }
+        );
+        if (renewed.matchedCount !== 1) {
+          await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
+        }
+      };
       const conversation = await conversations.findOne({
         _id: conversationId,
         tenantId: context.tenantId,
@@ -196,13 +207,14 @@ export class AgentExecutionService {
         let totalToolResultCharacters = 0;
         const maxToolRounds = 4;
         for (let round = 0; round < maxToolRounds; round += 1) {
-          await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId);
+          await renewLease();
+          await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
           result = await this.model.generate({
             idempotencyKey: messageId + ":round:" + round,
             messages: modelMessages,
             tools: this.tools.definitions()
           });
-          await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId);
+          await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
           const calls = result.toolCalls ?? [];
           if (calls.length === 0) break;
           modelMessages.push({
@@ -211,7 +223,8 @@ export class AgentExecutionService {
             toolCalls: calls
           });
           for (const call of calls) {
-            await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId);
+            await renewLease();
+            await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
             totalToolCalls += 1;
             if (totalToolCalls > 8) {
               throw new Error("The agent exceeded its bounded tool execution budget.");
@@ -234,6 +247,7 @@ export class AgentExecutionService {
               // to the model. The model receives only a stable denial result.
               toolResult = { error: "Tool execution was denied or unavailable." };
             }
+            await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
             const serialized = JSON.stringify(toolResult);
             const remainingToolBudget = MAX_TOOL_RESULT_TOTAL_CHARACTERS - totalToolResultCharacters;
             const boundedResult = serialized.length > MAX_TOOL_RESULT_CHARACTERS ||
@@ -251,7 +265,8 @@ export class AgentExecutionService {
             throw new Error("The agent exceeded its bounded tool-round budget.");
           }
         }
-        await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId);
+        await renewLease();
+        await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
         if (!result || result.toolCalls?.length) {
           throw new Error("The agent did not produce a final assistant response.");
         }
@@ -270,7 +285,7 @@ export class AgentExecutionService {
 
         await this.mongo.withTransaction(async session => {
           const completed = await messages.updateOne(
-            { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner },
+            { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner, leaseUntil: { $gt: new Date() } },
             { $set: { status: "completed" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "", errorCode: "" } },
             { session }
           );
