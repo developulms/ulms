@@ -7,7 +7,7 @@ const workspace = await readFile(new URL("./ChatAgentWorkspace.tsx", import.meta
 
 test("Chat Agent workspace is mounted on the governed agents route with tenant-bound state", () => {
   assert.match(app, /import ChatAgentWorkspace from "\.\/ChatAgentWorkspace"/);
-  assert.match(app, /view==="agents"\?<><Heading view=\{view\}\/><ChatAgentWorkspace key=\{activeTenant\|\|"no-active-tenant"\} request=\{request\}\/>/);
+  assert.match(app, /view==="agents"\?<><Heading view=\{view\}\/><ChatAgentWorkspace key=\{activeTenant\|\|"no-active-tenant"\} request=\{request\} stream=\{streamAgentEvents\}\/>/);
 });
 
 test("Chat Agent workspace uses authenticated conversation APIs and validates returned data", () => {
