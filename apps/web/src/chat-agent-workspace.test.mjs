@@ -70,7 +70,7 @@ test("Chat Agent reconnects to authenticated replayable message events after the
   assert.match(app, /headers\.set\("x-tenant-id",tenantId\)/);
   assert.match(app, /accept: "text\/event-stream"/);
   assert.match(workspace, /streamStartCursor/);
-  assert.match(workspace, /createdAt \+ "\\|" \+ last\.id/);
+  assert.match(workspace, /createdAt \+ "\|" \+ last\.id/);
   assert.match(workspace, /\/events/);
   assert.match(workspace, /data\.conversationId !== activeId/);
   assert.match(workspace, /controller\.abort\(\)/);
