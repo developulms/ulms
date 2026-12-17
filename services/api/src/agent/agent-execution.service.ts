@@ -225,6 +225,7 @@ export class AgentExecutionService {
           { $set: { executionCheckpoint: checkpoint } }
         );
         if (saved.matchedCount !== 1) {
+          await this.assertNotCancelled(messages, messageId, context.tenantId, context.subjectId, executionId, leaseOwner);
           throw new Error("The agent execution lease was lost while saving its checkpoint.");
         }
       };
