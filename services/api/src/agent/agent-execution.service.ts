@@ -1,0 +1,186 @@
+import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
+import { AgentModelGateway } from "./agent-model-gateway.service";
+import { AgentMessage, AgentConversation } from "./agent.types";
+import { AgentWorkerMongoService } from "./agent-worker-mongo.service";
+import { SystemWorkerAuditService } from "../system-workers/system-worker-audit.service";
+import { SystemWorkerContextService } from "../system-workers/system-worker-context.service";
+import { TenantContextService } from "../tenancy/tenant-context.service";
+import { OutboxEvent } from "../events/outbox.types";
+
+const MAX_HISTORY_MESSAGES = 30;
+const AGENT_SYSTEM_PROMPT = "You are the ULMS institutional assistant. Be accurate, concise, respectful and transparent about uncertainty. Do not claim to have accessed institutional records or performed actions unless an authorized ULMS tool has actually provided that information or completed the action. Never invent student, staff, financial, academic or institutional records. Ask for clarification when a request is ambiguous.";
+
+function payloadRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return null;
+  return value as Record<string, unknown>;
+}
+
+@Injectable()
+export class AgentExecutionService {
+  private readonly logger = new Logger(AgentExecutionService.name);
+
+  constructor(
+    private readonly mongo: AgentWorkerMongoService,
+    private readonly tenantContext: TenantContextService,
+    private readonly workerContext: SystemWorkerContextService,
+    private readonly audit: SystemWorkerAuditService,
+    private readonly model: AgentModelGateway
+  ) {}
+
+  async process(event: Readonly<OutboxEvent>): Promise<void> {
+    const identity = this.workerContext.require();
+    this.workerContext.assertPermission("agent.execute");
+    this.workerContext.assertPermission("audit.write");
+    if (!event || event.eventType !== "agent.message.received" ||
+        event.schemaVersion !== 1 || event.aggregateType !== "agent_conversation" ||
+        typeof event.tenantId !== "string" || !event.tenantId.trim()) {
+      throw new Error("The agent outbox event is invalid.");
+    }
+    const payload = payloadRecord(event.payload);
+    const conversationId = payload?.conversationId;
+    const messageId = payload?.messageId;
+    const ownerId = payload?.ownerId;
+    if (typeof conversationId !== "string" || typeof messageId !== "string" ||
+        typeof ownerId !== "string" || event.aggregateId !== conversationId ||
+        !conversationId || !messageId || !ownerId ||
+        conversationId.length > 128 || messageId.length > 128 || ownerId.length > 128) {
+      throw new Error("The agent outbox event payload is invalid.");
+    }
+
+    await this.audit.append("agent.execute", "agent_conversation", conversationId, "started");
+    await this.tenantContext.run({ tenantId: event.tenantId, subjectId: ownerId }, async () => {
+      if (!this.mongo.isConnected) {
+        throw new ServiceUnavailableException("The dedicated agent-worker database is not configured.");
+      }
+      const context = this.tenantContext.require();
+      const messages = this.mongo.db.collection<AgentMessage>("agent_messages");
+      const conversations = this.mongo.db.collection<AgentConversation>("agent_conversations");
+      const existing = await messages.findOne({
+        _id: messageId,
+        tenantId: context.tenantId,
+        conversationId,
+        ownerId: context.subjectId,
+        role: "user"
+      });
+      if (!existing) throw new Error("The referenced tenant-scoped user message was not found.");
+      if (existing.status === "completed" || existing.status === "failed") {
+        await this.audit.append("agent.execute", "agent_conversation", conversationId, "succeeded");
+        return;
+      }
+
+      const conversation = await conversations.findOne({
+        _id: conversationId,
+        tenantId: context.tenantId,
+        ownerId: context.subjectId,
+        status: "active"
+      });
+      if (!conversation) {
+        await messages.updateOne(
+          { _id: messageId, tenantId: context.tenantId, conversationId, ownerId: context.subjectId, status: { $in: ["received", "processing"] } },
+          { $set: { status: "failed", errorCode: "conversation_unavailable" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
+        );
+        await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
+        return;
+      }
+
+      if (!this.model.isConfigured) {
+        await messages.updateOne(
+          { _id: messageId, tenantId: context.tenantId, conversationId, ownerId: context.subjectId, status: { $in: ["received", "processing"] } },
+          { $set: { status: "failed", errorCode: "provider_unconfigured" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
+        );
+        await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
+        return;
+      }
+
+      const now = new Date();
+      const executionId = randomUUID();
+      const leaseOwner = identity.workerId + ":" + identity.correlationId;
+      const claim = await messages.updateOne(
+        {
+          _id: messageId,
+          tenantId: context.tenantId,
+          conversationId,
+          ownerId: context.subjectId,
+          role: "user",
+          $or: [
+            { status: "received" },
+            { status: "processing", leaseUntil: { $lt: now } }
+          ]
+        },
+        {
+          $set: {
+            status: "processing",
+            executionId,
+            leaseOwner,
+            leaseUntil: new Date(now.getTime() + 240_000)
+          },
+          $unset: { errorCode: "" }
+        }
+      );
+      if (claim.matchedCount !== 1) {
+        const current = await messages.findOne({ _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId });
+        if (current?.status === "completed" || current?.status === "failed") return;
+        throw new Error("The agent message is currently leased by another execution.");
+      }
+
+      try {
+        const history = await messages.find({
+          tenantId: context.tenantId,
+          conversationId,
+          ownerId: context.subjectId,
+          role: { $in: ["user", "assistant"] },
+          status: { $in: ["received", "processing", "completed"] }
+        }).sort({ createdAt: -1, _id: -1 }).limit(MAX_HISTORY_MESSAGES).toArray();
+        history.reverse();
+        const result = await this.model.generate({
+          messages: [
+            { role: "system", content: AGENT_SYSTEM_PROMPT },
+            ...history.map(item => ({ role: item.role as "user" | "assistant", content: item.content }))
+          ]
+        });
+        const assistantMessage: AgentMessage = {
+          _id: randomUUID(),
+          tenantId: context.tenantId,
+          conversationId,
+          ownerId: context.subjectId,
+          role: "assistant",
+          content: result.content,
+          status: "completed",
+          createdAt: new Date()
+        };
+
+        await this.mongo.withTransaction(async session => {
+          const completed = await messages.updateOne(
+            { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner },
+            { $set: { status: "completed" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "", errorCode: "" } },
+            { session }
+          );
+          if (completed.matchedCount !== 1) {
+            throw new Error("The agent execution lease was lost before completion.");
+          }
+          await messages.insertOne(assistantMessage, { session });
+          const updatedConversation = await conversations.updateOne(
+            { _id: conversationId, tenantId: context.tenantId, ownerId: context.subjectId, status: "active" },
+            { $set: { updatedAt: assistantMessage.createdAt }, $inc: { messageCount: 1 } },
+            { session }
+          );
+          if (updatedConversation.matchedCount !== 1) {
+            throw new Error("The conversation changed before the assistant response could be committed.");
+          }
+        });
+        await this.audit.append("agent.execute", "agent_conversation", conversationId, "succeeded");
+      } catch (error) {
+        await messages.updateOne(
+          { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner },
+          { $set: { status: "received", errorCode: "provider_or_execution_error" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "" } }
+        );
+        await this.audit.append("agent.execute", "agent_conversation", conversationId, "failed");
+        this.logger.warn("Agent execution failed; the outbox will retry using its bounded retry policy.");
+        throw error;
+      }
+    });
+  }
+}
