@@ -42,6 +42,7 @@ import { agentExecutionLeasesMigration } from "./0041-agent-execution-leases";
 import { agentApprovalsMigration } from "./0042-agent-approvals";
 import { agentMessageCancellationMigration } from "./0043-agent-message-cancellation";
 import { agentOptInMemoryMigration } from "./0044-agent-opt-in-memory";
+import { agentUsageMeteringMigration } from "./0045-agent-usage-metering";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -88,5 +89,6 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   agentExecutionLeasesMigration,
   agentApprovalsMigration,
   agentMessageCancellationMigration,
-  agentOptInMemoryMigration
+  agentOptInMemoryMigration,
+  agentUsageMeteringMigration
 ];
