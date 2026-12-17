@@ -9,6 +9,12 @@ const MAX_RESPONSE_BYTES = 512 * 1024;
 const MAX_TOOL_CALLS = 4;
 const TOOL_NAME_PATTERN = /^[a-z][a-z0-9_.-]{1,127}$/;
 
+function plainRecord(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
 async function readBoundedJson(response: Response): Promise<unknown> {
   if (!response.body) throw new Error("The model provider returned an empty response.");
   const reader = response.body.getReader();
@@ -40,11 +46,12 @@ function validateToolCall(value: unknown): AgentModelToolCall {
   }
   const record = value as Record<string, unknown>;
   const fn = record.function;
-  if (typeof record.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(record.id) ||
-      !fn || typeof fn !== "object" || Array.isArray(fn)) {
+  if (record.type !== "function" ||
+      typeof record.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(record.id) ||
+      !plainRecord(fn)) {
     throw new ServiceUnavailableException("The model provider returned an invalid tool call.");
   }
-  const functionRecord = fn as Record<string, unknown>;
+  const functionRecord = fn;
   if (typeof functionRecord.name !== "string" || !TOOL_NAME_PATTERN.test(functionRecord.name) ||
       typeof functionRecord.arguments !== "string" || functionRecord.arguments.length > 16_384) {
     throw new ServiceUnavailableException("The model provider returned an invalid tool call.");
@@ -87,9 +94,23 @@ function validateRequest(request: AgentModelRequest): void {
       throw new ServiceUnavailableException("The agent request exceeds the input budget.");
     }
   }
-  if (request.tools && (request.tools.length > 16 ||
-      request.tools.some(tool => tool.type !== "function" || !TOOL_NAME_PATTERN.test(tool.function.name)))) {
-    throw new ServiceUnavailableException("The agent tool definitions exceed supported limits.");
+  if (request.tools !== undefined) {
+    if (!Array.isArray(request.tools) || request.tools.length > 16) {
+      throw new ServiceUnavailableException("The agent tool definitions exceed supported limits.");
+    }
+    const names = new Set<string>();
+    for (const tool of request.tools) {
+      const fn = tool?.function;
+      const schema = fn && plainRecord(fn.parameters) ? JSON.stringify(fn.parameters) : undefined;
+      if (!tool || tool.type !== "function" || !fn ||
+          typeof fn.name !== "string" || !TOOL_NAME_PATTERN.test(fn.name) ||
+          typeof fn.description !== "string" || !fn.description.trim() || fn.description.length > 512 ||
+          !plainRecord(fn.parameters) || typeof schema !== "string" || schema.length > 16_384 ||
+          names.has(fn.name)) {
+        throw new ServiceUnavailableException("The agent tool definitions exceed supported limits.");
+      }
+      names.add(fn.name);
+    }
   }
 }
 
