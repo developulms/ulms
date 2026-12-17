@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { createHmac, randomUUID } from "node:crypto";
 import { AgentModelToolDefinition } from "./agent-model.types";
 
@@ -58,7 +58,7 @@ async function readBoundedJson(response: Response): Promise<unknown> {
 
 @Injectable()
 export class AgentToolExecutionClient {
-  constructor(private readonly fetcher: typeof fetch = fetch) {}
+  constructor(@Inject("ULMS_AGENT_FETCH") private readonly fetcher: typeof fetch = fetch) {}
 
   private configuration(): { baseUrl: string; secret: string } | null {
     const rawUrl = process.env.ULMS_AGENT_INTERNAL_API_BASE_URL?.trim();
