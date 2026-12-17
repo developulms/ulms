@@ -55,9 +55,10 @@ function fixture() {
   const tenantContext = new TenantContextService();
   const conversations = new MemoryCollection();
   const messages = new MemoryCollection();
+  const usageRecords = new MemoryCollection();
   const collections = {
     forCollection(name) {
-      const collection = name === "agent_conversations" ? conversations : messages;
+      const collection = name === "agent_conversations" ? conversations : name === "agent_usage_records" ? usageRecords : messages;
       return {
         insertOne(value, session) {
           assert.equal(value.tenantId, tenantContext.require().tenantId);
@@ -82,7 +83,7 @@ function fixture() {
     async withTransaction(operation) { return operation({}); }
   };
   const service = new AgentConversationService(tenantContext, collections, mongo, outbox);
-  return { service, tenantContext, conversations, messages, events };
+  return { service, tenantContext, conversations, messages, usageRecords, events };
 }
 
 test("agent conversation creation is tenant and subject scoped", async () => {
@@ -263,4 +264,51 @@ test("agent message event stream rejects malformed replay cursors", async () => 
       /message event cursor/
     );
   });
+});
+
+
+test("agent usage reads are limited to the authenticated owner and current tenant", async () => {
+  const f = fixture();
+  const createdAt = day => new Date("2026-12-" + String(day).padStart(2, "0") + "T00:00:00.000Z");
+  await f.usageRecords.insertOne({
+    _id: "usage-a1", tenantId: "tenant-a", ownerId: "user-a", conversationId: "conversation-a",
+    messageId: "message-a1", round: 0, provider: "openai-compatible", model: "model-a",
+    usageSource: "provider-reported", inputTokens: 100, outputTokens: 20, totalTokens: 120, createdAt: createdAt(1)
+  });
+  await f.usageRecords.insertOne({
+    _id: "usage-a2", tenantId: "tenant-a", ownerId: "user-a", conversationId: "conversation-a",
+    messageId: "message-a2", round: 1, provider: "openai-compatible", model: "model-a",
+    usageSource: "provider-reported", inputTokens: 200, outputTokens: 40, totalTokens: 240, createdAt: createdAt(2)
+  });
+  await f.usageRecords.insertOne({
+    _id: "usage-a3", tenantId: "tenant-a", ownerId: "user-a", conversationId: "conversation-b",
+    messageId: "message-a3", round: 0, provider: "openai-compatible", model: "model-b",
+    usageSource: "provider-reported", outputTokens: 10, createdAt: createdAt(3)
+  });
+  await f.usageRecords.insertOne({
+    _id: "usage-other-user", tenantId: "tenant-a", ownerId: "user-b", conversationId: "conversation-c",
+    messageId: "message-b", round: 0, provider: "openai-compatible", model: "model-secret",
+    usageSource: "provider-reported", totalTokens: 999, createdAt: createdAt(4)
+  });
+  await f.usageRecords.insertOne({
+    _id: "usage-other-tenant", tenantId: "tenant-b", ownerId: "user-a", conversationId: "conversation-d",
+    messageId: "message-tenant-b", round: 0, provider: "openai-compatible", model: "model-secret",
+    usageSource: "provider-reported", totalTokens: 888, createdAt: createdAt(5)
+  });
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "user-a" }, () =>
+    f.service.listMyUsage(2)
+  );
+  assert.equal(result.limit, 2);
+  assert.equal(result.recordCount, 2);
+  assert.deepEqual(result.items.map(item => item.id), ["usage-a3", "usage-a2"]);
+  assert.equal(result.totals.inputTokens, 200);
+  assert.equal(result.totals.outputTokens, 50);
+  assert.equal(result.totals.totalTokens, 240);
+  assert.equal(result.totals.inputTokenRecords, 1);
+  assert.equal(result.totals.outputTokenRecords, 2);
+  assert.equal(result.totals.totalTokenRecords, 1);
+  assert.equal("tenantId" in result.items[0], false);
+  assert.equal("ownerId" in result.items[0], false);
+  assert.equal("conversationId" in result.items[0], false);
+  assert.equal("messageId" in result.items[0], false);
 });

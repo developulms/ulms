@@ -21,6 +21,29 @@ type Message = {
 };
 type MemoryCategory = "preference" | "profile" | "project" | "other";
 type AgentMemory = { id: string; content: string; category: MemoryCategory; createdAt: string; expiresAt: string };
+type UsageItem = {
+  id: string;
+  provider: string;
+  model: string;
+  round: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  createdAt: string;
+};
+type UsageSummary = {
+  items: UsageItem[];
+  limit: number;
+  recordCount: number;
+  totals: {
+    inputTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+    inputTokenRecords: number;
+    outputTokenRecords: number;
+    totalTokenRecords: number;
+  };
+};
 type Approval = {
   id: string;
   conversationId: string;
@@ -70,6 +93,24 @@ function isMemoryState(value: unknown): value is { enabled: boolean; items: Agen
   const item = value as Record<string, unknown>;
   return typeof item.enabled === "boolean" && Array.isArray(item.items) && item.items.every(isMemory);
 }
+function isUsageSummary(value: unknown): value is UsageSummary {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+  const totals = item.totals as Record<string, unknown> | undefined;
+  const validCount = (entry: unknown) => Number.isSafeInteger(entry) && Number(entry) >= 0;
+  return Array.isArray(item.items) && item.items.every(entry => {
+    if (!entry || typeof entry !== "object") return false;
+    const row = entry as Record<string, unknown>;
+    return typeof row.id === "string" && typeof row.provider === "string" &&
+      typeof row.model === "string" && Number.isInteger(row.round) &&
+      typeof row.createdAt === "string" &&
+      (row.inputTokens === undefined || validCount(row.inputTokens)) &&
+      (row.outputTokens === undefined || validCount(row.outputTokens)) &&
+      (row.totalTokens === undefined || validCount(row.totalTokens));
+  }) && validCount(item.limit) && validCount(item.recordCount) && !!totals &&
+    validCount(totals.inputTokens) && validCount(totals.outputTokens) && validCount(totals.totalTokens) &&
+    validCount(totals.inputTokenRecords) && validCount(totals.outputTokenRecords) && validCount(totals.totalTokenRecords);
+}
 function isApproval(value: unknown): value is Approval {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
@@ -103,6 +144,9 @@ export default function ChatAgentWorkspace({ request, stream }: { request: Reque
   const [memoryDraft, setMemoryDraft] = useState("");
   const [memoryCategory, setMemoryCategory] = useState<MemoryCategory>("other");
   const [memoryLoading, setMemoryLoading] = useState(true);
+  const [usageSummary, setUsageSummary] = useState<UsageSummary | null>(null);
+  const [usageLoading, setUsageLoading] = useState(true);
+  const [usageError, setUsageError] = useState("");
   const [streamReady, setStreamReady] = useState(false);
   const [streamStartCursor, setStreamStartCursor] = useState<string | null>(null);
 
@@ -141,6 +185,28 @@ export default function ChatAgentWorkspace({ request, stream }: { request: Reque
     }).finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
   }, [request]);
+
+  const loadMyUsage = useCallback(async () => {
+    setUsageLoading(true);
+    try {
+      const result: unknown = await request<unknown>("/agent/usage/mine?limit=50");
+      if (!isUsageSummary(result)) throw new Error("Your usage response failed integrity validation.");
+      setUsageSummary(result);
+      setUsageError("");
+    } finally {
+      setUsageLoading(false);
+    }
+  }, [request]);
+
+  useEffect(() => {
+    let current = true;
+    const refresh = () => void loadMyUsage().catch(reason => {
+      if (current) setUsageError(reason instanceof Error ? reason.message : "Unable to load usage.");
+    });
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    return () => { current = false; window.clearInterval(timer); };
+  }, [loadMyUsage]);
 
   const loadMyApprovals = useCallback(async () => {
     const result: unknown = await request<unknown>("/agent/approvals/mine?limit=50");
@@ -454,7 +520,25 @@ export default function ChatAgentWorkspace({ request, stream }: { request: Reque
         </> : <div className="agent-empty"><span aria-hidden="true">✧</span><h3>Your Chat Agent workspace</h3><p>Create a conversation to begin.</p></div>}
       </div>
     </div>
-    <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Cancellation is cooperative: the worker checks before each model round, tool call and final commit. Provider token deltas are checkpointed and displayed while the worker is active; reconnect restores the latest saved partial response. Ordered event replay and full multi-message plan orchestration remain subsequent delivery gates. Persistent memory is opt-in, and sensitive writes remain disabled until approval consumption is connected to registered write adapters. The interface does not simulate an AI response.</p></div>
+    <section className="agent-approval-review" aria-labelledby="agent-usage-heading">
+      <div className="agent-approval-heading"><div><h3 id="agent-usage-heading">My model usage</h3><p>Provider-reported token counts for your latest {usageSummary?.limit ?? 50} model rounds. Monetary cost is not estimated.</p></div></div>
+      {usageLoading && !usageSummary ? <p className="muted">Loading usage…</p>
+        : usageSummary?.recordCount === 0 ? <p className="muted">No provider-reported usage is available yet.</p>
+        : usageSummary && <>
+          <div className="agent-usage-grid">
+            <article className="agent-approval-card"><b>Input tokens</b><strong>{usageSummary.totals.inputTokens.toLocaleString()}</strong><small>Reported in {usageSummary.totals.inputTokenRecords} rounds</small></article>
+            <article className="agent-approval-card"><b>Output tokens</b><strong>{usageSummary.totals.outputTokens.toLocaleString()}</strong><small>Reported in {usageSummary.totals.outputTokenRecords} rounds</small></article>
+            <article className="agent-approval-card"><b>Total tokens</b><strong>{usageSummary.totals.totalTokens.toLocaleString()}</strong><small>Reported in {usageSummary.totals.totalTokenRecords} rounds</small></article>
+          </div>
+          <div className="agent-approval-list">{usageSummary.items.slice(0, 5).map(item => <article className="agent-approval-card" key={item.id}>
+            <div><b>{item.model}</b><small>{item.provider} · round {item.round + 1} · {new Date(item.createdAt).toLocaleString()}</small>
+              <small>Input: {item.inputTokens === undefined ? "not reported" : item.inputTokens.toLocaleString()} · Output: {item.outputTokens === undefined ? "not reported" : item.outputTokens.toLocaleString()} · Total: {item.totalTokens === undefined ? "not reported" : item.totalTokens.toLocaleString()}</small>
+            </div>
+          </article>)}</div>
+        </>}
+      {usageError && <p className="muted" role="status">{usageError}</p>}
+    </section>
+    <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Cancellation is cooperative: the worker checks before each model round, tool call and final commit. Provider token deltas are checkpointed and displayed while the worker is active; reconnect restores the latest saved partial response. Authenticated persisted-message replay is available; full multi-message plan orchestration remains a subsequent delivery gate. Persistent memory is opt-in, and sensitive writes remain disabled until approval consumption is connected to registered write adapters. The interface does not simulate an AI response.</p></div>
     <section className="agent-approval-review" aria-labelledby="agent-my-approval-heading">
       <div className="agent-approval-heading"><div><h3 id="agent-my-approval-heading">My action requests</h3><p>Request status refreshes automatically. Approval authorizes a future registered worker action; it does not confirm execution.</p></div></div>
       {myApprovals.length === 0

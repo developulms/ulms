@@ -21,6 +21,22 @@ export interface AgentApproval extends TenantOwnedDocument {
   decisionReason?: string;
 }
 
+export interface AgentUsageRecord extends TenantOwnedDocument {
+  _id: string;
+  ownerId: string;
+  conversationId: string;
+  messageId: string;
+  round: number;
+  provider: string;
+  model: string;
+  providerRequestId?: string;
+  usageSource: "provider-reported";
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  createdAt: Date;
+}
+
 export interface AgentConversation extends TenantOwnedDocument {
   _id: string;
   ownerId: string;

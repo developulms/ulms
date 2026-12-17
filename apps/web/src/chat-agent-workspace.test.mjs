@@ -77,3 +77,15 @@ test("Chat Agent reconnects to authenticated replayable message events after the
   assert.match(workspace, /data\.conversationId !== activeId/);
   assert.match(workspace, /controller\.abort\(\)/);
 });
+
+
+test("Chat Agent shows only authenticated personal provider token usage and does not estimate money", () => {
+  assert.ok(workspace.includes("\"/agent/usage/mine?limit=50\""));
+  assert.match(workspace, /isUsageSummary\(result\)/);
+  assert.match(workspace, /My model usage/);
+  assert.match(workspace, /Provider-reported token counts/);
+  assert.match(workspace, /Monetary cost is not estimated/);
+  assert.match(workspace, /usageSummary\.totals\.inputTokens/);
+  assert.match(workspace, /usageSummary\.totals\.outputTokens/);
+  assert.match(workspace, /usageSummary\.totals\.totalTokens/);
+});
