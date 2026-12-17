@@ -199,7 +199,6 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
 
 
   async function decideApproval(approval: Approval, decision: "APPROVED" | "REJECTED") {
-    const action = decision === "APPROVED" ? "approve" : "reject";
     const confirmation = decision === "APPROVED"
       ? "Approve this proposed action? Approval authorizes a registered worker to consume it once; this decision does not itself execute the action."
       : "Reject this proposed action?";
