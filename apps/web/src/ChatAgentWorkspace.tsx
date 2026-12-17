@@ -25,9 +25,11 @@ type Approval = {
   toolId: string;
   summary: string;
   requesterId: string;
-  status: "PENDING" | "APPROVED" | "REJECTED" | "CONSUMED" | "EXPIRED";
+  status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
   createdAt: string;
   expiresAt: string;
+  decidedAt?: string;
+  decisionReason?: string;
 };
 
 function isConversation(value: unknown): value is Conversation {
@@ -89,6 +91,7 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [approvals, setApprovals] = useState<Approval[]>([]);
+  const [myApprovals, setMyApprovals] = useState<Approval[]>([]);
   const [approvalAccessError, setApprovalAccessError] = useState("");
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
   const [approvalNotice, setApprovalNotice] = useState("");
@@ -133,6 +136,19 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
     }).finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
   }, [request]);
+
+  const loadMyApprovals = useCallback(async () => {
+    const result: unknown = await request<unknown>("/agent/approvals/mine?limit=50");
+    if (!isApprovalList(result)) throw new Error("Your approval status response failed integrity validation.");
+    setMyApprovals(result);
+  }, [request]);
+
+  useEffect(() => {
+    let current = true;
+    void loadMyApprovals().catch(() => { if (current) setMyApprovals([]); });
+    const timer = window.setInterval(() => { void loadMyApprovals().catch(() => undefined); }, 10000);
+    return () => { current = false; window.clearInterval(timer); };
+  }, [loadMyApprovals]);
 
   useEffect(() => {
     let current = true;
@@ -313,6 +329,7 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
         body: JSON.stringify({ decision })
       });
       setApprovals(current => current.filter(item => item.id !== approval.id));
+      await loadMyApprovals();
       setApprovalNotice("Approval " + (decision === "APPROVED" ? "approved" : "rejected") + " and recorded in the institutional audit trail.");
     } catch (reason) {
       setApprovalAccessError(reason instanceof Error ? reason.message : "Unable to record the approval decision.");
@@ -387,6 +404,14 @@ export default function ChatAgentWorkspace({ request }: { request: Request }) {
       </div>
     </div>
     <div className="agent-runtime-notice"><b>{messages.some(item => item.role === "assistant") ? "Runtime status: assistant response received." : "Runtime status: conversation storage active · agent execution depends on provider and worker configuration."}</b><p>Cancellation is cooperative: the worker checks before each model round, tool call and final commit. Streaming and persistent agent memory remain subsequent delivery gates. Sensitive writes remain disabled until approval consumption is connected to registered write adapters. The interface does not simulate an AI response.</p></div>
+    <section className="agent-approval-review" aria-labelledby="agent-my-approval-heading">
+      <div className="agent-approval-heading"><div><h3 id="agent-my-approval-heading">My action requests</h3><p>Request status refreshes automatically. Approval authorizes a future registered worker action; it does not confirm execution.</p></div></div>
+      {myApprovals.length === 0
+        ? <p className="muted">You have no recent approval requests.</p>
+        : <div className="agent-approval-list">{myApprovals.map(item => <article className="agent-approval-card" key={item.id}>
+            <div><b>{item.summary}</b><small>{item.toolId} · Requested {new Date(item.createdAt).toLocaleString()}</small><small>Status: <strong>{item.status}</strong>{item.decidedAt ? " · Decided " + new Date(item.decidedAt).toLocaleString() : ""}</small>{item.decisionReason && <small>Reviewer note: {item.decisionReason}</small>}</div>
+          </article>)}</div>}
+    </section>
     <section className="agent-approval-review" aria-labelledby="agent-approval-heading">
       <div className="agent-approval-heading"><div><h3 id="agent-approval-heading">Pending action approvals</h3><p>Independent review is required before approved actions can be consumed by a worker.</p></div><span className="pill">MFA required</span></div>
       {approvalAccessError && <p className="muted" role="status">{approvalAccessError}</p>}
