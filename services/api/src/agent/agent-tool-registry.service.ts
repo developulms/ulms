@@ -144,9 +144,11 @@ export class AgentToolRegistry {
   constructor(private readonly tenantContext: TenantContextService) {}
 
   register(definition: AgentToolDefinition): void {
-    if (!definition || !TOOL_NAME.test(definition.name) ||
+    if (!definition || typeof definition.name !== "string" || !TOOL_NAME.test(definition.name) ||
         typeof definition.description !== "string" || !definition.description.trim() ||
-        definition.description.length > 512 || !PERMISSION.test(definition.permission) ||
+        definition.description.length > 512 || typeof definition.permission !== "string" ||
+        !PERMISSION.test(definition.permission) ||
+        !["read", "side_effect"].includes(definition.risk) ||
         !Number.isSafeInteger(definition.timeoutMs) || definition.timeoutMs < 100 ||
         definition.timeoutMs > 30_000 || !definition.input ||
         definition.input.type !== "object" || definition.input.additionalProperties !== false ||
@@ -158,11 +160,34 @@ export class AgentToolRegistry {
     if (this.definitions.has(definition.name)) {
       throw new Error("An agent tool with this name is already registered.");
     }
-    const properties = Object.freeze({ ...definition.input.properties });
-    const required = Object.freeze([...(definition.input.required ?? [])]);
-    if (required.some(key => !Object.prototype.hasOwnProperty.call(properties, key))) {
-      throw new Error("The agent tool schema has an unknown required property.");
+    const properties: Record<string, AgentToolProperty> = Object.create(null);
+    for (const [key, rule] of Object.entries(definition.input.properties)) {
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key) || !plainRecord(rule) ||
+          !["string", "number", "boolean"].includes(rule.type)) {
+        throw new Error("The agent tool schema contains an invalid property.");
+      }
+      if ((rule.maxLength !== undefined &&
+           (rule.type !== "string" || !Number.isSafeInteger(rule.maxLength) || rule.maxLength < 1 || rule.maxLength > 8192)) ||
+          ((rule.minimum !== undefined || rule.maximum !== undefined) &&
+           (rule.type !== "number" ||
+            (rule.minimum !== undefined && !Number.isFinite(rule.minimum)) ||
+            (rule.maximum !== undefined && !Number.isFinite(rule.maximum)) ||
+            (rule.minimum !== undefined && rule.maximum !== undefined && rule.minimum > rule.maximum))) ||
+          (rule.enum !== undefined &&
+           (!Array.isArray(rule.enum) || rule.enum.length === 0 || rule.enum.length > 50 ||
+            rule.enum.some(value => typeof value !== rule.type) ||
+            new Set(rule.enum).size !== rule.enum.length))) {
+        throw new Error("The agent tool schema contains invalid constraints.");
+      }
+      properties[key] = Object.freeze({ ...rule, ...(rule.enum ? { enum: Object.freeze([...rule.enum]) } : {}) });
     }
+    const required = Object.freeze([...(definition.input.required ?? [])]);
+    if (required.some(key => typeof key !== "string" ||
+        !Object.prototype.hasOwnProperty.call(properties, key)) ||
+        new Set(required).size !== required.length) {
+      throw new Error("The agent tool schema has an unknown or duplicate required property.");
+    }
+    Object.freeze(properties);
     this.definitions.set(definition.name, Object.freeze({
       ...definition,
       input: Object.freeze({ type: "object", properties, required, additionalProperties: false })
