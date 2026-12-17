@@ -211,12 +211,18 @@ export class AgentWorkerToolExecutorService {
             await this.audit.append("agent.tool.execute", "student-learning", MY_ASSIGNMENTS_TOOL_ID, "succeeded");
             return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: [], limit: 20 };
           }
-          const assignments = await this.mongo.db.collection("learning_assignments").find(
+          const assignments = await this.mongo.db.collection<{
+            _id: string; tenantId: string; courseOfferingId: string; title: string;
+            instructions: string; dueAt?: Date; status: string; createdAt: Date; updatedAt: Date
+          }>("learning_assignments").find(
             { tenantId, courseOfferingId: { $in: activeOfferingIds }, status: { $in: ["published", "closed"] } },
             { projection: { _id: 1, tenantId: 1, courseOfferingId: 1, title: 1, instructions: 1, dueAt: 1, status: 1, createdAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
           ).sort({ createdAt: -1, _id: 1 }).limit(20).toArray();
-          const assignmentIds = assignments.map(item => item._id).filter((id): id is string => typeof id === "string");
-          const submissions = assignmentIds.length ? await this.mongo.db.collection("learning_submissions").find(
+          const assignmentIds = assignments.map(item => item._id);
+          const submissions = assignmentIds.length ? await this.mongo.db.collection<{
+            _id: string; assignmentId: string; responseText: string; status: string;
+            attempt: number; feedback?: string; reviewedAt?: Date; updatedAt: Date
+          }>("learning_submissions").find(
             { tenantId, studentResourceId: student.resourceId, assignmentId: { $in: assignmentIds } },
             { projection: { _id: 1, assignmentId: 1, responseText: 1, status: 1, attempt: 1, feedback: 1, reviewedAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
           ).limit(20).toArray() : [];
