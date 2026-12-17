@@ -116,6 +116,7 @@ test("provider advertises bounded tools and parses function-call envelopes witho
     ULMS_AGENT_MODEL: "test-model"
   }, async () => {
     let captured;
+    const expectedArguments = JSON.stringify({ status: "active", limit: 10 });
     const provider = new OpenAiCompatibleAgentProvider(new AgentModelConfigurationService(), async (_url, init) => {
       captured = JSON.parse(init.body);
       return new Response(JSON.stringify({
@@ -126,7 +127,7 @@ test("provider advertises bounded tools and parses function-call envelopes witho
             tool_calls: [{
               id: "call-1",
               type: "function",
-              function: { name: "academic.courses.list", arguments: JSON.stringify({ status: "active", limit: 10 })status\\":\\"active\\",\\"limit\\":10}" }
+              function: { name: "academic.courses.list", arguments: expectedArguments }
             }]
           }
         }]
@@ -149,7 +150,7 @@ test("provider advertises bounded tools and parses function-call envelopes witho
     assert.deepEqual(result.toolCalls, [{
       id: "call-1",
       name: "academic.courses.list",
-      arguments: JSON.stringify({ status: "active", limit: 10 })status\\":\\"active\\",\\"limit\\":10}"
+      arguments: expectedArguments
     }]);
   });
 });
