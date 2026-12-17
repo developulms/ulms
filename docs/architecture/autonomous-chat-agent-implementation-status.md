@@ -64,7 +64,7 @@ The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository gov
 
 The worker tool path intentionally reads only the academic course collection with an explicit tenant filter and projection. It does not enable write-capable tools. The existing authenticated API tool endpoint remains separately governed by the domain service. All required CI checks passed before merge.
 
-Operational provisioning still needs to apply the updated `ulmsAgentWorker` custom role (including read-only access to `tenant_memberships`, `tenant_registry` and `academic_courses`) on the actual MongoDB deployment before the autonomous read tool can run there. CI tests do not prove that external database role change has been applied.
+Operational provisioning still needs to apply the updated `ulmsAgentWorker` custom role (including read-only access to `tenant_memberships`, `tenant_registry`, `academic_courses` and `agent_approvals`, plus insert-only access to `agent_approval_consumptions`) on the actual MongoDB deployment before the autonomous read tool can run there. CI tests do not prove that external database role change has been applied.
 
 ## Human approval workflow — implementation in progress
 
@@ -76,10 +76,10 @@ Branch `feat/agent-human-approval-workflow-phase-231` adds the durable safety bo
 - The review queue requires `agent.approval.review`; decisions require MFA and enforce separation of duties (the requester cannot approve their own action).
 - Decisions use compare-and-set updates so concurrent reviewers cannot approve/reject the same request twice.
 - The worker approval gate checks tenant, tool, expiry, independent reviewer and payload integrity, then atomically consumes the approval exactly once.
-- The worker role receives only find/update on `agent_approvals`; it cannot create or delete approval records or write institutional academic data.
+- The worker role receives only find on immutable `agent_approvals` and insert-only access to `agent_approval_consumptions`; unique receipt IDs provide one-time semantics without granting the worker permission to mutate the approved payload or decision. It cannot create/delete approval requests or write institutional academic data.
 - Migration `0042` adds strict approval document validation and queue/conversation indexes.
 
-This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. The approval permissions must also be provisioned in the tenant authorization policy before reviewers can use the endpoints.
+This approval infrastructure is not yet wired to any write-capable tool, because no such tool is enabled. An approved record is not itself proof that an institutional action was executed. The next integration must invoke the one-time gate immediately before a specifically registered write adapter, then record the side-effect outcome. Consumption is deliberately at-most-once; a failed action requires a fresh approval rather than silently replaying an approved side effect. The approval permissions must also be provisioned in the tenant authorization policy before reviewers can use the endpoints.
 
 ## Remaining operational delivery gates
 
@@ -99,7 +99,7 @@ The following capabilities are not yet delivered as complete operational feature
 
 Before enabling the agent in a live environment:
 - Apply migrations `0040`, `0041` and `0042` through the controlled migration process.
-- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find`/`update` on `agent_approvals` only for the agent worker.
+- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions, including `find` on `agent_approvals` and insert-only access to `agent_approval_consumptions` for the agent worker.
 - Provision and verify the signed system-worker credential and its `outbox.dispatch`, `audit.write` and `agent.execute` permissions.
 - Configure `AGENT_WORKER_MONGODB_URI` and the model provider secret in the deployment secret manager.
 - Verify provider HTTPS connectivity, model allowlist, limits, timeout and error handling.
