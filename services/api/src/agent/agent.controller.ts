@@ -56,6 +56,12 @@ export class AgentController {
     return this.conversations.listMessages(conversationId, pageSize(limit));
   }
 
+  @Post(":conversationId/messages/:messageId/cancel")
+  @ApiOperation({ summary: "Cancel a pending or running message owned by the authenticated subject" })
+  cancel(@Param("conversationId") conversationId: string, @Param("messageId") messageId: string) {
+    return this.conversations.cancelMessage(conversationId, messageId);
+  }
+
   @Post(":conversationId/messages")
   @ApiOperation({ summary: "Persist a user message and atomically publish its agent event" })
   submit(@Param("conversationId") conversationId: string, @Body() body: unknown) {
