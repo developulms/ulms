@@ -22,7 +22,7 @@ const privileges = [
   },
   {
     resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "agent_messages" },
-    actions: ["find", "insert", "update", "commitTransaction", "abortTransaction"]
+    actions: ["find", "insert", "update"]
   }
 ];
 
