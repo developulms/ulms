@@ -409,6 +409,8 @@ test("worker lists submissions only for an assignment created by the authenticat
     { _id: "assignment-1", tenantId: "tenant-a" });
   assert.deepEqual(f.queries.find(q => q.collection === "learning_submissions").filter,
     { tenantId: "tenant-a", assignmentId: "assignment-1" });
+  assert.deepEqual(f.queries.find(q => q.collection === "learning_submissions").options.sort, { createdAt: 1, _id: 1 });
+  assert.equal(f.queries.find(q => q.collection === "learning_submissions").options.limit, 10);
   assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
   const denied = fixture({ permissions: ["learning.assignment.read"] });
   await assert.rejects(denied.executor.execute("learning.submissions.list", { assignmentId: "assignment-1" }, "tenant-a", "user-a"), /lacks a required permission/);
