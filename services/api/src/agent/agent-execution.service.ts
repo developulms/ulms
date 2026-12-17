@@ -436,7 +436,7 @@ export class AgentExecutionService {
         await this.mongo.withTransaction(async session => {
           const completed = await messages.updateOne(
             { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "processing", executionId, leaseOwner, leaseUntil: { $gt: new Date() } },
-            { $set: { status: "completed" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "", errorCode: "" } },
+            { $set: { status: "completed" }, $unset: { leaseOwner: "", leaseUntil: "", executionId: "", errorCode: "", executionCheckpoint: "" } },
             { session }
           );
           if (completed.matchedCount !== 1) {
@@ -460,6 +460,10 @@ export class AgentExecutionService {
           status: "cancelled"
         });
         if (cancellation || (error instanceof Error && error.name === "AgentExecutionCancelledError")) {
+          await messages.updateOne(
+            { _id: messageId, tenantId: context.tenantId, ownerId: context.subjectId, status: "cancelled" },
+            { $unset: { executionCheckpoint: "" } }
+          );
           await this.audit.append("agent.execute", "agent_conversation", conversationId, "cancelled");
           return;
         }
@@ -471,7 +475,10 @@ export class AgentExecutionService {
               status: terminalFailure ? "failed" : "received",
               errorCode: "provider_or_execution_error"
             },
-            $unset: { leaseOwner: "", leaseUntil: "", executionId: "" }
+            $unset: {
+              leaseOwner: "", leaseUntil: "", executionId: "",
+              ...(terminalFailure ? { executionCheckpoint: "" } : {})
+            }
           }
         );
         if (released.matchedCount !== 1) {
