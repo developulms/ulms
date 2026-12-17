@@ -97,7 +97,9 @@ function validateEnvelope(value: unknown): AgentToolExecutionEnvelope {
       throw new BadRequestException("The tool input must contain bounded scalar JSON values.");
     }
   }
-  if (Buffer.byteLength(JSON.stringify(value), "utf8") > MAX_BODY_BYTES) {
+  const serializedEnvelope = JSON.stringify(value);
+  if (typeof serializedEnvelope !== "string" ||
+      Buffer.byteLength(serializedEnvelope, "utf8") > MAX_BODY_BYTES) {
     throw new BadRequestException("The tool execution envelope is outside its supported limits.");
   }
   return value as unknown as AgentToolExecutionEnvelope;
@@ -156,6 +158,9 @@ export class AgentInternalToolService {
   ) {
     const envelope = validateEnvelope(rawEnvelope);
     const body = JSON.stringify(envelope);
+    if (typeof body !== "string" || Buffer.byteLength(body, "utf8") > MAX_BODY_BYTES) {
+      throw new BadRequestException("The tool execution envelope is outside its supported limits.");
+    }
     this.verifySignature("POST", EXECUTE_PATH, body, timestamp, nonce, signature);
 
     const principal = await this.identities.resolve(envelope.subjectId, envelope.tenantId);
