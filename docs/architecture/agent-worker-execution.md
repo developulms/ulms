@@ -43,7 +43,7 @@ The outbox's lease and retry policy remains the outer delivery guarantee. A work
 
 ## Enablement requirements
 
-- Apply database migrations `0041`, `0047` and `0048` before the agent worker handles events. Migration `0047` extends the strict `agent_messages` validator with bounded round, tool-call, tool-result and final-response checkpoints; migration `0048` adds a bounded partial-response snapshot for authenticated token streaming.
+- Apply database migrations `0036`, `0041`, `0047` and `0048` before the agent worker handles events. Migration `0036` provisions the learning assignment collection and its tenant-leading indexes. Migration `0047` extends the strict `agent_messages` validator with bounded round, tool-call, tool-result and final-response checkpoints; migration `0048` adds a bounded partial-response snapshot for authenticated token streaming.
 - Provision a separate `ulmsAgentWorker` database user and set `AGENT_WORKER_MONGODB_URI`.
 - Provision the signed system-worker credential with the permissions listed above.
 - Configure provider variables in the deployment secret manager; never expose the API key to the browser.
