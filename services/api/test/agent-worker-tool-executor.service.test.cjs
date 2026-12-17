@@ -70,6 +70,23 @@ function fixture({ permissions = ["academic.course.read"], membership = true } =
         };
       }
     },
+    admissions_intakes: {
+      find(filter, options) {
+        queries.push({ collection: "admissions_intakes", filter, options });
+        return {
+          sort() { return this; },
+          limit(value) { this.resultLimit = value; return this; },
+          async toArray() {
+            return [{ _id: "intake-1", tenantId: filter.tenantId, programId: filter.programId ?? "program-1",
+              code: "2027-UG", name: "2027 Undergraduate Intake",
+              opensAt: new Date("2026-12-01T00:00:00.000Z"), closesAt: new Date("2027-03-01T00:00:00.000Z"),
+              minimumQualificationScore: 50, acceptedQualificationCodes: ["UACE", "IB"],
+              status: filter.status ?? "open", updatedAt: new Date("2026-11-20T00:00:00.000Z"),
+              createdBy: "admissions-secret" }];
+          }
+        };
+      }
+    },
     academic_grade_assessments: {
       find(filter, options) {
         queries.push({ collection: "academic_grade_assessments", filter, options });
@@ -228,4 +245,26 @@ test("worker tool executor exposes tenant-scoped gradebook assessment metadata o
   await assert.rejects(f.executor.execute("academic.gradebook.assessments.list", { courseOfferingId: "offering-1", tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
   await assert.rejects(f.executor.execute("academic.gradebook.assessments.list", { courseOfferingId: "../tenant-b" }, "tenant-a", "user-a"), /course offering identifier/);
   await assert.rejects(f.executor.execute("academic.gradebook.assessments.list", { courseOfferingId: "offering-1", limit: 26 }, "tenant-a", "user-a"), /between 1 and 25/);
+});
+
+
+test("worker tool executor exposes tenant-scoped admissions intake metadata only with current admissions permission", async () => {
+  const f = fixture({ permissions: ["academic.course.read", "admissions.intake.read"] });
+  assert.ok(f.executor.definitions().some(item => item.function.name === "admissions.intakes.list"));
+  const result = await f.executor.execute("admissions.intakes.list", { programId: "program-1", status: "open", limit: 10 }, "tenant-a", "user-a");
+  assert.equal(result.items[0].name, "2027 Undergraduate Intake");
+  assert.deepEqual(result.items[0].acceptedQualificationCodes, ["UACE", "IB"]);
+  assert.equal("tenantId" in result.items[0], false);
+  assert.equal("createdBy" in result.items[0], false);
+  const query = f.queries.find(item => item.collection === "admissions_intakes");
+  assert.deepEqual(query.filter, { tenantId: "tenant-a", programId: "program-1", status: "open" });
+  assert.equal(query.options.maxTimeMS, 5000);
+  assert.deepEqual(f.audits.slice(-2).map(item => item[3]), ["started", "succeeded"]);
+  const denied = fixture({ permissions: ["academic.course.read"] });
+  await assert.rejects(denied.executor.execute("admissions.intakes.list", {}, "tenant-a", "user-a"), /lacks a required permission/);
+  assert.equal(denied.queries.some(item => item.collection === "admissions_intakes"), false);
+  await assert.rejects(f.executor.execute("admissions.intakes.list", { tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
+  await assert.rejects(f.executor.execute("admissions.intakes.list", { programId: "../tenant-b" }, "tenant-a", "user-a"), /programme identifier/);
+  await assert.rejects(f.executor.execute("admissions.intakes.list", { status: "pending" }, "tenant-a", "user-a"), /status filter/);
+  await assert.rejects(f.executor.execute("admissions.intakes.list", { limit: 51 }, "tenant-a", "user-a"), /between 1 and 50/);
 });
