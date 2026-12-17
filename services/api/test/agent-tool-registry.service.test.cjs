@@ -26,18 +26,19 @@ function fixture() {
       };
     }
   };
+  const calendars = { async list(limit) { return [{ _id: "calendar-1", academicYearCode: "2026", name: "Academic Year 2026", timezone: "Africa/Kampala", startDate: new Date("2026-01-01T00:00:00.000Z"), endDate: new Date("2026-12-31T23:59:59.000Z"), status: "published", terms: [{ code: "T1", name: "Term One", startDate: new Date("2026-01-01T00:00:00.000Z"), endDate: new Date("2026-04-30T23:59:59.000Z"), status: "completed" }] }].slice(0, limit); } };
   const mongo = { async withTransaction(operation) { return operation({}); } };
   const outbox = { async append(event) { events.push(event); } };
   return {
-    service: new AgentToolRegistryService(courses, tenantContext, mongo, outbox),
+    service: new AgentToolRegistryService(courses, calendars, tenantContext, mongo, outbox),
     tenantContext, calls, events
   };
 }
 
-test("agent tool registry exposes only the explicitly registered read-only academic tool", () => {
+test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 1);
+  assert.equal(tools.length, 2);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
@@ -74,4 +75,25 @@ test("academic course tool rejects unknown tools, extra properties and invalid b
   await assert.rejects(f.service.execute("academic.courses.list", { limit: 101 }), /between 1 and 100/);
   assert.equal(f.calls.length, 0);
   assert.equal(f.events.length, 0);
+});
+
+
+test("agent tool registry exposes tenant-authorized academic calendar schedules as a read-only tool", async () => {
+  const f = fixture();
+  const tool = f.service.listTools().find(candidate => candidate.id === "academic.calendars.list");
+  assert.ok(tool);
+  assert.equal(tool.sideEffect, false);
+  assert.equal(tool.requiresApproval, false);
+  assert.deepEqual(tool.inputSchema.properties.limit, { type: "integer", minimum: 1, maximum: 100, default: 25 });
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "staff-a" }, () =>
+    f.service.execute("academic.calendars.list", { limit: 10 })
+  );
+  assert.equal(result.items[0].academicYearCode, "2026");
+  assert.equal(result.items[0].terms[0].code, "T1");
+  assert.equal("tenantId" in result.items[0], false);
+  assert.equal(f.events.at(-1).eventType, "agent.tool.executed");
+  assert.equal(f.events.at(-1).payload.toolId, "academic.calendars.list");
+  assert.equal(f.events.at(-1).payload.tenantId, "tenant-a");
+  await assert.rejects(f.service.execute("academic.calendars.list", { tenantId: "tenant-b" }), /unsupported/);
+  await assert.rejects(f.service.execute("academic.calendars.list", { limit: 101 }), /between 1 and 100/);
 });

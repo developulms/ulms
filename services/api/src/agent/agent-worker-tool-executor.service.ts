@@ -7,6 +7,7 @@ import { AgentWorkerMongoService } from "./agent-worker-mongo.service";
 import { AgentWorkerIdentityService } from "./agent-worker-identity.service";
 
 const TOOL_ID = "academic.courses.list";
+const CALENDAR_TOOL_ID = "academic.calendars.list";
 const STATUSES = ["draft", "active", "archived"] as const;
 
 function parseInput(raw: unknown): { status: string; limit: number } {
@@ -58,10 +59,78 @@ export class AgentWorkerToolExecutorService {
           }
         }
       }
+    }, {
+      type: "function" as const,
+      function: {
+        name: CALENDAR_TOOL_ID,
+        description: "List academic calendars and term schedules in the authenticated institution. Requires academic.calendar.read.",
+        parameters: {
+          type: "object",
+          additionalProperties: false,
+          properties: { limit: { type: "integer", minimum: 1, maximum: 100 } }
+        }
+      }
     }];
   }
 
   async execute(toolId: string, rawArguments: unknown, tenantId: string, subjectId: string) {
+    if (toolId === CALENDAR_TOOL_ID) {
+      if (!rawArguments || typeof rawArguments !== "object" || Array.isArray(rawArguments) ||
+          (Object.getPrototypeOf(rawArguments) !== Object.prototype && Object.getPrototypeOf(rawArguments) !== null)) {
+        throw new BadRequestException("Tool arguments must be a JSON object.");
+      }
+      const input = rawArguments as Record<string, unknown>;
+      if (Object.keys(input).some(key => key !== "limit")) {
+        throw new BadRequestException("Tool arguments contain unsupported properties.");
+      }
+      const limit = input.limit === undefined ? 25 : input.limit;
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new BadRequestException("The academic calendar result limit must be between 1 and 100.");
+      }
+      const principal = await this.identities.resolve(subjectId, tenantId);
+      if (!principal) throw new ForbiddenException("The user's current tenant membership could not be verified.");
+      return this.tenantContext.run({ tenantId, subjectId, principal }, async () => {
+        this.authorization.assertCurrentAllowed(
+          { type: "academic-calendar", tenantId },
+          "academic.calendar.list",
+          { requiredPermissions: ["academic.calendar.read"] }
+        );
+        this.workerContext.require();
+        this.workerContext.assertPermission("agent.execute");
+        this.workerContext.assertPermission("audit.write");
+        await this.audit.append("agent.tool.execute", "academic-calendar", CALENDAR_TOOL_ID, "started");
+        try {
+          const rows = await this.mongo.db.collection("academic_calendars").find({ tenantId }, {
+            projection: {
+              _id: 1, tenantId: 1, academicYearCode: 1, name: 1, timezone: 1,
+              startDate: 1, endDate: 1, status: 1, terms: 1
+            },
+            maxTimeMS: 5000
+          }).sort({ startDate: -1, _id: 1 }).limit(limit).toArray();
+          const items = rows.map(calendar => ({
+            id: String(calendar._id),
+            academicYearCode: String(calendar.academicYearCode),
+            name: String(calendar.name),
+            timezone: String(calendar.timezone),
+            startDate: calendar.startDate instanceof Date ? calendar.startDate.toISOString() : null,
+            endDate: calendar.endDate instanceof Date ? calendar.endDate.toISOString() : null,
+            status: String(calendar.status),
+            terms: Array.isArray(calendar.terms) ? calendar.terms.slice(0, 12).map((term: Record<string, unknown>) => ({
+              code: String(term.code),
+              name: String(term.name),
+              startDate: term.startDate instanceof Date ? term.startDate.toISOString() : null,
+              endDate: term.endDate instanceof Date ? term.endDate.toISOString() : null,
+              status: String(term.status)
+            })) : []
+          }));
+          await this.audit.append("agent.tool.execute", "academic-calendar", CALENDAR_TOOL_ID, "succeeded");
+          return { toolId: CALENDAR_TOOL_ID, items, limit };
+        } catch (error) {
+          await this.audit.append("agent.tool.execute", "academic-calendar", CALENDAR_TOOL_ID, "failed");
+          throw error;
+        }
+      });
+    }
     if (toolId !== TOOL_ID) throw new BadRequestException("The requested agent tool is not registered.");
     const { status, limit } = parseInput(rawArguments);
     const principal = await this.identities.resolve(subjectId, tenantId);
