@@ -24,7 +24,8 @@ function fixture({ activeMembership = true, activeLease = true } = {}) {
             return activeLease && filter._id === messageId &&
               filter.status === "processing" &&
               filter.executionId === executionId &&
-              filter.leaseOwner === "agent-worker:lease-1"
+              filter.leaseOwner === "agent-worker:lease-1" &&
+              filter.leaseUntil?.$gt instanceof Date
               ? { _id: messageId } : null;
           }
           if (name === "agent_conversations") {
