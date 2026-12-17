@@ -8,6 +8,7 @@ import { AcademicOrganizationService } from "../academic/academic-organization.s
 import { GradebookService } from "../academic/gradebook.service";
 import { AdmissionsService } from "../admissions/admissions.service";
 import { InstitutionalResourceService } from "../academic/institutional-resource.service";
+import { LearningService } from "../learning/learning.service";
 
 const TOOL_ID = "academic.courses.list";
 const CALENDAR_TOOL_ID = "academic.calendars.list";
@@ -16,6 +17,7 @@ const ORGANIZATION_TOOL_ID = "academic.organizations.list";
 const ASSESSMENT_TOOL_ID = "academic.gradebook.assessments.list";
 const ADMISSIONS_INTAKE_TOOL_ID = "admissions.intakes.list";
 const MY_ENROLLMENTS_TOOL_ID = "academic.enrollments.mine.list";
+const MY_ASSIGNMENTS_TOOL_ID = "learning.assignments.mine.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const COURSE_STATUSES = ["draft", "active", "archived"] as const;
 
@@ -41,6 +43,7 @@ export class AgentToolRegistryService {
     private readonly gradebook: GradebookService,
     private readonly admissions: AdmissionsService,
     private readonly enrollments: InstitutionalResourceService,
+    private readonly learning: LearningService,
     private readonly tenantContext: TenantContextService,
     private readonly mongo: MongoService,
     private readonly outbox: OutboxWriter
@@ -140,10 +143,36 @@ export class AgentToolRegistryService {
       sideEffect: false,
       requiresApproval: false,
       inputSchema: { type: "object", additionalProperties: false, properties: {} }
+    }, {
+      id: MY_ASSIGNMENTS_TOOL_ID,
+      title: "List my learning assignments",
+      description: "Read published and closed assignments for the authenticated student's active course enrolments, including only that student's own submission status and feedback. Requires learning.assignment.self.read.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: { type: "object", additionalProperties: false, properties: {} }
     }];
   }
 
   async execute(toolId: string, rawInput: unknown) {
+    if (toolId === MY_ASSIGNMENTS_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).length !== 0) throw new BadRequestException("The self-assignment tool does not accept input properties.");
+      const result = await this.learning.listMyAssignments();
+      const clip = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
+      return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: result.items.slice(0, 20).map(item => ({
+        id: item._id, courseOfferingId: item.courseOfferingId,
+        title: clip(item.title, 160), instructions: clip(item.instructions, 2000),
+        dueAt: item.dueAt ?? null, status: item.status,
+        createdAt: item.createdAt, updatedAt: item.updatedAt,
+        submission: item.submission ? {
+          id: item.submission._id, responseText: clip(item.submission.responseText, 4000),
+          status: item.submission.status, attempt: item.submission.attempt,
+          feedback: item.submission.feedback ? clip(item.submission.feedback, 1000) : null,
+          reviewedAt: item.submission.reviewedAt ?? null,
+          updatedAt: item.submission.updatedAt
+        } : null
+      })), limit: 20 };
+    }
     if (toolId === MY_ENROLLMENTS_TOOL_ID) {
       const input = inputRecord(rawInput);
       if (Object.keys(input).length !== 0) throw new BadRequestException("The self-enrolment tool does not accept input properties.");
