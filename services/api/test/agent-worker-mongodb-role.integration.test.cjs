@@ -32,7 +32,7 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       { resource: { db: databaseName, collection: "academic_organizations" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "academic_grade_assessments" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "admissions_intakes" }, actions: ["find"] },
-remove registry privilege test      { resource: { db: databaseName, collection: "learning_assignments" }, actions: ["find"] },
+      { resource: { db: databaseName, collection: "learning_assignments" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "agent_approvals" }, actions: ["find"] },
       { resource: { db: databaseName, collection: "agent_approval_consumptions" }, actions: ["insert"] },
       { resource: { db: databaseName, collection: "agent_memory_preferences" }, actions: ["find"] },
@@ -71,7 +71,7 @@ remove registry privilege test      { resource: { db: databaseName, collection: 
       courseId: "course-" + process.pid, academicTermId: "calendar-" + process.pid + ":T1",
       organizationId: "department-" + process.pid, status: "active", maxEnrollment: 80, updatedAt: new Date()
     });
-remove registry seed    await adminDb().collection("learning_assignments").insertOne({
+    await adminDb().collection("learning_assignments").insertOne({
       _id: "assignment-" + process.pid, tenantId, courseOfferingId: "offering-" + process.pid,
       title: "Arrays and Algorithms", instructions: "Solve the supplied problems.",
       status: "published", createdBy: subjectId, createdAt: new Date(), updatedAt: new Date()
@@ -148,7 +148,7 @@ remove registry seed    await adminDb().collection("learning_assignments").inser
     assert.ok(await workerDb.collection("academic_organizations").findOne({ tenantId, code: "CAMP" }));
     assert.ok(await workerDb.collection("academic_grade_assessments").findOne({ tenantId, courseOfferingId: "offering-" + process.pid }));
     assert.ok(await workerDb.collection("admissions_intakes").findOne({ tenantId, code: "2027-UG" }));
-remove registry read    assert.ok(await workerDb.collection("learning_assignments").findOne({ tenantId, courseOfferingId: "offering-" + process.pid }));
+    assert.ok(await workerDb.collection("learning_assignments").findOne({ tenantId, courseOfferingId: "offering-" + process.pid }));
     await assert.rejects(
       workerDb.collection("learning_assignments").updateOne({ _id: "assignment-" + process.pid }, { $set: { title: "tampered" } }),
       error => error && error.code === 13
@@ -255,7 +255,7 @@ remove registry read    assert.ok(await workerDb.collection("learning_assignment
         await adminDb().collection("academic_organizations").deleteMany({ _id: "organization-" + process.pid }).catch(() => undefined);
         await adminDb().collection("academic_grade_assessments").deleteMany({ _id: "assessment-" + process.pid }).catch(() => undefined);
         await adminDb().collection("admissions_intakes").deleteMany({ _id: "intake-" + process.pid }).catch(() => undefined);
-remove registry cleanup        await adminDb().collection("learning_assignments").deleteMany({ _id: "assignment-" + process.pid }).catch(() => undefined);
+        await adminDb().collection("learning_assignments").deleteMany({ _id: "assignment-" + process.pid }).catch(() => undefined);
         await adminDb().collection("agent_memory_preferences").deleteMany({ ownerId: subjectId }).catch(() => undefined);
         await adminDb().collection("agent_memories").deleteMany({ ownerId: subjectId }).catch(() => undefined);
       }
