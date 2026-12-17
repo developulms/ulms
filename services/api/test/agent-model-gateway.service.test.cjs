@@ -128,6 +128,16 @@ test("model gateway counts provider stream failures but not downstream delta-han
   });
 });
 
+test("model gateway counts raw streaming transport failures", async () => {
+  await withEnvironment({ ULMS_AGENT_CIRCUIT_FAILURE_THRESHOLD: 1 }, async () => {
+    const gateway = new AgentModelGateway(provider({
+      async generateStream() { throw new TypeError("stream transport disconnected"); }
+    }));
+    await assert.rejects(gateway.generateStream(request, () => undefined), /stream transport disconnected/);
+    assert.equal(gateway.circuitStatus.state, "open");
+  });
+});
+
 test("model gateway fallback streaming preserves provider output and delta delivery", async () => {
   await withEnvironment({}, async () => {
     const deltas = [];
