@@ -85,8 +85,8 @@ This approval infrastructure is not yet wired to any write-capable tool, because
 
 The following capabilities are not yet delivered as complete operational features. They must be implemented and tested rather than represented by UI-only placeholders:
 
-1. **Governed tool registry and execution.** Typed tool contracts and JSON-schema validation; per-tool tenant/subject authorization; policy checks at execution time; least-privilege adapters; idempotency; audit records; timeouts; output redaction; and explicit denial tests. Initial integrations should be read-only and limited to real ULMS services.
-2. **Human approval workflows.** Durable approval requests, authorized approver resolution, expiry, replay protection, decision audit, cancellation and a confirmation UI for sensitive or irreversible actions. A tool must not perform a side effect before approval.
+1. **Governed tool registry and execution.** The first read-only academic tool and bounded model-invoked function-call loop are delivered. Remaining work is to expand real ULMS domain adapters and add per-tool idempotency, cancellation, stronger output budgets, and end-to-end operational acceptance.
+2. **Human approval workflows.** Durable request/decision/one-time-consumption backend and reviewer confirmation panel are implemented in PR #556. Remaining work is to provision approval permissions, add requester status/notifications and cancellation, connect the gate to each future side-effecting tool, and prove that no side effect can run before approval. No write-capable tool is currently enabled.
 3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, cancellation, resumability and recovery after worker restarts.
 4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
 5. **Scoped memory and retrieval.** Tenant/user/session scopes, provenance, source permissions, retention/deletion, retrieval evaluation, data minimization and prompt-injection defenses.
