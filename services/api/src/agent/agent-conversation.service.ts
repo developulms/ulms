@@ -144,7 +144,7 @@ export class AgentConversationService {
       tenantId: context.tenantId,
       conversationId,
       ownerId: context.subjectId,
-      role: "user"
+      role: "user" as const
     };
     const now = new Date();
     let updated = await this.messages.updateOne(
