@@ -149,7 +149,7 @@ export class AgentWorkerToolExecutorService {
         this.workerContext.assertPermission("audit.write");
         await this.audit.append("agent.tool.execute", "gradebook-assessment", ASSESSMENT_TOOL_ID, "started");
         try {
-          const offering = await this.mongo.db.collection("academic_course_offerings").findOne(
+          const offering = await this.mongo.db.collection<{ _id: string; tenantId: string; status: string }>("academic_course_offerings").findOne(
             { _id: courseOfferingId, tenantId, status: "active" },
             { projection: { _id: 1, tenantId: 1 }, maxTimeMS: 5000 }
           );
