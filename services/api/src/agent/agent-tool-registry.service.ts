@@ -178,23 +178,23 @@ export class AgentToolRegistryService {
         await this.outbox.append({
           eventType: "agent.tool.executed", schemaVersion: 1, aggregateType: "agent_tool",
           aggregateId: MY_ASSIGNMENTS_TOOL_ID,
-          payload: { toolId: MY_ASSIGNMENTS_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId, resultCount: result.items.length, sideEffect: false }
+          payload: { toolId: MY_ASSIGNMENTS_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId, resultCount: Math.min(result.items.length, 5), sideEffect: false }
         }, session);
       });
       const clip = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
-      return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: result.items.slice(0, 20).map(item => ({
+      return { toolId: MY_ASSIGNMENTS_TOOL_ID, items: result.items.slice(0, 5).map(item => ({
         id: item._id, courseOfferingId: item.courseOfferingId,
-        title: clip(item.title, 160), instructions: clip(item.instructions, 2000),
+        title: clip(item.title, 160), instructions: clip(item.instructions, 800),
         dueAt: item.dueAt ?? null, status: item.status,
         createdAt: item.createdAt, updatedAt: item.updatedAt,
         submission: item.submission ? {
-          id: item.submission._id, responseText: clip(item.submission.responseText, 4000),
+          id: item.submission._id, responseText: clip(item.submission.responseText, 1200),
           status: item.submission.status, attempt: item.submission.attempt,
-          feedback: item.submission.feedback ? clip(item.submission.feedback, 1000) : null,
+          feedback: item.submission.feedback ? clip(item.submission.feedback, 400) : null,
           reviewedAt: item.submission.reviewedAt ?? null,
           updatedAt: item.submission.updatedAt
         } : null
-      })), limit: 20 };
+      })), limit: 5 };
     }
     if (toolId === LEARNING_ASSIGNMENT_TOOL_ID) {
       const input = inputRecord(rawInput);
