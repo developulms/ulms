@@ -73,8 +73,10 @@ function fixture() {
     }
   };
   const mongo = { async withTransaction(operation) { return operation({}); } };
-  const service = new AgentMemoryService(context, collections, mongo);
-  return { context, service, preferences, memories };
+  const events = [];
+  const outbox = { async append(event) { events.push(event); return "event-id"; } };
+  const service = new AgentMemoryService(context, collections, mongo, outbox);
+  return { context, service, preferences, memories, events };
 }
 
 test("saved agent memory is disabled by default and scoped to tenant and owner", async () => {
@@ -91,12 +93,16 @@ test("memory requires explicit consent, is owner-managed and disabling consent d
     const created = await f.service.add("Prefers concise responses.", "preference");
     assert.equal(created.content, "Prefers concise responses.");
     assert.equal((await f.service.getState()).items.length, 1);
+    assert.equal(f.events.at(-1).eventType, "agent.memory.created");
+    assert.equal("content" in f.events.at(-1).payload, false);
     assert.deepEqual(await f.service.remove(created.id), { deleted: true, id: created.id });
     await f.service.add("Uses the current academic year.", "project");
     const disabled = await f.service.setEnabled(false);
     assert.equal(disabled.enabled, false);
     assert.equal(disabled.items.length, 0);
     assert.equal(f.memories.rows.length, 0);
+    assert.equal(f.events.at(-1).eventType, "agent.memory.preference.updated");
+    assert.equal(f.events.at(-1).payload.deletedCount, 1);
   });
 });
 
