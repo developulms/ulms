@@ -119,7 +119,7 @@ async function readBoundedEventStream(
         if (!plainRecord(part)) throw new ServiceUnavailableException("The model provider returned an invalid streaming tool call.");
         const index = Number.isSafeInteger(part.index) ? part.index as number : position;
         if (index < 0 || index >= MAX_TOOL_CALLS) throw new ServiceUnavailableException("The model provider returned too many streaming tool calls.");
-        const current = toolParts.get(index) ?? { name: "", arguments: "" };
+        const current: StreamingToolCall = toolParts.get(index) ?? { name: "", arguments: "" };
         if (typeof part.id === "string") current.id = part.id;
         if (plainRecord(part.function)) {
           if (typeof part.function.name === "string") current.name += part.function.name;
