@@ -2,74 +2,91 @@
 
 Last updated: 2026-12-17
 
-## Delivered foundation
+## Delivered and merged
 
-The Chat Agent is being implemented inside the existing ULMS API and authenticated web application. It reuses the platform's global bearer authentication guard, verified tenant-membership guard, immutable tenant context, tenant MongoDB collection boundary, MongoDB replica-set transaction helper, and transactional outbox.
+The Chat Agent is integrated into the ULMS authenticated API and web application. Its delivered foundation reuses bearer authentication, verified tenant membership, immutable tenant context, tenant-scoped MongoDB collections, replica-set transactions and the transactional outbox.
 
-The first backend vertical slice is merged in PR [#540](https://github.com/developulms/ulms/pull/540):
+The following implementation slices are merged:
+
+- [PR #540](https://github.com/developulms/ulms/pull/540) — authenticated, tenant- and owner-scoped conversation lifecycle.
+- [PR #542](https://github.com/developulms/ulms/pull/542) — responsive Chat Agent workspace in the authenticated application shell.
+- [PR #543](https://github.com/developulms/ulms/pull/543) — provider-neutral model gateway and disabled-by-default OpenAI-compatible HTTPS adapter.
+- [PR #544](https://github.com/developulms/ulms/pull/544) — durable worker-backed assistant response execution.
+
+### Conversation lifecycle
 
 - `GET /api/agent/conversations?limit=50` lists the authenticated subject's active conversations in the selected tenant.
 - `POST /api/agent/conversations` creates a conversation.
 - `GET /api/agent/conversations/:conversationId` reads an owned conversation.
 - `GET /api/agent/conversations/:conversationId/messages?limit=100` reads its messages.
-- `POST /api/agent/conversations/:conversationId/messages` persists a user message and publishes an outbox event in the same MongoDB transaction.
-- Migration `0040` creates strict MongoDB validators and tenant/owner timeline indexes for `agent_conversations` and `agent_messages`.
+- `POST /api/agent/conversations/:conversationId/messages` persists a user message and publishes its outbox event in the same MongoDB transaction.
+- Migration `0040` creates strict MongoDB validators and tenant/owner timeline indexes for the conversation and message collections.
 
-Tenant identifiers are never accepted from request bodies. Tenant scope is derived from the verified request context, and each conversation read/write is additionally scoped to the authenticated subject. Message text is stored in the tenant-scoped message collection; the outbox event contains only identifiers and content-length metadata.
+Tenant scope comes from the verified server request context, not request-body tenant identifiers. Conversation and message operations are additionally scoped to the authenticated subject. Outbox events contain identifiers and content-length metadata, not message text.
 
-The API PR passed the repository's TypeScript typecheck, workspace build, full API/web test workflow, CodeQL, dependency review, repository governance and API container build.
+### Authenticated workspace
 
-## Model-provider gateway
+The Chat Agent workspace is mounted in the existing Governed agents & automation area. It uses the authenticated API client, validates response shapes, clears tenant-specific visible state on tenant changes, and polls for worker results. It does not fabricate assistant responses.
 
-The provider-neutral model gateway and disabled-by-default OpenAI-compatible HTTPS adapter are merged in PR [#543](https://github.com/developulms/ulms/pull/543). The adapter keeps credentials server-side, enforces HTTPS, request/response size bounds, timeouts, cancellation, idempotency keys and sanitized provider errors. It does not generate user-facing responses on its own.
+### Provider gateway
 
-## Web workspace
+The provider-neutral model contract and OpenAI-compatible HTTPS adapter keep credentials server-side and enforce HTTPS, bounded request/response sizes, timeouts, cancellation, idempotency keys and sanitized provider errors. Provider execution remains disabled until explicitly configured.
 
-This branch adds the responsive Chat Agent workspace under the existing Governed agents & automation navigation:
+### Durable worker execution
 
-- Tenant changes remount the workspace and clear the previous tenant's visible state.
-- Conversation and message responses are shape-validated before rendering.
-- Conversation creation, history selection and user-message submission use the authenticated API request client.
-- The UI reports the real runtime boundary and does not fabricate assistant replies.
+PR #544 is merged. It adds:
+- A dedicated agent-worker MongoDB connection with no fallback to the API database URI.
+- A least-privilege worker database boundary and documented role provisioning.
+- Signed system-worker identity and permission checks for execution and audit.
+- Tenant- and owner-scoped message/conversation loading.
+- Bounded execution leases, retry handling and idempotent transactional response commits.
+- Outbox routing for agent messages and workspace polling for persisted assistant replies.
+- Migration `0041` for execution lease fields and indexes.
 
-The web workspace is proposed in PR #542 and is not yet merged.
+The PR's latest commit passed ULMS CI, CodeQL, dependency review, repository governance and API container build. This proves the repository checks passed; it does not prove that the external worker credentials, database roles, model provider or production deployment are configured.
 
-## Worker execution phase
+## Remaining operational delivery gates
 
-The durable worker-backed response path is proposed in [PR #544](https://github.com/developulms/ulms/pull/544). It adds a dedicated agent-worker MongoDB identity, a verified system-worker permission gate, tenant-scoped message loading, execution leases, idempotent response commits, outbox routing and UI polling. It is not operational until the PR passes CI, is merged, migration 0041 is applied, the two dedicated worker database users and signed worker credential are provisioned, and provider configuration is deliberately enabled.
+The following capabilities are not yet delivered as complete operational features. They must be implemented and tested rather than represented by UI-only placeholders:
 
-## Not yet operational
+1. **Governed tool registry and execution.** Typed tool contracts and JSON-schema validation; per-tool tenant/subject authorization; policy checks at execution time; least-privilege adapters; idempotency; audit records; timeouts; output redaction; and explicit denial tests. Initial integrations should be read-only and limited to real ULMS services.
+2. **Human approval workflows.** Durable approval requests, authorized approver resolution, expiry, replay protection, decision audit, cancellation and a confirmation UI for sensitive or irreversible actions. A tool must not perform a side effect before approval.
+3. **Multi-step agent runs.** Durable run records, plans, step state, checkpoints, bounded budgets, retries, cancellation, resumability and recovery after worker restarts.
+4. **Streaming and reconnect.** Authenticated incremental response delivery, sequence IDs, replay after reconnect, backpressure, cancellation and no cross-tenant event leakage.
+5. **Scoped memory and retrieval.** Tenant/user/session scopes, provenance, source permissions, retention/deletion, retrieval evaluation, data minimization and prompt-injection defenses.
+6. **Multimodal input.** Secure attachment lifecycle, malware/type/size validation, private object storage, extraction isolation, OCR/image/audio processing, retention and authorization.
+7. **Provider operations.** Multiple-provider routing, secret-manager/MAC references, model allowlists, health checks, token/cost metering, per-tenant quotas, circuit breakers and fallback policy.
+8. **Safety and operations.** Abuse controls, rate limits, prompt/tool injection defenses, structured traces, privacy-safe logs, metrics, alerts, backup/restore and incident runbooks.
+9. **MAC/MAD integration and live acceptance.** MAC-managed provider/worker configuration and approval policy; MAD worker/provider health, usage and failure visibility; environment synchronization; deployment secrets; authenticated end-to-end acceptance and rollback verification.
 
-Persisted conversation handling is not the same as an autonomous assistant. The following are still explicit delivery gates:
+## External operational prerequisites
 
-1. **Model-provider gateway:** provider-neutral contracts and a disabled-by-default HTTPS adapter are merged. Multiple-provider routing, secret-manager/MAC references, token/cost metering and health checks remain.
-2. **Agent runtime and workers:** single-response outbox execution and lease-based idempotency are being implemented. Multi-step run state, planning/execution checkpoints, cancellation and resumability remain.
-3. **Responses and streaming:** assistant message generation, incremental delivery, reconnect/replay, error states and cancellation.
-4. **Governed tools:** typed tool registry, tenant/subject authorization, least-privilege execution, schemas, audit evidence, idempotency and policy enforcement.
-5. **Human approvals:** approval queue and explicit confirmation for sensitive or irreversible actions.
-6. **Memory and retrieval:** tenant/user/session scopes, provenance, permissions, retention, deletion, retrieval evaluation and prompt-injection defenses.
-7. **Multimodal input/output:** secure attachment handling, file extraction, image/audio processing and modality-specific limits.
-8. **Operational controls:** metrics, traces, redaction, abuse controls, quotas, provider cost accounting, alerts, backups and recovery.
-9. **Platform integration:** MAC configuration and approval controls, MAD health/usage visibility, deployment secrets, environment synchronization and production acceptance tests.
+Before enabling the agent in a live environment:
+- Apply migrations `0040` and `0041` through the controlled migration process.
+- Provision separate API/system-worker/agent-worker MongoDB identities with the documented least-privilege permissions.
+- Provision and verify the signed system-worker credential and its `outbox.dispatch`, `audit.write` and `agent.execute` permissions.
+- Configure `AGENT_WORKER_MONGODB_URI` and the model provider secret in the deployment secret manager.
+- Verify provider HTTPS connectivity, model allowlist, limits, timeout and error handling.
+- Keep `ULMS_AGENT_ENABLED=false` until all prerequisites and authenticated acceptance tests pass.
 
-No model provider or credential is assumed to be configured. Until a provider adapter and worker are implemented and connected, the UI can persist user messages but cannot generate assistant responses. The workspace intentionally displays this limitation.
+No live provider credential, production deployment, or successful real-world model execution is assumed.
 
 ## Security and acceptance invariants
 
-- Every user-facing endpoint requires a valid bearer identity and a verified selected-tenant membership.
-- All conversation and message reads are tenant-scoped and owner-scoped.
-- A browser-supplied tenant ID is only a selection hint validated by the identity and tenant guards; it is never trusted as authority.
-- Conversation/message persistence and their outbox events must commit atomically on a MongoDB replica set.
-- Provider credentials and secrets must never be returned to the browser, written to logs, or included in prompts/events.
-- Tool execution must re-authorize at execution time, not rely solely on the UI or an earlier plan.
-- Side-effecting tools require explicit policy evaluation and approval where configured.
-- No phase is production-ready until authenticated end-to-end tests, cross-tenant denial tests, failure/recovery tests and deployment verification pass.
+- Every user-facing endpoint requires a valid bearer identity and verified selected-tenant membership.
+- Every conversation/message read and write is tenant-scoped and owner-scoped.
+- Browser-provided tenant identifiers are selection hints only; verified server context is authoritative.
+- Conversation/message persistence and outbox publication commit atomically on a MongoDB replica set.
+- Provider credentials never reach the browser, logs, prompts or event payloads.
+- Every tool re-authorizes at execution time; UI visibility or a prior plan is never authority.
+- Side effects require policy evaluation and an auditable approval where policy demands it.
+- No capability is production-ready until authenticated end-to-end, cross-tenant denial, failure/recovery and deployment acceptance tests pass.
 
 ## Next implementation order
 
-1. Merge and validate the authenticated Chat Agent workspace.
-2. Implement provider contracts and a secure, disabled-by-default provider adapter.
-3. Connect a durable agent worker to the outbox with tenant context and worker audit identity.
-4. Generate and persist assistant responses, then add streaming and run cancellation/recovery.
-5. Add governed tools, approvals, scoped memory/retrieval and multimodal support.
-6. Wire MAC/MAD controls, operational telemetry and live deployment acceptance.
+1. Build the governed tool registry and execution boundary with read-only ULMS service adapters first.
+2. Add durable human approval workflows before enabling any side-effecting tool.
+3. Add durable multi-step run state, checkpoints, cancellation and resumability.
+4. Add authenticated streaming and reconnect/replay.
+5. Add scoped memory/retrieval and secure multimodal attachments.
+6. Complete MAC/MAD operational controls, telemetry, provider metering and live deployment acceptance.
