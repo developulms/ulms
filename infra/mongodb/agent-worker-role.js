@@ -1,7 +1,7 @@
 // ULMS agent-worker MongoDB role (mongosh; self-managed MongoDB only).
 // Atlas users must create the equivalent custom role in Database Access > Custom Roles.
 // This role is limited to agent conversations/messages, current tenant membership lookup,
-// academic course/calendar/offering/organization/gradebook assessment, admissions intake, linked student-enrolment and learning assignment reads, insert-only token usage metering, approval consumption and user-consented memory reads. It cannot write institutional data or access arbitrary collections.
+// academic course/calendar/curriculum/offering/organization/gradebook assessment, admissions intake, linked student-enrolment and learning assignment reads, insert-only token usage metering, approval consumption and user-consented memory reads. It cannot write institutional data or access arbitrary collections.
 //
 // Apply only after AGENT_WORKER_MONGODB_URI has been provisioned:
 // mongosh "$ULMS_AGENT_WORKER_MONGODB_ADMIN_URI" --eval 'var ULMS_AGENT_WORKER_DB_NAME = "ulms"' --file infra/mongodb/agent-worker-role.js
@@ -22,6 +22,7 @@ const privileges = [
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "tenant_student_identity_links" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "tenant_resource_registry" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_courses" }, actions: ["find"] },
+  { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_curricula" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_curricula" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_calendars" }, actions: ["find"] },
   { resource: { db: ULMS_AGENT_WORKER_DB_NAME, collection: "academic_course_offerings" }, actions: ["find"] },
