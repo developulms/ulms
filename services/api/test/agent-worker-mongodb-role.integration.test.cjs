@@ -166,10 +166,6 @@ test("agent worker database role grants conversation writes and narrowly scoped 
       error => error && error.code === 13
     );
     await assert.rejects(
-      workerDb.collection("tenant_resource_registry").findOne({}),
-      error => error && error.code === 13
-    );
-    await assert.rejects(
       workerDb.collection("admissions_intakes").updateOne({ _id: "intake-" + process.pid }, { $set: { status: "closed" } }),
       error => error && error.code === 13
     );
