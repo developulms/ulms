@@ -69,6 +69,14 @@ function fixture() {
         submission: { _id: "submission-1", responseText: "y".repeat(4500), status: "submitted", attempt: 2,
           feedback: "z".repeat(1200), reviewedAt: null, updatedAt: "2026-12-03T00:00:00.000Z" } }] };
     },
+    async listSubmissions(assignmentId) {
+      calls.push({ learningSubmissionsAssignmentId: assignmentId });
+      return { limit: 200, items: [{ _id: "submission-review-1", assignmentId, courseOfferingId: "offering-1",
+        responseText: "r".repeat(4500), status: "submitted", attempt: 2,
+        feedback: "f".repeat(1200), reviewedAt: null,
+        createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-02T00:00:00.000Z",
+        studentResourceId: "student-secret", studentSubjectId: "subject-secret", reviewedBy: "reviewer-secret" }] };
+    },
     async listAssignments(courseOfferingId) {
     calls.push({ learningOfferingId: courseOfferingId });
     return { limit: 100, items: [{
@@ -90,7 +98,7 @@ function fixture() {
 test("agent tool registry exposes explicitly registered read-only academic tools", () => {
   const f = fixture();
   const tools = f.service.listTools();
-  assert.equal(tools.length, 9);
+  assert.equal(tools.length, 10);
   assert.equal(tools[0].id, "academic.courses.list");
   assert.equal(tools[0].sideEffect, false);
   assert.equal(tools[0].inputSchema.additionalProperties, false);
@@ -313,4 +321,26 @@ test("agent tool registry delegates self-assignment reads and bounds model-visib
   assert.equal(result.items[0].submission.feedback.length, 1000);
   assert.equal(result.limit, 20);
   await assert.rejects(f.service.execute("learning.assignments.mine.list", { studentId: "student-b" }), /does not accept/);
+});
+
+
+test("agent tool registry delegates creator-owned submission review reads and bounds student content", async () => {
+  const f = fixture();
+  const tool = f.service.listTools().find(candidate => candidate.id === "learning.submissions.list");
+  assert.ok(tool);
+  assert.equal(tool.sideEffect, false);
+  assert.equal(tool.requiresApproval, false);
+  const result = await f.tenantContext.run({ tenantId: "tenant-a", subjectId: "lecturer-a" }, () =>
+    f.service.execute("learning.submissions.list", { assignmentId: "assignment-1" })
+  );
+  assert.deepEqual(f.calls.at(-1), { learningSubmissionsAssignmentId: "assignment-1" });
+  assert.equal(result.items[0].responseText.length, 2000);
+  assert.equal(result.items[0].feedback.length, 500);
+  assert.equal("studentResourceId" in result.items[0], false);
+  assert.equal("studentSubjectId" in result.items[0], false);
+  assert.equal("reviewedBy" in result.items[0], false);
+  assert.equal(f.events.at(-1).payload.toolId, "learning.submissions.list");
+  assert.equal(result.limit, 10);
+  await assert.rejects(f.service.execute("learning.submissions.list", {}), /assignment identifier/);
+  await assert.rejects(f.service.execute("learning.submissions.list", { assignmentId: "assignment-1", tenantId: "tenant-b" }), /unsupported/);
 });

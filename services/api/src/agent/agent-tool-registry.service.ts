@@ -19,6 +19,7 @@ const ADMISSIONS_INTAKE_TOOL_ID = "admissions.intakes.list";
 const MY_ENROLLMENTS_TOOL_ID = "academic.enrollments.mine.list";
 const LEARNING_ASSIGNMENT_TOOL_ID = "learning.assignments.list";
 const MY_ASSIGNMENTS_TOOL_ID = "learning.assignments.mine.list";
+const LEARNING_SUBMISSIONS_TOOL_ID = "learning.submissions.list";
 const OFFERING_STATUSES = ["draft", "active", "closed", "completed", "cancelled"] as const;
 const COURSE_STATUSES = ["draft", "active", "archived"] as const;
 
@@ -165,10 +166,48 @@ export class AgentToolRegistryService {
       sideEffect: false,
       requiresApproval: false,
       inputSchema: { type: "object", additionalProperties: false, properties: {} }
+    }, {
+      id: LEARNING_SUBMISSIONS_TOOL_ID,
+      title: "List submissions for my assignment",
+      description: "Read student submissions for an assignment created by the authenticated instructor. Requires learning.submission.review and assignment ownership.",
+      sideEffect: false,
+      requiresApproval: false,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        required: ["assignmentId"],
+        properties: { assignmentId: { type: "string", minLength: 1, maxLength: 128 } }
+      }
     }];
   }
 
   async execute(toolId: string, rawInput: unknown) {
+    if (toolId === LEARNING_SUBMISSIONS_TOOL_ID) {
+      const input = inputRecord(rawInput);
+      if (Object.keys(input).some(key => key !== "assignmentId")) {
+        throw new BadRequestException("The learning submissions tool received unsupported input properties.");
+      }
+      const assignmentId = input.assignmentId;
+      if (typeof assignmentId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(assignmentId)) {
+        throw new BadRequestException("A valid assignment identifier is required.");
+      }
+      const result = await this.learning.listSubmissions(assignmentId);
+      const context = this.tenantContext.require();
+      await this.mongo.withTransaction(async session => {
+        await this.outbox.append({
+          eventType: "agent.tool.executed", schemaVersion: 1, aggregateType: "agent_tool",
+          aggregateId: LEARNING_SUBMISSIONS_TOOL_ID,
+          payload: { toolId: LEARNING_SUBMISSIONS_TOOL_ID, tenantId: context.tenantId, actorSubjectId: context.subjectId, assignmentId, resultCount: result.items.length, sideEffect: false }
+        }, session);
+      });
+      const clip = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
+      return { toolId: LEARNING_SUBMISSIONS_TOOL_ID, assignmentId,
+        items: result.items.slice(0, 10).map(item => ({
+          id: item._id, assignmentId: item.assignmentId, courseOfferingId: item.courseOfferingId,
+          responseText: clip(item.responseText, 2000), status: item.status, attempt: item.attempt,
+          feedback: item.feedback ? clip(item.feedback, 500) : null,
+          reviewedAt: item.reviewedAt ?? null, createdAt: item.createdAt, updatedAt: item.updatedAt
+        })), limit: 10 };
+    }
     if (toolId === MY_ASSIGNMENTS_TOOL_ID) {
       const input = inputRecord(rawInput);
       if (Object.keys(input).length !== 0) throw new BadRequestException("The self-assignment tool does not accept input properties.");
