@@ -1,11 +1,25 @@
 import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { AgentModelConfigurationService } from "./agent-model-configuration.service";
-import { AgentModelProvider, AgentModelRequest, AgentModelResult } from "./agent-model.types";
+import {
+  AgentModelProvider,
+  AgentModelRequest,
+  AgentModelResult,
+  AgentModelToolCall
+} from "./agent-model.types";
 
 const MAX_MESSAGES = 64;
 const MAX_MESSAGE_LENGTH = 16_000;
 const MAX_INPUT_CHARACTERS = 64_000;
 const MAX_RESPONSE_BYTES = 512 * 1024;
+const MAX_TOOLS = 16;
+const MAX_TOOL_CALLS = 8;
+const MAX_TOOL_ARGUMENTS = 16_384;
+
+function plainRecord(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
 
 async function readBoundedJson(response: Response): Promise<unknown> {
   if (!response.body) throw new Error("The model provider returned an empty response.");
@@ -40,9 +54,14 @@ function validateRequest(request: AgentModelRequest): void {
   }
   let total = 0;
   for (const message of request.messages) {
-    if (!message || !["system", "user", "assistant"].includes(message.role) ||
-        typeof message.content !== "string" || !message.content.trim() ||
-        message.content.length > MAX_MESSAGE_LENGTH) {
+    const validRole = message && ["system", "user", "assistant", "tool"].includes(message.role);
+    const contentValid = typeof message?.content === "string" &&
+      message.content.length <= MAX_MESSAGE_LENGTH &&
+      (message.content.trim().length > 0 ||
+        (message.role === "assistant" && Array.isArray(message.toolCalls) && message.toolCalls.length > 0));
+    if (!validRole || !contentValid ||
+        (message.role === "tool" && (typeof message.toolCallId !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(message.toolCallId))) ||
+        (message.role !== "tool" && message.toolCallId !== undefined)) {
       throw new ServiceUnavailableException("The agent request contains an invalid message.");
     }
     total += message.content.length;
@@ -50,6 +69,56 @@ function validateRequest(request: AgentModelRequest): void {
       throw new ServiceUnavailableException("The agent request exceeds the input budget.");
     }
   }
+  if (request.tools !== undefined) {
+    if (!Array.isArray(request.tools) || request.tools.length > MAX_TOOLS) {
+      throw new ServiceUnavailableException("The agent tool definition set exceeds its supported limit.");
+    }
+    const names = new Set<string>();
+    for (const tool of request.tools) {
+      const fn = tool?.function;
+      if (tool?.type !== "function" || !fn ||
+          typeof fn.name !== "string" || !/^[a-z][a-z0-9_.-]{2,127}$/.test(fn.name) ||
+          typeof fn.description !== "string" || !fn.description.trim() || fn.description.length > 512 ||
+          !plainRecord(fn.parameters) || JSON.stringify(fn.parameters).length > 16_384 ||
+          names.has(fn.name)) {
+        throw new ServiceUnavailableException("The agent request contains an invalid tool definition.");
+      }
+      names.add(fn.name);
+    }
+  }
+}
+
+function parseToolCalls(value: unknown): readonly AgentModelToolCall[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_TOOL_CALLS) {
+    throw new ServiceUnavailableException("The model provider returned an invalid tool-call list.");
+  }
+  const ids = new Set<string>();
+  const calls: AgentModelToolCall[] = [];
+  for (const item of value) {
+    if (!plainRecord(item) || typeof item.id !== "string" ||
+        !/^[A-Za-z0-9._:-]{1,128}$/.test(item.id) || ids.has(item.id) ||
+        item.type !== "function" || !plainRecord(item.function) ||
+        typeof item.function.name !== "string" ||
+        !/^[a-z][a-z0-9_.-]{2,127}$/.test(item.function.name) ||
+        typeof item.function.arguments !== "string" ||
+        item.function.arguments.length > MAX_TOOL_ARGUMENTS) {
+      throw new ServiceUnavailableException("The model provider returned an invalid tool call.");
+    }
+    let parsed: unknown;
+    try { parsed = JSON.parse(item.function.arguments); }
+    catch { throw new ServiceUnavailableException("The model provider returned malformed tool arguments."); }
+    if (!plainRecord(parsed) || Object.keys(parsed).length > 32) {
+      throw new ServiceUnavailableException("The model provider returned unsupported tool arguments.");
+    }
+    ids.add(item.id);
+    calls.push(Object.freeze({
+      id: item.id,
+      type: "function",
+      function: Object.freeze({ name: item.function.name, arguments: item.function.arguments })
+    }));
+  }
+  return Object.freeze(calls);
 }
 
 @Injectable()
@@ -93,7 +162,13 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
         },
         body: JSON.stringify({
           model: config.model,
-          messages: request.messages,
+          messages: request.messages.map(message => ({
+            role: message.role,
+            content: message.content,
+            ...(message.toolCallId ? { tool_call_id: message.toolCallId } : {}),
+            ...(message.toolCalls ? { tool_calls: message.toolCalls } : {})
+          })),
+          ...(request.tools?.length ? { tools: request.tools, tool_choice: "auto" } : {}),
           max_tokens: Math.min(request.maxOutputTokens ?? config.maxOutputTokens, config.maxOutputTokens),
           stream: false
         }),
@@ -120,28 +195,24 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
       throw new ServiceUnavailableException("The configured model provider returned an invalid or oversized response.");
     }
 
-    if (!payload || typeof payload !== "object") {
+    if (!plainRecord(payload)) {
       throw new ServiceUnavailableException("The configured model provider returned an invalid response.");
     }
-    const record = payload as Record<string, unknown>;
-    const choices = record.choices;
-    if (!Array.isArray(choices) || !choices[0] || typeof choices[0] !== "object") {
+    const choices = payload.choices;
+    if (!Array.isArray(choices) || !plainRecord(choices[0])) {
       throw new ServiceUnavailableException("The configured model provider returned no completion choice.");
     }
-    const choice = choices[0] as Record<string, unknown>;
-    const message = choice.message;
-    if (!message || typeof message !== "object" ||
-        typeof (message as Record<string, unknown>).content !== "string") {
+    const message = choices[0].message;
+    if (!plainRecord(message)) {
       throw new ServiceUnavailableException("The configured model provider returned an unsupported completion format.");
     }
-
-    const content = ((message as Record<string, unknown>).content as string).trim();
-    if (!content || content.length > 64_000) {
+    const toolCalls = parseToolCalls(message.tool_calls);
+    const rawContent = message.content;
+    const content = typeof rawContent === "string" ? rawContent.trim() : "";
+    if ((!content && !toolCalls?.length) || content.length > 64_000) {
       throw new ServiceUnavailableException("The configured model provider returned an empty or oversized completion.");
     }
-    const usageRecord = record.usage && typeof record.usage === "object"
-      ? record.usage as Record<string, unknown>
-      : undefined;
+    const usageRecord = plainRecord(payload.usage) ? payload.usage : undefined;
     const usage = usageRecord ? {
       ...(Number.isSafeInteger(usageRecord.prompt_tokens) ? { inputTokens: usageRecord.prompt_tokens as number } : {}),
       ...(Number.isSafeInteger(usageRecord.completion_tokens) ? { outputTokens: usageRecord.completion_tokens as number } : {}),
@@ -150,8 +221,9 @@ export class OpenAiCompatibleAgentProvider implements AgentModelProvider {
 
     return Object.freeze({
       content,
-      model: typeof record.model === "string" ? record.model.slice(0, 128) : config.model,
-      ...(typeof record.id === "string" ? { providerRequestId: record.id.slice(0, 128) } : {}),
+      ...(toolCalls ? { toolCalls } : {}),
+      model: typeof payload.model === "string" ? payload.model.slice(0, 128) : config.model,
+      ...(typeof payload.id === "string" ? { providerRequestId: payload.id.slice(0, 128) } : {}),
       ...(usage ? { usage: Object.freeze(usage) } : {})
     });
   }
