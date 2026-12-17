@@ -218,18 +218,18 @@ export class AgentWorkerToolExecutorService {
           }>("learning_submissions").find(
             { tenantId, assignmentId },
             { projection: { _id: 1, assignmentId: 1, courseOfferingId: 1, responseText: 1, status: 1, attempt: 1, feedback: 1, reviewedAt: 1, createdAt: 1, updatedAt: 1 }, maxTimeMS: 5000 }
-          ).sort({ createdAt: 1, _id: 1 }).limit(25).toArray();
+          ).sort({ createdAt: 1, _id: 1 }).limit(10).toArray();
           const clip = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
           const items = rows.map(item => ({
             id: item._id, assignmentId: item.assignmentId, courseOfferingId: item.courseOfferingId,
-            responseText: clip(item.responseText, 4000), status: item.status, attempt: item.attempt,
-            feedback: item.feedback ? clip(item.feedback, 1000) : null,
+            responseText: clip(item.responseText, 2000), status: item.status, attempt: item.attempt,
+            feedback: item.feedback ? clip(item.feedback, 500) : null,
             reviewedAt: item.reviewedAt instanceof Date ? item.reviewedAt.toISOString() : null,
             createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : null,
             updatedAt: item.updatedAt instanceof Date ? item.updatedAt.toISOString() : null
           }));
           await this.audit.append("agent.tool.execute", "learning-submissions", LEARNING_SUBMISSIONS_TOOL_ID, "succeeded");
-          return { toolId: LEARNING_SUBMISSIONS_TOOL_ID, assignmentId, items, limit: 25 };
+          return { toolId: LEARNING_SUBMISSIONS_TOOL_ID, assignmentId, items, limit: 10 };
         } catch (error) {
           await this.audit.append("agent.tool.execute", "learning-submissions", LEARNING_SUBMISSIONS_TOOL_ID, "failed");
           throw error;
