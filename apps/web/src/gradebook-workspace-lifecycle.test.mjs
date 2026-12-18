@@ -43,3 +43,25 @@ test("all gradebook register tables expose descriptive captions and explicit col
  assert.match(workspace, /Result rows captured in snapshot \{snapshot\.snapshotId\}/);
  assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 41);
 });
+
+
+test("Gradebook clears selected offering data and reloads choices after an institution switch", async () => {
+  const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /window\\.addEventListener\\("ulms:tenant-context-changed", handleTenantChange\\)/);
+  assert.match(source, /const handleTenantChange = \(\) => \{[\\s\\S]*?invalidatePendingWork\(\);[\\s\\S]*?selectOffering\("\\"\);[\\s\\S]*?setOfferings\(\[\]\);[\\s\\S]*?void loadOfferings\(\);/);
+  assert.match(source, /setItems\(\[\]\)/);
+  assert.match(source, /setScoreItems\(\[\]\)/);
+  assert.match(source, /setResultSnapshots\(\[\]\)/);
+  assert.match(source, /setReleasedCourseResults\(null\)/);
+  assert.match(source, /accountLinkMutationSequence\\.current \\+= 1/);
+  assert.match(source, /window\\.removeEventListener\\("ulms:tenant-context-changed", handleTenantChange\\)/);
+});
+
+test("Gradebook invalidates all pending work and clears offerings when the session expires", async () => {
+  const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /window\\.addEventListener\\("ulms:session-expired", handleSessionExpired\\)/);
+  assert.match(source, /const handleSessionExpired = \(\) => \{[\\s\\S]*?invalidatePendingWork\(\);[\\s\\S]*?selectOffering\("\\"\);[\\s\\S]*?setOfferings\(\[\]\);[\\s\\S]*?setOfferingsLoading\(false\);/);
+  assert.match(source, /Your session has expired\\. Sign in again to access gradebook records\\./);
+  assert.match(source, /window\\.removeEventListener\\("ulms:session-expired", handleSessionExpired\\)/);
+  assert.match(source, /pendingReleaseIntentRef\\.current = null/);
+});
