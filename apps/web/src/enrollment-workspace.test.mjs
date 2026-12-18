@@ -59,7 +59,7 @@ test("enrollment and withdrawal mutations cannot publish stale feedback after ch
   const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
   assert.match(workspace, /const mutationSequence = useRef\(0\)/);
   assert.match(workspace, /mutationSequence\.current \+= 1; setSaving\(false\); setWithdrawal\(null\)/);
-  assert.match(workspace, /mutationSequence\.current \+= 1; \}; \}, \[loadBase\]\)/);
+  assert.match(workspace, /window\.addEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
   for (const name of ["submitEnrollment", "withdrawEnrollment"]) {
     const start = workspace.indexOf("async function " + name);
     const end = workspace.indexOf("\n  }", start);
@@ -162,4 +162,30 @@ test("active enrolment register table has a descriptive caption and explicit col
   const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
   assert.match(workspace, /<caption className="sr-only">Active enrolment register for the selected course offering, showing student display name, enrolment reference, registration update, status and available action<\/caption>/);
   assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 5);
+});
+
+
+test("registrar clears tenant-scoped students, offerings and enrollments before reloading on institution change", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /window\.addEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+  const start = workspace.indexOf("const handleTenantChange = () => {");
+  const end = workspace.indexOf("const handleSessionExpired = () => {", start);
+  const handler = workspace.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ["clearTenantData();", "void loadBase();"]) assert.ok(handler.includes(expected), expected);
+  for (const expected of ["setStudents([])", "setOfferings([])", "setEnrollments([])", 'setOfferingId("")', 'setStudentId("")', 'setLoadedOfferingId("")']) assert.ok(workspace.includes(expected), expected);
+  assert.match(workspace, /window\.removeEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+});
+
+test("registrar invalidates pending reads and mutations and clears protected records on session expiry", async () => {
+  const workspace = await readFile(new URL("./EnrollmentWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
+  const start = workspace.indexOf("const handleSessionExpired = () => {");
+  const end = workspace.indexOf('window.addEventListener("ulms:tenant-context-changed"', start);
+  const handler = workspace.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ["clearTenantData();", 'setAvailability({ students: "unavailable", offerings: "unavailable", enrollments: "unavailable" })', "Your session has expired. Sign in again to access enrolment records."]) assert.ok(handler.includes(expected), expected);
+  assert.match(workspace, /sequence\.current \+= 1/);
+  assert.match(workspace, /mutationSequence\.current \+= 1/);
+  assert.match(workspace, /window\.removeEventListener\("ulms:session-expired", handleSessionExpired\)/);
 });
