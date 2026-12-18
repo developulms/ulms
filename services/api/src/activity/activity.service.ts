@@ -35,7 +35,7 @@ function decodeCursor(value: unknown): ActivityCursor | undefined {
     if (keys.length !== 2 || keys[0] !== "eventId" || keys[1] !== "occurredAt" ||
         typeof record.occurredAt !== "string" || typeof record.eventId !== "string" ||
         record.eventId.length < 1 || record.eventId.length > 128 ||
-        record.eventId.trim() !== record.eventId || /[\\u0000-\\u001f\\u007f]/.test(record.eventId)) {
+        record.eventId.trim() !== record.eventId || /[\u0000-\u001f\u007f]/.test(record.eventId)) {
       throw new Error("invalid cursor");
     }
     const occurredAt = new Date(record.occurredAt);
