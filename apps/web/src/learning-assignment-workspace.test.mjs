@@ -101,7 +101,13 @@ test("student assignment refresh ignores stale tenant/session responses and inva
  assert.match(workspace,/const assignmentLoadSequence = useRef\(0\)/);
  assert.match(workspace,/const sequence = \+\+assignmentLoadSequence\.current/);
  assert.match(workspace,/if \(sequence !== assignmentLoadSequence\.current\) return;/);
- assert.match(workspace,/return \(\) => \{ assignmentLoadSequence\.current \+= 1; instructorAssignmentLoadSequence\.current \+= 1; instructorOfferingContextSequence\.current \+= 1; submissionLoadSequence\.current \+= 1; \}/);
+ assert.match(workspace,/const invalidatePendingWork = \(\) => \{/);
+ assert.match(workspace,/assignmentLoadSequence\.current \+= 1/);
+ assert.match(workspace,/instructorAssignmentLoadSequence\.current \+= 1/);
+ assert.match(workspace,/instructorOfferingContextSequence\.current \+= 1/);
+ assert.match(workspace,/submissionLoadSequence\.current \+= 1/);
+ assert.match(workspace,/window\.removeEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+ assert.match(workspace,/window\.removeEventListener\("ulms:session-expired", handleSessionExpired\)/);
  assert.match(workspace,/setMessage\(""\);[\s\S]*request\("\/learning\/assignments\/me"\)/);
 });
 
@@ -190,4 +196,27 @@ test("repeated instructor assignment and submission actions expose contextual ac
  assert.match(workspace, /onClick=\{\(\) => void closeAssignment\(assignment\)\}/);
  assert.match(workspace, /onClick=\{\(\) => void review\(submission, \"returned\"\)\}/);
  assert.match(workspace, /onClick=\{\(\) => void review\(submission, \"reviewed\"\)\}/);
+});
+
+
+test("Learning workspace clears student and instructor records and pending work on institution switch", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ const start = workspace.indexOf("const handleTenantChange = () => {");
+ const end = workspace.indexOf("const handleSessionExpired = () => {", start);
+ const handler = workspace.slice(start, end);
+ assert.ok(start >= 0 && end > start);
+ for (const expected of ["clearTenantScopedLearningState();", 'setState("loading");', "void load();"]) assert.ok(handler.includes(expected), expected);
+ for (const expected of ["setItems([])", "setInstructorAssignments([])", "setSubmissions([])", 'setSelected("")', 'setCourseOfferingId("")', 'setResponse("")', 'setFeedback("")']) assert.ok(workspace.includes(expected), expected);
+});
+
+test("Learning workspace clears protected assignment and submission records on session expiry", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ const start = workspace.indexOf("const handleSessionExpired = () => {");
+ const end = workspace.indexOf('window.addEventListener("ulms:tenant-context-changed"', start);
+ const handler = workspace.slice(start, end);
+ assert.ok(start >= 0 && end > start);
+ assert.ok(handler.includes("clearTenantScopedLearningState();"));
+ assert.ok(handler.includes('setState("unavailable");'));
+ assert.ok(handler.includes("Your session has expired. Sign in again to access learning assignments and submissions."));
+ assert.match(workspace,/window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
 });
