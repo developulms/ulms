@@ -50,3 +50,31 @@ test("repeated term dependency release actions identify their domain record acce
   assert.match(source, /aria-label=\{\"Release \" \+ item\.dependencyType \+ \" dependency \" \+ item\.dependencyId\}/);
   assert.match(source, /onClick=\{\(\) => void release\(item\)\}/);
 });
+
+
+test("term dependency register invalidates protected reads and reloads for the active institution", async () => {
+  const source = await readFile(new URL("./AcademicTermDependenciesWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /window\.addEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+  const start = source.indexOf("const handleTenantChange = () => {");
+  const end = source.indexOf("const handleSessionExpired = () => {", start);
+  const handler = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ["clearProtectedDependencies();", 'setAvailability("loading")', "void load();"]) assert.ok(handler.includes(expected), expected);
+  assert.match(source, /sequence\.current \+= 1/);
+  assert.match(source, /mutationSequence\.current \+= 1/);
+  assert.match(source, /setRows\(\[\]\)/);
+  assert.match(source, /window\.removeEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+});
+
+test("term dependency register clears protected state and requires sign-in after session expiry", async () => {
+  const source = await readFile(new URL("./AcademicTermDependenciesWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
+  const start = source.indexOf("const handleSessionExpired = () => {");
+  const end = source.indexOf('window.addEventListener("ulms:tenant-context-changed"', start);
+  const handler = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /clearProtectedDependencies\(\)/);
+  assert.match(handler, /setAvailability\("unauthorized"\)/);
+  assert.match(handler, /Your session has expired\. Sign in again to manage academic term dependencies\./);
+  assert.match(source, /window\.removeEventListener\("ulms:session-expired", handleSessionExpired\)/);
+});
