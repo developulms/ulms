@@ -228,3 +228,8 @@ CI and CodeQL must pass before this branch is eligible for merge. The implementa
 ## Phase 232 — MAC hosting security boundary
 
 PR [#651](https://github.com/developulms/ulms/pull/651) merged to `main` at `5bc7c7e7232d970a89fecae11dfb6217508aee09`. The Cloud & Hosting workspace is nested within the MAC boundary and the component defaults to deny unless both a current access token and an explicit server-verified platform-admin authorization decision are present. The application route currently supplies `platformAdminVerified={false}` until a trusted backend authorization integration is connected. This prevents accidental exposure but does not operationalise MAC environment management, Vercel synchronization or live deployment. The 91-module live acceptance count is unchanged; no module is promoted to verified by this security-only change.
+
+
+## Phase 233 — MAC hosting server authorization
+
+The Cloud & Hosting route now calls `GET /platform/mac/access/hosting` before rendering privileged children. The API checks the trusted principal, signed recent-MFA step-up policy and active `platform.hosting.manage` grant, then transactionally records the allow/deny decision with integrity evidence. The browser does not assert platform-admin status. This closes the missing server authorization handshake for route access only; environment inventory and changes, secret-manager integration, Vercel synchronization, hosting provider operations, deployment orchestration and production lifecycle verification remain outstanding. Automated checks are pending on the PR; no 91-module completion status is changed by this phase.
