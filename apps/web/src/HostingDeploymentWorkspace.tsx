@@ -52,13 +52,13 @@ export default function HostingDeploymentWorkspace() {
       <MetricCard label="Deployment execution" value="Not connected" context="No external deployment has been triggered." status={<StatusBadge>Planning only</StatusBadge>} />
     </div>
     <SectionCard title="Deployment target" description="Values remain in this browser view. They are not saved to ULMS or sent to a provider.">
-      <div className="device-storage-metrics">
-        <label className="ulms-form-field">Hosting provider<select value={providerId} onChange={event => setProviderId(event.target.value as ProviderId)}>{providers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label className="ulms-form-field">Environment<select value={environment} onChange={event => setEnvironment(event.target.value as Environment)}><option value="development">Development</option><option value="staging">Staging</option><option value="production">Production</option></select></label>
-        <label className="ulms-form-field">Public application URL<input type="url" value={applicationUrl} onChange={event => setApplicationUrl(event.target.value)} placeholder="https://lms.example.edu" /></label>
-        <label className="ulms-form-field">Public API URL<input type="url" value={apiUrl} onChange={event => setApiUrl(event.target.value)} placeholder="https://api.example.edu" /></label>
-        <label className="ulms-form-field">OIDC issuer<input type="url" value={issuer} onChange={event => setIssuer(event.target.value)} placeholder="https://identity.example.edu/" /></label>
-        <label className="ulms-form-field">OIDC public client ID<input value={clientId} onChange={event => setClientId(event.target.value)} placeholder="ulms-web" /></label>
+      <div className="form-grid">
+        <label className="mac-field">Hosting provider<select value={providerId} onChange={event => setProviderId(event.target.value as ProviderId)}>{providers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label className="mac-field">Environment<select value={environment} onChange={event => setEnvironment(event.target.value as Environment)}><option value="development">Development</option><option value="staging">Staging</option><option value="production">Production</option></select></label>
+        <label className="mac-field">Public application URL<input type="url" value={applicationUrl} onChange={event => setApplicationUrl(event.target.value)} placeholder="https://lms.example.edu" /></label>
+        <label className="mac-field">Public API URL<input type="url" value={apiUrl} onChange={event => setApiUrl(event.target.value)} placeholder="https://api.example.edu" /></label>
+        <label className="mac-field">OIDC issuer<input type="url" value={issuer} onChange={event => setIssuer(event.target.value)} placeholder="https://identity.example.edu/" /></label>
+        <label className="mac-field">OIDC public client ID<input value={clientId} onChange={event => setClientId(event.target.value)} placeholder="ulms-web" /></label>
       </div>
     </SectionCard>
     <SectionCard title={provider.name + " deployment profile"}>
