@@ -168,3 +168,10 @@ This is frontend stale-data protection only. Server-side tenant and course-offer
 The student released-results workspace invalidates active result reads and clears protected rows, pagination cursors, snapshot de-duplication state, history filters, loading flags and notices when the institution changes or the authenticated session expires. On institution replacement it reloads results under the active context; on session expiry it clears protected state and displays a sign-in-required message. Event listeners are removed on workspace cleanup. Focused lifecycle assertions cover both transitions.
 
 This is frontend stale-data protection only. It does not replace server-side tenant/subject authorization or prove live identity-provider expiry, cross-tenant denial, audit correctness or deployed acceptance.
+
+
+## Evidence amendment — institutional registry context lifecycle
+
+The institutional resource registry invalidates in-flight reads and mutations, clears protected registry rows, query filters, registration form values and archive/withdrawal dialog state when the active institution changes or the authenticated session expires. Institution replacement reloads the registry using the active tenant context; session expiry clears protected state and requires sign-in. Event listeners are removed on unmount. Regression assertions cover both context transitions.
+
+This is frontend stale-data protection only. It does not replace server-side tenant/role authorization or prove deployed cross-tenant denial, authoritative domain lifecycle correctness or production acceptance.
