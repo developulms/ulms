@@ -6,9 +6,11 @@ import { STUDENT_DESTINATIONS } from "./student-portal-navigation.mjs";
 test("student released-results workspace invalidates outstanding reads on unmount", async () => {
   const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /import \{ useEffect, useMemo, useRef, useState \} from "react"/);
-  assert.match(source, /useEffect\(\(\) => \(\) => \{/);
+  assert.match(source, /useEffect\(\(\) => \{/);
   assert.match(source, /loadSequence\.current \+= 1;/);
   assert.match(source, /requestInFlight\.current = false;/);
+  assert.match(source, /window\.removeEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+  assert.match(source, /window\.removeEventListener\("ulms:session-expired", handleSessionExpired\)/);
   assert.match(source, /if \(sequence !== loadSequence.current\) return;/);
   assert.match(source, /if \(sequence === loadSequence.current\) \{/);
 });
@@ -71,4 +73,25 @@ test("published student result table uses explicit column header semantics", asy
  assert.match(source, /<caption>Published result entries<\/caption>/);
  assert.equal((source.match(/<th scope="col">/g) ?? []).length, 3);
  assert.equal((source.match(/<th>/g) ?? []).length, 0);
+});
+
+
+test("student released results clear tenant-scoped snapshots and pagination before reloading after institution switch", async () => {
+  const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
+  const start = source.indexOf("const handleTenantChange = () => {");
+  const end = source.indexOf("const handleSessionExpired = () => {", start);
+  const handler = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ["clearProtectedResults();", "setError(\"\");", "void loadResults(false);"]) assert.ok(handler.includes(expected), expected);
+  for (const expected of ["setItems([])", "setNextCursor(null)", "setHasMore(false)", "consumedCursors.current.clear()", "loadedSnapshotIds.current.clear()"]) assert.ok(source.includes(expected), expected);
+});
+
+test("student released results clear protected academic records and require sign-in on session expiry", async () => {
+  const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
+  const start = source.indexOf("const handleSessionExpired = () => {");
+  const end = source.indexOf('window.addEventListener("ulms:tenant-context-changed"', start);
+  const handler = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ["clearProtectedResults();", 'setError("Your session has expired. Sign in again to view released academic results.");', 'setNotice("");']) assert.ok(handler.includes(expected), expected);
+  assert.match(source, /window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
 });
