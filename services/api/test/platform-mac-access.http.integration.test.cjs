@@ -36,7 +36,7 @@ test("hosting access HTTP route enforces grant and signed MFA and commits platfo
           const isStale = credential === "platform-hosting-stale";
           return {
             subjectId: isAdmin ? "platform-host-admin" : isStale ? "platform-host-stale" : "platform-host-user",
-            tenantIds: [],
+            tenantIds: ["tenant-a"],
             roles: [],
             permissions: [],
             authenticationContext: {
