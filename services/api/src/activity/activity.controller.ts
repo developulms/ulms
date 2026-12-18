@@ -1,24 +1,44 @@
-import { Controller, Get, Header, Query } from "@nestjs/common";
-import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import { RequireAccess } from "../authorization/require-access.decorator";
-import { ActivityService } from "./activity.service";
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { TenantContextService } from "../tenancy/tenant-context.service";
+import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
+import { TenantActivityEvent } from "./activity.types";
 
-@ApiTags("activity")
-@Controller("activity")
-export class ActivityController {
-  constructor(private readonly activity: ActivityService) {}
+function boundedLimit(value: unknown): number {
+  if (value === undefined) return 25;
+  if (typeof value !== "string" || !/^(0|[1-9]\d{0,2})$/.test(value)) {
+    throw new BadRequestException("Activity page size is invalid.");
+  }
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 50) {
+    throw new BadRequestException("Activity page size must be between 1 and 50.");
+  }
+  return parsed;
+}
 
-  // This is self-service activity: the global tenant guard verifies membership,
-  // and the service query binds every row to the caller subject and active tenant.
-  @Get("me")
-  @Header("Cache-Control", "no-store, private")
-  @Header("Pragma", "no-cache")
-  @RequireAccess({})
-  @ApiOperation({
-    summary: "Read the authenticated subject's recent activity",
-    description: "Returns a bounded, tenant-scoped projection for the current authenticated subject only. Platform audit records and event payloads are never exposed."
-  })
-  listMine(@Query("limit") limit?: string) {
-    return this.activity.listMine(limit);
+@Injectable()
+export class ActivityService {
+  constructor(
+    private readonly tenantContext: TenantContextService,
+    private readonly collections: TenantMongoCollectionFactory
+  ) {}
+
+  async listMine(limitInput?: unknown) {
+    const context = this.tenantContext.require();
+    const limit = boundedLimit(limitInput);
+    const items = await this.collections.forCollection<TenantActivityEvent>("tenant_activity_events")
+      .find({ subjectId: context.subjectId })
+      .sort({ occurredAt: -1, _id: -1 })
+      .limit(limit)
+      .toArray();
+    return {
+      items: items.map(item => ({
+        eventId: item._id,
+        eventType: item.eventType,
+        aggregateType: item.aggregateType,
+        aggregateId: item.aggregateId,
+        occurredAt: item.occurredAt.toISOString()
+      })),
+      limit
+    };
   }
 }
