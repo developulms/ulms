@@ -154,3 +154,10 @@ This is frontend defense-in-depth. It does not replace tenant-scoped server auth
 The institutional resource registry now invalidates pending reads and mutations, clears protected registry rows and closes/reset pending create/archive UI state when tenant context changes or the authenticated session expires. Institution changes reload the registry using the active filters and tenant context; session expiry clears the rows and moves the workspace to an unauthorized/sign-in-required state. Lifecycle listeners are removed on cleanup. Regression coverage verifies both transitions.
 
 This remains frontend defense-in-depth. Server-side tenant authorization, resource ownership validation, and audited mutation enforcement remain authoritative; deployed cross-tenant denial and live OIDC acceptance remain outstanding.
+
+
+## Evidence amendment — institutional registry context lifecycle
+
+The institutional resource registry now invalidates in-flight reads and mutations, clears protected registry rows, query filters, registration form values and withdrawal/archive dialog state when the active institution changes or the authenticated session expires. Institution replacement reloads the registry using the active tenant context; session expiry clears protected state and requires sign-in. Event listeners are removed on unmount. Regression assertions cover both context transitions.
+
+This is frontend stale-data protection only. It does not replace server-side tenant/role authorization or prove deployed cross-tenant denial, authoritative domain lifecycle correctness or production acceptance.
