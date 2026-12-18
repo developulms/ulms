@@ -68,3 +68,30 @@ test("institutional registry clears protected records and requires sign-in when 
   assert.match(workspace, /mutationSequence\.current \+= 1/);
   assert.match(workspace, /window\.removeEventListener\("ulms:session-expired", handleSessionExpired\)/);
 });
+
+
+test("institutional registry clears protected rows and in-progress forms on tenant replacement", async () => {
+  const workspace = await readFile(new URL("./InstitutionalResourceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /window\.addEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+  const start = workspace.indexOf("const handleTenantChange = () => {");
+  const end = workspace.indexOf("const handleSessionExpired = () => {", start);
+  const handler = workspace.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /clearProtectedRegistry\(\)/);
+  assert.match(handler, /void load\(\)/);
+  for (const expected of ["setRows([])", 'setResourceId("")', 'setDisplayName("")', 'setParentResourceType("")', 'setParentResourceId("")', 'setStudentResourceId("")', "setArchiveTarget(null)", 'setArchiveReason("")']) assert.ok(workspace.includes(expected), expected);
+  assert.match(workspace, /window\.removeEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+});
+
+test("institutional registry clears protected data and requires sign-in after session expiry", async () => {
+  const workspace = await readFile(new URL("./InstitutionalResourceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
+  const start = workspace.indexOf("const handleSessionExpired = () => {");
+  const end = workspace.indexOf('window.addEventListener("ulms:tenant-context-changed"', start);
+  const handler = workspace.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /clearProtectedRegistry\(\)/);
+  assert.match(handler, /setState\("unauthorized"\)/);
+  assert.match(handler, /Your session has expired\. Sign in again to access institutional resource records\./);
+  assert.match(workspace, /window\.removeEventListener\("ulms:session-expired", handleSessionExpired\)/);
+});
