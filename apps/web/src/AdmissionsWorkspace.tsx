@@ -265,6 +265,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
           (result as { programId?: unknown }).programId !== item.programId ||
           (result as { provisioned?: unknown }).provisioned !== true ||
           typeof (result as { studentResourceId?: unknown }).studentResourceId !== "string" ||
+          !(result as { studentResourceId: string }).studentResourceId.trim() ||
           typeof (result as { alreadyProvisioned?: unknown }).alreadyProvisioned !== "boolean") {
         throw new Error("The student provisioning response failed validation. Refresh before assuming the hand-off completed.");
       }

@@ -236,4 +236,5 @@ test("student provisioning cannot publish stale results after tenant replacement
   assert.match(action, /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
   assert.match(action, /provisioned !== true/);
   assert.match(action, /studentResourceId/);
+  assert.match(action, /studentResourceId.*trim/s);
 });
