@@ -4,7 +4,7 @@
 
 **Evidence snapshot:** 2026-12-18  
 **Repository:** `developulms/ulms`  
-**Baseline commit:** `a818ad6dfe6602d55de8ebd99bcbc50420d97690`
+**Baseline commit:** `d2a29039bdadc269dabda87bc8b1e6c3a398ebc4`
 
 ## Completion rules
 
@@ -182,3 +182,12 @@ This is frontend stale-data protection only. It does not replace server-side ten
 The academic term dependency register invalidates in-flight reads and register/release mutations, clears protected dependency rows, selected record IDs, release reasons and transient messages when institution context changes or the authenticated session expires. Institution replacement reloads the register for the active context; session expiry clears protected state and requires sign-in. Lifecycle listeners are removed on unmount. Regression assertions cover both transitions.
 
 This is frontend stale-data protection only. Server-side tenant/role authorization, immutable audit events and term lifecycle rules remain authoritative; deployed cross-tenant denial and production acceptance are still required.
+
+
+## Evidence amendment — authenticated Activity response validation (PR #638)
+
+PR #638 was squash-merged to `main` on 2026-12-18 as `d2a29039bdadc269dabda87bc8b1e6c3a398ebc4`. The Activity frontend now validates the authenticated feed response against its strict response contract before rendering records, rejecting malformed structures and unsafe or duplicate event data rather than treating an untrusted payload as a valid feed. Regression tests cover malformed responses, unsafe identifiers, duplicate events and invalid timestamps.
+
+Exact-head checks for `d694c034c3a4d50262754012cc6ae2520887cfd4` all passed before merge: ULMS workspace install/typecheck/build/test, CodeQL (no new alerts in changed code), dependency review and required governance documents. The CI job provisioned a three-member MongoDB replica set and authenticated worker-role database before running the workspace checks.
+
+This is a bounded Activity response-integrity improvement. It does not complete the Activity domain's historical backfill/retention, deployed browser acceptance, full multi-tab session expiry or cross-tenant deployed denial tests. It does not change the canonical 91-module roadmap counts or establish live whole-ecosystem deployment readiness.
