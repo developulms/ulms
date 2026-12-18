@@ -16,7 +16,12 @@ test("academic calendar policy register supports search, lifecycle filtering and
 test("calendar policy mutations cannot publish stale results after the workspace unmounts", async () => {
   const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /const mutationSequence = useRef\(0\)/);
-  assert.match(source, /listSequence\.current\+\+; auditSequence\.current\+\+; mutationSequence\.current\+\+/);
+  assert.match(source, /listSequence\.current \+= 1/);
+  assert.match(source, /auditSequence\.current \+= 1/);
+  assert.match(source, /mutationSequence\.current \+= 1/);
+  assert.match(source, /ulms:tenant-context-changed/);
+  assert.match(source, /ulms:session-expired/);
+  assert.match(source, /window\.removeEventListener/);
   for (const name of ["async function saveDraft", "async function publish", "async function retirePolicy"]) {
     const start = source.indexOf(name);
     const end = source.indexOf(name === "async function saveDraft" ? "async function publish" : name === "async function publish" ? "async function retirePolicy" : "async function loadAudit", start);
