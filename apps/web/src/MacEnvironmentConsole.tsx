@@ -1,4 +1,6 @@
-export function MacEnvironmentConsole({ accessToken }: { accessToken?: string }) {
+import type { ReactNode } from "react";
+
+export function MacEnvironmentConsole({ accessToken, children }: { accessToken?: string; children?: ReactNode }) {
   if (!accessToken) {
     return <section className="mac-panel" aria-labelledby="mac-environment-title">
       <p className="eyebrow">ULMS · Master Admin Console</p>
@@ -21,6 +23,8 @@ export function MacEnvironmentConsole({ accessToken }: { accessToken?: string })
     <div className="mac-alert" role="status">
       The current backend does not expose a MAC environment-configuration or Vercel synchronization API. This screen records the required control workflow only; it does not read, save, expose or synchronize environment values.
     </div>
+
+    {children && <section className="mac-panel" aria-label="Privileged hosting workspace">{children}</section>}
 
     <section className="mac-panel" aria-labelledby="environment-inventory-title">
       <div className="mac-section-heading">
