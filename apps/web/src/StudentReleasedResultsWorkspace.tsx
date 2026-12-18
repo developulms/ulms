@@ -26,10 +26,38 @@ export default function StudentReleasedResultsWorkspace({ request }: { request: 
   const consumedCursors = useRef(new Set<string>());
   const loadedSnapshotIds = useRef(new Set<string>());
 
-  useEffect(() => () => {
-    // Invalidate outstanding tenant-scoped reads before the workspace unmounts.
-    loadSequence.current += 1;
-    requestInFlight.current = false;
+  useEffect(() => {
+    const clearProtectedResults = () => {
+      loadSequence.current += 1;
+      requestInFlight.current = false;
+      consumedCursors.current.clear();
+      loadedSnapshotIds.current.clear();
+      setItems([]);
+      setNextCursor(null);
+      setHasMore(false);
+      setBusy(false);
+      setLoaded(false);
+      setHistoryQuery("");
+      setHistorySort("newest");
+    };
+    const handleTenantChange = () => {
+      clearProtectedResults();
+      setError("");
+      setNotice("Institution changed. Reloading released results for the active student membership.");
+      void loadResults(false);
+    };
+    const handleSessionExpired = () => {
+      clearProtectedResults();
+      setError("Your session has expired. Sign in again to view released academic results.");
+      setNotice("");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
+    return () => {
+      clearProtectedResults();
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
   }, []);
 
   function exportResults() {
