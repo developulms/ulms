@@ -54,7 +54,10 @@ export default function StudentReleasedResultsWorkspace({ request }: { request: 
     window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
     window.addEventListener("ulms:session-expired", handleSessionExpired);
     return () => {
-      clearProtectedResults();
+      loadSequence.current += 1;
+      requestInFlight.current = false;
+      consumedCursors.current.clear();
+      loadedSnapshotIds.current.clear();
       window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
       window.removeEventListener("ulms:session-expired", handleSessionExpired);
     };
