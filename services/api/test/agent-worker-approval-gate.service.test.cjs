@@ -36,6 +36,10 @@ function fixture({ failSuccessAudit = false } = {}) {
       receipts.add(receipt._id);
     }
   };
+  // Model MongoDB's serializable unique-key outcome for concurrent
+  // transactions: one transaction commits the receipt before the other
+  // attempts its insert. Roll back both receipt and audit writes on failure.
+  let transactionTail = Promise.resolve();
   const mongo = {
     db: { collection(name) {
       if (name === "agent_approvals") return collection;
@@ -43,6 +47,10 @@ function fixture({ failSuccessAudit = false } = {}) {
       throw new Error("unexpected collection");
     } },
     async withTransaction(operation) {
+      let release;
+      const previous = transactionTail;
+      transactionTail = new Promise(resolve => { release = resolve; });
+      await previous;
       const before = new Set(receipts);
       const auditCountBefore = audits.length;
       try {
@@ -52,6 +60,8 @@ function fixture({ failSuccessAudit = false } = {}) {
         for (const id of before) receipts.add(id);
         audits.length = auditCountBefore;
         throw error;
+      } finally {
+        release();
       }
     }
   };
