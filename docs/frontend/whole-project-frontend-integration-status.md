@@ -140,3 +140,10 @@ This is frontend context isolation. It does not replace tenant-scoped server aut
 The Gradebook workspace now listens for active-tenant replacement and session expiry. Both paths invalidate all outstanding offering, assessment, roster, student-identity, account-link, score, moderation, grading-scheme, result, snapshot and release-history reads/mutations and clear pending release intent. Institution changes clear the selected offering and all dependent gradebook projections before reloading offering choices under the new context. Session expiry clears the selected offering and available choices and requires re-authentication. Regression coverage verifies event registration, invalidation, clearing and listener removal.
 
 This is frontend defense-in-depth for a high-sensitivity academic records workspace. Server-side authorization and tenant-scoped database enforcement remain authoritative; deployed cross-tenant denial, live browser expiry and multi-tab acceptance are still required.
+
+
+## Evidence amendment — student released-results tenant/session cleanup
+
+The student-facing official released-results workspace now clears loaded snapshots, pagination cursors, duplicate-detection sets, loaded-state indicators and search/sort filters when the active institution changes or the authenticated session expires. Institution replacement triggers a fresh authenticated history load under the active membership. Session expiry removes all displayed academic results and requires sign-in again. Outstanding reads are invalidated on both transitions and on unmount; event listeners are removed during cleanup. Regression tests cover the tenant and expiry paths.
+
+This protects already released academic records from stale display across tenant/session boundaries. It does not replace server-side authorization or prove deployed multi-tenant denial, and it does not make student portal service destinations marked planned into implemented services.
