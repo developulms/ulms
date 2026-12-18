@@ -123,12 +123,12 @@ test("curriculum workspace clears tenant-scoped academic data and drafts on tena
     assert.ok(workspace.includes(invalidation), invalidation);
   }
   for (const reset of [
-    "setPrograms([])", "setCourses([])", "setFaculties([])", "setCurricula([])", "setProgramId("")",
-    "setQuery("")", "setShowProgramForm(false)", "setProgramCode("")", "setProgramName("")",
-    "setFacultyId("")", "setShowCurriculumForm(false)", "setEditing(null)", "setTitle("")",
-    "setDescription("")", "setEffectiveFrom("")", "setEffectiveTo("")",
-    "setRequirements([{ courseId: "", requirementType: "required", groupCode: "" }])",
-    "setAction(null)", "setReason("")", "setSaving(false)"
+    "setPrograms([])", "setCourses([])", "setFaculties([])", "setCurricula([])", 'setProgramId("")',
+    'setQuery("")', "setShowProgramForm(false)", 'setProgramCode("")', 'setProgramName("")',
+    'setFacultyId("")', "setShowCurriculumForm(false)", "setEditing(null)", 'setTitle("")',
+    'setDescription("")', 'setEffectiveFrom("")', 'setEffectiveTo("")',
+    'setRequirements([{ courseId: "", requirementType: "required", groupCode: "" }])',
+    "setAction(null)", 'setReason("")', "setSaving(false)"
   ]) assert.ok(workspace.includes(reset), reset);
   assert.match(workspace, /setAvailability\(\{ programs: "unauthorized", courses: "unauthorized", faculties: "unauthorized", curricula: "unauthorized" \}\)/);
   assert.match(workspace, /void loadBase\(\)/);
