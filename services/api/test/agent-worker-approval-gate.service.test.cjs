@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const { AgentWorkerApprovalGateService } = require("../dist/agent/agent-worker-approval-gate.service");
 
-function fixture() {
+function fixture({ failSuccessAudit = false } = {}) {
   const actionPayload = { courseId: "course-1", title: "Approved title", options: { tags: ["approved"] } };
   const row = {
     _id: "11111111-1111-4111-8111-111111111111",
@@ -36,18 +36,35 @@ function fixture() {
       receipts.add(receipt._id);
     }
   };
-  const mongo = { db: { collection(name) {
-    if (name === "agent_approvals") return collection;
-    if (name === "agent_approval_consumptions") return consumptionCollection;
-    throw new Error("unexpected collection");
-  } } };
+  const mongo = {
+    db: { collection(name) {
+      if (name === "agent_approvals") return collection;
+      if (name === "agent_approval_consumptions") return consumptionCollection;
+      throw new Error("unexpected collection");
+    } },
+    async withTransaction(operation) {
+      const before = new Set(receipts);
+      try {
+        return await operation({});
+      } catch (error) {
+        receipts.clear();
+        for (const id of before) receipts.add(id);
+        throw error;
+      }
+    }
+  };
   const worker = {
     require() { return { workerId: "agent-worker" }; },
     assertPermission(permission) {
       if (!["agent.execute", "audit.write"].includes(permission)) throw new Error("missing permission");
     }
   };
-  const audit = { async append(...args) { audits.push(args); } };
+  const audit = {
+    async append(...args) {
+      audits.push(args);
+      if (failSuccessAudit && args[3] === "succeeded") throw new Error("audit store unavailable");
+    }
+  };
   return { service: new AgentWorkerApprovalGateService(mongo, worker, audit), row, audits, receipts };
 }
 
@@ -89,4 +106,15 @@ test("worker approval gate rejects wrong tenant, wrong tool and invalid payload 
   assert.equal(f.row.status, "APPROVED");
   assert.equal(f.receipts.size, 0);
   assert.equal(f.audits.some(item => item[3] === "failed"), true);
+});
+
+test("failed success-audit persistence rolls back the one-time consumption receipt", async () => {
+  const f = fixture({ failSuccessAudit: true });
+  await assert.rejects(
+    f.service.consume(f.row._id, "tenant-a", "academic.course.update"),
+    /audit store unavailable/
+  );
+  assert.equal(f.receipts.size, 0);
+  assert.equal(f.audits.filter(item => item[3] === "succeeded").length, 1);
+  assert.equal(f.audits.at(-1)[3], "failed");
 });
