@@ -144,7 +144,7 @@ export class AgentApprovalService {
       ...filter,
       status: "PENDING",
       expiresAt: { $lte: now }
-    }).sort({ expiresAt: 1, _id: 1 }).limit(100).toArray();
+    }).limit(100).toArray();
 
     for (const approval of expired) {
       await this.mongo.withTransaction(async session => {
