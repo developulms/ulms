@@ -31,7 +31,7 @@ The existing 91-module register remains unchanged in count. The acceptance crite
 
 ## Frontend security regression coverage
 
-The frontend test suite checks that the environment console fails closed without a platform-administrator session, clearly labels the control-plane and Vercel APIs as pending, does not collect or render secret values in the browser, and retains independent approval, recent-MFA and post-sync verification requirements. These tests protect the documented boundary; they do not imply that the environment or Vercel API has been implemented.
+The frontend test suite checks that the environment console fails closed unless a server authorization check succeeds, clearly labels the environment control-plane and Vercel APIs as pending, and does not collect or render secret values in the browser. The hosting access endpoint requires a signed recent-MFA context and an active platform grant; environment configuration, secret-manager and Vercel APIs remain separate outstanding capabilities.
 
 
 ## Security implementation update — Phase 232 (19 December 2026)
@@ -43,3 +43,12 @@ The frontend test suite checks that the environment console fails closed without
 - This closes the unsafe route-exposure gap only. It does **not** implement the backend authorization handshake for this workspace, MAC environment inventory API, secret-manager integration, Vercel synchronization, or live deployment lifecycle. The hosting workspace remains intentionally inaccessible until the server authorization integration is completed and verified.
 
 The frontend security test is evidence of fail-closed behavior, not proof of platform-admin access being operational.
+
+## Server authorization integration — Phase 233 (19 December 2026)
+
+- Added `GET /platform/mac/access/hosting` under the platform MAC controller.
+- The API requires a trusted authenticated principal, signed OIDC recent-MFA step-up claims satisfying `OIDC_PLATFORM_ADMIN_ACR`, and an active `platform.hosting.manage` grant. It does not trust browser roles, request headers, or client-supplied authorization flags.
+- Every allow/deny decision is written transactionally to the platform audit collection with a SHA-256 integrity hash. Audit unavailability fails closed.
+- The frontend requests this endpoint when the Cloud & Hosting route is selected and mounts privileged workspace children only after a successful server response. The component still defaults to deny.
+- Automated source-level regression tests cover controller registration, permission and MFA checks, transaction/audit evidence, and frontend route wiring. CI and integration acceptance are pending until the PR checks complete.
+- This is an authorization gate only. It does **not** implement MAC environment inventory/mutation, secret-manager integration, Vercel synchronization, provider credentials, deployment orchestration, approval workflows or production verification.
