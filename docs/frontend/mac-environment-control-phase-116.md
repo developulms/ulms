@@ -46,9 +46,11 @@ The frontend security test is evidence of fail-closed behavior, not proof of pla
 
 ## Server authorization integration — Phase 233 (19 December 2026)
 
+- Added migration `0050` to extend the strict platform-admin grant validator with `platform.hosting.manage`; it preserves existing grant permissions and fails closed if the established validator is missing or malformed.
 - Added `GET /platform/mac/access/hosting` under the platform MAC controller.
 - The API requires a trusted authenticated principal, signed OIDC recent-MFA step-up claims satisfying `OIDC_PLATFORM_ADMIN_ACR`, and an active `platform.hosting.manage` grant. It does not trust browser roles, request headers, or client-supplied authorization flags.
 - Every allow/deny decision is written transactionally to the platform audit collection with a SHA-256 integrity hash. Audit unavailability fails closed.
 - The frontend requests this endpoint when the Cloud & Hosting route is selected and mounts privileged workspace children only after a successful server response. The component still defaults to deny.
-- Automated source-level regression tests cover controller registration, permission and MFA checks, transaction/audit evidence, and frontend route wiring. CI and integration acceptance are pending until the PR checks complete.
+- Automated tests cover the grant-schema migration, controller registration, permission and MFA checks, transaction/audit evidence, and frontend route wiring. CI and integration acceptance are pending until the PR checks complete.
+- The migration makes the new permission representable in MongoDB; a governed grant-issuance/approval workflow and an assigned active hosting grant are still required before an administrator can pass the check.
 - This is an authorization gate only. It does **not** implement MAC environment inventory/mutation, secret-manager integration, Vercel synchronization, provider credentials, deployment orchestration, approval workflows or production verification.
