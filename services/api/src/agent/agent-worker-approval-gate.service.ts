@@ -55,17 +55,28 @@ export class AgentWorkerApprovalGateService {
         throw new ForbiddenException("The approved action payload failed integrity verification.");
       }
 
-      // The worker never updates the approval request. A unique consumption
-      // record provides one-time semantics without granting write access to
-      // the approved action payload or reviewer decision.
+      // The unique receipt and successful audit record commit atomically. If
+      // the audit insert fails, the transaction rolls back the receipt so a
+      // retry does not permanently burn an approval without an execution gate
+      // success being recorded.
       try {
-        await this.mongo.db.collection<{ _id: string; tenantId: string; toolId: string; payloadDigest: string; consumedAt: Date; consumedBy: string }>("agent_approval_consumptions").insertOne({
-          _id: approvalId,
-          tenantId,
-          toolId: expectedToolId,
-          payloadDigest: digest,
-          consumedAt: now,
-          consumedBy: worker.workerId
+        await this.mongo.withTransaction(async session => {
+          await this.mongo.db.collection<{
+            _id: string;
+            tenantId: string;
+            toolId: string;
+            payloadDigest: string;
+            consumedAt: Date;
+            consumedBy: string;
+          }>("agent_approval_consumptions").insertOne({
+            _id: approvalId,
+            tenantId,
+            toolId: expectedToolId,
+            payloadDigest: digest,
+            consumedAt: now,
+            consumedBy: worker.workerId
+          }, { session });
+          await this.audit.append("agent.approval.consume", "agent_approval", approvalId, "succeeded", session);
         });
       } catch (error) {
         if ((error as { code?: number })?.code === 11000) {
@@ -73,11 +84,10 @@ export class AgentWorkerApprovalGateService {
         }
         throw error;
       }
-      await this.audit.append("agent.approval.consume", "agent_approval", approvalId, "succeeded");
+
       // Return a detached, recursively immutable JSON snapshot. A shallow
       // freeze would still let downstream adapters mutate nested approved data.
-      const immutablePayload = deepFreezeJson(JSON.parse(serialized) as Record<string, unknown>);
-      return immutablePayload;
+      return deepFreezeJson(JSON.parse(serialized) as Record<string, unknown>);
     } catch (error) {
       await this.audit.append("agent.approval.consume", "agent_approval", approvalId, "failed");
       throw error;
