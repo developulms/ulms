@@ -124,7 +124,7 @@ test("student registration clears tenant-scoped records and invalidates pending 
   assert.match(workspace, /setOfferings\(\[\]\)/);
   assert.match(workspace, /setEnrollments\(\[\]\)/);
   assert.match(workspace, /setWithdrawTarget\(null\)/);
-  assert.match(workspace, /setWithdrawReason\("\)/);
+  assert.match(workspace, /setWithdrawReason\("".*\)/);
   assert.match(workspace, /mutationSequence\.current \+= 1/);
   assert.match(workspace, /Institution changed\. Reloading course offerings and enrolment history for the active institution\./);
   assert.match(workspace, /window\.removeEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
