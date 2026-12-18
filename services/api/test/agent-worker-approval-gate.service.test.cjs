@@ -65,6 +65,21 @@ test("worker consumes a matching approved action exactly once and returns its pe
   await assert.rejects(f.service.consume(f.row._id, "tenant-a", "academic.course.update"), /already been consumed/);
 });
 
+
+test("concurrent worker consumption admits exactly one execution for an approval", async () => {
+  const f = fixture();
+  const outcomes = await Promise.allSettled([
+    f.service.consume(f.row._id, "tenant-a", "academic.course.update"),
+    f.service.consume(f.row._id, "tenant-a", "academic.course.update")
+  ]);
+  assert.equal(outcomes.filter(item => item.status === "fulfilled").length, 1);
+  assert.equal(outcomes.filter(item => item.status === "rejected").length, 1);
+  const rejection = outcomes.find(item => item.status === "rejected");
+  assert.match(rejection.reason.message, /already been consumed/);
+  assert.equal(f.receipts.size, 1);
+  assert.equal(f.audits.filter(item => item[3] === "succeeded").length, 1);
+});
+
 test("worker approval gate rejects wrong tenant, wrong tool and invalid payload digest", async () => {
   const f = fixture();
   await assert.rejects(f.service.consume(f.row._id, "tenant-b", "academic.course.update"), /unavailable, expired/);
