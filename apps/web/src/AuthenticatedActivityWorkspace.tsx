@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isActivityResponse, type ActivityResponse } from "./activity-contract.mjs";
+import { isActivityResponse } from "./activity-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type ActivityItem = {
