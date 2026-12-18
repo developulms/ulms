@@ -137,6 +137,45 @@ export class AgentApprovalService {
     return this.collections.forCollection<AgentConversation>("agent_conversations");
   }
 
+  private async expirePending(filter: { requesterId?: string }, now: Date): Promise<void> {
+    // Bound each request's maintenance work. Subsequent reads continue draining
+    // older expired rows without turning a list endpoint into an unbounded job.
+    const expired = await this.approvals.find({
+      ...filter,
+      status: "PENDING",
+      expiresAt: { $lte: now }
+    }).limit(100).toArray();
+
+    for (const approval of expired) {
+      await this.mongo.withTransaction(async session => {
+        const updated = await this.approvals.updateOne(
+          {
+            _id: approval._id,
+            status: "PENDING",
+            expiresAt: { $lte: now }
+          },
+          { $set: { status: "EXPIRED", updatedAt: now } },
+          session
+        );
+        if (updated.matchedCount !== 1) return;
+        await this.outbox.append({
+          eventType: "agent.approval.expired",
+          schemaVersion: 1,
+          aggregateType: "agent_approval",
+          aggregateId: approval._id,
+          payload: {
+            approvalId: approval._id,
+            conversationId: approval.conversationId,
+            requesterId: approval.requesterId,
+            toolId: approval.toolId,
+            payloadDigest: approval.payloadDigest,
+            expiredAt: now.toISOString()
+          }
+        }, session);
+      });
+    }
+  }
+
   async request(input: { conversationId: string; toolId: string; summary: string; arguments: unknown }) {
     const context = this.tenantContext.require();
     this.authorization.assertCurrentAllowed(
@@ -205,10 +244,7 @@ export class AgentApprovalService {
     );
     const boundedLimit = Number.isInteger(limit) && limit >= 1 ? Math.min(limit, 100) : 50;
     const now = new Date();
-    await this.approvals.updateMany(
-      { status: "PENDING", expiresAt: { $lte: now } },
-      { $set: { status: "EXPIRED", updatedAt: now } }
-    );
+    await this.expirePending({}, now);
     const rows = await this.approvals.find({
       status: "PENDING",
       expiresAt: { $gt: now },
@@ -226,10 +262,7 @@ export class AgentApprovalService {
     );
     const boundedLimit = Number.isInteger(limit) && limit >= 1 ? Math.min(limit, 100) : 50;
     const now = new Date();
-    await this.approvals.updateMany(
-      { requesterId: context.subjectId, status: "PENDING", expiresAt: { $lte: now } },
-      { $set: { status: "EXPIRED", updatedAt: now } }
-    );
+    await this.expirePending({ requesterId: context.subjectId }, now);
     const rows = await this.approvals.find({ requesterId: context.subjectId })
       .sort({ createdAt: -1, _id: -1 }).limit(boundedLimit).toArray();
     return rows.map(approvalView);

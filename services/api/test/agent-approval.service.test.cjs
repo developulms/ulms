@@ -107,6 +107,13 @@ test("requesters can read only their own approval status and expired requests ar
   const expired = await f.run("requester", ["agent.approval.request"], false, () => f.service.listRequested());
   assert.equal(expired[0].status, "EXPIRED");
   assert.equal(f.approvals.rows.find(row => row.requesterId === "other-requester").status, "PENDING");
+  const expiryEvents = f.events.filter(event => event.eventType === "agent.approval.expired");
+  assert.equal(expiryEvents.length, 1);
+  assert.equal(expiryEvents[0].aggregateId, first.id);
+  assert.equal(expiryEvents[0].payload.requesterId, "requester");
+  assert.equal("actionPayload" in expiryEvents[0].payload, false);
+  await f.run("requester", ["agent.approval.request"], false, () => f.service.listRequested());
+  assert.equal(f.events.filter(event => event.eventType === "agent.approval.expired").length, 1);
   await assert.rejects(f.run("requester", [], false, () => f.service.listRequested()), /lacks a required permission/);
 });
 
@@ -209,6 +216,9 @@ test("approval decisions are single-use and expired requests leave the review qu
   const pending = await f.run("reviewer", ["agent.approval.review"], true, () => f.service.listPending());
   assert.equal(pending.length, 0);
   assert.equal(f.approvals.rows.find(row => row._id === expiring.id).status, "EXPIRED");
+  const expiryEvent = f.events.find(event => event.aggregateId === expiring.id && event.eventType === "agent.approval.expired");
+  assert.ok(expiryEvent);
+  assert.equal(expiryEvent.payload.toolId, "academic.course.update");
 });
 
 
