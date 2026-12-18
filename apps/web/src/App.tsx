@@ -133,7 +133,7 @@ async function request<T>(path:string,init?:RequestInit):Promise<T>{
  const token=getAccessToken();
  if(token)headers.set("authorization","Bearer "+token);
  const tenantId=getActiveTenantId();
- if(tenantId&&path!=="/auth/session"&&path!=="/auth/logout")headers.set("x-tenant-id",tenantId);
+ if(tenantId&&path!=="/auth/session"&&path!=="/auth/logout"&&path!=="/platform/mac/access/hosting")headers.set("x-tenant-id",tenantId);
  const method=(init?.method||"GET").toUpperCase();
  const signal=init?.signal||(method==="GET"?tenantReadController.signal:undefined);
  const response=await fetch(base+path,{...init,signal,credentials:"omit",cache:"no-store",headers});
