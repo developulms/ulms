@@ -23,6 +23,8 @@ The following implementation slices are merged:
 - [PR #594](https://github.com/developulms/ulms/pull/594) — added a worker tool-surface contract test covering all eleven advertised read-only tools, unique identifiers, strict object schemas and rejection of additional properties; required CI, CodeQL, dependency review, governance and API container checks passed before merge (merge commit `1e027f0593b62b55133272b25cc93273d663ef7f`).
 - [PR #595](https://github.com/developulms/ulms/pull/595) — hardened the worker approval gate to return a detached, recursively frozen JSON payload after digest verification and one-time consumption; nested-object and array immutability regression tests were added. Required CI, CodeQL, dependency review, governance and API container checks passed before merge (merge commit `36d9d1d44cde50489b832a152b7bfc24647a6909`).
 - [PR #597](https://github.com/developulms/ulms/pull/597) — made one-time approval-consumption receipt insertion and successful audit persistence atomic in one MongoDB transaction, with rollback/retry coverage when the success audit write fails. CI, CodeQL, dependency review, governance and API container build all passed before merge (merge commit `0b54ec0445c26d875dd75907b6dece80898e9a06`).
+- [PR #598](https://github.com/developulms/ulms/pull/598) — synchronized this status document with the atomic approval-consumption/audit delivery (merge commit `62550f296518e837db94ea0242886a113048a1f3`).
+- [PR #599](https://github.com/developulms/ulms/pull/599) — made approval expiry a bounded, conditional, tenant-scoped state transition that publishes `agent.approval.expired` in the same MongoDB transaction; regression tests cover minimized event metadata and idempotent repeated reads. All six checks on head `85c2a8cf648d36184f96411d96697590f6c025ba` passed before merge (merge commit `90aa2065fb4bba7f8e7ebc3b8fa969f69d25ccd6`).
 
 ### Conversation lifecycle
 
@@ -131,7 +133,7 @@ The following capabilities are not yet delivered as complete operational feature
 4. **Streaming and reconnect.** Provider token deltas are delivered through lease-fenced partial snapshots; authenticated persisted-message SSE replay with stable composite cursors and same-client reconnect is implemented. Cross-device cursor persistence, explicit backpressure controls, and broader streaming acceptance remain.
 5. **Advanced memory and retrieval.** Session/project scopes, richer provenance, source permissions, retrieval evaluation, data minimization and continuous prompt-injection defenses. Initial explicit tenant/user opt-in memory is delivered in PR #559.
 6. **Multimodal input.** Secure attachment lifecycle, malware/type/size validation, private object storage, extraction isolation, OCR/image/audio processing, retention and authorization.
-7. **Provider operations.** Multiple-provider routing, secret-manager/MAC references, model allowlists, health checks, token/cost metering, per-tenant quotas, circuit breakers and fallback policy.
+7. **Provider operations.** The OpenAI-compatible provider adapter, HTTPS and bounded streaming controls, process-local circuit breaker with a half-open recovery probe, authenticated provider status, and append-only provider-reported token metering are delivered. Remaining work includes multiple-provider routing, secret-manager/MAC references, managed model allowlists and health checks, rate-card-backed cost calculation, per-tenant quotas, durable circuit state and fallback policy.
 8. **Safety and operations.** Abuse controls, rate limits, prompt/tool injection defenses, structured traces, privacy-safe logs, metrics, alerts, backup/restore and incident runbooks.
 9. **MAC/MAD integration and live acceptance.** MAC-managed provider/worker configuration and approval policy; MAD worker/provider health, usage and failure visibility; environment synchronization; deployment secrets; authenticated end-to-end acceptance and rollback verification.
 
@@ -167,7 +169,7 @@ No live provider credential, production deployment, or successful real-world mod
 2. Add durable multi-step run state, checkpoints, bounded retries and resumability; cooperative message cancellation is already delivered.
 3. Persisted-message event IDs and replay are delivered by PR #586; provider token streaming and polling snapshots are delivered separately. Cross-device cursor persistence remains outstanding.
 4. Add scoped memory/retrieval and secure multimodal attachments.
-5. Expand read-only tool adapters and add provider routing, usage/cost metering and quotas.
+5. Expand read-only tool adapters; add multi-provider routing, MAC/secret-manager references, rate-card-backed cost accounting, per-tenant quotas and durable fallback policy.
 6. Complete MAC/MAD operational controls, deployment configuration and live authenticated acceptance.
 
 ## Execution cancellation — delivered
