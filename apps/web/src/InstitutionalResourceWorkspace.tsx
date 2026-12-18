@@ -86,6 +86,12 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     const clearProtectedRegistry = () => {
       invalidatePendingWork();
       setRows([]);
+      setQuery("");
+      setResourceId("");
+      setDisplayName("");
+      setParentResourceType("");
+      setParentResourceId("");
+      setStudentResourceId("");
     };
     const handleTenantChange = () => {
       clearProtectedRegistry();
