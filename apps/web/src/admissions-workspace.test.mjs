@@ -109,7 +109,8 @@ test("applicant and reviewer records resolve programme and intake references to 
 test("admissions mutations cannot publish stale results after workspace unmount", async () => {
   const source = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /const mutationSequence = useRef\(0\)/);
-  assert.match(source, /sequence\.current \+= 1/);\n  assert.match(source, /mutationSequence\.current \+= 1/);
+  assert.match(source, /sequence\.current \+= 1/);
+  assert.match(source, /mutationSequence\.current \+= 1/);
   for (const name of ["async function createIntake", "async function intakeAction", "async function submitApplication", "async function startReview", "async function submitDecision", "async function withdraw"]) {
     const start = source.indexOf(name);
     const end = source.indexOf(name === "async function createIntake" ? "async function intakeAction" :
