@@ -152,8 +152,50 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   }
 
   useEffect(() => {
+    const invalidatePendingWork = () => {
+      offeringLoadSequence.current += 1;
+      loadSequence.current += 1;
+      assessmentSubmissionSequence.current += 1;
+      assessmentActionSequence.current += 1;
+      moderationHistoryLoadSequence.current += 1;
+      rosterLoadSequence.current += 1;
+      identityLoadSequence.current += 1;
+      scoreLoadSequence.current += 1;
+      resultsLoadSequence.current += 1;
+      schemesLoadSequence.current += 1;
+      schemeMutationSequence.current += 1;
+      snapshotLoadSequence.current += 1;
+      snapshotMutationSequence.current += 1;
+      releaseLoadSequence.current += 1;
+      releaseHistoryLoadSequence.current += 1;
+      releaseMutationSequence.current += 1;
+      accountLinkLoadSequence.current += 1;
+      accountLinkMutationSequence.current += 1;
+      pendingReleaseIntentRef.current = null;
+    };
+    const handleTenantChange = () => {
+      invalidatePendingWork();
+      selectOffering("");
+      setOfferings([]);
+      setOfferingsLoading(true);
+      setOfferingsMessage("Institution changed. Reloading course offerings for the active institution.");
+      void loadOfferings();
+    };
+    const handleSessionExpired = () => {
+      invalidatePendingWork();
+      selectOffering("");
+      setOfferings([]);
+      setOfferingsLoading(false);
+      setOfferingsMessage("Your session has expired. Sign in again to access gradebook records.");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
     void loadOfferings();
-    return () => { offeringLoadSequence.current += 1; loadSequence.current += 1; assessmentSubmissionSequence.current += 1; assessmentActionSequence.current += 1; moderationHistoryLoadSequence.current += 1; rosterLoadSequence.current += 1; identityLoadSequence.current += 1; scoreLoadSequence.current += 1; resultsLoadSequence.current += 1; schemesLoadSequence.current += 1; schemeMutationSequence.current += 1; snapshotLoadSequence.current += 1; snapshotMutationSequence.current += 1; releaseLoadSequence.current += 1; releaseHistoryLoadSequence.current += 1; releaseMutationSequence.current += 1; accountLinkLoadSequence.current += 1; accountLinkMutationSequence.current += 1; pendingReleaseIntentRef.current = null; };
+    return () => {
+      invalidatePendingWork();
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
   }, []);
 
   function selectOffering(nextOfferingId: string) {
