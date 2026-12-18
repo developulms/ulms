@@ -12,6 +12,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
   const [programs, setPrograms] = useState<Program[]>([]);
   const [intakes, setIntakes] = useState<AdmissionsIntake[]>([]);
   const [applications, setApplications] = useState<AdmissionApplication[]>([]);
+  const [provisionedStudentRecords, setProvisionedStudentRecords] = useState<Record<string, string>>({});
   const [myApplications, setMyApplications] = useState<AdmissionApplication[]>([]);
   const [loading, setLoading] = useState(false);
   const [availability, setAvailability] = useState({ programs: false, intakes: false, applications: false, myApplications: false });
@@ -74,6 +75,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
       setPrograms([]);
       setIntakes([]);
       setApplications([]);
+      setProvisionedStudentRecords({});
       setMyApplications([]);
       setSelected(null);
       setWithdrawalTarget(null);
@@ -271,6 +273,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
       }
       if (mutation !== mutationSequence.current) return;
       const provisioned = result as { studentResourceId: string; alreadyProvisioned: boolean };
+      setProvisionedStudentRecords(current => ({ ...current, [item._id]: provisioned.studentResourceId }));
       setMessage(provisioned.alreadyProvisioned
         ? `This applicant is already linked to active student record ${provisioned.studentResourceId} in the selected programme.`
         : `Student record ${provisioned.studentResourceId} and authenticated student identity link were created transactionally. Course enrolment remains a separate student-controlled workflow.`);
@@ -379,7 +382,7 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
           <td><span className={"pill " + (item.eligibilityStatus === "eligible" ? "green" : "amber")}>{item.eligibilityStatus.toUpperCase()}</span>{item.eligibilityReasons.map(reason => <small key={reason}>{reason}</small>)}</td>
           <td>{item.status.toUpperCase()}</td><td>{new Date(item.submittedAt).toLocaleString()}</td>
           <td>{item.status === "submitted" ? <button type="button" className="text-button" disabled={saving} onClick={() => void startReview(item)}>Start review</button> :
-            item.status === "under_review" ? <button type="button" className="text-button" disabled={saving} onClick={() => {setSelected(item);setDecision("accepted");setDecisionReason("");}}>Record decision</button> : item.status === "accepted" ? <button type="button" className="text-button" disabled={saving} onClick={() => void provisionStudent(item)}>Provision student record</button> : <span className="muted">Final</span>}</td></tr>)}
+            item.status === "under_review" ? <button type="button" className="text-button" disabled={saving} onClick={() => {setSelected(item);setDecision("accepted");setDecisionReason("");}}>Record decision</button> : item.status === "accepted" ? (provisionedStudentRecords[item._id] ? <span className="muted">Student record {provisionedStudentRecords[item._id]} confirmed in this session</span> : <button type="button" className="text-button" disabled={saving} onClick={() => void provisionStudent(item)}>Provision student record</button>) : <span className="muted">Final</span>}</td></tr>)}
           {visibleApplications.length === 0 && <tr><td colSpan={7}>{availability.applications ? "No applications are available in the reviewer queue." : "Reviewer queue records are unavailable or could not be verified."}</td></tr>}</tbody></table></div>
     </section>
     {selected && <form className="form-panel" onSubmit={submitDecision}>
