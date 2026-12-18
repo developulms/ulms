@@ -133,3 +133,10 @@ This protects the existing registration workflow from stale cross-institution di
 The dedicated Courses & Offerings workspace now invalidates outstanding reads and mutations and clears courses, offerings, calendars, organization hierarchy, active tabs, filters, edit/create forms and lifecycle action snapshots when the institution changes or the session expires. On tenant replacement it reloads the four authoritative registry projections under the new tenant context. On session expiry it clears protected records and marks course, offering, calendar and organization projections unauthorized. Regression tests cover both event paths and listener cleanup.
 
 This is frontend context isolation. It does not replace tenant-scoped server authorization or deployed multi-tenant acceptance, and it does not establish completion of the full course scheduling, capacity, registration, attendance and teaching lifecycle.
+
+
+## Evidence amendment — admissions tenant/session cleanup
+
+The Admissions workspace now invalidates outstanding read and mutation generations and clears institution-scoped programme options, intakes, reviewer applications, applicant self-service applications, selected review records and withdrawal snapshots when the active institution changes or the authentication session expires. On tenant replacement it reloads the API projections under the active context; on session expiry it clears availability and protected records and requires re-authentication. Regression tests cover both event paths and listener cleanup.
+
+This is frontend defense-in-depth. It does not replace tenant-scoped server authorization or deployed multi-tenant acceptance, and it does not complete admissions-to-student provisioning, identity reconciliation, payment clearance or downstream enrolment lifecycle acceptance.
