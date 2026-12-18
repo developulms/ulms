@@ -1,6 +1,8 @@
 import { Module } from "@nestjs/common";
 import { MongoModule } from "../database/mongo.module";
 import { PlatformAdminGrantInventoryController } from "./platform-admin-grant-inventory.controller";
+import { PlatformMacAccessController } from "./platform-mac-access.controller";
+import { PlatformMacAccessService } from "./platform-mac-access.service";
 import { PlatformAdminGrantInventoryRepository } from "./platform-admin-grant-inventory.repository";
 import { PlatformAdminGrantInventoryService } from "./platform-admin-grant-inventory.service";
 import { PlatformAuditReadController } from "./platform-audit-read.controller";
@@ -22,6 +24,7 @@ import { MadOverviewService } from "./mad-overview.service";
   imports: [MongoModule],
   controllers: [
     PlatformAdminGrantInventoryController,
+    PlatformMacAccessController,
     PlatformAuditReadController,
     PlatformDemoDataInventoryController,
     PlatformDemoDataFixtureTemplateController,
@@ -31,6 +34,7 @@ import { MadOverviewService } from "./mad-overview.service";
   providers: [
     PlatformAdminGrantInventoryRepository,
     PlatformAdminGrantInventoryService,
+    PlatformMacAccessService,
     PlatformAuditReadRepository,
     PlatformAuditReadService,
     PlatformDemoDatasetRepository,
