@@ -238,3 +238,22 @@ test("student provisioning cannot publish stale results after tenant replacement
   assert.match(action, /studentResourceId/);
   assert.match(action, /studentResourceId.*trim/s);
 });
+
+
+test("tenant and session transitions clear all admissions drafts and tenant-bound selections", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  const clearStart = workspace.indexOf("const clearWorkspace = () => {");
+  const clearEnd = workspace.indexOf("\n    };", clearStart);
+  assert.ok(clearStart >= 0 && clearEnd > clearStart, "shared security-context reset must exist");
+  const reset = workspace.slice(clearStart, clearEnd);
+  for (const setter of [
+    'setProgramId("")', 'setIntakeId("")', 'setApplicantName("")',
+    'setContactEmail("")', 'setQualificationCode("")', 'setQualificationScore("0")',
+    'setIntakeCode("")', 'setIntakeName("")', 'setOpensAt("")', 'setClosesAt("")',
+    'setMinimumScore("50")', 'setAcceptedCodes("DIPLOMA,DEGREE")',
+    'setDecision("accepted")', 'setDecisionReason("")', 'setFilterIntake("")',
+    'setFilterStatus("all")', 'setApplicationQuery("")'
+  ]) assert.ok(reset.includes(setter), setter);
+  assert.match(reset, /mutationSequence\.current \+= 1/);
+  assert.match(reset, /sequence\.current \+= 1/);
+});
