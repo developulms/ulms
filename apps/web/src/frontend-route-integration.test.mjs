@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+const macEnvironment = await readFile(new URL("./MacEnvironmentConsole.tsx", import.meta.url), "utf8");
 
 const tenantScopedApiWorkspaces = [
   ["AcademicCalendarPolicyWorkspace", 'view==="calendarPolicies"'],
@@ -78,4 +79,11 @@ test("cloud and hosting workspace is nested behind the MAC environment control-p
   assert.match(hostingRoute, /MacEnvironmentConsole/);
   assert.match(hostingRoute, /accessToken=\{authenticated\?getAccessToken\(\)\?\?undefined:undefined\}/);
   assert.match(hostingRoute, /HostingDeploymentWorkspace/);
+});
+
+test("MAC environment console withholds all nested hosting controls when no authenticated token is supplied", () => {
+  const guestBranch = macEnvironment.split("if (!accessToken)")[1]?.split("\n  }")[0] ?? "";
+  assert.match(guestBranch, /return <section/);
+  assert.doesNotMatch(guestBranch, /children/);
+  assert.match(macEnvironment, /children && <section className="mac-panel" aria-label="Privileged hosting workspace">/);
 });
