@@ -80,6 +80,25 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
       setSelected(null);
       setWithdrawalTarget(null);
       setWithdrawalReason("");
+      // A tenant or authenticated-subject transition invalidates every draft
+      // and selection derived from the previous security context.
+      setProgramId("");
+      setIntakeId("");
+      setApplicantName("");
+      setContactEmail("");
+      setQualificationCode("");
+      setQualificationScore("0");
+      setIntakeCode("");
+      setIntakeName("");
+      setOpensAt("");
+      setClosesAt("");
+      setMinimumScore("50");
+      setAcceptedCodes("DIPLOMA,DEGREE");
+      setDecision("accepted");
+      setDecisionReason("");
+      setFilterIntake("");
+      setFilterStatus("all");
+      setApplicationQuery("");
       setSaving(false);
     };
     const handleTenantChange = () => {
