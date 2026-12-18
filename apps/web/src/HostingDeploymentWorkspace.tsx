@@ -38,7 +38,7 @@ export default function HostingDeploymentWorkspace() {
     publicApplicationUrl: applicationUrl || null,
     publicApiBaseUrl: apiUrl || null,
     frontend: { root: "apps/web", buildCommand: "pnpm --filter @ulms/web build", outputDirectory: "apps/web/dist" },
-    api: { root: "services/api", buildCommand: "pnpm --filter @ulms/api build", runtime: "Node.js >=20.19", productionStartCommand: "pnpm --filter @ulms/api start:prod" },
+    api: { root: "services/api", buildCommand: "pnpm --filter @ulms/api build", runtime: "Node.js >=20.19", productionStartCommand: "pnpm --filter @ulms/api start" },
     publicEnvironmentVariables: { VITE_OIDC_ISSUER: issuer || null, VITE_OIDC_CLIENT_ID: clientId || null },
     secretEnvironmentVariableNames: ["MONGODB_URI", "OIDC_API_AUDIENCE", "OIDC_JWKS_URI"],
     execution: { credentialsConnected: false, deploymentExecuted: false }
