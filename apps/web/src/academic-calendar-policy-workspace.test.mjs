@@ -16,7 +16,12 @@ test("academic calendar policy register supports search, lifecycle filtering and
 test("calendar policy mutations cannot publish stale results after the workspace unmounts", async () => {
   const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /const mutationSequence = useRef\(0\)/);
-  assert.match(source, /listSequence\.current\+\+; auditSequence\.current\+\+; mutationSequence\.current\+\+/);
+  assert.match(source, /listSequence\.current \+= 1/);
+  assert.match(source, /auditSequence\.current \+= 1/);
+  assert.match(source, /mutationSequence\.current \+= 1/);
+  assert.match(source, /ulms:tenant-context-changed/);
+  assert.match(source, /ulms:session-expired/);
+  assert.match(source, /window\.removeEventListener/);
   for (const name of ["async function saveDraft", "async function publish", "async function retirePolicy"]) {
     const start = source.indexOf(name);
     const end = source.indexOf(name === "async function saveDraft" ? "async function publish" : name === "async function publish" ? "async function retirePolicy" : "async function loadAudit", start);
@@ -93,4 +98,29 @@ test("repeated calendar policy row actions identify the exact policy version", a
   for (const handler of ["openAudit(policy)", "beginEdit(policy)", "void publish(policy)", "setRetiring(policy)"]) {
     assert.ok(source.includes(handler), "The existing policy action handler must remain wired: " + handler);
   }
+});
+
+
+test("calendar policy workspace clears protected state on tenant and session lifecycle events", async () => {
+  const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
+  for (const event of ["ulms:tenant-context-changed", "ulms:session-expired"]) {
+    assert.ok(source.includes('window.addEventListener("' + event + '"'));
+    assert.ok(source.includes('window.removeEventListener("' + event + '"'));
+  }
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  assert.match(app, /function replaceActiveTenantContext\(tenantId:string\|null\):void/);
+  assert.match(app, /if\(previousTenantId!==tenantId\)window\.dispatchEvent\(new Event\("ulms:tenant-context-changed"\)\)/);
+  assert.match(source, /const clearProtectedPolicyState = \(\) => \{/);
+  for (const invalidation of [
+    "listSequence.current += 1", "auditSequence.current += 1",
+    "mutationSequence.current += 1", "auditIds.current.clear()", "auditCursorKeys.current.clear()"
+  ]) assert.ok(source.includes(invalidation), invalidation);
+  for (const reset of [
+    "setRows([])", "setAuditRows([])", "setAuditPolicy(null)", "setAuditCursor(null)",
+    "setAuditHasMore(false)", 'setAuditError("")', "setEditing(null)",
+    "setRetiring(null)", 'setRetirementReason("")', "setDraft(blankDraft())",
+    "setFormOpen(false)", "setSaving(false)", 'setQuery("")', 'setMessage("")'
+  ]) assert.ok(source.includes(reset), reset);
+  assert.match(source, /setState\("unauthorized"\)/);
+  assert.match(source, /void loadPolicies\(\)/);
 });
