@@ -100,7 +100,46 @@ export default function EnrollmentWorkspace({ request }: { request: ApiRequest }
     } finally { if (current === sequence.current) setLoading(false); }
   }, [request]);
 
-  useEffect(() => { void loadBase(); return () => { sequence.current += 1; mutationSequence.current += 1; }; }, [loadBase]);
+  useEffect(() => {
+    const invalidatePendingWork = () => {
+      sequence.current += 1;
+      mutationSequence.current += 1;
+      setLoading(false);
+      setSaving(false);
+      setWithdrawal(null);
+      setWithdrawalReason("");
+      setMessage("");
+    };
+    const clearTenantData = () => {
+      invalidatePendingWork();
+      offeringIdRef.current = "";
+      setOfferingId("");
+      setStudentId("");
+      setStudents([]);
+      setOfferings([]);
+      setEnrollments([]);
+      setLoadedOfferingId("");
+      setSearch("");
+      setAvailability({ students: "idle", offerings: "idle", enrollments: "idle" });
+    };
+    const handleTenantChange = () => {
+      clearTenantData();
+      void loadBase();
+    };
+    const handleSessionExpired = () => {
+      clearTenantData();
+      setAvailability({ students: "unavailable", offerings: "unavailable", enrollments: "unavailable" });
+      setMessage("Your session has expired. Sign in again to access enrolment records.");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
+    void loadBase();
+    return () => {
+      invalidatePendingWork();
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
+  }, [loadBase]);
   useEffect(() => { void loadEnrollments(offeringId); }, [offeringId, loadEnrollments]);
 
   const selectedOffering = offerings.find(item => item._id === offeringId);
