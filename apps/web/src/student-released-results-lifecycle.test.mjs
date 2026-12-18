@@ -74,14 +74,14 @@ test("published student result table uses explicit column header semantics", asy
 });
 
 
-test("released results clear tenant-scoped snapshots and pagination when the active institution changes", async () => {
+test("released results clear tenant-scoped snapshots and pagination and reload for the active institution", async () => {
   const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
   assert.ok(source.includes('window.addEventListener("ulms:tenant-context-changed", handleTenantChange)'));
   const start = source.indexOf("const handleTenantChange = () => {");
   const end = source.indexOf("const handleSessionExpired = () => {", start);
   const handler = source.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  for (const expected of ["clearHistory();", 'setError("");', "Institution changed. Load released results again to retrieve records for the active institution."]) assert.ok(handler.includes(expected), expected);
+  for (const expected of ["clearProtectedResults();", 'setError("");', "void loadResults(false);"]) assert.ok(handler.includes(expected), expected);
   for (const expected of ["consumedCursors.current.clear()", "loadedSnapshotIds.current.clear()", "setItems([])", "setNextCursor(null)", "setHasMore(false)", "setLoaded(false)"]) assert.ok(source.includes(expected), expected);
   assert.ok(source.includes('window.removeEventListener("ulms:tenant-context-changed", handleTenantChange)'));
 });
@@ -93,6 +93,6 @@ test("released results clear protected snapshots and require sign-in when the se
   const end = source.indexOf('window.addEventListener("ulms:tenant-context-changed"', start);
   const handler = source.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  for (const expected of ["clearHistory();", 'setNotice("");', "Your session has expired. Sign in again to access released academic results."]) assert.ok(handler.includes(expected), expected);
+  for (const expected of ["clearProtectedResults();", "Your session has expired. Sign in again to view your officially released academic results."]) assert.ok(handler.includes(expected), expected);
   assert.ok(source.includes('window.removeEventListener("ulms:session-expired", handleSessionExpired)'));
 });
