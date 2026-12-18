@@ -205,3 +205,23 @@ test("applicant-facing accepted status explains the membership and reviewer auth
   assert.match(workspace, /Student record provisioning requires an active student tenant membership and separate reviewer authorization\./);
   assert.match(workspace, /alreadyProvisioned/);
 });
+
+
+test("admissions workspace clears institution-scoped records and invalidates mutations on tenant switch", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /window\\.addEventListener\\("ulms:tenant-context-changed", handleTenantChange\\)/);
+  for (const setter of ["setPrograms([])", "setIntakes([])", "setApplications([])", "setMyApplications([])", "setSelected(null)", "setWithdrawalTarget(null)", "setWithdrawalReason(\"\")"]) {
+    assert.ok(workspace.includes(setter), setter);
+  }
+  assert.match(workspace, /mutationSequence\\.current \\+= 1/);
+  assert.match(workspace, /Institution changed\\. Reloading admissions records and programme options for the active institution\\./);
+  assert.match(workspace, /window\\.removeEventListener\\("ulms:tenant-context-changed", handleTenantChange\\)/);
+});
+
+test("admissions workspace removes protected records and mutations on session expiry", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /window\\.addEventListener\\("ulms:session-expired", handleSessionExpired\\)/);
+  assert.match(workspace, /setAvailability\\(\\{ programs: false, intakes: false, applications: false, myApplications: false \\}\\)/);
+  assert.match(workspace, /Your session has expired\\. Sign in again to view or manage admissions records\\./);
+  assert.match(workspace, /window\\.removeEventListener\\("ulms:session-expired", handleSessionExpired\\)/);
+});
