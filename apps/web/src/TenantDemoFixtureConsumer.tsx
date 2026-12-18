@@ -9,7 +9,6 @@ export interface TenantDemoFixtureConsumerProps {
 
 /** Read-only consumer for MAC-approved synthetic TEST/SANDBOX data. */
 export function TenantDemoFixtureConsumer({ accessToken, tenantId: activeTenantId }: TenantDemoFixtureConsumerProps) {
-  const [tenantId, setTenantId] = useState(activeTenantId ?? "");
   const [datasetId, setDatasetId] = useState("");
   const [dataset, setDataset] = useState<TenantDemoFixture>();
   const [busy, setBusy] = useState(false);
@@ -22,7 +21,6 @@ export function TenantDemoFixtureConsumer({ accessToken, tenantId: activeTenantI
   useLayoutEffect(() => {
     activeRequest.current?.abort();
     activeRequest.current = null;
-    setTenantId(activeTenantId ?? "");
     setDatasetId("");
     setDataset(undefined);
     setBusy(false);
@@ -43,7 +41,7 @@ export function TenantDemoFixtureConsumer({ accessToken, tenantId: activeTenantI
     const controller = new AbortController();
     activeRequest.current = controller;
     try {
-      const selectedTenant = tenantId.trim();
+      const selectedTenant = activeTenantId?.trim() ?? "";
       const selectedDataset = datasetId.trim();
       if (!accessToken) throw new Error("A verified OIDC session is required.");
       if (!selectedTenant || selectedTenant.length > 128) throw new Error("Select a valid active tenant.");
@@ -98,7 +96,7 @@ export function TenantDemoFixtureConsumer({ accessToken, tenantId: activeTenantI
         <h2 id="tenant-fixture-title">Select a tenant and dataset</h2>
         <p className="mac-muted">The tenant identifier is an untrusted selection hint. The API must independently verify bearer identity, active membership, dataset availability and tenant policy.</p>
         <label className="mac-field">Tenant identifier
-          <input value={tenantId} onChange={event => setTenantId(event.target.value)} maxLength={128} autoComplete="off" />
+          <input value={activeTenantId ?? ""} readOnly aria-readonly="true" placeholder="Select an institution in the workspace header" autoComplete="off" />
         </label>
         <label className="mac-field">MAC demo dataset identifier
           <input value={datasetId} onChange={event => setDatasetId(event.target.value)} maxLength={36} autoComplete="off" />
