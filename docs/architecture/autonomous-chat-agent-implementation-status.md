@@ -19,6 +19,9 @@ The following implementation slices are merged:
 - [PR #580](https://github.com/developulms/ulms/pull/580) — provider token streaming and authenticated partial-response snapshots.
 - [PR #550](https://github.com/developulms/ulms/pull/550) — owner-authenticated execution cancellation.
 - [PR #592](https://github.com/developulms/ulms/pull/592) — fail-closed validation for explicitly enabled provider configuration, with five regression tests. Missing provider selection now fails startup instead of silently presenting the enabled agent as unconfigured. Repository CI, CodeQL, dependency review, governance and API container build passed before merge (merge commit `ba8438396cb1dd22070de5026e03aa80501083a5`).
+- [PR #593](https://github.com/developulms/ulms/pull/593) — synchronized this implementation-status record with the provider-configuration hardening delivery; all required repository checks passed before merge (merge commit `4298294174581ff84d5d1b0e6e6731d80388c6fe`).
+- [PR #594](https://github.com/developulms/ulms/pull/594) — added a worker tool-surface contract test covering all eleven advertised read-only tools, unique identifiers, strict object schemas and rejection of additional properties; required CI, CodeQL, dependency review, governance and API container checks passed before merge (merge commit `1e027f0593b62b55133272b25cc93273d663ef7f`).
+- [PR #595](https://github.com/developulms/ulms/pull/595) — hardened the worker approval gate to return a detached, recursively frozen JSON payload after digest verification and one-time consumption; nested-object and array immutability regression tests were added. Required CI, CodeQL, dependency review, governance and API container checks passed before merge (merge commit `36d9d1d44cde50489b832a152b7bfc24647a6909`).
 
 ### Conversation lifecycle
 
@@ -84,7 +87,7 @@ Operational provisioning still needs to apply the updated `ulmsAgentWorker` cust
 - Requests expire after 15 minutes and publish an outbox event in the same transaction as the approval record.
 - The review queue requires `agent.approval.review`; decisions require MFA and enforce separation of duties (the requester cannot approve their own action).
 - Decisions use compare-and-set updates so concurrent reviewers cannot approve/reject the same request twice.
-- The worker approval gate checks tenant, tool, expiry, independent reviewer and payload integrity, then inserts a unique one-time consumption receipt. The worker cannot mutate the approval record.
+- The worker approval gate checks tenant, tool, expiry, independent reviewer and payload integrity, then inserts a unique one-time consumption receipt. It returns a detached JSON snapshot with recursively frozen nested objects and arrays, preventing downstream mutation of the verified approved arguments. The worker cannot mutate the approval record.
 - The worker role receives only find on immutable `agent_approvals` and insert-only access to `agent_approval_consumptions`; unique receipt IDs provide one-time semantics without granting the worker permission to mutate the approved payload or decision. It cannot create/delete approval requests or write institutional academic data.
 - Migration `0042` adds strict approval and consumption-receipt validators and queue/conversation indexes. Migration `0045` adds a tenant/requester timeline index for the requester status endpoint.
 - The Chat Agent workspace includes a reviewer queue with explicit confirmation before approve/reject; the API enforces MFA and separation of duties independently of the UI.
