@@ -24,11 +24,18 @@ function decodeCursor(value: unknown): ActivityCursor | undefined {
     throw new BadRequestException("Activity cursor is invalid.");
   }
   try {
-    const decoded: unknown = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
-    if (!decoded || typeof decoded !== "object") throw new Error("invalid cursor");
+    const bytes = Buffer.from(value, "base64url");
+    // Buffer's base64url decoder is intentionally permissive. Require the exact
+    // canonical representation so malformed aliases cannot describe one cursor.
+    if (bytes.toString("base64url") !== value) throw new Error("non-canonical cursor");
+    const decoded: unknown = JSON.parse(bytes.toString("utf8"));
+    if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) throw new Error("invalid cursor");
     const record = decoded as Record<string, unknown>;
-    if (typeof record.occurredAt !== "string" || typeof record.eventId !== "string" ||
-        record.eventId.length < 1 || record.eventId.length > 128) {
+    const keys = Object.keys(record).sort();
+    if (keys.length !== 2 || keys[0] !== "eventId" || keys[1] !== "occurredAt" ||
+        typeof record.occurredAt !== "string" || typeof record.eventId !== "string" ||
+        record.eventId.length < 1 || record.eventId.length > 128 ||
+        record.eventId.trim() !== record.eventId || /[\u0000-\u001f\u007f]/.test(record.eventId)) {
       throw new Error("invalid cursor");
     }
     const occurredAt = new Date(record.occurredAt);
