@@ -154,3 +154,10 @@ This is frontend defense-in-depth. It does not replace tenant-scoped server auth
 The registrar enrolment workspace now invalidates outstanding reads and mutations, clears selected student/offering state, student lists, offering lists, enrolment rows, loaded-offering identity, search and withdrawal state on institution changes or session expiry. Institution changes reload student and offering choices under the active context; session expiry leaves protected data cleared and presents a sign-in-required message. Regression tests cover both transitions and listener cleanup.
 
 This is frontend stale-data protection only. Backend tenant authorization and transactional enrolment rules remain authoritative; live cross-tenant denial and authenticated deployment acceptance are still required.
+
+
+## Evidence amendment — learning workspace context lifecycle
+
+The learning workspace invalidates outstanding student assignment, instructor assignment, offering-context and submission-review operations when the institution changes or the authenticated session expires. It clears student assignments, instructor assignments, submissions, selected assignment, offering and draft/review fields; institution replacement reloads student assignments under the active context, while session expiry clears protected data and requires sign-in. Regression tests cover both transitions.
+
+This is frontend stale-data protection only. Server-side tenant and course-offering authorization remains authoritative; live OIDC, cross-tenant denial and deployed acceptance remain outstanding.
