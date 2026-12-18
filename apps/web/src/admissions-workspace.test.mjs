@@ -224,3 +224,16 @@ test("admissions workspace removes protected records and mutations on session ex
   assert.ok(workspace.includes("Your session has expired. Sign in again to view or manage admissions records."));
   assert.ok(workspace.includes('window.removeEventListener("ulms:session-expired", handleSessionExpired)'));
 });
+
+test("student provisioning cannot publish stale results after tenant replacement, session expiry or unmount", async () => {
+  const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
+  const start = workspace.indexOf("async function provisionStudent");
+  const end = workspace.indexOf("async function withdraw", start);
+  const action = workspace.slice(start, end);
+  assert.ok(start >= 0 && end > start, "student provisioning action must remain a distinct lifecycle operation");
+  assert.match(action, /const mutation = \+\+mutationSequence\.current/);
+  assert.match(action, /if \(mutation !== mutationSequence\.current\) return;/);
+  assert.match(action, /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
+  assert.match(action, /provisioned !== true/);
+  assert.match(action, /studentResourceId/);
+});
