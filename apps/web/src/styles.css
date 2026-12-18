@@ -372,3 +372,11 @@
 .agent-message-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 .agent-message-actions .btn{font-size:10px;padding:5px 9px}
 @media(max-width:640px){.agent-memory-form{display:grid;grid-template-columns:1fr}.agent-memory-form select{width:100%}.agent-memory-list li{align-items:flex-start}}
+
+/* Hosting workspace: responsive deployment-readiness and manifest presentation. */
+.hosting-check-list{display:grid;gap:.8rem;margin:0;padding:0;list-style:none}
+.hosting-check{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.8rem;padding:.75rem 0;border-bottom:1px solid #e8edf3}
+.hosting-check:last-child{border-bottom:0}
+.hosting-check p{margin:.25rem 0 0;color:#64748b;font-size:.85rem;line-height:1.5}
+.hosting-manifest{max-height:28rem;overflow:auto;padding:1rem;border:1px solid #e2e8f0;border-radius:10px;background:#f7f9fc;color:#24344b;font-size:.8rem;line-height:1.55;white-space:pre}
+@media(max-width:640px){.hosting-check{grid-template-columns:1fr}.hosting-manifest{font-size:.72rem}}
