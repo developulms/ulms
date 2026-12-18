@@ -147,3 +147,10 @@ This is frontend defense-in-depth for a high-sensitivity academic records worksp
 The Admissions workspace now invalidates outstanding read and mutation generations and clears institution-scoped programme options, intakes, reviewer applications, applicant self-service applications, selected review records and withdrawal snapshots when the active institution changes or the authentication session expires. On tenant replacement it reloads the API projections under the active context; on session expiry it clears availability and protected records and requires re-authentication. Regression tests cover both event paths and listener cleanup.
 
 This is frontend defense-in-depth. It does not replace tenant-scoped server authorization or deployed multi-tenant acceptance, and it does not complete admissions-to-student provisioning, identity reconciliation, payment clearance or downstream enrolment lifecycle acceptance.
+
+
+## Evidence amendment — institutional registry context lifecycle
+
+The institutional resource registry now invalidates pending reads and mutations, clears protected registry rows and closes/reset pending create/archive UI state when tenant context changes or the authenticated session expires. Institution changes reload the registry using the active filters and tenant context; session expiry clears the rows and moves the workspace to an unauthorized/sign-in-required state. Lifecycle listeners are removed on cleanup. Regression coverage verifies both transitions.
+
+This remains frontend defense-in-depth. Server-side tenant authorization, resource ownership validation, and audited mutation enforcement remain authoritative; deployed cross-tenant denial and live OIDC acceptance remain outstanding.
