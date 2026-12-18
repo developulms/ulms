@@ -1,6 +1,6 @@
 # Autonomous Chat Agent implementation status
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 
 ## Delivered and merged
 
@@ -18,6 +18,7 @@ The following implementation slices are merged:
 - [PR #557](https://github.com/developulms/ulms/pull/557) — execution lease renewal, stale-worker fencing, provider abort on lease loss and transient-failure retry hardening.
 - [PR #580](https://github.com/developulms/ulms/pull/580) — provider token streaming and authenticated partial-response snapshots.
 - [PR #550](https://github.com/developulms/ulms/pull/550) — owner-authenticated execution cancellation.
+- [PR #592](https://github.com/developulms/ulms/pull/592) — fail-closed validation for explicitly enabled provider configuration, with five regression tests. Missing provider selection now fails startup instead of silently presenting the enabled agent as unconfigured. Repository CI, CodeQL, dependency review, governance and API container build passed before merge (merge commit `ba8438396cb1dd22070de5026e03aa80501083a5`).
 
 ### Conversation lifecycle
 
