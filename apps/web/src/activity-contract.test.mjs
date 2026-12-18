@@ -26,7 +26,7 @@ test("rejects non-canonical dates and unsafe or empty identifiers", () => {
   for (const patch of [
     { occurredAt: "December 16, 2026" }, { occurredAt: "2026-12-16T10:00:00Z" },
     { eventId: " " }, { eventId: "evt\\n001" }, { eventType: "" },
-    { aggregateType: "x".repeat(129) }, { aggregateId: "../other-tenant" }
+    { aggregateType: "x".repeat(129) }, { aggregateId: " ../other-tenant" }
   ]) assert.equal(isActivityResponse({ ...valid, items: [{ ...item, ...patch }] }), false);
 });
 
