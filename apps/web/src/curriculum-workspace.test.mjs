@@ -111,3 +111,25 @@ test("curriculum version register exposes a descriptive caption and explicit col
   assert.match(source, /<caption className="sr-only">Programme curriculum versions with effective period, course requirements, required credits, lifecycle status and available actions<\/caption>/);
   assert.equal((source.match(/<th scope="col">/g) ?? []).length, 7);
 });
+
+
+test("curriculum workspace clears tenant-scoped academic data and drafts on tenant/session lifecycle changes", async () => {
+  const workspace = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
+  for (const event of ["ulms:tenant-context-changed", "ulms:session-expired"]) {
+    assert.ok(workspace.includes('window.addEventListener("' + event + '"'));
+    assert.ok(workspace.includes('window.removeEventListener("' + event + '"'));
+  }
+  for (const invalidation of ["sequence.current += 1", "mutationSequence.current += 1"]) {
+    assert.ok(workspace.includes(invalidation), invalidation);
+  }
+  for (const reset of [
+    "setPrograms([])", "setCourses([])", "setFaculties([])", "setCurricula([])", "setProgramId("")",
+    "setQuery("")", "setShowProgramForm(false)", "setProgramCode("")", "setProgramName("")",
+    "setFacultyId("")", "setShowCurriculumForm(false)", "setEditing(null)", "setTitle("")",
+    "setDescription("")", "setEffectiveFrom("")", "setEffectiveTo("")",
+    "setRequirements([{ courseId: "", requirementType: "required", groupCode: "" }])",
+    "setAction(null)", "setReason("")", "setSaving(false)"
+  ]) assert.ok(workspace.includes(reset), reset);
+  assert.match(workspace, /setAvailability\(\{ programs: "unauthorized", courses: "unauthorized", faculties: "unauthorized", curricula: "unauthorized" \}\)/);
+  assert.match(workspace, /void loadBase\(\)/);
+});
