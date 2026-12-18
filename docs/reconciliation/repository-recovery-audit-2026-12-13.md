@@ -70,3 +70,10 @@ The recovered original's latest inspected workflow set also reported success on 
 ## Limitations
 
 This checkpoint does not yet contain a content-level diff of every file in both repositories, a complete historical commit/PR crosswalk, a live production identity-provider acceptance, a production MongoDB failover exercise, or a full 91-module acceptance run. Those remain explicit reconciliation and release-readiness work.
+
+
+## Snapshot refresh — 18 December 2026
+
+The 13 December inventory above is historical. The fresh 18 December recursive-tree comparison is recorded in [the recovered repository reconciliation inventory](../repository-reconciliation/legacy-helloinnovators4-inventory-2026-12-16.md). Current counts are 825 active / 398 recovered tree entries, 772 active / 380 recovered file blobs, 29 shared blob paths, 743 active-only paths and 351 recovered-only paths (14 frontend, 151 legacy API, 182 documentation and 4 other). The active API uses `services/api/`; the recovered API uses `apps/api/`.
+
+The 91-module catalogue remains 11 in progress, 80 planned, 0 fully implemented and 0 verified. Path counts are not functional parity. Every recovered-only source/document still requires a content-level disposition, and the complete 91-to-32-to-38 crosswalk and production acceptance remain separate work.
