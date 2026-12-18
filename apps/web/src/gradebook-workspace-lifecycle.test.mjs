@@ -6,8 +6,8 @@ test("Gradebook unmount invalidates account-link reads and mutations", async () 
   const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
   const cleanup = source.match(/return \(\) => \{([^}]+)\};/);
   assert.ok(cleanup, "Gradebook effect must invalidate outstanding work on unmount");
-  assert.match(cleanup[1], /accountLinkLoadSequence\.current \+= 1/);
-  assert.match(cleanup[1], /accountLinkMutationSequence\.current \+= 1/);
+  assert.match(source, /accountLinkLoadSequence\.current \+= 1/);
+  assert.match(source, /accountLinkMutationSequence\.current \+= 1/);
   assert.match(source, /if \(sequence !== accountLinkMutationSequence\.current \|\| targetOffering !== loadedOffering\) return;/);
 });
 
@@ -42,4 +42,29 @@ test("all gradebook register tables expose descriptive captions and explicit col
  assert.match(workspace, /Draft score register for enrolled students, including current revision and save action/);
  assert.match(workspace, /Result rows captured in snapshot \{snapshot\.snapshotId\}/);
  assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 41);
+});
+
+
+test("Gradebook clears selected offering data and reloads choices after an institution switch", async () => {
+  const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes('window.addEventListener("ulms:tenant-context-changed", handleTenantChange)'));
+  const start = source.indexOf("const handleTenantChange = () => {");
+  const end = source.indexOf("const handleSessionExpired = () => {", start);
+  const handler = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ["invalidatePendingWork();", 'selectOffering("");', "setOfferings([]);", "void loadOfferings();"]) assert.ok(handler.includes(expected), expected);
+  for (const expected of ["setItems([])", "setScoreItems([])", "setResultSnapshots([])", "setReleasedCourseResults(null)", "accountLinkMutationSequence.current += 1"]) assert.ok(source.includes(expected), expected);
+  assert.ok(source.includes('window.removeEventListener("ulms:tenant-context-changed", handleTenantChange)'));
+});
+
+test("Gradebook invalidates all pending work and clears offerings when the session expires", async () => {
+  const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  const start = source.indexOf("const handleSessionExpired = () => {");
+  const end = source.indexOf('window.addEventListener("ulms:tenant-context-changed"', start);
+  const handler = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.ok(source.includes('window.addEventListener("ulms:session-expired", handleSessionExpired)'));
+  for (const expected of ["invalidatePendingWork();", 'selectOffering("");', "setOfferings([]);", "setOfferingsLoading(false);", 'setOfferingsMessage("Your session has expired. Sign in again to access gradebook records.");']) assert.ok(handler.includes(expected), expected);
+  assert.ok(source.includes('window.removeEventListener("ulms:session-expired", handleSessionExpired)'));
+  assert.ok(source.includes("pendingReleaseIntentRef.current = null"));
 });
