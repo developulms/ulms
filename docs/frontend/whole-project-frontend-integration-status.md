@@ -147,3 +147,10 @@ This is frontend defense-in-depth for a high-sensitivity academic records worksp
 The Admissions workspace now invalidates outstanding read and mutation generations and clears institution-scoped programme options, intakes, reviewer applications, applicant self-service applications, selected review records and withdrawal snapshots when the active institution changes or the authentication session expires. On tenant replacement it reloads the API projections under the active context; on session expiry it clears availability and protected records and requires re-authentication. Regression tests cover both event paths and listener cleanup.
 
 This is frontend defense-in-depth. It does not replace tenant-scoped server authorization or deployed multi-tenant acceptance, and it does not complete admissions-to-student provisioning, identity reconciliation, payment clearance or downstream enrolment lifecycle acceptance.
+
+
+## Evidence amendment — student released-results tenant/session cleanup
+
+The student-facing official released-results workspace clears loaded snapshots, pagination cursors, duplicate-detection sets, loaded-state indicators and search/sort filters when the active institution changes or the authenticated session expires. Institution replacement triggers a fresh authenticated history load under the active membership. Session expiry removes all displayed academic results and requires sign-in again. Outstanding reads are invalidated on both transitions and on unmount; event listeners are removed during cleanup. Regression tests cover the tenant and expiry paths.
+
+This protects released academic records from stale display across tenant/session boundaries. It does not replace server-side authorization or prove deployed multi-tenant denial.
