@@ -92,7 +92,16 @@ test("activity feed rejects unbounded or malformed page sizes and cursors", asyn
     for (const limit of ["0", "51", "-1", "1.5", "999", "abc"]) {
       await assert.rejects(f.service.listMine(limit), /Activity page size/);
     }
-    for (const cursor of ["", "not-base64!", "e30", "eyJvY2N1cnJlZEF0IjoiYmFkIiwiZXZlbnRJZCI6ImV2ZW50LTEifQ"]) {
+    const cursorFor = value => Buffer.from(JSON.stringify(value), "utf8").toString("base64url");
+    const nonCanonical = cursorFor({ occurredAt: "2026-12-16T10:00:00.000Z", eventId: "event-1" }) + "=";
+    for (const cursor of [
+      "", "not-base64!", "e30",
+      "eyJvY2N1cnJlZEF0IjoiYmFkIiwiZXZlbnRJZCI6ImV2ZW50LTEifQ",
+      nonCanonical,
+      cursorFor({ occurredAt: "2026-12-16T10:00:00.000Z", eventId: "event-1", tenantId: "tenant-b" }),
+      cursorFor({ occurredAt: "2026-12-16T10:00:00.000Z", eventId: " event-1" }),
+      cursorFor({ occurredAt: "2026-12-16T10:00:00.000Z", eventId: "event-\\n1" })
+    ]) {
       await assert.rejects(f.service.listMine("10", cursor), /Activity cursor is invalid/);
     }
   });
