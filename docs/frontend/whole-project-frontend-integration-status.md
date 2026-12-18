@@ -126,3 +126,10 @@ This is an incremental authenticated Activity slice, not proof of the entire Act
 The Student Portal course-registration workspace now clears tenant-scoped offerings, enrolment history, withdrawal snapshots and pending mutation state when the active institution changes or the authenticated session expires. It invalidates stale load/mutation generations before reloading under the new tenant context; session expiry marks both data sources unauthorized and disables registration/withdrawal until re-authentication. Focused regression coverage verifies both event subscriptions, cleanup and listener removal.
 
 This protects the existing registration workflow from stale cross-institution display. It does not replace server-side tenant isolation or deployed cross-tenant denial tests, and it does not implement the separately documented waitlist, prerequisite, fee-hold or timetable-collision rules.
+
+
+## Evidence amendment — admissions tenant/session cleanup
+
+The Admissions workspace now invalidates outstanding read and mutation generations and clears institution-scoped programme options, intakes, reviewer applications, applicant self-service applications, selected review records and withdrawal snapshots when the active institution changes or the authentication session expires. On tenant replacement it reloads the API projections under the active context; on session expiry it clears availability and protected records and requires re-authentication. Regression tests cover both event paths and listener cleanup.
+
+This is frontend defense-in-depth. It does not replace tenant-scoped server authorization or deployed multi-tenant acceptance, and it does not complete admissions-to-student provisioning, identity reconciliation, payment clearance or downstream enrolment lifecycle acceptance.
