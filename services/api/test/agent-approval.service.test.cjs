@@ -241,3 +241,28 @@ test("approval payload snapshots reject accessor-backed array elements without i
   ), /data values only/);
   assert.equal(getterInvoked, false);
 });
+
+test("attempting to decide an expired request finalizes it and publishes its expiry event", async () => {
+  const f = fixture();
+  const requested = await f.run("requester", ["agent.approval.request"], false, () =>
+    f.service.request({
+      conversationId: "22222222-2222-4222-8222-222222222222",
+      toolId: "academic.course.update",
+      summary: "Update course",
+      arguments: { title: "Updated" }
+    })
+  );
+  f.approvals.rows.find(row => row._id === requested.id).expiresAt = new Date(Date.now() - 1000);
+  await assert.rejects(
+    f.run("reviewer", ["agent.approval.review"], true, () =>
+      f.service.decide(requested.id, "APPROVED")
+    ),
+    /no longer pending or has expired/
+  );
+  assert.equal(f.approvals.rows.find(row => row._id === requested.id).status, "EXPIRED");
+  const events = f.events.filter(event =>
+    event.eventType === "agent.approval.expired" && event.aggregateId === requested.id
+  );
+  assert.equal(events.length, 1);
+  assert.equal(events[0].payload.toolId, "academic.course.update");
+});

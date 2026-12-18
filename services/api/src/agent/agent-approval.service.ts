@@ -137,7 +137,7 @@ export class AgentApprovalService {
     return this.collections.forCollection<AgentConversation>("agent_conversations");
   }
 
-  private async expirePending(filter: { requesterId?: string }, now: Date): Promise<void> {
+  private async expirePending(filter: { _id?: string; requesterId?: string }, now: Date): Promise<void> {
     // Bound each request's maintenance work. Subsequent reads continue draining
     // older expired rows without turning a list endpoint into an unbounded job.
     const expired = await this.approvals.find({
@@ -283,6 +283,10 @@ export class AgentApprovalService {
     }
     const normalizedReason = reason === undefined ? undefined : safeSummary(reason);
     const now = new Date();
+    // A reviewer may act on a stale queue item without reopening the queue.
+    // Finalize that exact expired request before returning the conflict so its
+    // terminal state and lifecycle event are not dependent on a list request.
+    await this.expirePending({ _id: approvalId }, now);
     let updated: AgentApproval | null = null;
     await this.mongo.withTransaction(async session => {
       const existing = await this.approvals.findOne({
