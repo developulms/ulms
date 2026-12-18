@@ -8,7 +8,7 @@ type ActivityItem = {
   aggregateId: string;
   occurredAt: string;
 };
-function isActivityResponse(value: unknown): value is ActivityResponse {
+function isActivityResponse(value: unknown): value is { items: ActivityItem[]; limit: number; nextCursor: string | null } {
   if (!value || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
   return Array.isArray(record.items) && typeof record.limit === "number" &&
