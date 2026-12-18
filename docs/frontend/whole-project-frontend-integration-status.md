@@ -154,3 +154,8 @@ This is frontend defense-in-depth. It does not replace tenant-scoped server auth
 The registrar enrolment workspace now invalidates outstanding reads and mutations, clears selected student/offering state, student lists, offering lists, enrolment rows, loaded-offering identity, search and withdrawal state on institution changes or session expiry. Institution changes reload student and offering choices under the active context; session expiry leaves protected data cleared and presents a sign-in-required message. Regression tests cover both transitions and listener cleanup.
 
 This is frontend stale-data protection only. Backend tenant authorization and transactional enrolment rules remain authoritative; live cross-tenant denial and authenticated deployment acceptance are still required.
+
+
+## Evidence amendment — student released-results context lifecycle
+
+The student released-results workspace invalidates active reads and clears protected result rows, pagination cursors, snapshot de-duplication state, history filters, loading flags and notices when the institution changes or the authenticated session expires. It reloads under the active institution after tenant replacement and requires sign-in after expiry. Regression assertions cover both transitions. This is frontend stale-data protection only; server-side tenant/subject authorization and deployed acceptance remain required.
