@@ -140,3 +140,10 @@ This is frontend context isolation. It does not replace tenant-scoped server aut
 The Student Portal released-results workspace now invalidates outstanding history requests and clears loaded immutable result snapshots, pagination cursors, duplicate-detection state, filters and notices when the active institution changes or the authenticated session expires. Tenant replacement requires a fresh explicit load against the active institution; session expiry clears protected result data and displays a sign-in-again message. Regression coverage verifies cleanup and listener removal.
 
 This protects sensitive released academic records in the browser. It does not replace server-side tenant authorization or deployed cross-tenant denial, and it does not certify transcript issuance or the complete student lifecycle.
+
+
+## Evidence amendment — student released-results context lifecycle
+
+The student released-results workspace now invalidates its active request generation and clears protected result rows, pagination cursors, snapshot de-duplication state, history filters, loading flags and notices when the institution changes or the authenticated session expires. On institution replacement it reloads released results under the active context; on session expiry it clears protected state and displays a sign-in-required message. Event listeners are removed on workspace cleanup. Focused lifecycle assertions cover both transitions.
+
+This is frontend stale-data protection only. It does not replace server-side tenant/subject authorization or prove live identity-provider expiry, cross-tenant denial, audit correctness or deployed acceptance.
