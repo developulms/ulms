@@ -59,5 +59,5 @@ test("selected roadmap modules never use a success badge before acceptance is ve
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("./DomainWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /<Pill tone="amber">Roadmap: \{selected\.status\} · acceptance pending<\/Pill>/);
-  assert.doesNotMatch(source, /tone=\{selected\.status===\?"In progress\?"\?\?"green\?\?\?"amber\?"\}/);
+  assert.doesNotMatch(source, /tone=\{selected\.status===["\x27]In progress["\x27]/);
 });
