@@ -116,3 +116,24 @@ test("both student course registration tables have descriptive captions and expl
  assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 9);
  assert.equal((workspace.match(/<th>/g) ?? []).length, 0);
 });
+
+
+test("student registration clears tenant-scoped records and invalidates pending mutations on institution switch", async () => {
+  const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /window\.addEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+  assert.match(workspace, /setOfferings\(\[\]\)/);
+  assert.match(workspace, /setEnrollments\(\[\]\)/);
+  assert.match(workspace, /setWithdrawTarget\(null\)/);
+  assert.match(workspace, /setWithdrawReason\("\)/);
+  assert.match(workspace, /mutationSequence\.current \+= 1/);
+  assert.match(workspace, /Institution changed\. Reloading course offerings and enrolment history for the active institution\./);
+  assert.match(workspace, /window\.removeEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+});
+
+test("student registration clears protected records and disables actions on session expiry", async () => {
+  const workspace = await readFile(new URL("./StudentCourseRegistrationWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
+  assert.match(workspace, /setAvailability\(\{ offerings: "unauthorized", enrollments: "unauthorized" \}\)/);
+  assert.match(workspace, /Your session has expired\. Sign in again to view or change course registrations\./);
+  assert.match(workspace, /window\.removeEventListener\("ulms:session-expired", handleSessionExpired\)/);
+});
