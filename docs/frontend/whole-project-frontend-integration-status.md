@@ -133,3 +133,10 @@ This protects the existing registration workflow from stale cross-institution di
 The dedicated Courses & Offerings workspace now invalidates outstanding reads and mutations and clears courses, offerings, calendars, organization hierarchy, active tabs, filters, edit/create forms and lifecycle action snapshots when the institution changes or the session expires. On tenant replacement it reloads the four authoritative registry projections under the new tenant context. On session expiry it clears protected records and marks course, offering, calendar and organization projections unauthorized. Regression tests cover both event paths and listener cleanup.
 
 This is frontend context isolation. It does not replace tenant-scoped server authorization or deployed multi-tenant acceptance, and it does not establish completion of the full course scheduling, capacity, registration, attendance and teaching lifecycle.
+
+
+## Evidence amendment — student released-results tenant/session cleanup
+
+The Student Portal released-results workspace now invalidates outstanding history requests and clears loaded immutable result snapshots, pagination cursors, duplicate-detection state, filters and notices when the active institution changes or the authenticated session expires. Tenant replacement requires a fresh explicit load against the active institution; session expiry clears protected result data and displays a sign-in-again message. Regression coverage verifies cleanup and listener removal.
+
+This protects sensitive released academic records in the browser. It does not replace server-side tenant authorization or deployed cross-tenant denial, and it does not certify transcript issuance or the complete student lifecycle.
