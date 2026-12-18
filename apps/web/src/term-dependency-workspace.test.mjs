@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 test("term dependency mutations cannot publish stale results after the panel unmounts", async () => {
   const source = await readFile(new URL("./AcademicTermDependenciesWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /const mutationSequence = useRef\(0\)/);
-  assert.match(source, /sequence\.current\+\+; mutationSequence\.current\+\+/);
+  assert.match(source, /sequence\.current(?:\+\+|\s*\+=\s*1)/);
+  assert.match(source, /mutationSequence\.current(?:\+\+|\s*\+=\s*1)/);
   for (const name of ["async function register", "async function release"]) {
     const start = source.indexOf(name);
     const end = source.indexOf(name === "async function register" ? "async function release" : "return <section", start);

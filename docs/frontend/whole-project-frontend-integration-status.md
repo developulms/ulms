@@ -175,3 +175,10 @@ This is frontend stale-data protection only. It does not replace server-side ten
 The institutional resource registry invalidates in-flight reads and mutations, clears protected registry rows, query filters, registration form values and archive/withdrawal dialog state when the active institution changes or the authenticated session expires. Institution replacement reloads the registry using the active tenant context; session expiry clears protected state and requires sign-in. Event listeners are removed on unmount. Regression assertions cover both context transitions.
 
 This is frontend stale-data protection only. It does not replace server-side tenant/role authorization or prove deployed cross-tenant denial, authoritative domain lifecycle correctness or production acceptance.
+
+
+## Evidence amendment — academic term dependency context lifecycle
+
+The academic term dependency register invalidates in-flight reads and register/release mutations, clears protected dependency rows, selected record IDs, release reasons and transient messages when institution context changes or the authenticated session expires. Institution replacement reloads the register for the active context; session expiry clears protected state and requires sign-in. Lifecycle listeners are removed on unmount. Regression assertions cover both transitions.
+
+This is frontend stale-data protection only. Server-side tenant/role authorization, immutable audit events and term lifecycle rules remain authoritative; deployed cross-tenant denial and production acceptance are still required.

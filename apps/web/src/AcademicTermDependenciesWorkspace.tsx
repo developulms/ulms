@@ -45,7 +45,37 @@ export default function AcademicTermDependenciesWorkspace({ request, calendarId,
       return false;
     } finally { if (current === sequence.current) setLoading(false); }
   }, [request, path, calendarId, termCode]);
-  useEffect(() => { void load(); return () => { sequence.current++; mutationSequence.current++; }; }, [load]);
+  useEffect(() => {
+    const clearProtectedDependencies = () => {
+      sequence.current += 1;
+      mutationSequence.current += 1;
+      setRows([]);
+      setLoading(false);
+      setBusy(false);
+      setDependencyId("");
+      setReasonById({});
+      setError("");
+      setNotice("");
+    };
+    const handleTenantChange = () => {
+      clearProtectedDependencies();
+      setAvailability("loading");
+      void load();
+    };
+    const handleSessionExpired = () => {
+      clearProtectedDependencies();
+      setAvailability("unauthorized");
+      setError("Your session has expired. Sign in again to manage academic term dependencies.");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
+    void load();
+    return () => {
+      clearProtectedDependencies();
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
+  }, [load]);
 
   async function register(event: FormEvent) {
     event.preventDefault();
