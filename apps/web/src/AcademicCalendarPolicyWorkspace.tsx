@@ -47,37 +47,6 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
   const auditSequence = useRef(0);
   const auditIds = useRef(new Set<string>());
   const auditCursorKeys = useRef(new Set<string>());
-  const requestContext = useRef(request);
-
-  // A changed authenticated request client represents a new security context
-  // (for example, tenant switch, token refresh or sign-out/sign-in). Never keep
-  // the previous context's policy, audit or draft data on screen.
-  useEffect(() => {
-    if (requestContext.current === request) return;
-    requestContext.current = request;
-    listSequence.current += 1;
-    auditSequence.current += 1;
-    mutationSequence.current += 1;
-    auditIds.current.clear();
-    auditCursorKeys.current.clear();
-    setRows([]);
-    setAuditRows([]);
-    setAuditPolicy(null);
-    setAuditCursor(null);
-    setAuditHasMore(false);
-    setAuditLoading(false);
-    setAuditError("");
-    setEditing(null);
-    setRetiring(null);
-    setRetirementReason("");
-    setDraft(blankDraft());
-    setFormOpen(false);
-    setSaving(false);
-    setQuery("");
-    setMessage("");
-    setState("loading");
-  }, [request]);
-
   const loadPolicies = useCallback(async (): Promise<boolean> => {
     const sequence = ++listSequence.current;
     setState("loading");
@@ -101,7 +70,48 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
     }
   }, [request, statusFilter]);
 
-  useEffect(() => { void loadPolicies(); return () => { listSequence.current++; auditSequence.current++; mutationSequence.current++; }; }, [loadPolicies]);
+  useEffect(() => {
+    const clearProtectedPolicyState = () => {
+      listSequence.current += 1;
+      auditSequence.current += 1;
+      mutationSequence.current += 1;
+      auditIds.current.clear();
+      auditCursorKeys.current.clear();
+      setRows([]);
+      setAuditRows([]);
+      setAuditPolicy(null);
+      setAuditCursor(null);
+      setAuditHasMore(false);
+      setAuditLoading(false);
+      setAuditError("");
+      setEditing(null);
+      setRetiring(null);
+      setRetirementReason("");
+      setDraft(blankDraft());
+      setFormOpen(false);
+      setSaving(false);
+      setQuery("");
+      setMessage("");
+    };
+    const handleTenantChange = () => {
+      clearProtectedPolicyState();
+      setState("loading");
+      void loadPolicies();
+    };
+    const handleSessionExpired = () => {
+      clearProtectedPolicyState();
+      setState("unauthorized");
+      setMessage("Your session has expired. Sign in again to manage academic calendar policies.");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
+    void loadPolicies();
+    return () => {
+      clearProtectedPolicyState();
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
+  }, [loadPolicies]);
 
   function beginCreate() {
     setEditing(null); setDraft(blankDraft()); setFormOpen(true); setMessage("");
