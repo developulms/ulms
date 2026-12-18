@@ -96,17 +96,19 @@ test("repeated calendar policy row actions identify the exact policy version", a
 });
 
 
-test("calendar policy workspace clears tenant-bound data and invalidates work when the authenticated request context changes", async () => {
+test("calendar policy workspace clears protected state on tenant and session lifecycle events", async () => {
   const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(source, /const requestContext = useRef\(request\)/);
-  assert.match(source, /if \(requestContext\.current === request\) return/);
-  assert.match(source, /requestContext\.current = request/);
+  for (const event of ["ulms:tenant-context-changed", "ulms:session-expired"]) {
+    assert.ok(source.includes('window.addEventListener("' + event + '"'));
+    assert.ok(source.includes('window.removeEventListener("' + event + '"'));
+  }
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  assert.match(app, /function replaceActiveTenantContext\(tenantId:string\|null\):void/);
+  assert.match(app, /if\(previousTenantId!==tenantId\)window\.dispatchEvent\(new Event\("ulms:tenant-context-changed"\)\)/);
+  assert.match(source, /const clearProtectedPolicyState = \(\) => \{/);
   for (const invalidation of [
-    "listSequence.current += 1",
-    "auditSequence.current += 1",
-    "mutationSequence.current += 1",
-    "auditIds.current.clear()",
-    "auditCursorKeys.current.clear()"
+    "listSequence.current += 1", "auditSequence.current += 1",
+    "mutationSequence.current += 1", "auditIds.current.clear()", "auditCursorKeys.current.clear()"
   ]) assert.ok(source.includes(invalidation), invalidation);
   for (const reset of [
     "setRows([])", "setAuditRows([])", "setAuditPolicy(null)", "setAuditCursor(null)",
@@ -114,5 +116,6 @@ test("calendar policy workspace clears tenant-bound data and invalidates work wh
     "setRetiring(null)", "setRetirementReason("")", "setDraft(blankDraft())",
     "setFormOpen(false)", "setSaving(false)", "setQuery("")", "setMessage("")"
   ]) assert.ok(source.includes(reset), reset);
-  assert.match(source, /useEffect\(\(\) => \{\n    if \(requestContext\.current === request\)/);
+  assert.match(source, /setState\("unauthorized"\)/);
+  assert.match(source, /void loadPolicies\(\)/);
 });
