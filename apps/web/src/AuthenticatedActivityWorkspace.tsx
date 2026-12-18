@@ -8,12 +8,13 @@ type ActivityItem = {
   aggregateId: string;
   occurredAt: string;
 };
-type ActivityResponse = { items: ActivityItem[]; limit: number };
+type ActivityResponse = { items: ActivityItem[]; limit: number; nextCursor: string | null };
 
 function isActivityResponse(value: unknown): value is ActivityResponse {
   if (!value || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
   return Array.isArray(record.items) && typeof record.limit === "number" &&
+    (record.nextCursor === null || typeof record.nextCursor === "string") &&
     record.items.every(item => {
       if (!item || typeof item !== "object") return false;
       const row = item as Record<string, unknown>;
@@ -33,35 +34,64 @@ function isAbortError(error: unknown): boolean {
 
 export default function AuthenticatedActivityWorkspace({ request }: { request: ApiRequest }) {
   const [items, setItems] = useState<ActivityItem[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [loadingMore, setLoadingMore] = useState(false);
   const [message, setMessage] = useState("");
   const requestGeneration = useRef(0);
 
   const load = useCallback(async () => {
     const generation = ++requestGeneration.current;
     setState("loading");
+    setLoadingMore(false);
+    setNextCursor(null);
     setMessage("");
     try {
       const result: unknown = await request("/activity/me?limit=25");
       if (generation !== requestGeneration.current) return;
       if (!isActivityResponse(result)) throw new Error("The activity response failed validation.");
       setItems(result.items);
+      setNextCursor(result.nextCursor);
       setState("ready");
     } catch (error) {
-      // Tenant changes abort outstanding reads. The tenant-change listener starts
-      // a fresh request; an abort must not be shown as a service outage.
       if (generation !== requestGeneration.current || isAbortError(error)) return;
       setItems([]);
+      setNextCursor(null);
       setMessage(error instanceof Error ? error.message : "Activity is unavailable.");
       setState("unavailable");
     }
   }, [request]);
+
+  const loadMore = useCallback(async () => {
+    const cursor = nextCursor;
+    if (!cursor || loadingMore || state !== "ready") return;
+    const generation = requestGeneration.current;
+    setLoadingMore(true);
+    setMessage("");
+    try {
+      const result: unknown = await request("/activity/me?limit=25&cursor=" + encodeURIComponent(cursor));
+      if (generation !== requestGeneration.current) return;
+      if (!isActivityResponse(result)) throw new Error("The activity response failed validation.");
+      setItems(current => {
+        const existing = new Set(current.map(item => item.eventId));
+        return [...current, ...result.items.filter(item => !existing.has(item.eventId))];
+      });
+      setNextCursor(result.nextCursor);
+    } catch (error) {
+      if (generation !== requestGeneration.current || isAbortError(error)) return;
+      setMessage(error instanceof Error ? error.message : "More activity could not be loaded.");
+    } finally {
+      if (generation === requestGeneration.current) setLoadingMore(false);
+    }
+  }, [nextCursor, loadingMore, state, request]);
 
   useEffect(() => {
     const handleTenantChange = () => { void load(); };
     const handleSessionExpiry = () => {
       ++requestGeneration.current;
       setItems([]);
+      setNextCursor(null);
+      setLoadingMore(false);
       setMessage("Your session has expired. Sign in again to view activity.");
       setState("unavailable");
     };
@@ -89,5 +119,11 @@ export default function AuthenticatedActivityWorkspace({ request }: { request: A
         <time dateTime={item.occurredAt}>{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.occurredAt))}</time>
       </li>)}
     </ol>}
+    {state === "ready" && message && <p className="alert" role="alert">{message}</p>}
+    {state === "ready" && nextCursor && <div className="panel-actions">
+      <button type="button" className="btn secondary" onClick={() => void loadMore()} disabled={loadingMore}>
+        {loadingMore ? "Loading…" : "Load more activity"}
+      </button>
+    </div>}
   </div>;
 }
