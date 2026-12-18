@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
-export function MacEnvironmentConsole({ accessToken, children }: { accessToken?: string; children?: ReactNode }) {
-  if (!accessToken) {
+export function MacEnvironmentConsole({ accessToken, platformAdminVerified = false, children }: { accessToken?: string; platformAdminVerified?: boolean; children?: ReactNode }) {
+  if (!accessToken || !platformAdminVerified) {
     return <section className="mac-panel" aria-labelledby="mac-environment-title">
       <p className="eyebrow">ULMS · Master Admin Console</p>
       <h1 id="mac-environment-title">Environment configuration control</h1>
-      <p className="mac-muted">Sign in with a verified platform administrator OIDC session. Environment configuration is privileged platform control.</p>
-      <div className="mac-alert" role="status">Sign-in integration required. No environment values or secrets are requested by this screen.</div>
+      <p className="mac-muted">A server-verified platform-administrator authorization decision is required. A signed-in user session alone is insufficient. Environment configuration is privileged platform control.</p>
+      <div className="mac-alert" role="status">Platform-administrator authorization is not connected. Access is denied by default; no environment values or secrets are requested by this screen.</div>
     </section>;
   }
 
