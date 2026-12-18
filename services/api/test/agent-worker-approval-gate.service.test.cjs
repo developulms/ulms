@@ -4,7 +4,7 @@ const { createHash } = require("node:crypto");
 const { AgentWorkerApprovalGateService } = require("../dist/agent/agent-worker-approval-gate.service");
 
 function fixture() {
-  const actionPayload = { courseId: "course-1", title: "Approved title" };
+  const actionPayload = { courseId: "course-1", title: "Approved title", options: { tags: ["approved"] } };
   const row = {
     _id: "11111111-1111-4111-8111-111111111111",
     tenantId: "tenant-a",
@@ -54,7 +54,12 @@ function fixture() {
 test("worker consumes a matching approved action exactly once and returns its persisted payload", async () => {
   const f = fixture();
   const payload = await f.service.consume(f.row._id, "tenant-a", "academic.course.update");
-  assert.deepEqual(payload, { courseId: "course-1", title: "Approved title" });
+  assert.deepEqual(payload, { courseId: "course-1", title: "Approved title", options: { tags: ["approved"] } });
+  assert.equal(Object.isFrozen(payload), true);
+  assert.equal(Object.isFrozen(payload.options), true);
+  assert.equal(Object.isFrozen(payload.options.tags), true);
+  assert.equal(Reflect.set(payload.options, "tags", []), false);
+  assert.equal(Reflect.set(payload.options.tags, "0", "tampered"), false);
   assert.equal(f.row.status, "APPROVED");
   assert.equal(f.receipts.has(f.row._id), true);
   await assert.rejects(f.service.consume(f.row._id, "tenant-a", "academic.course.update"), /already been consumed/);

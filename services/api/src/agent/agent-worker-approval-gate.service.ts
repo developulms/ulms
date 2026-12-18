@@ -5,6 +5,14 @@ import { AgentWorkerMongoService } from "./agent-worker-mongo.service";
 import { SystemWorkerAuditService } from "../system-workers/system-worker-audit.service";
 import { SystemWorkerContextService } from "../system-workers/system-worker-context.service";
 
+function deepFreezeJson<T>(value: T): T {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreezeJson(child);
+  }
+  return value;
+}
+
 @Injectable()
 export class AgentWorkerApprovalGateService {
   constructor(
@@ -66,7 +74,10 @@ export class AgentWorkerApprovalGateService {
         throw error;
       }
       await this.audit.append("agent.approval.consume", "agent_approval", approvalId, "succeeded");
-      return Object.freeze(approval.actionPayload);
+      // Return a detached, recursively immutable JSON snapshot. A shallow
+      // freeze would still let downstream adapters mutate nested approved data.
+      const immutablePayload = deepFreezeJson(JSON.parse(serialized) as Record<string, unknown>);
+      return immutablePayload;
     } catch (error) {
       await this.audit.append("agent.approval.consume", "agent_approval", approvalId, "failed");
       throw error;
