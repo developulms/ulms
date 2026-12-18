@@ -119,3 +119,10 @@ PR work on branch `frontend/activity-cursor-pagination` adds stable keyset pagin
 - Focused service tests cover page boundaries, stable same-timestamp ordering, malformed cursors, bounded limits and unauthenticated context.
 
 This is an incremental authenticated Activity slice, not proof of the entire Activity lifecycle or live production acceptance. Historical backfill/retention policy, live browser acceptance, multi-tab session expiry and cross-subject/cross-tenant deployed denial tests remain release gates.
+
+
+## Evidence amendment — student self-service tenant/session cleanup
+
+The Student Portal course-registration workspace now clears tenant-scoped offerings, enrolment history, withdrawal snapshots and pending mutation state when the active institution changes or the authenticated session expires. It invalidates stale load/mutation generations before reloading under the new tenant context; session expiry marks both data sources unauthorized and disables registration/withdrawal until re-authentication. Focused regression coverage verifies both event subscriptions, cleanup and listener removal.
+
+This protects the existing registration workflow from stale cross-institution display. It does not replace server-side tenant isolation or deployed cross-tenant denial tests, and it does not implement the separately documented waitlist, prerequisite, fee-hold or timetable-collision rules.

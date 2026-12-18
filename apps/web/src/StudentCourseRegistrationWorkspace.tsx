@@ -55,7 +55,38 @@ export default function StudentCourseRegistrationWorkspace({ request }: { reques
     return validOfferings && validEnrollments;
   }, [request]);
 
-  useEffect(() => { void load(); return () => { sequence.current += 1; mutationSequence.current += 1; }; }, [load]);
+  useEffect(() => {
+    const clearWorkspace = () => {
+      sequence.current += 1;
+      mutationSequence.current += 1;
+      setOfferings([]);
+      setEnrollments([]);
+      setSavingOffering("");
+      setWithdrawTarget(null);
+      setWithdrawReason("");
+    };
+    const handleTenantChange = () => {
+      clearWorkspace();
+      setLoading(true);
+      setMessage("Institution changed. Reloading course offerings and enrolment history for the active institution.");
+      void load();
+    };
+    const handleSessionExpired = () => {
+      clearWorkspace();
+      setLoading(false);
+      setAvailability({ offerings: "unauthorized", enrollments: "unauthorized" });
+      setMessage("Your session has expired. Sign in again to view or change course registrations.");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
+    void load();
+    return () => {
+      sequence.current += 1;
+      mutationSequence.current += 1;
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
+  }, [load]);
 
   const activeEnrollmentIds = useMemo(() => new Set(enrollments.filter(item => item.status === "active").map(item => item.parentResourceId)), [enrollments]);
   const visibleOfferings = useMemo(() => offerings.filter(item => {
