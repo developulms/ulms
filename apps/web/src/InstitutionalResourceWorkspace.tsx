@@ -73,7 +73,38 @@ export default function InstitutionalResourceWorkspace({ request }: { request: A
     }
   }, [request, status, type]);
 
-  useEffect(() => { void load(); return () => { sequence.current += 1; mutationSequence.current += 1; }; }, [load]);
+  useEffect(() => {
+    const invalidatePendingWork = () => {
+      sequence.current += 1;
+      mutationSequence.current += 1;
+      setSaving(false);
+      setFormOpen(false);
+      setArchiveTarget(null);
+      setArchiveReason("");
+      setMessage("");
+    };
+    const clearProtectedRegistry = () => {
+      invalidatePendingWork();
+      setRows([]);
+    };
+    const handleTenantChange = () => {
+      clearProtectedRegistry();
+      void load();
+    };
+    const handleSessionExpired = () => {
+      clearProtectedRegistry();
+      setState("unauthorized");
+      setMessage("Your session has expired. Sign in again to access institutional resource records.");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
+    void load();
+    return () => {
+      invalidatePendingWork();
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
+  }, [load]);
 
   const visibleRows = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
