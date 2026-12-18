@@ -44,8 +44,45 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   }, [request]);
 
   useEffect(() => {
+    const invalidatePendingWork = () => {
+      assignmentLoadSequence.current += 1;
+      instructorAssignmentLoadSequence.current += 1;
+      instructorOfferingContextSequence.current += 1;
+      submissionLoadSequence.current += 1;
+    };
+    const clearTenantScopedLearningState = () => {
+      invalidatePendingWork();
+      setItems([]);
+      setInstructorAssignments([]);
+      setSubmissions([]);
+      setSelected("");
+      setResponse("");
+      setFeedback("");
+      setCourseOfferingId("");
+      setTitle("");
+      setInstructions("");
+      setDueAt("");
+      setBusy(false);
+    };
+    const handleTenantChange = () => {
+      clearTenantScopedLearningState();
+      setState("loading");
+      setMessage("Institution changed. Reloading student assignments for the active institution. Re-enter an instructor offering ID to manage its assignments.");
+      void load();
+    };
+    const handleSessionExpired = () => {
+      clearTenantScopedLearningState();
+      setState("unavailable");
+      setMessage("Your session has expired. Sign in again to access learning assignments and submissions.");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
     void load();
-    return () => { assignmentLoadSequence.current += 1; instructorAssignmentLoadSequence.current += 1; instructorOfferingContextSequence.current += 1; submissionLoadSequence.current += 1; };
+    return () => {
+      invalidatePendingWork();
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
   }, [load]);
 
   async function loadInstructorAssignments() {
