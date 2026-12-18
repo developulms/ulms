@@ -126,3 +126,10 @@ This is an incremental authenticated Activity slice, not proof of the entire Act
 The Student Portal course-registration workspace now clears tenant-scoped offerings, enrolment history, withdrawal snapshots and pending mutation state when the active institution changes or the authenticated session expires. It invalidates stale load/mutation generations before reloading under the new tenant context; session expiry marks both data sources unauthorized and disables registration/withdrawal until re-authentication. Focused regression coverage verifies both event subscriptions, cleanup and listener removal.
 
 This protects the existing registration workflow from stale cross-institution display. It does not replace server-side tenant isolation or deployed cross-tenant denial tests, and it does not implement the separately documented waitlist, prerequisite, fee-hold or timetable-collision rules.
+
+
+## Evidence amendment — course catalogue and offering tenant/session cleanup
+
+The dedicated Courses & Offerings workspace now invalidates outstanding reads and mutations and clears courses, offerings, calendars, organization hierarchy, active tabs, filters, edit/create forms and lifecycle action snapshots when the institution changes or the session expires. On tenant replacement it reloads the four authoritative registry projections under the new tenant context. On session expiry it clears protected records and marks course, offering, calendar and organization projections unauthorized. Regression tests cover both event paths and listener cleanup.
+
+This is frontend context isolation. It does not replace tenant-scoped server authorization or deployed multi-tenant acceptance, and it does not establish completion of the full course scheduling, capacity, registration, attendance and teaching lifecycle.

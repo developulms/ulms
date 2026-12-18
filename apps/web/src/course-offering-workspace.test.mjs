@@ -64,7 +64,7 @@ test("course and offering mutations only report verified success after the autho
 test("course and offering mutations cannot publish stale feedback after the workspace unmounts", async () => {
   const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
   assert.match(workspace, /const mutationSequence = useRef\(0\)/);
-  assert.match(workspace, /sequence\.current \+= 1; mutationSequence\.current \+= 1/);
+  assert.match(workspace, /const invalidatePendingWork = \(\) => \{[\s\S]*?sequence\.current \+= 1;[\s\S]*?mutationSequence\.current \+= 1/);
   for (const name of ["async function submitCourse", "async function submitOffering", "async function runAction"]) {
     const start = workspace.indexOf(name);
     const end = workspace.indexOf(name === "submitCourse" ? "function resetOfferingForm" : name === "submitOffering" ? "async function runAction" : "const actionNeedsReason", start);
@@ -146,4 +146,29 @@ test("course and offering registers expose descriptive captions and explicit col
   assert.match(source, /<caption className="sr-only">Academic course catalogue with credits, department, lifecycle status and available actions<\/caption>/);
   assert.match(source, /<caption className="sr-only">Academic course offering register with course, academic term, organization, lifecycle status and available actions<\/caption>/);
   assert.equal((source.match(/<th scope="col">/g) ?? []).length, 12);
+});
+
+
+test("course and offering workspace clears tenant-scoped registries and form state before reloading on institution switch", async () => {
+  const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(workspace.includes('window.addEventListener("ulms:tenant-context-changed", handleTenantChange)'));
+  const start = workspace.indexOf("const handleTenantChange = () => {");
+  const end = workspace.indexOf("const handleSessionExpired = () => {", start);
+  const handler = workspace.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ["invalidatePendingWork();", "clearWorkspace();", 'setState("loading");', "void load();"]) assert.ok(handler.includes(expected), expected);
+  for (const expected of ["setCourses([])", "setOfferings([])", "setCalendars([])", "setOrganizations([])", "setCourseEditing(null)", "setOfferingEditing(null)", "setActionTarget(null)"]) assert.ok(workspace.includes(expected), expected);
+  assert.ok(workspace.includes('window.removeEventListener("ulms:tenant-context-changed", handleTenantChange)'));
+});
+
+test("course and offering workspace clears protected records and marks all registries unauthorized on session expiry", async () => {
+  const workspace = await readFile(new URL("./CourseOfferingWorkspace.tsx", import.meta.url), "utf8");
+  assert.ok(workspace.includes('window.addEventListener("ulms:session-expired", handleSessionExpired)'));
+  const start = workspace.indexOf("const handleSessionExpired = () => {");
+  const end = workspace.indexOf('window.addEventListener("ulms:tenant-context-changed"', start);
+  const handler = workspace.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ['setState("unauthorized")', 'setRegistryAvailability({ courses: "unauthorized", offerings: "unauthorized" })', 'setSupportAvailability({ calendars: "unauthorized", organizations: "unauthorized" })', "clearWorkspace();"]) assert.ok(handler.includes(expected), expected);
+  assert.ok(workspace.includes("Your session has expired. Sign in again to access course and offering records."));
+  assert.ok(workspace.includes('window.removeEventListener("ulms:session-expired", handleSessionExpired)'));
 });
