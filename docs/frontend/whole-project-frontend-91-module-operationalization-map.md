@@ -223,3 +223,8 @@ CI and CodeQL must pass before this branch is eligible for merge. The implementa
 - **Frontend:** the primary Activity tab now loads the authenticated feed, validates the response, supports refresh, and reports unavailable/unauthorized states rather than presenting a false empty state.
 - **Security boundary:** platform MAC audit remains separate. Activity is visible only to the event's originating subject in the active tenant, with the authenticated tenant-context guard; no cross-subject read permission is granted.
 - **Acceptance still required:** API/web CI, migration execution on the configured replica set, authenticated browser verification, and cross-tenant/subject authorization-denial tests. Existing historical outbox events are not backfilled by migration `0039`; the projection is populated for new events after deployment.
+
+
+## Phase 232 — MAC hosting security boundary
+
+PR [#651](https://github.com/developulms/ulms/pull/651) merged to `main` at `5bc7c7e7232d970a89fecae11dfb6217508aee09`. The Cloud & Hosting workspace is nested within the MAC boundary and the component defaults to deny unless both a current access token and an explicit server-verified platform-admin authorization decision are present. The application route currently supplies `platformAdminVerified={false}` until a trusted backend authorization integration is connected. This prevents accidental exposure but does not operationalise MAC environment management, Vercel synchronization or live deployment. The 91-module live acceptance count is unchanged; no module is promoted to verified by this security-only change.

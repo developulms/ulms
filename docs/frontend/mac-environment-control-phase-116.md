@@ -32,3 +32,14 @@ The existing 91-module register remains unchanged in count. The acceptance crite
 ## Frontend security regression coverage
 
 The frontend test suite checks that the environment console fails closed without a platform-administrator session, clearly labels the control-plane and Vercel APIs as pending, does not collect or render secret values in the browser, and retains independent approval, recent-MFA and post-sync verification requirements. These tests protect the documented boundary; they do not imply that the environment or Vercel API has been implemented.
+
+
+## Security implementation update — Phase 232 (19 December 2026)
+
+- Cloud & Hosting is mounted inside the Master Admin Console boundary.
+- The route requires an authenticated access token **and** an explicit server-verified platform-administrator authorization decision. The route currently passes `platformAdminVerified={false}` deliberately; no client-side claim or ordinary login can enable it.
+- `MacEnvironmentConsole` defaults the verification flag to false and renders no privileged children unless both conditions are met.
+- Regression tests cover the fail-closed component and route wiring. PR [#651](https://github.com/developulms/ulms/pull/651) merged to `main` as `5bc7c7e7232d970a89fecae11dfb6217508aee09` after CI, CodeQL, dependency review and repository governance passed.
+- This closes the unsafe route-exposure gap only. It does **not** implement the backend authorization handshake for this workspace, MAC environment inventory API, secret-manager integration, Vercel synchronization, or live deployment lifecycle. The hosting workspace remains intentionally inaccessible until the server authorization integration is completed and verified.
+
+The frontend security test is evidence of fail-closed behavior, not proof of platform-admin access being operational.
