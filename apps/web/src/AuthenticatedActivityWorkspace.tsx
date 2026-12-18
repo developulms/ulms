@@ -39,15 +39,19 @@ export default function AuthenticatedActivityWorkspace({ request }: { request: A
   const [loadingMore, setLoadingMore] = useState(false);
   const [message, setMessage] = useState("");
   const requestGeneration = useRef(0);
+  const activeRequest = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     const generation = ++requestGeneration.current;
     setState("loading");
     setLoadingMore(false);
     setNextCursor(null);
     setMessage("");
     try {
-      const result: unknown = await request("/activity/me?limit=25");
+      const result: unknown = await request("/activity/me?limit=25", { signal: controller.signal });
       if (generation !== requestGeneration.current) return;
       if (!isActivityResponse(result)) throw new Error("The activity response failed validation.");
       setItems(result.items);
@@ -65,11 +69,14 @@ export default function AuthenticatedActivityWorkspace({ request }: { request: A
   const loadMore = useCallback(async () => {
     const cursor = nextCursor;
     if (!cursor || loadingMore || state !== "ready") return;
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     const generation = requestGeneration.current;
     setLoadingMore(true);
     setMessage("");
     try {
-      const result: unknown = await request("/activity/me?limit=25&cursor=" + encodeURIComponent(cursor));
+      const result: unknown = await request("/activity/me?limit=25&cursor=" + encodeURIComponent(cursor), { signal: controller.signal });
       if (generation !== requestGeneration.current) return;
       if (!isActivityResponse(result)) throw new Error("The activity response failed validation.");
       setItems(current => {
@@ -82,12 +89,15 @@ export default function AuthenticatedActivityWorkspace({ request }: { request: A
       setMessage(error instanceof Error ? error.message : "More activity could not be loaded.");
     } finally {
       if (generation === requestGeneration.current) setLoadingMore(false);
+      if (activeRequest.current === controller) activeRequest.current = null;
     }
   }, [nextCursor, loadingMore, state, request]);
 
   useEffect(() => {
     const handleTenantChange = () => { void load(); };
     const handleSessionExpiry = () => {
+      activeRequest.current?.abort();
+      activeRequest.current = null;
       ++requestGeneration.current;
       setItems([]);
       setNextCursor(null);
@@ -99,6 +109,8 @@ export default function AuthenticatedActivityWorkspace({ request }: { request: A
     window.addEventListener("ulms:session-expired", handleSessionExpiry);
     void load();
     return () => {
+      activeRequest.current?.abort();
+      activeRequest.current = null;
       ++requestGeneration.current;
       window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
       window.removeEventListener("ulms:session-expired", handleSessionExpiry);
