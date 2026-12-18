@@ -8,8 +8,6 @@ type ActivityItem = {
   aggregateId: string;
   occurredAt: string;
 };
-type ActivityResponse = { items: ActivityItem[]; limit: number; nextCursor: string | null };
-
 import { isActivityResponse } from "./activity-contract.mjs";
 
 function label(value: string): string {
