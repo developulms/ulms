@@ -54,3 +54,10 @@ test("domain workspace inventory remains synchronized with the declared DomainVi
   assert.deepEqual([...domainViews].sort(), [...declared].sort(),
     "the exhaustive SSR inventory must be updated whenever DomainView changes");
 });
+
+test("selected roadmap modules never use a success badge before acceptance is verified", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./DomainWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /<Pill tone="amber">Roadmap: \{selected\.status\} · acceptance pending<\/Pill>/);
+  assert.doesNotMatch(source, /tone=\{selected\.status===\?"In progress\?"\?\?"green\?\?\?"amber\?"\}/);
+});
