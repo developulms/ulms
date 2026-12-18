@@ -464,3 +464,30 @@ test("worker tool executor lists only tenant-scoped academic curriculum summarie
   await assert.rejects(f.executor.execute("academic.curricula.list", { programId: "program-1", limit: 51 }, "tenant-a", "user-a"), /between 1 and 50/);
   await assert.rejects(f.executor.execute("academic.curricula.list", { programId: "program-1", tenantId: "tenant-b" }, "tenant-a", "user-a"), /unsupported/);
 });
+
+
+test("worker advertises the complete allowlisted read-only tool surface with strict input schemas", () => {
+  const f = fixture();
+  const definitions = f.executor.definitions();
+  const expectedToolIds = [
+    "academic.courses.list",
+    "academic.calendars.list",
+    "academic.curricula.list",
+    "academic.course-offerings.list",
+    "academic.organizations.list",
+    "academic.gradebook.assessments.list",
+    "admissions.intakes.list",
+    "academic.enrollments.mine.list",
+    "learning.assignments.list",
+    "learning.assignments.mine.list",
+    "learning.submissions.list"
+  ];
+  const actualToolIds = definitions.map(item => item.function.name).sort();
+  assert.deepEqual(actualToolIds, [...expectedToolIds].sort());
+  assert.equal(new Set(actualToolIds).size, expectedToolIds.length);
+  for (const definition of definitions) {
+    assert.equal(definition.type, "function");
+    assert.equal(definition.function.parameters.type, "object");
+    assert.equal(definition.function.parameters.additionalProperties, false);
+  }
+});
