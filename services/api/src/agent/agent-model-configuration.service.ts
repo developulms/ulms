@@ -25,8 +25,11 @@ export class AgentModelConfigurationService implements OnModuleInit {
   }
 
   get current(): AgentModelProviderConfiguration | null {
-    const provider = process.env.ULMS_AGENT_PROVIDER?.trim();
-    if (!provider || process.env.ULMS_AGENT_ENABLED !== "true") return null;
+    // The literal opt-in is the sole activation switch. Once enabled, every
+    // provider setting is mandatory so a typo cannot silently disable the agent.
+    if (process.env.ULMS_AGENT_ENABLED !== "true") return null;
+
+    const provider = requiredString(process.env.ULMS_AGENT_PROVIDER, "provider", 64);
     if (provider !== "openai-compatible") {
       throw new Error("ULMS_AGENT_PROVIDER must be openai-compatible when agent execution is enabled.");
     }
