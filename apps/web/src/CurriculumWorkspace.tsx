@@ -95,7 +95,52 @@ export default function CurriculumWorkspace({ request }: { request: ApiRequest }
     } finally { if (current === sequence.current) setLoading(false); }
   }, [request]);
 
-  useEffect(() => { void loadBase(); return () => { sequence.current += 1; mutationSequence.current += 1; }; }, [loadBase]);
+  useEffect(() => {
+    const clearProtectedCurriculumState = () => {
+      sequence.current += 1;
+      mutationSequence.current += 1;
+      setPrograms([]);
+      setCourses([]);
+      setFaculties([]);
+      setCurricula([]);
+      setProgramId("");
+      setAvailability({ programs: "idle", courses: "idle", faculties: "idle", curricula: "idle" });
+      setQuery("");
+      setShowProgramForm(false);
+      setProgramCode("");
+      setProgramName("");
+      setFacultyId("");
+      setShowCurriculumForm(false);
+      setEditing(null);
+      setTitle("");
+      setDescription("");
+      setEffectiveFrom("");
+      setEffectiveTo("");
+      setRequirements([{ courseId: "", requirementType: "required", groupCode: "" }]);
+      setAction(null);
+      setReason("");
+      setSaving(false);
+      setLoading(false);
+      setMessage("");
+    };
+    const handleTenantChange = () => {
+      clearProtectedCurriculumState();
+      void loadBase();
+    };
+    const handleSessionExpired = () => {
+      clearProtectedCurriculumState();
+      setAvailability({ programs: "unauthorized", courses: "unauthorized", faculties: "unauthorized", curricula: "unauthorized" });
+      setMessage("Your session has expired. Sign in again to manage academic programmes and curricula.");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
+    void loadBase();
+    return () => {
+      clearProtectedCurriculumState();
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
+  }, [loadBase]);
   useEffect(() => { void loadCurricula(programId); return () => { mutationSequence.current += 1; }; }, [programId, loadCurricula]);
 
   const selectedProgram = programs.find(item => item.resourceId === programId);

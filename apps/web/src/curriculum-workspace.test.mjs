@@ -57,7 +57,11 @@ test("curriculum mutations only report verified success after programme and curr
 test("curriculum mutations cannot publish stale results after programme change or workspace unmount", async () => {
   const source = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /const mutationSequence = useRef\(0\)/);
-  assert.match(source, /sequence\.current \+= 1; mutationSequence\.current \+= 1/);
+  assert.match(source, /sequence\.current \+= 1/);
+  assert.match(source, /mutationSequence\.current \+= 1/);
+  assert.match(source, /ulms:tenant-context-changed/);
+  assert.match(source, /ulms:session-expired/);
+  assert.match(source, /window\.removeEventListener/);
   assert.match(source, /return \(\) => \{ mutationSequence\.current \+= 1; \}/);
   for (const name of ["async function submitProgram", "async function submitCurriculum", "async function confirmAction"]) {
     const start = source.indexOf(name);
@@ -110,4 +114,26 @@ test("curriculum version register exposes a descriptive caption and explicit col
   const source = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /<caption className="sr-only">Programme curriculum versions with effective period, course requirements, required credits, lifecycle status and available actions<\/caption>/);
   assert.equal((source.match(/<th scope="col">/g) ?? []).length, 7);
+});
+
+
+test("curriculum workspace clears tenant-scoped academic data and drafts on tenant/session lifecycle changes", async () => {
+  const workspace = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
+  for (const event of ["ulms:tenant-context-changed", "ulms:session-expired"]) {
+    assert.ok(workspace.includes('window.addEventListener("' + event + '"'));
+    assert.ok(workspace.includes('window.removeEventListener("' + event + '"'));
+  }
+  for (const invalidation of ["sequence.current += 1", "mutationSequence.current += 1"]) {
+    assert.ok(workspace.includes(invalidation), invalidation);
+  }
+  for (const reset of [
+    "setPrograms([])", "setCourses([])", "setFaculties([])", "setCurricula([])", 'setProgramId("")',
+    'setQuery("")', "setShowProgramForm(false)", 'setProgramCode("")', 'setProgramName("")',
+    'setFacultyId("")', "setShowCurriculumForm(false)", "setEditing(null)", 'setTitle("")',
+    'setDescription("")', 'setEffectiveFrom("")', 'setEffectiveTo("")',
+    'setRequirements([{ courseId: "", requirementType: "required", groupCode: "" }])',
+    "setAction(null)", 'setReason("")', "setSaving(false)"
+  ]) assert.ok(workspace.includes(reset), reset);
+  assert.match(workspace, /setAvailability\(\{ programs: "unauthorized", courses: "unauthorized", faculties: "unauthorized", curricula: "unauthorized" \}\)/);
+  assert.match(workspace, /void loadBase\(\)/);
 });
