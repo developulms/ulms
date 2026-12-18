@@ -47,21 +47,24 @@ test("all gradebook register tables expose descriptive captions and explicit col
 
 test("Gradebook clears selected offering data and reloads choices after an institution switch", async () => {
   const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  const start = source.indexOf("const handleTenantChange = () => {");
+  const end = source.indexOf("const handleSessionExpired = () => {", start);
+  const handler = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
   assert.match(source, /window\\.addEventListener\\("ulms:tenant-context-changed", handleTenantChange\\)/);
-  assert.match(source, /const handleTenantChange = \(\) => \{[\\s\\S]*?invalidatePendingWork\(\);[\\s\\S]*?selectOffering\("\\"\);[\\s\\S]*?setOfferings\(\[\]\);[\\s\\S]*?void loadOfferings\(\);/);
-  assert.match(source, /setItems\(\[\]\)/);
-  assert.match(source, /setScoreItems\(\[\]\)/);
-  assert.match(source, /setResultSnapshots\(\[\]\)/);
-  assert.match(source, /setReleasedCourseResults\(null\)/);
-  assert.match(source, /accountLinkMutationSequence\\.current \\+= 1/);
+  for (const expected of ["invalidatePendingWork();", 'selectOffering("");', "setOfferings([]);", "void loadOfferings();"]) assert.ok(handler.includes(expected), expected);
+  for (const expected of ["setItems([])", "setScoreItems([])", "setResultSnapshots([])", "setReleasedCourseResults(null)", "accountLinkMutationSequence.current += 1"]) assert.ok(source.includes(expected), expected);
   assert.match(source, /window\\.removeEventListener\\("ulms:tenant-context-changed", handleTenantChange\\)/);
 });
 
 test("Gradebook invalidates all pending work and clears offerings when the session expires", async () => {
   const source = await readFile(new URL("./GradebookWorkspace.tsx", import.meta.url), "utf8");
+  const start = source.indexOf("const handleSessionExpired = () => {");
+  const end = source.indexOf('window.addEventListener("ulms:tenant-context-changed"', start);
+  const handler = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
   assert.match(source, /window\\.addEventListener\\("ulms:session-expired", handleSessionExpired\\)/);
-  assert.match(source, /const handleSessionExpired = \(\) => \{[\\s\\S]*?invalidatePendingWork\(\);[\\s\\S]*?selectOffering\("\\"\);[\\s\\S]*?setOfferings\(\[\]\);[\\s\\S]*?setOfferingsLoading\(false\);/);
-  assert.match(source, /Your session has expired\\. Sign in again to access gradebook records\\./);
+  for (const expected of ["invalidatePendingWork();", 'selectOffering("");', "setOfferings([]);", "setOfferingsLoading(false);", 'setOfferingsMessage("Your session has expired. Sign in again to access gradebook records.");']) assert.ok(handler.includes(expected), expected);
   assert.match(source, /window\\.removeEventListener\\("ulms:session-expired", handleSessionExpired\\)/);
   assert.match(source, /pendingReleaseIntentRef\\.current = null/);
 });
