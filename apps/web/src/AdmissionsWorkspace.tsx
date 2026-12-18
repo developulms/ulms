@@ -67,7 +67,42 @@ export default function AdmissionsWorkspace({ request }: { request: ApiRequest }
     return { intakes: intakesValid, applications: applicationsValid, myApplications: myApplicationsValid };
   }, [request]);
 
-  useEffect(() => { void load(); return () => { sequence.current += 1; mutationSequence.current += 1; }; }, [load]);
+  useEffect(() => {
+    const clearWorkspace = () => {
+      sequence.current += 1;
+      mutationSequence.current += 1;
+      setPrograms([]);
+      setIntakes([]);
+      setApplications([]);
+      setMyApplications([]);
+      setSelected(null);
+      setWithdrawalTarget(null);
+      setWithdrawalReason("");
+      setSaving(false);
+    };
+    const handleTenantChange = () => {
+      clearWorkspace();
+      setAvailability({ programs: false, intakes: false, applications: false, myApplications: false });
+      setLoading(true);
+      setMessage("Institution changed. Reloading admissions records and programme options for the active institution.");
+      void load();
+    };
+    const handleSessionExpired = () => {
+      clearWorkspace();
+      setLoading(false);
+      setAvailability({ programs: false, intakes: false, applications: false, myApplications: false });
+      setMessage("Your session has expired. Sign in again to view or manage admissions records.");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
+    void load();
+    return () => {
+      sequence.current += 1;
+      mutationSequence.current += 1;
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
+  }, [load]);
 
   const selectedProgram = programs.find(program => program.resourceId === programId);
   const visibleApplications = useMemo(() => {
