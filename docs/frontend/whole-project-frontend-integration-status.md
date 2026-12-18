@@ -1,0 +1,107 @@
+# Whole-project frontend and ecosystem integration status
+
+**Scope:** the complete 91-module ULMS catalogue, every user-facing workspace, and the authenticated lifecycle across frontend, API, workers, MongoDB, identity, integrations and deployment.
+
+**Evidence snapshot:** 2026-12-18  
+**Repository:** `developulms/ulms`  
+**Baseline commit:** `a818ad6dfe6602d55de8ebd99bcbc50420d97690`
+
+## Completion rules
+
+- A route, navigation item, static screen, design prototype or roadmap label is not a delivered module.
+- A frontend workflow is integrated only when it uses a real API contract and validates the server response.
+- A backend operation is not accepted until tenant scope, RBAC/ABAC, audit/outbox behavior, concurrency and failure handling are tested.
+- A module is **verified** only after its module-specific acceptance tests and required live authenticated acceptance pass.
+- Do not fabricate institutional data or report success after an unverified mutation.
+- Preserve the approved modular, multi-card, multi-tabbed responsive ULMS design and the complete 91-module scope.
+
+## Verified repository baseline
+
+### Frontend
+
+The React/Vite application has primary navigation, page metadata, tenant selection, OIDC Authorization Code + PKCE, in-memory access-token handling, shared authenticated API requests, route/workspace rendering, responsive shell, PWA support and a 91-module catalogue.
+
+Dedicated workspace components currently include:
+- Admissions and applicant lifecycle.
+- Academic calendars, calendar policies and term dependencies.
+- Academic organization hierarchy.
+- Course offerings and curriculum.
+- Student enrolment, student course registration and released results.
+- Gradebook, assessment and moderation-related flows.
+- Learning assignments and submissions.
+- Institutional resource registry.
+- Student and faculty role workspaces.
+- MAC authorization policies, demo-data governance, environment console and platform audit.
+- MAD operations overview.
+- Autonomous Chat Agent.
+- Device/PWA and authenticated activity surfaces.
+
+Generic domain workspaces are explicitly disclosure-only shells: they identify the missing domain API, mark records API-pending and do not simulate business transactions. This is an intentional honesty boundary, not module completion.
+
+PR #602 corrected the selected-module detail readiness badge so a roadmap status of `In progress` cannot be rendered as verified success. Its exact-head CodeQL, dependency review, governance, workspace install/typecheck/build and test checks passed before merge.
+
+### Backend application modules
+
+The current NestJS API root imports:
+- MongoDB, authentication, tenant context, migrations and transactional outbox.
+- Academic and academic-organization services.
+- Admissions.
+- Tenant demo fixtures.
+- Platform administration.
+- Learning.
+- Activity.
+- Autonomous Chat Agent.
+
+The presence of these root modules does not imply that every catalogue workflow is implemented. The current API root does not yet import distinct backend domain modules for several catalogue areas, including finance/payments, library/circulation, staff/people, communications/notifications, timetable/attendance, institutional reporting/search, facilities, marketplace/partners and the developer ecosystem lifecycle.
+
+### Catalogue baseline
+
+The canonical register contains 91 modules. Its recorded status is 11 `In progress`, 80 `Planned`, and 0 `Verified`. These are roadmap states, not acceptance counts. No module should be promoted to verified merely because it has a component, route, contract helper or partial endpoint.
+
+## Integration work register
+
+| Workstream | Frontend evidence | API/service evidence | Acceptance still required |
+|---|---|---|---|
+| Identity and tenant context | OIDC PKCE, in-memory token, tenant switch and shared request helper | Authentication, authorization and tenancy modules | Production issuer/client, revocation/session lifecycle, MFA, role journeys and cross-tenant negative tests |
+| Academic administration | Dedicated calendar, policy, organization, curriculum and course-offering workspaces | Academic and academic-organization modules | Full role-based lifecycle, timetable/attendance contracts and live acceptance |
+| Admissions | Intake/application applicant and reviewer workflows, decisions, withdrawal and student provisioning action | Admissions controller/service and tenant-scoped lifecycle | Full identity-provider handoff, membership provisioning, downstream enrolment and live role acceptance |
+| Learning and assessment | Dedicated learning, gradebook and assessment surfaces | Learning and academic gradebook services | Complete instructor/learner lifecycle, file/assessment integrity and live acceptance |
+| Student records/results | Student enrolment, registration and released-results surfaces | Academic enrollment and results-related services | Full authoritative student profile, transcript and record lifecycle |
+| People/staff | Role and faculty navigation surfaces | No dedicated people/staff root module currently registered | People/staff service contracts, permissions, audit and full frontend lifecycle |
+| Finance/payments | Generic scope shell | No dedicated finance/payment root module currently registered | Ledger, fee schedule, provider adapters, idempotent payment, refunds, reconciliation and audit |
+| Library | Generic scope shell | No dedicated library root module currently registered | Catalogue, holdings, circulation, holds, fines and identity-linked access |
+| Communications | Generic scope shell; notification UI reports delivery is not connected | No dedicated communications/notification root module currently registered | Templates, targeting, preferences, durable delivery, retries and observability |
+| Timetable/attendance | Generic scope shell | No dedicated timetable/attendance root module currently registered | Conflict-safe scheduling, attendance capture, correction and reporting |
+| Records/reporting/search | Generic scope shell and selected academic records surfaces | No broad records/reporting/search root modules currently registered | Authoritative record lifecycle, access-controlled reporting, export and tenant-safe search |
+| MAC/MAD | Dedicated consoles and dashboard surfaces | Platform administration module | Provider/secret-reference control plane, deployment orchestration and authoritative operational telemetry |
+| Tenant lifecycle | Navigation and platform-admin surfaces | Tenancy context exists; full tenant lifecycle module is not registered at API root | Provision, activate, suspend, retire, audit and rollback |
+| Integrations/developer/partners/marketplace/billing/hosting | Generic scope shells | No complete corresponding domain root modules registered | Provider registry/adapters, credentials/scopes/quotas, partner/extension lifecycle and entitlements |
+| Offline/device/PWA | PWA shell, install/update and device surfaces | Device registration/sync APIs not established by current API root | Tenant-isolated IndexedDB, durable sync, conflict resolution, revocation and offline E2E |
+| Autonomous agent | Dedicated chat agent workspace | Agent module and worker infrastructure | Remaining approval permissions, multi-provider operations, durable plans, multimodal lifecycle, MAC/MAD operations and live acceptance |
+
+## Delivery sequence
+
+1. **Shared frontend integration:** stable API error taxonomy, session-expiry/revocation behavior, trusted tenant switching, route guards, authorization-aware actions, consistent loading/empty/retry/conflict/offline states and accessibility.
+2. **Close existing service-backed slices:** complete acceptance for academic calendars/policies/organizations, curriculum, offerings, enrolment, admissions, learning, gradebook/results, platform administration and agent workflows.
+3. **Add missing backend domains in dependency order:** people/student profiles and records; timetable/attendance; finance ledger/payment orchestration; library; communications; reporting/search; integrations/developer ecosystem; hosting/marketplace/partners and remaining platform lifecycle.
+4. **Build each frontend workspace against its real OpenAPI contract:** list/detail/create/edit/submit/review/approve/publish/retire/archive/restore/export lifecycle as applicable. Add server-response validation and component/E2E tests in the same delivery slice.
+5. **MAC/MAD integration:** server-side secret references only, environment synchronization, provider capability checks, deployment preflight, immutable releases, audit, smoke tests, rollback and evidence-backed service health.
+6. **Live acceptance:** trusted OIDC provider, frontend domain, API runtime, MongoDB replica set, workers/schedulers, secrets and integrations. Test student, faculty, registrar, finance, librarian, staff and platform-admin journeys plus denied access, tenant isolation, audit/outbox, PWA install/update and rollback.
+
+## Live deployment gate
+
+The repository deployment guide currently records Vercel and shared-hosting providers as unconnected. A static frontend build/deployment does not deploy the API, workers, MongoDB or identity provider.
+
+A live authenticated deployment must not be claimed until:
+- Provider account/project, domain, HTTPS and rollback are configured.
+- Trusted OIDC issuer/client/redirect URIs and production session policy are verified.
+- API and worker runtimes are deployed with least-privilege service identities.
+- MongoDB replica set, controlled migrations, indexes and backups are verified.
+- Secrets are injected server-side and never exposed in `VITE_*` values or browser bundles.
+- Authenticated role journeys, cross-tenant denial, durable mutations, audit/outbox, readiness, PWA and rollback smoke tests pass against the deployed commit.
+
+**Current deployment status:** not verified as a live authenticated ecosystem. External provider credentials/configuration and deployment acceptance remain prerequisites. Keep feature flags for unaccepted production capabilities disabled.
+
+## Change control
+
+Update this document, the module catalogue and roadmap in the same delivery slice as implementation. Record exact commit SHA, PR, required check conclusions, test coverage, live environment evidence and remaining external prerequisites. Do not inflate module completion counts.
