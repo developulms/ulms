@@ -138,7 +138,11 @@ export function setActiveTenantId(tenantId: string | null): void {
   if (tenantId !== null && (tenantId.length === 0 || tenantId.length > 128 || tenantId.trim() !== tenantId)) {
     throw new Error("Invalid tenant selection.");
   }
+  const changed = activeTenantId !== tenantId;
   activeTenantId = tenantId;
+  if (changed && typeof window !== "undefined") {
+    window.dispatchEvent(new Event("ulms:tenant-context-changed"));
+  }
 }
 
 export async function beginSignIn(): Promise<void> {
@@ -149,7 +153,7 @@ export async function beginSignIn(): Promise<void> {
   const state = randomBase64Url(32);
   const nonce = randomBase64Url(32);
   const challenge = await challengeFor(verifier);
-  const pending: PendingAuthorization = { state, verifier, nonce, issuer, createdAt: Date.now() };
+  const pending: PendingAuthorization = { state, verifier, createdAt: Date.now(), nonce, issuer };
   sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
 
   const authorization = new URL(provider.authorization_endpoint!);
@@ -163,10 +167,8 @@ export async function beginSignIn(): Promise<void> {
   authorization.searchParams.set("code_challenge", challenge);
   authorization.searchParams.set("code_challenge_method", "S256");
   authorization.searchParams.set("prompt", "select_account");
-  // The issuer is validated against discovery and any authorization-response issuer.
   authorization.searchParams.set("response_mode", "query");
   if (new URL(provider.authorization_endpoint!).origin !== new URL(issuer).origin) {
-    // Cross-origin identity-provider endpoints are allowed only over HTTPS.
     if (new URL(provider.authorization_endpoint!).protocol !== "https:") {
       sessionStorage.removeItem(PENDING_KEY);
       throw new Error("Identity-provider authorization endpoint must use HTTPS.");

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type ActivityItem = {
@@ -27,25 +27,53 @@ function label(value: string): string {
   return value.split(/[._-]+/).filter(Boolean).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
 }
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError";
+}
+
 export default function AuthenticatedActivityWorkspace({ request }: { request: ApiRequest }) {
   const [items, setItems] = useState<ActivityItem[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [message, setMessage] = useState("");
+  const requestGeneration = useRef(0);
+
   const load = useCallback(async () => {
+    const generation = ++requestGeneration.current;
     setState("loading");
     setMessage("");
     try {
       const result: unknown = await request("/activity/me?limit=25");
+      if (generation !== requestGeneration.current) return;
       if (!isActivityResponse(result)) throw new Error("The activity response failed validation.");
       setItems(result.items);
       setState("ready");
     } catch (error) {
+      // Tenant changes abort outstanding reads. The tenant-change listener starts
+      // a fresh request; an abort must not be shown as a service outage.
+      if (generation !== requestGeneration.current || isAbortError(error)) return;
       setItems([]);
       setMessage(error instanceof Error ? error.message : "Activity is unavailable.");
       setState("unavailable");
     }
   }, [request]);
-  useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    const handleTenantChange = () => { void load(); };
+    const handleSessionExpiry = () => {
+      ++requestGeneration.current;
+      setItems([]);
+      setMessage("Your session has expired. Sign in again to view activity.");
+      setState("unavailable");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpiry);
+    void load();
+    return () => {
+      ++requestGeneration.current;
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpiry);
+    };
+  }, [load]);
 
   return <div className="panel activity-panel">
     <div className="panel-head">
