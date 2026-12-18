@@ -112,9 +112,9 @@ test("calendar policy workspace clears protected state on tenant and session lif
   ]) assert.ok(source.includes(invalidation), invalidation);
   for (const reset of [
     "setRows([])", "setAuditRows([])", "setAuditPolicy(null)", "setAuditCursor(null)",
-    "setAuditHasMore(false)", "setAuditError("")", "setEditing(null)",
-    "setRetiring(null)", "setRetirementReason("")", "setDraft(blankDraft())",
-    "setFormOpen(false)", "setSaving(false)", "setQuery("")", "setMessage("")"
+    "setAuditHasMore(false)", 'setAuditError("")', "setEditing(null)",
+    "setRetiring(null)", 'setRetirementReason("")', "setDraft(blankDraft())",
+    "setFormOpen(false)", "setSaving(false)", 'setQuery("")', 'setMessage("")'
   ]) assert.ok(source.includes(reset), reset);
   assert.match(source, /setState\("unauthorized"\)/);
   assert.match(source, /void loadPolicies\(\)/);
