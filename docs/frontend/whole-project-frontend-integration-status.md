@@ -140,3 +140,10 @@ This is frontend context isolation. It does not replace tenant-scoped server aut
 The Gradebook workspace now listens for active-tenant replacement and session expiry. Both paths invalidate all outstanding offering, assessment, roster, student-identity, account-link, score, moderation, grading-scheme, result, snapshot and release-history reads/mutations and clear pending release intent. Institution changes clear the selected offering and all dependent gradebook projections before reloading offering choices under the new context. Session expiry clears the selected offering and available choices and requires re-authentication. Regression coverage verifies event registration, invalidation, clearing and listener removal.
 
 This is frontend defense-in-depth for a high-sensitivity academic records workspace. Server-side authorization and tenant-scoped database enforcement remain authoritative; deployed cross-tenant denial, live browser expiry and multi-tab acceptance are still required.
+
+
+## Evidence amendment — Learning workspace tenant/session cleanup
+
+The Learning workspace now invalidates student assignment reads, instructor assignment reads/mutations, offering-context mutations and submission/review reads whenever the active institution changes or the session expires. It clears student assignment records, instructor assignment records, submissions, selected assignment, draft response/feedback and instructor offering/form state. On institution replacement, student assignments reload under the active membership while instructor offering scope must be re-entered; on session expiry, protected records are cleared and sign-in is required. All listeners are removed on unmount.
+
+This closes a frontend stale-record exposure path for student submissions and instructor review content. It does not replace server-side role/tenant authorization or prove deployed cross-tenant denial.
