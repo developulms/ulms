@@ -121,7 +121,9 @@ let tenantReadController = new AbortController();
 function replaceActiveTenantContext(tenantId:string|null):void{
  tenantReadController.abort();
  tenantReadController=new AbortController();
+ const previousTenantId=getActiveTenantId();
  setActiveTenantId(tenantId);
+ if(previousTenantId!==tenantId)window.dispatchEvent(new Event("ulms:tenant-context-changed"));
 }
 async function request<T>(path:string,init?:RequestInit):Promise<T>{
  const base=(import.meta.env.VITE_API_BASE_URL as string|undefined)?.replace(/\/$/,"")||"/api";
