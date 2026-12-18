@@ -8,8 +8,6 @@ type ActivityItem = {
   aggregateId: string;
   occurredAt: string;
 };
-type ActivityResponse = { items: ActivityItem[]; limit: number; nextCursor: string | null };
-
 function isActivityResponse(value: unknown): value is ActivityResponse {
   if (!value || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
