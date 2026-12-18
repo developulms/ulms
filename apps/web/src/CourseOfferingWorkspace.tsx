@@ -143,8 +143,61 @@ export default function CourseOfferingWorkspace({ request }: { request: ApiReque
   }, [request]);
 
   useEffect(() => {
+    const invalidatePendingWork = () => {
+      sequence.current += 1;
+      mutationSequence.current += 1;
+    };
+    const clearWorkspace = () => {
+      setCourses([]);
+      setOfferings([]);
+      setCalendars([]);
+      setOrganizations([]);
+      setTab("courses");
+      setQuery("");
+      setCourseStatus("all");
+      setOfferingStatus("all");
+      setSaving(false);
+      setCourseFormOpen(false);
+      setCourseEditing(null);
+      setCourseCode("");
+      setCourseTitle("");
+      setCourseCredits("3");
+      setCourseDescription("");
+      setCourseDepartmentId("");
+      setOfferingFormOpen(false);
+      setOfferingEditing(null);
+      setOfferingCode("");
+      setOfferingCourseId("");
+      setOfferingCalendarId("");
+      setOfferingTermCode("");
+      setOfferingOrganizationId("");
+      setOfferingMaxEnrollment("");
+      setActionTarget(null);
+      setActionReason("");
+    };
+    const handleTenantChange = () => {
+      invalidatePendingWork();
+      clearWorkspace();
+      setState("loading");
+      setMessage("Institution changed. Reloading courses, offerings and academic dependencies for the active institution.");
+      void load();
+    };
+    const handleSessionExpired = () => {
+      invalidatePendingWork();
+      clearWorkspace();
+      setState("unauthorized");
+      setRegistryAvailability({ courses: "unauthorized", offerings: "unauthorized" });
+      setSupportAvailability({ calendars: "unauthorized", organizations: "unauthorized" });
+      setMessage("Your session has expired. Sign in again to access course and offering records.");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
     void load();
-    return () => { sequence.current += 1; mutationSequence.current += 1; };
+    return () => {
+      invalidatePendingWork();
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
   }, [load]);
 
   const activeCourses = useMemo(() => courses.filter(course => course.status === "active"), [courses]);
