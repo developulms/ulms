@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isActivityResponse, type ActivityResponse } from "./activity-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type ActivityItem = {
@@ -8,22 +9,6 @@ type ActivityItem = {
   aggregateId: string;
   occurredAt: string;
 };
-type ActivityResponse = { items: ActivityItem[]; limit: number; nextCursor: string | null };
-
-function isActivityResponse(value: unknown): value is ActivityResponse {
-  if (!value || typeof value !== "object") return false;
-  const record = value as Record<string, unknown>;
-  return Array.isArray(record.items) && typeof record.limit === "number" &&
-    (record.nextCursor === null || typeof record.nextCursor === "string") &&
-    record.items.every(item => {
-      if (!item || typeof item !== "object") return false;
-      const row = item as Record<string, unknown>;
-      return typeof row.eventId === "string" && typeof row.eventType === "string" &&
-        typeof row.aggregateType === "string" && typeof row.aggregateId === "string" &&
-        typeof row.occurredAt === "string" && Number.isFinite(Date.parse(row.occurredAt));
-    });
-}
-
 function label(value: string): string {
   return value.split(/[._-]+/).filter(Boolean).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
 }
