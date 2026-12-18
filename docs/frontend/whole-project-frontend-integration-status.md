@@ -126,3 +126,10 @@ This is an incremental authenticated Activity slice, not proof of the entire Act
 The Student Portal course-registration workspace now clears tenant-scoped offerings, enrolment history, withdrawal snapshots and pending mutation state when the active institution changes or the authenticated session expires. It invalidates stale load/mutation generations before reloading under the new tenant context; session expiry marks both data sources unauthorized and disables registration/withdrawal until re-authentication. Focused regression coverage verifies both event subscriptions, cleanup and listener removal.
 
 This protects the existing registration workflow from stale cross-institution display. It does not replace server-side tenant isolation or deployed cross-tenant denial tests, and it does not implement the separately documented waitlist, prerequisite, fee-hold or timetable-collision rules.
+
+
+## Evidence amendment — Gradebook tenant/session cleanup
+
+The Gradebook workspace now listens for active-tenant replacement and session expiry. Both paths invalidate all outstanding offering, assessment, roster, student-identity, account-link, score, moderation, grading-scheme, result, snapshot and release-history reads/mutations and clear pending release intent. Institution changes clear the selected offering and all dependent gradebook projections before reloading offering choices under the new context. Session expiry clears the selected offering and available choices and requires re-authentication. Regression coverage verifies event registration, invalidation, clearing and listener removal.
+
+This is frontend defense-in-depth for a high-sensitivity academic records workspace. Server-side authorization and tenant-scoped database enforcement remain authoritative; deployed cross-tenant denial, live browser expiry and multi-tab acceptance are still required.
