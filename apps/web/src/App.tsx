@@ -23,6 +23,7 @@ import { filterWorkspaceGroups } from "./workspace-navigation.mjs";
 import { getOverviewReadiness } from "./overview-readiness.mjs";
 import PreferencesWorkspace from "./PreferencesWorkspace";
 import DeviceWorkspace from "./DeviceWorkspace";
+import HostingDeploymentWorkspace from "./HostingDeploymentWorkspace";
 import InstitutionalResourceWorkspace from "./InstitutionalResourceWorkspace";
 import CourseOfferingWorkspace from "./CourseOfferingWorkspace";
 import CurriculumWorkspace from "./CurriculumWorkspace";
@@ -661,6 +662,7 @@ export default function App(){
  view==="facultyPortal"?<FacultyWorkspace onNavigate={next=>go(next)}/>:
  (view==="academicAdmin"||view==="universityManagement"||view==="platformOperations")?<RoleWorkspace view={view} onNavigate={next=>go(next)}/>:
  view==="settings"?<PreferencesWorkspace/>:view==="devices"?<DeviceWorkspace installAvailable={Boolean(installPrompt)} installed={installed} installStatus={installStatus} installing={installing} onInstall={installApp}/>:view==="tenantFixtures"?<TenantDemoFixtureConsumer key={activeTenant??"no-active-tenant"} accessToken={authenticated?getAccessToken()??undefined:undefined} tenantId={activeTenant??undefined}/>:view==="macEnvironment"?<MacEnvironmentConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="mac"?<MacDemoDataConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="mad"?<MadOperationsOverview accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="policies"?<MacAuthorizationPolicyConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="audit"?<MacPlatformAuditConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:
+ view==="hosting"?<HostingDeploymentWorkspace/>:
  <DomainWorkspace key={`${activeTenant??"no-active-tenant"}:${view}`} view={view as "courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"settings"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations"|"developer"|"devices"|"policies"|"audit"|"identityAccess"|"tenantLifecycle"|"admissions"|"academicStructure"|"learningContent"|"timetableAttendance"|"notifications"|"research"|"quality"|"facilities"|"reporting"|"search"|"recordsManagement"|"hosting"|"aiGateway"|"agents"|"marketplace"|"partners"|"billing"|"studentServices"} onNavigate={next=>go(next as View)}/> }</>}</section>
  <footer className="footer"><span>ULMS · University Learning Management System</span><span>Architecture-aligned foundation · No synthetic production data</span></footer></div></main></div>;
 }
