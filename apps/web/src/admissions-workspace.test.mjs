@@ -109,7 +109,7 @@ test("applicant and reviewer records resolve programme and intake references to 
 test("admissions mutations cannot publish stale results after workspace unmount", async () => {
   const source = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /const mutationSequence = useRef\(0\)/);
-  assert.match(source, /sequence\.current \+= 1; mutationSequence\.current \+= 1/);
+  assert.match(source, /const invalidatePendingWork = \(\) => \{[\s\S]*?sequence\.current \+= 1;[\s\S]*?mutationSequence\.current \+= 1/);
   for (const name of ["async function createIntake", "async function intakeAction", "async function submitApplication", "async function startReview", "async function submitDecision", "async function withdraw"]) {
     const start = source.indexOf(name);
     const end = source.indexOf(name === "async function createIntake" ? "async function intakeAction" :
@@ -209,19 +209,17 @@ test("applicant-facing accepted status explains the membership and reviewer auth
 
 test("admissions workspace clears institution-scoped records and invalidates mutations on tenant switch", async () => {
   const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(workspace, /window\\.addEventListener\\("ulms:tenant-context-changed", handleTenantChange\\)/);
-  for (const setter of ["setPrograms([])", "setIntakes([])", "setApplications([])", "setMyApplications([])", "setSelected(null)", "setWithdrawalTarget(null)", "setWithdrawalReason(\"\")"]) {
-    assert.ok(workspace.includes(setter), setter);
-  }
-  assert.match(workspace, /mutationSequence\\.current \\+= 1/);
-  assert.match(workspace, /Institution changed\\. Reloading admissions records and programme options for the active institution\\./);
-  assert.match(workspace, /window\\.removeEventListener\\("ulms:tenant-context-changed", handleTenantChange\\)/);
+  assert.ok(workspace.includes('window.addEventListener("ulms:tenant-context-changed", handleTenantChange)'));
+  for (const setter of ["setPrograms([])", "setIntakes([])", "setApplications([])", "setMyApplications([])", "setSelected(null)", "setWithdrawalTarget(null)", 'setWithdrawalReason("")']) assert.ok(workspace.includes(setter), setter);
+  assert.ok(workspace.includes("mutationSequence.current += 1"));
+  assert.ok(workspace.includes("Institution changed. Reloading admissions records and programme options for the active institution."));
+  assert.ok(workspace.includes('window.removeEventListener("ulms:tenant-context-changed", handleTenantChange)'));
 });
 
 test("admissions workspace removes protected records and mutations on session expiry", async () => {
   const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(workspace, /window\\.addEventListener\\("ulms:session-expired", handleSessionExpired\\)/);
-  assert.match(workspace, /setAvailability\\(\\{ programs: false, intakes: false, applications: false, myApplications: false \\}\\)/);
-  assert.match(workspace, /Your session has expired\\. Sign in again to view or manage admissions records\\./);
-  assert.match(workspace, /window\\.removeEventListener\\("ulms:session-expired", handleSessionExpired\\)/);
+  assert.ok(workspace.includes('window.addEventListener("ulms:session-expired", handleSessionExpired)'));
+  assert.ok(workspace.includes('setAvailability({ programs: false, intakes: false, applications: false, myApplications: false })'));
+  assert.ok(workspace.includes("Your session has expired. Sign in again to view or manage admissions records."));
+  assert.ok(workspace.includes('window.removeEventListener("ulms:session-expired", handleSessionExpired)'));
 });
