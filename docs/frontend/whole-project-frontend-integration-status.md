@@ -133,3 +133,10 @@ This protects the existing registration workflow from stale cross-institution di
 The dedicated Courses & Offerings workspace now invalidates outstanding reads and mutations and clears courses, offerings, calendars, organization hierarchy, active tabs, filters, edit/create forms and lifecycle action snapshots when the institution changes or the session expires. On tenant replacement it reloads the four authoritative registry projections under the new tenant context. On session expiry it clears protected records and marks course, offering, calendar and organization projections unauthorized. Regression tests cover both event paths and listener cleanup.
 
 This is frontend context isolation. It does not replace tenant-scoped server authorization or deployed multi-tenant acceptance, and it does not establish completion of the full course scheduling, capacity, registration, attendance and teaching lifecycle.
+
+
+## Evidence amendment — Gradebook tenant/session cleanup
+
+The Gradebook workspace now listens for active-tenant replacement and session expiry. Both paths invalidate all outstanding offering, assessment, roster, student-identity, account-link, score, moderation, grading-scheme, result, snapshot and release-history reads/mutations and clear pending release intent. Institution changes clear the selected offering and all dependent gradebook projections before reloading offering choices under the new context. Session expiry clears the selected offering and available choices and requires re-authentication. Regression coverage verifies event registration, invalidation, clearing and listener removal.
+
+This is frontend defense-in-depth for a high-sensitivity academic records workspace. Server-side authorization and tenant-scoped database enforcement remain authoritative; deployed cross-tenant denial, live browser expiry and multi-tab acceptance are still required.
