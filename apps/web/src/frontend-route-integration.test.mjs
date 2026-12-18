@@ -82,7 +82,7 @@ test("cloud and hosting workspace is nested behind the MAC environment control-p
 });
 
 test("MAC environment console withholds all nested hosting controls when no authenticated token is supplied", () => {
-  const guestBranch = macEnvironment.split("if (!accessToken)")[1]?.split("\n  }")[0] ?? "";
+  const guestBranch = macEnvironment.split("if (!accessToken || !platformAdminVerified)")[1]?.split("\n  }")[0] ?? "";
   assert.match(guestBranch, /return <section/);
   assert.doesNotMatch(guestBranch, /children/);
   assert.match(macEnvironment, /children && <section className="mac-panel" aria-label="Privileged hosting workspace">/);
