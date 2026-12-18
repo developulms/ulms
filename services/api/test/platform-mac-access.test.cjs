@@ -1,11 +1,12 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { URL } = require("node:url");
 
-const root = new URL("../src/platform-admin/", import.meta.url);
-const controller = await readFile(new URL("platform-mac-access.controller.ts", root), "utf8");
-const service = await readFile(new URL("platform-mac-access.service.ts", root), "utf8");
-const moduleSource = await readFile(new URL("platform-admin.module.ts", root), "utf8");
+const root = new URL("../src/platform-admin/", "file://" + __filename);
+const controller = readFileSync(new URL("platform-mac-access.controller.ts", root), "utf8");
+const service = readFileSync(new URL("platform-mac-access.service.ts", root), "utf8");
+const moduleSource = readFileSync(new URL("platform-admin.module.ts", root), "utf8");
 
 test("hosting access is exposed only as a no-store authenticated platform MAC endpoint", () => {
   assert.match(controller, /@Controller\("platform\/mac\/access"\)/);
