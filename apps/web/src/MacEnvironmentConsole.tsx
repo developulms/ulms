@@ -6,7 +6,7 @@ export function MacEnvironmentConsole({ accessToken, platformAdminVerified = fal
       <p className="eyebrow">ULMS · Master Admin Console</p>
       <h1 id="mac-environment-title">Environment configuration control</h1>
       <p className="mac-muted">A server-verified platform-administrator authorization decision is required. A signed-in user session alone is insufficient. Environment configuration is privileged platform control.</p>
-      <div className="mac-alert" role="status">Platform-administrator authorization is not connected. Access is denied by default; no environment values or secrets are requested by this screen.</div>
+      <div className="mac-alert" role="status">Platform-administrator authorization was not verified. An active hosting permission and recent multi-factor authentication are required; access is denied by default.</div>
     </section>;
   }
 
