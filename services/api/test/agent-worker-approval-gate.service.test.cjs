@@ -44,11 +44,13 @@ function fixture({ failSuccessAudit = false } = {}) {
     } },
     async withTransaction(operation) {
       const before = new Set(receipts);
+      const auditCountBefore = audits.length;
       try {
         return await operation({});
       } catch (error) {
         receipts.clear();
         for (const id of before) receipts.add(id);
+        audits.length = auditCountBefore;
         throw error;
       }
     }
@@ -115,6 +117,6 @@ test("failed success-audit persistence rolls back the one-time consumption recei
     /audit store unavailable/
   );
   assert.equal(f.receipts.size, 0);
-  assert.equal(f.audits.filter(item => item[3] === "succeeded").length, 1);
+  assert.equal(f.audits.filter(item => item[3] === "succeeded").length, 0);
   assert.equal(f.audits.at(-1)[3], "failed");
 });
