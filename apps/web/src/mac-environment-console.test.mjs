@@ -6,7 +6,7 @@ const source = await readFile(new URL("./MacEnvironmentConsole.tsx", import.meta
 
 test("MAC environment console fails closed without an administrator session", () => {
   assert.match(source, /if \(!accessToken \|\| !platformAdminVerified\)/);\n  assert.match(source, /platformAdminVerified = false/);\n  assert.match(source, /A signed-in user session alone is insufficient/);\n  assert.match(source, /Access is denied by default/);
-  assert.match(source, /verified platform administrator OIDC session/);
+  assert.match(source, /server-verified platform-administrator authorization decision/);
   assert.match(source, /Environment configuration is privileged platform control/);
 });
 
