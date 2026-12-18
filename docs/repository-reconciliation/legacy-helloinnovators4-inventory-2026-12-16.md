@@ -434,3 +434,26 @@ The 14 legacy-only frontend paths were compared by path and responsibility again
 - [ ] Update this register with commit/PR evidence for every port or archival decision.
 
 **Frontend reconciliation status:** all 14 legacy-only frontend paths now have an identified active counterpart or an explicit review decision. Semantic test-assertion reconciliation remains open; no legacy frontend path is silently discarded.
+
+
+## Fresh recursive-tree refresh — 18 December 2026
+
+A new complete recursive-tree comparison was performed after active-main commit `0399be006761e3248097ddb40e96121720eb2d02`. The recovered original remained on its current `main` tree. Counts below distinguish all tree entries from file blobs.
+
+| Measure | Active `developulms/ulms` | Recovered `helloinnovators4/ulms` |
+|---|---:|---:|
+| Recursive tree entries (files + directories) | 825 | 398 |
+| Tracked file blobs | 772 | 380 |
+| Files under `apps/web/` | 244 | 34 |
+| API files under `services/api/` (active) / `apps/api/` (recovered) | 326 | 151 |
+| Documentation files under `docs/` (active) / `DOCS/` (recovered) | 174 | 182 |
+
+- Exact shared blob paths: **29**.
+- Active-only blob paths: **743**.
+- Recovered-only blob paths: **351**.
+- The 351 recovered-only paths comprise **14 frontend files**, **151 legacy API files**, **182 documentation files**, and **4 other files**.
+- These are path-level counts, not semantic parity or functionality scores. The active repository's newer `services/api/` layout is not an exact-path match for the recovered `apps/api/` layout; the documentation roots also differ by case and structure.
+- The recovered-only files remain reconciliation candidates until each receives an explicit disposition: port required, already superseded with replacement evidence, historical source to preserve under `docs/`, duplicate, obsolete with rationale, or unresolved. Do not wholesale-copy the legacy API or documents over the active architecture.
+- The current atomic catalogue remains **91 modules: 11 in progress, 80 planned, 0 fully implemented, 0 verified**. These planning statuses must not be inferred from tree counts or the legacy 32-module register.
+
+The previous 16 December snapshot above is retained as historical evidence. This refresh supersedes its inventory counts only; it does not close any legacy-only path disposition or assert that repository reconciliation is complete.
