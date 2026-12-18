@@ -105,3 +105,17 @@ A live authenticated deployment must not be claimed until:
 ## Change control
 
 Update this document, the module catalogue and roadmap in the same delivery slice as implementation. Record exact commit SHA, PR, required check conclusions, test coverage, live environment evidence and remaining external prerequisites. Do not inflate module completion counts.
+
+
+## Evidence amendment — authenticated Activity cursor pagination
+
+PR work on branch `frontend/activity-cursor-pagination` adds stable keyset pagination to the authenticated self-service Activity feed:
+
+- `GET /activity/me` accepts a bounded `limit` (1–50, default 25) and opaque `cursor`.
+- The continuation boundary uses the descending `occurredAt` plus `_id` ordering already supported by migration `0039`'s tenant/subject timeline index.
+- The service obtains the verified subject and tenant-scoped collection from the trusted tenant context; cursor filters cannot select another subject or tenant.
+- The API returns `nextCursor` only when another page exists and validates malformed/oversized cursors as client errors.
+- The Activity workspace validates the continuation contract, appends deduplicated rows, exposes a Load more action, and resets pagination when the tenant/session changes. The shared API client aborts outstanding tenant-scoped GET requests on context replacement.
+- Focused service tests cover page boundaries, stable same-timestamp ordering, malformed cursors, bounded limits and unauthenticated context.
+
+This is an incremental authenticated Activity slice, not proof of the entire Activity lifecycle or live production acceptance. Historical backfill/retention policy, live browser acceptance, multi-tab session expiry and cross-subject/cross-tenant deployed denial tests remain release gates.
