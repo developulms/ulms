@@ -72,3 +72,10 @@ test("admissions remains visibly partial until acceptance provisions the student
   assert.match(overview, /partialSlices=new Set<View>\(\["learning","assessment","admissions"\]\)/);
   assert.doesNotMatch(overview, /connectedSlices=new Set<View>\([^;]*"admissions"/);
 });
+
+test("cloud and hosting workspace is nested behind the MAC environment control-plane session gate", () => {
+  const hostingRoute = app.split('view==="hosting"')[1]?.split(':\n <DomainWorkspace')[0] ?? "";
+  assert.match(hostingRoute, /MacEnvironmentConsole/);
+  assert.match(hostingRoute, /accessToken=\{authenticated\?getAccessToken\(\)\?\?undefined:undefined\}/);
+  assert.match(hostingRoute, /HostingDeploymentWorkspace/);
+});
