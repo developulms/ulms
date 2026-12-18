@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("./HostingDeploymentWorkspace.tsx", import.meta.url), "utf8");
+const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
 
 test("hosting readiness uses the actual NestJS API workspace path", () => {
   assert.match(source, /root: "services\/api"/);
@@ -21,3 +22,5 @@ test("browser deployment configuration excludes secret values", () => {
   assert.match(source, /MONGODB_URI/);
   assert.doesNotMatch(source, /MONGODB_URI:\s*[^\n]*value/);
 });
+
+test("hosting workspace is connected to the primary application route", () => { assert.match(app, /import HostingDeploymentWorkspace from "\.\/HostingDeploymentWorkspace"/); assert.match(app, /view==="hosting"\?<HostingDeploymentWorkspace\/>/); });
