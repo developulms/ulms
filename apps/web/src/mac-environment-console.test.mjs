@@ -5,8 +5,11 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("./MacEnvironmentConsole.tsx", import.meta.url), "utf8");
 
 test("MAC environment console fails closed without an administrator session", () => {
-  assert.match(source, /if \(!accessToken\)/);
-  assert.match(source, /verified platform administrator OIDC session/);
+  assert.match(source, /if \(!accessToken \|\| !platformAdminVerified\)/);
+  assert.match(source, /platformAdminVerified = false/);
+  assert.match(source, /A signed-in user session alone is insufficient/);
+  assert.match(source, /Access is denied by default/);
+  assert.match(source, /server-verified platform-administrator authorization decision/);
   assert.match(source, /Environment configuration is privileged platform control/);
 });
 
