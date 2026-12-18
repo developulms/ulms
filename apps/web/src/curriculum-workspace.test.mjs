@@ -57,7 +57,11 @@ test("curriculum mutations only report verified success after programme and curr
 test("curriculum mutations cannot publish stale results after programme change or workspace unmount", async () => {
   const source = await readFile(new URL("./CurriculumWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /const mutationSequence = useRef\(0\)/);
-  assert.match(source, /sequence\.current \+= 1; mutationSequence\.current \+= 1/);
+  assert.match(source, /sequence\.current \+= 1/);
+  assert.match(source, /mutationSequence\.current \+= 1/);
+  assert.match(source, /ulms:tenant-context-changed/);
+  assert.match(source, /ulms:session-expired/);
+  assert.match(source, /window\.removeEventListener/);
   assert.match(source, /return \(\) => \{ mutationSequence\.current \+= 1; \}/);
   for (const name of ["async function submitProgram", "async function submitCurriculum", "async function confirmAction"]) {
     const start = source.indexOf(name);
