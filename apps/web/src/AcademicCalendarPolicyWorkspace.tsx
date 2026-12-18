@@ -47,6 +47,36 @@ export default function AcademicCalendarPolicyWorkspace({ request }: { request: 
   const auditSequence = useRef(0);
   const auditIds = useRef(new Set<string>());
   const auditCursorKeys = useRef(new Set<string>());
+  const requestContext = useRef(request);
+
+  // A changed authenticated request client represents a new security context
+  // (for example, tenant switch, token refresh or sign-out/sign-in). Never keep
+  // the previous context's policy, audit or draft data on screen.
+  useEffect(() => {
+    if (requestContext.current === request) return;
+    requestContext.current = request;
+    listSequence.current += 1;
+    auditSequence.current += 1;
+    mutationSequence.current += 1;
+    auditIds.current.clear();
+    auditCursorKeys.current.clear();
+    setRows([]);
+    setAuditRows([]);
+    setAuditPolicy(null);
+    setAuditCursor(null);
+    setAuditHasMore(false);
+    setAuditLoading(false);
+    setAuditError("");
+    setEditing(null);
+    setRetiring(null);
+    setRetirementReason("");
+    setDraft(blankDraft());
+    setFormOpen(false);
+    setSaving(false);
+    setQuery("");
+    setMessage("");
+    setState("loading");
+  }, [request]);
 
   const loadPolicies = useCallback(async (): Promise<boolean> => {
     const sequence = ++listSequence.current;
