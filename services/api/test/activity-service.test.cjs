@@ -100,7 +100,7 @@ test("activity feed rejects unbounded or malformed page sizes and cursors", asyn
       nonCanonical,
       cursorFor({ occurredAt: "2026-12-16T10:00:00.000Z", eventId: "event-1", tenantId: "tenant-b" }),
       cursorFor({ occurredAt: "2026-12-16T10:00:00.000Z", eventId: " event-1" }),
-      cursorFor({ occurredAt: "2026-12-16T10:00:00.000Z", eventId: "event-\\n1" })
+      cursorFor({ occurredAt: "2026-12-16T10:00:00.000Z", eventId: "event-\u00001" })
     ]) {
       await assert.rejects(f.service.listMine("10", cursor), /Activity cursor is invalid/);
     }
