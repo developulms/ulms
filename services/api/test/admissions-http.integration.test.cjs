@@ -10,7 +10,8 @@ const tenants = ["admissions-university-a", "admissions-university-b"];
 const reviewerPermissions = [
   "academic.resource.create", "academic.resource.read",
   "admissions.intake.create", "admissions.intake.read", "admissions.intake.manage",
-  "admissions.application.read", "admissions.application.review", "admissions.application.decide"
+  "admissions.application.read", "admissions.application.review", "admissions.application.decide",
+  "admissions.application.provision"
 ];
 const applicantPermissions = [
   "admissions.intake.read", "admissions.application.submit",
@@ -124,6 +125,63 @@ test("admissions HTTP lifecycle enforces tenant isolation, eligibility, reviewer
     assert.equal(decision.statusCode, 201);
     assert.equal(decision.json().status, "accepted");
 
+    // Admission acceptance is not itself student provisioning. The registrar action
+    // must fail closed until the applicant has an active student membership.
+    const provisionUrl = "/admissions/applications/" + application._id + "/provision-student";
+    const membershipMissing = await inject("POST", provisionUrl, tenants[0], {
+      expectedUpdatedAt: decision.json().updatedAt
+    });
+    assert.equal(membershipMissing.statusCode, 403);
+    assert.equal(await mongo.db.collection("tenant_resource_registry").countDocuments({
+      tenantId: tenants[0], resourceType: "student"
+    }), 0);
+
+    const membershipNow = new Date();
+    await mongo.db.collection("tenant_memberships").insertOne({
+      _id: "admissions-applicant-student-membership",
+      tenantId: tenants[0],
+      subjectId: "admissions-applicant-subject",
+      status: "active",
+      roles: ["student"],
+      permissions: [],
+      createdAt: membershipNow,
+      updatedAt: membershipNow
+    });
+
+    const provisioned = await inject("POST", provisionUrl, tenants[0], {
+      expectedUpdatedAt: decision.json().updatedAt
+    });
+    assert.equal(provisioned.statusCode, 201);
+    const provisionedBody = provisioned.json();
+    assert.equal(provisionedBody.applicationId, application._id);
+    assert.equal(provisionedBody.programId, "program-2027");
+    assert.equal(provisionedBody.provisioned, true);
+    assert.equal(provisionedBody.alreadyProvisioned, false);
+    assert.equal(typeof provisionedBody.studentResourceId, "string");
+    assert.ok(provisionedBody.studentResourceId.length > 0);
+
+    const student = await mongo.db.collection("tenant_resource_registry").findOne({
+      tenantId: tenants[0], resourceType: "student", resourceId: provisionedBody.studentResourceId
+    });
+    assert.equal(student.status, "active");
+    assert.equal(student.parentResourceType, "academic_program");
+    assert.equal(student.parentResourceId, "program-2027");
+
+    const identityLink = await mongo.db.collection("tenant_student_identity_links").findOne({
+      tenantId: tenants[0], subjectId: "admissions-applicant-subject", status: "ACTIVE"
+    });
+    assert.equal(identityLink.studentResourceId, provisionedBody.studentResourceId);
+
+    const retryProvision = await inject("POST", provisionUrl, tenants[0], {
+      expectedUpdatedAt: decision.json().updatedAt
+    });
+    assert.equal(retryProvision.statusCode, 201);
+    assert.equal(retryProvision.json().alreadyProvisioned, true);
+    assert.equal(retryProvision.json().studentResourceId, provisionedBody.studentResourceId);
+    assert.equal(await mongo.db.collection("tenant_resource_registry").countDocuments({
+      tenantId: tenants[0], resourceType: "student"
+    }), 1);
+
     const crossTenantSelfList = await inject("GET", "/admissions/me/applications", tenants[1], undefined, "admissions-applicant-b");
     assert.equal(crossTenantSelfList.statusCode, 200);
     assert.deepEqual(crossTenantSelfList.json().items, []);
@@ -139,6 +197,7 @@ test("admissions HTTP lifecycle enforces tenant isolation, eligibility, reviewer
     assert.deepEqual(events.map(event => event.eventType).sort(), [
       "admissions.application.decision.recorded",
       "admissions.application.review.started",
+      "admissions.application.student.provisioned",
       "admissions.application.submitted",
       "admissions.intake.created",
       "admissions.intake.opened"
