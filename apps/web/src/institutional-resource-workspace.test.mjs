@@ -42,3 +42,29 @@ test("institutional resource register table has a descriptive caption and explic
   assert.match(workspace, /<caption className="sr-only">Institutional resource register with resource type, identifier, parent reference, lifecycle status, last update and available actions<\/caption>/);
   assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 6);
 });
+
+
+test("institutional registry clears tenant-scoped rows and pending mutations before reloading on institution change", async () => {
+  const workspace = await readFile(new URL("./InstitutionalResourceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /window\.addEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+  const start = workspace.indexOf("const handleTenantChange = () => {");
+  const end = workspace.indexOf("const handleSessionExpired = () => {", start);
+  const handler = workspace.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ["clearProtectedRegistry();", "void load();"]) assert.ok(handler.includes(expected), expected);
+  assert.match(workspace, /const clearProtectedRegistry = \(\) => \{[\s\S]*?setRows\(\[\]\)/);
+  assert.match(workspace, /window\.removeEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+});
+
+test("institutional registry clears protected records and requires sign-in when the session expires", async () => {
+  const workspace = await readFile(new URL("./InstitutionalResourceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
+  const start = workspace.indexOf("const handleSessionExpired = () => {");
+  const end = workspace.indexOf('window.addEventListener("ulms:tenant-context-changed"', start);
+  const handler = workspace.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ["clearProtectedRegistry();", 'setState("unauthorized");', "Your session has expired. Sign in again to access institutional resource records."]) assert.ok(handler.includes(expected), expected);
+  assert.match(workspace, /sequence\.current \+= 1/);
+  assert.match(workspace, /mutationSequence\.current \+= 1/);
+  assert.match(workspace, /window\.removeEventListener\("ulms:session-expired", handleSessionExpired\)/);
+});
