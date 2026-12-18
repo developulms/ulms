@@ -94,3 +94,25 @@ test("repeated calendar policy row actions identify the exact policy version", a
     assert.ok(source.includes(handler), "The existing policy action handler must remain wired: " + handler);
   }
 });
+
+
+test("calendar policy workspace clears tenant-bound data and invalidates work when the authenticated request context changes", async () => {
+  const source = await readFile(new URL("./AcademicCalendarPolicyWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /const requestContext = useRef\(request\)/);
+  assert.match(source, /if \(requestContext\.current === request\) return/);
+  assert.match(source, /requestContext\.current = request/);
+  for (const invalidation of [
+    "listSequence.current += 1",
+    "auditSequence.current += 1",
+    "mutationSequence.current += 1",
+    "auditIds.current.clear()",
+    "auditCursorKeys.current.clear()"
+  ]) assert.ok(source.includes(invalidation), invalidation);
+  for (const reset of [
+    "setRows([])", "setAuditRows([])", "setAuditPolicy(null)", "setAuditCursor(null)",
+    "setAuditHasMore(false)", "setAuditError("")", "setEditing(null)",
+    "setRetiring(null)", "setRetirementReason("")", "setDraft(blankDraft())",
+    "setFormOpen(false)", "setSaving(false)", "setQuery("")", "setMessage("")"
+  ]) assert.ok(source.includes(reset), reset);
+  assert.match(source, /useEffect\(\(\) => \{\n    if \(requestContext\.current === request\)/);
+});
