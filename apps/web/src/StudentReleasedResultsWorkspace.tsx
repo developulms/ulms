@@ -31,6 +31,41 @@ export default function StudentReleasedResultsWorkspace({ request }: { request: 
     loadSequence.current += 1;
     requestInFlight.current = false;
   }, []);
+  useEffect(() => {
+    const clearHistory = () => {
+      loadSequence.current += 1;
+      requestInFlight.current = false;
+      consumedCursors.current.clear();
+      loadedSnapshotIds.current.clear();
+      setItems([]);
+      setNextCursor(null);
+      setHasMore(false);
+      setBusy(false);
+      setLoaded(false);
+      setHistoryQuery("");
+      setHistorySort("newest");
+      setNotice("");
+    };
+    const handleTenantChange = () => {
+      clearHistory();
+      setError("");
+      setNotice("Institution changed. Reloading released results for the active institution.");
+      void loadResults(false);
+    };
+    const handleSessionExpired = () => {
+      clearHistory();
+      setError("Your session has expired. Sign in again to access released academic results.");
+    };
+    window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+    window.addEventListener("ulms:session-expired", handleSessionExpired);
+    return () => {
+      loadSequence.current += 1;
+      requestInFlight.current = false;
+      window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      window.removeEventListener("ulms:session-expired", handleSessionExpired);
+    };
+  }, []);
+
 
   function exportResults() {
     if (visibleSnapshots.length === 0) return;

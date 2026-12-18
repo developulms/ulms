@@ -161,3 +161,10 @@ This is frontend stale-data protection only. Backend tenant authorization and tr
 The learning workspace invalidates outstanding student assignment, instructor assignment, offering-context and submission-review operations when the institution changes or the authenticated session expires. It clears student assignments, instructor assignments, submissions, selected assignment, offering and draft/review fields; institution replacement reloads student assignments under the active context, while session expiry clears protected data and requires sign-in. Regression tests cover both transitions.
 
 This is frontend stale-data protection only. Server-side tenant and course-offering authorization remains authoritative; live OIDC, cross-tenant denial and deployed acceptance remain outstanding.
+
+
+## Evidence amendment — student released-results context lifecycle
+
+The student released-results workspace invalidates active result reads and clears protected rows, pagination cursors, snapshot de-duplication state, history filters, loading flags and notices when the institution changes or the authenticated session expires. On institution replacement it reloads results under the active context; on session expiry it clears protected state and displays a sign-in-required message. Event listeners are removed on workspace cleanup. Focused lifecycle assertions cover both transitions.
+
+This is frontend stale-data protection only. It does not replace server-side tenant/subject authorization or prove live identity-provider expiry, cross-tenant denial, audit correctness or deployed acceptance.

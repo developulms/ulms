@@ -72,3 +72,27 @@ test("published student result table uses explicit column header semantics", asy
  assert.equal((source.match(/<th scope="col">/g) ?? []).length, 3);
  assert.equal((source.match(/<th>/g) ?? []).length, 0);
 });
+
+
+test("released results invalidate pagination and reload for the active institution after tenant replacement", async () => {
+  const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /window\.addEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+  const start = source.indexOf("const handleTenantChange = () => {");
+  const end = source.indexOf("const handleSessionExpired = () => {", start);
+  const handler = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ["clearHistory();", "setError(\"\");", "void loadResults(false);"]) assert.ok(handler.includes(expected), expected);
+  for (const expected of ["consumedCursors.current.clear()", "loadedSnapshotIds.current.clear()", "setItems([])", "setNextCursor(null)", "setHasMore(false)", "setLoaded(false)"]) assert.ok(source.includes(expected), expected);
+  assert.match(source, /window\.removeEventListener\("ulms:tenant-context-changed", handleTenantChange\)/);
+});
+
+test("released results clear protected snapshots and require sign-in after session expiry", async () => {
+  const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
+  const start = source.indexOf("const handleSessionExpired = () => {");
+  const end = source.indexOf('window.addEventListener("ulms:tenant-context-changed"', start);
+  const handler = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const expected of ["clearHistory();", "Your session has expired. Sign in again to access released academic results."]) assert.ok(handler.includes(expected), expected);
+  assert.match(source, /window\.removeEventListener\("ulms:session-expired", handleSessionExpired\)/);
+});
