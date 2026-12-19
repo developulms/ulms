@@ -1,9 +1,10 @@
 const SESSION_INVALIDATION_KEY = "ulms.session.invalidated";
 
 /** Broadcast logout/expiry without persisting credentials or identity data. */
-export function announceSessionInvalidation(storage = window.localStorage): void {
+export function announceSessionInvalidation(storage): void {
   try {
-    storage.setItem(SESSION_INVALIDATION_KEY, String(Date.now()) + ":" + String(Math.random()));
+    const targetStorage = storage || window.localStorage;
+    targetStorage.setItem(SESSION_INVALIDATION_KEY, String(Date.now()) + ":" + String(Math.random()));
   } catch {
     // Storage may be unavailable; the current tab still completes local cleanup.
   }
