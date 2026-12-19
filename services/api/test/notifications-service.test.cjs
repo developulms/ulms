@@ -7,10 +7,11 @@ function fixture({ rows = [], membership = { tenantId: "tenant-a", subjectId: "r
   const inserted = [];
   const updates = [];
   let findFilter;
+  let requestedLimit;
   const notificationCollection = {
     find(filter) {
       findFilter = filter;
-      return { sort() { return this; }, limit() { return this; }, toArray: async () => rows };
+      return { sort() { return this; }, limit(value) { requestedLimit = value; return this; }, toArray: async () => rows };
     },
     countDocuments: async () => rows.filter(row => row.readAt === null).length,
     insertOne: async (doc, session) => { inserted.push({ doc, session }); },
@@ -30,7 +31,8 @@ function fixture({ rows = [], membership = { tenantId: "tenant-a", subjectId: "r
   return {
     service: new NotificationsService(mongo, context, collections, outbox),
     inserted, updates, outboxEvents, session,
-    get findFilter() { return findFilter; }
+    get findFilter() { return findFilter; },
+    get requestedLimit() { return requestedLimit; }
   };
 }
 
@@ -75,4 +77,30 @@ test("read-state update is scoped to the current recipient", async () => {
   });
   assert.ok(f.updates[0].update.$set.readAt instanceof Date);
   assert.equal(result.alreadyRead, false);
+});
+
+test("inbox uses stable cursor pagination and emits a continuation only when another row exists", async () => {
+  const createdAt = new Date("2026-12-19T10:00:00.000Z");
+  const f = fixture({ rows: [
+    { _id: "123e4567-e89b-12d3-a456-426614174001", title: "First", body: "A", category: "academic", createdAt, readAt: null },
+    { _id: "123e4567-e89b-12d3-a456-426614174000", title: "Second", body: "B", category: "academic", createdAt, readAt: null }
+  ] });
+  const result = await f.service.listMine("1");
+  assert.equal(f.requestedLimit, 2);
+  assert.equal(result.items.length, 1);
+  assert.equal(typeof result.nextCursor, "string");
+  const decoded = JSON.parse(Buffer.from(result.nextCursor, "base64url").toString("utf8"));
+  assert.deepEqual(decoded, {
+    createdAt: createdAt.toISOString(),
+    notificationId: "123e4567-e89b-12d3-a456-426614174001"
+  });
+});
+
+test("inbox rejects malformed page sizes and non-canonical cursors", async () => {
+  const f = fixture();
+  await assert.rejects(f.service.listMine("0"), /page size/);
+  await assert.rejects(f.service.listMine("51"), /page size/);
+  await assert.rejects(f.service.listMine("25", "not-a-cursor"), /cursor/);
+  const malformed = Buffer.from(JSON.stringify({ createdAt: "not-a-date", notificationId: "123e4567-e89b-12d3-a456-426614174000" })).toString("base64url");
+  await assert.rejects(f.service.listMine("25", malformed), /cursor/);
 });
