@@ -52,3 +52,16 @@ A workstream may be reported complete only when every in-scope atomic module has
 ## Execution policy
 
 Work in the order above while allowing prerequisite fixes to be implemented ahead of dependent user journeys. Within each workstream, prioritize the highest-dependency lifecycle blockers, then complete the vertical slice through UI, API, authorization, persistence, audit, tests and documentation. Preserve the approved interface and MongoDB-native architecture. Reconcile findings against the current branch before editing; do not overwrite newer work or duplicate an already merged slice. Update atomic module statuses only with exact implementation and verification evidence.
+
+
+## Workstream 02 implementation record — authentication and identity
+
+Branch: `workstream/02-authentication-identity`
+
+- Hardened OIDC discovery and authorization-code token exchange with exact issuer matching, strict HTTPS endpoint validation, credential-free requests, cache disabled and redirect rejection.
+- Added bounded RS256/JWKS ID-token signature verification with issuer, audience, authorized-party, expiration, issued-at, not-before and nonce validation.
+- Bounded token/JWKS input and rejected unsupported algorithms, malformed key sets, unknown key IDs and malformed token responses.
+- Added cryptographic regression coverage for signature tampering, issuer/audience/nonce/time/azp and JWKS failures.
+- Workstream remains **IN PROGRESS**: MFA/step-up, recovery, identity provisioning, complete session revocation and cross-client invalidation, tenant-membership lifecycle, browser acceptance and live authenticated deployment remain outstanding.
+
+**Verification rule:** each repository's exact PR head must pass its own typecheck, tests, production/PWA build, MongoDB replica-set integration, CodeQL, dependency review and governance checks. Green checks in the other repository are not substitutes.
