@@ -2,9 +2,9 @@
 
 **Scope:** the complete 91-module ULMS catalogue, every user-facing workspace, and the authenticated lifecycle across frontend, API, workers, MongoDB, identity, integrations and deployment.
 
-**Evidence snapshot:** 2026-12-18  
+**Evidence snapshot:** 2026-12-19  
 **Repository:** `developulms/ulms`  
-**Baseline commit:** `d2a29039bdadc269dabda87bc8b1e6c3a398ebc4`
+**Baseline commit:** `344d375841f9c5561902b1469b8ecfb00c088bb5`
 
 ## Completion rules
 
@@ -191,3 +191,15 @@ PR #638 was squash-merged to `main` on 2026-12-18 as `d2a29039bdadc269dabda87bc8
 Exact-head checks for `d694c034c3a4d50262754012cc6ae2520887cfd4` all passed before merge: ULMS workspace install/typecheck/build/test, CodeQL (no new alerts in changed code), dependency review and required governance documents. The CI job provisioned a three-member MongoDB replica set and authenticated worker-role database before running the workspace checks.
 
 This is a bounded Activity response-integrity improvement. It does not complete the Activity domain's historical backfill/retention, deployed browser acceptance, full multi-tab session expiry or cross-tenant deployed denial tests. It does not change the canonical 91-module roadmap counts or establish live whole-ecosystem deployment readiness.
+
+
+## Evidence amendment — authenticated notification inbox (19 December 2026)
+
+- PR [#654](https://github.com/developulms/ulms/pull/654) merged to `main` as `344d375841f9c5561902b1469b8ecfb00c088bb5`.
+- Exact-head required workflows completed successfully: ULMS continuous integration, ULMS API container image, CodeQL, Dependency review and Repository governance.
+- The merged slice adds the tenant-scoped MongoDB inbox, migration `0051`, authenticated recipient-only listing/read-state, permission-gated same-tenant member creation, transaction-bound outbox event, and authenticated React Notifications workspace.
+- External email/SMS/push dispatch, provider receipts/retries/dead-letter handling, preferences, audience targeting and scheduled campaigns remain unimplemented. This is not a complete communications center.
+- The 91-module live-acceptance register remains authoritative: 91 catalogue entries, 0 modules verified. No live authenticated ecosystem deployment is established by this merge.
+- Repository governance finding: the `main` branch protection endpoint currently reports protection disabled and no required status checks. Owner-side branch protection must be enabled and verified; passing PR workflows alone does not enforce future merges.
+
+**Current evidence commit:** `344d375841f9c5561902b1469b8ecfb00c088bb5` (19 December 2026).
