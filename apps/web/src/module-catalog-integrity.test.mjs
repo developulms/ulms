@@ -90,7 +90,7 @@ test("structured module catalog matches the canonical Markdown catalog", async (
 
 test("frontend traceability matrix stays synchronized with every canonical module and route", async () => {
   const matrix = await readFile(new URL("../../../docs/frontend/91-module-frontend-traceability-matrix.md", import.meta.url), "utf8");
-  const rows = matrix.split("\n")
+  const table = matrix.split("## Module-to-route matrix")[1]?.split("## Evidence rules")[0] ?? "";
     .filter(line => /^\\|\\s*[A-Z]{3}-\\d{3}\\s*\\|/.test(line))
     .map(line => line.split("|").slice(1, -1).map(cell => cell.trim()));
   assert.equal(rows.length, 91, "traceability matrix must contain exactly 91 module rows");
