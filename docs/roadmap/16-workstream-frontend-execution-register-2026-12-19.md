@@ -78,3 +78,14 @@ The repositories are equal-status ULMS codebases and must both remain maintained
 5. Reconcile useful changes bidirectionally with explicit file/ID crosswalks; preserve repository-specific functionality and avoid duplicate or destructive sync.
 6. Do not report a shared capability complete until both repositories have merged and verified it and live acceptance evidence exists where required.
 7. Keep this register and the module/acceptance registers synchronized in both repositories.
+
+
+## Workstream 03 implementation record — MAC grant inventory
+
+Branch: `workstream/03-master-admin-console`
+
+- Exposed the existing cursor-based platform administrator grant inventory service through a dedicated MAC API route protected by OIDC authentication, recent-MFA authorization and the `platform.grant.read` permission.
+- Added a dedicated grant-inventory workspace with bounded cursor pagination, validated API responses, current-page search/status filters, explicit unavailable/unauthorized states and session-change cancellation.
+- The inventory is read-only. It does not create, edit, suspend or revoke grants, and it never displays secret material.
+- The matching source repository already contained the inventory service, endpoint and panel; this increment wires its panel into the main application navigation so the capability is reachable as a workspace.
+- Workstream remains **IN PROGRESS**: full tenant/platform configuration, independent approval lifecycle, environment inventory, secret-manager integration, Vercel synchronization, deployment verification/rollback and complete MAC/MAD acceptance remain open.
