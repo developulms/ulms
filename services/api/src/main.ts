@@ -1,19 +1,33 @@
 import "reflect-metadata";
+import { randomUUID } from "node:crypto";
 import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, NestFastifyApplication } from "@nestjs/platform-fastify";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
+import { readHost, readPort } from "./runtime-config";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter(),
-    { bufferLogs: true }
+    new FastifyAdapter({
+      bodyLimit: 1_048_576,
+      requestIdHeader: false,
+      genReqId: () => randomUUID(),
+    }),
+    { bufferLogs: true },
   );
 
   app.setGlobalPrefix("api");
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+  app.enableShutdownHooks();
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+      forbidNonWhitelisted: true,
+      forbidUnknownValues: true,
+    }),
+  );
 
   const openApiConfig = new DocumentBuilder()
     .setTitle("ULMS API")
@@ -22,7 +36,11 @@ async function bootstrap(): Promise<void> {
     .build();
   SwaggerModule.setup("api/docs", app, SwaggerModule.createDocument(app, openApiConfig));
 
-  await app.listen(Number(process.env.PORT ?? 3001), "0.0.0.0");
+  await app.listen(readPort(process.env.PORT), readHost(process.env.HOST));
 }
 
-void bootstrap();
+void bootstrap().catch((error: unknown) => {
+  const message = error instanceof Error ? error.stack ?? error.message : String(error);
+  process.stderr.write(`ULMS API startup failed: ${message}\\n`);
+  process.exitCode = 1;
+});
