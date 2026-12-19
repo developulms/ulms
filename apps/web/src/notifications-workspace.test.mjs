@@ -95,3 +95,9 @@ test("notification create and read mutation responses require canonical timestam
   assert.match(workspace, /isIsoTimestamp\(record.createdAt\)/);
   assert.match(workspace, /!isIsoTimestamp\(result.readAt\)/);
 });
+
+
+test("notification creation requires a canonical UUID identifier and refresh clears stale unread counts", () => {
+  assert.match(workspace, /\^\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{12\}\$\/i\.test\(record\.notificationId\)/);
+  assert.match(workspace, /setItems\(\[\]\);[\\s\\S]*?setUnreadCount\(0\);[\\s\\S]*?setNextCursor\(null\)/);
+});
