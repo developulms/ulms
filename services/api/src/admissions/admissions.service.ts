@@ -341,7 +341,13 @@ export class AdmissionsService {
       if (application.status !== "accepted") {
         throw new ConflictException("Only an accepted admission application can be provisioned as a student.");
       }
-      if (application.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+      // A retry may carry the version used for the original acceptance action.
+      // Once the durable hand-off marker exists, continue into the identity-link
+      // reconciliation path below; it verifies the link and student record before
+      // returning an idempotent success. Unprovisioned applications still require
+      // an exact optimistic-concurrency match.
+      if (application.updatedAt.toISOString() !== input.expectedUpdatedAt &&
+          !application.provisionedStudentResourceId) {
         throw new ConflictException("The accepted application changed; refresh before provisioning.");
       }
 
