@@ -73,3 +73,11 @@ The inbox previously allowed repeated clicks on a notification's Mark read actio
 - Frontend correction: `0f28d4d9855953d0c57f70c9457866c99a2ba99a`.
 - Regression test: `85c79461a1ffc4fc0e1117a1ce5094177e142342`.
 - Validation is pending on these exact commits.
+
+ 
+## Recipient eligibility and input rejection regression coverage — 19 December 2026
+
+The notification service test suite now explicitly asserts that missing active recipient membership rejects creation without inserting a notification or outbox event. It also covers rejection of path-like recipient identifiers and unsupported categories, again asserting no persistence side effects.
+
+- Regression test commit: `38f92ae9baddc50c57f291eeb4aae79450b5cb55`.
+- Exact-head CI is pending; this is test coverage, not a claim that external delivery or full communications acceptance is complete.
