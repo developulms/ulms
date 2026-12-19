@@ -8,7 +8,9 @@ test("MAC environment console fails closed without an administrator session", ()
   assert.match(source, /if \(!accessToken \|\| !platformAdminVerified\)/);
   assert.match(source, /platformAdminVerified = false/);
   assert.match(source, /A signed-in user session alone is insufficient/);
-  assert.match(source, /Access is denied by default/);
+  assert.match(source, /access is denied by default/i);
+  assert.match(source, /authorization was not verified/i);
+  assert.match(source, /active hosting permission and recent multi-factor authentication/i);
   assert.match(source, /server-verified platform-administrator authorization decision/);
   assert.match(source, /Environment configuration is privileged platform control/);
 });

@@ -78,7 +78,9 @@ test("cloud and hosting workspace is nested behind the MAC environment control-p
   const hostingRoute = app.split('view==="hosting"')[1]?.split(':\n <DomainWorkspace')[0] ?? "";
   assert.match(hostingRoute, /MacEnvironmentConsole/);
   assert.match(hostingRoute, /accessToken=\{authenticated\?getAccessToken\(\)\?\?undefined:undefined\}/);
-  assert.match(hostingRoute, /platformAdminVerified=\{false\}/);
+  assert.match(hostingRoute, /platformAdminVerified=\{platformHostingAccess\}/);
+  assert.ok(app.includes('request<{authorized:boolean}>("/platform/mac/access/hosting"'));
+  assert.match(app, /setPlatformHostingAccess\(result\.authorized===true\)/);
   assert.match(hostingRoute, /HostingDeploymentWorkspace/);
 });
 

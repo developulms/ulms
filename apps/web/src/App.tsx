@@ -133,7 +133,7 @@ async function request<T>(path:string,init?:RequestInit):Promise<T>{
  const token=getAccessToken();
  if(token)headers.set("authorization","Bearer "+token);
  const tenantId=getActiveTenantId();
- if(tenantId&&path!=="/auth/session"&&path!=="/auth/logout")headers.set("x-tenant-id",tenantId);
+ if(tenantId&&path!=="/auth/session"&&path!=="/auth/logout"&&path!=="/platform/mac/access/hosting")headers.set("x-tenant-id",tenantId);
  const method=(init?.method||"GET").toUpperCase();
  const signal=init?.signal||(method==="GET"?tenantReadController.signal:undefined);
  const response=await fetch(base+path,{...init,signal,credentials:"omit",cache:"no-store",headers});
@@ -241,6 +241,16 @@ export default function App(){
  const calendarLoadSequence=useRef(0),policyLoadSequence=useRef(0),organizationLoadSequence=useRef(0),calendarGovernanceSequence=useRef(0);
  const [message,setMessage]=useState(""),[calendarForm,setCalendarForm]=useState(false),[orgForm,setOrgForm]=useState(false),[saving,setSaving]=useState(false);
  const [authenticated,setAuthenticated]=useState(Boolean(getAccessToken())),[authMessage,setAuthMessage]=useState("");
+ const [platformHostingAccess,setPlatformHostingAccess]=useState(false);
+ useEffect(()=>{
+  if(view!=="hosting"||!authenticated){setPlatformHostingAccess(false);return;}
+  const controller=new AbortController();let current=true;
+  setPlatformHostingAccess(false);
+  void request<{authorized:boolean}>("/platform/mac/access/hosting",{signal:controller.signal})
+   .then(result=>{if(current)setPlatformHostingAccess(result.authorized===true);})
+   .catch(()=>{if(current)setPlatformHostingAccess(false);});
+  return ()=>{current=false;controller.abort();};
+ },[view,authenticated]);
  const [tenantIds,setTenantIds]=useState<string[]>([]),[activeTenant,setActiveTenant]=useState<string|null>(getActiveTenantId());
  const callbackHandled=useRef(false);
  useEffect(()=>{const params=new URLSearchParams(window.location.search);if(callbackHandled.current||(!params.has("code")&&!params.has("error")))return;callbackHandled.current=true;void completeSignIn(window.location.search).then(async completed=>{if(completed){const session=await request<{subjectId:string;tenantIds:string[];activeTenantId?:string}>("/auth/session");setTenantIds(session.tenantIds);const selected=session.activeTenantId||(session.tenantIds.length===1?session.tenantIds[0]:null);setActiveTenantId(selected);setActiveTenant(selected);setAuthenticated(true);setAuthMessage("");}}).catch(error=>{setAuthMessage(error instanceof Error?error.message:"Sign-in failed. Please try again.");});},[]);
@@ -662,7 +672,7 @@ export default function App(){
  view==="facultyPortal"?<FacultyWorkspace onNavigate={next=>go(next)}/>:
  (view==="academicAdmin"||view==="universityManagement"||view==="platformOperations")?<RoleWorkspace view={view} onNavigate={next=>go(next)}/>:
  view==="settings"?<PreferencesWorkspace/>:view==="devices"?<DeviceWorkspace installAvailable={Boolean(installPrompt)} installed={installed} installStatus={installStatus} installing={installing} onInstall={installApp}/>:view==="tenantFixtures"?<TenantDemoFixtureConsumer key={activeTenant??"no-active-tenant"} accessToken={authenticated?getAccessToken()??undefined:undefined} tenantId={activeTenant??undefined}/>:view==="macEnvironment"?<MacEnvironmentConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="mac"?<MacDemoDataConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="mad"?<MadOperationsOverview accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="policies"?<MacAuthorizationPolicyConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:view==="audit"?<MacPlatformAuditConsole accessToken={authenticated?getAccessToken()??undefined:undefined}/>:
- view==="hosting"?<MacEnvironmentConsole accessToken={authenticated?getAccessToken()??undefined:undefined} platformAdminVerified={false}><HostingDeploymentWorkspace/></MacEnvironmentConsole>:
+ view==="hosting"?<MacEnvironmentConsole accessToken={authenticated?getAccessToken()??undefined:undefined} platformAdminVerified={platformHostingAccess}><HostingDeploymentWorkspace/></MacEnvironmentConsole>:
  <DomainWorkspace key={`${activeTenant??"no-active-tenant"}:${view}`} view={view as "courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"settings"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations"|"developer"|"devices"|"policies"|"audit"|"identityAccess"|"tenantLifecycle"|"admissions"|"academicStructure"|"learningContent"|"timetableAttendance"|"notifications"|"research"|"quality"|"facilities"|"reporting"|"search"|"recordsManagement"|"hosting"|"aiGateway"|"agents"|"marketplace"|"partners"|"billing"|"studentServices"} onNavigate={next=>go(next as View)}/> }</>}</section>
  <footer className="footer"><span>ULMS · University Learning Management System</span><span>Architecture-aligned foundation · No synthetic production data</span></footer></div></main></div>;
 }
