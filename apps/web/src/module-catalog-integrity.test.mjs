@@ -72,6 +72,7 @@ test("structured module catalog matches the canonical Markdown catalog", async (
   const markdown = await readFile(new URL("../../../docs/ULMS-91-Module-Catalog.md", import.meta.url), "utf8");
   const rows = markdown.split("\n")
   const rows = table.split("\n")
+  const rows = table.split("\n")
     .filter(line => /^\|\s*[A-Z]{3}-\d{3}\s*\|/.test(line))
     .map(line => line.split("|").slice(1, -1).map(cell => cell.trim()));
   assert.equal(rows.length, 91, "canonical Markdown catalog must retain all 91 modules");
