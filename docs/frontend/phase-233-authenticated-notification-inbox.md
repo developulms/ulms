@@ -64,3 +64,12 @@ A UI review found that inbox loading/read errors and sender-form success/errors 
 - Frontend correction: `c73c43e01100e22eb8919787b3120c18a73ade76`.
 - Regression test: `949b51e5dd5ad77f01e0d95f5305e3c7f3c00a9d`.
 - Exact-head CI is pending; this correction is not yet accepted as passing.
+
+ 
+## Read-state single-flight protection — 19 December 2026
+
+The inbox previously allowed repeated clicks on a notification's Mark read action while the PATCH request was still pending. The workspace now tracks in-flight read mutations by notification ID, disables the matching action, prevents duplicate requests for that item, and clears pending state when the active request finishes or the tenant/session context changes. A regression test covers the single-flight guard, disabled state and cleanup.
+
+- Frontend correction: `0f28d4d9855953d0c57f70c9457866c99a2ba99a`.
+- Regression test: `85c79461a1ffc4fc0e1117a1ce5094177e142342`.
+- Validation is pending on these exact commits.
