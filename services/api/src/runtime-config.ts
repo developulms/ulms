@@ -1,6 +1,12 @@
 export function readPort(value: string | undefined): number {
   if (value === undefined || value.trim() === "") return 3001;
-  if (!/^\d+$/.test(value)) {
+
+  // Validate ASCII decimal digits explicitly; avoid permissive Number() parsing
+  // and keep the accepted input grammar independent of locale/regex transforms.
+  const isDecimal = value.length > 0 && Array.from(value).every(
+    (character) => character >= "0" && character <= "9",
+  );
+  if (!isDecimal) {
     throw new Error("PORT must be an integer between 1 and 65535");
   }
 
