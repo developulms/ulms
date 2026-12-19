@@ -7,7 +7,7 @@ test("session invalidation broadcasts a non-credential signal", () => {
   announceSessionInvalidation({ setItem: (key, value) => writes.push({ key, value }) });
   assert.equal(writes.length, 1);
   assert.equal(writes[0].key, "ulms.session.invalidated");
-  assert.match(writes[0].value, /^\\d+:\\d+\\.\\d+$/);
+  assert.match(writes[0].value, /^\d+:\d+\.\d+$/);
 });
 
 test("only matching cross-tab storage events invalidate the session", () => {
