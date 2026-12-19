@@ -6,6 +6,7 @@
 
 - Integrates a student-facing course registration workspace into the existing Student Portal alongside released-results functionality.
 - Loads the authenticated student's eligible active offerings from `GET /academic/enrollments/me/available-offerings`.
+- Excludes offerings whose configured capacity is already reached from the available-offerings response; the registration endpoint retains its independent transactional capacity check to protect against concurrent registrations.
 - Loads only the authenticated student's enrolment projection from `GET /academic/enrollments/me`.
 - Registers through `POST /academic/enrollments/me` using only the selected `courseOfferingId`; the browser never supplies a student identity or student resource identifier.
 - Withdraws through `POST /academic/enrollments/me/:enrollmentId/withdraw` with the server-issued `updatedAt` and a reason.
