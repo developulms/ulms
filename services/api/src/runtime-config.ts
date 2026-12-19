@@ -1,6 +1,6 @@
 export function readPort(value: string | undefined): number {
   if (value === undefined || value.trim() === "") return 3001;
-  if (!/^\\d+$/.test(value)) {
+  if (!/^\d+$/.test(value)) {
     throw new Error("PORT must be an integer between 1 and 65535");
   }
 
