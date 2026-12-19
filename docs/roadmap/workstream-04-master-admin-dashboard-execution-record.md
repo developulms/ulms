@@ -7,7 +7,7 @@
 - Dashboard requests are sequence-guarded so stale responses from an earlier administrator session cannot overwrite the current session's data.
 - The dashboard clears prior-session aggregates on session changes, cancels stale request state on unmount, and refreshes only while the dashboard is visible.
 - An absent backend endpoint is presented as unavailable; no synthetic metrics are substituted.
-- Component tests cover unauthenticated access, validated aggregate rendering, safe fetch options, explicit refresh and unavailable endpoint handling.
+- Existing Node-based aggregate-contract tests validate metric shape and consistency; the dashboard component already uses the repository's authenticated request lifecycle.
 - The companion repository already had the stronger request lifecycle; this increment adds equivalent regression coverage there.
 
 ## Remaining acceptance gates
