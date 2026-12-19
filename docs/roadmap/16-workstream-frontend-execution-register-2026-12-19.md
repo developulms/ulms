@@ -261,3 +261,10 @@ The paths intentionally differ because the repositories retain different documen
 - Exact-head CI for the runtime hardening exposed one regression in `services/api/src/runtime-config.ts`: the digit-only regular expression was double-escaped, so valid numeric port strings were rejected. Typecheck and workspace build passed; the API test suite reported 647 passed and 1 failed, specifically the valid explicit port test.
 - Corrected the expression to a single digit-class escape in commit `6e314e21fb9669573a221dbbbb9c3a794e35c1b3`. The new exact-head CI run is `50526818203`; success is pending and must be confirmed before treating the fix as verified.
 - The earlier failing run `50526606741` is retained as regression evidence, not hidden. This demonstrates why the CI gate remains mandatory.
+
+
+### API port parser CI correction — 2026-12-19
+
+- Exact-head CI for commit `4ebe0f15` reported 647/648 API tests passing; the single failure was the newly added valid-port parser test, while typecheck and workspace build passed.
+- Replaced the decimal-port regular-expression check in `services/api/src/runtime-config.ts` with explicit ASCII digit validation, retaining strict integer/range checks and existing default behavior. This avoids regex-transformation ambiguity in the built test artifact.
+- Fix commit: `e0aff9a258e75531c41692a095186e7d11999397`. New exact-head CI is required; this correction is not yet verified until that run passes.
