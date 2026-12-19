@@ -5,7 +5,7 @@
 ## Baseline
 
 - Catalogue entries: **91**; unique IDs: **91**.
-- Roadmap labels: **11 In progress**, **80 Planned**.
+- Roadmap labels (verified 2026-12-19): **12 In progress**, **79 Planned**.
 - Modules verified by this register: **0**. No module is promoted to verified.
 - A workspace route is a navigation destination only. It does not prove a dedicated domain UI, API contract, authorization, tenant isolation, audit/outbox behavior, persistence, end-to-end tests or live deployment.
 
@@ -67,7 +67,7 @@
 | LIB-005 | Library fines and charges | Library services | library | LIB-003, FIN-002 | Planned | Not verified |
 | COM-001 | Notice and announcement publishing | Communication and notices | communications | IAM-003 | Planned | Not verified |
 | COM-002 | Audience targeting and segmentation | Communication and notices | communications | PLT-001, IAM-004 | Planned | Not verified |
-| COM-003 | Notification delivery orchestration | Communication and notices | communications | COM-001, INT-001 | Planned | Not verified |
+| COM-003 | Notification delivery orchestration | Communication and notices | communications | COM-001, INT-001 | In progress | Not verified |
 | COM-004 | Communication templates | Communication and notices | communications | COM-001 | Planned | Not verified |
 | COM-005 | User communication preferences | Communication and notices | communications | IAM-001 | Planned | Not verified |
 | MAC-001 | Tenant administration console | Master Admin Console | mac | PLT-002, IAM-005 | Planned | Not verified |
