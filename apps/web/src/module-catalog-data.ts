@@ -47,7 +47,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "name": "Institutional organization hierarchy",
     "dependencies": [],
     "status": "In progress",
-    "acceptance": "Universities, campuses, faculties and departments have validated parent-child ownership."
+    "acceptance": "Tenant-scoped campus/faculty/school/department hierarchy supports validated creation, inline name updates with optimistic concurrency, permission-guarded leaf-only soft archival, parent-first restoration and transactional subtree reparenting; active-child/active-parent safeguards, cycle/depth validation, descendant ancestry recalculation, parent-version serialization, optimistic concurrency and transactional outbox events; full lifecycle acceptance remains outstanding."
   },
   {
     "id": "PLT-006",
@@ -148,7 +148,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-006"
     ],
     "status": "In progress",
-    "acceptance": "Institutions can define, publish and version academic years, terms and dates."
+    "acceptance": "Tenant-scoped calendar lifecycle, immutable revision history and paginated history UI; guarded draft revision restore (PR #145); reasoned scheduled-term cancellation, tenant-scoped dependency registry and shared transactional term guard (PRs #143, #147); effective-dated institutional policy authoring/editing/publication/retirement, immutable calendar policy pinning, transactional audit/history APIs (PRs #135–#142); policy-enforced registration/examination windows and holiday boundaries (PR #149); policy pinning and term-window frontend (PR #151); retirement HTTP route exposure and malformed-body 400 handling (PRs #153, #156); real replica-set policy lifecycle persistence/audit/outbox/tenant-isolation test (PR #155); and real replica-set retirement-versus-new-pin race test (PR #157). Remaining: actual downstream registration/examination scheduling integration, automatic dependency adapters in timetable/course offering/enrolment/attendance/assessment/finance, cancellation compensation, policy and cancellation/restore frontend administration, live replica-set policy/audit/restore race and rollback acceptance, and production audit-role enforcement. ACA-001 remains in progress; none of these increments completes the module."
   },
   {
     "id": "ACA-002",
@@ -168,7 +168,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-002"
     ],
     "status": "In progress",
-    "acceptance": "Programs, curriculum versions, requirements and credit rules are maintained."
+    "acceptance": "Tenant-scoped programme resources and versioned curricula support draft creation/editing, requirement composition, publication and retirement through authenticated APIs and the dedicated curriculum workspace; admission, progression and full academic-rule integration remain outstanding."
   },
   {
     "id": "ACA-004",
@@ -179,7 +179,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-003"
     ],
     "status": "In progress",
-    "acceptance": "Courses have stable codes, descriptions, credits, prerequisites and lifecycle."
+    "acceptance": "Tenant-scoped course records support validated creation/editing and guarded activation/archive in the dedicated course catalogue; prerequisite graph enforcement, equivalencies and complete catalogue governance remain outstanding."
   },
   {
     "id": "ACA-005",
@@ -189,7 +189,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-004"
     ],
     "status": "In progress",
-    "acceptance": "Course offerings and sections are linked to term, capacity and responsible staff."
+    "acceptance": "Course offerings are created and edited against active courses, published calendar terms and tenant organizations, with guarded activation/close/complete/cancel lifecycle actions; section/cohort management, capacity, timetable, staff assignment and room-conflict workflows remain outstanding."
   },
   {
     "id": "ACA-006",
@@ -201,7 +201,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005"
     ],
     "status": "In progress",
-    "acceptance": "Authorized students can be admitted and enrolled with eligibility checks."
+    "acceptance": "Admissions supports tenant-scoped intakes, eligibility-checked applicant submissions, reviewer decisions and applicant self-history/withdrawal; active course-offering enrollment supports trusted student identity, duplicate protection and reasoned withdrawal. Admission-to-student provisioning, prerequisites, capacity/waitlists, fee holds, timetable checks and full lifecycle coordination remain outstanding."
   },
   {
     "id": "ACA-007",
@@ -276,7 +276,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-001"
     ],
     "status": "In progress",
-    "acceptance": "Assessment definitions, scheduling, attempts and integrity controls are enforced."
+    "acceptance": "Tenant-scoped Gradebook assessment API: draft creation/listing, 100% weight-budget enforcement, guarded draft-to-open transition, active offering checks, transactional outbox, strict MongoDB validators/indexes and replica-set HTTP tenant-isolation tests (PR #175); initial responsive Gradebook assessment workspace with offering lookup, draft form, weight indicators and lifecycle controls (PR #176). Remaining: full course-offering/term administration, scheduling, roster eligibility, attempts, score entry, submission completeness, moderation, grading schemes, immutable result snapshots, release workflows, student results and full recovered workspace parity. LRN-005 remains in progress."
   },
   {
     "id": "LRN-006",
