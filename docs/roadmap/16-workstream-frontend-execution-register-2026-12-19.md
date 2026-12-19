@@ -89,3 +89,17 @@ Branch: `workstream/03-master-admin-console`
 - The inventory is read-only. It does not create, edit, suspend or revoke grants, and it never displays secret material.
 - The matching source repository already contained the inventory service, endpoint and panel; this increment wires its panel into the main application navigation so the capability is reachable as a workspace.
 - Workstream remains **IN PROGRESS**: full tenant/platform configuration, independent approval lifecycle, environment inventory, secret-manager integration, Vercel synchronization, deployment verification/rollback and complete MAC/MAD acceptance remain open.
+
+
+## Workstream 04 implementation record — MAD authenticated operations overview
+
+Branch: `workstream/04-master-admin-dashboard`
+
+- Hardened MAD aggregate reads with bearer-only authorization, omitted browser credentials, no-store caching and redirect rejection.
+- Sequence-guarded requests so stale responses from an earlier administrator session cannot overwrite current-session metrics; cleared prior-session data and invalidated requests on unmount/session changes.
+- Refreshes only while the dashboard is visible. An unregistered or unavailable backend endpoint is shown as unavailable; no synthetic metrics are substituted.
+- Added Node-based aggregate-contract regression coverage for metric shape and consistency; the companion repository adds component-level lifecycle coverage.
+- Original repository PR [#273](https://github.com/helloinnovators4/ulms/pull/273) merged as `5dbcbcaae4299d6295346bf33e13e6e465c0adbb`; exact PR head `4b5edf5d511d8bc5d96456f086271a55693d81f5` passed verify, MongoDB replica-set, CodeQL, dependency audit and governance checks.
+- Development repository PR [#675](https://github.com/developulms/ulms/pull/675) merged as `d809093591903d041d0debf45367e7dad4f8c6e5`; exact PR head `5a71464172bb7f0be271bd07119caf0b061bfd75` passed workspace install/typecheck/build, tests, CodeQL, dependency review and governance checks.
+
+**Remaining acceptance gates:** authoritative tenant/service health, resource utilization, financial aggregates, operational alerts and drill-down; tenant/platform authorization and audit provenance for each metric; accessibility; operational freshness; and live authenticated deployment acceptance. Workstream 04 remains **IN PROGRESS**.
