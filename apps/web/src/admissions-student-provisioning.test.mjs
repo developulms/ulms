@@ -7,10 +7,10 @@ const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.met
 test("accepted admissions exposes an explicit, permission-gated student provisioning action", () => {
   assert.match(workspace, /provisionStudent\(item: AdmissionApplication\)/);
   assert.match(workspace, /\/provision-student/);
-  assert.match(workspace, /item\\.studentProvisioned === true/);
+  assert.match(workspace, /item\.studentProvisioned === true/);
   assert.match(workspace, /Student record and identity link provisioned/);
   assert.match(workspace, /alreadyProvisioned/);
-  assert.match(workspace, /Student record \$\{provisioned\.studentResourceId\}/);
+  assert.match(workspace, /hand-off status is retained with the application/);
   assert.match(workspace, /active student tenant membership/);
 });
 
