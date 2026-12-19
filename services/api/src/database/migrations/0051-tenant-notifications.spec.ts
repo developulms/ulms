@@ -1,4 +1,5 @@
 import type { Db } from "mongodb";
+import { describe, expect, it, vi } from "vitest";
 import { tenantNotificationsMigration } from "./0051-tenant-notifications";
 
 describe("tenant notifications migration", () => {
@@ -6,12 +7,12 @@ describe("tenant notifications migration", () => {
     const collections = new Map<string, { options: Record<string, unknown> }>([
       ["tenant_outbox_events", { options: { validator: { $jsonSchema: { bsonType: "object" } }, validationLevel: "strict", validationAction: "error" } }],
     ]);
-    const indexes = new Map<string, jest.Mock>();
+    const indexes = new Map<string, ReturnType<typeof vi.fn>>();
     const database = {
-      listCollections: jest.fn(({ name }: { name: string }) => ({ next: async () => collections.get(name) ?? null })),
-      createCollection: jest.fn(async (name: string, options: Record<string, unknown>) => { collections.set(name, { options }); }),
-      collection: jest.fn((name: string) => {
-        const createIndex = jest.fn().mockResolvedValue("index");
+      listCollections: vi.fn(({ name }: { name: string }) => ({ next: async () => collections.get(name) ?? null })),
+      createCollection: vi.fn(async (name: string, options: Record<string, unknown>) => { collections.set(name, { options }); }),
+      collection: vi.fn((name: string) => {
+        const createIndex = vi.fn().mockResolvedValue("index");
         indexes.set(name, createIndex);
         return { createIndex };
       }),
@@ -30,8 +31,8 @@ describe("tenant notifications migration", () => {
 
   it("does not mutate collections when the strict transactional outbox is missing", async () => {
     const database = {
-      listCollections: jest.fn(() => ({ next: async () => null })),
-      createCollection: jest.fn(),
+      listCollections: vi.fn(() => ({ next: async () => null })),
+      createCollection: vi.fn(),
     } as unknown as Db;
     await expect(tenantNotificationsMigration.up(database)).rejects.toThrow(/strict transactional outbox/i);
     expect(database.createCollection).not.toHaveBeenCalled();
@@ -39,10 +40,10 @@ describe("tenant notifications migration", () => {
 
   it("fails closed instead of overwriting an incompatible existing notification validator", async () => {
     const database = {
-      listCollections: jest.fn(({ name }: { name: string }) => ({ next: async () => name === "tenant_outbox_events"
+      listCollections: vi.fn(({ name }: { name: string }) => ({ next: async () => name === "tenant_outbox_events"
         ? { options: { validator: {}, validationLevel: "strict", validationAction: "error" } }
         : { options: { validator: {}, validationLevel: "strict", validationAction: "error" } } })),
-      createCollection: jest.fn(),
+      createCollection: vi.fn(),
     } as unknown as Db;
     await expect(tenantNotificationsMigration.up(database)).rejects.toThrow(/exact strict notification validator/i);
     expect(database.createCollection).not.toHaveBeenCalled();
