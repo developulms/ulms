@@ -153,6 +153,7 @@ Workstream 02 remains IN PROGRESS. This verifier hardening does not complete ide
 - Closing the stale PR avoids an unsafe merge and does not discard unique required implementation. The main-branch source/tests/docs remain the authoritative implementation.
 - PR URL: https://github.com/developulms/ulms/pull/671 (closed, not merged).
 
+ 
 ## Workstream 01 accessibility increment — 2026-12-19
 
 - Added WAI-ARIA tab keyboard navigation to the workspace tab strip in both repositories: ArrowLeft/ArrowRight move between tabs with wraparound; Home/End move to the first/last tab. The selected workspace callback is invoked and keyboard focus follows the destination tab.
