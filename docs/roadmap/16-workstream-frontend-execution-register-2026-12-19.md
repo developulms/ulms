@@ -1,0 +1,54 @@
+# ULMS 16-workstream frontend execution register
+
+**Execution baseline:** 2026-12-19  
+**Repository:** `developulms/ulms`  
+**Branch:** `main`  
+**Purpose:** Coordinate the whole-project frontend implementation across the 16 agreed execution workstreams without narrowing scope to the currently API-backed slices.
+
+This register is an execution crosswalk, not a replacement for the canonical 91-module catalog. The catalog remains the source of truth for atomic module IDs, dependencies, acceptance criteria and status. A route, card, screen, scaffold, test fixture or partial API connection is not a completed workflow.
+
+## Execution order and acceptance scope
+
+| Order | Frontend workstream | Required operational scope |
+|---:|---|---|
+| 01 | Application Shell | Responsive approved multi-card/multi-tab shell; role- and tenant-aware navigation; deep links/history; accessible loading, empty, error and unavailable states; consistent session and tenant state isolation; module-to-workspace traceability. |
+| 02 | Authentication and Identity | OIDC sign-in/callback, verified issuer and audience, session discovery, tenant membership selection, logout/revocation, expiry and cross-tab invalidation, MFA/step-up, recovery and identity provisioning; fail closed on missing identity or tenant context. |
+| 03 | Master Admin Console (MAC) | Privileged tenant/platform configuration, environment control, policy and grant administration, demo-data governance, integrations and deployment controls; fresh privileged authorization, separation of duties and immutable audit evidence. |
+| 04 | Master Admin Dashboard (MAD) | Authenticated read-only platform overview, tenant/service health, resource utilization, financial aggregates, operational alerts and drill-down; metrics must come from authorized authoritative services, never client estimates or fixtures. |
+| 05 | Admissions | Intake configuration, applicant self-service, application/document review, eligibility, reviewer decisions, offers and audited/idempotent admissions-to-student/identity/membership handoff. |
+| 06 | Academic Administration | Organization hierarchy, calendars/terms/policies, programme and curriculum versions, course catalogue, offerings, cohorts, enrolment, timetable and attendance dependencies; enforce lifecycle, concurrency and tenant boundaries. |
+| 07 | Gradebook and Results | Assessment setup, enrolment roster, grading schemes, score entry, moderation, immutable result snapshots, controlled release/revocation, student result history and downstream transcript/progression integration. |
+| 08 | Learning and Assessment | Course learning spaces, content/resources, activities, assignments, submissions/resubmissions, feedback, discussions, attendance and assessment-to-gradebook linkage. |
+| 09 | Finance | Fees, billing schedules, invoices, payment-provider orchestration, receipts, refunds, holds, ledgers, reconciliation and financial reporting with idempotent audited transactions. |
+| 10 | Library | Catalogue/search, holdings, circulation, loans/returns, reservations, renewals, fines and learner/staff account integration. |
+| 11 | Student Services | Student portal and lifecycle services, academic records, support/cases, advising, timetable/attendance, service requests and links to finance, library and communications. |
+| 12 | Staff and Faculty | Staff/faculty profiles, appointments, roles, workload, teaching assignments, availability, approvals and role-specific workspaces. |
+| 13 | Communication | Notices, announcements, messaging, notification preferences, delivery status, templates, audience/tenant targeting and durable event-driven delivery. |
+| 14 | Reporting and Analytics | Authorized institutional/academic reports, filters, exports, scheduled delivery, data freshness/provenance and privacy-safe aggregation. |
+| 15 | PWA and Offline Experience | Install/update lifecycle, service-worker cache policy, offline-safe shell, IndexedDB persistence, encrypted/scope-bound data, durable sync queues, conflict handling and recovery. |
+| 16 | Device SDK and Integrations | Trusted-device enrollment/revocation, device posture and capabilities, SDK contracts, provider adapters, webhooks, durable events, developer APIs, hosting/payment integrations and observability. |
+
+## Shared completion gates
+
+A workstream may be reported complete only when every in-scope atomic module has evidence for all applicable gates:
+
+1. **User journey:** real workflows for each supported persona, including create/read/update/publish/approve/close/reopen/revoke or equivalent lifecycle transitions.
+2. **Real integration:** deployed API contracts and authoritative persistence; no mock success, hard-coded institutional records or UI-only mutation.
+3. **Security:** authenticated principal, tenant isolation, server-side RBAC/ABAC, privileged step-up where required, input validation, secret boundaries and audit evidence.
+4. **Reliability:** idempotency, optimistic concurrency, retry/recovery, stale-response protection and explicit failure states where relevant.
+5. **Verification:** unit and component tests, HTTP/MongoDB replica-set integration tests, cross-tenant negative tests, browser-level end-to-end acceptance and accessibility checks.
+6. **Operations:** deployment/runtime configuration, health/readiness, telemetry, backup/recovery and runbooks appropriate to the workflow.
+7. **Documentation:** synchronized module catalog, coverage matrix, roadmap, API contracts and operator/user guidance.
+8. **Release evidence:** exact-head typecheck, production build, PWA build, full test suite, CodeQL, Dependency Review and repository governance checks.
+
+## Repository evidence at kickoff
+
+- The README describes the approved React/TypeScript/Vite/Tailwind frontend, NestJS/Fastify API, MongoDB-native persistence, tenant isolation and MAC/MAD governance foundations.
+- The canonical module catalog records 91 atomic modules across 16 product-domain groupings. Its latest recorded status snapshot is 11 In progress, 80 Planned, 0 fully implemented and 0 verified; this snapshot is dated 2026-12-12 and must be refreshed from current row-level evidence before being presented as a 2026-12-19 status.
+- The frontend includes dedicated workspaces and API-backed slices in academic administration, admissions, Gradebook/results, Learning, MAC, MAD, devices and other areas. The 2026-12-15 capability demonstration explicitly records Finance, Library and transcript/progression as not yet operational/verified as complete.
+- Recent `main` commits on 2026-12-19 include cross-tab authenticated-session invalidation, MAC environment-route authorization and capacity-aware student enrolment availability. These are bounded slices, not completion of their respective workstreams.
+- A static frontend deployment workflow is not evidence of a live authenticated ULMS ecosystem deployment. Full lifecycle acceptance requires a verified deployment URL, reachable API and identity dependencies, authenticated tenant-scoped journeys, workers/events and production-like persistence verification.
+
+## Execution policy
+
+Work in the order above while allowing prerequisite fixes to be implemented ahead of dependent user journeys. Within each workstream, prioritize the highest-dependency lifecycle blockers, then complete the vertical slice through UI, API, authorization, persistence, audit, tests and documentation. Preserve the approved interface and MongoDB-native architecture. Reconcile findings against the current branch before editing; do not overwrite newer work or duplicate an already merged slice. Update atomic module statuses only with exact implementation and verification evidence.
