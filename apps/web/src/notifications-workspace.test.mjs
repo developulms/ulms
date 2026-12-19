@@ -59,3 +59,10 @@ test("notification creation validates the persisted response before reporting su
   assert.match(workspace, /notification creation response failed validation/);
   assert.match(workspace, /recipientSubjectId: recipientSubjectId\.trim\(\)/);
 });
+
+test("inbox and notification composer feedback remain independently scoped", () => {
+  assert.match(workspace, /const \[inboxMessage, setInboxMessage\]/);
+  assert.match(workspace, /const \[sendMessage, setSendMessage\]/);
+  assert.match(workspace, /\{inboxMessage &&/);
+  assert.match(workspace, /\{sendMessage &&/);
+});
