@@ -36,8 +36,9 @@ test("every generic domain workspace clearly identifies itself as an unconnected
       assert.match(markup, /INTEGRATION REQUIRED/, `${view} must render a workspace header`);
       assert.match(markup, /Not connected · unavailable for transactions/, `${view} must disclose API readiness`);
       assert.match(markup, /Modules in scope/, `${view} must expose its catalogue scope`);
-      assert.match(markup, /Workspace records/, `${view} must identify authoritative records`);
+      assert.match(markup, /Record types in scope/, `${view} must identify intended record categories`);
       assert.match(markup, /API pending/, `${view} must not present planned records as live`);
+      assert.match(markup, /Intended institutional records for this workspace; live records are not loaded here\./, `${view} must not imply static scope labels are API data`);
       assert.match(markup, /No sample records are shown/, `${view} must not fabricate institutional records`);
     }
   } finally {
