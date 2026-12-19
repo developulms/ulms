@@ -25,3 +25,8 @@ Workstream 05 remains **IN PROGRESS** until:
 5. Verify accessible UI behavior and a live authenticated tenant deployment; refresh the 91-module live-acceptance register with exact evidence.
 
 The original repository has a different `apps/api` architecture and institutional-resource schema. The matching port is tracked separately in its Workstream 05 parity PR and is not considered delivered until its own exact-head checks pass and it is merged.
+
+
+## Cross-repository parity evidence
+
+The original repository's corresponding implementation was merged in [PR #275](https://github.com/helloinnovators4/ulms/pull/275), merge commit `d84f7b91ae51d6e39fc56c3a375ad983e93f19e2`. Exact PR head `0d3c1a413f614fdae56e34ffefc948a58408526f` passed workspace documentation, lint, typecheck, 464 API tests, production build/PWA verification, MongoDB three-member replica-set transaction acceptance, CodeQL, dependency audit and canonical-register checks. The original repository uses an adapted `apps/api` implementation and resource schema; its remaining policy, delivery-worker and live acceptance gates are tracked in the companion record.
