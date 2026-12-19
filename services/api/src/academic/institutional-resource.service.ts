@@ -437,6 +437,15 @@ export class InstitutionalResourceService {
       for (const offering of offerings) {
         try {
           await this.assertRegistrationWindowOpen(offering, session);
+          if (typeof offering.maxEnrollment === "number") {
+            const activeEnrollments = await this.resources.find({
+              resourceType: "enrollment",
+              parentResourceType: "course_offering",
+              parentResourceId: offering._id,
+              status: "active"
+            }, session).limit(offering.maxEnrollment).toArray();
+            if (activeEnrollments.length >= offering.maxEnrollment) continue;
+          }
           items.push(offering);
         } catch (error) {
           if (!(error instanceof ConflictException)) throw error;
