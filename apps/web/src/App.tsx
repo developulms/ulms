@@ -35,6 +35,7 @@ import AuthenticatedActivityWorkspace from "./AuthenticatedActivityWorkspace";
 import AuthenticatedNotificationsWorkspace from "./AuthenticatedNotificationsWorkspace";
 import ChatAgentWorkspace from "./ChatAgentWorkspace";
 import { classifyAuthFailure } from "./auth-http-response.mjs";
+import { announceSessionInvalidation, subscribeToSessionInvalidation } from "./session-invalidation.mjs";
 
 type View = "overview"|"catalog"|"calendar"|"calendarPolicies"|"organizations"|"institutionalResources"|"gradebook"|"courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"developer"|"devices"|"settings"|"policies"|"audit"|"identityAccess"|"tenantLifecycle"|"admissions"|"academicStructure"|"learningContent"|"timetableAttendance"|"notifications"|"research"|"quality"|"facilities"|"reporting"|"search"|"recordsManagement"|"hosting"|"aiGateway"|"agents"|"marketplace"|"partners"|"billing"|"studentServices"|"mac"|"macEnvironment"|"mad"|"tenantFixtures"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations";
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
@@ -142,6 +143,7 @@ async function request<T>(path:string,init?:RequestInit):Promise<T>{
  if(authFailure==="session-expired"){
   clearSession();
   replaceActiveTenantContext(null);
+  announceSessionInvalidation();
   window.dispatchEvent(new Event("ulms:session-expired"));
   throw new Error("AUTH");
  }
@@ -164,6 +166,7 @@ async function streamAgentEvents(path: string, signal: AbortSignal, onEvent: Age
  if(authFailure==="session-expired"){
   clearSession();
   replaceActiveTenantContext(null);
+  announceSessionInvalidation();
   window.dispatchEvent(new Event("ulms:session-expired"));
   throw new Error("AUTH");
  }
@@ -256,13 +259,18 @@ export default function App(){
  const callbackHandled=useRef(false);
  useEffect(()=>{const params=new URLSearchParams(window.location.search);if(callbackHandled.current||(!params.has("code")&&!params.has("error")))return;callbackHandled.current=true;void completeSignIn(window.location.search).then(async completed=>{if(completed){const session=await request<{subjectId:string;tenantIds:string[];activeTenantId?:string}>("/auth/session");setTenantIds(session.tenantIds);const selected=session.activeTenantId||(session.tenantIds.length===1?session.tenantIds[0]:null);setActiveTenantId(selected);setActiveTenant(selected);setAuthenticated(true);setAuthMessage("");}}).catch(error=>{setAuthMessage(error instanceof Error?error.message:"Sign-in failed. Please try again.");});},[]);
  async function signIn(){setAuthMessage("");try{await beginSignIn();}catch(error){setAuthMessage(error instanceof Error?error.message:"Unable to start sign-in.");}}
- async function signOut(){setAuthMessage("");try{if(getAccessToken())await request<{loggedOut:true}>("/auth/logout",{method:"POST"});}catch(error){setAuthMessage(error instanceof Error&&error.message==="AUTH"?"The session has expired; local sign-in state was cleared.":"The server could not confirm logout. Local credentials were cleared.");}finally{replaceActiveTenantContext(null);clearSession();setAuthenticated(false);setTenantIds([]);setActiveTenant(null);setCalendars([]);setPolicies([]);setPolicyState("idle");setCalendarPolicyId("");setCalendarTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");setTermEditId(null);setTermEditDrafts([]);setTermEditExpectedUpdatedAt(null);setCalendarEditId(null);setCalendarEditDraft(null);setCalendarEditExpectedUpdatedAt(null);setCalendarHistoryId(null);setCalendarHistory([]);setCalendarHistoryState("idle");setCalendarHistoryCursor(null);setCalendarHistoryHasMore(false);setCalendarHistoryLoadingMore(false);setCalendarForm(false);setOrgs([]);setArchivedOrgs([]);setOrgEditId(null);setOrgEditName("");setOrgView("active");setOrgMoveId(null);setOrgMoveParentId("");setCalState("idle");setOrgState("idle");}}
+ async function signOut(broadcast=true){setAuthMessage("");try{if(getAccessToken())await request<{loggedOut:true}>("/auth/logout",{method:"POST"});}catch(error){setAuthMessage(error instanceof Error&&error.message==="AUTH"?"The session has expired; local sign-in state was cleared.":"The server could not confirm logout. Local credentials were cleared.");}finally{if(broadcast)announceSessionInvalidation();replaceActiveTenantContext(null);clearSession();setAuthenticated(false);setTenantIds([]);setActiveTenant(null);setCalendars([]);setPolicies([]);setPolicyState("idle");setCalendarPolicyId("");setCalendarTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC");setTermEditId(null);setTermEditDrafts([]);setTermEditExpectedUpdatedAt(null);setCalendarEditId(null);setCalendarEditDraft(null);setCalendarEditExpectedUpdatedAt(null);setCalendarHistoryId(null);setCalendarHistory([]);setCalendarHistoryState("idle");setCalendarHistoryCursor(null);setCalendarHistoryHasMore(false);setCalendarHistoryLoadingMore(false);setCalendarForm(false);setOrgs([]);setArchivedOrgs([]);setOrgEditId(null);setOrgEditName("");setOrgView("active");setOrgMoveId(null);setOrgMoveParentId("");setCalState("idle");setOrgState("idle");}}
  useEffect(()=>{
   const handleSessionExpired=()=>{
-   void signOut().finally(()=>setAuthMessage("Your session expired. Sign in again to continue."));
+   void signOut(false).finally(()=>setAuthMessage("Your session expired. Sign in again to continue."));
   };
+  const stopSessionBroadcast=subscribeToSessionInvalidation(()=>{
+   clearSession();
+   replaceActiveTenantContext(null);
+   window.dispatchEvent(new Event("ulms:session-expired"));
+  });
   window.addEventListener("ulms:session-expired",handleSessionExpired);
-  return()=>window.removeEventListener("ulms:session-expired",handleSessionExpired);
+  return()=>{stopSessionBroadcast();window.removeEventListener("ulms:session-expired",handleSessionExpired);};
  },[]);
  const [termEditId,setTermEditId]=useState<string|null>(null),[termEditDrafts,setTermEditDrafts]=useState<TermDraft[]>([]),[termEditExpectedUpdatedAt,setTermEditExpectedUpdatedAt]=useState<string|null>(null);
  const [calendarEditId,setCalendarEditId]=useState<string|null>(null),[calendarEditDraft,setCalendarEditDraft]=useState<{academicYearCode:string;name:string;timezone:string;startDate:string;endDate:string}|null>(null),[calendarEditExpectedUpdatedAt,setCalendarEditExpectedUpdatedAt]=useState<string|null>(null);
