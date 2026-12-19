@@ -137,3 +137,11 @@ test("rejects RSA keys below 2048 bits and public JWKS entries containing privat
 test("requires a non-empty subject claim", async () => {
   await assert.rejects(verifyIdToken(sign({ sub: "" }), provider, expected, fetcher, testCrypto), /validation/i);
 });
+
+ 
+test("fails closed when issuer, client ID or nonce expectations are missing", async () => {
+  await assert.rejects(verifyIdToken(sign(), provider, undefined, fetcher, testCrypto), /malformed ID token/i);
+  await assert.rejects(verifyIdToken(sign(), provider, { ...expected, issuer: "" }, fetcher, testCrypto), /malformed ID token/i);
+  await assert.rejects(verifyIdToken(sign(), provider, { ...expected, clientId: "" }, fetcher, testCrypto), /malformed ID token/i);
+  await assert.rejects(verifyIdToken(sign(), provider, { ...expected, nonce: "" }, fetcher, testCrypto), /malformed ID token/i);
+});
