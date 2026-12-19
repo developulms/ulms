@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+const authClient = await readFile(new URL("./auth-client.ts", import.meta.url), "utf8");
 
 test("expired authenticated API responses clear the local session and active tenant", () => {
   assert.match(source, /classifyAuthFailure\(response\.status\)/);
@@ -26,4 +27,15 @@ test("remote session invalidation subscribes to cross-tab storage events", () =>
 
 test("session-expiry cleanup does not rebroadcast remote invalidation", () => {
   assert.match(source, /void signOut\(false\)\.finally/);
+});
+
+test("OIDC token expiry proactively clears the session and broadcasts to other tabs", () => {
+  assert.match(authClient, /expiryTimer = window\.setTimeout/);
+  assert.match(authClient, /if \(!accessToken \|\| expiresAt !== tokenExpiresAt\) return/);
+  assert.match(authClient, /clearSession\(\)[\s\S]*?announceSessionInvalidation\(\)[\s\S]*?ulms:session-expired/);
+});
+
+test("clearing a session cancels its pending expiry timer", () => {
+  assert.match(authClient, /export function clearSession\(\): void \{[\s\S]*?window\.clearTimeout\(expiryTimer\)/);
+  assert.match(authClient, /expiryTimer = null/);
 });
