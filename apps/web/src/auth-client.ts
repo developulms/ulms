@@ -1,6 +1,7 @@
 import { verifyIdToken } from "./oidc-id-token.mjs";
 import { validatePendingAuthorization } from "./oidc-callback-validation.mjs";
 import { validateIssuerUrl, validateRedirectUri, validateOidcScope } from "./oidc-configuration.mjs";
+import { announceSessionInvalidation } from "./session-invalidation.mjs";
 
 type DiscoveryDocument = {
   issuer?: string;
@@ -30,6 +31,7 @@ type TokenResponse = {
 const PENDING_KEY = "ulms.oidc.pending";
 let accessToken: string | null = null;
 let expiresAt = 0;
+let expiryTimer: number | null = null;
 let activeTenantId: string | null = null;
 let discoveryPromise: Promise<DiscoveryDocument> | null = null;
 
@@ -125,6 +127,8 @@ export function getAccessToken(): string | null {
 }
 
 export function clearSession(): void {
+  if (expiryTimer !== null && typeof window !== "undefined") window.clearTimeout(expiryTimer);
+  expiryTimer = null;
   accessToken = null;
   expiresAt = 0;
   activeTenantId = null;
@@ -231,7 +235,15 @@ export async function completeSignIn(search: string): Promise<boolean> {
     throw new Error("The identity provider returned an unsupported access-token response.");
   }
   await verifyIdToken(token.id_token, provider, { issuer, clientId: clientId(), nonce: pending.nonce });
+  if (expiryTimer !== null) window.clearTimeout(expiryTimer);
   accessToken = token.access_token;
   expiresAt = Date.now() + token.expires_in * 1000;
+  const tokenExpiresAt = expiresAt;
+  expiryTimer = window.setTimeout(() => {
+    if (!accessToken || expiresAt !== tokenExpiresAt) return;
+    clearSession();
+    announceSessionInvalidation();
+    window.dispatchEvent(new Event("ulms:session-expired"));
+  }, Math.max(0, tokenExpiresAt - Date.now()));
   return true;
 }
