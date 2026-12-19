@@ -76,3 +76,16 @@ test("read-state mutations are single-flight per notification and release pendin
   assert.match(workspace, /finally \{[\s\S]*?setMarkingIds\(current =>/);
   assert.match(workspace, /setMarkingIds\(new Set\(\)\)/);
 });
+
+test("inbox response validation rejects impossible metadata, oversized pages and duplicate or malformed records", () => {
+  assert.match(workspace, /Number\.isSafeInteger\(record\.unreadCount\)/);
+  assert.match(workspace, /record\.unreadCount < 0/);
+  assert.match(workspace, /record\.limit < 1 \|\| record\.limit > 50/);
+  assert.match(workspace, /record\.items\.length > record\.limit/);
+  assert.match(workspace, /seen\.has\(row\.notificationId\)/);
+  assert.match(workspace, /seen\.add\(row\.notificationId\)/);
+  assert.match(workspace, /isIsoTimestamp\(row\.createdAt\)/);
+  assert.match(workspace, /row\.title\.length <= 160/);
+  assert.match(workspace, /row\.body\.length <= 4000/);
+  assert.match(workspace, /record\.nextCursor\.length <= 512/);
+});
