@@ -104,6 +104,7 @@ recordsManagement:{title:"Records management",group:"UNIVERSITY OPERATIONS",desc
 identityAccess:{title:"Identity & access management",group:"PLATFORM ECOSYSTEM",description:"Authentication, account/session lifecycle, RBAC, ABAC, MFA and access policy."},
 policies:{title:"Authorization policies",group:"PLATFORM GOVERNANCE",description:"Governed tenant and platform policy inspection, review and approval workflows."},
 audit:{title:"Platform audit events",group:"PLATFORM GOVERNANCE",description:"Privileged platform audit evidence, integrity verification and authorized event inspection."},
+grantInventory:{title:"Platform administrator grants",group:"PLATFORM GOVERNANCE",description:"Read-only, audited inventory of privileged platform administrator grants."},
 tenantLifecycle:{title:"Global tenant lifecycle",group:"PLATFORM ECOSYSTEM",description:"Tenant provisioning, onboarding, activation, suspension, retirement and deprovisioning."},
 hosting:{title:"Cloud & hosting",group:"PLATFORM ECOSYSTEM",description:"Hosting orchestration, environments, deployments and infrastructure lifecycle."},
 aiGateway:{title:"AI Gateway",group:"PLATFORM ECOSYSTEM",description:"Governed AI provider access, routing, policy and usage controls."},
