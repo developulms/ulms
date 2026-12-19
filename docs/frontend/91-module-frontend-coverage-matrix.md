@@ -14,7 +14,7 @@
 ## Executive status
 
 - Canonical modules: **91**.
-- Roadmap labels: **11 In progress**, **80 Planned**.
+- Roadmap labels: **12 In progress**, **79 Planned**.
 - Workstreams: **16**.
 - These labels are roadmap states, not proof of completed UI, API or acceptance criteria.
 - All 91 module records are available through the searchable module catalogue and are grouped into their corresponding workspace scope.
@@ -558,7 +558,7 @@ The 91 canonical module IDs and their acceptance criteria remain the controlling
 - The selected withdrawal target is reconciled with the latest verified active record and optimistic-concurrency timestamp before submission.
 - Stale or no-longer-active modal snapshots are rejected in the frontend; server-side expected-version, identity, tenant and audit checks remain authoritative.
 
-**Catalogue accounting:** Phases 183–187 are frontend reliability and stale-state safety improvements to existing slices. They do not add new domain capabilities, change the canonical 91-module scope or imply any module is complete. The current module catalogue remains 11 In progress and 80 Planned; those are roadmap statuses, not acceptance/completion counts.
+**Catalogue accounting:** Phases 183–187 are frontend reliability and stale-state safety improvements to existing slices. They do not add new domain capabilities, change the canonical 91-module scope or imply any module is complete. The current module catalogue remains 12 In progress and 79 Planned; those are roadmap statuses, not acceptance/completion counts.
 
 
 ## Learning assignment deadline interaction
@@ -578,7 +578,7 @@ The instructor Learning workspace now exposes a Close assignment action only for
 - If publication fails, the saved draft remains visible with an explicit Publish draft retry action; the server's existing tenant and permission checks remain authoritative.
 - Regression coverage verifies draft response validation, recoverable failure messaging, the retry action and publish response validation.
 - PR #441 merged as `d1d72c943272bc359491a0adee74343fbf5c97fb` after exact-head TypeScript, build, frontend/backend tests, replica-set integration, CodeQL, dependency review and repository governance passed.
-- This is lifecycle recovery for the existing Learning assignment slice, not completion of broader course content, attendance, discussions or the Learning workstream. The canonical roadmap remains 11 In progress and 80 Planned.
+- This is lifecycle recovery for the existing Learning assignment slice, not completion of broader course content, attendance, discussions or the Learning workstream. The canonical roadmap remains 12 In progress and 79 Planned.
 
 
 ## MAD operational telemetry API boundary — Phase 198
@@ -600,7 +600,7 @@ Required backend contract before this dashboard can be marked operational: an au
 
 The student portal previously rendered released results, Learning and self-enrolment workspaces but did not expose its wider learner service destinations inside the portal itself. Added an in-workspace, responsive destination-card group for Learning, Assessments & Grades, Academic Records, Timetable & Attendance, Student Finance, Library Services, Notices & Messages, and Student Support. The Assessment card routes to the student Learning workspace rather than the staff Gradebook, and Academic Records links to the released-results section already mounted in the portal. Other cards route to their existing dedicated workspace shells.
 
-Readiness is explicit: Learning, student assignment/submission/feedback and released results are marked partial; broader assessment and gradebook-linked results remain pending; timetable/attendance, finance, library, communications and student support are marked planned. Planned destinations remain navigation-only foundations until their tenant-scoped API and acceptance tests exist. No fabricated records, simulated payment actions or false completion states are introduced. Node regression tests verify all eight destinations are present exactly once, the five currently planned service domains remain marked planned, student Assessment does not route to the staff Gradebook, and Academic Records targets released results. This improves student-portal discoverability but does not change canonical module completion counts (11 In progress / 80 Planned).
+Readiness is explicit: Learning, student assignment/submission/feedback and released results are marked partial; broader assessment and gradebook-linked results remain pending; timetable/attendance, finance, library, communications and student support are marked planned. Planned destinations remain navigation-only foundations until their tenant-scoped API and acceptance tests exist. No fabricated records, simulated payment actions or false completion states are introduced. Node regression tests verify all eight destinations are present exactly once, the five currently planned service domains remain marked planned, student Assessment does not route to the staff Gradebook, and Academic Records targets released results. This improves student-portal discoverability but does not change canonical module completion counts (12 In progress / 79 Planned).
 
 ## MAD API readiness fallback — Phase 201
 
