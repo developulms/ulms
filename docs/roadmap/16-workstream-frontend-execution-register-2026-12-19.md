@@ -54,14 +54,38 @@ A workstream may be reported complete only when every in-scope atomic module has
 Work in the order above while allowing prerequisite fixes to be implemented ahead of dependent user journeys. Within each workstream, prioritize the highest-dependency lifecycle blockers, then complete the vertical slice through UI, API, authorization, persistence, audit, tests and documentation. Preserve the approved interface and MongoDB-native architecture. Reconcile findings against the current branch before editing; do not overwrite newer work or duplicate an already merged slice. Update atomic module statuses only with exact implementation and verification evidence.
 
 
-## Workstream 02 implementation record — authentication and identity
+## Workstream 01 implementation record — synchronized delivery
 
-Branch: `workstream/02-authentication-identity`
+Branch: `workstream/01-application-shell`
 
-- Hardened OIDC discovery and authorization-code token exchange with exact issuer matching, strict HTTPS endpoint validation, credential-free requests, cache disabled and redirect rejection.
-- Added bounded RS256/JWKS ID-token signature verification with issuer, audience, authorized-party, expiration, issued-at, not-before and nonce validation.
-- Bounded token/JWKS input and rejected unsupported algorithms, malformed key sets, unknown key IDs and malformed token responses.
-- Added cryptographic regression coverage for signature tampering, issuer/audience/nonce/time/azp and JWKS failures.
-- Workstream remains **IN PROGRESS**: MFA/step-up, recovery, identity provisioning, complete session revocation and cross-client invalidation, tenant-membership lifecycle, browser acceptance and live authenticated deployment remain outstanding.
+- Added an application-level workspace tab strip without replacing the existing Workspace/Activity tabs or sidebar catalogue.
+- Selecting a workspace opens/reuses a tab and updates the shareable `workspace` URL while preserving unrelated query parameters and the hash.
+- Browser history restores the selected workspace and makes it available as a tab.
+- Users can close inactive or active tabs; closing the active tab selects the adjacent remaining tab; the final open tab cannot be closed.
+- Added accessible tab/tablist semantics, selected-state announcements, focus-visible styling and narrow-screen horizontal scrolling.
+- Added deterministic tab lifecycle tests using the repository's Node test runner.
 
-**Verification rule:** each repository's exact PR head must pass its own typecheck, tests, production/PWA build, MongoDB replica-set integration, CodeQL, dependency review and governance checks. Green checks in the other repository are not substitutes.
+**Verification status:** CI is pending for this branch. The matching Workstream 01 change in `helloinnovators4/ulms` passed exact-head ULMS CI (including MongoDB replica-set tests), CodeQL, dependency audit and repository governance at commit `745870b3fea2fd8825c7f29c8b8e6fae0588999d`. This repository's own checks must pass independently. Browser accessibility and live authenticated lifecycle acceptance remain outstanding; Workstream 01 is IN PROGRESS, not complete.
+
+## Two-repository synchronization contract
+
+The repositories are equal-status ULMS codebases and must both remain maintained. For every workstream delivery:
+
+1. Inspect both default branches and all relevant open PRs before editing.
+2. Implement the same accepted capability in each repository, adapting to its existing architecture rather than overwriting or blindly mirroring files.
+3. Keep the 16-workstream scope, 91 atomic module IDs, dependencies, acceptance gates and status meanings aligned.
+4. Maintain a per-repository commit, PR and CI evidence record. A passing check in one repository never substitutes for the other.
+5. Reconcile useful changes bidirectionally with explicit file/ID crosswalks; preserve repository-specific functionality and avoid duplicate or destructive sync.
+6. Do not report a shared capability complete until both repositories have merged and verified it and live acceptance evidence exists where required.
+7. Keep this register and the module/acceptance registers synchronized in both repositories.
+
+
+## Workstream 03 implementation record — MAC grant inventory
+
+Branch: `workstream/03-master-admin-console`
+
+- Exposed the existing cursor-based platform administrator grant inventory service through a dedicated MAC API route protected by OIDC authentication, recent-MFA authorization and the `platform.grant.read` permission.
+- Added a dedicated grant-inventory workspace with bounded cursor pagination, validated API responses, current-page search/status filters, explicit unavailable/unauthorized states and session-change cancellation.
+- The inventory is read-only. It does not create, edit, suspend or revoke grants, and it never displays secret material.
+- The matching source repository already contained the inventory service, endpoint and panel; this increment wires its panel into the main application navigation so the capability is reachable as a workspace.
+- Workstream remains **IN PROGRESS**: full tenant/platform configuration, independent approval lifecycle, environment inventory, secret-manager integration, Vercel synchronization, deployment verification/rollback and complete MAC/MAD acceptance remain open.
