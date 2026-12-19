@@ -18,7 +18,11 @@ function harness({ status = "accepted", membership = true, roles = ["student"], 
   };
   const studentResources = [];
   const applications = {
-    findOne: async filter => filter._id === application._id ? application : null
+    findOne: async filter => filter._id === application._id ? application : null,
+    updateOne: async (_filter, update) => {
+      Object.assign(application, update.$set);
+      return { matchedCount: 1, modifiedCount: 1 };
+    }
   };
   const resources = {
     updateOne: async () => ({ modifiedCount: programTouch }),
