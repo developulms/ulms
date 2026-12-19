@@ -51,3 +51,11 @@ test("inbox ignores stale reads and mutations after tenant or session context ch
   assert.match(workspace, /if \(epoch === requestEpoch\.current\) setLoadingMore\(false\)/);
   assert.match(workspace, /if \(epoch === requestEpoch\.current\) setSending\(false\)/);
 });
+
+test("notification creation validates the persisted response before reporting success", () => {
+  assert.match(workspace, /function isCreatedNotification\(value: unknown\)/);
+  assert.match(workspace, /record\.deliveryState === "in-app-persisted"/);
+  assert.match(workspace, /if \(!isCreatedNotification\(result\)\)/);
+  assert.match(workspace, /notification creation response failed validation/);
+  assert.match(workspace, /recipientSubjectId: recipientSubjectId\.trim\(\)/);
+});
