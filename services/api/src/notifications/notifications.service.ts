@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
@@ -11,8 +12,53 @@ interface TenantMembership {
   subjectId: string;
   status: string;
 }
+type NotificationCursor = { createdAt: Date; notificationId: string };
 
 const CATEGORIES = new Set(["academic", "finance", "service", "system"]);
+
+function boundedLimit(value: unknown): number {
+  if (value === undefined) return 25;
+  if (typeof value !== "string" || !/^(0|[1-9]\\d{0,2})$/.test(value)) {
+    throw new BadRequestException("Notification page size is invalid.");
+  }
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 50) {
+    throw new BadRequestException("Notification page size must be between 1 and 50.");
+  }
+  return parsed;
+}
+
+function decodeCursor(value: unknown): NotificationCursor | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || value.length > 512 || !/^[A-Za-z0-9_-]+$/.test(value)) {
+    throw new BadRequestException("Notification cursor is invalid.");
+  }
+  try {
+    const bytes = Buffer.from(value, "base64url");
+    if (bytes.toString("base64url") !== value) throw new Error("non-canonical cursor");
+    const decoded: unknown = JSON.parse(bytes.toString("utf8"));
+    if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) throw new Error("invalid cursor");
+    const record = decoded as Record<string, unknown>;
+    const keys = Object.keys(record).sort();
+    if (keys.length !== 2 || keys[0] !== "createdAt" || keys[1] !== "notificationId" ||
+        typeof record.createdAt !== "string" || typeof record.notificationId !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(record.notificationId)) throw new Error("invalid cursor");
+    const createdAt = new Date(record.createdAt);
+    if (!Number.isFinite(createdAt.getTime()) || createdAt.toISOString() !== record.createdAt) {
+      throw new Error("invalid cursor");
+    }
+    return { createdAt, notificationId: record.notificationId };
+  } catch {
+    throw new BadRequestException("Notification cursor is invalid.");
+  }
+}
+
+function encodeCursor(item: TenantNotification): string {
+  return Buffer.from(JSON.stringify({
+    createdAt: item.createdAt.toISOString(),
+    notificationId: item._id
+  }), "utf8").toString("base64url");
+}
 
 @Injectable()
 export class NotificationsService {
@@ -27,17 +73,26 @@ export class NotificationsService {
     return this.collections.forCollection<TenantNotification>("tenant_notifications");
   }
 
-  async listMine(limitInput?: string) {
+  async listMine(limitInput?: unknown, cursorInput?: unknown) {
     const { subjectId } = this.context.require();
-    const limit = limitInput === undefined ? 25 : Number(limitInput);
-    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
-      throw new BadRequestException("Notification page size must be between 1 and 50.");
-    }
-    const items = await this.notifications.find({ recipientSubjectId: subjectId })
-      .sort({ createdAt: -1, _id: -1 }).limit(limit).toArray();
+    const limit = boundedLimit(limitInput);
+    const cursor = decodeCursor(cursorInput);
+    const filter = {
+      recipientSubjectId: subjectId,
+      ...(cursor ? {
+        $or: [
+          { createdAt: { $lt: cursor.createdAt } },
+          { createdAt: cursor.createdAt, _id: { $lt: cursor.notificationId } }
+        ]
+      } : {})
+    };
+    const rows = await this.notifications.find(filter)
+      .sort({ createdAt: -1, _id: -1 }).limit(limit + 1).toArray();
+    const hasMore = rows.length > limit;
+    const page = rows.slice(0, limit);
     const unreadCount = await this.notifications.countDocuments({ recipientSubjectId: subjectId, readAt: null });
     return {
-      items: items.map(item => ({
+      items: page.map(item => ({
         notificationId: item._id,
         title: item.title,
         body: item.body,
@@ -46,7 +101,8 @@ export class NotificationsService {
         readAt: item.readAt?.toISOString() ?? null
       })),
       unreadCount,
-      limit
+      limit,
+      nextCursor: hasMore && page.length > 0 ? encodeCursor(page[page.length - 1]) : null
     };
   }
 
