@@ -127,3 +127,10 @@
 ## Execution rule
 
 Work in dependency-ordered vertical slices: shared authenticated session and tenant context → domain API contracts → complete persona journeys → audit/outbox and negative tests → production-like deployment acceptance. Prefer finishing an integrated lifecycle over adding more placeholder screens. Update this register only from merged, exact-head tested evidence.
+
+
+## Two-repository catalogue synchronization
+
+This 91-ID register is the shared programme baseline for both `helloinnovators4/ulms` and `developulms/ulms`. Maintain the same module IDs, workstream assignment, dependencies, roadmap labels and acceptance wording in both repositories. Implementation and verification evidence remains repository-specific: one repository passing CI or live acceptance does not prove the other repository passes.
+
+The older `DOCS/ULMS-Module-Delivery-Register.md` in `helloinnovators4/ulms` records a historical 32-module DOC-049–DOC-080 snapshot dated 2026-12-10. It is retained as historical evidence, not as the current project total. The 91-module register supersedes that legacy count for whole-project reporting. Do not silently drop historical implementation references; reconcile them through explicit module-ID crosswalks as evidence is reviewed.

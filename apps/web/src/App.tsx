@@ -36,6 +36,8 @@ import AuthenticatedNotificationsWorkspace from "./AuthenticatedNotificationsWor
 import ChatAgentWorkspace from "./ChatAgentWorkspace";
 import { classifyAuthFailure } from "./auth-http-response.mjs";
 import { announceSessionInvalidation, subscribeToSessionInvalidation } from "./session-invalidation.mjs";
+import { WorkspaceTabs } from "./WorkspaceTabs";
+import { addWorkspaceTab, closeWorkspaceTab } from "./workspace-tabs.mjs";
 
 type View = "overview"|"catalog"|"calendar"|"calendarPolicies"|"organizations"|"institutionalResources"|"gradebook"|"courses"|"enrolment"|"learning"|"assessment"|"students"|"staff"|"records"|"finance"|"library"|"communications"|"tenant"|"integrations"|"developer"|"devices"|"settings"|"policies"|"audit"|"identityAccess"|"tenantLifecycle"|"admissions"|"academicStructure"|"learningContent"|"timetableAttendance"|"notifications"|"research"|"quality"|"facilities"|"reporting"|"search"|"recordsManagement"|"hosting"|"aiGateway"|"agents"|"marketplace"|"partners"|"billing"|"studentServices"|"mac"|"macEnvironment"|"mad"|"tenantFixtures"|"mywork"|"studentPortal"|"facultyPortal"|"academicAdmin"|"universityManagement"|"platformOperations";
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
@@ -229,6 +231,7 @@ function Heading({view,action}:{view:View;action?:ReactNode}){return <div classN
 function Empty({title,detail}:{title:string;detail:string}){return <div className="empty"><span>⌁</span><h3>{title}</h3><p>{detail}</p></div>}
 export default function App(){
  const [view,setView]=useState<View>(()=>viewFromLocation()),[tab,setTab]=useState<"workspace"|"activity">("workspace"),[search,setSearch]=useState(""),[mobile,setMobile]=useState(false),[notice,setNotice]=useState(false);
+ const [openWorkspaces,setOpenWorkspaces]=useState<View[]>(()=>[viewFromLocation()]);
  const workspaceTabRefs=useRef<Array<HTMLButtonElement|null>>([]),mobileMenuButton=useRef<HTMLButtonElement|null>(null),mobileWasOpen=useRef(false);
  const handleWorkspaceTabKeyDown=(event:KeyboardEvent<HTMLButtonElement>,index:number)=>{
   if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
@@ -348,12 +351,12 @@ export default function App(){
  const searchableGroups=useMemo(()=>groups.map(group=>({...group,items:group.items.map(item=>({...item,description:meta[item.id].description}))})),[]);
  const nav=useMemo(()=>filterWorkspaceGroups(searchableGroups,search),[search,searchableGroups]);
  useEffect(()=>{
-  const restoreWorkspace=()=>{setView(viewFromLocation());setTab("workspace");setMobile(false);setMessage("");};
+  const restoreWorkspace=()=>{const restored=viewFromLocation();setView(restored);setOpenWorkspaces(current=>addWorkspaceTab(current,restored));setTab("workspace");setMobile(false);setMessage("");};
   window.addEventListener("popstate",restoreWorkspace);
   return()=>window.removeEventListener("popstate",restoreWorkspace);
  },[]);
  const go=(id:View)=>{
-  setView(id);setTab("workspace");setMobile(false);setMessage("");
+  setView(id);setOpenWorkspaces(current=>addWorkspaceTab(current,id));setTab("workspace");setMobile(false);setMessage("");
   const url=new URL(window.location.href);
   if(id==="overview")url.searchParams.delete("workspace");else url.searchParams.set("workspace",id);
   const next=url.pathname+url.search+url.hash;
@@ -652,6 +655,17 @@ export default function App(){
   }finally{setSaving(false);}
  }
  async function publish(id:string){try{const published: unknown = await request<unknown>("/academic/calendars/"+encodeURIComponent(id)+"/publish",{method:"POST"});if(!isCalendarMutationResult(published,{_id:id,status:"published"}))throw new Error("INVALID_RESPONSE");await loadCalendars();}catch(e){setMessage(e instanceof Error&&e.message==="AUTH"?"You are not authorized to publish this calendar.":e instanceof Error&&e.message==="INVALID_RESPONSE"?"The publication response failed calendar identity and published-state validation. Refresh before assuming publication completed.":"Calendar publication failed. Check validation and API.");}}
+ const closeWorkspace=(closing:View)=>{
+  const result=closeWorkspaceTab(openWorkspaces,view,closing);
+  if(result.openTabs===openWorkspaces)return;
+  setOpenWorkspaces(result.openTabs);
+  if(result.active!==view){
+   setView(result.active);
+   const url=new URL(window.location.href);
+   if(result.active==="overview")url.searchParams.delete("workspace");else url.searchParams.set("workspace",result.active);
+   window.history.pushState({workspace:result.active},"",url.pathname+url.search+url.hash);
+  }
+ };
  const action=view==="calendar"?<button className="btn primary" onClick={()=>setCalendarForm(!calendarForm)}>＋ New calendar</button>:view==="organizations"?<button className="btn primary" onClick={()=>setOrgForm(!orgForm)}>＋ Add organization</button>:null;
  return <div className="app-shell">
  <aside id="ulms-sidebar" aria-label="ULMS workspace navigation" className={"sidebar "+(mobile?"mobile-open":"")}><a className="brand" href="#overview" onClick={e=>{e.preventDefault();go("overview");}}><span className="brand-mark">U</span><span>ULMS<small>UNIVERSITY PLATFORM</small></span></a>
@@ -666,6 +680,7 @@ export default function App(){
  <button ref={node=>{workspaceTabRefs.current[0]=node;}} id="ulms-app-tab-workspace" type="button" role="tab" aria-selected={tab==="workspace"} aria-controls="ulms-app-panel-workspace" tabIndex={tab==="workspace"?0:-1} className={tab==="workspace"?"selected":""} onClick={()=>setTab("workspace")} onKeyDown={event=>handleWorkspaceTabKeyDown(event,0)}>Workspace</button>
  <button ref={node=>{workspaceTabRefs.current[1]=node;}} id="ulms-app-tab-activity" type="button" role="tab" aria-selected={tab==="activity"} aria-controls="ulms-app-panel-activity" tabIndex={tab==="activity"?0:-1} className={tab==="activity"?"selected":""} onClick={()=>setTab("activity")} onKeyDown={event=>handleWorkspaceTabKeyDown(event,1)}>Activity</button>
  </div>
+ {tab==="workspace"&&<WorkspaceTabs<View> openTabs={openWorkspaces} active={view} labelFor={id=>meta[id].title} onSelect={id=>{if(id!==view)go(id);}} onClose={closeWorkspace}/>}
  <section id="ulms-app-panel-activity" role="tabpanel" aria-labelledby="ulms-app-tab-activity" tabIndex={0} hidden={tab!=="activity"}>{tab==="activity"&&<><Heading view="mywork"/><AuthenticatedActivityWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>}</section>
  <section id="ulms-app-panel-workspace" role="tabpanel" aria-labelledby="ulms-app-tab-workspace" tabIndex={0} hidden={tab!=="workspace"}>{tab==="workspace"&&<>{view==="overview"?<Overview go={go} authenticated={authenticated} activeTenant={activeTenant} oidcConfigured={Boolean((import.meta.env.VITE_OIDC_ISSUER as string|undefined)?.trim()&&(import.meta.env.VITE_OIDC_CLIENT_ID as string|undefined)?.trim())}/>:view==="catalog"?<ModuleCatalog onNavigate={next=>go(next as View)}/>:
  view==="notifications"?<><Heading view={view}/><AuthenticatedNotificationsWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
