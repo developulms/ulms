@@ -86,3 +86,28 @@ test("structured module catalog matches the canonical Markdown catalog", async (
     assert.equal(module.acceptance, acceptance, id + " acceptance evidence must match");
   }
 });
+
+
+test("frontend traceability matrix stays synchronized with every canonical module and route", async () => {
+  const matrix = await readFile(new URL("../../../docs/frontend/91-module-frontend-traceability-matrix.md", import.meta.url), "utf8");
+  const rows = matrix.split("\\n")
+    .filter(line => /^\\|\\s*[A-Z]{3}-\\d{3}\\s*\\|/.test(line))
+    .map(line => line.split("|").slice(1, -1).map(cell => cell.trim()));
+  assert.equal(rows.length, 91, "traceability matrix must contain exactly 91 module rows");
+  assert.equal(new Set(rows.map(row => row[0])).size, 91, "traceability matrix module IDs must be unique");
+  const byId = new Map(modules.map(module => [module.id, module]));
+  for (const [id, name, workstream, status, route, dependencyText, acceptance] of rows) {
+    const module = byId.get(id);
+    assert.ok(module, "traceability matrix contains unknown module " + id);
+    assert.equal(name, module.name, id + " name must match the canonical catalogue");
+    assert.equal(workstream, module.workstream, id + " workstream must match the canonical catalogue");
+    assert.equal(status, module.status, id + " roadmap status must match the canonical catalogue");
+    assert.equal(route.replace(/\x60/g, ""), getModuleWorkspaceRoute(workstream),
+      id + " route must match the registered workstream destination");
+    const dependencies = dependencyText === "—" || !dependencyText ? [] : dependencyText.split(",").map(value => value.trim()).sort();
+    assert.deepEqual(dependencies, [...module.dependencies].sort(), id + " dependencies must match the canonical catalogue");
+    assert.equal(acceptance, "Not verified", id + " must not be promoted without module-specific acceptance evidence");
+  }
+  assert.equal(rows.filter(row => row[3] === "In progress").length, 12);
+  assert.equal(rows.filter(row => row[3] === "Planned").length, 79);
+});
