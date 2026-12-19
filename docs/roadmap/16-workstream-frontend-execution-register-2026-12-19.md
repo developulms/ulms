@@ -5,7 +5,7 @@
 **Branch:** `main`  
 **Purpose:** Coordinate the whole-project frontend implementation across the 16 agreed execution workstreams without narrowing scope to the currently API-backed slices.
 
-This register is an execution crosswalk, not a replacement for the canonical 91-module catalog. The catalog remains the source of truth for atomic module IDs, dependencies, acceptance criteria and status. A route, card, screen, scaffold, test fixture or partial API connection is not a completed workflow.
+This register is an execution crosswalk, not a replacement for the canonical 91-module catalog. The catalog remains the source of truth for atomic module IDs, dependencies, acceptance criteria and status. Its latest 2026-12-19 row-level snapshot is 91 modules: 12 In progress, 79 Planned, 0 fully implemented and verified. A route, card, screen, scaffold, test fixture or partial API connection is not a completed workflow.
 
 ## Execution order and acceptance scope
 
