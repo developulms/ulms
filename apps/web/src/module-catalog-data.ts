@@ -579,8 +579,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "COM-001",
       "INT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Delivery is retry-safe, observable and supports configured channels."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped in-app inbox, authorization, read state, pagination and transactional outbox persistence are implemented; external channel delivery, retries/receipts and user preferences remain open."
   },
   {
     "id": "COM-004",
