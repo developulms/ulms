@@ -109,7 +109,9 @@ test("calendar policy workspace clears protected state on tenant and session lif
   }
   const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
   assert.match(app, /function replaceActiveTenantContext\(tenantId:string\|null\):void/);
-  assert.match(app, /if\(previousTenantId!==tenantId\)window\.dispatchEvent\(new Event\("ulms:tenant-context-changed"\)\)/);
+  const auth = await readFile(new URL("./auth-client.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(app, /ulms:tenant-context-changed/);
+  assert.match(auth, /if \(changed && typeof window !== "undefined"\)\s*\{\s*window\.dispatchEvent\(new Event\("ulms:tenant-context-changed"\)\);/);
   assert.match(source, /const clearProtectedPolicyState = \(\) => \{/);
   for (const invalidation of [
     "listSequence.current += 1", "auditSequence.current += 1",
