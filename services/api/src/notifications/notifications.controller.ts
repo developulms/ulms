@@ -10,7 +10,7 @@ export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}
 
   @Get("me")
-  @RequireAccess({})
+  @RequireAccess({ permissions: ["communications.notification.read"] })
   @ApiOperation({ summary: "List a bounded page of the authenticated user's notifications in the active institution" })
   listMine(@Query("limit") limit?: string, @Query("cursor") cursor?: string) {
     return this.notifications.listMine(limit, cursor);
@@ -24,7 +24,7 @@ export class NotificationsController {
   }
 
   @Patch("me/:notificationId/read")
-  @RequireAccess({})
+  @RequireAccess({ permissions: ["communications.notification.read"] })
   @ApiOperation({ summary: "Mark one of the authenticated user's notifications as read" })
   markRead(@Param("notificationId") notificationId: string) {
     return this.notifications.markRead(notificationId);
