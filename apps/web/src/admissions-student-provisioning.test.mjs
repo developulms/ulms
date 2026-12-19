@@ -19,3 +19,16 @@ test("admissions UI keeps identity-provider provisioning and student course regi
   assert.match(workspace, /course enrolment remains a separate student-controlled step/);
   assert.doesNotMatch(workspace, /Admission accepted\. Student identity, tenant membership, student record and enrolment are not provisioned by this decision/);
 });
+
+test("tenant and session transitions invalidate in-flight student provisioning and clear prior-tenant record references", () => {
+  const clearWorkspace = workspace.match(/const clearWorkspace = \(\) => \{([\s\S]*?)\n    \};/);
+  assert.ok(clearWorkspace, "admissions context reset handler must exist");
+  assert.match(clearWorkspace[1], /mutationSequence\.current \+= 1/);
+  assert.match(clearWorkspace[1], /setProvisionedStudentRecords\(\{\}\)/);
+
+  const provisionStudent = workspace.match(/async function provisionStudent\(item: AdmissionApplication\) \{([\s\S]*?)\n  \}/);
+  assert.ok(provisionStudent, "student provisioning action must exist");
+  assert.match(provisionStudent[1], /const mutation = \+\+mutationSequence\.current/);
+  assert.match(provisionStudent[1], /if \(mutation !== mutationSequence\.current\) return/);
+  assert.match(provisionStudent[1], /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
+});
