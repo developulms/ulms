@@ -36,10 +36,10 @@ test("frontend distinguishes in-app persistence from external delivery", () => {
 });
 
 test("notification API uses authenticated self-service and explicit send permission", () => {
-  assert.match(api, /@Get\("me"\)[\s\S]*?@RequireAccess\(\{\}\)/);
+  assert.match(api, /@Get\("me"\)[\s\S]*?@RequireAccess\(\{ permissions: \["communications\.notification\.read"\] \}\)/);
   assert.match(api, /@Query\("cursor"\) cursor\?: string/);
   assert.match(api, /@Post\(\)[\s\S]*?communications\.notification\.send/);
-  assert.match(api, /@Patch\("me\/:notificationId\/read"\)[\s\S]*?@RequireAccess\(\{\}\)/);
+  assert.match(api, /@Patch\("me\/:notificationId\/read"\)[\s\S]*?@RequireAccess\(\{ permissions: \["communications\.notification\.read"\] \}\)/);
 });
 
 
