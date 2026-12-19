@@ -203,3 +203,16 @@ This is a bounded Activity response-integrity improvement. It does not complete 
 - Repository governance finding: the `main` branch protection endpoint currently reports protection disabled and no required status checks. Owner-side branch protection must be enabled and verified; passing PR workflows alone does not enforce future merges.
 
 **Current evidence commit:** `344d375841f9c5561902b1469b8ecfb00c088bb5` (19 December 2026).
+
+
+## Evidence amendment — authenticated notification inbox cursor pagination (PR #656)
+
+- PR [#656](https://github.com/developulms/ulms/pull/656) merged to `main` on 2026-12-19 as `1be11abb399f2a3347288a5142d5199c3cc45d95`; its parent is `4e45bbd79c6c6b9fb013ce0c546b6c010145e03b`.
+- Exact-head workflows completed successfully before merge: ULMS continuous integration, ULMS API container image, CodeQL, Dependency review and Repository governance.
+- The authenticated tenant notification inbox now uses bounded keyset pagination (1–50, default 25), canonical opaque cursor validation, stable descending `createdAt` + `_id` ordering, and recipient-scoped continuation queries. The frontend validates page responses, appends without duplicate notification IDs, supports Load more and resets pagination on tenant/session context changes.
+- Service and frontend regression tests cover pagination boundaries, stable ordering, malformed cursors/page sizes and the frontend continuation contract.
+- This is pagination for persisted in-app notifications only. It does not implement external email/SMS/push delivery, delivery receipts/retries/dead-letter handling, preferences, audience targeting or campaigns. It does not establish a live authenticated deployment.
+- The canonical 91-module register remains unchanged: 91 catalogue entries, 0 modules verified. In particular, COM-003 remains unverified until the full communications delivery lifecycle passes its acceptance gates.
+- The main branch protection finding remains unresolved: the latest branch metadata reports protection disabled and no required status checks. Owner-side configuration is still needed.
+
+**Current evidence commit:** `1be11abb399f2a3347288a5142d5199c3cc45d95` (19 December 2026).
