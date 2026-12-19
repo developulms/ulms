@@ -3,6 +3,8 @@ const assert = require("node:assert/strict");
 const { tenantNotificationsMigration } = require("../dist/database/migrations/0051-tenant-notifications");
 const { ULMS_MIGRATIONS } = require("../dist/database/migrations/registry");
 
+const strictOutbox = { options: { validator: { $jsonSchema: { bsonType: "object" } }, validationLevel: "strict", validationAction: "error" } };
+
 test("migration 0051 is registered after platform hosting grant permission migration", () => {
   const previous = ULMS_MIGRATIONS.findIndex(item => item.version === "0050");
   const current = ULMS_MIGRATIONS.findIndex(item => item.version === "0051");
@@ -12,14 +14,15 @@ test("migration 0051 is registered after platform hosting grant permission migra
 });
 
 test("notification collection has strict schema and recipient inbox indexes", async () => {
+  const collections = new Map([["outbox_events", strictOutbox]]);
   let created;
   const indexes = [];
   const collection = { createIndex: async (keys, options) => indexes.push({ keys, options }) };
   const db = {
-    listCollections: () => ({ hasNext: async () => false }),
-    createCollection: async (name, options) => { created = { name, options }; },
+    listCollections: ({ name }) => ({ next: async () => collections.get(name) ?? null }),
+    createCollection: async (name, options) => { created = { name, options }; collections.set(name, { options }); },
     collection: () => collection,
-    command: async () => assert.fail("new collection should not be modified")
+    command: async () => assert.fail("existing collection must not be modified")
   };
   await tenantNotificationsMigration.up(db);
   assert.equal(created.name, "tenant_notifications");
@@ -34,16 +37,24 @@ test("notification collection has strict schema and recipient inbox indexes", as
   assert.equal(indexes[1].options.name, "ix_tenant_notification_unread");
 });
 
-test("migration hardens an existing notification collection", async () => {
-  const commands = [];
+test("migration requires the strict outbox foundation before creating notification storage", async () => {
+  let created = false;
   const db = {
-    listCollections: () => ({ hasNext: async () => true }),
-    createCollection: async () => assert.fail("existing collection must not be recreated"),
-    collection: () => ({ createIndex: async () => undefined }),
-    command: async command => commands.push(command)
+    listCollections: () => ({ next: async () => null }),
+    createCollection: async () => { created = true; },
   };
-  await tenantNotificationsMigration.up(db);
-  assert.equal(commands.length, 1);
-  assert.equal(commands[0].collMod, "tenant_notifications");
-  assert.equal(commands[0].validationLevel, "strict");
+  await assert.rejects(tenantNotificationsMigration.up(db), /strict transactional outbox migration first/i);
+  assert.equal(created, false);
+});
+
+test("migration fails closed when an existing notification validator has drifted", async () => {
+  const db = {
+    listCollections: ({ name }) => ({ next: async () => name === "outbox_events" ? strictOutbox : {
+      options: { validator: {}, validationLevel: "strict", validationAction: "error" }
+    } }),
+    createCollection: async () => assert.fail("existing collection must not be recreated"),
+    collection: () => ({ createIndex: async () => assert.fail("indexes must not be changed after schema drift") }),
+    command: async () => assert.fail("existing validator must not be overwritten")
+  };
+  await assert.rejects(tenantNotificationsMigration.up(db), /exact strict notification validator/i);
 });
