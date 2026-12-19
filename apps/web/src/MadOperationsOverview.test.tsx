@@ -27,7 +27,7 @@ describe('MadOperationsOverview', () => {
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => overview } as Response);
     render(<MadOperationsOverview accessToken="verified-admin-token" />);
     expect(await screen.findByText('Live aggregate')).toBeTruthy();
-    expect(screen.getByText('4')).toBeTruthy();
+    expect(screen.getByRole('article', { name: 'Active platform grants' }).textContent).toContain('4');
     expect(fetchMock).toHaveBeenCalledWith('/api/platform/mad/overview', expect.objectContaining({
       headers: expect.objectContaining({ Authorization: 'Bearer verified-admin-token' }),
       credentials: 'omit', cache: 'no-store',
