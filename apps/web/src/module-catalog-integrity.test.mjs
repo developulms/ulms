@@ -67,3 +67,22 @@ test("the complete module dependency graph is acyclic", () => {
   for (const module of modules) visit(module.id);
   assert.equal(visited.size, modules.length, "every catalogue module must be covered by dependency validation");
 });
+
+test("structured module catalog matches the canonical Markdown catalog", async () => {
+  const markdown = await readFile(new URL("../../../docs/ULMS-91-Module-Catalog.md", import.meta.url), "utf8");
+  const rows = markdown.split("\\n")
+    .filter(line => /^\\|\\s*[A-Z]{3}-\\d{3}\\s*\\|/.test(line))
+    .map(line => line.split("|").slice(1, -1).map(cell => cell.trim()));
+  assert.equal(rows.length, 91, "canonical Markdown catalog must retain all 91 modules");
+  const byId = new Map(modules.map(module => [module.id, module]));
+  for (const [id, workstream, name, dependencyText, status, acceptance] of rows) {
+    const module = byId.get(id);
+    assert.ok(module, "missing structured module " + id);
+    assert.equal(module.workstream, workstream, id + " workstream must match");
+    assert.equal(module.name, name, id + " name must match");
+    const dependencies = dependencyText === "—" || !dependencyText ? [] : dependencyText.split(",").map(value => value.trim()).sort();
+    assert.deepEqual([...module.dependencies].sort(), dependencies, id + " dependencies must match");
+    assert.equal(module.status, status, id + " delivery status must match");
+    assert.equal(module.acceptance, acceptance, id + " acceptance evidence must match");
+  }
+});
