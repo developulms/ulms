@@ -44,7 +44,7 @@ A workstream may be reported complete only when every in-scope atomic module has
 ## Repository evidence at kickoff
 
 - The README describes the approved React/TypeScript/Vite/Tailwind frontend, NestJS/Fastify API, MongoDB-native persistence, tenant isolation and MAC/MAD governance foundations.
-- The canonical module catalog records 91 atomic modules across 16 product-domain groupings. Its latest recorded status snapshot is 11 In progress, 80 Planned, 0 fully implemented and 0 verified; this snapshot is dated 2026-12-12 and must be refreshed from current row-level evidence before being presented as a 2026-12-19 status.
+- Historical snapshot (2026-12-12): 91 atomic modules, 11 In progress, 80 Planned. Current snapshot (2026-12-19) is 12 In progress, 79 Planned, 0 fully implemented and 0 verified, as recorded in `docs/modules/catalog.md`.
 - The frontend includes dedicated workspaces and API-backed slices in academic administration, admissions, Gradebook/results, Learning, MAC, MAD, devices and other areas. The 2026-12-15 capability demonstration explicitly records Finance, Library and transcript/progression as not yet operational/verified as complete.
 - Recent `main` commits on 2026-12-19 include cross-tab authenticated-session invalidation, MAC environment-route authorization and capacity-aware student enrolment availability. These are bounded slices, not completion of their respective workstreams.
 - A static frontend deployment workflow is not evidence of a live authenticated ULMS ecosystem deployment. Full lifecycle acceptance requires a verified deployment URL, reachable API and identity dependencies, authenticated tenant-scoped journeys, workers/events and production-like persistence verification.
