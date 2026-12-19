@@ -30,4 +30,19 @@ This phase implements persisted in-app notification records only. It does not im
 
 ## Evidence boundary
 
-This phase is a code change on a feature branch until its pull request checks pass and it is merged. It does not establish a live deployment or full ULMS ecosystem completion.
+This phase is merged into the active `main` branch. It does not establish a live deployment or full ULMS ecosystem completion.
+
+
+## Merge and exact-head verification — 19 December 2026
+
+PR [#654](https://github.com/developulms/ulms/pull/654) was merged to `main` as `344d375841f9c5561902b1469b8ecfb00c088bb5`.
+
+The following exact-head workflows completed successfully before merge:
+
+- ULMS continuous integration
+- ULMS API container image
+- CodeQL
+- Dependency review
+- Repository governance
+
+The phase is merged and integrated into the active repository. The acceptance boundaries above remain in force: external provider delivery, browser acceptance against a live deployment, provider retries/receipts/preferences/targeting/campaigns and complete communications lifecycle are still outstanding. The 91-module register remains at 0 verified modules.
