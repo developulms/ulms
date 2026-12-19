@@ -1,0 +1,78 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { NotificationsService } = require("../dist/notifications/notifications.service");
+
+function fixture({ rows = [], membership = { tenantId: "tenant-a", subjectId: "recipient-a", status: "active" } } = {}) {
+  const context = { require: () => ({ tenantId: "tenant-a", subjectId: "sender-a" }) };
+  const inserted = [];
+  const updates = [];
+  let findFilter;
+  const notificationCollection = {
+    find(filter) {
+      findFilter = filter;
+      return { sort() { return this; }, limit() { return this; }, toArray: async () => rows };
+    },
+    countDocuments: async () => rows.filter(row => row.readAt === null).length,
+    insertOne: async (doc, session) => { inserted.push({ doc, session }); },
+    updateOne: async (filter, update) => { updates.push({ filter, update }); return { modifiedCount: 1 }; },
+    findOne: async () => null
+  };
+  const membershipCollection = { findOne: async () => membership };
+  const collections = {
+    forCollection(name) {
+      return name === "tenant_notifications" ? notificationCollection : membershipCollection;
+    }
+  };
+  const session = { id: "session" };
+  const mongo = { withTransaction: callback => callback(session) };
+  const outboxEvents = [];
+  const outbox = { append: async (event, usedSession) => { outboxEvents.push({ event, usedSession }); return "event-id"; } };
+  return {
+    service: new NotificationsService(mongo, context, collections, outbox),
+    inserted, updates, outboxEvents, session,
+    get findFilter() { return findFilter; }
+  };
+}
+
+test("inbox list is restricted to the authenticated recipient", async () => {
+  const f = fixture({ rows: [{ _id: "n1", title: "Notice", body: "Body", category: "academic", createdAt: new Date("2026-12-19T10:00:00Z"), readAt: null }] });
+  const result = await f.service.listMine("10");
+  assert.deepEqual(f.findFilter, { recipientSubjectId: "sender-a" });
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0].notificationId, "n1");
+  assert.equal(result.unreadCount, 1);
+});
+
+test("notification creation checks recipient membership and atomically writes inbox plus outbox", async () => {
+  const f = fixture();
+  const result = await f.service.create({
+    recipientSubjectId: "recipient-a", title: "  Exam notice ", body: " Details ", category: "academic"
+  });
+  assert.equal(result.deliveryState, "in-app-persisted");
+  assert.equal(f.inserted.length, 1);
+  assert.equal(f.inserted[0].doc.tenantId, "tenant-a");
+  assert.equal(f.inserted[0].doc.senderSubjectId, "sender-a");
+  assert.equal(f.inserted[0].doc.title, "Exam notice");
+  assert.equal(f.inserted[0].doc.readAt, null);
+  assert.equal(f.inserted[0].session, f.session);
+  assert.equal(f.outboxEvents.length, 1);
+  assert.equal(f.outboxEvents[0].usedSession, f.session);
+  assert.equal(f.outboxEvents[0].event.eventType, "communications.notification.created");
+});
+
+test("notification creation rejects malformed content and self-send", async () => {
+  const f = fixture();
+  await assert.rejects(f.service.create({ recipientSubjectId: "sender-a", title: "x", body: "y", category: "system" }), /cannot be sent/);
+  await assert.rejects(f.service.create({ recipientSubjectId: "recipient-a", title: "", body: "y", category: "system" }), /invalid/);
+});
+
+test("read-state update is scoped to the current recipient", async () => {
+  const f = fixture();
+  const result = await f.service.markRead("123e4567-e89b-12d3-a456-426614174000");
+  assert.equal(f.updates.length, 1);
+  assert.deepEqual(f.updates[0].filter, {
+    _id: "123e4567-e89b-12d3-a456-426614174000", recipientSubjectId: "sender-a", readAt: null
+  });
+  assert.ok(f.updates[0].update.$set.readAt instanceof Date);
+  assert.equal(result.alreadyRead, false);
+});
