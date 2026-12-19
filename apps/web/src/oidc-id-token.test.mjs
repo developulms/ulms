@@ -69,6 +69,25 @@ test("requires authorized party for multiple audiences and rejects mismatches", 
   await verifyIdToken(sign({ aud: [clientId, "another-client"], azp: clientId }), provider, expected, fetcher, webcrypto);
 });
 
+test("rejects a mismatched authorized party even with a single audience", async () => {
+  await assert.rejects(
+    verifyIdToken(sign({ azp: "another-client" }), provider, expected, fetcher, webcrypto),
+    /validation/i
+  );
+});
+
+test("rejects malformed or future issued-at and not-before claims", async () => {
+  for (const claims of [
+    { iat: "not-a-number" },
+    { iat: now + 61 },
+    { iat: 0 },
+    { nbf: "not-a-number" },
+    { nbf: now + 61 }
+  ]) {
+    await assert.rejects(verifyIdToken(sign(claims), provider, expected, fetcher, webcrypto), /validation/i);
+  }
+});
+
 test("rejects unsupported algorithms and unknown signing keys", async () => {
   await assert.rejects(
     verifyIdToken(sign({}, { alg: "none" }), provider, expected, fetcher, webcrypto),
