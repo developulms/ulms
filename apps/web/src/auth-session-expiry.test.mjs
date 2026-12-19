@@ -16,5 +16,14 @@ test("authorization denial preserves the authenticated session", () => {
 
 test("session expiry clears authenticated application state and prompts fresh sign-in", () => {
   assert.match(source, /addEventListener\("ulms:session-expired"/);
-  assert.match(source, /void signOut\(\)\.finally\(\(\)=>setAuthMessage\("Your session expired\. Sign in again to continue\."\)\)/);
+  assert.match(source, /void signOut\((?:false)?\)\.finally\(\(\)=>setAuthMessage\("Your session expired\. Sign in again to continue\."\)\)/);
+});
+
+test("remote session invalidation subscribes to cross-tab storage events", () => {
+  assert.match(source, /subscribeToSessionInvalidation\(\(\)=>\{/);
+  assert.match(source, /window\.dispatchEvent\(new Event\("ulms:session-expired"\)\)/);
+});
+
+test("session-expiry cleanup does not rebroadcast remote invalidation", () => {
+  assert.match(source, /void signOut\(false\)\.finally/);
 });
