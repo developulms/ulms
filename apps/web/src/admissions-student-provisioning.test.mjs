@@ -8,7 +8,7 @@ test("accepted admissions exposes an explicit, permission-gated student provisio
   assert.match(workspace, /provisionStudent\(item: AdmissionApplication\)/);
   assert.match(workspace, /\/provision-student/);
   assert.match(workspace, /item\.status === "accepted" \? \(provisionedStudentRecords\[item\._id\] \?/);
-  assert.match(workspace, /Student record \{provisionedStudentRecords\[item\._id\]\} confirmed in this session/);
+  assert.match(workspace, /Student record and identity link provisioned/);
   assert.match(workspace, /alreadyProvisioned/);
   assert.match(workspace, /Student record \$\{provisioned\.studentResourceId\}/);
   assert.match(workspace, /active student tenant membership/);
