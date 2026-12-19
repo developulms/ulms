@@ -5,3 +5,4 @@
 - [91-module live acceptance register](frontend/91-module-live-acceptance-register.md) — shared atomic module IDs, dependencies, roadmap labels and repository-specific acceptance evidence.
 - [91-module frontend coverage matrix](frontend/91-module-frontend-coverage-matrix.md) — workspace traceability and frontend coverage.
 - [Whole-project frontend operationalization map](frontend/whole-project-frontend-91-module-operationalization-map.md) — implementation sequencing and remaining operational gaps.
+- [Workstream 02 — Authentication and Identity execution record](roadmap/workstream-02-authentication-identity-execution-record.md) — strict OIDC discovery, PKCE, ID-token verification and identity lifecycle gates.

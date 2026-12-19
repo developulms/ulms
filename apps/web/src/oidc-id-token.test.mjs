@@ -2,6 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, createSign } from "node:crypto";
 import { webcrypto } from "node:crypto";
+
+const testCrypto = {
+  subtle: {
+    importKey: (...args) => webcrypto.subtle.importKey(...args),
+    verify: (algorithm, key, signature, data) =>
+      webcrypto.subtle.verify(algorithm, key, Buffer.from(signature), Buffer.from(data))
+  }
+};
 import { verifyIdToken } from "./oidc-id-token.mjs";
 
 const issuer = "https://identity.example.test";
@@ -34,7 +42,7 @@ function sign(claimOverrides = {}, headerOverrides = {}) {
 }
 
 test("accepts a correctly signed token with matching issuer, audience, time and nonce", async () => {
-  await verifyIdToken(sign(), provider, expected, fetcher, webcrypto);
+  await verifyIdToken(sign(), provider, expected, fetcher, testCrypto);
 });
 
 test("rejects a tampered ID-token signature", async () => {
@@ -43,7 +51,7 @@ test("rejects a tampered ID-token signature", async () => {
   const signature = parts[2];
   const tamperedSignature = (signature[0] === 'A' ? 'B' : 'A') + signature.slice(1);
   const tampered = [...parts.slice(0, 2), tamperedSignature].join('.');
-  await assert.rejects(verifyIdToken(tampered, provider, expected, fetcher, webcrypto), /signature|validation/i);
+  await assert.rejects(verifyIdToken(tampered, provider, expected, fetcher, testCrypto), /signature|validation/i);
 });
 
 test("rejects wrong issuer, audience, nonce and expired claims", async () => {
@@ -53,36 +61,55 @@ test("rejects wrong issuer, audience, nonce and expired claims", async () => {
     { nonce: "another-transaction" },
     { exp: now - 1 }
   ]) {
-    await assert.rejects(verifyIdToken(sign(claims), provider, expected, fetcher, webcrypto), /validation/i);
+    await assert.rejects(verifyIdToken(sign(claims), provider, expected, fetcher, testCrypto), /validation/i);
   }
 });
 
 test("requires authorized party for multiple audiences and rejects mismatches", async () => {
   await assert.rejects(
-    verifyIdToken(sign({ aud: [clientId, "another-client"] }), provider, expected, fetcher, webcrypto),
+    verifyIdToken(sign({ aud: [clientId, "another-client"] }), provider, expected, fetcher, testCrypto),
     /validation/i
   );
   await assert.rejects(
-    verifyIdToken(sign({ aud: [clientId, "another-client"], azp: "another-client" }), provider, expected, fetcher, webcrypto),
+    verifyIdToken(sign({ aud: [clientId, "another-client"], azp: "another-client" }), provider, expected, fetcher, testCrypto),
     /validation/i
   );
-  await verifyIdToken(sign({ aud: [clientId, "another-client"], azp: clientId }), provider, expected, fetcher, webcrypto);
+  await verifyIdToken(sign({ aud: [clientId, "another-client"], azp: clientId }), provider, expected, fetcher, testCrypto);
+});
+
+test("rejects a mismatched authorized party even with a single audience", async () => {
+  await assert.rejects(
+    verifyIdToken(sign({ azp: "another-client" }), provider, expected, fetcher, testCrypto),
+    /validation/i
+  );
+});
+
+test("rejects malformed or future issued-at and not-before claims", async () => {
+  for (const claims of [
+    { iat: "not-a-number" },
+    { iat: now + 300 },
+    { iat: 0 },
+    { nbf: "not-a-number" },
+    { nbf: now + 300 }
+  ]) {
+    await assert.rejects(verifyIdToken(sign(claims), provider, expected, fetcher, testCrypto), /validation/i);
+  }
 });
 
 test("rejects unsupported algorithms and unknown signing keys", async () => {
   await assert.rejects(
-    verifyIdToken(sign({}, { alg: "none" }), provider, expected, fetcher, webcrypto),
+    verifyIdToken(sign({}, { alg: "none" }), provider, expected, fetcher, testCrypto),
     /unsupported signing algorithm/i
   );
   await assert.rejects(
-    verifyIdToken(sign(), provider, expected, async () => ({ ok: true, json: async () => ({ keys: [] }) }), webcrypto),
+    verifyIdToken(sign(), provider, expected, async () => ({ ok: true, json: async () => ({ keys: [] }) }), testCrypto),
     /invalid signing-key set/i
   );
 });
 
 test("fails closed when the JWKS endpoint is unavailable", async () => {
   await assert.rejects(
-    verifyIdToken(sign(), provider, expected, async () => ({ ok: false, json: async () => ({}) }), webcrypto),
+    verifyIdToken(sign(), provider, expected, async () => ({ ok: false, json: async () => ({}) }), testCrypto),
     /Unable to retrieve/i
   );
 });
