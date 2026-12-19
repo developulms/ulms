@@ -82,6 +82,9 @@ test("notification HTTP lifecycle enforces recipient and tenant ownership", {
     const deniedInbox = await inject("GET", "/notifications/me", "notification-no-read");
     assert.equal(deniedInbox.statusCode, 403);
 
+    const deniedMarkRead = await inject("PATCH", "/notifications/me/" + notificationId + "/read", "notification-no-read");
+    assert.equal(deniedMarkRead.statusCode, 403);
+
     const forbiddenRead = await inject("PATCH", "/notifications/me/" + notificationId + "/read", "notification-other");
     assert.equal(forbiddenRead.statusCode, 404);
 
