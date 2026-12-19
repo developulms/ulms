@@ -32,3 +32,10 @@ test("tenant and session transitions invalidate in-flight student provisioning a
   assert.match(provisionStudent[1], /if \(mutation !== mutationSequence\.current\) return/);
   assert.match(provisionStudent[1], /if \(mutation === mutationSequence\.current\) setSaving\(false\)/);
 });
+
+test("reviewer provisioning refreshes the API projection and renders durable server-reported status", () => {
+  assert.match(workspace, /const refreshed = await load\(\)/);
+  assert.match(workspace, /item\.studentProvisioned === true/);
+  assert.match(workspace, /hand-off status is retained with the application/);
+  assert.doesNotMatch(workspace, /confirmed in this session/);
+});
