@@ -92,3 +92,16 @@ test("the module dependency graph is acyclic and can be safely ordered", () => {
   for (const module of modules) visit(module.id);
   assert.equal(visited.size, modules.length);
 });
+
+
+test("every canonical workstream resolves to a real application navigation route", async () => {
+  const { getModuleWorkspaceRoute, getSupportedModuleWorkstreams } = await import("./module-workspace-route.mjs");
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const workstreams = [...new Set(modules.map(module => module.workstream))].sort();
+  assert.deepEqual([...getSupportedModuleWorkstreams()].sort(), workstreams);
+  for (const workstream of workstreams) {
+    const route = getModuleWorkspaceRoute(workstream);
+    assert.equal(typeof route, "string", workstream + " must resolve to a workspace route");
+    assert.ok(app.includes('id:"' + route + '"'), workstream + " route " + route + " must exist in application navigation");
+  }
+});
