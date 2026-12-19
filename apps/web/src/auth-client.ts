@@ -118,11 +118,7 @@ async function discovery(): Promise<DiscoveryDocument> {
 }
 
 export function getAccessToken(): string | null {
-  if (!accessToken || Date.now() >= expiresAt) {
-    accessToken = null;
-    expiresAt = 0;
-    return null;
-  }
+  if (!accessToken || Date.now() >= expiresAt) return null;
   return accessToken;
 }
 
