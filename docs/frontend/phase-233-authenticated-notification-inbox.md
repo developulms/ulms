@@ -46,3 +46,12 @@ The following exact-head workflows completed successfully before merge:
 - Repository governance
 
 The phase is merged and integrated into the active repository. The acceptance boundaries above remain in force: external provider delivery, browser acceptance against a live deployment, provider retries/receipts/preferences/targeting/campaigns and complete communications lifecycle are still outstanding. The 91-module register remains at 0 verified modules.
+
+ 
+## Frontend creation-response integrity correction — 19 December 2026
+
+A follow-up review found that the sender form treated any fulfilled HTTP request as success without validating the returned persisted-notification record. The frontend now requires a valid UUID notification ID, parseable creation timestamp and the explicit `in-app-persisted` delivery state before clearing the form or displaying its success message. Recipient/title/body values are trimmed before submission. A regression test asserts that invalid creation responses cannot be reported as successful.
+
+- Frontend correction: `9133722e46fde77d836d244b6ee484f49a1d8331`.
+- Regression test: `c3c872135d11eeb594a3775a4a8d887656196d1b`.
+- This does not imply email/SMS/push delivery. Provider adapters, delivery workers, receipts, retries, targeting, preferences and live browser acceptance remain outstanding.
