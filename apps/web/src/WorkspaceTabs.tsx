@@ -4,6 +4,7 @@ type WorkspaceTabsProps<T extends string> = {
   labelFor: (id: T) => string;
   onSelect: (id: T) => void;
   onClose: (id: T) => void;
+  panelId?: string;
 };
 
 export function WorkspaceTabs<T extends string>({
@@ -12,6 +13,7 @@ export function WorkspaceTabs<T extends string>({
   labelFor,
   onSelect,
   onClose,
+  panelId = "workspace-tabpanel",
 }: WorkspaceTabsProps<T>) {
   return (
     <div className="workspace-tabbar" aria-label="Open workspaces">
@@ -26,7 +28,7 @@ export function WorkspaceTabs<T extends string>({
                 role="tab"
                 id={`workspace-tab-${id}`}
                 aria-selected={selected}
-                aria-controls="workspace-tabpanel"
+                aria-controls={panelId}
                 tabIndex={selected ? 0 : -1}
                 onClick={() => onSelect(id)}
               >
