@@ -17,7 +17,7 @@ test("API runtime config accepts valid explicit port and host values", () => {
 });
 
 test("API runtime config fails closed for malformed or out-of-range ports", () => {
-  for (const value of ["0", "65536", "-1", "3.5", "1e3", "abc", " 80 "]) {
+  for (const value of ["0", "65536", "-1", "+80", "3.5", "1e3", "0x50", "abc", " ", " 80 "]) {
     assert.throws(() => readPort(value), /PORT must be an integer between 1 and 65535/);
   }
 });
