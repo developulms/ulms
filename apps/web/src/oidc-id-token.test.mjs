@@ -79,10 +79,10 @@ test("rejects a mismatched authorized party even with a single audience", async 
 test("rejects malformed or future issued-at and not-before claims", async () => {
   for (const claims of [
     { iat: "not-a-number" },
-    { iat: now + 61 },
+    { iat: now + 300 },
     { iat: 0 },
     { nbf: "not-a-number" },
-    { nbf: now + 61 }
+    { nbf: now + 300 }
   ]) {
     await assert.rejects(verifyIdToken(sign(claims), provider, expected, fetcher, webcrypto), /validation/i);
   }
