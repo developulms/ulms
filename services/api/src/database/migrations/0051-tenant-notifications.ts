@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { Db } from "mongodb";
 import { defineMigration } from "./define-migration";
 
@@ -24,21 +25,23 @@ export const tenantNotificationsMigration = defineMigration({
   version: "0051",
   name: "create-tenant-scoped-in-app-notifications",
   async up(database: Db) {
-    const exists = await database.listCollections({ name: "tenant_notifications" }, { nameOnly: true }).hasNext();
-    if (!exists) {
+    const outbox = await database.listCollections({ name: "tenant_outbox_events" }, { nameOnly: false }).next();
+    if (!outbox?.options?.validator || outbox.options.validationLevel !== "strict" || outbox.options.validationAction !== "error") {
+      throw new Error("Tenant notifications migration requires the strict transactional outbox migration first.");
+    }
+
+    const existing = await database.listCollections({ name: "tenant_notifications" }, { nameOnly: false }).next();
+    if (!existing) {
       await database.createCollection("tenant_notifications", {
         validator: notificationValidator,
         validationLevel: "strict",
         validationAction: "error"
       });
-    } else {
-      await database.command({
-        collMod: "tenant_notifications",
-        validator: notificationValidator,
-        validationLevel: "strict",
-        validationAction: "error"
-      });
+    } else if (!existing.options?.validator || !isDeepStrictEqual(existing.options.validator, notificationValidator) ||
+      existing.options.validationLevel !== "strict" || existing.options.validationAction !== "error") {
+      throw new Error("Tenant notifications migration requires the exact strict notification validator; existing collection was not modified.");
     }
+
     const collection = database.collection("tenant_notifications");
     await collection.createIndex(
       { tenantId: 1, recipientSubjectId: 1, createdAt: -1, _id: -1 },
