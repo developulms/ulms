@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { getModuleWorkspaceRoute } from "./module-workspace-route.mjs";
 
-async function readTable(path, startHeading, endHeading, idPattern = /^[A-Z]{3}-\\d{3}$/) {
+async function readTable(path, startHeading, endHeading, idPattern = /^[A-Z]{3}-\d{3}$/) {
   const markdown = await readFile(new URL(path, import.meta.url), "utf8");
   const section = startHeading
     ? markdown.split(startHeading)[1]?.split(endHeading)[0] ?? ""
     : markdown;
-  return section.split("\\n")
-    .filter(line => /^\\|/.test(line))
+  return section.split("\n")
+    .filter(line => /^\|/.test(line))
     .map(line => line.split("|").slice(1, -1).map(cell => cell.trim()))
     .filter(row => idPattern.test(row[0] ?? ""));
 }
@@ -69,7 +69,7 @@ test("the frontend traceability matrix mirrors every canonical module and regist
     assert.equal(name, canonical[2], id + " name");
     assert.equal(workstream, canonical[1], id + " workstream");
     assert.equal(status, canonical[4], id + " status");
-    assert.equal(route.replace(/`/g, ""), getModuleWorkspaceRoute(workstream), id + " route");
+    assert.equal(route.replaceAll(String.fromCharCode(96), ""), getModuleWorkspaceRoute(workstream), id + " route");
     const matrixDependencies = dependencyText === "—" || !dependencyText
       ? []
       : dependencyText.split(",").map(value => value.trim()).sort();
