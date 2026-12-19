@@ -18,6 +18,8 @@ test("inbox workspace validates cursor pages and appends without duplicate notif
   assert.match(workspace, /encodeURIComponent\(nextCursor\)/);
   assert.match(workspace, /Load more/);
   assert.match(workspace, /known\.has\(item\.notificationId\)/);
+  assert.match(workspace, /known\.add\(item\.notificationId\)/);
+  assert.match(workspace, /const additions = result\.items\.filter/);
   assert.match(workspace, /ulms:tenant-context-changed/);
   assert.match(workspace, /ulms:session-expired/);
 });
