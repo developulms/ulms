@@ -49,10 +49,11 @@ test("notification HTTP lifecycle enforces recipient and tenant ownership", {
     await tenantMembershipsMigration.up(mongo.db);
     await tenantActivityEventsMigration.up(mongo.db);
     await tenantNotificationsMigration.up(mongo.db);
-    await mongo.db.collection("tenant_memberships").insertOne({
-      _id: "membership-recipient", tenantId: "tenant-a", subjectId: "recipient-a",
-      status: "active", roles: ["student"], permissions: [], createdAt: new Date(), updatedAt: new Date()
-    });
+    await mongo.db.collection("tenant_memberships").insertMany(["sender-a", "recipient-a", "other-a"].map(subjectId => ({
+      _id: "membership-" + subjectId, tenantId: "tenant-a", subjectId,
+      status: "active", roles: ["student"], permissions: subjectId === "sender-a" ? ["communications.notification.send"] : [],
+      createdAt: new Date(), updatedAt: new Date()
+    })));
 
     const inject = (method, url, credential, payload) => app.getHttpAdapter().getInstance().inject({
       method, url,
