@@ -91,4 +91,7 @@ test("inbox response validation rejects impossible metadata, oversized pages and
 });
 
 
-test("notification create and read mutation responses require canonical timestamps", () => {\n  assert.match(workspace, /isIsoTimestamp\\(record.createdAt\\)/);\n  assert.match(workspace, /!isIsoTimestamp\\(result.readAt\\)/);\n});\n
+test("notification create and read mutation responses require canonical timestamps", () => {
+  assert.match(workspace, /isIsoTimestamp\(record.createdAt\)/);
+  assert.match(workspace, /!isIsoTimestamp\(result.readAt\)/);
+});
