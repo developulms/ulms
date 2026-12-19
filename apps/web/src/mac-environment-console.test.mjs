@@ -36,3 +36,12 @@ test("the documented workflow requires independent approval and post-sync verifi
   assert.match(source, /Verify deployment and audit/);
   assert.match(source, /controlled rollback/);
 });
+
+
+test("MAC environment route uses the server-verified hosting authorization gate", async () => {
+  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  assert.match(app, /view!=="hosting"&&view!=="macEnvironment"/);
+  assert.match(app, /view==="macEnvironment"\?<MacEnvironmentConsole[^>]*platformAdminVerified=\{platformHostingAccess\}/);
+  assert.match(app, /view==="hosting"\?<MacEnvironmentConsole[^>]*platformAdminVerified=\{platformHostingAccess\}/);
+  assert.match(app, /request<{authorized:boolean}>\("\/platform\/mac\/access\/hosting"/);
+});
