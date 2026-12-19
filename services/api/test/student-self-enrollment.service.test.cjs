@@ -49,7 +49,7 @@ function harness({ membership = true, links = 1, duplicate = false, curriculumCo
   };
   const offerings = {
     findOne: async () => ({ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "calendar-1:TERM1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, ...(maxEnrollment !== undefined ? { maxEnrollment } : {}), createdAt: now, updatedAt: now }),
-    find: filter => { calls.offeringFilters.push(filter); return { sort() { return this; }, limit() { return this; }, toArray: async () => [{ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "calendar-1:TERM1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, createdAt: now, updatedAt: now }] }; }
+    find: filter => { calls.offeringFilters.push(filter); return { sort() { return this; }, limit() { return this; }, toArray: async () => [{ _id: "offering-1", tenantId: "tenant-1", code: "CS101-2027", title: "Computing 101", courseId: "course-101", academicTermId: "calendar-1:TERM1", organizationId: "faculty-1", status: "active", gradebookGuardRevision: 0, ...(maxEnrollment !== undefined ? { maxEnrollment } : {}), createdAt: now, updatedAt: now }] }; }
   };
   const calendars = {
     findOne: async () => ({
@@ -151,6 +151,12 @@ test("student self-registration rejects capacity reached before inserting an enr
 test("student self-registration rejects an existing active enrollment", async () => {
   const { service } = harness({ duplicate: true });
   await assert.rejects(service.createMyEnrollment({ courseOfferingId: "offering-1" }), ConflictException);
+});
+
+test("full course offerings are excluded from student self-service availability", async () => {
+  const { service } = harness({ maxEnrollment: 1 });
+  const result = await service.listMyAvailableOfferings();
+  assert.deepEqual(result.items, []);
 });
 
 test("available course offerings are limited to the student's effective published programme curriculum", async () => {
