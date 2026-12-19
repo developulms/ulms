@@ -37,6 +37,7 @@ export const tenantNotificationsMigration = defineMigration({
         validationLevel: "strict",
         validationAction: "error"
       });
+    // Do not silently overwrite an existing validator: schema drift requires reviewed remediation.
     } else if (!existing.options?.validator || !isDeepStrictEqual(existing.options.validator, notificationValidator) ||
       existing.options.validationLevel !== "strict" || existing.options.validationAction !== "error") {
       throw new Error("Tenant notifications migration requires the exact strict notification validator; existing collection was not modified.");
