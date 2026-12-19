@@ -104,3 +104,24 @@ test("inbox rejects malformed page sizes and non-canonical cursors", async () =>
   const malformed = Buffer.from(JSON.stringify({ createdAt: "not-a-date", notificationId: "123e4567-e89b-12d3-a456-426614174000" })).toString("base64url");
   await assert.rejects(f.service.listMine("25", malformed), /cursor/);
 });
+
+test("notification creation refuses recipients without an active tenant membership and writes nothing", async () => {
+  const f = fixture({ membership: null });
+  await assert.rejects(f.service.create({
+    recipientSubjectId: "recipient-a", title: "Exam notice", body: "Details", category: "academic"
+  }), /active recipient membership/);
+  assert.equal(f.inserted.length, 0);
+  assert.equal(f.outboxEvents.length, 0);
+});
+
+test("notification creation rejects invalid recipient identifiers and unsupported categories", async () => {
+  const f = fixture();
+  await assert.rejects(f.service.create({
+    recipientSubjectId: "../other-tenant", title: "Notice", body: "Details", category: "academic"
+  }), /invalid/);
+  await assert.rejects(f.service.create({
+    recipientSubjectId: "recipient-a", title: "Notice", body: "Details", category: "external"
+  }), /invalid/);
+  assert.equal(f.inserted.length, 0);
+  assert.equal(f.outboxEvents.length, 0);
+});
