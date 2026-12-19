@@ -18,7 +18,7 @@ const CATEGORIES = new Set(["academic", "finance", "service", "system"]);
 
 function boundedLimit(value: unknown): number {
   if (value === undefined) return 25;
-  if (typeof value !== "string" || !/^(0|[1-9]\\d{0,2})$/.test(value)) {
+  if (typeof value !== "string" || !/^(0|[1-9]\d{0,2})$/.test(value)) {
     throw new BadRequestException("Notification page size is invalid.");
   }
   const parsed = Number(value);
