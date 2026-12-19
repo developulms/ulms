@@ -254,3 +254,10 @@ The paths intentionally differ because the repositories retain different documen
 - Development repository already has broader `workspace-coverage.test.mjs` and `module-workspace-route-navigation.test.mjs` coverage for its distinct navigation model; retain those tests rather than copying the original app-shell implementation.
 - This closes a regression-test gap in the original repository's 39-destination navigation catalogue. It does not imply the corresponding 39 business workspaces or all 91 modules are implemented.
 - Original test commit: `afd5d122d7760aab043d16221d58582d7b2543eb`; verify the exact-head CI before accepting the guard.
+
+
+### CI regression found and corrected — API runtime port parser — 2026-12-19
+
+- Exact-head CI for the runtime hardening exposed one regression in `services/api/src/runtime-config.ts`: the digit-only regular expression was double-escaped, so valid numeric port strings were rejected. Typecheck and workspace build passed; the API test suite reported 647 passed and 1 failed, specifically the valid explicit port test.
+- Corrected the expression to a single digit-class escape in commit `6e314e21fb9669573a221dbbbb9c3a794e35c1b3`. The new exact-head CI run is `50526818203`; success is pending and must be confirmed before treating the fix as verified.
+- The earlier failing run `50526606741` is retained as regression evidence, not hidden. This demonstrates why the CI gate remains mandatory.
