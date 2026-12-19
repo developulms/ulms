@@ -7,3 +7,4 @@
 - [Whole-project frontend operationalization map](frontend/whole-project-frontend-91-module-operationalization-map.md) — implementation sequencing and remaining operational gaps.
 - [Workstream 02 — Authentication and Identity execution record](roadmap/workstream-02-authentication-identity-execution-record.md) — strict OIDC discovery, PKCE, ID-token verification and identity lifecycle gates.
 - [Workstream 04 — Master Admin Dashboard execution record](roadmap/workstream-04-master-admin-dashboard-execution-record.md) — authenticated, session-safe read-only metrics, explicit unavailable states and remaining live-acceptance gates.
+- [Workstream 05 — Admissions execution record](roadmap/workstream-05-admissions-execution-record.md) — tenant-scoped intake/application lifecycle, eligibility, reviewer decisions, student provisioning and remaining acceptance gates.
