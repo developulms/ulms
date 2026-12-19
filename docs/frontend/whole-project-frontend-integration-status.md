@@ -216,3 +216,14 @@ This is a bounded Activity response-integrity improvement. It does not complete 
 - The main branch protection finding remains unresolved: the latest branch metadata reports protection disabled and no required status checks. Owner-side configuration is still needed.
 
 **Current evidence commit:** `1be11abb399f2a3347288a5142d5199c3cc45d95` (19 December 2026).
+
+
+## Evidence amendment — notification tenant/session stale-operation guards (PR #658)
+
+- PR [#658](https://github.com/developulms/ulms/pull/658) was squash-merged to `main` on 2026-12-19 as `153b19cacb1e20378a177d0601508f0e6c9090e5`.
+- Exact-head workflows passed before merge: ULMS continuous integration (including three-member MongoDB replica-set startup, authenticated worker-role database setup, frozen dependency installation, typecheck, workspace build and tests), CodeQL, Dependency review and Repository governance.
+- The authenticated Notifications workspace now uses an operation epoch to ignore stale inbox reads, pagination responses, read-state mutations and send responses after tenant/session context replacement. Tenant replacement and session expiry clear institution-specific recipient/title/message drafts and reset in-flight UI state. Regression assertions cover stale-operation invalidation and guarded loading/sending updates.
+- This is frontend defense-in-depth only. Server-side tenant authorization remains authoritative. It does not implement external email/SMS/push dispatch, provider receipts/retries/dead-letter handling, preferences, audience targeting or campaigns, and it does not establish live deployment acceptance.
+- The canonical 91-module register remains unchanged: 91 catalogue entries, 11 `In progress`, 80 `Planned`, and 0 `Verified`. Whole-ecosystem authenticated deployment remains unverified.
+
+**Current evidence commit:** `153b19cacb1e20378a177d0601508f0e6c9090e5` (19 December 2026).
