@@ -195,7 +195,7 @@ test("accepted admission exposes a separate authorized student-record provisioni
   const workspace = await readFile(new URL("./AdmissionsWorkspace.tsx", import.meta.url), "utf8");
   assert.match(workspace, /async function provisionStudent\(item: AdmissionApplication\)/);
   assert.match(workspace, /admissions\.application\.provision/);
-  assert.match(workspace, /item\.status === "accepted" \? \(provisionedStudentRecords\[item\._id\] \? <span[\s\S]*?: <button[\s\S]*?Provision student record/);
+  assert.match(workspace, /item\\.status === "accepted" \\? \\(item\\.studentProvisioned === true \\? <span[\\s\\S]*?Student record and identity link provisioned[\\s\\S]*?: <button[\\s\\S]*?Provision student record/);
   assert.match(workspace, /Identity-provider account creation and role grants remain governed by the identity workflow/);
   assert.match(workspace, /course enrolment remains a separate student-controlled step/i);
 });
