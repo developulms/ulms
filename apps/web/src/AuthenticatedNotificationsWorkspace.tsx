@@ -42,6 +42,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
   const refresh = useCallback(async () => {
     const epoch = ++requestEpoch.current;
     setLoadingMore(false);
+    setSending(false);
     setState("loading");
     setItems([]);
     setNextCursor(null);
@@ -89,10 +90,22 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
 
   useEffect(() => {
     void refresh();
-    const tenantChanged = () => { setItems([]); setNextCursor(null); void refresh(); };
+    const tenantChanged = () => {
+      setItems([]);
+      setUnreadCount(0);
+      setNextCursor(null);
+      setRecipientSubjectId("");
+      setTitle("");
+      setBody("");
+      void refresh();
+    };
     const sessionExpired = () => {
       requestEpoch.current += 1;
       setLoadingMore(false);
+      setSending(false);
+      setRecipientSubjectId("");
+      setTitle("");
+      setBody("");
       setItems([]);
       setUnreadCount(0);
       setNextCursor(null);
