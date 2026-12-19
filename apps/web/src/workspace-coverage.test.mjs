@@ -82,8 +82,8 @@ test("every catalogue workstream resolves to a reachable, configured application
     assert.ok(appViews.includes(route), workstream + " resolves to an unknown application view: " + route);
     assert.ok(navigationViews.includes(route), workstream + " resolves to a view absent from navigation: " + route);
     assert.ok(metadataViews.includes(route), workstream + " resolves to a view without page metadata: " + route);
-    if (route === "mac") assert.match(app, /view==="mac"\\?<MacDemoDataConsole/, "MAC must resolve to its dedicated authenticated console");
-    else if (route === "mad") assert.match(app, /view==="mad"\\?<MadOperationsOverview/, "MAD must resolve to its dedicated operations dashboard");
+    if (route === "mac") assert.ok(app.includes('view==="mac"?<MacDemoDataConsole'), "MAC must resolve to its dedicated authenticated console");
+    else if (route === "mad") assert.ok(app.includes('view==="mad"?<MadOperationsOverview'), "MAD must resolve to its dedicated operations dashboard");
     else assert.ok(domainConfigViews.includes(route), workstream + " resolves to a view without domain workspace configuration: " + route);
   }
 });
