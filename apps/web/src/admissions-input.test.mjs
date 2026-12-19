@@ -47,3 +47,19 @@ test("rejects malformed applicant input before an API mutation can be issued", (
     { qualificationScore: "NaN" }, { qualificationScore: -1 }, { qualificationScore: 101 }
   ]) assert.throws(() => normalizeAdmissionsApplicationInput({ ...application, ...patch }), TypeError);
 });
+
+test("accepts only real ISO date-time values and rejects loose or impossible calendar dates", () => {
+  for (const value of ["December 1, 2026", "2026-12-01", "2026-02-30T12:00", "2026-12-01 12:00", "2026-12-01T25:00"]) {
+    assert.throws(() => normalizeAdmissionsIntakeInput({ ...intake, opensAt: value }), /ISO application window/);
+  }
+  const offset = normalizeAdmissionsIntakeInput({ ...intake, opensAt: "2026-12-01T02:00:00+02:00" });
+  assert.equal(offset.opensAt, "2026-12-01T00:00:00.000Z");
+});
+
+test("rejects empty, null and boolean score coercions while retaining numeric input support", () => {
+  for (const value of ["", "  ", null, true, false]) {
+    assert.throws(() => normalizeAdmissionsIntakeInput({ ...intake, minimumQualificationScore: value }), /score/i);
+    assert.throws(() => normalizeAdmissionsApplicationInput({ ...application, qualificationScore: value }), /score/i);
+  }
+  assert.equal(normalizeAdmissionsApplicationInput({ ...application, qualificationScore: 82 }).qualificationScore, 82);
+});
