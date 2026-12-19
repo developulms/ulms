@@ -11,9 +11,9 @@ export class NotificationsController {
 
   @Get("me")
   @RequireAccess({})
-  @ApiOperation({ summary: "List the authenticated user's notifications in the active institution" })
-  listMine(@Query("limit") limit?: string) {
-    return this.notifications.listMine(limit);
+  @ApiOperation({ summary: "List a bounded page of the authenticated user's notifications in the active institution" })
+  listMine(@Query("limit") limit?: string, @Query("cursor") cursor?: string) {
+    return this.notifications.listMine(limit, cursor);
   }
 
   @Post()
