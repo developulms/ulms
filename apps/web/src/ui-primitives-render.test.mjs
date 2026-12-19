@@ -152,7 +152,8 @@ test("all planned domain workspaces render explicit unavailable states and navig
     for (const view of views) {
       const markup = renderToStaticMarkup(React.createElement(domain.default, { view, onNavigate: () => {} }));
       assert.match(markup, /Not connected · unavailable for transactions/, `${view} must disclose its unavailable integration state`);
-      assert.match(markup, /Workspace records/, `${view} must identify its authoritative record area`);
+      assert.match(markup, /Record types in scope/, `${view} must identify intended record categories`);
+      assert.match(markup, /Intended institutional records for this workspace; live records are not loaded here\\./, `${view} must not imply static scope labels are API data`);
       assert.match(markup, /API pending/, `${view} must not imply that planned records are live`);
       assert.match(markup, /Module scope/, `${view} must expose its catalogue scope`);
     }
