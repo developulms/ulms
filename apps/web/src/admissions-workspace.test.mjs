@@ -205,6 +205,7 @@ test("applicant-facing accepted status explains the membership and reviewer auth
   assert.match(workspace, /item\.status === "accepted" && <small role="note">Admission accepted\./);
   assert.match(workspace, /Student record provisioning requires an active student tenant membership and separate reviewer authorization\./);
   assert.match(workspace, /alreadyProvisioned/);
+  assert.match(workspace, /hand-off status is retained with the application/);
 });
 
 
