@@ -27,7 +27,8 @@ test("notification HTTP lifecycle enforces recipient and tenant ownership", {
           const subjects = {
             "notification-sender": "sender-a",
             "notification-recipient": "recipient-a",
-            "notification-other": "other-a"
+            "notification-other": "other-a",
+            "notification-no-read": "no-read-a"
           };
           const subjectId = subjects[credential];
           if (!subjectId) return null;
@@ -35,7 +36,7 @@ test("notification HTTP lifecycle enforces recipient and tenant ownership", {
             subjectId,
             tenantIds: ["tenant-a"],
             roles: [],
-            permissions: credential === "notification-sender" ? ["communications.notification.send"] : []
+            permissions: credential === "notification-no-read" ? [] : ["communications.notification.read", ...(credential === "notification-sender" ? ["communications.notification.send"] : [])]
           };
         }
       })
@@ -49,9 +50,9 @@ test("notification HTTP lifecycle enforces recipient and tenant ownership", {
     await tenantMembershipsMigration.up(mongo.db);
     await tenantActivityEventsMigration.up(mongo.db);
     await tenantNotificationsMigration.up(mongo.db);
-    await mongo.db.collection("tenant_memberships").insertMany(["sender-a", "recipient-a", "other-a"].map(subjectId => ({
+    await mongo.db.collection("tenant_memberships").insertMany(["sender-a", "recipient-a", "other-a", "no-read-a"].map(subjectId => ({
       _id: "membership-" + subjectId, tenantId: "tenant-a", subjectId,
-      status: "active", roles: ["student"], permissions: subjectId === "sender-a" ? ["communications.notification.send"] : [],
+      status: "active", roles: ["student"], permissions: subjectId === "no-read-a" ? [] : ["communications.notification.read", ...(subjectId === "sender-a" ? ["communications.notification.send"] : [])],
       createdAt: new Date(), updatedAt: new Date()
     })));
 
@@ -77,6 +78,9 @@ test("notification HTTP lifecycle enforces recipient and tenant ownership", {
     const otherInbox = await inject("GET", "/notifications/me", "notification-other");
     assert.equal(otherInbox.statusCode, 200);
     assert.equal(otherInbox.json().items.length, 0);
+
+    const deniedInbox = await inject("GET", "/notifications/me", "notification-no-read");
+    assert.equal(deniedInbox.statusCode, 403);
 
     const forbiddenRead = await inject("PATCH", "/notifications/me/" + notificationId + "/read", "notification-other");
     assert.equal(forbiddenRead.statusCode, 404);
