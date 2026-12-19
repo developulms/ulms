@@ -9,23 +9,27 @@ type NotificationItem = {
   createdAt: string;
   readAt: string | null;
 };
-type InboxResponse = { items: NotificationItem[]; unreadCount: number; limit: number };
+type InboxResponse = { items: NotificationItem[]; unreadCount: number; limit: number; nextCursor: string | null };
 function isInbox(value: unknown): value is InboxResponse {
   if (!value || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
   return Array.isArray(record.items) && Number.isInteger(record.unreadCount) &&
+    Number.isInteger(record.limit) && (record.nextCursor === null || typeof record.nextCursor === "string") &&
     record.items.every(item => {
       if (!item || typeof item !== "object") return false;
       const row = item as Record<string, unknown>;
       return typeof row.notificationId === "string" && typeof row.title === "string" &&
         typeof row.body === "string" && ["academic", "finance", "service", "system"].includes(String(row.category)) &&
-        typeof row.createdAt === "string" && (row.readAt === null || typeof row.readAt === "string");
+        typeof row.createdAt === "string" && Number.isFinite(Date.parse(row.createdAt)) &&
+        (row.readAt === null || (typeof row.readAt === "string" && Number.isFinite(Date.parse(row.readAt))));
     });
 }
 
 export default function AuthenticatedNotificationsWorkspace({ request }: { request: ApiRequest }) {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [message, setMessage] = useState("");
   const [recipientSubjectId, setRecipientSubjectId] = useState("");
@@ -36,27 +40,52 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
 
   const refresh = useCallback(async () => {
     setState("loading");
+    setItems([]);
+    setNextCursor(null);
     setMessage("");
     try {
-      const result: unknown = await request("/notifications/me?limit=50");
+      const result: unknown = await request("/notifications/me?limit=25");
       if (!isInbox(result)) throw new Error("The notification inbox response failed validation.");
       setItems(result.items);
       setUnreadCount(result.unreadCount);
+      setNextCursor(result.nextCursor);
       setState("ready");
     } catch (error) {
       setItems([]);
       setUnreadCount(0);
+      setNextCursor(null);
       setMessage(error instanceof Error ? error.message : "The notification inbox is unavailable.");
       setState("unavailable");
     }
   }, [request]);
 
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore || state !== "ready") return;
+    setLoadingMore(true);
+    setMessage("");
+    try {
+      const result: unknown = await request(`/notifications/me?limit=25&cursor=${encodeURIComponent(nextCursor)}`);
+      if (!isInbox(result)) throw new Error("The next notification page failed response validation.");
+      setItems(current => {
+        const known = new Set(current.map(item => item.notificationId));
+        return [...current, ...result.items.filter(item => !known.has(item.notificationId))];
+      });
+      setUnreadCount(result.unreadCount);
+      setNextCursor(result.nextCursor);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "More notifications could not be loaded.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   useEffect(() => {
     void refresh();
-    const tenantChanged = () => { setItems([]); void refresh(); };
+    const tenantChanged = () => { setItems([]); setNextCursor(null); void refresh(); };
     const sessionExpired = () => {
       setItems([]);
       setUnreadCount(0);
+      setNextCursor(null);
       setMessage("Your session has expired. Sign in again to view notifications.");
       setState("unavailable");
     };
@@ -70,10 +99,16 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
 
   const markRead = async (item: NotificationItem) => {
     try {
-      await request(`/notifications/me/${encodeURIComponent(item.notificationId)}/read`, { method: "PATCH" });
+      const result = await request<{ notificationId: string; readAt: string; alreadyRead: boolean }>(
+        `/notifications/me/${encodeURIComponent(item.notificationId)}/read`, { method: "PATCH" }
+      );
+      if (result.notificationId !== item.notificationId || typeof result.readAt !== "string" ||
+          !Number.isFinite(Date.parse(result.readAt)) || typeof result.alreadyRead !== "boolean") {
+        throw new Error("The read-state response failed validation.");
+      }
       setItems(current => current.map(row => row.notificationId === item.notificationId
-        ? { ...row, readAt: new Date().toISOString() } : row));
-      setUnreadCount(current => Math.max(0, current - (item.readAt === null ? 1 : 0)));
+        ? { ...row, readAt: result.readAt } : row));
+      setUnreadCount(current => Math.max(0, current - (item.readAt === null && !result.alreadyRead ? 1 : 0)));
       setMessage("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The notification could not be marked as read.");
@@ -118,7 +153,11 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
             : <span className="pill">Read</span>}</div>
         </li>)}
       </ol>}
-      <div className="panel-actions"><button type="button" className="btn secondary" onClick={() => void refresh()} disabled={state === "loading"}>Refresh inbox</button></div>
+      <div className="panel-actions">
+        <button type="button" className="btn secondary" onClick={() => void refresh()} disabled={state === "loading" || loadingMore}>Refresh inbox</button>
+        {nextCursor && <button type="button" className="btn secondary" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more"}</button>}
+      </div>
+      {message && <p className="alert" role="status">{message}</p>}
     </section>
     <section className="panel">
       <div className="panel-head"><div><h2>Send an in-app notification</h2><p>Requires the server permission communications.notification.send and an active recipient membership.</p></div></div>
