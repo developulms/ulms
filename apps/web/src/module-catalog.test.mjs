@@ -75,3 +75,20 @@ test("catalogue dependency references are actionable and open the referenced mod
   assert.match(component, /onClick=\{\(\) => setSelectedId\(dep\)\}/);
   assert.match(component, /aria-label=\{"View dependency " \+ dep\}/);
 });
+
+
+test("the module dependency graph is acyclic and can be safely ordered", () => {
+  const byId = new Map(modules.map(module => [module.id, module]));
+  const visiting = new Set();
+  const visited = new Set();
+  function visit(id, trail = []) {
+    assert.ok(!visiting.has(id), "dependency cycle detected: " + [...trail, id].join(" -> "));
+    if (visited.has(id)) return;
+    visiting.add(id);
+    for (const dependency of byId.get(id).dependencies) visit(dependency, [...trail, id]);
+    visiting.delete(id);
+    visited.add(id);
+  }
+  for (const module of modules) visit(module.id);
+  assert.equal(visited.size, modules.length);
+});
