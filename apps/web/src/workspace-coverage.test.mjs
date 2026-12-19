@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { ROLE_WORKSPACES } from "./role-workspaces.mjs";
 import { FACULTY_WORKSPACE_GROUPS } from "./faculty-workspace.mjs";
+import { getModuleWorkspaceRoute, getSupportedModuleWorkstreams } from "./module-workspace-route.mjs";
 
 const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
 const domain = await readFile(new URL("./DomainWorkspace.tsx", import.meta.url), "utf8");
@@ -68,6 +69,20 @@ test("all canonical catalogue workstreams are represented by domain workspace co
   const workstreams = [...new Set(modules.map(module => module.workstream))];
   for (const workstream of workstreams) {
     assert.ok(domainConfigSource.includes(JSON.stringify(workstream)), "missing workspace coverage for workstream: " + workstream);
+  }
+});
+
+test("every catalogue workstream resolves to a reachable, configured application workspace", () => {
+  const workstreams = [...new Set(modules.map(module => module.workstream))];
+  assert.deepEqual(new Set(getSupportedModuleWorkstreams()), new Set(workstreams),
+    "route registry must cover exactly the canonical catalogue workstreams");
+  for (const workstream of workstreams) {
+    const route = getModuleWorkspaceRoute(workstream);
+    assert.ok(route, "missing route for workstream: " + workstream);
+    assert.ok(appViews.includes(route), workstream + " resolves to an unknown application view: " + route);
+    assert.ok(navigationViews.includes(route), workstream + " resolves to a view absent from navigation: " + route);
+    assert.ok(metadataViews.includes(route), workstream + " resolves to a view without page metadata: " + route);
+    assert.ok(domainConfigViews.includes(route), workstream + " resolves to a view without domain workspace configuration: " + route);
   }
 });
 
