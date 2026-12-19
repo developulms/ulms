@@ -51,7 +51,7 @@ test("notification HTTP lifecycle enforces recipient and tenant ownership", {
     await tenantNotificationsMigration.up(mongo.db);
     await mongo.db.collection("tenant_memberships").insertOne({
       _id: "membership-recipient", tenantId: "tenant-a", subjectId: "recipient-a",
-      status: "active", roles: ["student"], permissions: [], updatedAt: new Date()
+      status: "active", roles: ["student"], permissions: [], createdAt: new Date(), updatedAt: new Date()
     });
 
     const inject = (method, url, credential, payload) => app.getHttpAdapter().getInstance().inject({
