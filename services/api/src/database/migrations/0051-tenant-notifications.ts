@@ -25,7 +25,7 @@ export const tenantNotificationsMigration = defineMigration({
   version: "0051",
   name: "create-tenant-scoped-in-app-notifications",
   async up(database: Db) {
-    const outbox = await database.listCollections({ name: "tenant_outbox_events" }, { nameOnly: false }).next();
+    const outbox = await database.listCollections({ name: "outbox_events" }, { nameOnly: false }).next();
     if (!outbox?.options?.validator || outbox.options.validationLevel !== "strict" || outbox.options.validationAction !== "error") {
       throw new Error("Tenant notifications migration requires the strict transactional outbox migration first.");
     }
