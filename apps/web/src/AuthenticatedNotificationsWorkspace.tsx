@@ -48,12 +48,14 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
   const [body, setBody] = useState("");
   const [category, setCategory] = useState<NotificationItem["category"]>("academic");
   const [sending, setSending] = useState(false);
+  const [markingIds, setMarkingIds] = useState<Set<string>>(() => new Set());
   const requestEpoch = useRef(0);
 
   const refresh = useCallback(async () => {
     const epoch = ++requestEpoch.current;
     setLoadingMore(false);
     setSending(false);
+    setMarkingIds(new Set());
     setState("loading");
     setItems([]);
     setNextCursor(null);
@@ -115,6 +117,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       requestEpoch.current += 1;
       setLoadingMore(false);
       setSending(false);
+      setMarkingIds(new Set());
       setRecipientSubjectId("");
       setTitle("");
       setBody("");
@@ -134,7 +137,9 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
   }, [refresh]);
 
   const markRead = async (item: NotificationItem) => {
+    if (markingIds.has(item.notificationId)) return;
     const epoch = requestEpoch.current;
+    setMarkingIds(current => new Set(current).add(item.notificationId));
     try {
       const result = await request<{ notificationId: string; readAt: string; alreadyRead: boolean }>(
         `/notifications/me/${encodeURIComponent(item.notificationId)}/read`, { method: "PATCH" }
@@ -151,6 +156,14 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
     } catch (error) {
       if (epoch !== requestEpoch.current) return;
       setInboxMessage(error instanceof Error ? error.message : "The notification could not be marked as read.");
+    } finally {
+      if (epoch === requestEpoch.current) {
+        setMarkingIds(current => {
+          const next = new Set(current);
+          next.delete(item.notificationId);
+          return next;
+        });
+      }
     }
   };
 
@@ -194,7 +207,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
         {items.map(item => <li key={item.notificationId}>
           <div><strong>{item.title}</strong><p>{item.body}</p><small>{item.category} · {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.createdAt))}</small></div>
           <div>{item.readAt === null
-            ? <button type="button" className="btn secondary" onClick={() => void markRead(item)}>Mark read</button>
+            ? <button type="button" className="btn secondary" onClick={() => void markRead(item)} disabled={markingIds.has(item.notificationId)}>{markingIds.has(item.notificationId) ? "Marking…" : "Mark read"}</button>
             : <span className="pill">Read</span>}</div>
         </li>)}
       </ol>}
