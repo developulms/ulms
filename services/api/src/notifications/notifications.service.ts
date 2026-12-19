@@ -153,14 +153,29 @@ export class NotificationsService {
     if (typeof notificationId !== "string" || !/^[0-9a-f-]{36}$/i.test(notificationId)) {
       throw new BadRequestException("A valid notification identifier is required.");
     }
-    const now = new Date();
-    const result = await this.notifications.updateOne(
-      { _id: notificationId, recipientSubjectId: subjectId, readAt: null },
-      { $set: { readAt: now } }
-    );
-    if (result.modifiedCount === 1) return { notificationId, readAt: now.toISOString(), alreadyRead: false };
-    const existing = await this.notifications.findOne({ _id: notificationId, recipientSubjectId: subjectId });
-    if (!existing) throw new NotFoundException("Notification was not found for this account.");
-    return { notificationId, readAt: existing.readAt?.toISOString() ?? now.toISOString(), alreadyRead: true };
+    return this.mongo.withTransaction(async session => {
+      const now = new Date();
+      const result = await this.notifications.updateOne(
+        { _id: notificationId, recipientSubjectId: subjectId, readAt: null },
+        { $set: { readAt: now } },
+        session
+      );
+      if (result.modifiedCount === 1) {
+        await this.outbox.append({
+          eventType: "communications.notification.read",
+          schemaVersion: 1,
+          aggregateType: "tenant-notification",
+          aggregateId: notificationId,
+          payload: { recipientSubjectId: subjectId }
+        }, session);
+        return { notificationId, readAt: now.toISOString(), alreadyRead: false };
+      }
+      const existing = await this.notifications.findOne(
+        { _id: notificationId, recipientSubjectId: subjectId },
+        session
+      );
+      if (!existing) throw new NotFoundException("Notification was not found for this account.");
+      return { notificationId, readAt: existing.readAt?.toISOString() ?? now.toISOString(), alreadyRead: true };
+    });
   }
 }
