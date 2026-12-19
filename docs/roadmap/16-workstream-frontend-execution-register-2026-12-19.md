@@ -246,3 +246,11 @@ The paths intentionally differ because the repositories retain different documen
 - Development commits: runtime parser `4b053f492eb053c40770dff1943f6e16942fb998`, parser tests `ae6a9720b6edd6aa208b1fa89dadae759d45586b`, entrypoint hardening `0cb1fa0d3b9234ba620cf1bd1005e87853f8cfb3`, environment template `6fee46c9751270d25d77b9a7846ef35367ce01fe`.
 - The original repository already has equivalent request-boundary hardening and strict runtime parsing (default port 3000), with Jest coverage in `apps/api/src/runtime-config.spec.ts`; the two default ports remain repository-specific and intentionally unchanged.
 - This is a startup/request-boundary parity increment, not a claim that the complete API lifecycle or any workstream is finished. Exact-head CI for the new development commits must pass before this change is accepted as verified.
+
+
+### Paired workspace navigation integrity guard — 2026-12-19
+
+- Original repository added `apps/web/src/WorkspaceNavigation.test.tsx` to validate all 39 workspace destinations, unique destination identifiers, resolvable destination metadata and explicit foundation/planned status.
+- Development repository already has broader `workspace-coverage.test.mjs` and `module-workspace-route-navigation.test.mjs` coverage for its distinct navigation model; retain those tests rather than copying the original app-shell implementation.
+- This closes a regression-test gap in the original repository's 39-destination navigation catalogue. It does not imply the corresponding 39 business workspaces or all 91 modules are implemented.
+- Original test commit: `afd5d122d7760aab043d16221d58582d7b2543eb`; verify the exact-head CI before accepting the guard.
