@@ -10,6 +10,16 @@ type NotificationItem = {
   readAt: string | null;
 };
 type InboxResponse = { items: NotificationItem[]; unreadCount: number; limit: number; nextCursor: string | null };
+type CreateNotificationResponse = { notificationId: string; createdAt: string; deliveryState: "in-app-persisted" };
+function isCreatedNotification(value: unknown): value is CreateNotificationResponse {
+  if (!value || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  return typeof record.notificationId === "string" &&
+    /^[0-9a-f-]{36}$/i.test(record.notificationId) &&
+    typeof record.createdAt === "string" && Number.isFinite(Date.parse(record.createdAt)) &&
+    record.deliveryState === "in-app-persisted";
+}
+
 function isInbox(value: unknown): value is InboxResponse {
   if (!value || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
@@ -148,11 +158,14 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
     setSending(true);
     setMessage("");
     try {
-      await request("/notifications", {
+      const result: unknown = await request("/notifications", {
         method: "POST",
-        body: JSON.stringify({ recipientSubjectId, title, body, category })
+        body: JSON.stringify({ recipientSubjectId: recipientSubjectId.trim(), title: title.trim(), body: body.trim(), category })
       });
       if (epoch !== requestEpoch.current) return;
+      if (!isCreatedNotification(result)) {
+        throw new Error("The notification creation response failed validation.");
+      }
       setRecipientSubjectId("");
       setTitle("");
       setBody("");
