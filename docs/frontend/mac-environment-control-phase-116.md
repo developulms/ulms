@@ -54,3 +54,11 @@ The frontend security test is evidence of fail-closed behavior, not proof of pla
 - Automated tests cover the grant-schema migration, service allow/deny decisions, authenticated HTTP route behavior against a MongoDB replica set, permission and MFA checks, transaction/audit evidence, and frontend route wiring. CI and integration acceptance are pending until the PR checks complete.
 - The migration makes the new permission representable in MongoDB; a governed grant-issuance/approval workflow and an assigned active hosting grant are still required before an administrator can pass the check.
 - This is an authorization gate only. It does **not** implement MAC environment inventory/mutation, secret-manager integration, Vercel synchronization, provider credentials, deployment orchestration, approval workflows or production verification.
+
+
+## Route authorization correction — 19 December 2026
+
+- The dedicated MAC Environment navigation route now requests the same server-side `GET /platform/mac/access/hosting` decision used by Cloud & Hosting.
+- Both routes fail closed until the API confirms an active `platform.hosting.manage` grant and recent signed MFA step-up; the frontend does not accept browser role claims or a signed-in session alone.
+- Added regression coverage for both route bindings and the authenticated authorization request.
+- This correction makes the privileged console's access gate reachable through its own navigation destination. It does not change the explicitly pending environment inventory, secret-manager, Vercel synchronization, or deployment-execution capabilities.
