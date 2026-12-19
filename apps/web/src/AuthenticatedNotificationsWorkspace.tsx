@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type NotificationItem = {
@@ -37,20 +37,26 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
   const [body, setBody] = useState("");
   const [category, setCategory] = useState<NotificationItem["category"]>("academic");
   const [sending, setSending] = useState(false);
+  const requestEpoch = useRef(0);
 
   const refresh = useCallback(async () => {
+    const epoch = ++requestEpoch.current;
+    setLoadingMore(false);
+    setSending(false);
     setState("loading");
     setItems([]);
     setNextCursor(null);
     setMessage("");
     try {
       const result: unknown = await request("/notifications/me?limit=25");
+      if (epoch !== requestEpoch.current) return;
       if (!isInbox(result)) throw new Error("The notification inbox response failed validation.");
       setItems(result.items);
       setUnreadCount(result.unreadCount);
       setNextCursor(result.nextCursor);
       setState("ready");
     } catch (error) {
+      if (epoch !== requestEpoch.current) return;
       setItems([]);
       setUnreadCount(0);
       setNextCursor(null);
@@ -61,10 +67,12 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
 
   const loadMore = async () => {
     if (!nextCursor || loadingMore || state !== "ready") return;
+    const epoch = requestEpoch.current;
     setLoadingMore(true);
     setMessage("");
     try {
       const result: unknown = await request(`/notifications/me?limit=25&cursor=${encodeURIComponent(nextCursor)}`);
+      if (epoch !== requestEpoch.current) return;
       if (!isInbox(result)) throw new Error("The next notification page failed response validation.");
       setItems(current => {
         const known = new Set(current.map(item => item.notificationId));
@@ -73,16 +81,31 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       setUnreadCount(result.unreadCount);
       setNextCursor(result.nextCursor);
     } catch (error) {
+      if (epoch !== requestEpoch.current) return;
       setMessage(error instanceof Error ? error.message : "More notifications could not be loaded.");
     } finally {
-      setLoadingMore(false);
+      if (epoch === requestEpoch.current) setLoadingMore(false);
     }
   };
 
   useEffect(() => {
     void refresh();
-    const tenantChanged = () => { setItems([]); setNextCursor(null); void refresh(); };
+    const tenantChanged = () => {
+      setItems([]);
+      setUnreadCount(0);
+      setNextCursor(null);
+      setRecipientSubjectId("");
+      setTitle("");
+      setBody("");
+      void refresh();
+    };
     const sessionExpired = () => {
+      requestEpoch.current += 1;
+      setLoadingMore(false);
+      setSending(false);
+      setRecipientSubjectId("");
+      setTitle("");
+      setBody("");
       setItems([]);
       setUnreadCount(0);
       setNextCursor(null);
@@ -98,10 +121,12 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
   }, [refresh]);
 
   const markRead = async (item: NotificationItem) => {
+    const epoch = requestEpoch.current;
     try {
       const result = await request<{ notificationId: string; readAt: string; alreadyRead: boolean }>(
         `/notifications/me/${encodeURIComponent(item.notificationId)}/read`, { method: "PATCH" }
       );
+      if (epoch !== requestEpoch.current) return;
       if (result.notificationId !== item.notificationId || typeof result.readAt !== "string" ||
           !Number.isFinite(Date.parse(result.readAt)) || typeof result.alreadyRead !== "boolean") {
         throw new Error("The read-state response failed validation.");
@@ -111,6 +136,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       setUnreadCount(current => Math.max(0, current - (item.readAt === null && !result.alreadyRead ? 1 : 0)));
       setMessage("");
     } catch (error) {
+      if (epoch !== requestEpoch.current) return;
       setMessage(error instanceof Error ? error.message : "The notification could not be marked as read.");
     }
   };
@@ -118,6 +144,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
   const send = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (sending) return;
+    const epoch = requestEpoch.current;
     setSending(true);
     setMessage("");
     try {
@@ -125,14 +152,16 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
         method: "POST",
         body: JSON.stringify({ recipientSubjectId, title, body, category })
       });
+      if (epoch !== requestEpoch.current) return;
       setRecipientSubjectId("");
       setTitle("");
       setBody("");
       setMessage("Notification saved to the recipient's in-app inbox. External delivery is not implied.");
     } catch (error) {
+      if (epoch !== requestEpoch.current) return;
       setMessage(error instanceof Error ? error.message : "The notification could not be created.");
     } finally {
-      setSending(false);
+      if (epoch === requestEpoch.current) setSending(false);
     }
   };
 

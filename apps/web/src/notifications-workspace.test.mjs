@@ -41,3 +41,13 @@ test("notification API uses authenticated self-service and explicit send permiss
   assert.match(api, /@Post\(\)[\s\S]*?communications\.notification\.send/);
   assert.match(api, /@Patch\("me\/:notificationId\/read"\)[\s\S]*?@RequireAccess\(\{\}\)/);
 });
+
+
+test("inbox ignores stale reads and mutations after tenant or session context changes", () => {
+  assert.match(workspace, /const requestEpoch = useRef\(0\)/);
+  assert.match(workspace, /const epoch = \+\+requestEpoch\.current/);
+  assert.match(workspace, /if \(epoch !== requestEpoch\.current\) return/);
+  assert.match(workspace, /requestEpoch\.current \+= 1/);
+  assert.match(workspace, /if \(epoch === requestEpoch\.current\) setLoadingMore\(false\)/);
+  assert.match(workspace, /if \(epoch === requestEpoch\.current\) setSending\(false\)/);
+});
