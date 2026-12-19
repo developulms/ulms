@@ -89,3 +89,6 @@ test("inbox response validation rejects impossible metadata, oversized pages and
   assert.match(workspace, /row\.body\.length <= 4000/);
   assert.match(workspace, /record\.nextCursor\.length <= 512/);
 });
+
+
+test("notification create and read mutation responses require canonical timestamps", () => {\n  assert.match(workspace, /isIsoTimestamp\\(record.createdAt\\)/);\n  assert.match(workspace, /!isIsoTimestamp\\(result.readAt\\)/);\n});\n
