@@ -41,7 +41,8 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "unavailable">("loading");
-  const [message, setMessage] = useState("");
+  const [inboxMessage, setInboxMessage] = useState("");
+  const [sendMessage, setSendMessage] = useState("");
   const [recipientSubjectId, setRecipientSubjectId] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -56,7 +57,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
     setState("loading");
     setItems([]);
     setNextCursor(null);
-    setMessage("");
+    setInboxMessage("");
     try {
       const result: unknown = await request("/notifications/me?limit=25");
       if (epoch !== requestEpoch.current) return;
@@ -70,7 +71,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       setItems([]);
       setUnreadCount(0);
       setNextCursor(null);
-      setMessage(error instanceof Error ? error.message : "The notification inbox is unavailable.");
+      setInboxMessage(error instanceof Error ? error.message : "The notification inbox is unavailable.");
       setState("unavailable");
     }
   }, [request]);
@@ -79,7 +80,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
     if (!nextCursor || loadingMore || state !== "ready") return;
     const epoch = requestEpoch.current;
     setLoadingMore(true);
-    setMessage("");
+    setInboxMessage("");
     try {
       const result: unknown = await request(`/notifications/me?limit=25&cursor=${encodeURIComponent(nextCursor)}`);
       if (epoch !== requestEpoch.current) return;
@@ -92,7 +93,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       setNextCursor(result.nextCursor);
     } catch (error) {
       if (epoch !== requestEpoch.current) return;
-      setMessage(error instanceof Error ? error.message : "More notifications could not be loaded.");
+      setInboxMessage(error instanceof Error ? error.message : "More notifications could not be loaded.");
     } finally {
       if (epoch === requestEpoch.current) setLoadingMore(false);
     }
@@ -107,6 +108,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       setRecipientSubjectId("");
       setTitle("");
       setBody("");
+      setSendMessage("");
       void refresh();
     };
     const sessionExpired = () => {
@@ -116,10 +118,11 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       setRecipientSubjectId("");
       setTitle("");
       setBody("");
+      setSendMessage("");
       setItems([]);
       setUnreadCount(0);
       setNextCursor(null);
-      setMessage("Your session has expired. Sign in again to view notifications.");
+      setInboxMessage("Your session has expired. Sign in again to view notifications.");
       setState("unavailable");
     };
     window.addEventListener("ulms:tenant-context-changed", tenantChanged);
@@ -144,10 +147,10 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       setItems(current => current.map(row => row.notificationId === item.notificationId
         ? { ...row, readAt: result.readAt } : row));
       setUnreadCount(current => Math.max(0, current - (item.readAt === null && !result.alreadyRead ? 1 : 0)));
-      setMessage("");
+      setInboxMessage("");
     } catch (error) {
       if (epoch !== requestEpoch.current) return;
-      setMessage(error instanceof Error ? error.message : "The notification could not be marked as read.");
+      setInboxMessage(error instanceof Error ? error.message : "The notification could not be marked as read.");
     }
   };
 
@@ -156,7 +159,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
     if (sending) return;
     const epoch = requestEpoch.current;
     setSending(true);
-    setMessage("");
+    setSendMessage("");
     try {
       const result: unknown = await request("/notifications", {
         method: "POST",
@@ -169,10 +172,10 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       setRecipientSubjectId("");
       setTitle("");
       setBody("");
-      setMessage("Notification saved to the recipient's in-app inbox. External delivery is not implied.");
+      setSendMessage("Notification saved to the recipient's in-app inbox. External delivery is not implied.");
     } catch (error) {
       if (epoch !== requestEpoch.current) return;
-      setMessage(error instanceof Error ? error.message : "The notification could not be created.");
+      setSendMessage(error instanceof Error ? error.message : "The notification could not be created.");
     } finally {
       if (epoch === requestEpoch.current) setSending(false);
     }
@@ -185,7 +188,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
         <div><strong>{unreadCount}</strong><span> unread</span></div>
       </div>
       {state === "loading" && <p role="status">Loading notifications…</p>}
-      {state === "unavailable" && <div className="alert" role="alert">{message} This inbox requires an authenticated session and active institution.</div>}
+      {state === "unavailable" && <div className="alert" role="alert">{inboxMessage} This inbox requires an authenticated session and active institution.</div>}
       {state === "ready" && items.length === 0 && <p className="empty-state">Your inbox is empty.</p>}
       {state === "ready" && <ol className="activity-list">
         {items.map(item => <li key={item.notificationId}>
@@ -199,7 +202,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
         <button type="button" className="btn secondary" onClick={() => void refresh()} disabled={state === "loading" || loadingMore}>Refresh inbox</button>
         {nextCursor && <button type="button" className="btn secondary" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more"}</button>}
       </div>
-      {message && <p className="alert" role="status">{message}</p>}
+      {inboxMessage && <p className="alert" role="status">{inboxMessage}</p>}
     </section>
     <section className="panel">
       <div className="panel-head"><div><h2>Send an in-app notification</h2><p>Requires the server permission communications.notification.send and an active recipient membership.</p></div></div>
@@ -210,7 +213,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
         <label>Category<select value={category} onChange={event => setCategory(event.target.value as NotificationItem["category"])}><option value="academic">Academic</option><option value="finance">Finance</option><option value="service">Service</option><option value="system">System</option></select></label>
         <div className="panel-actions"><button className="btn primary" type="submit" disabled={sending}>{sending ? "Saving…" : "Send notification"}</button></div>
       </form>
-      {message && <p className="alert" role="status">{message}</p>}
+      {sendMessage && <p className="alert" role="status">{sendMessage}</p>}
       <p className="muted">This first slice persists in-app inbox messages. Email, SMS, push delivery, user preferences, receipts, retries and dead-letter recovery are separate integrations and are not represented as active here.</p>
     </section>
   </div>;
