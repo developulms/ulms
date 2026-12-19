@@ -268,3 +268,10 @@ The paths intentionally differ because the repositories retain different documen
 - Exact-head CI for commit `4ebe0f15` reported 647/648 API tests passing; the single failure was the newly added valid-port parser test, while typecheck and workspace build passed.
 - Replaced the decimal-port regular-expression check in `services/api/src/runtime-config.ts` with explicit ASCII digit validation, retaining strict integer/range checks and existing default behavior. This avoids regex-transformation ambiguity in the built test artifact.
 - Fix commit: `e0aff9a258e75531c41692a095186e7d11999397`. New exact-head CI is required; this correction is not yet verified until that run passes.
+
+
+### API PORT validation CI failure correction — 2026-12-19
+
+- Investigated the exact-head CI failure: 647 of 648 API tests passed; the new runtime-config valid-port test exposed a PORT parser failure in the compiled API artifact.
+- Replaced character-array comparison with an explicit ASCII decimal grammar check and expanded invalid-input coverage for whitespace-only, signed, hexadecimal, exponent and padded values. Port range and default behavior remain explicit.
+- Fix commits: `2bde116555764e6c5cc70c418e842a1761fa6abb` and `519e7e5f2a36d0bcf40f59527e20351e58ebe705`. Re-run CI is required; the correction is not yet verified by CI.
