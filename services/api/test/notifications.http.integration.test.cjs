@@ -89,6 +89,27 @@ test("notification HTTP lifecycle enforces recipient and tenant ownership", {
     assert.equal(marked.statusCode, 200);
     assert.equal(marked.json().alreadyRead, false);
 
+    const readEvent = await mongo.db.collection("outbox_events").findOne({
+      eventType: "communications.notification.read",
+      aggregateId: notificationId
+    });
+    assert.ok(readEvent);
+    assert.equal(readEvent.tenantId, "tenant-a");
+    const activity = await mongo.db.collection("tenant_activity_events").findOne({
+      eventType: "communications.notification.read",
+      aggregateId: notificationId
+    });
+    assert.ok(activity);
+    assert.equal(activity.subjectId, "recipient-a");
+
+    const repeatedRead = await inject("PATCH", "/notifications/me/" + notificationId + "/read", "notification-recipient");
+    assert.equal(repeatedRead.statusCode, 200);
+    assert.equal(repeatedRead.json().alreadyRead, true);
+    assert.equal(await mongo.db.collection("outbox_events").countDocuments({
+      eventType: "communications.notification.read",
+      aggregateId: notificationId
+    }), 1);
+
     const refreshed = await inject("GET", "/notifications/me", "notification-recipient");
     assert.equal(refreshed.json().unreadCount, 0);
     assert.ok(refreshed.json().items[0].readAt);
