@@ -55,3 +55,12 @@ A follow-up review found that the sender form treated any fulfilled HTTP request
 - Frontend correction: `9133722e46fde77d836d244b6ee484f49a1d8331`.
 - Regression test: `c3c872135d11eeb594a3775a4a8d887656196d1b`.
 - This does not imply email/SMS/push delivery. Provider adapters, delivery workers, receipts, retries, targeting, preferences and live browser acceptance remain outstanding.
+
+ 
+## Inbox/composer feedback isolation correction — 19 December 2026
+
+A UI review found that inbox loading/read errors and sender-form success/errors shared one message state and were rendered in both panels. The workspace now keeps inbox feedback and composer feedback in separate state channels, so a send result cannot be duplicated as an inbox alert and inbox refreshes cannot erase sender feedback. Tenant changes and session expiry clear composer feedback along with sensitive form state. Regression coverage verifies the independent state/render paths.
+
+- Frontend correction: `c73c43e01100e22eb8919787b3120c18a73ade76`.
+- Regression test: `949b51e5dd5ad77f01e0d95f5305e3c7f3c00a9d`.
+- Exact-head CI is pending; this correction is not yet accepted as passing.
