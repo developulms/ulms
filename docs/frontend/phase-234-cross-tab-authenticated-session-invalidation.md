@@ -1,7 +1,7 @@
 # Phase 234 — Cross-tab authenticated session invalidation
 
 Date: 19 December 2026  
-Status: Implemented in PR; exact-head CI/security/governance verification pending.
+Status: Merged to `main`; exact-head CI, CodeQL, dependency review and governance checks passed.
 
 ## Problem
 
@@ -27,9 +27,22 @@ Phase 222 clears the current tab after an authenticated API request receives HTT
 - No rebroadcast during remote cleanup.
 - HTTP 403 preserves the authenticated session.
 
-## Verification boundary
+## Verification
 
-The source-level implementation does not prove browser behavior in every supported browser or the live OIDC/API revocation lifecycle. Remaining acceptance includes multi-tab browser E2E, actual issuer/session revocation, refresh-token rotation, tenant-switch stale-response cancellation, MFA step-up expiry, and re-authentication against the deployed API.
+- PR #662 merged by squash to `main`.
+- Merge commit: `80158acf3a185669175231fc198b95472be87adc`.
+- Exact PR head: `39d451e3d011b8ee8e9c5a92c3f60b618049191d`.
+- Exact-head CI build/typecheck/tests, CodeQL, dependency review and required governance checks all passed.
+- Post-merge checks were queued at the time this note was prepared; verify their final results separately.
+- Source-level and CI verification do not prove browser behavior in every supported browser or the live OIDC/API revocation lifecycle.
+
+## Remaining acceptance
+
+- Multi-tab browser E2E in supported browsers.
+- Actual issuer/session revocation and refresh-token rotation.
+- Tenant-switch stale-response cancellation.
+- MFA step-up expiry.
+- Re-authentication against the deployed API.
 
 ## Files changed
 
