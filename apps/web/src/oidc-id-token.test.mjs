@@ -113,3 +113,27 @@ test("fails closed when the JWKS endpoint is unavailable", async () => {
     /Unable to retrieve/i
   );
 });
+
+ 
+test("rejects unsupported critical JOSE extensions", async () => {
+  await assert.rejects(verifyIdToken(sign({}, { crit: ["example"] }), provider, expected, fetcher, testCrypto), /unsupported signing algorithm/i);
+  await assert.rejects(verifyIdToken(sign({}, { b64: false }), provider, expected, fetcher, testCrypto), /unsupported signing algorithm/i);
+});
+
+test("rejects ambiguous duplicate key IDs", async () => {
+  const duplicateKeys = async () => ({ ok: true, json: async () => ({ keys: [jwk, jwk] }) });
+  await assert.rejects(verifyIdToken(sign(), provider, expected, duplicateKeys, testCrypto), /ambiguous signing-key set/i);
+});
+
+test("rejects RSA keys below 2048 bits and public JWKS entries containing private parameters", async () => {
+  const { publicKey: weakPublicKey } = generateKeyPairSync("rsa", { modulusLength: 1024, publicExponent: 65537 });
+  const weakJwk = { ...weakPublicKey.export({ format: "jwk" }), kid: "test-key", alg: "RS256", use: "sig", key_ops: ["verify"] };
+  const weakFetcher = async () => ({ ok: true, json: async () => ({ keys: [weakJwk] }) });
+  await assert.rejects(verifyIdToken(sign(), provider, expected, weakFetcher, testCrypto), /invalid signing key/i);
+  const privateJwkFetcher = async () => ({ ok: true, json: async () => ({ keys: [{ ...jwk, d: "private-material" }] }) });
+  await assert.rejects(verifyIdToken(sign(), provider, expected, privateJwkFetcher, testCrypto), /invalid signing key/i);
+});
+
+test("requires a non-empty subject claim", async () => {
+  await assert.rejects(verifyIdToken(sign({ sub: "" }), provider, expected, fetcher, testCrypto), /validation/i);
+});
