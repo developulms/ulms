@@ -29,4 +29,5 @@ test("only matching cross-tab storage events invalidate the session", () => {
 
 test("storage failures do not interrupt local sign-out cleanup", () => {
   assert.doesNotThrow(() => announceSessionInvalidation({ setItem: () => { throw new Error("blocked"); } }));
+  assert.doesNotThrow(() => announceSessionInvalidation());
 });
