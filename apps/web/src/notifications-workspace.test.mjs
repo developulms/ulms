@@ -66,3 +66,11 @@ test("inbox and notification composer feedback remain independently scoped", () 
   assert.match(workspace, /\{inboxMessage &&/);
   assert.match(workspace, /\{sendMessage &&/);
 });
+
+test("read-state mutations are single-flight per notification and release pending state safely", () => {
+  assert.match(workspace, /const \[markingIds, setMarkingIds\] = useState<Set<string>>/);
+  assert.match(workspace, /if \(markingIds\.has\(item\.notificationId\)\) return/);
+  assert.match(workspace, /disabled=\{markingIds\.has\(item\.notificationId\)\}/);
+  assert.match(workspace, /finally \{[\s\S]*?setMarkingIds\(current =>/);
+  assert.match(workspace, /setMarkingIds\(new Set\(\)\)/);
+});
