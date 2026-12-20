@@ -825,8 +825,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OFF-001",
       "IAM-001"
     ],
-    "status": "Planned",
-    "acceptance": "Only approved data is cached locally with tenant/user isolation."
+    "status": "In progress",
+    "acceptance": "A versioned IndexedDB adapter provides tenant/verified-subject/store partitioning, explicit allowlisted stores, bounded TTL, 256 KiB payload cap, scope cleanup and strict rejection of identity, grade, attendance, finance, credential and secret fields. Device workspace reports IndexedDB API availability without claiming records are cached automatically. Opt-in domain adapters, logout/tenant-switch cleanup wiring, browser integration/quota/upgrade tests and online revalidation remain outstanding."
   },
   {
     "id": "OFF-003",
