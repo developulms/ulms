@@ -108,6 +108,13 @@ test("the overview discovers every workspace outside the personal launcher and f
   assert.match(overview, /Broader health, resource, finance and alert metrics remain pending authoritative integrations/);
   assert.match(overview, /partialSlices=new Set<View>\(\["learning","assessment","admissions"\]\)/);
 });
+test("attendance workspace exposes scoped capture, correction and offline governance requirements", () => {
+  const attendance = domain.split("timetableAttendance:")[1]?.split("\n")[0] ?? "";
+  for (const requirement of ["present, late, absent or excused", "correction with a reason", "tenant", "optimistic concurrency", "idempotent", "re-authorized during synchronization", "no attendance transaction is simulated"]) {
+    assert.ok(attendance.includes(requirement), "attendance workspace is missing requirement: " + requirement);
+  }
+});
+
 test("role and faculty workspace destinations resolve to real application routes", () => {
   const roleRoutes = Object.values(ROLE_WORKSPACES).flatMap(role =>
     role.groups.flatMap(group => group.items.map(item => item.id))
