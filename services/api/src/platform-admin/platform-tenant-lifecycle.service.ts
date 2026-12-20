@@ -151,7 +151,6 @@ export class PlatformTenantLifecycleService {
     if (typeof input.targetStatus !== "string" || !statuses.includes(input.targetStatus)) {
       throw new BadRequestException("Unsupported tenant lifecycle status.");
     }
-    const tenantId = tenantId;
     const targetStatus = input.targetStatus as TenantLifecycleStatus;
     const expectedUpdatedAt = parseExpectedUpdatedAt(input.expectedUpdatedAt);
     if (typeof input.reason !== "string" || input.reason.trim().length < 8 ||
