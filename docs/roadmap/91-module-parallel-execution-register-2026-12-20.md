@@ -45,7 +45,7 @@
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 12 modules
+### Wave 1 — 11 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -79,7 +79,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | COM-004 | Communication and notices | Communication templates | COM-001 | Approved templates support localization, variables and version history. |
 | ANA-003 | Reporting, search and data insights | Secure export and scheduled report delivery | ANA-001, COM-003 | Exports are authorized, logged, scoped and securely delivered. |
 
-### Wave 3 — 8 modules
+### Wave 3 — 7 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
