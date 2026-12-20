@@ -116,7 +116,7 @@ export class PlatformTenantLifecycleService {
           actorType: "platform-admin", action: "platform.admin_action", outcome: "SUCCESS",
           actorId, resourceType: "tenant", resourceId: input.tenantId,
           correlationId: input.requestId ?? randomUUID(), operation: "tenant.lifecycle.transition",
-          targetType: "tenant", targetId: input.tenantId, reasonCode: input.reason
+          targetType: "tenant", targetId: input.tenantId, reasonCode: "TENANT_LIFECYCLE_CHANGE", reason: input.reason
         };
         const canonical = JSON.stringify({ ...event, occurredAt: now.toISOString() });
         const integrityHash = createHash("sha256").update(canonical, "utf8").digest("hex");
