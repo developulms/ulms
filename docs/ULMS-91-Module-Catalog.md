@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 26 In progress, 65 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 27 In progress, 64 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -84,7 +84,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | MAD-004 | Master Admin Dashboard | Resource utilization and capacity view | OPS-002, OPS-003 | Planned | Resource consumption and capacity trends are traceable to source metrics. |
 | MAD-005 | Master Admin Dashboard | Financial metrics and operational alerts | FIN-007, OPS-002 | Planned | Authorized operational and financial indicators surface actionable alerts. |
 | INT-001 | Integration and orchestration | Provider adapter framework | PLT-003 | Planned | External providers are integrated through versioned, replaceable adapter contracts. |
-| INT-002 | Integration and orchestration | Webhook intake and verification | INT-001 | Planned | Inbound webhooks are authenticated, validated, deduplicated and replay-safe. |
+| INT-002 | Integration and orchestration | Webhook intake and verification | INT-001 | In progress | Inbound webhook verification policy authenticates the exact raw body with HMAC-SHA256, enforces timestamp replay windows, constant-time signature comparison, bounded payload/schema validation and signed header/body identity consistency. Durable receipt deduplication, provider adapters, endpoint routing, tenant-scoped transactional processing and HTTP/replica-set acceptance remain outstanding. |
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | PLT-001 | In progress | Committed business changes publish durable events with idempotent consumers. |
 | INT-004 | Integration and orchestration | Payment orchestration | INT-001, INT-002 | Planned | Payment workflows handle initiation, callbacks, retries, reconciliation and failures. |
 | INT-005 | Integration and orchestration | Hosting and infrastructure orchestration | PLT-003, IAM-005 | Planned | Provisioning actions are scoped, auditable, retry-safe and observable. |
