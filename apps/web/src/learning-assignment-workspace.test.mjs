@@ -220,3 +220,15 @@ test("Learning workspace clears protected assignment and submission records on s
  assert.ok(handler.includes("Your session has expired. Sign in again to access learning assignments and submissions."));
  assert.match(workspace,/window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
 });
+
+
+test("student submission mutations cannot publish a prior tenant, session or selected-assignment response", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /const submissionMutationSequence = useRef\(0\)/);
+ assert.match(workspace, /submissionMutationSequence\.current \+= 1/);
+ assert.match(workspace, /function selectSubmissionAssignment\(assignmentId: string\)/);
+ assert.match(workspace, /const assignmentId = selected/);
+ assert.match(workspace, /if \(mutation !== submissionMutationSequence\.current\) return;/);
+ assert.match(workspace, /if \(mutation === submissionMutationSequence\.current\) setBusy\(false\)/);
+ assert.match(workspace, /onFocus=\{\(\) => selectSubmissionAssignment\(assignment\._id\)\}/);
+});
