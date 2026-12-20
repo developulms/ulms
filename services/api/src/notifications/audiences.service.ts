@@ -4,11 +4,14 @@ import { AuthorizationService } from "../authorization/authorization.service";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
+import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AudienceSegment, CreateAudienceSegmentInput } from "./audiences.types";
 
 const ROLE = /^[a-z][a-z0-9._:-]{1,63}$/;
 const ALLOWED_ROLES = new Set(["student", "instructor", "faculty", "staff", "administrator", "librarian", "finance", "registrar"]);
+
+interface TenantMembership extends TenantOwnedDocument { status: string; roles: string[]; }
 
 @Injectable()
 export class AudiencesService {
