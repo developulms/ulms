@@ -59,6 +59,8 @@ import { tenantCommunicationTemplatesMigration } from "./0058-tenant-communicati
 import { learningAssignmentGradebooksMigration } from "./0059-learning-assignment-gradebooks";
 import { learningContentMigration } from "./0060-learning-content";
 import { learningActivitiesMigration } from "./0061-learning-activities";
+import { libraryDigitalResourcesMigration } from "./0062-library-digital-resources";
+import { crossDomainSearchIndexesMigration } from "./0063-cross-domain-search-indexes";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -76,5 +78,5 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   studentIdentityLinkGeneratedIdMigration, tenantActivityEventsMigration, agentConversationsMigration, agentExecutionLeasesMigration,
   agentApprovalsMigration, agentMessageCancellationMigration, agentOptInMemoryMigration, agentApprovalRequesterIndexMigration,
   admissionsIntakeTimelineIndexMigration, agentExecutionCheckpointsMigration, agentStreamingPartialResponseMigration,
-  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, tenantNotificationPreferencesMigration, platformConfigurationRegistryMigration, platformConfigurationReadGrantMigration, tenantNoticesMigration, libraryCatalogMigration, tenantNoticeAudiencesMigration, tenantCommunicationTemplatesMigration, learningAssignmentGradebooksMigration, learningContentMigration, learningActivitiesMigration
+  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, tenantNotificationPreferencesMigration, platformConfigurationRegistryMigration, platformConfigurationReadGrantMigration, tenantNoticesMigration, libraryCatalogMigration, tenantNoticeAudiencesMigration, tenantCommunicationTemplatesMigration, learningAssignmentGradebooksMigration, learningContentMigration, learningActivitiesMigration, libraryDigitalResourcesMigration, crossDomainSearchIndexesMigration
 ];
