@@ -1,0 +1,132 @@
+import { BadRequestException } from "@nestjs/common";
+
+const VARIABLE_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const TEMPLATE_ID = /^[a-z][a-z0-9-]{2,79}$/;
+const MAX_VARIABLES = 40;
+const MAX_TEMPLATE_LENGTH = 12000;
+
+export interface CommunicationTemplateInput {
+  templateId: string;
+  locale: string;
+  version: number;
+  subject: string;
+  body: string;
+  variables: string[];
+  requiredVariables?: string[];
+}
+
+export interface NormalizedCommunicationTemplate {
+  templateId: string;
+  locale: string;
+  version: number;
+  subject: string;
+  body: string;
+  variables: readonly string[];
+  requiredVariables: readonly string[];
+}
+
+function boundedText(value: unknown, field: string, maximum: number): string {
+  if (typeof value !== "string" || value.trim() !== value || value.length === 0 || value.length > maximum) {
+    throw new BadRequestException(`${field} must be a non-empty trimmed string of at most ${maximum} characters.`);
+  }
+  return value;
+}
+
+function normalizeLocale(value: unknown): string {
+  if (typeof value !== "string" || value.length > 64) {
+    throw new BadRequestException("Template locale is invalid.");
+  }
+  try {
+    const locales = Intl.getCanonicalLocales(value);
+    if (locales.length !== 1) throw new Error("one locale required");
+    return locales[0];
+  } catch {
+    throw new BadRequestException("Template locale must be a valid BCP 47 language tag.");
+  }
+}
+
+function normalizeVariableList(value: unknown, field: string): string[] {
+  if (!Array.isArray(value) || value.length > MAX_VARIABLES ||
+      value.some(item => typeof item !== "string" || !VARIABLE_NAME.test(item)) ||
+      new Set(value).size !== value.length) {
+    throw new BadRequestException(`${field} must be a unique list of valid variable names (maximum ${MAX_VARIABLES}).`);
+  }
+  return [...value].sort();
+}
+
+function placeholders(source: string): string[] {
+  const found: string[] = [];
+  const expression = /{{\s*([^{}\s]+)\s*}}/g;
+  let match: RegExpExecArray | null;
+  while ((match = expression.exec(source)) !== null) found.push(match[1]);
+  const residue = source.replace(expression, "");
+  if (/[{}]/.test(residue)) throw new BadRequestException("Template contains malformed variable placeholders.");
+  return found;
+}
+
+/** Validates a plain-text, versioned localized message template without evaluating code or HTML. */
+export function normalizeCommunicationTemplate(input: unknown): NormalizedCommunicationTemplate {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new BadRequestException("Template must be an object.");
+  }
+  const value = input as Record<string, unknown>;
+  const allowed = new Set(["templateId", "locale", "version", "subject", "body", "variables", "requiredVariables"]);
+  if (Object.keys(value).some(key => !allowed.has(key))) {
+    throw new BadRequestException("Template contains unsupported fields.");
+  }
+  if (typeof value.templateId !== "string" || !TEMPLATE_ID.test(value.templateId)) {
+    throw new BadRequestException("Template identifier is invalid.");
+  }
+  if (!Number.isSafeInteger(value.version) || (value.version as number) < 1) {
+    throw new BadRequestException("Template version must be a positive safe integer.");
+  }
+  const subject = boundedText(value.subject, "Template subject", 240);
+  const body = boundedText(value.body, "Template body", MAX_TEMPLATE_LENGTH);
+  const variables = normalizeVariableList(value.variables, "Template variables");
+  const requiredVariables = normalizeVariableList(value.requiredVariables ?? [], "Required variables");
+  if (requiredVariables.some(name => !variables.includes(name))) {
+    throw new BadRequestException("Required variables must be declared by the template.");
+  }
+  const used = new Set([...placeholders(subject), ...placeholders(body)]);
+  if ([...used].some(name => !VARIABLE_NAME.test(name) || !variables.includes(name))) {
+    throw new BadRequestException("Template uses an undeclared variable.");
+  }
+  return Object.freeze({
+    templateId: value.templateId,
+    locale: normalizeLocale(value.locale),
+    version: value.version as number,
+    subject,
+    body,
+    variables: Object.freeze(variables),
+    requiredVariables: Object.freeze(requiredVariables)
+  });
+}
+
+/** Renders plain text only; values are never interpreted as markup or executable expressions. */
+export function renderCommunicationTemplate(
+  template: NormalizedCommunicationTemplate,
+  values: Record<string, string | number>
+): { subject: string; body: string } {
+  if (!values || typeof values !== "object" || Array.isArray(values)) {
+    throw new BadRequestException("Template values must be an object.");
+  }
+  const declared = new Set(template.variables);
+  if (Object.keys(values).some(key => !declared.has(key))) {
+    throw new BadRequestException("Template values contain an undeclared variable.");
+  }
+  for (const name of template.requiredVariables) {
+    if (!Object.prototype.hasOwnProperty.call(values, name)) {
+      throw new BadRequestException(`Required template value is missing: ${name}.`);
+    }
+  }
+  for (const [name, value] of Object.entries(values)) {
+    if ((typeof value !== "string" && typeof value !== "number") ||
+        (typeof value === "number" && !Number.isFinite(value)) ||
+        (typeof value === "string" && value.length > 2000)) {
+      throw new BadRequestException(`Template value is invalid: ${name}.`);
+    }
+  }
+  const render = (source: string) => source.replace(/{{\s*([A-Za-z][A-Za-z0-9_]{0,63})\s*}}/g,
+    (_match, name: string) => String(values[name] ?? ""));
+  return { subject: render(template.subject), body: render(template.body) };
+}
