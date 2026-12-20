@@ -70,6 +70,14 @@ test("announcement HTTP lifecycle enforces permissions, tenant ownership and tra
     assert.equal(created.json().version, 1);
     const announcementId = created.json().id;
 
+    const deniedList = await inject("GET", "/announcements", "announcement-reader", null);
+    assert.equal(deniedList.statusCode, 403);
+    const listed = await inject("GET", "/announcements?status=DRAFT&limit=10&offset=0", "announcement-editor", null);
+    assert.equal(listed.statusCode, 200);
+    assert.equal(listed.json().items.length, 1);
+    assert.equal(listed.json().items[0].id, announcementId);
+    assert.deepEqual(listed.json().page, { limit: 10, offset: 0, total: 1, hasMore: false });
+
     const crossTenantAudience = await inject("POST", "/announcements", "announcement-editor", {
       ...input, audience: [{ kind: "USER", tenantId: "tenant-b", targetId: "user-b" }]
     });
