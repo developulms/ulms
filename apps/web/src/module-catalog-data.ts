@@ -351,8 +351,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-006",
       "REC-003"
     ],
-    "status": "Planned",
-    "acceptance": "Student academic history is complete, versioned and access-controlled."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped immutable result snapshots and release ledger, integrity verification, student identity links, authorized student history and released-results workspace; full cross-domain academic record, corrections, official transcript coordination and registrar acceptance remain outstanding."
   },
   {
     "id": "REC-005",
