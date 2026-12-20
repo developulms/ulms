@@ -41,14 +41,19 @@ export class LearningContentService {
     );
     const items = await this.content.find({ courseOfferingId, $or: [{ status: "published" }, { status: "draft", createdBy: context.subjectId }] })
       .sort({ updatedAt: -1, _id: 1 }).limit(200).toArray();
-    const versions = await this.versionsCollection.find({ contentId: { $in: items.map(item => item._id) }, status: "published" })
+    const versions = await this.versionsCollection.find({ contentId: { $in: items.map(item => item._id) }, status: { $in: ["published", "draft"] } })
       .sort({ version: -1 }).limit(500).toArray();
-    const latest = new Map<string, LearningContentVersionDocument>();
-    for (const version of versions) if (!latest.has(version.contentId)) latest.set(version.contentId, version);
+    const latestPublished = new Map<string, LearningContentVersionDocument>();
+    const latestDraft = new Map<string, LearningContentVersionDocument>();
+    for (const version of versions) {
+      if (version.status === "published" && !latestPublished.has(version.contentId)) latestPublished.set(version.contentId, version);
+      if (version.status === "draft" && !latestDraft.has(version.contentId)) latestDraft.set(version.contentId, version);
+    }
     return { items: items.map(item => ({
       _id: item._id, courseOfferingId: item.courseOfferingId, contentType: item.contentType, title: item.title,
       status: item.status, currentPublishedVersion: item.currentPublishedVersion,
-      published: latest.get(item._id) ? this.versionProjection(latest.get(item._id)!) : null,
+      published: latestPublished.get(item._id) ? this.versionProjection(latestPublished.get(item._id)!) : null,
+      draft: latestDraft.get(item._id) ? this.versionProjection(latestDraft.get(item._id)!) : null,
       createdAt: item.createdAt, updatedAt: item.updatedAt
     })), limit: 200 };
   }
