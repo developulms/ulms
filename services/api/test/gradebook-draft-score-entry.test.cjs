@@ -567,3 +567,9 @@ test("review queue returns only submitted assessments, strips tenant metadata an
   const denied = setup({ assessmentStatus: "submitted", permissions: ["academic.gradebook.read"] });
   await assert.rejects(denied.run(() => denied.service.listReviewQueue("offering-1")), ForbiddenException);
 });
+
+test("review queue read rolls back when the transactional audit outbox fails", async () => {
+  const failed = setup({ assessmentStatus: "submitted", outboxFailure: true });
+  await assert.rejects(failed.run(() => failed.service.listReviewQueue("offering-1")), /outbox failure/);
+  assert.equal(failed.events.length, 0);
+});
