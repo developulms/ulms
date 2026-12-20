@@ -20,6 +20,45 @@ const CONFIG_KEY = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const TENANT_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FORBIDDEN_VALUE_KEYS = new Set(["secret", "password", "token", "privatekey", "apikey", "clientsecret"]);
 
+function assertJsonValue(value: unknown, depth = 0, seen = new WeakSet<object>()): void {
+  if (depth > 12) throw new BadRequestException("Configuration nesting exceeds the supported depth.");
+  if (value === null || typeof value === "string" || typeof value === "boolean") return;
+  if (typeof value === "number" && Number.isFinite(value)) return;
+  if (typeof value !== "object") throw new BadRequestException("Configuration values must contain only JSON data.");
+  if (seen.has(value)) throw new BadRequestException("Configuration values cannot contain cycles.");
+  seen.add(value);
+  if (Array.isArray(value)) {
+    if (Object.getPrototypeOf(value) !== Array.prototype || Reflect.ownKeys(value).length !== value.length + 1) {
+      throw new BadRequestException("Configuration arrays must be dense JSON arrays.");
+    }
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new BadRequestException("Configuration arrays cannot contain accessors or sparse entries.");
+      }
+      assertJsonValue(descriptor.value, depth + 1, seen);
+    }
+    seen.delete(value);
+    return;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new BadRequestException("Configuration objects must be plain JSON objects.");
+  }
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== "string") throw new BadRequestException("Configuration objects cannot contain symbol keys.");
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new BadRequestException("Configuration objects cannot contain accessors or hidden properties.");
+    }
+    if (FORBIDDEN_VALUE_KEYS.has(key.replace(/[-_]/g, "").toLowerCase())) {
+      throw new BadRequestException("Secret material is not accepted; store a managed secret reference instead.");
+    }
+    assertJsonValue(descriptor.value, depth + 1, seen);
+  }
+  seen.delete(value);
+}
+
 function rejectSecretMaterial(value: unknown, depth = 0): void {
   if (depth > 12) throw new BadRequestException("Configuration nesting exceeds the supported depth.");
   if (Array.isArray(value)) {
@@ -57,6 +96,7 @@ export function normalizePlatformConfigurationInput(input: {
   if (!input.value || typeof input.value !== "object" || Array.isArray(input.value)) {
     throw new BadRequestException("Configuration value must be a JSON object.");
   }
+  assertJsonValue(input.value);
   let serialized: string;
   try {
     serialized = JSON.stringify(input.value);
