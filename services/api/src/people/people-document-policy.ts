@@ -46,8 +46,9 @@ function isIsoDate(value: unknown): value is string {
     return false;
   }
   const parsed = new Date(value);
+  if (!Number.isFinite(parsed.getTime())) return false;
   const canonical = parsed.toISOString().replace(/\.000Z$/, "Z");
-  return Number.isFinite(parsed.getTime()) && canonical === value.replace(/\.000Z$/, "Z");
+  return canonical === value.replace(/\.000Z$/, "Z");
 }
 
 /**
