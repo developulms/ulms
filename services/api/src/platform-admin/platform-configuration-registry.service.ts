@@ -60,6 +60,10 @@ function assertJsonValue(value: unknown, depth = 0, seen = new WeakSet<object>()
     if (SENSITIVE_VALUE_KEY.test(normalizedKey) && !isManagedReference) {
       throw new BadRequestException("Secret material is not accepted; store a managed secret reference instead.");
     }
+    if (isManagedReference && (typeof descriptor.value !== "string" ||
+        !/^(?:vault|secret):\/\/[A-Za-z0-9._/-]{1,480}$/.test(descriptor.value))) {
+      throw new BadRequestException("Managed secret references must use an approved vault:// or secret:// reference.");
+    }
     assertJsonValue(descriptor.value, depth + 1, seen);
   }
   seen.delete(value);
