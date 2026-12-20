@@ -112,7 +112,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
 - In-progress modules: 35 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-001, LRN-002, LRN-003, LRN-004, LRN-005, LRN-006, LIB-001, COM-001, COM-002, COM-003, COM-004, COM-005, MAC-001, INT-003, OFF-001, OFF-002, ANA-001, LIB-002).
-- Planned modules: 59.
+- Planned modules: 56.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
