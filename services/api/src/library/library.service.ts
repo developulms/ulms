@@ -33,7 +33,7 @@ export class LibraryService {
     if (typeof input.title !== "string" || input.title.trim().length < 1 || input.title.trim().length > 240) {
       throw new BadRequestException("Title must contain 1–240 characters.");
     }
-    if (!Array.isArray(input.creators) || input.creators.length > 20 ||
+    if (!Array.isArray(input.creators) || input.creators.length < 1 || input.creators.length > 20 ||
       input.creators.some(value => typeof value !== "string" || !value.trim() || value.trim().length > 160)) {
       throw new BadRequestException("Creators must be an array of at most 20 non-empty names.");
     }
