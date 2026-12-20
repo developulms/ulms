@@ -32,7 +32,7 @@ export default function LibraryWorkspace({ request }: { request: ApiRequest }) {
   const [subjects, setSubjects] = useState("");
   const [publicationYear, setPublicationYear] = useState("");
 
-  const load = useCallback(async (nextQuery = appliedQuery, nextType = appliedMaterialType) => {
+  const load = useCallback(async (nextQuery = "", nextType = "") => {
     const sequence = ++loadSequence.current;
     setState("loading");
     setMessage("");
@@ -56,7 +56,7 @@ export default function LibraryWorkspace({ request }: { request: ApiRequest }) {
         ? "Library catalog access is not granted to this account."
         : "The library catalog could not be verified. No sample records are displayed.");
     }
-  }, [appliedMaterialType, appliedQuery, request]);
+  }, [request]);
 
   useEffect(() => {
     const clearTenantState = () => {
@@ -81,6 +81,7 @@ export default function LibraryWorkspace({ request }: { request: ApiRequest }) {
       clearTenantState();
       setState("loading");
       setMessage("Institution changed. Reloading the library catalog for the active tenant.");
+      void load("", "");
     };
     const handleSessionExpired = () => {
       clearTenantState();
@@ -102,6 +103,7 @@ export default function LibraryWorkspace({ request }: { request: ApiRequest }) {
     event.preventDefault();
     setAppliedQuery(query.trim());
     setAppliedMaterialType(materialType);
+    void load(query.trim(), materialType);
   }
 
   function resetForm() {
@@ -170,7 +172,7 @@ export default function LibraryWorkspace({ request }: { request: ApiRequest }) {
           {tenantId && <small className="form-hint">Verified active institution: {tenantId}</small>}
         </div>
         <div className="form-actions">
-          <button type="button" className="btn secondary" disabled={state === "loading" || saving} onClick={() => void load()}>Refresh</button>
+          <button type="button" className="btn secondary" disabled={state === "loading" || saving} onClick={() => void load(appliedQuery, appliedMaterialType)}>Refresh</button>
           <button type="button" className="btn primary" disabled={saving} onClick={() => setFormOpen(open => !open)}>{formOpen ? "Close form" : "＋ Add catalog record"}</button>
         </div>
       </div>
