@@ -195,3 +195,10 @@ test("frontend readiness labels never equate a partial API slice or roadmap prog
   assert.match(domain, /<Pill tone="amber">Roadmap: \{item\.status\} · acceptance pending<\/Pill>/);
   assert.doesNotMatch(domain, /tone=\{item\.status===\"In progress\"\?\"green\"/);
 });
+
+test("learning workspace exposes the LRN-008 discussion and moderation lifecycle without simulating backend completion", () => {
+  const learning = domain.split("learning:{")[1]?.split("assessment:{")[0] ?? "";
+  for (const phrase of ["course discussions or instructor announcements", "Create threads and plain-text replies", "authorized moderation queue", "Hide or restore content, lock or unlock a thread", "immutable audit evidence", "safely encoded at render time", "does not simulate persistence"]) {
+    assert.ok(learning.includes(phrase), "learning workspace is missing discussion acceptance detail: " + phrase);
+  }
+});
