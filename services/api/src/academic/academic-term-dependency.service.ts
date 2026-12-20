@@ -93,6 +93,23 @@ export class AcademicTermDependencyService {
     return this.collections.forCollection<AcademicTermDependencyDocument>("academic_term_dependencies");
   }
 
+  private assertDependencyIdentity(input: unknown): asserts input is {
+    calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string;
+  } {
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new BadRequestException("Academic term dependency identity is invalid.");
+    }
+    const value = input as Record<string, unknown>;
+    if (typeof value.calendarId !== "string" || value.calendarId.trim().length < 1 ||
+        value.calendarId.length > 128 || typeof value.termCode !== "string" ||
+        !/^[A-Z0-9_-]{1,24}$/.test(value.termCode) ||
+        typeof value.dependencyId !== "string" || value.dependencyId.trim().length < 1 ||
+        value.dependencyId.length > 128 ||
+        !["timetable", "course-offering", "enrolment", "attendance", "assessment", "finance"].includes(value.dependencyType as string)) {
+      throw new BadRequestException("Academic term dependency identity is invalid.");
+    }
+  }
+
   async register(
     input: { calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string },
     session: ClientSession
