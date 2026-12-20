@@ -17,7 +17,14 @@ const WORKSTREAM_ROUTES = Object.freeze({
   "Reporting, search and data insights": "reporting"
 });
 
-export function getModuleWorkspaceRoute(workstream) {
+const MODULE_ROUTE_OVERRIDES = Object.freeze({
+  "PLT-003": "macConfig"
+});
+
+export function getModuleWorkspaceRoute(workstream, moduleId) {
+  if (typeof moduleId === "string" && Object.hasOwn(MODULE_ROUTE_OVERRIDES, moduleId)) {
+    return MODULE_ROUTE_OVERRIDES[moduleId];
+  }
   return typeof workstream === "string" && Object.hasOwn(WORKSTREAM_ROUTES, workstream)
     ? WORKSTREAM_ROUTES[workstream]
     : undefined;
