@@ -134,3 +134,34 @@ No new runtime dependency was added as a result of this research. A candidate is
 | [Frappe Education](https://github.com/frappe/education) | Reference workflows include student/teacher, admissions, fees, scheduling, exams and student portal; built on Frappe/ERPNext with Vue-based UI. | Workflow reference only; do not introduce a second framework/UI stack. |
 
 **Dependency decision:** no runtime dependency was added in this research step. Adoption requires exact-version/peer-dependency review, transitive license and security checks, bundle impact, accessibility validation, and explicit tenant/session cache isolation. MIT still requires preserving notices.
+
+
+## Global ecosystem research refresh — 2026-12-20
+
+### Platform and higher-education references
+- Open edX architecture and platform overview: https://docs.openedx.org/en/latest/developers/concepts/platform_overview.html and https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html. Use the LMS/Studio separation, React micro-frontend and stable API patterns as architecture references; preserve ULMS NestJS/Fastify and MongoDB-native stack.
+- Moodle: https://github.com/moodle/moodle — use learning activity, gradebook and plugin lifecycle workflows as requirements references; GPL-3.0 source is not a drop-in for ULMS.
+- Sakai: https://www.sakailms.org/ — use higher-education collaboration and course-site workflows as requirements references; verify the exact licence of any component before reuse.
+- Canvas LMS: https://github.com/instructure/canvas-lms — use course/assignment/gradebook API and workflow patterns as references; AGPL-3.0 requires deliberate review before any source reuse.
+- Frappe Education: https://github.com/frappe/education — use admissions, student, fee, timetable and attendance domain coverage as workflow research; verify exact upstream licensing because public project metadata has shown differing GPL/AGPL signals.
+- EDUCAUSE digital campus platform research: https://er.educause.edu/-/media/files/articles/2021/10/er2142w.pdf — supports connected campus architecture across student systems, payments and credentials.
+
+### Interoperability standards
+- 1EdTech standards directory: https://standards.1edtech.org/
+- 1EdTech standards details: https://www.1edtech.org/standards/details
+- LTI: https://www.1edtech.org/standards/lti
+- QTI 3.0 implementation guide: https://www.imsglobal.org/spec/qti/v3p0/impl
+- Open Badges 3.0: https://www.imsglobal.org/spec/ob/v3p0
+- Target ULMS adapters: Edu-API, LTI 1.3/Advantage, QTI 3, Caliper Analytics, CASE, Common Cartridge, Open Badges 3 and CLR. OneRoster 1.2 is an optional roster adapter where partner requirements justify it.
+
+### Security, accessibility, data and offline
+- OWASP ASVS 5.0.0: https://asvs.owasp.org/ — use as the application security verification checklist.
+- NIST SP 800-207: https://csrc.nist.gov/pubs/sp/800/207/final — zero-trust reference for user, service, device and resource policy.
+- NIST SP 800-207A: https://www.nist.gov/news-events/news/2023/09/zero-trust-architecture-model-access-control-cloud-native-applications — cloud-native service identity and policy enforcement reference.
+- W3C WCAG 2.2: https://www.w3.org/TR/wcag/ — accessibility target for all ULMS workspaces.
+- MongoDB multi-tenant architecture: https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/ — choose shared collections versus database isolation based on scale and security; avoid collection-per-tenant.
+- MDN PWA fundamentals: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/What_is_a_progressive_web_app
+- MDN offline/background operation: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation
+- Background Sync compatibility: https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API — feature is not universally supported; foreground retry and visible sync state remain mandatory fallbacks.
+
+These sources are architecture and requirements references. They do not prove ULMS conformance, certification, legal compliance or production readiness. Recheck exact versions, licensing and applicability at the point of implementation.
