@@ -190,16 +190,3 @@ test("rejects malformed, unordered, duplicate and over-disclosing score history"
   ]) assert.equal(isGradebookScoreHistoryList(page, "offering-1", "assessment-1", "enroll-1"), false);
 });
 
-import { isScoreHistoryList } from "./gradebook-contract.mjs";
-
-test("score history contract requires exact resource identifiers and increasing immutable revisions", () => {
-  const page = { limit: 100, items: [
-    { _id: "h1", courseOfferingId: offering, assessmentId: "assessment-1", enrollmentId: "enroll-1", scoreEntryId: "entry-1", revision: 1, previousScore: null, score: 70, actorSubjectId: "lecturer-1", occurredAt: "2026-12-20T10:00:00.000Z" },
-    { _id: "h2", courseOfferingId: offering, assessmentId: "assessment-1", enrollmentId: "enroll-1", scoreEntryId: "entry-1", revision: 2, previousScore: 70, score: 82, actorSubjectId: "lecturer-2", occurredAt: "2026-12-20T11:00:00.000Z" }
-  ] };
-  assert.equal(isScoreHistoryList(page, offering, "assessment-1", "enroll-1"), true);
-  assert.equal(isScoreHistoryList({ ...page, items: [{ ...page.items[0], tenantId: "tenant-a" }] }, offering, "assessment-1", "enroll-1"), false);
-  assert.equal(isScoreHistoryList({ ...page, items: [{ ...page.items[0], revision: 0 }] }, offering, "assessment-1", "enroll-1"), false);
-  assert.equal(isScoreHistoryList({ ...page, items: [{ ...page.items[0], enrollmentId: "other-enrollment" }] }, offering, "assessment-1", "enroll-1"), false);
-  assert.equal(isScoreHistoryList({ ...page, items: [{ ...page.items[0], actorSubjectId: "" }] }, offering, "assessment-1", "enroll-1"), false);
-});
