@@ -17,6 +17,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const assessmentSubmissionSequence = useRef(0);
   const assessmentActionSequence = useRef(0);
   const moderationHistoryLoadSequence = useRef(0);
+  const reviewQueueLoadSequence = useRef(0);
   const offeringLoadSequence = useRef(0);
   const rosterLoadSequence = useRef(0);
   const identityLoadSequence = useRef(0);
@@ -82,6 +83,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [scoreHistoryMessage, setScoreHistoryMessage] = useState("");
   const [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
   const [moderationMessage, setModerationMessage] = useState("");
+  const [reviewQueueItems, setReviewQueueItems] = useState<Assessment[]>([]);
+  const [reviewQueueLoadedOffering, setReviewQueueLoadedOffering] = useState("");
+  const [reviewQueueLoading, setReviewQueueLoading] = useState(false);
+  const [reviewQueueMessage, setReviewQueueMessage] = useState("");
   const [moderationSavingId, setModerationSavingId] = useState("");
   const [moderationHistory, setModerationHistory] = useState<Record<string, GradebookModerationHistoryEntry[]>>({});
   const [moderationHistoryExpandedId, setModerationHistoryExpandedId] = useState("");
@@ -163,6 +168,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       assessmentSubmissionSequence.current += 1;
       assessmentActionSequence.current += 1;
       moderationHistoryLoadSequence.current += 1;
+      reviewQueueLoadSequence.current += 1;
       rosterLoadSequence.current += 1;
       identityLoadSequence.current += 1;
       scoreLoadSequence.current += 1;
@@ -209,6 +215,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       assessmentSubmissionSequence.current += 1;
       assessmentActionSequence.current += 1;
       moderationHistoryLoadSequence.current += 1;
+      reviewQueueLoadSequence.current += 1;
+      setReviewQueueItems([]);
+      setReviewQueueLoadedOffering("");
+      setReviewQueueLoading(false);
+      setReviewQueueMessage("");
       setSaving(false);
       setLoading(false);
       setItems([]);
@@ -980,6 +991,37 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
   }
 
+  async function loadReviewQueue() {
+    const targetOffering = loadedOffering;
+    const sequence = ++reviewQueueLoadSequence.current;
+    if (!targetOffering) {
+      setReviewQueueItems([]);
+      setReviewQueueLoadedOffering("");
+      setReviewQueueMessage("Load an active course offering before viewing the review queue.");
+      return;
+    }
+    setReviewQueueLoading(true);
+    setReviewQueueMessage("");
+    try {
+      const result: unknown = await request<unknown>("/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/review-queue");
+      if (sequence !== reviewQueueLoadSequence.current || targetOffering !== loadedOffering) return;
+      if (!isAssessmentList(result, targetOffering)) throw new Error("INVALID_RESPONSE");
+      const submitted = result.items.filter(item => item.status === "submitted");
+      setReviewQueueItems(submitted);
+      setReviewQueueLoadedOffering(targetOffering);
+      setReviewQueueMessage("Review queue refreshed. " + submitted.length + " submitted assessment(s).");
+    } catch (error) {
+      if (sequence !== reviewQueueLoadSequence.current || targetOffering !== loadedOffering) return;
+      setReviewQueueItems([]);
+      setReviewQueueLoadedOffering("");
+      setReviewQueueMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your session or independent assessment review permission is missing. The review queue is hidden."
+        : "The review queue could not be loaded or returned invalid data.");
+    } finally {
+      if (sequence === reviewQueueLoadSequence.current && targetOffering === loadedOffering) setReviewQueueLoading(false);
+    }
+  }
+
   async function saveDraftScore(entry: GradebookScoreEntry) {
     const targetOffering = scoreLoadedOffering;
     const targetAssessment = scoreLoadedAssessment;
@@ -1555,10 +1597,12 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           <div className="inline-note">Student names are loaded only after the separate identity permission is granted and only through explicit, active enrollment-to-student links. No identity is inferred from enrollment IDs.</div>
         </section>
         <section id="gradebook-panel-moderation" role="tabpanel" aria-labelledby="gradebook-tab-moderation" tabIndex={0} className="panel" hidden={activeTab !== "moderation"}>
-          <div className="panel-head"><div><h2>Independent assessment moderation</h2><p>Only a reviewer other than the submitter may approve or return a submitted assessment.</p></div><span className="pill"><i/>API connected</span></div>
+          <div className="panel-head"><div><h2>Independent assessment moderation</h2><p>Only a reviewer other than the submitter may approve or return a submitted assessment.</p></div><button type="button" className="btn secondary" disabled={!loadedOffering || reviewQueueLoading} onClick={() => void loadReviewQueue()}>{reviewQueueLoading ? "Refreshing…" : "Refresh review queue"}</button></div>
+          {reviewQueueMessage && <div className="alert" role="status">{reviewQueueMessage}</div>}
           {!loadedOffering && <p className="muted">Load an active course offering to view its moderation queue.</p>}
-          {loadedOffering && items.filter(item => item.status === "submitted").length === 0 && <p className="muted">No assessments are currently awaiting moderation in this offering.</p>}
-          {items.filter(item => item.status === "submitted").map(item => (
+          {loadedOffering && reviewQueueLoadedOffering !== loadedOffering && !reviewQueueLoading && <p className="muted">Refresh the review queue to load submitted assessments for this offering.</p>}
+          {loadedOffering && reviewQueueLoadedOffering === loadedOffering && reviewQueueItems.length === 0 && <p className="muted">No assessments are currently awaiting moderation in this offering.</p>}
+          {reviewQueueItems.filter(item => item.status === "submitted").map(item => (
             <article className="panel" key={item._id}>
               <div className="panel-head"><div><h3>{item.name}</h3><p>{item.weightPercentage}% · Maximum score {item.maxScore} · Submitted assessment</p></div><span className="pill amber"><i/>Awaiting review</span></div>
               <label className="gradebook-moderation-label" htmlFor={"gradebook-moderation-note-" + item._id}>Reviewer note (required to return; 10–2000 characters)</label>

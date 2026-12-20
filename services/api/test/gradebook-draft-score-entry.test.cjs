@@ -17,7 +17,7 @@ function matches(document, filter) {
   });
 }
 
-function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.history.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen", "academic.gradebook.results.publish", "academic.gradebook.course-results.read"] } = {}) {
+function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.history.read", "academic.gradebook.assessment.review.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen", "academic.gradebook.results.publish", "academic.gradebook.course-results.read"] } = {}) {
   const tenant = new TenantContextService();
   const session = { id: "score-session" };
   const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
@@ -549,4 +549,56 @@ test("score history read is permission-controlled, tenant-scoped, bounded and au
   const denied = setup({ permissions: ["academic.gradebook.score.read"] });
   await assert.rejects(denied.run(() => denied.service.listScoreHistory("offering-1", "assessment-1", "enroll-1")), ForbiddenException);
   await assert.rejects(runAs("lecturer-1", () => service.listScoreHistory("offering-1", "assessment-1", "other-tenant-enrollment")), NotFoundException);
+});
+
+test("review queue returns only submitted assessments, strips tenant metadata and audits the read", async () => {
+  const { service, run, assessments, events } = setup({ assessmentStatus: "submitted" });
+  assessments.push({
+    _id: "assessment-open", tenantId: "tenant-a", courseOfferingId: "offering-1", name: "Open",
+    maxScore: 100, weightPercentage: 0, status: "open", createdBy: "lecturer-1", updatedBy: "lecturer-1",
+    createdAt: new Date(), updatedAt: new Date(), scoreWriteGuardRevision: 0
+  });
+  const result = await run(() => service.listReviewQueue("offering-1"));
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0]._id, "assessment-1");
+  assert.equal(result.items[0].tenantId, undefined);
+  assert.equal(result.items[0].scoreWriteGuardRevision, undefined);
+  assert.equal(events.at(-1).eventType, "academic.gradebook.assessment.review-queue.read");
+  const denied = setup({ assessmentStatus: "submitted", permissions: ["academic.gradebook.read"] });
+  await assert.rejects(denied.run(() => denied.service.listReviewQueue("offering-1")), ForbiddenException);
+});
+
+test("review queue read rolls back when the transactional audit outbox fails", async () => {
+  const failed = setup({ assessmentStatus: "submitted", outboxFailure: true });
+  await assert.rejects(failed.run(() => failed.service.listReviewQueue("offering-1")), /outbox failure/);
+  assert.equal(failed.events.length, 0);
+});
+
+
+test("review queue fails closed above the 100-item bound without returning a partial queue or audit event", async () => {
+  const { service, run, assessments, events } = setup({ assessmentStatus: "submitted" });
+  for (let index = 2; index <= 101; index += 1) {
+    assessments.push({
+      _id: "assessment-" + index, tenantId: "tenant-a", courseOfferingId: "offering-1",
+      name: "Submitted " + index, maxScore: 100, weightPercentage: 0, status: "submitted",
+      createdBy: "lecturer-2", submittedBy: "lecturer-2", updatedBy: "lecturer-2",
+      createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-02T00:00:00.000Z"),
+      submittedAt: new Date("2026-12-02T00:00:00.000Z"), scoreWriteGuardRevision: 0
+    });
+  }
+  await assert.rejects(run(() => service.listReviewQueue("offering-1")), ConflictException);
+  assert.equal(events.length, 0);
+});
+
+test("review queue excludes records belonging to another tenant even when offering identifiers collide", async () => {
+  const { service, run, assessments } = setup({ assessmentStatus: "submitted" });
+  assessments.push({
+    _id: "foreign-assessment", tenantId: "tenant-b", courseOfferingId: "offering-1",
+    name: "Foreign tenant", maxScore: 100, weightPercentage: 0, status: "submitted",
+    createdBy: "lecturer-b", submittedBy: "lecturer-b", updatedBy: "lecturer-b",
+    createdAt: new Date(), updatedAt: new Date(), submittedAt: new Date(), scoreWriteGuardRevision: 0
+  });
+  const result = await run(() => service.listReviewQueue("offering-1"));
+  assert.deepEqual(result.items.map(item => item._id), ["assessment-1"]);
+  assert.ok(result.items.every(item => item.tenantId === undefined));
 });
