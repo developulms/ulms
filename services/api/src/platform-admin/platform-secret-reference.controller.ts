@@ -4,6 +4,7 @@ import { AllowWithoutTenant } from "../tenancy/allow-without-tenant.decorator";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { PlatformConfigurationScope } from "./platform-configuration-registry.service";
 import { PlatformSecretReferenceService } from "./platform-secret-reference.service";
+import { RequireMfa } from "../authentication/require-mfa.decorator";
 
 @ApiTags("platform-mac")
 @Controller("platform/mac/secret-references")
@@ -37,6 +38,7 @@ export class PlatformSecretReferenceController {
   }
 
   @Post()
+  @RequireMfa()
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
   @ApiOperation({
