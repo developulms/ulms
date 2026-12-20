@@ -80,7 +80,7 @@ test("expired records are not returned and clear removes only the current identi
   const a = createOfflineDataStore(identityA, { indexedDB, now: () => now });
   const b = createOfflineDataStore(identityB, { indexedDB, now: () => now });
   await a.put("public-notice", "notice-1", { title: "Campus closure" }, 1000);
-  await b.put("public-notice", "notice-1", { title: "Other campus" }, 1000);
+  await b.put("public-notice", "notice-1", { title: "Other campus" }, 5000);
   now = 12000;
   assert.equal(await a.get("public-notice", "notice-1"), null);
   assert.equal((await b.list("public-notice")).length, 1);
