@@ -10,7 +10,7 @@ export interface LearningContentDocument extends TenantOwnedDocument {
 }
 export interface LearningContentVersionDocument extends TenantOwnedDocument {
   _id: string; contentId: string; version: number; body: string; resourceUrl?: string;
-  status: "draft" | "published"; createdBy: string; createdAt: Date; updatedAt: Date; publishedAt: Date | null;
+  status: "draft" | "published" | "superseded"; createdBy: string; createdAt: Date; updatedAt: Date; publishedAt: Date | null;
 }
 export interface CreateLearningContentInput {
   courseOfferingId: string; contentType: LearningContentType; title: string; body: string; resourceUrl?: string;
