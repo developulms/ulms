@@ -60,5 +60,5 @@ export function offlineRecordKey(scope, storeName, recordId) {
   if (!validateOfflineScope(scope) || !validateOfflineStoreName(storeName) || !validateOfflineRecordId(recordId)) {
     throw new TypeError("A valid tenant, subject, approved store and record identifier are required.");
   }
-  return [scope.tenantId, scope.subjectId, storeName, recordId].join(":");
+  return JSON.stringify([scope.tenantId, scope.subjectId, storeName, recordId]);
 }
