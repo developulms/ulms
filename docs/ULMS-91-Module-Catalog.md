@@ -17,11 +17,11 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | Module ID | Workstream | Module | Dependencies | Status | Completion / acceptance evidence |
 |---|---|---|---|---|---|
 | PLT-001 | Platform and tenant foundations | Tenant context and isolation | IAM-001 | In progress | Every tenant request and async task is bound to trusted tenant context; cross-tenant negative tests pass. |
-| PLT-002 | Platform and tenant foundations | Tenant provisioning and lifecycle | IAM-006 | Planned | Tenant creation, activation, suspension and retirement are authorized, audited and repeatable. |
-| PLT-003 | Platform and tenant foundations | Platform configuration registry | IAM-001 | Planned | Configuration is versioned, validated, scoped and safely auditable. |
-| PLT-004 | Platform and tenant foundations | Feature flags and policy controls | IAM-003 | Planned | Flags are tenant/platform scoped, permission controlled and observable. |
+| PLT-002 | Platform and tenant foundations | Tenant provisioning and lifecycle | IAM-006 | In progress | Privileged MAC lifecycle API uses trusted platform identity, recent MFA step-up and an active tenant-management grant; it updates the existing tenant registry with optimistic concurrency and transactional integrity-hashed audit. Provisioning saga, grant bootstrap, replica-set HTTP acceptance and MAC browser integration remain outstanding. |
+| PLT-003 | Platform and tenant foundations | Platform configuration registry | IAM-001 | In progress | MongoDB migration adds strict scoped configuration records, revision/current indexes and history index; immutable policy validates namespaced keys and safe JSON values. Authenticated API, trusted scope, transactional audit/outbox, MAC and Vercel synchronization remain outstanding. |
+| PLT-004 | Platform and tenant foundations | Feature flags and policy controls | IAM-003 | In progress | Fail-closed platform/tenant feature-flag evaluator validates scope, environment, rollout, revision and effective windows with deterministic SHA-256 cohort assignment. Persistence, authenticated MAC administration, trusted context adapters, cache consistency and replica-set acceptance remain outstanding. |
 | PLT-005 | Platform and tenant foundations | Institutional organization hierarchy | — | In progress | Tenant-scoped campus/faculty/school/department hierarchy supports validated creation, inline name updates with optimistic concurrency, permission-guarded leaf-only soft archival, parent-first restoration and transactional subtree reparenting; active-child/active-parent safeguards, cycle/depth validation, descendant ancestry recalculation, parent-version serialization, optimistic concurrency and transactional outbox events; full lifecycle acceptance remains outstanding. |
-| PLT-006 | Platform and tenant foundations | Localization and regional settings | — | Planned | Locale, timezone, currency and academic calendar settings are applied consistently. |
+| PLT-006 | Platform and tenant foundations | Localization and regional settings | — | In progress | Regional formatting and strict policy validate BCP 47 locale, IANA timezone, ISO 4217 currency and academic-calendar boundaries, including date-only and timezone-safe formatting. Tenant persistence, audited API, cross-domain adoption and MAC/browser acceptance remain outstanding. |
 | IAM-001 | Identity and access management | Authentication and session lifecycle | — | Planned | Secure login, logout, session expiry, revocation and recovery are tested. |
 | IAM-002 | Identity and access management | Multi-factor authentication | IAM-001 | Planned | MFA enrollment, challenge, recovery and privileged-user enforcement work. |
 | IAM-003 | Identity and access management | Role-based access control (RBAC) | IAM-001 | In progress | Role grants are least-privilege, scoped and enforced on APIs and UI actions. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 12 (PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-005, COM-003, INT-003).
-- Planned modules: 79.
+- In-progress modules: 16 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-005, COM-003, INT-003).
+- Planned modules: 75.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
