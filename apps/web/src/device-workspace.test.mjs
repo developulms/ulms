@@ -71,3 +71,10 @@ test("device install readiness reconciles browser standalone detection with the 
   assert.match(component, /disabled=\{!installAvailable \|\| isInstalled \|\| installing\}/);
   assert.match(component, /installStatus === "accepted" && isInstalled/);
 });
+
+test("device workspace reports IndexedDB capability without claiming records are cached", async () => {
+  const source = await readFile(new URL("./DeviceWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /indexedDb: "available" \| "unsupported"/);
+  assert.match(source, /INDEXEDDB API/);
+  assert.match(source, /no records are cached automatically/);
+});
