@@ -772,7 +772,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-003",
       "INT-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Versioned APIs expose documented, authorized and rate-controlled contracts."
   },
   {
