@@ -66,7 +66,7 @@ test("queue implementation includes scoped ordered dispatch, lease fencing and b
   assert.match(source, /scopeStateNext/);
   assert.match(source, /leaseToken: globalThis\.crypto\.randomUUID\(\)/);
   assert.match(source, /current\.leaseToken === mutation\.leaseToken/);
-  assert.match(source, /row\.state === "processing" && row\.leaseUntil <= now/);
+  assert.match(source, /candidate\.state === "processing" && candidate\.leaseUntil > now/);
   assert.match(source, /MAX_ATTEMPTS = 8/);
   assert.match(source, /MAX_AGE_MS = 7 \* 24 \* 60 \* 60 \* 1000/);
   assert.match(source, /MAX_PENDING = 500/);
