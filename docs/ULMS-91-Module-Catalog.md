@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 25 In progress, 66 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 26 In progress, 65 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -63,7 +63,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | FIN-005 | Finance and payments | Scholarships, sponsorships and waivers | FIN-002, IAM-004 | Planned | Awards and waivers follow eligibility, approval and audit rules. |
 | FIN-006 | Finance and payments | Refunds and financial adjustments | FIN-002, FIN-003 | Planned | Refunds/adjustments require authorization, reason codes and ledger consistency. |
 | FIN-007 | Finance and payments | Finance reconciliation and reporting | FIN-002, FIN-003, FIN-006 | Planned | Institutional totals reconcile against payment-provider and ledger records. |
-| LIB-001 | Library services | Library catalog and holdings | PLT-001 | Planned | Catalog records and physical/digital holdings are searchable and tenant-owned. |
+| LIB-001 | Library services | Library catalog and holdings | PLT-001 | In progress | Tenant-scoped catalog record create/search APIs, strict MongoDB validator/indexes and transactional catalog-created outbox event. Remaining: physical holdings/copy inventory, replica-set HTTP acceptance, cross-tenant negative tests, frontend workspace and full search/pagination acceptance. |
 | LIB-002 | Library services | Digital library resources | LIB-001, IAM-003 | Planned | Licensed digital content is discoverable and access-controlled. |
 | LIB-003 | Library services | Circulation and loan management | LIB-001, PPL-001 | Planned | Check-out, return, renewal and loan rules update item availability correctly. |
 | LIB-004 | Library services | Reservations and holds | LIB-001, LIB-003 | Planned | Eligible users can place, queue and cancel holds consistently. |
