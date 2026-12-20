@@ -45,6 +45,8 @@ export function normalizeLocalizationSettings(input: unknown): LocalizationSetti
     throw new Error("Currency must be a three-letter uppercase ISO 4217 code.");
   }
   try {
+    const supportedValuesOf = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf;
+    if (supportedValuesOf && !supportedValuesOf("currency").includes(currency)) throw new Error("Unsupported currency.");
     new Intl.NumberFormat("en", { style: "currency", currency }).format(0);
   } catch {
     throw new Error("Currency must be supported by the runtime.");
