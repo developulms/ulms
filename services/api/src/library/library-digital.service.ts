@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import type { Filter } from "mongodb";
 import { MongoService } from "../database/mongo.service";
@@ -107,13 +107,17 @@ export class LibraryDigitalService {
     const roles=principal&&Array.isArray(principal.roles)?principal.roles:[];
     const limit=rawLimit===undefined?50:Number(rawLimit);
     if(!Number.isInteger(limit)||limit<1||limit>100)throw new BadRequestException("Limit must be from 1 to 100.");
-    const rows=await this.resources.find({status:"active"}).sort({title:1,_id:1}).limit(100).toArray();
     const now=new Date();
-    const items=rows.filter(row=>(row.licenceExpiresAt===null||row.licenceExpiresAt>now)&&
-      (row.accessLevel!=="roles"||row.allowedRoles.some(role=>roles.includes(role))))
-      .slice(0,limit).map(row=>({_id:row._id,catalogRecordId:row.catalogRecordId,title:row.title,
-        description:row.description,resourceUrl:row.resourceUrl,licenceName:row.licenceName,
-        licenceExpiresAt:row.licenceExpiresAt,status:row.status}));
+    const accessFilter:Filter<LibraryDigitalResource>=roles.length?{
+      $or:[{accessLevel:{$in:["open","institutional"]}},{accessLevel:"roles",allowedRoles:{$in:roles}}]
+    }:{accessLevel:{$in:["open","institutional"]}};
+    const filter:Filter<LibraryDigitalResource>={status:"active",$and:[
+      accessFilter,{$or:[{licenceExpiresAt:null},{licenceExpiresAt:{$gt:now}}]}
+    ]};
+    const rows=await this.resources.find(filter).sort({title:1,_id:1}).limit(limit).toArray();
+    const items=rows.map(row=>({_id:row._id,catalogRecordId:row.catalogRecordId,title:row.title,
+      description:row.description,resourceUrl:row.resourceUrl,licenceName:row.licenceName,
+      licenceExpiresAt:row.licenceExpiresAt,status:row.status}));
     return {items,limit};
   }
 }
