@@ -20,6 +20,7 @@
 - Added migration 0054 to extend the strict platform grant validator with a distinct `platform.configuration.read` permission, preserving least-privilege separation from write access.
 - Isolated raw MongoDB collection access behind a dedicated platform configuration repository and added tenant lifecycle repository isolation for the parallel PLT-002 increment.
 - Added focused tests for scope validation, unsafe values, version advancement, audited reads and denied-write audit persistence, plus migration registration/schema/index tests.
+- Added a live replica-set HTTP acceptance test for distinct read/write grants, stale MFA rejection, immutable version advancement, secret rejection and integrity-hashed audit evidence; CI execution is pending.
 
 ## Remaining acceptance work
 
