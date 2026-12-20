@@ -41,20 +41,16 @@ test("student service navigation exposes all eight destinations exactly once wit
   assert.ok(STUDENT_DESTINATIONS.every(item => item.label && item.detail));
 });
 
-test("student assessment destination routes to student Learning and never staff Gradebook", async () => {
-  const component = await readFile(new URL("./StudentPortalNavigation.tsx", import.meta.url), "utf8");
-  const app = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
-  assert.match(component, /destination\.view === "assessment" \? "learning" : destination\.view/);
-  assert.match(component, /never the staff Gradebook/);
-  assert.match(app, /view==="learning"\?<><Heading view=\{view\}\/><LearningWorkspace/);
-  assert.doesNotMatch(component, /onNavigate\("assessment"\)/);
+test("student assessment destination routes to student Learning and never staff Gradebook", () => {
+  const assessment = STUDENT_DESTINATIONS.find(item => item.view === "assessment");
+  assert.deepEqual(getStudentDestinationNavigation(assessment), { type: "workspace", target: "learning" });
+  assert.notEqual(getStudentDestinationNavigation(assessment).target, "gradebook");
 });
 
 test("student academic records card anchors to the released-results workspace", async () => {
-  const component = await readFile(new URL("./StudentPortalNavigation.tsx", import.meta.url), "utf8");
+  const records = STUDENT_DESTINATIONS.find(item => item.view === "records");
   const results = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(component, /destination\.view === "records"/);
-  assert.match(component, /href="#student-released-results"/);
+  assert.deepEqual(getStudentDestinationNavigation(records), { type: "anchor", target: "#student-released-results" });
   assert.match(results, /id="student-released-results"/);
 });
 
