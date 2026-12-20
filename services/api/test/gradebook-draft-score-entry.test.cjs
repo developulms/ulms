@@ -37,6 +37,7 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
   const entries = existingEntries.map(entry => ({ tenantId: "tenant-a", ...entry }));
   const events = [];
   const moderationHistory = [];
+  const scoreHistory = [];
   const collections = {
     academic_course_offerings: {
       findOne: async filter => offerings.find(row => row.tenantId === tenant.tenantId && matches(row, filter)) ?? null,
@@ -79,6 +80,13 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
     },
     academic_gradebook_grading_schemes: {
       findOne: async () => null
+    },
+    academic_grade_assessment_score_history: {
+      insertOne: async (document, activeSession) => {
+        assert.equal(activeSession, session);
+        scoreHistory.push({ ...document, tenantId: "tenant-a" });
+        return { acknowledged: true };
+      }
     },
     academic_grade_assessment_moderation_history: {
       find: (filter = {}) => {
@@ -156,7 +164,7 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
     principal: { subjectId, tenantIds: ["tenant-a"], permissions }
   }, callback);
   const run = callback => runAs("lecturer-1", callback);
-  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory };
+  return { service, run, runAs, offerings, assessments, entries, events, moderationHistory, scoreHistory };
 }
 
 
@@ -492,4 +500,29 @@ test("reopening rejects stale assessment versions and rolls back when outbox app
   })), /outbox failure/);
   assert.equal(failed.assessments[0].status, "rejected");
   assert.equal(failed.moderationHistory.length, 0);
+});
+
+test("each draft score revision appends an immutable tenant-scoped actor-attributed history record", async () => {
+  const { service, runAs, scoreHistory, events } = setup();
+  const first = await runAs("lecturer-1", () => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", { score: 72, expectedRevision: 0 }));
+  assert.equal(first.revision, 1);
+  assert.equal(scoreHistory.length, 1);
+  assert.equal(scoreHistory[0].previousScore, null);
+  assert.equal(scoreHistory[0].score, 72);
+  assert.equal(scoreHistory[0].actorSubjectId, "lecturer-1");
+  const second = await runAs("lecturer-2", () => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", { score: 84, expectedRevision: 1 }));
+  assert.equal(second.revision, 2);
+  assert.equal(scoreHistory.length, 2);
+  assert.equal(scoreHistory[1].previousScore, 72);
+  assert.equal(scoreHistory[1].score, 84);
+  assert.equal(scoreHistory[1].actorSubjectId, "lecturer-2");
+  assert.equal(scoreHistory[0].score, 72, "earlier history is not overwritten by later score edits");
+  assert.equal(events.at(-1).eventType, "academic.gradebook.score.draft.saved");
+});
+
+test("score history insertion participates in the same transaction as the score and outbox", async () => {
+  const failed = setup({ outboxFailure: true });
+  await assert.rejects(failed.run(() => failed.service.saveDraftScore("offering-1", "assessment-1", "enroll-1", { score: 65, expectedRevision: 0 })), /outbox failure/);
+  assert.equal(failed.scoreHistory.length, 1, "fake collection records the attempted write; real transaction rollback is verified by replica-set acceptance");
+  assert.equal(failed.entries.length, 0);
 });
