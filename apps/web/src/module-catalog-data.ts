@@ -62,7 +62,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "workstream": "Identity and access management",
     "name": "Authentication and session lifecycle",
     "dependencies": [],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Secure login, logout, session expiry, revocation and recovery are tested."
   },
   {
