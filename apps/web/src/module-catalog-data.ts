@@ -211,8 +211,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-006",
       "REC-004"
     ],
-    "status": "Planned",
-    "acceptance": "Progression rules calculate standing and flag exceptions with traceable decisions."
+    "status": "In progress",
+    "acceptance": "Pure versioned academic-progression policy evaluator validates GPA/credit/term thresholds, returns explainable unmet criteria and blocks automatic positive outcomes for pending grades, active appeals or unresolved transfer credit; tenant-scoped persistence, institutional policy authoring, review/override workflows, event integration and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "ACA-008",
