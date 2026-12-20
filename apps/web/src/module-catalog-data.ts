@@ -493,8 +493,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-003",
       "FIN-006"
     ],
-    "status": "Planned",
-    "acceptance": "Institutional totals reconcile against payment-provider and ledger records."
+    "status": "In progress",
+    "acceptance": "Deterministic read-only reconciliation preview matches trusted provider/account/reference, currency, direction and minor-unit amounts; supports split settlements and explicit unmatched, ambiguous, partial, amount, currency and direction exceptions with per-currency totals; tenant-scoped ingestion, persistent batch lifecycle, maker-checker approval, ledger posting, audit/outbox, reporting and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "LIB-001",
