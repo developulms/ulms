@@ -10,6 +10,9 @@ export interface RegionalSettings {
 }
 
 const SETTINGS_KEY = "regional.defaults";
+const supportedCurrencies = new Set(
+  (Intl as unknown as { supportedValuesOf?: (key: "currency") => string[] }).supportedValuesOf?.("currency") ?? []
+);
 const ALLOWED_KEYS = new Set(["locale", "timeZone", "currency", "academicYearStartMonth"]);
 
 export function normalizeRegionalSettings(value: unknown): RegionalSettings {
@@ -44,10 +47,13 @@ export function normalizeRegionalSettings(value: unknown): RegionalSettings {
   if (typeof input.currency !== "string" || !/^[A-Z]{3}$/.test(input.currency)) {
     throw new BadRequestException("Currency must be a three-letter ISO 4217 code.");
   }
+  if (!supportedCurrencies.has(input.currency)) {
+    throw new BadRequestException("Currency must be a supported ISO 4217 currency code.");
+  }
   try {
     new Intl.NumberFormat(locale, { style: "currency", currency: input.currency }).format(0);
   } catch {
-    throw new BadRequestException("Currency must be supported by the runtime's ISO currency data.");
+    throw new BadRequestException("Currency must be a supported ISO 4217 currency code.");
   }
   if (!Number.isInteger(input.academicYearStartMonth) ||
       (input.academicYearStartMonth as number) < 1 ||
