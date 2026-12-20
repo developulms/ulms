@@ -20,6 +20,12 @@
 
 IndexedDB is browser-origin storage and this increment does **not** encrypt data at rest. The two categories are reserved for explicitly approved public/reference content only. Credentials, tokens, grades, marks, student records, submissions, transcripts, financial data, health data and personal contact fields are rejected by the client-side field policy. Do not cache confidential, restricted, or otherwise sensitive content. Browser storage may be evicted and must not be treated as an authoritative record.
 
+## Verification coverage in this increment
+
+- Automated tests exercise tenant+subject partitioning, allowlisted categories, sensitive-field/accessor rejection, payload and retention bounds, expiry handling and identity-scoped deletion.
+- Frontend integration tests verify session-derived identity binding, tenant/session invalidation, no localStorage/service-worker-cache fallback and the explicit non-encryption warning.
+- The first CI pass exposed stale programme-count assertions and a test fixture with equal expiry for both identities; those expectations and the fixture have been corrected in the current branch. A fresh exact-head CI run is still required to establish a passing result.
+
 ## Remaining acceptance
 
 - Connect a server-authorized pin/unpin workflow for published content with explicit server-side offline eligibility and data-classification policy; do not infer eligibility from a published status alone.
