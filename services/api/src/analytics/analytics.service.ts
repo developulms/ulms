@@ -9,8 +9,8 @@ interface TenantResource extends TenantOwnedDocument {
   _id: string; resourceType: string; resourceId: string; status: string;
   parentResourceId?: string; studentResourceId?: string;
 }
-const RESOURCE_TYPES = ["student", "staff", "course", "course_offering", "enrollment", "program", "department", "faculty"] as const;
-const STATUS_VALUES = ["active", "draft", "archived", "closed", "completed", "cancelled", "suspended", "withdrawn"] as const;
+const RESOURCE_TYPES = ["student", "enrollment", "staff", "course_offering", "academic_program", "organization", "department", "faculty"] as const;
+const STATUS_VALUES = ["active", "archived"] as const;
 
 @Injectable()
 export class AnalyticsService {
