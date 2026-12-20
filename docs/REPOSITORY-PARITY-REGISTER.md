@@ -896,3 +896,8 @@ Commits on original `main`:
 - `6ebc8734531ca04c3febadfcd44d7684fe2b657a` — make the catalogue search test reflect dependency-aware matching.
 
 These were test expectation corrections only. The underlying workspace navigation and catalogue search behavior were not weakened or changed. The new exact-head CI run is required to establish whether further regressions remain. The development repository has a different frontend tree and should not receive these original-layout test files.
+
+
+### Module catalogue CI regression — 2026-12-20
+
+The original repository's exact-head CI run `50579972987` exposed a test-only defect in `apps/web/src/ModuleCatalogWorkspace.test.tsx`: the status matcher escaped regex metacharacters twice, so it expected literal backslashes and failed despite the UI rendering the correct filtered count. The matcher was corrected to use an explicit digit character class and literal punctuation in original commit `46b0063b8888b5b5f3dd00e4541680591acd06c0`. This is a test assertion correction, not a production UI behavior change. CI, CodeQL, dependency audit and governance for the fix commit were queued at the last verification; the fix is not considered accepted until exact-head CI completes. Development's frontend has a distinct test layout; no original test file was copied into it.
