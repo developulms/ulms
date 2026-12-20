@@ -80,8 +80,11 @@ export class NotificationsService {
     const { subjectId } = this.context.require();
     const limit = boundedLimit(limitInput);
     const cursor = decodeCursor(cursorInput);
+    const preferences = await this.preferences.findOne({ actorId: subjectId });
+    const mutedCategories = preferences?.mutedCategories ?? [];
     const filter = {
       recipientSubjectId: subjectId,
+      ...(mutedCategories.length ? { category: { $nin: mutedCategories } } : {}),
       ...(cursor ? {
         $or: [
           { createdAt: { $lt: cursor.createdAt } },
@@ -93,7 +96,7 @@ export class NotificationsService {
       .sort({ createdAt: -1, _id: -1 }).limit(limit + 1).toArray();
     const hasMore = rows.length > limit;
     const page = rows.slice(0, limit);
-    const unreadCount = await this.notifications.countDocuments({ recipientSubjectId: subjectId, readAt: null });
+    const unreadCount = await this.notifications.countDocuments({ recipientSubjectId: subjectId, readAt: null, ...(mutedCategories.length ? { category: { $nin: mutedCategories } } : {}) });
     return {
       items: page.map(item => ({
         notificationId: item._id,
