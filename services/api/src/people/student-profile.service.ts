@@ -84,8 +84,10 @@ export class StudentProfileService {
     const value = validateInput(input);
     this.authorization.assertCurrentAllowed({ type: "student-profile", id: studentId, tenantId: context.tenantId }, "people.student-profile.write", { requiredPermissions: ["people.student-profile.write"] });
     return this.mongo.withTransaction(async session => {
-      const membership = await this.memberships.findOne({ subjectId: studentId, status: "active" }, session);
-      if (!membership) throw new NotFoundException("An active student membership was not found in this institution.");
+      const identityLink = await this.identityLinks.findOne({ studentResourceId: studentId, status: "ACTIVE" }, session);
+      if (!identityLink) throw new NotFoundException("An active student identity link was not found in this institution.");
+      const membership = await this.memberships.findOne({ subjectId: identityLink.subjectId, status: "active" }, session);
+      if (!membership) throw new NotFoundException("The linked student does not have an active membership in this institution.");
       const current = await this.profiles.findOne({ studentId }, session);
       if (current && current.lastRequestId === value.requestId) {
         if (current.lastRequestFingerprint !== value.fingerprint) throw new ConflictException("This requestId was already used with different profile content.");
