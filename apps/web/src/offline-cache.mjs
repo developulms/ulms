@@ -26,7 +26,7 @@ export function createOfflineScope(tenantId, subjectId) {
       typeof subjectId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:@-]{0,191}$/.test(subjectId)) {
     throw new OfflineCacheError("A verified tenant and authenticated subject are required for offline storage.");
   }
-  return Object.freeze({ tenantId, subjectId, scopeKey: tenantId + ":" + subjectId });
+  return Object.freeze({ tenantId, subjectId, scopeKey: JSON.stringify([tenantId, subjectId]) });
 }
 function validateCollection(collection) {
   if (typeof collection !== "string" || !ALLOWED_COLLECTIONS.has(collection)) {
@@ -144,8 +144,9 @@ export async function getOfflineRecord(scope, collection, key) {
   validateCollection(collection); validateKey(key);
   const db = await openOfflineDatabase();
   const transaction = db.transaction(STORE_NAME, "readonly");
+  const completed = transactionDone(transaction);
   const record = await requestResult(transaction.objectStore(STORE_NAME).get(verified.scopeKey + ":" + collection + ":" + key));
-  await transactionDone(transaction);
+  await completed;
   if (!record || record.scopeKey !== verified.scopeKey || record.tenantId !== verified.tenantId ||
       record.subjectId !== verified.subjectId || record.collection !== collection || record.recordKey !== key) return null;
   if (!Number.isFinite(record.expiresAt) || record.expiresAt <= Date.now()) {
