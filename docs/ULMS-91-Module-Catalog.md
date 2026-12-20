@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 26 In progress, 65 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 27 In progress, 64 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -97,7 +97,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | OFF-003 | Offline and device capabilities | Durable offline synchronization engine | OFF-002, INT-003 | Planned | Queued changes synchronize reliably with retry and observability. |
 | OFF-004 | Offline and device capabilities | Synchronization conflict resolution | OFF-003 | Planned | Conflicts follow explicit domain policies and preserve audit history. |
 | OFF-005 | Offline and device capabilities | ULMS Device SDK and device registration | IAM-005, OFF-001 | Planned | Supported devices register, authenticate and operate within device policy. |
-| OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Planned | Jobs are durable, retry-safe, observable and tenant-context aware. |
+| OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | In progress | Pure job-envelope policy binds tenant identity from trusted server context, validates JSON-safe bounded payloads and idempotency identifiers, and calculates capped exponential retry delays (PR #721). Durable MongoDB job lifecycle, worker runtime, handler authorization, transactional outbox scheduling, replica-set concurrency/crash tests and MAC/MAD visibility remain open. |
 | OPS-002 | Operations and reliability | Centralized logs, metrics and traces | PLT-003 | Planned | Services emit correlated, privacy-safe operational telemetry. |
 | OPS-003 | Operations and reliability | Health checks and alert management | OPS-002 | Planned | Readiness/liveness and actionable alerts reflect actual dependencies. |
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Planned | Backups are protected and restore procedures are regularly tested. |

@@ -867,7 +867,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "INT-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Jobs are durable, retry-safe, observable and tenant-context aware."
   },
   {
