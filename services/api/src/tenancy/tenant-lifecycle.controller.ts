@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Put, Req, UsePipes, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, Param, Put, Req } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AllowWithoutTenant } from "./allow-without-tenant.decorator";
 import { UlmsAuthenticatedPrincipal } from "./tenant.types";
