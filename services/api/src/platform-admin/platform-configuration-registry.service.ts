@@ -122,6 +122,81 @@ export class PlatformConfigurationRegistryService {
     private readonly audit: PlatformAuditReadRepository
   ) {}
 
+
+  async readCurrent(input: {
+    principal: UlmsAuthenticatedPrincipal | undefined;
+    requestId?: string;
+    scope: unknown;
+    tenantId: unknown;
+    key: unknown;
+  }): Promise<{ scope: PlatformConfigurationScope; tenantId: string | null; key: string; version: number; value: Record<string, unknown>; createdAt: string } | null> {
+    const actorId = input.principal?.subjectId;
+    if (typeof actorId !== "string" || !actorId.trim() || actorId.length > 256) {
+      throw new ForbiddenException("A verified platform administrator identity is required.");
+    }
+    if (input.scope !== "platform" && input.scope !== "tenant") {
+      throw new BadRequestException("Configuration scope must be platform or tenant.");
+    }
+    const tenantId = input.scope === "tenant" ? input.tenantId : null;
+    if (input.scope === "tenant" && (typeof tenantId !== "string" || tenantId.length < 2 ||
+        tenantId.length > 80 || !TENANT_SLUG.test(tenantId))) {
+      throw new BadRequestException("A valid tenant slug is required for tenant-scoped configuration.");
+    }
+    if (input.scope === "platform" && input.tenantId !== null && input.tenantId !== undefined) {
+      throw new BadRequestException("Platform-scoped configuration cannot include a tenant identifier.");
+    }
+    if (typeof input.key !== "string" || input.key.length < 3 || input.key.length > 160 || !CONFIG_KEY.test(input.key)) {
+      throw new BadRequestException("A valid configuration key is required.");
+    }
+    const now = new Date();
+    try {
+      const outcome = await this.mongo.withTransaction(async (session: ClientSession) => {
+        if (!await this.audit.hasGrant(actorId, "platform.configuration.read", now, session)) {
+          const denied = {
+            _id: randomUUID(), schemaVersion: 1, eventId: randomUUID(), occurredAt: now,
+            actorType: "platform-admin", action: "platform.admin_action", outcome: "DENIED",
+            actorId, resourceType: "platform-configuration", resourceId: input.key,
+            correlationId: input.requestId ?? randomUUID(), operation: "platform.configuration.read",
+            targetType: "platform-configuration", targetId: input.key,
+            reasonCode: "PLATFORM_READ_GRANT_REQUIRED"
+          };
+          const integrityHash = createHash("sha256").update(JSON.stringify({ ...denied, occurredAt: now.toISOString() }), "utf8").digest("hex");
+          await this.audit.appendAudit({ ...denied, integrityHash }, session);
+          return { authorized: false as const, record: null };
+        }
+        const record = await this.mongo.db.collection<Document>("platform_configuration_versions").findOne(
+          { scope: input.scope, tenantId, key: input.key, isCurrent: true },
+          { session, projection: { scope: 1, tenantId: 1, key: 1, version: 1, value: 1, createdAt: 1 } }
+        );
+        const event = {
+          _id: randomUUID(), schemaVersion: 1, eventId: randomUUID(), occurredAt: now,
+          actorType: "platform-admin", action: "platform.admin_action", outcome: "SUCCESS",
+          actorId, resourceType: "platform-configuration", resourceId: input.key,
+          correlationId: input.requestId ?? randomUUID(), operation: "platform.configuration.read",
+          targetType: "platform-configuration", targetId: input.key,
+          reasonCode: "PLATFORM_CONFIGURATION_READ", scope: input.scope, tenantId,
+          version: record?.version ?? null
+        };
+        const integrityHash = createHash("sha256").update(JSON.stringify({ ...event, occurredAt: now.toISOString() }), "utf8").digest("hex");
+        await this.audit.appendAudit({ ...event, integrityHash }, session);
+        return { authorized: true as const, record };
+      });
+      if (!outcome.authorized) throw new ForbiddenException("Platform configuration reading is not authorized.");
+      if (!outcome.record) return null;
+      return {
+        scope: outcome.record.scope as PlatformConfigurationScope,
+        tenantId: outcome.record.tenantId as string | null,
+        key: outcome.record.key as string,
+        version: outcome.record.version as number,
+        value: outcome.record.value as Record<string, unknown>,
+        createdAt: (outcome.record.createdAt as Date).toISOString()
+      };
+    } catch (error) {
+      if (error instanceof BadRequestException || error instanceof ForbiddenException) throw error;
+      throw new ServiceUnavailableException("Platform configuration or audit evidence is unavailable.");
+    }
+  }
+
   async publish(input: {
     principal: UlmsAuthenticatedPrincipal | undefined;
     requestId?: string;
