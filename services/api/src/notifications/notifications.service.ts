@@ -15,6 +15,7 @@ interface TenantMembership {
 type NotificationCursor = { createdAt: Date; notificationId: string };
 
 const CATEGORIES = new Set(["academic", "finance", "service", "system"]);
+const PREFERENCE_CATEGORIES = new Set(["academic", "finance", "service"]);
 
 function boundedLimit(value: unknown): number {
   if (value === undefined) return 25;
@@ -159,7 +160,7 @@ export class NotificationsService {
     const stored = await this.preferences.findOne({ actorId: subjectId });
     return {
       mutedCategories: stored?.mutedCategories ?? [],
-      availableCategories: [...CATEGORIES].sort(),
+      availableCategories: [...PREFERENCE_CATEGORIES].sort(),
       updatedAt: stored?.updatedAt?.toISOString() ?? null
     };
   }
@@ -168,8 +169,8 @@ export class NotificationsService {
     const { subjectId, tenantId } = this.context.require();
     if (!input || typeof input !== "object" || Array.isArray(input) ||
       Object.keys(input).length !== 1 || !Array.isArray(input.mutedCategories) ||
-      input.mutedCategories.length > CATEGORIES.size ||
-      input.mutedCategories.some(category => typeof category !== "string" || !CATEGORIES.has(category)) ||
+      input.mutedCategories.length > PREFERENCE_CATEGORIES.size ||
+      input.mutedCategories.some(category => typeof category !== "string" || !PREFERENCE_CATEGORIES.has(category)) ||
       new Set(input.mutedCategories).size !== input.mutedCategories.length) {
       throw new BadRequestException("Notification preferences must contain a unique list of supported categories.");
     }
