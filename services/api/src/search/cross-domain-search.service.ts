@@ -11,13 +11,7 @@ interface TenantResource extends TenantOwnedDocument {
 }
 const MAX_QUERY_LENGTH = 120;
 const SOURCE_LIMIT = 20;
-const SEARCH_SOURCES = [
-  { name: "academic-courses", permission: "academic.course.read" },
-  { name: "course-offerings", permission: "academic.course-offering.read" },
-  { name: "library-catalog", permission: "library.catalog.read" },
-  { name: "published-notices", permission: "communications.notice.read" },
-  { name: "published-learning-content", permission: "learning.content.read" }
-] as const;
+
 
 function validText(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= 500;
