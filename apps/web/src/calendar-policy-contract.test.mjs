@@ -1,4 +1,4 @@
-import { test } from "vitest";
+import test from "node:test";
 import assert from "node:assert/strict";
 import { isPolicyList, isPolicyAuditPage, policyAuditCursor, policyAuditHasDuplicateIds } from "./calendar-policy-contract.mjs";
 
