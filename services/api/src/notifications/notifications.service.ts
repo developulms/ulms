@@ -165,7 +165,7 @@ export class NotificationsService {
   }
 
   async updateMyPreferences(input: UpdateNotificationPreferencesInput) {
-    const { subjectId } = this.context.require();
+    const { subjectId, tenantId } = this.context.require();
     if (!input || typeof input !== "object" || Array.isArray(input) ||
       Object.keys(input).length !== 1 || !Array.isArray(input.mutedCategories) ||
       input.mutedCategories.length > CATEGORIES.size ||
@@ -185,7 +185,7 @@ export class NotificationsService {
         );
       } else {
         await this.preferences.insertOne({
-          _id: subjectId, actorId: subjectId, mutedCategories, updatedAt: now
+          _id: subjectId, tenantId, actorId: subjectId, mutedCategories, updatedAt: now
         }, session);
       }
       await this.outbox.append({
