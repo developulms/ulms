@@ -81,3 +81,12 @@ The original repository's workspace-integrity spec used the global `test()` symb
 The development repository's exact-head CI [50467060570](https://github.com/developulms/ulms/actions/runs/50467060570), CodeQL [50467060650](https://github.com/developulms/ulms/actions/runs/50467060650), and repository governance [50467060601](https://github.com/developulms/ulms/actions/runs/50467060601) completed successfully for commit [1c71c156f4a40ef3ac7ba052a209a7e625db91bf](https://github.com/developulms/ulms/commit/1c71c156f4a40ef3ac7ba052a209a7e625db91bf).
 
 These are regression and repository-verification results only. They do not prove complete admissions or other business workflows, live authenticated deployment acceptance, or completion of any atomic module. The static audit scope and acceptance gates above remain in force.
+
+
+## Fresh default-branch inspection — 2026-12-20
+
+A recursive Git tree inspection was completed for both current default-branch heads: 834 tracked files in `developulms/ulms` at `e08fd1510e82a93cc1198a61b3b722ec92d74e47`, and 480 tracked files in `helloinnovators4/ulms` at `c38638195ac4f1f680f3305533e780045bd6fcb5`. The development frontend contains dedicated workspace components for academic calendar policy, academic term dependencies, admissions, course offerings, curriculum, enrolment, learning, faculty, gradebook, student results, devices, hosting, MAC and MAD. The original frontend and API contain a separate application shell and backend domain/migration implementation. The different layouts require deliberate porting and contract mapping, not wholesale file replacement.
+
+The latest observed workflow states are recorded in the parity register. Development CI and CodeQL were still running on its inspected head; original CI, dependency audit and governance succeeded while CodeQL remained in progress. No final all-checks-green claim is made for either inspected head.
+
+This inspection is structural only. It does not execute either frontend, verify every route against live APIs, or prove module lifecycle acceptance. The route-to-module map, per-workspace API/auth/tenant/authorization checks, accessibility and responsive acceptance, cross-tenant negative tests, replica-set persistence acceptance, end-to-end institutional journeys and live deployment smoke tests remain required. Do not mark any of the 91 atomic modules complete based on file presence, route presence or this inventory.
