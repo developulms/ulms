@@ -2,12 +2,12 @@ const STATUSES = new Set(["QUEUED", "PROCESSING", "READY", "FAILED", "EXPIRED"])
 
 function isIsoTimestamp(value) {
   return typeof value === "string" && Number.isFinite(Date.parse(value)) &&
-    /^\\d{4}-\\d{2}-\\d{2}T/.test(value);
+    /^\d{4}-\d{2}-\d{2}T/.test(value);
 }
 
 function isSafeRelativeDownloadPath(value) {
   if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") ||
-      value.includes("\\\\") || /[\\u0000-\\u0020]/.test(value)) return false;
+      value.includes("\\") || /[\u0000-\u0020]/.test(value)) return false;
   try {
     const parsed = new URL(value, "https://ulms.invalid");
     return parsed.origin === "https://ulms.invalid" && !parsed.username && !parsed.password &&
