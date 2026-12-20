@@ -23,6 +23,8 @@ import { PlatformTenantLifecycleController } from "./platform-tenant-lifecycle.c
 import { PlatformTenantLifecycleService } from "./platform-tenant-lifecycle.service";
 import { PlatformConfigurationRegistryController } from "./platform-configuration-registry.controller";
 import { PlatformConfigurationRegistryService } from "./platform-configuration-registry.service";
+import { PlatformRegionalSettingsController } from "./platform-regional-settings.controller";
+import { PlatformRegionalSettingsService } from "./platform-regional-settings.service";
 
 @Module({
   imports: [MongoModule],
@@ -35,7 +37,8 @@ import { PlatformConfigurationRegistryService } from "./platform-configuration-r
     PlatformDemoDataApprovalController,
     MadOverviewController,
     PlatformTenantLifecycleController,
-    PlatformConfigurationRegistryController
+    PlatformConfigurationRegistryController,
+    PlatformRegionalSettingsController
   ],
   providers: [
     PlatformAdminGrantInventoryRepository,
@@ -51,7 +54,8 @@ import { PlatformConfigurationRegistryService } from "./platform-configuration-r
     MadOverviewRepository,
     MadOverviewService,
     PlatformTenantLifecycleService,
-    PlatformConfigurationRegistryService
+    PlatformConfigurationRegistryService,
+    PlatformRegionalSettingsService
   ]
 })
 export class PlatformAdminModule {}
