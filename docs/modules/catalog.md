@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-21):** 91 atomic modules; 24 In progress, 67 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-21):** 91 atomic modules; 27 In progress, 64 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -60,7 +60,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | FIN-002 | Finance and payments | Student billing and account ledger | FIN-001, PPL-001 | Planned | Charges and balances reconcile to student accounts with traceable adjustments. |
 | FIN-003 | Finance and payments | Payment processing | FIN-002, INT-001, INT-004 | Planned | Payments use provider adapters, idempotency, secure status handling and reconciliation. |
 | FIN-004 | Finance and payments | Receipts and payment confirmations | FIN-003 | Planned | Receipts are issued only for verified transactions and are auditable. |
-| FIN-005 | Finance and payments | Scholarships, sponsorships and waivers | FIN-002, IAM-004 | Planned | Awards and waivers follow eligibility, approval and audit rules. |
+| FIN-005 | Finance and payments | Scholarships, sponsorships and waivers | FIN-002, IAM-004 | In progress | Awards and waivers follow eligibility, approval and audit rules. |
 | FIN-006 | Finance and payments | Refunds and financial adjustments | FIN-002, FIN-003 | Planned | Refunds/adjustments require authorization, reason codes and ledger consistency. |
 | FIN-007 | Finance and payments | Finance reconciliation and reporting | FIN-002, FIN-003, FIN-006 | In progress | Deterministic read-only reconciliation preview supports exact provider/account/reference, currency, direction and minor-unit matching, split settlements, explicit exceptions and per-currency totals; tenant-scoped ingestion, persistent batches, maker-checker approval, ledger posting, audit/outbox and end-to-end acceptance remain outstanding. |
 | LIB-001 | Library services | Library catalog and holdings | PLT-001 | Planned | Catalog records and physical/digital holdings are searchable and tenant-owned. |
@@ -88,7 +88,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | PLT-001 | In progress | Committed business changes publish durable events with idempotent consumers. |
 | INT-004 | Integration and orchestration | Payment orchestration | INT-001, INT-002 | Planned | Payment workflows handle initiation, callbacks, retries, reconciliation and failures. |
 | INT-005 | Integration and orchestration | Hosting and infrastructure orchestration | PLT-003, IAM-005 | Planned | Provisioning actions are scoped, auditable, retry-safe and observable. |
-| DEV-001 | Developer ecosystem | Developer API gateway and contracts | IAM-003, INT-001 | Planned | Versioned APIs expose documented, authorized and rate-controlled contracts. |
+| DEV-001 | Developer ecosystem | Developer API gateway and contracts | IAM-003, INT-001 | In progress | Versioned APIs expose documented, authorized and rate-controlled contracts. |
 | DEV-002 | Developer ecosystem | API credentials, scopes and quotas | IAM-005, DEV-001 | Planned | Credentials are scoped, revocable, rotated and usage-limited. |
 | DEV-003 | Developer ecosystem | ULMS SDK distribution and compatibility | DEV-001 | Planned | Supported SDKs expose stable typed contracts and compatibility guidance. |
 | DEV-004 | Developer ecosystem | Extension registry and lifecycle | DEV-001, DEV-003 | Planned | Extensions are registered, permission-scoped, versioned and governed. |
@@ -104,7 +104,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | OPS-005 | Operations and reliability | Deployment and environment configuration | PLT-003 | Planned | Environment configuration is reproducible, secret references are externally managed, and approved versioned changes synchronize to Vercel Development, Preview and Production with deployment verification and rollback. |
 | OPS-006 | Operations and reliability | Incident response and disaster recovery | OPS-002, OPS-004 | Planned | Incident roles, recovery objectives and tested restoration procedures exist. |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | PLT-001, IAM-004 | Planned | Reports enforce tenant and role scope and expose documented definitions. |
-| ANA-002 | Reporting, search and data insights | Operational and academic analytics | ANA-001, MAD-001 | Planned | Metrics are reproducible, time-bounded and traceable to source data. |
+| ANA-002 | Reporting, search and data insights | Operational and academic analytics | ANA-001, MAD-001 | In progress | Metrics are reproducible, time-bounded and traceable to source data. |
 | ANA-003 | Reporting, search and data insights | Secure export and scheduled report delivery | ANA-001, COM-003 | Planned | Exports are authorized, logged, scoped and securely delivered. |
 | ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | Planned | Search results respect tenant boundaries and record-level permissions. |
 

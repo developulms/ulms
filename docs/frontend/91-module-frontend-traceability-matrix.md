@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **24 In progress / 67 Planned**
+- Roadmap labels: **27 In progress / 64 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -60,7 +60,7 @@
 | FIN-002 | Student billing and account ledger | Finance and payments | Planned | `finance` | FIN-001, PPL-001 | Not verified |
 | FIN-003 | Payment processing | Finance and payments | Planned | `finance` | FIN-002, INT-001, INT-004 | Not verified |
 | FIN-004 | Receipts and payment confirmations | Finance and payments | Planned | `finance` | FIN-003 | Not verified |
-| FIN-005 | Scholarships, sponsorships and waivers | Finance and payments | Planned | `finance` | FIN-002, IAM-004 | Not verified |
+| FIN-005 | Scholarships, sponsorships and waivers | Finance and payments | In progress | `finance` | FIN-002, IAM-004 | Not verified |
 | FIN-006 | Refunds and financial adjustments | Finance and payments | Planned | `finance` | FIN-002, FIN-003 | Not verified |
 | FIN-007 | Finance reconciliation and reporting | Finance and payments | In progress | `finance` | FIN-002, FIN-003, FIN-006 | Not verified |
 | LIB-001 | Library catalog and holdings | Library services | Planned | `library` | PLT-001 | Not verified |
@@ -88,7 +88,7 @@
 | INT-003 | Durable event and transactional outbox | Integration and orchestration | In progress | `integrations` | PLT-001 | Not verified |
 | INT-004 | Payment orchestration | Integration and orchestration | Planned | `integrations` | INT-001, INT-002 | Not verified |
 | INT-005 | Hosting and infrastructure orchestration | Integration and orchestration | Planned | `integrations` | PLT-003, IAM-005 | Not verified |
-| DEV-001 | Developer API gateway and contracts | Developer ecosystem | Planned | `developer` | IAM-003, INT-001 | Not verified |
+| DEV-001 | Developer API gateway and contracts | Developer ecosystem | In progress | `developer` | IAM-003, INT-001 | Not verified |
 | DEV-002 | API credentials, scopes and quotas | Developer ecosystem | Planned | `developer` | IAM-005, DEV-001 | Not verified |
 | DEV-003 | ULMS SDK distribution and compatibility | Developer ecosystem | Planned | `developer` | DEV-001 | Not verified |
 | DEV-004 | Extension registry and lifecycle | Developer ecosystem | Planned | `developer` | DEV-001, DEV-003 | Not verified |
@@ -104,7 +104,7 @@
 | OPS-005 | Deployment and environment configuration | Operations and reliability | Planned | `platformOperations` | PLT-003 | Not verified |
 | OPS-006 | Incident response and disaster recovery | Operations and reliability | Planned | `platformOperations` | OPS-002, OPS-004 | Not verified |
 | ANA-001 | Institutional reporting framework | Reporting, search and data insights | Planned | `reporting` | PLT-001, IAM-004 | Not verified |
-| ANA-002 | Operational and academic analytics | Reporting, search and data insights | Planned | `reporting` | ANA-001, MAD-001 | Not verified |
+| ANA-002 | Operational and academic analytics | Reporting, search and data insights | In progress | `reporting` | ANA-001, MAD-001 | Not verified |
 | ANA-003 | Secure export and scheduled report delivery | Reporting, search and data insights | Planned | `reporting` | ANA-001, COM-003 | Not verified |
 | ANA-004 | Cross-domain search and discovery | Reporting, search and data insights | Planned | `reporting` | IAM-004, PLT-001 | Not verified |
 
