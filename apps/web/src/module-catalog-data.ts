@@ -157,8 +157,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-005"
     ],
-    "status": "Planned",
-    "acceptance": "Academic organizational units have valid ownership, hierarchy and lifecycle."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped campus/faculty/school/department hierarchy supports validated creation, listing, updates, subtree reparenting, archive/restore, optimistic concurrency and transactional outbox events through protected APIs and the academic organization workspace. Real replica-set acceptance, cross-tenant negative coverage and end-to-end operational verification remain open."
   },
   {
     "id": "ACA-003",
