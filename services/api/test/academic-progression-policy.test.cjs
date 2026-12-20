@@ -51,3 +51,20 @@ test("does not allow review-pending evidence to produce an eligible outcome", ()
   assert.deepEqual(evaluateAcademicProgression(policy, snapshot({ pendingGradeCount: 1, cumulativeGpa: 4 })),
     { outcome: "review_required", reasons: ["PENDING_GRADES"] });
 });
+
+test("fails closed for missing policy or academic snapshot", () => {
+  assert.deepEqual(evaluateAcademicProgression(null, snapshot()), { outcome: "invalid_input" });
+  assert.deepEqual(evaluateAcademicProgression(policy, null), { outcome: "invalid_input" });
+  assert.deepEqual(evaluateAcademicProgression(policy, undefined), { outcome: "invalid_input" });
+});
+
+test("rejects malformed policy versions and invalid whole-term thresholds", () => {
+  for (const candidate of [
+    { ...policy, version: "   " },
+    { ...policy, minimumEarnedCredits: -1 },
+    { ...policy, maximumOutstandingCredits: Number.POSITIVE_INFINITY },
+    { ...policy, minimumCompletedTerms: 1.5 }
+  ]) {
+    assert.deepEqual(evaluateAcademicProgression(candidate, snapshot()), { outcome: "invalid_input" });
+  }
+});
