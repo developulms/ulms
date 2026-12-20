@@ -9,7 +9,8 @@ import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection
 import { StudentProfileCommand, StudentProfileStatus, TenantStudentProfile } from "./student-profile.types";
 
 interface StudentIdentityLink extends TenantOwnedDocument { subjectId: string; studentResourceId: string; status: "ACTIVE" | "REVOKED"; }
-interface StudentResource extends TenantOwnedDocument { _id: string; resourceType: string; resourceId: string; displayName: string; status: string; }\ninterface StudentMembership extends TenantOwnedDocument { subjectId: string; status: "active" | "suspended" | "revoked"; }
+interface StudentResource extends TenantOwnedDocument { _id: string; resourceType: string; resourceId: string; displayName: string; status: string; }
+interface StudentMembership extends TenantOwnedDocument { subjectId: string; status: "active" | "suspended" | "revoked"; }
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const STATUSES = new Set<StudentProfileStatus>(["PENDING", "ACTIVE", "SUSPENDED", "WITHDRAWN"]);
@@ -39,7 +40,8 @@ export class StudentProfileService {
   ) {}
   private get profiles(): TenantMongoCollection<TenantStudentProfile> { return this.collections.forCollection<TenantStudentProfile>("tenant_student_profiles"); }
   private get identityLinks(): TenantMongoCollection<StudentIdentityLink> { return this.collections.forCollection<StudentIdentityLink>("tenant_student_identity_links"); }
-  private get students(): TenantMongoCollection<StudentResource> { return this.collections.forCollection<StudentResource>("tenant_resource_registry"); }\n  private get memberships(): TenantMongoCollection<StudentMembership> { return this.collections.forCollection<StudentMembership>("tenant_memberships"); }
+  private get students(): TenantMongoCollection<StudentResource> { return this.collections.forCollection<StudentResource>("tenant_resource_registry"); }
+  private get memberships(): TenantMongoCollection<StudentMembership> { return this.collections.forCollection<StudentMembership>("tenant_memberships"); }
 
   private authorize(studentId: string, permission: string): void {
     const { tenantId } = this.tenantContext.require();
