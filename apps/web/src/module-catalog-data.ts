@@ -470,8 +470,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-002",
       "IAM-004"
     ],
-    "status": "Planned",
-    "acceptance": "Awards and waivers follow eligibility, approval and audit rules."
+    "status": "In progress",
+    "acceptance": "Award policy validates scholarship, sponsorship and waiver proposals against bounded eligibility references, funding source, effective dates, currency and either fixed minor-unit value or percentage, with explicit caps and non-stacking controls. Approval is separate from proposal creation, requires independent authorized approval and audit evidence; award posting, student-account application, disbursement and renewal workflows remain outstanding."
   },
   {
     "id": "FIN-006",
