@@ -16,7 +16,7 @@ function scopeKey(tenantId, subjectId) {
   if (!validScopeId(tenantId) || !validScopeId(subjectId)) {
     throw new TypeError("OFFLINE_SCOPE_INVALID");
   }
-  return tenantId + "::" + subjectId;
+  return encodeURIComponent(tenantId) + "::" + encodeURIComponent(subjectId);
 }
 
 function recordKey(scope, kind, recordId) {
@@ -55,7 +55,7 @@ export function createScopedOfflineCache({ storage, now = () => Date.now() }) {
       const scope = scopeKey(tenantId, subjectId);
       const key = recordKey(scope, kind, recordId);
       const timestamp = now();
-      if (!Number.isSafeInteger(timestamp) || !Number.isSafeInteger(ttlMs) || ttlMs < 1 || ttlMs > MAX_TTL_MS) {
+      if (!Number.isSafeInteger(timestamp) || !Number.isSafeInteger(ttlMs) || ttlMs < 1 || ttlMs > MAX_TTL_MS || !Number.isSafeInteger(timestamp + ttlMs)) {
         throw new TypeError("OFFLINE_TTL_INVALID");
       }
       const safePayload = assertSafePayload(payload);
