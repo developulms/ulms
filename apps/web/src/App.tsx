@@ -33,6 +33,7 @@ import EnrollmentWorkspace from "./EnrollmentWorkspace";
 import AdmissionsWorkspace from "./AdmissionsWorkspace";
 import LearningWorkspace from "./LearningWorkspace";
 import LearningGradebookWorkspace from "./LearningGradebookWorkspace";
+import LearningContentWorkspace from "./LearningContentWorkspace";
 import StudentPortalNavigation from "./StudentPortalNavigation";
 import AuthenticatedActivityWorkspace from "./AuthenticatedActivityWorkspace";
 import AuthenticatedNotificationsWorkspace from "./AuthenticatedNotificationsWorkspace";
@@ -57,7 +58,7 @@ const groups:{title:string;items:{id:View;label:string;icon:string;api?:boolean}
 {title:"MY WORKSPACE",items:[{id:"overview",label:"Overview",icon:"⌂"},{id:"mywork",label:"My work",icon:"▤"},{id:"catalog",label:"Module catalog",icon:"▦"}]},
 {title:"ROLE WORKSPACES",items:[{id:"studentPortal",label:"Student workspace",icon:"♙"},{id:"facultyPortal",label:"Faculty workspace",icon:"♧"},{id:"academicAdmin",label:"Academic administration",icon:"▧"},{id:"universityManagement",label:"University management",icon:"⌂"},{id:"platformOperations",label:"Platform operations",icon:"◉"}]},
 {title:"ACADEMIC",items:[{id:"calendar",label:"Academic calendars",icon:"▦",api:true},{id:"calendarPolicies",label:"Academic calendar policies",icon:"⚖",api:true},{id:"organizations",label:"Organizations",icon:"⌘",api:true},{id:"institutionalResources",label:"Institutional resources",icon:"▦",api:true},{id:"courses",label:"Courses & offerings",icon:"▧",api:true},{id:"enrolment",label:"Enrolment",icon:"⇄",api:true}]},
-{title:"TEACHING & LEARNING",items:[{id:"learning",label:"Learning spaces",icon:"◫"},{id:"learningGradebook",label:"Learning gradebook",icon:"▤",api:true},{id:"assessment",label:"Assessment",icon:"✓",api:true},{id:"gradebook",label:"Gradebook",icon:"▤",api:true}]},
+{title:"TEACHING & LEARNING",items:[{id:"learning",label:"Learning spaces",icon:"◫"},{id:"learningContent",label:"Learning content",icon:"▧",api:true},{id:"learningGradebook",label:"Learning gradebook",icon:"▤",api:true},{id:"assessment",label:"Assessment",icon:"✓",api:true},{id:"gradebook",label:"Gradebook",icon:"▤",api:true}]},
 {title:"PEOPLE & RECORDS",items:[{id:"students",label:"Students",icon:"♙"},{id:"staff",label:"Staff & faculty",icon:"♧"},{id:"records",label:"Grades & transcripts",icon:"▤"}]},
 {title:"UNIVERSITY SERVICES",items:[{id:"finance",label:"Finance",icon:"¤"},{id:"library",label:"Library",icon:"▥"},{id:"communications",label:"Communications",icon:"✉"},{id:"communicationTemplates",label:"Communication templates",icon:"▧"}]},
 {title:"PLATFORM",items:[{id:"tenant",label:"Institution settings",icon:"⚙"},{id:"tenantFixtures",label:"Tenant test fixtures",icon:"◇"},{id:"integrations",label:"Integrations",icon:"⤳"},{id:"developer",label:"Developer portal",icon:"</>"},{id:"devices",label:"Devices & offline",icon:"▣"},{id:"settings",label:"Preferences",icon:"☷"}]},
@@ -701,7 +702,8 @@ export default function App(){
  view==="institutionalResources"?<><Heading view={view}/><InstitutionalResourceWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  (view==="gradebook"||view==="assessment")?<GradebookWorkspace key={activeTenant||"no-active-tenant"} request={request}/> :
  view==="learning"?<><Heading view={view}/><LearningWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
- view==="learningGradebook"?<><Heading view={view}/><LearningGradebookWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:view==="courses"?<CourseOfferingWorkspace key={activeTenant||"no-active-tenant"} request={request}/>:
+ view==="learningGradebook"?<><Heading view={view}/><LearningGradebookWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
+ view==="learningContent"?<><Heading view={view}/><LearningContentWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:view==="courses"?<CourseOfferingWorkspace key={activeTenant||"no-active-tenant"} request={request}/>:
  view==="academicStructure"?<><Heading view={view}/><CurriculumWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="enrolment"?<><Heading view={view}/><EnrollmentWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:view==="admissions"?<><Heading view={view}/><AdmissionsWorkspace key={activeTenant||"no-active-tenant"} request={request}/></>:
  view==="studentPortal"?<><StudentPortalNavigation onNavigate={next=>go(next as View)}/><StudentReleasedResultsWorkspace key={activeTenant||"no-active-tenant"} request={request}/><LearningWorkspace key={(activeTenant||"no-active-tenant")+"-learning"} request={request}/><StudentEnrollmentWorkspace key={(activeTenant||"no-active-tenant")+"-self-enrolment"} request={request}/></>:
