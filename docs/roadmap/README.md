@@ -4,6 +4,19 @@
 
 **Current module accounting (2026-12-12):** 91 total; 11 In progress, 80 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
+## Current 91-module programme execution — 2026-12-20
+
+**Canonical delivery snapshot:** 91 total; **20 In progress**, **71 Planned**, **0 fully implemented and verified**. The original programme baseline was 12 In progress / 79 Planned. Eight additional modules have entered active implementation: IAM-001, PLT-002, PLT-003, PLT-004, PLT-006, LRN-004, COM-005 and MAC-001. This is a status transition, not a reduction in the original 79-module scope or a completion claim.
+
+- Canonical module inventory: [ULMS 91-Module Catalog](../ULMS-91-Module-Catalog.md).
+- Current frontend coverage and route mapping: [91-module frontend traceability matrix](../frontend/91-module-frontend-traceability-matrix.md).
+- Dependency-aware execution of all remaining planned modules: [91-module parallel execution register](91-module-parallel-execution-register-2026-12-20.md).
+- Programme kickoff and status reconciliation: [91-module delivery kickoff](91-module-planned-delivery-kickoff-2026-12-20.md).
+- Active increments: [IAM-001 authentication/session lifecycle](iam-001-authentication-session-lifecycle-delivery-2026-12-20.md), [PLT-002 tenant provisioning](plt-002-tenant-provisioning-delivery-2026-12-20.md), and [PLT-003 platform configuration registry](plt-003-platform-configuration-registry-delivery-2026-12-20.md).
+- Development implementation and verification: [PR #686](https://github.com/developulms/ulms/pull/686). Original repository catalogue synchronization: [PR #292](https://github.com/helloinnovators4/ulms/pull/292).
+
+All modules remain subject to their own frontend, API, MongoDB, authorization/tenant-isolation, audit/event, integration, test, documentation and operational acceptance gates. A module remains In progress until its actual acceptance evidence is verified. The historical snapshots below retain their original dates and counts; do not treat them as the current catalogue.
+
 ## Status definitions
 - Planned — specified, not started.
 - In progress — active implementation exists in repository.
