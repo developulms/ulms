@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 29 In progress / 62 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 30 In progress / 61 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -37,6 +37,7 @@
 | LRN-001 | Learning operations | Course learning workspace | In progress |
 | LRN-004 | Learning operations | Assignment creation and submission | In progress |
 | LRN-005 | Learning operations | Assessment and examination management | In progress |
+| LRN-006 | Learning operations | Learning gradebook | In progress |
 | COM-001 | Communication and notices | Notice and announcement publishing | In progress |
 | COM-002 | Communication and notices | Audience targeting and segmentation | In progress |
 | COM-003 | Communication and notices | Notification delivery orchestration | In progress |
@@ -56,6 +57,17 @@
 - Tenant changes and session expiry invalidate pending offering requests and clear tenant-scoped offering/assignment state.
 - Student assignment/submission workflows remain connected to the existing server-verified student identity and enrollment checks.
 - Added focused tests for response validation, active-only filtering, mixed-tenant rejection and offering labels. Exact-head CI, role-specific course home/roster, replica-set and browser acceptance remain outstanding; LRN-001 is In progress, not complete.
+
+## LRN-006 — Learning gradebook (active increment)
+
+- Branch: `feature/lrn-006-learning-gradebook`, advancing in parallel with the existing learning, library and communications branches.
+- Added tenant-scoped assignment grading schemes with a fixed maximum-points value and pass-percentage threshold. A scheme can be created once; its scoring basis cannot silently change after grades have been recorded.
+- Added gradebook read, scheme setup and submission grading APIs with dedicated permissions, assignment-creator ownership enforcement, strict score bounds, canonical optimistic concurrency on the submission and duplicate-grade conflict handling.
+- Grading accepts final submitted or instructor-reviewed work, rejects drafts and returned submissions, computes a rounded percentage and pass/not-pass outcome, and stores an immutable grade record.
+- Added strict MongoDB Native validators, tenant/assignment and tenant/submission unique indexes, outcome/history indexes and registered migration 0059. Grade and scheme events use the transactional outbox.
+- Added a responsive Teaching & Learning workspace: verified active offering and assignment selectors, scheme setup, submission review, grade entry and aggregate submission/graded/awaiting/average summaries. It displays no synthetic records.
+- Added focused service, validation, migration/module wiring and frontend navigation tests.
+- Remaining: student-facing grade visibility, delegated marker/moderator workflows, corrections/appeals, rubric-level criteria, cross-course aggregation, live replica-set and cross-tenant acceptance, exact-head CI and authenticated browser tests. LRN-006 remains In Progress, not complete.
 
 ## LIB-001 — Library catalog and holdings (frontend increment)
 
