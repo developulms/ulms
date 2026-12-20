@@ -202,3 +202,10 @@ test("learning workspace exposes the LRN-008 discussion and moderation lifecycle
     assert.ok(learning.includes(phrase), "learning workspace is missing discussion acceptance detail: " + phrase);
   }
 });
+
+test("timetable and attendance workspace specifies roster capture, correction and offline safeguards", () => {
+  const attendance = domain.split("timetableAttendance:")[1]?.split("research:")[0] ?? "";
+  for (const phrase of ["authoritative enrolled roster", "present, late, absent or excused", "correction with a reason", "immutable history", "tenant-partitioned, idempotent", "no attendance transaction is simulated"]) {
+    assert.ok(attendance.includes(phrase), "attendance workspace is missing acceptance detail: " + phrase);
+  }
+});
