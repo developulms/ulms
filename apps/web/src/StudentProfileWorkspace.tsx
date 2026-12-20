@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { getActiveTenantId } from "./auth-client";
 import { validateStudentProfileRecord } from "./student-profile-contract.mjs";
 
@@ -43,7 +43,7 @@ export default function StudentProfileWorkspace({ request }: { request: ApiReque
       setMessage("Profile could not be loaded. It may not exist, or your account may not have permission to read it. You can still submit a new profile if authorized.");
     } finally { setBusy(false); }
   }
-  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const id = studentId.trim();
     if (!id) { setMessage("Enter the student resource ID first."); return; }
