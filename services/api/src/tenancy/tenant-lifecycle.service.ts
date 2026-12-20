@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
+import { MongoService } from "../database/mongo.service";
 import { TenantRegistryLifecycleRepository } from "../platform-admin/tenant-registry-lifecycle.repository";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { evaluatePlatformAdminStepUp } from "../platform-admin/platform-admin-step-up";
@@ -11,7 +12,11 @@ const ACTIONS = new Set<TenantLifecycleAction>(["activate", "suspend", "reactiva
 
 @Injectable()
 export class TenantLifecycleService {
-  constructor(private readonly tenants: TenantRegistryLifecycleRepository, private readonly audit: PlatformAuditReadRepository) {}
+  constructor(
+    private readonly mongo: MongoService,
+    private readonly tenants: TenantRegistryLifecycleRepository,
+    private readonly audit: PlatformAuditReadRepository
+  ) {}
 
   async transition(input: {
     principal: UlmsAuthenticatedPrincipal | undefined;
