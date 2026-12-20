@@ -85,7 +85,6 @@ courses:{title:"Courses & offerings",group:"ACADEMIC OPERATIONS",description:"Te
 enrolment:{title:"Enrolment",group:"ACADEMIC OPERATIONS",description:"Admissions, registration, course selection and enrolment progression."},
 learning:{title:"Learning spaces",group:"TEACHING & LEARNING",description:"Course spaces, learning materials, activities and learner engagement."},
 learningGradebook:{title:"Learning gradebook",group:"TEACHING & LEARNING",description:"Instructor marking, score validation, pass outcomes and learner feedback."},
-learningActivities:{title:"Learning activities",group:"TEACHING & LEARNING",description:"Publish course activities, set availability and track learner completion."},
 assessment:{title:"Assessment",group:"TEACHING & LEARNING",description:"Assessment design, submissions, marking, moderation and feedback."},
 students:{title:"Student records",group:"PEOPLE & RECORDS",description:"Student profiles, identity, status, support and lifecycle records."},
 staff:{title:"Staff & faculty",group:"PEOPLE & RECORDS",description:"Academic and professional staff, appointments, roles and workload."},
