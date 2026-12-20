@@ -23,7 +23,7 @@
 | PLT-005 | Institutional organization hierarchy | Platform and tenant foundations | In progress | `tenant` | — | Not verified |
 | PLT-006 | Localization and regional settings | Platform and tenant foundations | In progress | `tenant` | — | Not verified — MAC regional settings API added; workspace UI, tenant default propagation and replica-set HTTP acceptance remain open |
 | IAM-001 | Authentication and session lifecycle | Identity and access management | In progress | `identityAccess` | — | Not verified — authenticated session/logout endpoints and live replica-set revocation acceptance added; login/refresh/recovery and browser E2E remain open |
-| IAM-002 | Multi-factor authentication | Identity and access management | Planned | `identityAccess` | IAM-001 | Not verified |
+| IAM-002 | Multi-factor authentication | Identity and access management | In progress | `identityAccess` | IAM-001 | Not verified — trusted OIDC MFA freshness is enforced on selected privileged routes; enrollment/challenge/recovery and IdP browser acceptance remain outstanding |
 | IAM-003 | Role-based access control (RBAC) | Identity and access management | In progress | `identityAccess` | IAM-001 | Not verified |
 | IAM-004 | Attribute-based access control (ABAC) | Identity and access management | In progress | `identityAccess` | IAM-001, PLT-001 | Not verified |
 | IAM-005 | Privileged access management | Identity and access management | Planned | `identityAccess` | IAM-002, IAM-003, IAM-004 | Not verified |
