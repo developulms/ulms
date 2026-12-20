@@ -5,7 +5,7 @@ import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { TenantNotification, CreateNotificationInput } from "./notifications.types";
+import { TenantNotification, CreateNotificationInput, NotificationPreferences, UpdateNotificationPreferencesInput } from "./notifications.types";
 
 interface TenantMembership {
   tenantId: string;
@@ -71,6 +71,9 @@ export class NotificationsService {
 
   private get notifications() {
     return this.collections.forCollection<TenantNotification>("tenant_notifications");
+  }
+  private get preferences() {
+    return this.collections.forCollection<NotificationPreferences>("tenant_notification_preferences");
   }
 
   async listMine(limitInput?: unknown, cursorInput?: unknown) {
@@ -145,6 +148,44 @@ export class NotificationsService {
         payload: { recipientSubjectId: item.recipientSubjectId, category: item.category }
       }, session);
       return { notificationId: item._id, createdAt: now.toISOString(), deliveryState: "in-app-persisted" as const };
+    });
+  }
+
+  async getMyPreferences() {
+    const { subjectId, tenantId } = this.context.require();
+    const stored = await this.preferences.findOne({ actorId: subjectId });
+    return {
+      mutedCategories: stored?.mutedCategories ?? [],
+      availableCategories: [...CATEGORIES].sort(),
+      updatedAt: stored?.updatedAt?.toISOString() ?? null
+    };
+  }
+
+  async updateMyPreferences(input: UpdateNotificationPreferencesInput) {
+    const { subjectId, tenantId } = this.context.require();
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+      Object.keys(input).length !== 1 || !Array.isArray(input.mutedCategories) ||
+      input.mutedCategories.length > CATEGORIES.size ||
+      input.mutedCategories.some(category => typeof category !== "string" || !CATEGORIES.has(category)) ||
+      new Set(input.mutedCategories).size !== input.mutedCategories.length) {
+      throw new BadRequestException("Notification preferences must contain a unique list of supported categories.");
+    }
+    const mutedCategories = [...input.mutedCategories].sort() as TenantNotification["category"][];
+    const now = new Date();
+    return this.mongo.withTransaction(async session => {
+      await this.preferences.updateOne(
+        { actorId: subjectId },
+        { $set: { actorId: subjectId, mutedCategories, updatedAt: now } },
+        session
+      );
+      await this.outbox.append({
+        eventType: "communications.notification.preferences.updated",
+        schemaVersion: 1,
+        aggregateType: "notification-preferences",
+        aggregateId: subjectId,
+        payload: { mutedCategories }
+      }, session);
+      return { mutedCategories, availableCategories: [...CATEGORIES].sort(), updatedAt: now.toISOString() };
     });
   }
 
