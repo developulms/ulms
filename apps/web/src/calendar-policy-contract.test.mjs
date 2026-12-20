@@ -28,6 +28,10 @@ test("rejects malformed holiday records, impossible academic boundaries and inva
   assert.equal(isPolicyList([{ ...policy, termRules: { ...policy.termRules, maximumTerms: 1 } }]), false);
   assert.equal(isPolicyList([{ ...policy, registrationWindowDays: -1 }]), false);
   assert.equal(isPolicyList([{ ...policy, createdAt: "yesterday" }]), false);
+  assert.equal(isPolicyList([{ ...policy, timezone: "Mars/Olympus_Mons" }]), false);
+  assert.equal(isPolicyList([{ ...policy, timezone: "Europe/Amsterdam" }]), true);
+  assert.equal(isPolicyList([{ ...policy, holidays: [holiday, holiday] }]), false);
+  assert.equal(isPolicyList([{ ...policy, holidays: [{ ...holiday, code: "lowercase" }] }]), false);
 });
 test("validates audit records and derives stable compound cursors", () => {
   assert.equal(isPolicyAuditPage([audit]), true);
