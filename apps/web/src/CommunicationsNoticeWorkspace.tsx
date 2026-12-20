@@ -107,7 +107,7 @@ export default function CommunicationsNoticeWorkspace({ request }: { request: Ap
 
   useEffect(() => {
     void load();
-    return () => { sequence.current += 1; mutation.current += 1; };
+    return () => { sequence.current += 1; mutation.current += 1; audienceSequence.current += 1; };
   }, [load]);
 
   function openCreate() {
