@@ -6,3 +6,6 @@ export type StudentDestination = {
 };
 
 export const STUDENT_DESTINATIONS: readonly StudentDestination[];
+export function getStudentDestinationNavigation(destination: StudentDestination):
+  | { type: "anchor"; target: string }
+  | { type: "workspace"; target: string };
