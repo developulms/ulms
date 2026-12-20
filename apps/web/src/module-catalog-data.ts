@@ -677,8 +677,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-002",
       "INT-003"
     ],
-    "status": "Planned",
-    "acceptance": "Provisioning progress and tenant activity are timely and attributable."
+    "status": "In progress",
+    "acceptance": "Authenticated MAD overview reports bounded tenant lifecycle totals, 24-hour tenant creation and explicitly labelled recorded activity-projection events, with aggregate integrity checks, audit and typed frontend visibility. Projection/outbox coverage, provisioning telemetry, freshness and replica-set/browser acceptance remain outstanding.""
   },
   {
     "id": "MAD-003",
