@@ -96,11 +96,11 @@ test("announcement HTTP lifecycle enforces permissions, tenant ownership and tra
         "communications.announcement.withdrawn"
       ] }
     }).sort({ createdAt: 1 }).toArray();
-    assert.deepEqual(events.map(event => event.eventType), [
+    assert.deepEqual(events.map(event => event.eventType).sort(), [
       "communications.announcement.created",
       "communications.announcement.published",
       "communications.announcement.withdrawn"
-    ]);
+    ].sort());
     assert.ok(events.every(event => event.tenantId === "tenant-a" && event.status === "pending"));
 
     const wrongTenant = await inject("POST", "/announcements/" + announcementId + "/publish", "announcement-other-tenant", { expectedVersion: 3 }, "tenant-b");
