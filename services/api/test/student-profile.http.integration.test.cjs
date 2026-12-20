@@ -35,7 +35,7 @@ test("student profile HTTP API enforces tenant, membership, permissions and tran
             },
             "profile-student": {
               subjectId: "student-user-a",
-              permissions: ["people.student.profile.self.read"]
+              permissions: ["people.student.profile.self.read", "people.student.profile.self.manage"]
             },
             "profile-reader-denied": { subjectId: "reader-a", permissions: [] },
             "profile-other-tenant": {
@@ -129,17 +129,28 @@ test("student profile HTTP API enforces tenant, membership, permissions and tran
     assert.equal(self.json().legalGivenName, "Ada");
     assert.equal(self.json().tenantId, "tenant-a");
 
+    const selfUpdated = await inject("PUT", "/people/students/me/profile", "profile-student", {
+      legalGivenName: "Ada",
+      legalFamilyName: "Lovelace",
+      preferredName: "Countess",
+      requestId: "profile-http-self-update-2",
+      expectedVersion: 1
+    });
+    assert.equal(selfUpdated.statusCode, 200);
+    assert.equal(selfUpdated.json().version, 2);
+    assert.equal(selfUpdated.json().preferredName, "Countess");
+
     const wrongTenant = await inject("GET", "/people/students/student-1/profile", "profile-other-tenant", null, "tenant-b");
     assert.equal(wrongTenant.statusCode, 404);
 
     const updated = await inject("PUT", "/people/students/student-1/profile", "profile-registrar", {
       legalGivenName: "Augusta",
       legalFamilyName: "Lovelace",
-      requestId: "profile-http-update-2",
-      expectedVersion: 1
+      requestId: "profile-http-update-3",
+      expectedVersion: 2
     });
     assert.equal(updated.statusCode, 200);
-    assert.equal(updated.json().version, 2);
+    assert.equal(updated.json().version, 3);
 
     const events = await mongo.db.collection("outbox_events").find({
       aggregateType: "student-profile",
@@ -147,6 +158,7 @@ test("student profile HTTP API enforces tenant, membership, permissions and tran
     }).toArray();
     assert.deepEqual(events.map(event => event.eventType).sort(), [
       "people.student.profile.created",
+      "people.student.profile.updated",
       "people.student.profile.updated"
     ].sort());
     assert.ok(events.every(event => event.tenantId === "tenant-a" && event.status === "pending"));
