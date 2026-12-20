@@ -4,7 +4,7 @@ const { BadRequestException, ConflictException, NotFoundException } = require("@
 const { StudentProfileService } = require("../dist/people/student-profile.service");
 function context() { return { tenantId: "tenant-a", subjectId: "registrar-1", require() { return this; } }; }
 function setup({ existing = null, student = true, link = null, membership = true } = {}) {
-  const state = { profile: existing, events: [], writes: 0 };
+  const state = { profile: existing, events: [], writes: 0 };\n  const authorizationCalls = [];
   const collections = { forCollection(name) {
     if (name === "tenant_student_profiles") return {
       findOne: async f => state.profile && state.profile.studentId === f.studentId ? state.profile : null,
@@ -16,7 +16,7 @@ function setup({ existing = null, student = true, link = null, membership = true
     if (name === "tenant_memberships") return { findOne: async () => membership ? { subjectId: "registrar-1", status: "active" } : null };
     throw new Error("Unexpected collection " + name);
   }};
-  return { service: new StudentProfileService({ withTransaction: async cb => cb({}) }, context(), { assertCurrentAllowed() {} }, { append: async event => state.events.push(event) }, collections), state };
+  return { service: new StudentProfileService({ withTransaction: async cb => cb({}) }, context(), { assertCurrentAllowed: (...args) => authorizationCalls.push(args) }, { append: async event => state.events.push(event) }, collections), state, authorizationCalls };
 }
 const command = { studentId: "student-1", legalGivenName: "Ada", legalFamilyName: "Lovelace", requestId: "profile-write-1", expectedVersion: 0 };
 test("creates a tenant-bound profile and appends its outbox event", async () => { const {service,state}=setup(); const result=await service.update(command); assert.equal(result.tenantId,"tenant-a"); assert.equal(result.version,1); assert.equal(state.events[0].eventType,"people.student.profile.created"); });
@@ -31,4 +31,26 @@ test("self profile requires active membership and an active linked student resou
   await assert.rejects(noMembership.getMine(), NotFoundException);
   const { service: inactiveStudent } = setup({ link: { studentResourceId: "student-1" }, student: false });
   await assert.rejects(inactiveStudent.getMine(), NotFoundException);
+});
+
+test("self-service update resolves the authenticated student and requires the self-manage permission", async () => {
+  const { service, state, authorizationCalls } = setup({ link: { studentResourceId: "student-1" } });
+  const result = await service.updateMine({
+    legalGivenName: "Ada",
+    legalFamilyName: "Lovelace",
+    requestId: "self-profile-write-1",
+    expectedVersion: 0
+  });
+  assert.equal(result.studentId, "student-1");
+  assert.equal(result.version, 1);
+  assert.equal(state.events[0].eventType, "people.student.profile.created");
+  assert.equal(authorizationCalls[0][0].id, "student-1");
+  assert.equal(authorizationCalls[0][1], "people.student.profile.self.manage");
+});
+
+test("self-service update fails closed when active membership or identity link is missing", async () => {
+  const { service: noMembership } = setup({ membership: false, link: { studentResourceId: "student-1" } });
+  await assert.rejects(noMembership.updateMine({ ...command, studentId: undefined }), NotFoundException);
+  const { service: noLink } = setup({ link: null });
+  await assert.rejects(noLink.updateMine({ ...command, studentId: undefined }), NotFoundException);
 });
