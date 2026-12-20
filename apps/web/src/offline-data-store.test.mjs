@@ -17,7 +17,7 @@ class FakeStore {
   delete(id) { this.rows.delete(id); return this.request(undefined); }
   index(name) {
     assert.equal(name, "scope");
-    return { getAll: scope => this.request([...this.rows.values()].filter(row => row.scope === scope).map(structuredClone)) };
+    return { getAll: scope => this.request([...this.rows.values()].filter(row => row.scope === scope).map(row => structuredClone(row))) };
   }
   request(result) {
     const request = new FakeRequest();
