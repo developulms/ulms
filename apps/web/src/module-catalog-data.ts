@@ -836,8 +836,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OFF-002",
       "INT-003"
     ],
-    "status": "Planned",
-    "acceptance": "Queued changes synchronize reliably with retry and observability."
+    "status": "In progress",
+    "acceptance": "Separate IndexedDB durable mutation queue is tenant-and-subject scoped, allowlists course-progress mutations, validates own data fields and bounded payloads, uses stable idempotency keys, ordered explicit sender-driven dispatch, lease-based cross-tab claim, capped exponential retry, maximum-attempt quarantine, seven-day expiry, queue bounds and fail-closed storage. Remaining: authenticated scope integration in application flows, durable sync sender against accepted API contracts, browser IndexedDB concurrency/transaction tests, background sync policy, metrics and real offline-to-online acceptance."
   },
   {
     "id": "OFF-004",
