@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 20 In progress / 71 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 21 In progress / 70 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -38,17 +38,18 @@
 | COM-003 | Communication and notices | Notification delivery orchestration | In progress |
 | COM-005 | Communication and notices | User communication preferences | In progress |
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | In progress |
+| IAM-007 | Identity and access management | Security and administrative audit trail | In progress |
 
 ## Planned module dependency waves
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 13 modules
+### Wave 1 — 12 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
 
-| IAM-007 | Identity and access management | Security and administrative audit trail | PLT-001 | Security-relevant actions are attributable, searchable and protected from silent alteration. |
+
 | IAM-008 | Identity and access management | Secret and credential management | PLT-001 | Secrets are injected from approved stores, rotated and excluded from logs/source control. |
 | ACA-002 | Academic administration | Faculty, school and department management | PLT-005 | Academic organizational units have valid ownership, hierarchy and lifecycle. |
 | LRN-001 | Learning operations | Course learning workspace | ACA-005, IAM-003 | Authorized learners and instructors access the correct course workspace. |
@@ -165,10 +166,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 71.
-- Planned modules scheduled in waves: 71.
+- Planned modules in source catalogue: 70.
+- Planned modules scheduled in waves: 70.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 14.
+- Active modules retained separately: 21.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
