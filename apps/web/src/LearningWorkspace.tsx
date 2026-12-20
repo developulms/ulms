@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { isLearningAssignment, isLearningAssignmentList, isLearningSubmission, isLearningSubmissionList, type LearningAssignment, type LearningSubmission } from "./learning-contract.mjs";
 import { isAssignmentPastDue } from "./learning-deadline.mjs";
+import { learningOfferingLabel, parseActiveLearningOfferings } from "./learning-offerings.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -9,6 +10,9 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   const instructorAssignmentLoadSequence = useRef(0);
   const instructorOfferingContextSequence = useRef(0);
   const submissionLoadSequence = useRef(0);
+  const offeringLoadSequence = useRef(0);
+  const [courseOfferings, setCourseOfferings] = useState<Array<{ _id: string; tenantId: string; code?: string; title?: string; academicTermId?: string; status: string }>>([]);
+  const [offeringState, setOfferingState] = useState<"loading" | "ready" | "unauthorized" | "unavailable">("loading");
   const [items, setItems] = useState<LearningAssignment[]>([]);
   const [courseOfferingId, setCourseOfferingId] = useState("");
   const [title, setTitle] = useState("");
@@ -22,6 +26,23 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [state, setState] = useState<"loading" | "ready" | "unavailable">("loading");
+
+  const loadCourseOfferings = useCallback(async () => {
+    const sequence = ++offeringLoadSequence.current;
+    setOfferingState("loading");
+    try {
+      const result: unknown = await request("/academic/course-offerings?status=active&limit=100");
+      if (sequence !== offeringLoadSequence.current) return;
+      const parsed = parseActiveLearningOfferings(result);
+      if (!parsed.valid) throw new Error("The course offering response failed tenant-scope validation.");
+      setCourseOfferings(parsed.items);
+      setOfferingState("ready");
+    } catch (error) {
+      if (sequence !== offeringLoadSequence.current) return;
+      setCourseOfferings([]);
+      setOfferingState(error instanceof Error && error.message === "AUTH" ? "unauthorized" : "unavailable");
+    }
+  }, [request]);
 
   const load = useCallback(async () => {
     const sequence = ++assignmentLoadSequence.current;
@@ -49,6 +70,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
       instructorAssignmentLoadSequence.current += 1;
       instructorOfferingContextSequence.current += 1;
       submissionLoadSequence.current += 1;
+      offeringLoadSequence.current += 1;
     };
     const clearTenantScopedLearningState = () => {
       invalidatePendingWork();
@@ -59,6 +81,8 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
       setResponse("");
       setFeedback("");
       setCourseOfferingId("");
+      setCourseOfferings([]);
+      setOfferingState("loading");
       setTitle("");
       setInstructions("");
       setDueAt("");
@@ -67,23 +91,26 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     const handleTenantChange = () => {
       clearTenantScopedLearningState();
       setState("loading");
-      setMessage("Institution changed. Reloading student assignments for the active institution. Re-enter an instructor offering ID to manage its assignments.");
+      setMessage("Institution changed. Reloading course offerings and student assignments for the active institution.");
       void load();
+      void loadCourseOfferings();
     };
     const handleSessionExpired = () => {
       clearTenantScopedLearningState();
       setState("unavailable");
-      setMessage("Your session has expired. Sign in again to access learning assignments and submissions.");
+      setMessage("Your session has expired. Sign in again to access course offerings, assignments and submissions.");
+      setOfferingState("unauthorized");
     };
     window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
     window.addEventListener("ulms:session-expired", handleSessionExpired);
     void load();
+    void loadCourseOfferings();
     return () => {
       invalidatePendingWork();
       window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
       window.removeEventListener("ulms:session-expired", handleSessionExpired);
     };
-  }, [load]);
+  }, [load, loadCourseOfferings]);
 
   async function loadInstructorAssignments() {
     const requestedOfferingId = courseOfferingId.trim();
@@ -118,7 +145,8 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
 
   async function create(event: FormEvent) {
     event.preventDefault();
-    if (!courseOfferingId.trim() || title.trim().length < 3 || !instructions.trim()) return;
+    if (!courseOfferingId.trim() || title.trim().length < 3 || !instructions.trim() ||
+        (offeringState === "ready" && !courseOfferings.some(offering => offering._id === courseOfferingId.trim()))) return;
     const contextSequence = instructorOfferingContextSequence.current;
     const requestedOfferingId = courseOfferingId.trim();
     setBusy(true);
@@ -289,7 +317,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
       <div className="panel-head">
         <div><p className="eyebrow">TEACHING & LEARNING</p><h2>Learning assignments</h2>
           <p>Published assignments, student text submissions, resubmissions and instructor feedback.</p></div>
-        <button className="btn secondary" type="button" disabled={busy} onClick={() => void load()}>Refresh</button>
+        <button className="btn secondary" type="button" disabled={busy} onClick={() => { void load(); void loadCourseOfferings(); }}>Refresh</button>
       </div>
       {message && <div className="alert" role="status">{message}</div>}
       <section className="form-panel">
@@ -320,12 +348,20 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
         <h3>Instructor · create assignment</h3>
         <form onSubmit={create}>
           <div className="form-grid">
-            <label>Course offering identifier<input required value={courseOfferingId} onChange={event => changeCourseOfferingId(event.target.value)} placeholder="Active course offering ID"/></label>
+            <label>Active course offering{offeringState === "ready" ? <select required value={courseOfferingId} onChange={event => changeCourseOfferingId(event.target.value)}>
+              <option value="">Select an active course offering</option>
+              {courseOfferings.map(offering => <option key={offering._id} value={offering._id}>{learningOfferingLabel(offering)}</option>)}
+            </select> : <input required value={courseOfferingId} onChange={event => changeCourseOfferingId(event.target.value)} placeholder="Enter offering ID only when the list is unavailable" />}
+              {offeringState === "loading" && <small className="form-hint">Loading tenant course offerings…</small>}
+              {offeringState === "ready" && courseOfferings.length === 0 && <small className="form-hint">No active course offerings are available in this institution.</small>}
+              {offeringState === "unauthorized" && <small className="form-hint">Course offering list access is not granted to this account. Server-side learning permissions still validate any entered ID.</small>}
+              {offeringState === "unavailable" && <small className="form-hint">The offering list could not be verified. The server will validate any entered ID.</small>}
+            </label>
             <label>Assignment title<input required minLength={3} maxLength={160} value={title} onChange={event => setTitle(event.target.value)}/></label>
             <label>Due date<input type="datetime-local" value={dueAt} onChange={event => setDueAt(event.target.value)}/></label>
           </div>
           <label>Instructions<textarea required maxLength={10000} value={instructions} onChange={event => setInstructions(event.target.value)}/></label>
-          <div className="form-actions"><button className="btn primary" disabled={busy}>Create and publish</button>
+          <div className="form-actions"><button className="btn primary" disabled={busy || (offeringState === "ready" && !courseOfferings.some(offering => offering._id === courseOfferingId.trim()))}>Create and publish</button>
             <button type="button" className="btn secondary" disabled={busy || !courseOfferingId.trim()} onClick={() => void loadInstructorAssignments()}>Load offering assignments</button></div>
         </form>
         {instructorAssignments.length > 0 && <div className="table-scroll"><table className="data-table">
