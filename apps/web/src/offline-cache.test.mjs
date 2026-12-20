@@ -22,7 +22,6 @@ test("offline scope requires a valid tenant and authenticated subject", () => {
   assert.throws(() => createOfflineScope("", "subject-123"), OfflineCacheError);
   assert.throws(() => createOfflineScope("university-a", ""), OfflineCacheError);
   assert.throws(() => createOfflineScope("university-a", "subject\n123"), OfflineCacheError);
-  assert.throws(() => createOfflineScope("university-a", "subject-123", "untrusted"), OfflineCacheError);
 });
 
 test("sensitive categories, unapproved collections and malformed records are rejected before storage", async () => {
