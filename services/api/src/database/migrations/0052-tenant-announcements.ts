@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { Db } from "mongodb";
 import { defineMigration } from "./define-migration";
 
@@ -24,7 +25,7 @@ export const tenantAnnouncementsMigration = defineMigration({
     }
     const existing = await database.listCollections({ name: "tenant_announcements" }, { nameOnly: false }).next();
     if (!existing) await database.createCollection("tenant_announcements", { validator, validationLevel: "strict", validationAction: "error" });
-    else if (!existing.options?.validator || JSON.stringify(existing.options.validator) !== JSON.stringify(validator) || existing.options.validationLevel !== "strict" || existing.options.validationAction !== "error") {
+    else if (!existing.options?.validator || !isDeepStrictEqual(existing.options.validator, validator) || existing.options.validationLevel !== "strict" || existing.options.validationAction !== "error") {
       throw new Error("Announcements collection schema drift requires reviewed remediation; existing collection was not modified.");
     }
     const collection = database.collection("tenant_announcements");
