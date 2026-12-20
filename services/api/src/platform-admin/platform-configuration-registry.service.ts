@@ -19,7 +19,7 @@ export interface NormalizedPlatformConfiguration {
 
 const CONFIG_KEY = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const TENANT_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const FORBIDDEN_VALUE_KEYS = new Set(["secret", "password", "token", "privatekey", "apikey", "clientsecret"]);
+const SENSITIVE_VALUE_KEY = /(secret|password|token|privatekey|apikey)/;
 
 function assertJsonValue(value: unknown, depth = 0, seen = new WeakSet<object>()): void {
   if (depth > 12) throw new BadRequestException("Configuration nesting exceeds the supported depth.");
@@ -55,27 +55,14 @@ function assertJsonValue(value: unknown, depth = 0, seen = new WeakSet<object>()
     if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
       throw new BadRequestException("Configuration objects cannot contain accessors or hidden properties.");
     }
-    if (FORBIDDEN_VALUE_KEYS.has(key.replace(/[-_]/g, "").toLowerCase())) {
+    const normalizedKey = key.replace(/[-_.]/g, "").toLowerCase();
+    const isManagedReference = normalizedKey.endsWith("ref") && SENSITIVE_VALUE_KEY.test(normalizedKey);
+    if (SENSITIVE_VALUE_KEY.test(normalizedKey) && !isManagedReference) {
       throw new BadRequestException("Secret material is not accepted; store a managed secret reference instead.");
     }
     assertJsonValue(descriptor.value, depth + 1, seen);
   }
   seen.delete(value);
-}
-
-function rejectSecretMaterial(value: unknown, depth = 0): void {
-  if (depth > 12) throw new BadRequestException("Configuration nesting exceeds the supported depth.");
-  if (Array.isArray(value)) {
-    for (const item of value) rejectSecretMaterial(item, depth + 1);
-    return;
-  }
-  if (!value || typeof value !== "object") return;
-  for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
-    if (FORBIDDEN_VALUE_KEYS.has(key.replace(/[-_]/g, "").toLowerCase())) {
-      throw new BadRequestException("Secret material is not accepted; store a managed secret reference instead.");
-    }
-    rejectSecretMaterial(nested, depth + 1);
-  }
 }
 
 export function normalizePlatformConfigurationInput(input: {
@@ -111,7 +98,6 @@ export function normalizePlatformConfigurationInput(input: {
     throw new BadRequestException("Configuration value exceeds the 16 KiB limit.");
   }
   const value = JSON.parse(serialized) as Record<string, unknown>;
-  rejectSecretMaterial(value);
   if (typeof input.reason !== "string" || input.reason !== input.reason.trim() ||
       input.reason.length < 8 || input.reason.length > 500) {
     throw new BadRequestException("A trimmed change reason between 8 and 500 characters is required.");
