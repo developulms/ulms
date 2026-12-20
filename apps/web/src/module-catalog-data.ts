@@ -54,8 +54,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "workstream": "Platform and tenant foundations",
     "name": "Localization and regional settings",
     "dependencies": [],
-    "status": "Planned",
-    "acceptance": "Locale, timezone, currency and academic calendar settings are applied consistently."
+    "status": "In progress",
+    "acceptance": "Pure policy validates BCP 47 locale, IANA time zone, ISO 4217 currency and academic-year/week boundaries; immutable output and focused tests. Tenant persistence, audited API, cross-domain adoption and MAC/MAD acceptance remain outstanding."
   },
   {
     "id": "IAM-001",
