@@ -146,7 +146,7 @@ export class AnnouncementsService {
   }
 
   private toResponse(item: TenantAnnouncement) {
-    return { id: item._id, title: item.title, body: item.body, visibility: item.visibility,
+    return { id: item._id, tenantId: item.tenantId, title: item.title, body: item.body, visibility: item.visibility,
       audience: item.audience, status: item.status, version: item.version, createdBy: item.createdBy,
       createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString(),
       publishAt: item.publishAt?.toISOString() ?? null, publishedAt: item.publishedAt?.toISOString() ?? null,
