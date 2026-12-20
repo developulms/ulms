@@ -17,15 +17,13 @@ export class NotificationsController {
   }
 
   @Get("me/preferences")
-  @RequireAccess({ permissions: ["communications.notification.preferences.manage"] })
-  @ApiOperation({ summary: "Read the authenticated user's notification category preferences" })
+  @ApiOperation({ summary: "Read the authenticated user's own notification category preferences" })
   getMyPreferences() {
     return this.notifications.getMyPreferences();
   }
 
   @Patch("me/preferences")
-  @RequireAccess({ permissions: ["communications.notification.preferences.manage"] })
-  @ApiOperation({ summary: "Update the authenticated user's notification category preferences" })
+  @ApiOperation({ summary: "Update the authenticated user's own notification category preferences" })
   updateMyPreferences(@Body() input: { mutedCategories: string[] }) {
     return this.notifications.updateMyPreferences(input);
   }
