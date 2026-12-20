@@ -54,8 +54,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "workstream": "Platform and tenant foundations",
     "name": "Localization and regional settings",
     "dependencies": [],
-    "status": "Planned",
-    "acceptance": "Locale, timezone, currency and academic calendar settings are applied consistently."
+    "status": "In progress",
+    "acceptance": "MAC regional settings API validates locale, time zone, currency and academic-year start month; frontend propagation and full acceptance remain open."
   },
   {
     "id": "IAM-001",
