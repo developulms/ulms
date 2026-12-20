@@ -514,8 +514,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-001",
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Licensed digital content is discoverable and access-controlled."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped digital resources are linked to active digital catalog records, validated HTTPS provider URLs, explicit open/institutional/role access policies and licence expiry; strict MongoDB validator/index migration 0062, transactional creation outbox event, permissioned available-resource API and tenant-keyed responsive digital library workspace are implemented. Remaining: provider host allowlists/entitlement adapter, resource suspension/retirement lifecycle, cross-tenant replica-set HTTP acceptance, accessibility/browser E2E and real licensed-provider verification."
   },
   {
     "id": "LIB-003",
