@@ -150,9 +150,15 @@ async function claimNext(scope, now) {
   const store = transaction.objectStore(STORE_NAME);
   const rows = await requestResult(store.index("scopeCreated").getAll(IDBKeyRange.bound([scope.scopeKey, 0], [scope.scopeKey, now]), MAX_PENDING));
   const candidate = rows.find(row => row.scopeKey === scope.scopeKey && row.tenantId === scope.tenantId &&
-    row.subjectId === scope.subjectId && (row.state === "queued" || row.state === "retry") &&
+    row.subjectId === scope.subjectId && now - row.createdAt <= MAX_AGE_MS &&
+    (row.state === "queued" || row.state === "retry") && row.attempts < MAX_ATTEMPTS &&
     row.nextAttemptAt <= now && (!row.leaseUntil || row.leaseUntil <= now));
   if (!candidate) { await transactionDone(transaction); return null; }
+  if (now - candidate.createdAt > MAX_AGE_MS || candidate.attempts >= MAX_ATTEMPTS) {
+    store.put({ ...candidate, state: "blocked", leaseUntil: null, updatedAt: now, lastErrorCode: "expired-or-attempt-limit" });
+    await transactionDone(transaction);
+    return null;
+  }
   const claimed = { ...candidate, state: "processing", leaseUntil: now + MAX_LEASE_MS, updatedAt: now };
   store.put(claimed);
   await transactionDone(transaction);
@@ -165,9 +171,13 @@ async function settle(mutation, state, now, errorCode = null) {
   const current = await requestResult(store.get(mutation.id));
   if (current && current.scopeKey === mutation.scopeKey && current.state === "processing") {
     if (state === "accepted") store.delete(mutation.id);
-    else store.put({ ...current, state, attempts: current.attempts + (state === "retry" || state === "blocked" ? 1 : 0),
-      updatedAt: now, nextAttemptAt: state === "retry" ? now + retryDelay(current.attempts) : current.nextAttemptAt,
-      leaseUntil: null, lastErrorCode: errorCode });
+    else {
+      const attempts = current.attempts + 1;
+      const finalState = state === "retry" && attempts >= MAX_ATTEMPTS ? "blocked" : state;
+      store.put({ ...current, state: finalState, attempts,
+        updatedAt: now, nextAttemptAt: finalState === "retry" ? now + retryDelay(current.attempts) : current.nextAttemptAt,
+        leaseUntil: null, lastErrorCode: finalState === "blocked" ? "attempt-limit" : errorCode });
+    }
   }
   await transactionDone(transaction);
 }
