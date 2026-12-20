@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 33 In progress, 58 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 34 In progress, 57 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -106,13 +106,13 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | PLT-001, IAM-004 | In progress | Tenant-scoped operational summary and active-enrollment-by-offering reports use the MongoDB tenant collection boundary, ABAC permission checks, bounded aggregation and validated responsive report workspace. Remaining: report definitions/metadata, date-range filters, CSV/PDF exports, scheduled delivery, live replica-set tenant-isolation acceptance and browser E2E. |
 | ANA-002 | Reporting, search and data insights | Operational and academic analytics | ANA-001, MAD-001 | Planned | Metrics are reproducible, time-bounded and traceable to source data. |
 | ANA-003 | Reporting, search and data insights | Secure export and scheduled report delivery | ANA-001, COM-003 | Planned | Exports are authorized, logged, scoped and securely delivered. |
-| ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | Planned | Search results respect tenant boundaries and record-level permissions. |
+| ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | In progress | Tenant-prefixed MongoDB text indexes and bounded live search cover active academic courses, active course offerings, active library catalog records, published notices and published learning content linked to active offerings. Each source is queried only after its own server-side read permission check; the responsive Search & Discovery workspace validates API responses and navigates to the relevant domain. Remaining: record-level ABAC proof for every source, replica-set tenant-negative HTTP tests, cursor pagination, query-plan/scale acceptance, accessibility and authenticated browser E2E. |
 
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 33 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-001, LRN-002, LRN-003, LRN-004, LRN-005, LRN-006, LIB-001, COM-001, COM-002, COM-003, COM-004, COM-005, MAC-001, INT-003, OFF-001, ANA-001).
-- Planned modules: 59.
+- In-progress modules: 34 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-001, LRN-002, LRN-003, LRN-004, LRN-005, LRN-006, LIB-001, COM-001, COM-002, COM-003, COM-004, COM-005, MAC-001, INT-003, OFF-001, ANA-001, ANA-004).
+- Planned modules: 57.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
