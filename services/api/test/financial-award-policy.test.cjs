@@ -35,7 +35,7 @@ test("requires valid identifiers, funding and eligibility references", () => {
 });
 test("validates currency, dates and draft-only creation", () => {
   assert.throws(() => createFinancialAwardProposal({ ...valid, currency: "eur" }), TypeError);
-  assert.throws(() => createFinancialAwardProposal({ ...valid, effectiveFrom: "2027-01-01" }), TypeError);
+  assert.throws(() => createFinancialAwardProposal({ ...valid, effectiveFrom: "2027-07-01" }), TypeError);
   assert.throws(() => createFinancialAwardProposal({ ...valid, effectiveTo: "2026-02-30" }), TypeError);
   assert.throws(() => createFinancialAwardProposal({ ...valid, status: "approved" }), TypeError);
 });
