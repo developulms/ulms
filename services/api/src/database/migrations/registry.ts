@@ -52,6 +52,7 @@ import { tenantNotificationsMigration } from "./0051-tenant-notifications";
 import { tenantNotificationPreferencesMigration } from "./0052-tenant-notification-preferences";
 import { platformConfigurationRegistryMigration } from "./0053-platform-configuration-registry";
 import { platformConfigurationReadGrantMigration } from "./0054-platform-configuration-read-grant";
+import { tenantNoticesMigration } from "./0055-tenant-notices";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -69,5 +70,5 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   studentIdentityLinkGeneratedIdMigration, tenantActivityEventsMigration, agentConversationsMigration, agentExecutionLeasesMigration,
   agentApprovalsMigration, agentMessageCancellationMigration, agentOptInMemoryMigration, agentApprovalRequesterIndexMigration,
   admissionsIntakeTimelineIndexMigration, agentExecutionCheckpointsMigration, agentStreamingPartialResponseMigration,
-  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, tenantNotificationPreferencesMigration, platformConfigurationRegistryMigration, platformConfigurationReadGrantMigration
+  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, tenantNotificationPreferencesMigration, platformConfigurationRegistryMigration, platformConfigurationReadGrantMigration, tenantNoticesMigration
 ];
