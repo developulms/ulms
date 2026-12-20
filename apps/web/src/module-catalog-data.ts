@@ -18,7 +18,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-006"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Tenant creation, activation, suspension and retirement are authorized, audited and repeatable."
   },
   {
@@ -610,7 +610,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-002",
       "IAM-005"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Privileged operators provision and manage tenants with auditable controls."
   },
   {
