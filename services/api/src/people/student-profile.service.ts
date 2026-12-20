@@ -66,6 +66,7 @@ export class StudentProfileService {
     private readonly outbox: OutboxWriter
   ) {}
   private get profiles() { return this.collections.forCollection<StudentProfileDocument>("tenant_student_profiles"); }
+  private get identityLinks() { return this.collections.forCollection<StudentIdentityLink>("tenant_student_identity_links"); }
   private get memberships() { return this.collections.forCollection<StudentMembership>("tenant_memberships"); }
 
   async get(studentId: string) {
