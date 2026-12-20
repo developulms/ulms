@@ -40,6 +40,7 @@ test("platform configuration rejects invalid scopes, tenant binding and secret v
     { value: { apiKey: "plaintext" } },
     { value: { accessToken: "plaintext" } },
     { value: { refresh_token: "plaintext" } },
+    { value: { apiKeyRef: "plaintext" } },
     { value: { nested: { client_secret: "plaintext" } } },
     { value: { "$set": { displayName: "unsafe" } } },
     { value: { "nested.path": "unsafe" } },
