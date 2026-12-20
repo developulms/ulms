@@ -573,3 +573,32 @@ test("review queue read rolls back when the transactional audit outbox fails", a
   await assert.rejects(failed.run(() => failed.service.listReviewQueue("offering-1")), /outbox failure/);
   assert.equal(failed.events.length, 0);
 });
+
+
+test("review queue fails closed above the 100-item bound without returning a partial queue or audit event", async () => {
+  const { service, run, assessments, events } = setup({ assessmentStatus: "submitted" });
+  for (let index = 2; index <= 101; index += 1) {
+    assessments.push({
+      _id: "assessment-" + index, tenantId: "tenant-a", courseOfferingId: "offering-1",
+      name: "Submitted " + index, maxScore: 100, weightPercentage: 0, status: "submitted",
+      createdBy: "lecturer-2", submittedBy: "lecturer-2", updatedBy: "lecturer-2",
+      createdAt: new Date("2026-12-01T00:00:00.000Z"), updatedAt: new Date("2026-12-02T00:00:00.000Z"),
+      submittedAt: new Date("2026-12-02T00:00:00.000Z"), scoreWriteGuardRevision: 0
+    });
+  }
+  await assert.rejects(run(() => service.listReviewQueue("offering-1")), ConflictException);
+  assert.equal(events.length, 0);
+});
+
+test("review queue excludes records belonging to another tenant even when offering identifiers collide", async () => {
+  const { service, run, assessments } = setup({ assessmentStatus: "submitted" });
+  assessments.push({
+    _id: "foreign-assessment", tenantId: "tenant-b", courseOfferingId: "offering-1",
+    name: "Foreign tenant", maxScore: 100, weightPercentage: 0, status: "submitted",
+    createdBy: "lecturer-b", submittedBy: "lecturer-b", updatedBy: "lecturer-b",
+    createdAt: new Date(), updatedAt: new Date(), submittedAt: new Date(), scoreWriteGuardRevision: 0
+  });
+  const result = await run(() => service.listReviewQueue("offering-1"));
+  assert.deepEqual(result.items.map(item => item._id), ["assessment-1"]);
+  assert.ok(result.items.every(item => item.tenantId === undefined));
+});
