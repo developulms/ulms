@@ -165,3 +165,29 @@ No new runtime dependency was added as a result of this research. A candidate is
 - Background Sync compatibility: https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API — feature is not universally supported; foreground retry and visible sync state remain mandatory fallbacks.
 
 These sources are architecture and requirements references. They do not prove ULMS conformance, certification, legal compliance or production readiness. Recheck exact versions, licensing and applicability at the point of implementation.
+
+
+## Global ecosystem research extension — 2026-12-21
+
+### Additional learning-platform reference: Frappe Learning
+
+| Project | Upstream | Verified scope | ULMS use decision |
+|---|---|---|---|
+| Frappe Learning | https://github.com/frappe/lms ; https://docs.frappe.io/learning/introduction | Open-source LMS workflows for video/text/PDF/SCORM lessons, quizzes, assignments, programming exercises, live sessions, learning paths, progress analytics, certificates/badges and mobile-installable learner access. | Add as a learning-domain completeness reference alongside Open edX, Moodle, Sakai and Canvas. Inspect exact repository licence and file-level notices before any reuse; do not introduce a parallel Frappe/Vue/Python stack or copy code without legal review. |
+
+### Additional 1EdTech standards detail
+
+- **Edu-API** is the preferred higher-education enterprise-data interoperability target for organizations, courses, enrollments and outcomes; OneRoster remains an optional adapter for partners whose systems use the K–12 roster model.
+- **LTI 1.3 / LTI Advantage** should cover secure tool launch, Names and Role Provisioning, Deep Linking and Assignment and Grade Services. Treat OAuth 2.0/JWT validation, issuer/client registration, deployment identifiers, key rotation, replay defense and least-privilege scopes as security acceptance criteria.
+- **CLR 2.0 / Open Badges 3.0** should inform portable, verifiable learner achievements and transcript supplements. Keep issuer identity, credential status/revocation, evidence provenance, learner consent and verification separate from the institution's authoritative academic record.
+- **QTI 3, Caliper Analytics, CASE and Common Cartridge** remain candidates for assessment exchange, learning-event interoperability, competency mapping and course-package portability. Implement only against versioned partner requirements and conformance tests.
+
+Official references checked 2026-12-21:
+- 1EdTech standards directory: https://standards.1edtech.org/
+- 1EdTech LTI 1.3 / Advantage: https://www.1edtech.org/standards/lti
+- 1EdTech CLR 2.0: https://standards.1edtech.org/clr/specifications/standards/v2p0
+- 1EdTech Open Badges: https://www.1edtech.org/standards/open-badges
+- Frappe Learning documentation: https://docs.frappe.io/learning/introduction
+- Sakai feature reference: https://www.sakailms.org/sakai-lms-features/
+
+These are research inputs, not evidence of ULMS implementation or standards certification. Recheck exact upstream releases, licences, security advisories and conformance requirements before adoption.
