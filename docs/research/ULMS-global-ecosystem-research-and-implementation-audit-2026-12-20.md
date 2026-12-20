@@ -6,6 +6,25 @@
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
 **Companion tree commit:** `b5d100f031a2a88eca2f6bf108a7c87e091813a9`
 
+## Current repository refresh — 2026-12-21
+
+This refresh supersedes the older main-branch inventory and module-status figures retained below as historical audit snapshots.
+
+- **Current main commit:** `c15a79a26e922fece4c56b2c6db7d2db23b21c1c`.
+- **Tracked files in the recursive Git tree:** 871.
+- **Frontend source files:** 270 under `apps/web/src/`.
+- **API source files:** 212 under `services/api/src/`.
+- **API test files:** 134 under `services/api/test/`.
+- **Documentation files:** 214 under `docs/`.
+- **MongoDB migration files:** 58.
+- **Canonical programme:** 91 atomic modules across 16 workstreams.
+- **Current catalogue row status:** **22 In progress, 69 Planned, 0 fully implemented and accepted, 0 verified**.
+- **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, COM-003, MAD-002 and INT-003.
+- **Open pull requests observed:** 69. This is a queue count, not a completion count; several PRs are stacked, overlapping or based on older branch heads and require exact-head review.
+- **LRN-007 attendance:** the main branch contains the deterministic attendance recording/correction policy foundation, tests and module acceptance document. Tenant-scoped session/roster APIs, transactional persistence, audit/outbox, full correction/reporting workflows, offline replay and end-to-end workspace acceptance remain outstanding.
+
+The earlier 12/79 and 20/71 status statements, the 861-file inventory and the 67-PR count below are retained only to document prior audit points in time. They must not be used as the current main-branch status. The canonical 91-row catalogue and its corresponding frontend registry are the source of truth; catalogue assertions and documentation synchronization are being corrected in PR #786.
+
 ## 1. Executive conclusion
 
 ULMS is being developed as a university-wide, multi-tenant digital campus ecosystem, not only as a learning management system. Its scope includes academic administration, learning, student and staff services, records, finance, library, communications, platform governance, integrations, developer services, offline/device capabilities, operations and analytics.
