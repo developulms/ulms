@@ -1250,24 +1250,27 @@ test("academic term dependency listing is tenant-scoped, bounded and requires an
   }, () => service.listTermDependencies("calendar-list", "bad term")), /termCode must contain/);
 });
 
-test("manual term dependencies require an existing tenant-owned record linked to the selected term", async () => {
+test("manual term dependencies require an existing tenant assessment linked to the selected term", async () => {
   const existing = { _id: "calendar-1", tenantId: "university-a", status: "published", terms: [{ code: "T1", status: "scheduled" }] };
   const offering = { _id: "offering-1", tenantId: "university-a", academicTermId: "calendar-1:T1", status: "active" };
-  const { context, calls, service, principal, session } = setup(existing, undefined, null, [], { offering });
+  const assessment = { _id: "assessment-1", tenantId: "university-a", courseOfferingId: "offering-1" };
+  const { context, calls, service, principal, session } = setup(existing, undefined, null, [], { offering, assessment });
   const created = await context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () =>
-    service.registerTermDependency("calendar-1", "T1", { dependencyType: "course-offering", dependencyId: "offering-1" }));
-  assert.equal(created.dependencyId, "offering-1");
+    service.registerTermDependency("calendar-1", "T1", { dependencyType: "assessment", dependencyId: "assessment-1" }));
+  assert.equal(created.dependencyId, "assessment-1");
+  assert.ok(calls.domainFinds.some(call => call.key === "assessment" && call.session === session));
   assert.ok(calls.domainFinds.some(call => call.key === "offering" && call.session === session));
   assert.equal(calls.dependencyInserts.length, 1);
 });
 
-test("manual term dependencies reject domain records assigned to a different term", async () => {
+test("manual term dependencies reject assessments assigned to a different term", async () => {
   const existing = { _id: "calendar-1", tenantId: "university-a", status: "published", terms: [{ code: "T1", status: "scheduled" }] };
   const offering = { _id: "offering-1", tenantId: "university-a", academicTermId: "calendar-2:T1", status: "active" };
-  const { context, calls, service, principal } = setup(existing, undefined, null, [], { offering });
+  const assessment = { _id: "assessment-1", tenantId: "university-a", courseOfferingId: "offering-1" };
+  const { context, calls, service, principal } = setup(existing, undefined, null, [], { offering, assessment });
   await assert.rejects(context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () =>
-    service.registerTermDependency("calendar-1", "T1", { dependencyType: "course-offering", dependencyId: "offering-1" })),
-    /active course offering assigned to this academic term was not found/);
+    service.registerTermDependency("calendar-1", "T1", { dependencyType: "assessment", dependencyId: "assessment-1" })),
+    /assessment is not linked to a course offering in this academic term/);
   assert.equal(calls.dependencyInserts.length, 0);
 });
 
