@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-19):** 91 atomic modules; 12 In progress, 79 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 13 In progress, 78 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -51,7 +51,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | REC-003 | Grades and academic records | Results publication | REC-002 | Planned | Approved results are released to intended learners with publication audit. |
 | REC-004 | Grades and academic records | Academic record management | ACA-006, REC-003 | Planned | Student academic history is complete, versioned and access-controlled. |
 | REC-005 | Grades and academic records | Academic transcript management | REC-004 | Planned | Official transcripts are generated from verified records with integrity controls. |
-| PPL-001 | Student, staff and faculty | Student profile management | IAM-006, PLT-001 | Planned | Student identity and profile data are validated, tenant-scoped and permissioned. |
+| PPL-001 | Student, staff and faculty | Student profile management | IAM-006, PLT-001 | In progress | Tenant-scoped self-service and registrar profile read/update, active identity-link resolution, optimistic versions and transactional outbox are implemented; canonical permission/grant provisioning and replica-set/browser acceptance remain outstanding. |
 | PPL-002 | Student, staff and faculty | Staff and faculty profiles | IAM-006, PLT-001 | Planned | Staff/faculty records, affiliations and status are maintained securely. |
 | PPL-003 | Student, staff and faculty | Academic responsibilities | PPL-002, ACA-002 | Planned | Teaching, supervision and academic responsibilities have effective dates and ownership. |
 | PPL-004 | Student, staff and faculty | Staff assignments and availability | PPL-002 | Planned | Work assignments and availability are recorded with conflict validation. |
