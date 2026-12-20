@@ -8,7 +8,7 @@
 
 ## Decision and scope
 
-Execution is opened for every module labelled Planned at the 12/79 kickoff baseline. The original 12 In-progress modules remain active and must continue toward their own acceptance gates; they are not paused or reclassified. Parallel delivery has since advanced two additional planned modules, LRN-004 and COM-005, into In progress. The canonical catalogue and its module rows are authoritative for the current 15/76 snapshot. LRN-004, COM-005, MAC-001 and PLT-002 have entered active delivery beyond the original 12. PLT-002 provisioning and MAC-001 lifecycle increments are currently implemented in the development repository; original-repository parity remains open. This is a status transition, not a completion claim.
+Execution is opened for every module labelled Planned at the 12/79 kickoff baseline. The original 12 In-progress modules remain active and must continue toward their own acceptance gates; they are not paused or reclassified. Parallel delivery has since advanced two additional planned modules, LRN-004 and COM-005, into In progress. The canonical catalogue and its module rows are authoritative for the current 16/75 snapshot. LRN-004, COM-005, MAC-001 and PLT-002 have entered active delivery beyond the original 12. PLT-002 provisioning and MAC-001 lifecycle increments are currently implemented in the development repository; original-repository parity remains open. This is a status transition, not a completion claim.
 
 The canonical catalogue remains authoritative for module IDs, names, dependencies and acceptance criteria. No module may be removed, merged, silently renamed or counted complete because a route, card, scaffold, mock, fixture or documentation entry exists.
 
