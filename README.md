@@ -104,3 +104,8 @@ CI starts a three-member MongoDB replica set (one primary and two secondaries) f
 See [deployment capability and provider adapter strategy](docs/deployment/README.md) for credential-gated Vercel and shared-hosting workflow templates, Namecheap/Bluehost preparation, security boundaries and the MAC deployment-control-plane roadmap.
 
 See the [verified frontend capability demonstration](docs/frontend/capability-demonstration-2026-12-15.md) for the evidence-based status of MAD, MAC, Academic, Gradebook, Learning, Devices, Finance, Library and Transcripts. The in-chat explorer is a demonstration, not a live ULMS deployment.
+
+
+## Dual-repository reconciliation
+
+The companion repository `helloinnovators4/ulms` retains legacy API/security implementation and acceptance history that must be preserved while the broader 91-module frontend is reconciled. The canonical module catalogue and frontend coverage documents are now mirrored into both repositories. Track file-level and subsystem-level parity, rather than assuming matching commit histories or identical directory layouts, in [the repository parity register](docs/REPOSITORY-PARITY-REGISTER.md). Neither repository is independently declared complete or production-ready by this documentation sync.
