@@ -915,16 +915,19 @@ test("term cancellation rejects active/completed terms, stale versions and inval
 
 test("dependency registration and release share the cancellation serialization guard and transaction", async () => {
   const existing = publishedCalendarForCancellation();
-  const setupResult = setup(existing);
+  const setupResult = setup(existing, undefined, undefined, [], {
+    assessment: { _id: "assessment-42", tenantId: "university-a", courseOfferingId: "offering-42" },
+    offering: { _id: "offering-42", tenantId: "university-a", academicTermId: "calendar-cancel:T1" }
+  });
   const { context, calls, service, principal, session } = setupResult;
   const dependency = await context.run(
     { tenantId: "university-a", subjectId: "registrar-1", principal },
     () => service.registerTermDependency("calendar-cancel", "T1", {
-      dependencyType: "timetable", dependencyId: "timetable-42"
+      dependencyType: "assessment", dependencyId: "assessment-42"
     })
   );
   assert.equal(dependency.status, "active");
-  assert.equal(dependency.dependencyId, "timetable-42");
+  assert.equal(dependency.dependencyId, "assessment-42");
   assert.equal(calls.dependencyGuardUpdates[0].session, session);
   assert.equal(calls.dependencyInserts[0].session, session);
   assert.equal(calls.events[0].event.eventType, "academic.calendar.term.dependency.registered");
@@ -1279,7 +1282,7 @@ test("manual term dependencies fail closed when a domain has no integrated tenan
   const { context, calls, service, principal } = setup(existing);
   await assert.rejects(context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () =>
     service.registerTermDependency("calendar-1", "T1", { dependencyType: "attendance", dependencyId: "attendance-42" })),
-    /Manual registration for attendance is unavailable/);
+    /Manual registration for attendance is not supported/);
   assert.equal(calls.dependencyInserts.length, 0);
 });
 
