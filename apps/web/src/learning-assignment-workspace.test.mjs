@@ -78,7 +78,7 @@ test("student submission writes validate the returned submission before updating
  const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
  assert.match(workspace, /isLearningSubmission, isLearningSubmissionList/);
  assert.match(workspace, /const saved: unknown = await request\("\/learning\/assignments\/" \+ encodeURIComponent\(assignmentId\) \+ "\/submissions"/);
- assert.match(workspace, /!isLearningSubmission\(saved\) \|\| saved\.assignmentId !== selected/);
+ assert.match(workspace, /!isLearningSubmission\(saved\) \|\| saved\.assignmentId !== assignmentId/);
  assert.match(workspace, /submission: saved/);
  assert.match(workspace, /Your submission was saved and verified\./);
  assert.doesNotMatch(workspace, /await load\(\);\s*setMessage\("Your submission was saved\."\)/);
