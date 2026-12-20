@@ -2,15 +2,15 @@
 
 ## Scope delivered in this change
 
-The API exposes tenant-scoped announcement draft creation and explicit publication/withdrawal transitions.
+The API exposes tenant-scoped announcement listing, draft creation and explicit publication/withdrawal transitions.
 
 | Operation | Route | Permission |
 |---|---|---|
-| Create draft or scheduled record | `POST /announcements` | `communications.announcement.manage` |
+| List tenant announcements | `GET /announcements?status=DRAFT&limit=25&offset=0` | `communications.announcement.manage` |\n| Create draft or scheduled record | `POST /announcements` | `communications.announcement.manage` |
 | Publish draft/scheduled record | `POST /announcements/:id/publish` | `communications.announcement.publish` |
 | Withdraw published record | `POST /announcements/:id/withdraw` | `communications.announcement.publish` |
 
-The active tenant and actor are taken from the trusted tenant context. The tenant-scoped MongoDB repository adds the tenant predicate to reads and writes; clients cannot choose the owning tenant. Audience scopes are constrained to the active tenant. Public visibility is limited to tenant-wide scope.
+The active tenant and actor are taken from the trusted tenant context. The list operation uses the tenant-scoped repository, supports a validated lifecycle filter, and bounds page size (1–50) and offset (0–10,000). The tenant-scoped MongoDB repository adds the tenant predicate to reads and writes; clients cannot choose the owning tenant. Audience scopes are constrained to the active tenant. Public visibility is limited to tenant-wide scope.
 
 Each create and lifecycle transition is persisted with a transactional outbox event in the same MongoDB transaction. Version checks provide optimistic concurrency for publish and withdraw.
 
