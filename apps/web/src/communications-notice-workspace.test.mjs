@@ -10,8 +10,8 @@ test("communications route mounts a live tenant notice authoring workspace", () 
   assert.ok(app.includes('import CommunicationsNoticeWorkspace from "./CommunicationsNoticeWorkspace"'));
   assert.ok(app.includes('view==="communications"?<><Heading view={view}/><CommunicationsNoticeWorkspace'));
   for (const route of [
-    "/communications/notices", "/schedule", "/publish", "/withdraw"
-  ]) assert.ok(workspace.includes(route), "Missing notice UI route " + route);
+    "/communications/notices", "/schedule", "encodeURIComponent(notice._id)", '"publish"', '"withdraw"'
+  ]) assert.ok(workspace.includes(route), "Missing notice UI route/action " + route);
 });
 
 test("notice workspace exposes draft, schedule, publish and withdrawal lifecycle actions", () => {
