@@ -17,10 +17,13 @@ Migration 0060 creates academic_grade_assessment_score_history with strict JSON 
 
 ## Acceptance still outstanding
 
-- Authenticated, permission-controlled, bounded history-read API and frontend history timeline.
-- Explicit separation of grade-entry, grade-review and result-publication roles and ABAC conditions.
 - Live MongoDB replica-set migration, concurrent score-writer and transactional rollback acceptance.
+- Explicit separation of grade-entry, grade-review and result-publication roles and ABAC conditions.
 - Browser accessibility/E2E across lecturer, reviewer and student-facing result surfaces.
 - Full alignment with institutional grading policies, appeals and downstream academic-record workflows.
 
 REC-001 is **In progress**, not complete. The current Gradebook score entry is not promoted to full module acceptance by this increment alone.
+
+## Score history read surface
+
+A separate `academic.gradebook.score.history.read` permission protects a bounded history endpoint for one active enrollment in the selected assessment. The API verifies tenant/offering/assessment/enrollment context, emits a transactional read audit event, strips tenant ownership metadata from the response and returns records in revision order. The Gradebook score register now exposes a per-enrollment history timeline showing revision, prior/current score, actor and timestamp. The frontend validates the response envelope and rejects tenant metadata or unordered/duplicate revisions.
