@@ -18,8 +18,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-006"
     ],
-    "status": "In progress",
-    "acceptance": "Privileged MAC lifecycle API uses trusted platform identity, recent MFA step-up and an active tenant-management grant; it updates the existing tenant registry with optimistic concurrency and transactional integrity-hashed audit. Provisioning saga, grant bootstrap, replica-set HTTP acceptance and MAC browser integration remain outstanding."
+    "status": "Planned",
+    "acceptance": "Tenant creation, activation, suspension and retirement are authorized, audited and repeatable."
   },
   {
     "id": "PLT-003",
@@ -28,8 +28,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-001"
     ],
-    "status": "In progress",
-    "acceptance": "MongoDB migration adds strict scoped configuration records, revision/current indexes and history index; immutable policy validates namespaced keys and safe JSON values. Authenticated API, trusted scope, transactional audit/outbox, MAC and Vercel synchronization remain outstanding."
+    "status": "Planned",
+    "acceptance": "Configuration is versioned, validated, scoped and safely auditable."
   },
   {
     "id": "PLT-004",
@@ -38,8 +38,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-003"
     ],
-    "status": "In progress",
-    "acceptance": "Fail-closed platform/tenant feature-flag evaluator validates scope, environment, rollout, revision and effective windows with deterministic SHA-256 cohort assignment. Persistence, authenticated MAC administration, trusted context adapters, cache consistency and replica-set acceptance remain outstanding."
+    "status": "Planned",
+    "acceptance": "Flags are tenant/platform scoped, permission controlled and observable."
   },
   {
     "id": "PLT-005",
@@ -54,8 +54,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "workstream": "Platform and tenant foundations",
     "name": "Localization and regional settings",
     "dependencies": [],
-    "status": "In progress",
-    "acceptance": "Regional formatting and strict policy validate BCP 47 locale, IANA timezone, ISO 4217 currency and academic-calendar boundaries, including date-only and timezone-safe formatting. Tenant persistence, audited API, cross-domain adoption and MAC/browser acceptance remain outstanding."
+    "status": "Planned",
+    "acceptance": "Locale, timezone, currency and academic calendar settings are applied consistently."
   },
   {
     "id": "IAM-001",
