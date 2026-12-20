@@ -297,3 +297,80 @@ Run work in parallel only where module dependencies and file ownership allow it.
 ## 10. Authoritative update rule
 
 Update the canonical catalogue, frontend coverage matrix, traceability matrix, live acceptance register, roadmap, module docs and source/licence register together whenever their evidence changes. Preserve all 91 IDs and dependencies. Keep repository-specific code/CI evidence separate between the two repositories. Never mark a module complete from documentation status alone.
+
+
+## 11. Open pull-request inventory at the follow-up scan
+
+**Snapshot:** 2026-12-20; 67 open pull requests returned by the connected repository search, including research and platform work. These are unmerged contributions, not verified modules. Titles can represent separate stages (contract, API, UI, tests, docs) or overlapping work; inspect each PR's exact diff and head SHA before consolidation.
+
+| PR | Title | Link |
+|---:|---|---|
+| #772 | docs(research): global ecosystem and implementation audit | https://github.com/developulms/ulms/pull/772 |
+| #773 | feat(mad-002): add tenant onboarding visibility to MAD | https://github.com/developulms/ulms/pull/773 |
+| #758 | feat(plt-002): define tenant lifecycle transition policy | https://github.com/developulms/ulms/pull/758 |
+| #711 | feat(plt-003): add versioned platform configuration registry foundation | https://github.com/developulms/ulms/pull/711 |
+| #710 | feat(plt-006): add regional settings and formatting foundation | https://github.com/developulms/ulms/pull/710 |
+| #766 | feat(com-001): mount tenant announcement management workspace | https://github.com/developulms/ulms/pull/766 |
+| #761 | feat(com-001): implement tenant-scoped announcement API lifecycle | https://github.com/developulms/ulms/pull/761 |
+| #762 | feat(ppl-001): implement tenant-scoped student profile API | https://github.com/developulms/ulms/pull/762 |
+| #767 | feat(fin-007): add deterministic reconciliation matching policy | https://github.com/developulms/ulms/pull/767 |
+| #757 | feat(ana-003): validate secure scheduled report export jobs | https://github.com/developulms/ulms/pull/757 |
+| #760 | feat(ppl-001): add tenant-safe student profile contract | https://github.com/developulms/ulms/pull/760 |
+| #759 | feat(com-001): add tenant-safe announcement publishing contract | https://github.com/developulms/ulms/pull/759 |
+| #756 | docs(aca-007): define academic progression acceptance contract | https://github.com/developulms/ulms/pull/756 |
+| #755 | docs(fin-007): define finance reconciliation acceptance contract | https://github.com/developulms/ulms/pull/755 |
+| #723 | feat(rec-002): add permissioned independent grade review queue | https://github.com/developulms/ulms/pull/723 |
+| #709 | feat(offline): add deterministic synchronization conflict policy | https://github.com/developulms/ulms/pull/709 |
+| #708 | feat(offline): add durable tenant-scoped synchronization queue | https://github.com/developulms/ulms/pull/708 |
+| #744 | feat(mad-001): add platform health snapshot policy | https://github.com/developulms/ulms/pull/744 |
+| #743 | feat(mac-002): add governed platform configuration policy | https://github.com/developulms/ulms/pull/743 |
+| #741 | feat(dev-002): add tenant-scoped API credential policy | https://github.com/developulms/ulms/pull/741 |
+| #742 | feat(lrn-008): add course discussion and moderation policy | https://github.com/developulms/ulms/pull/742 |
+| #686 | Advance the ULMS 91-module programme in parallel | https://github.com/developulms/ulms/pull/686 |
+| #736 | feat(ana-002): add governed analytics metric definitions | https://github.com/developulms/ulms/pull/736 |
+| #734 | feat(dev-001): add versioned developer API contract policy | https://github.com/developulms/ulms/pull/734 |
+| #739 | feat(fin-005): add scholarship and waiver proposal policy | https://github.com/developulms/ulms/pull/739 |
+| #740 | feat(fin-006): add refund request and approval policy | https://github.com/developulms/ulms/pull/740 |
+| #735 | feat(lib-005): add overdue library fine assessment policy | https://github.com/developulms/ulms/pull/735 |
+| #733 | feat(fin-003): add provider-neutral payment attempt policy | https://github.com/developulms/ulms/pull/733 |
+| #730 | feat(ppl-005): add people document metadata policy foundation | https://github.com/developulms/ulms/pull/730 |
+| #729 | test(lrn-004): advance assignment submission acceptance | https://github.com/developulms/ulms/pull/729 |
+| #728 | feat(fin-002): establish balanced student ledger policy foundation | https://github.com/developulms/ulms/pull/728 |
+| #727 | docs(mac-001): define tenant administration console acceptance | https://github.com/developulms/ulms/pull/727 |
+| #726 | docs(mac-005): reconcile demo-data lifecycle foundation and acceptance gaps | https://github.com/developulms/ulms/pull/726 |
+| #721 | feat(ops-001): start tenant-aware background job orchestration | https://github.com/developulms/ulms/pull/721 |
+| #725 | docs(rec-003): reconcile results publication implementation status | https://github.com/developulms/ulms/pull/725 |
+| #722 | feat(rec-001): append immutable attributed grade entry history | https://github.com/developulms/ulms/pull/722 |
+| #724 | feat(off-002): add tenant-partitioned IndexedDB persistence | https://github.com/developulms/ulms/pull/724 |
+| #720 | feat(com-004): start localized communication templates | https://github.com/developulms/ulms/pull/720 |
+| #719 | feat(ppl-004): add staff assignments and availability policy | https://github.com/developulms/ulms/pull/719 |
+| #718 | feat(rec-005): add integrity-protected transcript snapshots | https://github.com/developulms/ulms/pull/718 |
+| #717 | feat(ppl-002): add staff and faculty profile domain policy | https://github.com/developulms/ulms/pull/717 |
+| #716 | feat(aca-007): add academic progression policy evaluator | https://github.com/developulms/ulms/pull/716 |
+| #715 | feat(ppl-003): add effective-dated academic responsibilities policy | https://github.com/developulms/ulms/pull/715 |
+| #714 | feat(com-005): add user communication preference policy | https://github.com/developulms/ulms/pull/714 |
+| #713 | feat(plt-004): add scoped feature flag policy evaluator | https://github.com/developulms/ulms/pull/713 |
+| #712 | feat(aca-008): add weekly timetable conflict engine | https://github.com/developulms/ulms/pull/712 |
+| #705 | feat(offline): add tenant-isolated IndexedDB persistence foundation | https://github.com/developulms/ulms/pull/705 |
+| #706 | feat(library): add tenant-scoped reservations and hold queues | https://github.com/developulms/ulms/pull/706 |
+| #702 | feat(library): add tenant-scoped circulation and loans | https://github.com/developulms/ulms/pull/702 |
+| #707 | feat(finance): add versioned tenant fee schedules | https://github.com/developulms/ulms/pull/707 |
+| #703 | feat(search): add tenant-scoped cross-domain discovery | https://github.com/developulms/ulms/pull/703 |
+| #704 | feat(library): add tenant-scoped digital resource access and workspace | https://github.com/developulms/ulms/pull/704 |
+| #701 | feat(offline): add tenant-scoped IndexedDB local persistence | https://github.com/developulms/ulms/pull/701 |
+| #700 | security(auth): enforce MFA step-up for privileged platform routes | https://github.com/developulms/ulms/pull/700 |
+| #699 | feat(library): add tenant-scoped digital library resources | https://github.com/developulms/ulms/pull/699 |
+| #698 | feat(ops): add durable background worker orchestration daemon | https://github.com/developulms/ulms/pull/698 |
+| #697 | feat(analytics): start ANA-001 institutional reporting framework | https://github.com/developulms/ulms/pull/697 |
+| #696 | feat(learning): deliver LRN-003 learning activities and resources | https://github.com/developulms/ulms/pull/696 |
+| #695 | feat(learning): start LRN-002 versioned course content | https://github.com/developulms/ulms/pull/695 |
+| #694 | feat(learning): start LRN-006 assignment gradebook | https://github.com/developulms/ulms/pull/694 |
+| #693 | feat(comms): start COM-004 localized template versioning | https://github.com/developulms/ulms/pull/693 |
+| #692 | feat(library): mount responsive catalog workspace | https://github.com/developulms/ulms/pull/692 |
+| #691 | feat(comms): start COM-002 audience targeting and segmentation | https://github.com/developulms/ulms/pull/691 |
+| #689 | feat(learning): start LRN-001 course learning workspace | https://github.com/developulms/ulms/pull/689 |
+| #687 | feat(library): start LIB-001 tenant-scoped catalog and holdings | https://github.com/developulms/ulms/pull/687 |
+| #690 | feat(library): mount searchable catalog workspace | https://github.com/developulms/ulms/pull/690 |
+| #688 | feat(comms): start COM-002 audience targeting and segmentation | https://github.com/developulms/ulms/pull/688 |
+
+Treat this list as a work queue, not as 67 completed deliverables. Before merge: review dependency compatibility, duplicate/overlapping changes, security boundaries, migrations, tests, documentation and CI at the exact head commit. Preserve useful changes when closing duplicates and avoid parallel edits to shared catalogues or app-shell files.
