@@ -22,7 +22,6 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const identityLoadSequence = useRef(0);
   const scoreLoadSequence = useRef(0);
   const scoreHistoryLoadSequence = useRef(0);
-  const scoreHistoryLoadSequence = useRef(0);
   const resultsLoadSequence = useRef(0);
   const schemesLoadSequence = useRef(0);
   const schemeMutationSequence = useRef(0);
@@ -77,8 +76,6 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [scoreSavingEnrollmentId, setScoreSavingEnrollmentId] = useState("");
   const [scoreMessage, setScoreMessage] = useState("");
   const [scoreDrafts, setScoreDrafts] = useState<Record<string, string>>({});
-  const [scoreHistory, setScoreHistory] = useState<Record<string, GradebookScoreHistoryEntry[]>>({});
-  const [scoreHistoryMessage, setScoreHistoryMessage] = useState("");
   const [scoreHistory, setScoreHistory] = useState<Record<string, GradebookScoreHistoryEntry[]>>({});
   const [scoreHistoryExpandedId, setScoreHistoryExpandedId] = useState("");
   const [scoreHistoryLoadingId, setScoreHistoryLoadingId] = useState("");
