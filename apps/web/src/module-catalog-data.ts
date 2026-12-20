@@ -72,8 +72,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-001"
     ],
-    "status": "Planned",
-    "acceptance": "MFA enrollment, challenge, recovery and privileged-user enforcement work."
+    "status": "In progress",
+    "acceptance": "The trusted OIDC resolver accepts only an explicit signed MFA assurance marker with fresh auth_time (default five-minute window); @RequireMfa route metadata now fails closed in the global authentication guard and protects platform configuration publication, managed secret-reference publication and privileged grant inventory inspection. Remaining: provider-managed enrollment/challenge/recovery configuration, verified provider AMR/ACR semantics, complete sensitive-route inventory, live IdP/browser acceptance and factor lifecycle tests."
   },
   {
     "id": "IAM-003",
