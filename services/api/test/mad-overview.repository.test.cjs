@@ -42,7 +42,6 @@ test("MAD repository bounds every dashboard count query and preserves the transa
   });
 
   assert.deepEqual(await repository.tenantLifecycleCounts(session), { total: 8, provisioning: 1, active: 5, suspended: 1, archived: 1 });
-  const since = new Date("2026-12-19T00:00:00.000Z");
   assert.equal(await repository.countRecentlyCreatedTenants(since, session), 2);
   assert.equal(await repository.countRecordedTenantActivityEvents(since, session), 7);
   assert.equal(calls.length, 20, "three scalar counts, five tenant lifecycle counts, two activity counts, seven dataset counts and three action counts are issued");
