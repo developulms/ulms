@@ -44,7 +44,7 @@
 | LRN-004 | Assignment creation and submission | Learning operations | In progress | `learning` | LRN-001, LRN-002 | Not verified |
 | LRN-005 | Assessment and examination management | Learning operations | In progress | `learning` | ACA-005, LRN-001 | Not verified |
 | LRN-006 | Learning gradebook | Learning operations | Planned | `learning` | LRN-004, LRN-005 | Not verified |
-| LRN-007 | Class attendance management | Learning operations | Planned | `learning` | ACA-005, PPL-004 | Not verified |
+| LRN-007 | Class attendance management | Learning operations | In progress | `learning` | ACA-005, PPL-004 | Not verified |
 | LRN-008 | Course discussions and collaboration | Learning operations | Planned | `learning` | LRN-001, COM-003 | Not verified |
 | REC-001 | Grade entry | Grades and academic records | Planned | `records` | LRN-006, IAM-003 | Not verified |
 | REC-002 | Grade review and approval | Grades and academic records | Planned | `records` | REC-001, IAM-004 | Not verified |
