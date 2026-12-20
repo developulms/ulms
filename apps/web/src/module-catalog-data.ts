@@ -940,8 +940,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ANA-001",
       "MAD-001"
     ],
-    "status": "Planned",
-    "acceptance": "Metrics are reproducible, time-bounded and traceable to source data."
+    "status": "In progress",
+    "acceptance": "Governed metric definitions validate stable versioned IDs, approved aggregation and source fields, time-bound query windows, safe dimensions, explicit tenant/platform visibility, freshness limits and minimum cohort thresholds for platform aggregates. Query execution, source adapters, authorized dashboard APIs, materialized views and MAD acceptance remain outstanding."
   },
   {
     "id": "ANA-003",
