@@ -4,10 +4,10 @@ type ResourceCount = { resourceType:string; status:string; count:number };
 type Summary = { generatedAt:string; totals:Record<string,number>; byStatus:ResourceCount[] };
 type Enrollment = { courseOfferingId:string; activeEnrollments:number };
 type EnrollmentReport = { generatedAt:string; items:Enrollment[]; limit:number };
-const metricKeys = ["student","staff","course_offering","enrollment","program","department","faculty"];
+const metricKeys = ["student","staff","course_offering","enrollment","academic_program","organization","department","faculty"];
 const labels:Record<string,string> = {
   student:"Students", staff:"Staff", course_offering:"Course offerings", enrollment:"Enrollments",
-  program:"Programmes", department:"Departments", faculty:"Faculties", course:"Courses"
+  academic_program:"Academic programmes", organization:"Organizations", department:"Departments", faculty:"Faculties"
 };
 function isSummary(value:unknown):value is Summary {
   if(!value||typeof value!=="object"||Array.isArray(value))return false;
