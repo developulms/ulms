@@ -22,7 +22,6 @@
 | PLT-002 | Platform and tenant foundations | Tenant provisioning and lifecycle | In progress |
 | PLT-003 | Platform and tenant foundations | Platform configuration registry | In progress |
 | PLT-004 | Platform and tenant foundations | Feature flags and policy controls | In progress |
-| PLT-004 | Platform and tenant foundations | Feature flags and policy controls | In progress |
 | PLT-006 | Platform and tenant foundations | Localization and regional settings | In progress |
 | MAC-001 | Master Admin Console | Tenant administration console | In progress |
 | PLT-005 | Platform and tenant foundations | Institutional organization hierarchy | In progress |
