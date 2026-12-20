@@ -64,11 +64,22 @@ export class StudentProfileService {
     if (!profile) throw new NotFoundException("Student profile was not found in the active institution.");
     return this.project(profile);
   }
-  async update(command: StudentProfileCommand) {
+  async updateMine(command: Omit<StudentProfileCommand, "studentId">) {
+    const context = this.tenantContext.require();
+    const membership = await this.memberships.findOne({ subjectId: context.subjectId, status: "active" });
+    if (!membership) throw new NotFoundException("The authenticated student has no active membership in the active institution.");
+    const link = await this.identityLinks.findOne({ subjectId: context.subjectId, status: "ACTIVE" });
+    if (!link) throw new NotFoundException("No active student identity is linked to this account in the active institution.");
+    const student = await this.students.findOne({ resourceType: "student", resourceId: link.studentResourceId, status: "active" });
+    if (!student) throw new NotFoundException("The linked student record is not active in the active institution.");
+    return this.update({ ...command, studentId: link.studentResourceId }, "people.student.profile.self.manage");
+  }
+
+  async update(command: StudentProfileCommand, permission = "people.student.profile.manage") {
     const context = this.tenantContext.require();
     if (!command || typeof command !== "object" || Array.isArray(command)) throw new BadRequestException("Student profile command must be an object.");
     const studentId = requiredText(command.studentId, "studentId"); this.assertStudentId(studentId);
-    this.authorize(studentId, "people.student.profile.manage");
+    this.authorize(studentId, permission);
     const legalGivenName = requiredText(command.legalGivenName, "legalGivenName");
     const legalFamilyName = requiredText(command.legalFamilyName, "legalFamilyName");
     const preferredName = optionalText(command.preferredName, "preferredName");
