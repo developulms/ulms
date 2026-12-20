@@ -63,3 +63,29 @@ test("rejects marking while a session remains scheduled even after its start ins
     allowed: false, code: "SESSION_NOT_OPEN"
   });
 });
+
+test("rejects corrections with missing or malformed optimistic revisions", () => {
+  const base = {
+    existingStatus: "absent",
+    reason: "Corrected against the signed class register",
+    actorPermissions: correct
+  };
+  assert.deepEqual(evaluateAttendanceRecording(input(base)), {
+    allowed: false, code: "INVALID_INPUT"
+  });
+  assert.deepEqual(evaluateAttendanceRecording(input({ ...base, expectedRevision: -1, actualRevision: 0 })), {
+    allowed: false, code: "INVALID_INPUT"
+  });
+  assert.deepEqual(evaluateAttendanceRecording(input({ ...base, expectedRevision: 1.5, actualRevision: 1.5 })), {
+    allowed: false, code: "INVALID_INPUT"
+  });
+});
+
+test("requires an explicit correction reason when replacing an existing attendance status", () => {
+  assert.deepEqual(evaluateAttendanceRecording(input({
+    existingStatus: "absent",
+    expectedRevision: 1,
+    actualRevision: 1,
+    actorPermissions: correct
+  })), { allowed: false, code: "CORRECTION_REASON_REQUIRED" });
+});
