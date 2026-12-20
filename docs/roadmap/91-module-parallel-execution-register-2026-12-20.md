@@ -19,6 +19,8 @@
 | Module ID | Workstream | Module | Status |
 |---|---|---|---|
 | PLT-001 | Platform and tenant foundations | Tenant context and isolation | In progress |
+| PLT-002 | Platform and tenant foundations | Tenant provisioning and lifecycle | In progress |
+| MAC-001 | Master Admin Console | Tenant administration console | In progress |
 | PLT-005 | Platform and tenant foundations | Institutional organization hierarchy | In progress |
 | IAM-003 | Identity and access management | Role-based access control (RBAC) | In progress |
 | IAM-004 | Identity and access management | Attribute-based access control (ABAC) | In progress |
@@ -73,7 +75,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | COM-004 | Communication and notices | Communication templates | COM-001 | Approved templates support localization, variables and version history. |
 | ANA-003 | Reporting, search and data insights | Secure export and scheduled report delivery | ANA-001, COM-003 | Exports are authorized, logged, scoped and securely delivered. |
 
-### Wave 3 — 9 modules
+### Wave 3 — 8 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -87,7 +89,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | OPS-002 | Operations and reliability | Centralized logs, metrics and traces | PLT-003 | Services emit correlated, privacy-safe operational telemetry. |
 | OPS-005 | Operations and reliability | Deployment and environment configuration | PLT-003 | Environment configuration is reproducible, secret references are externally managed, and approved versioned changes synchronize to Vercel Development, Preview and Production with deployment verification and rollback. |
 
-### Wave 4 — 20 modules
+### Wave 4 — 19 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -97,7 +99,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | PPL-005 | Student, staff and faculty | People documents and credentials | PPL-001, PPL-002 | Documents have access controls, metadata, retention and audit history. |
 | FIN-002 | Finance and payments | Student billing and account ledger | FIN-001, PPL-001 | Charges and balances reconcile to student accounts with traceable adjustments. |
 | LIB-003 | Library services | Circulation and loan management | LIB-001, PPL-001 | Check-out, return, renewal and loan rules update item availability correctly. |
-| MAC-001 | Master Admin Console | Tenant administration console | PLT-002, IAM-005 | Privileged operators provision and manage tenants with auditable controls. |
+
 | MAC-002 | Master Admin Console | Platform configuration console | PLT-003, IAM-005 | Platform configuration changes are validated, permissioned, versioned and synchronized to approved Vercel deployment environments with verification and audit. |
 | MAC-003 | Master Admin Console | Security policy administration | IAM-003, IAM-004, IAM-005 | Privileged security policies can be managed with approval and audit controls. |
 | MAC-004 | Master Admin Console | Integration and infrastructure administration | INT-001, IAM-005 | Provider and hosting controls are safely managed and observable. |
