@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 30 In progress / 61 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 31 In progress / 60 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -35,6 +35,7 @@
 | ACA-005 | Academic administration | Class, cohort and section management | In progress |
 | ACA-006 | Academic administration | Student admission and enrollment | In progress |
 | LRN-001 | Learning operations | Course learning workspace | In progress |
+| LRN-002 | Learning operations | Learning content management | In progress |
 | LRN-004 | Learning operations | Assignment creation and submission | In progress |
 | LRN-005 | Learning operations | Assessment and examination management | In progress |
 | LRN-006 | Learning operations | Learning gradebook | In progress |
@@ -57,6 +58,18 @@
 - Tenant changes and session expiry invalidate pending offering requests and clear tenant-scoped offering/assignment state.
 - Student assignment/submission workflows remain connected to the existing server-verified student identity and enrollment checks.
 - Added focused tests for response validation, active-only filtering, mixed-tenant rejection and offering labels. Exact-head CI, role-specific course home/roster, replica-set and browser acceptance remain outstanding; LRN-001 is In progress, not complete.
+
+## LRN-002 — Learning content management (active increment)
+
+- Branch: `feature/lrn-002-versioned-learning-content`, started in parallel from the active learning delivery chain.
+- Added tenant-scoped content item and version repositories for document, link, video and file metadata, with bounded plain-text content and HTTPS-only external resource URLs.
+- Added create, list, revision-history, revise, publish and archive APIs with separate read/manage/publish permissions, active course-offering checks, creator ownership enforcement, strict input validation and optimistic concurrency.
+- Content revisions are immutable version records. Superseded drafts are retained; only the latest draft is publishable. The previously published version remains visible until a new version is published. Archive retains history.
+- Added transactional outbox events for content creation, version creation, publication and archival.
+- Added strict MongoDB Native validators, tenant/offering and tenant/content/version indexes, and registered migration 0060. Existing collections with non-matching validators are not silently modified.
+- Added a responsive Teaching & Learning content workspace with verified active offering selection, draft authoring, content-type and HTTPS URL controls, revision history, publication and archive actions. No synthetic content is displayed.
+- Added focused validation, API/module/migration wiring and frontend navigation tests.
+- Remaining: learner-facing content delivery and access windows, provider-backed file storage and malware scanning, activity/completion linkage, cross-tenant replica-set HTTP acceptance, authenticated browser E2E and full content access-policy administration. LRN-002 remains In Progress, not complete.
 
 ## LRN-006 — Learning gradebook (active increment)
 
