@@ -1967,12 +1967,7 @@ export class GradebookService {
         payload: { courseOfferingId, submittedAssessmentCount: rows.length, actorSubjectId: context.subjectId }
       }, session);
       return {
-        items: rows.map(item => {
-          const safe = { ...item };
-          delete safe.tenantId;
-          delete safe.scoreWriteGuardRevision;
-          return safe;
-        }),
+        items: rows.map(({ tenantId: _tenantId, scoreWriteGuardRevision: _scoreWriteGuardRevision, ...safe }) => safe),
         limit: MAX_ASSESSMENTS
       };
     });
