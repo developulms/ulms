@@ -319,8 +319,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-006",
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Authorized staff enter grades with validation, attribution and change history."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped score entry appends immutable per-revision history with previous/new score, trusted actor attribution and a strict MongoDB validator plus unique revision indexes; score, history and outbox writes share the same transaction. Authenticated history-read API/UI, full authorization matrix and replica-set acceptance remain outstanding."
   },
   {
     "id": "REC-002",
