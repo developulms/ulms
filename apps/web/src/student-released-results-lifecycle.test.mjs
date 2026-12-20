@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { STUDENT_DESTINATIONS } from "./student-portal-navigation.mjs";
+import { STUDENT_DESTINATIONS, getStudentDestinationNavigation } from "./student-portal-navigation.mjs";
 
 test("student released-results workspace invalidates outstanding reads on unmount", async () => {
   const source = await readFile(new URL("./StudentReleasedResultsWorkspace.tsx", import.meta.url), "utf8");
