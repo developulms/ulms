@@ -54,7 +54,7 @@ export class PlatformTenantLifecycleService {
   constructor(
     private readonly mongo: MongoService,
     private readonly audit: PlatformAuditReadRepository,
-    private readonly tenants: PlatformTenantLifecycleRepository
+    private readonly tenants: PlatformTenantLifecycleRepository = new PlatformTenantLifecycleRepository(mongo)
   ) {}
 
 
