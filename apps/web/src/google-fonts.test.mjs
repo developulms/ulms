@@ -14,8 +14,8 @@ test("the ULMS web ecosystem loads the shared Inter family from Google Fonts", (
 });
 
 test("PWA runtime caches Google Fonts stylesheets and font files with offline-safe fallback", () => {
-  assert.ok(vite.includes("fonts\\\\.googleapis\\\\.com"));
-  assert.ok(vite.includes("fonts\\\\.gstatic\\\\.com"));
+  assert.ok(vite.includes("fonts\\.googleapis\\.com"));
+  assert.ok(vite.includes("fonts\\.gstatic\\.com"));
   assert.ok(vite.includes("ulms-google-font-stylesheets"));
   assert.ok(vite.includes("ulms-google-font-files"));
   assert.ok(styles.includes("system-ui"));
