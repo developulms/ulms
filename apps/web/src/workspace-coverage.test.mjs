@@ -110,7 +110,7 @@ test("the overview discovers every workspace outside the personal launcher and f
 });
 test("finance workspace exposes read-only reconciliation preview and approval safeguards", () => {
   const finance = domain.split("finance:")[1]?.split("\n")[0] ?? "";
-  for (const requirement of ["Preview settlement batches", "per currency", "maker-checker", "read-only", "tenant-scoped", "never approve a batch", "ledger entries", "immutable audit/outbox"]) {
+  for (const requirement of ["Preview settlement batches", "separately by currency", "maker-checker", "read-only", "tenant-scoped", "never approve a batch", "ledger entries", "immutable audit/outbox"]) {
     assert.ok(finance.includes(requirement), "finance workspace is missing requirement: " + requirement);
   }
 });
