@@ -56,6 +56,14 @@
 - Student assignment/submission workflows remain connected to the existing server-verified student identity and enrollment checks.
 - Added focused tests for response validation, active-only filtering, mixed-tenant rejection and offering labels. Exact-head CI, role-specific course home/roster, replica-set and browser acceptance remain outstanding; LRN-001 is In progress, not complete.
 
+## LIB-001 — Library catalog and holdings (frontend increment)
+
+- Branch: `feature/lib-001-catalog-workspace`, extending the active library API increment while retaining the LRN-001 and COM-002 parallel branches.
+- Added a responsive, tenant-keyed library catalog workspace and mounted it directly in the existing Library navigation.
+- Workspace loads only authenticated tenant catalog records, supports bounded title/accession/creator/subject search and material-type filtering, and provides a validated create form for accession, title, creators, material type, ISBN, subjects and publication year.
+- The UI validates API response shape, reports permission/service failures, shows explicit empty/loading states, and never inserts sample records.
+- API validation now requires at least one creator; physical copy inventory, circulation, cursor pagination, live replica-set and browser acceptance remain outstanding. LIB-001 remains In Progress.
+
 ## COM-002 — Audience targeting and segmentation (active increment)
 
 - Branch: `feature/com-002-audience-segmentation`, based on the active LRN-001 parallel branch.
