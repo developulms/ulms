@@ -962,7 +962,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-004",
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Search results respect tenant boundaries and record-level permissions."
+    "status": "In progress",
+    "acceptance": "Tenant-prefixed MongoDB text indexes and bounded live search cover active academic courses, active course offerings, active library catalog records, published notices and published learning content linked to active offerings. Each source is queried only after its own server-side read permission check; the responsive Search & Discovery workspace validates API responses and navigates to the relevant domain. Remaining: record-level ABAC proof for every source, replica-set tenant-negative HTTP tests, cursor pagination, query-plan/scale acceptance, accessibility and authenticated browser E2E."
   }
 ];
