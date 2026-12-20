@@ -74,3 +74,20 @@ export type GradebookScoreHistoryEntry = {
 export function isGradebookScoreHistoryList(value: unknown, offeringId: string, assessmentId: string, enrollmentId: string): value is {
   items: GradebookScoreHistoryEntry[]; limit: 100;
 };
+
+export type GradebookScoreHistoryEntry = {
+  _id: string;
+  courseOfferingId: string;
+  assessmentId: string;
+  enrollmentId: string;
+  scoreEntryId: string;
+  revision: number;
+  previousScore: number | null;
+  score: number;
+  actorSubjectId: string;
+  occurredAt: string;
+};
+export function isScoreHistoryList(value: unknown, offeringId: string, assessmentId: string, enrollmentId: string): value is {
+  items: GradebookScoreHistoryEntry[];
+  limit: 100;
+};
