@@ -106,7 +106,7 @@
 | ANA-001 | Institutional reporting framework | Reporting, search and data insights | In progress | `reporting` | PLT-001, IAM-004 | Not verified |
 | ANA-002 | Operational and academic analytics | Reporting, search and data insights | Planned | `reporting` | ANA-001, MAD-001 | Not verified |
 | ANA-003 | Secure export and scheduled report delivery | Reporting, search and data insights | Planned | `reporting` | ANA-001, COM-003 | Not verified |
-| ANA-004 | Cross-domain search and discovery | Reporting, search and data insights | Planned | `reporting` | IAM-004, PLT-001 | Not verified |
+| ANA-004 | Cross-domain search and discovery | Reporting, search and data insights | In progress | `search` | IAM-004, PLT-001 | Not verified — tenant-keyed Search & Discovery workspace and live domain-permission-filtered API mounted; ABAC record-level proof, replica-set/browser acceptance outstanding |
 
 ## Evidence rules
 
