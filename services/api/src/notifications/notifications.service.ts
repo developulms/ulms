@@ -186,7 +186,7 @@ export class NotificationsService {
         );
       } else {
         await this.preferences.insertOne({
-          _id: subjectId, tenantId, actorId: subjectId, mutedCategories, updatedAt: now
+          _id: randomUUID(), tenantId, actorId: subjectId, mutedCategories, updatedAt: now
         }, session);
       }
       await this.outbox.append({
