@@ -222,7 +222,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005",
       "PPL-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Schedules validate staff, cohort, room and time conflicts."
   },
   {
