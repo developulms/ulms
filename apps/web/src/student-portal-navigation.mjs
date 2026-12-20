@@ -8,3 +8,13 @@ export const STUDENT_DESTINATIONS = Object.freeze([
   { view: "communications", label: "Notices & messages", detail: "Institution announcements, direct messages and notification preferences.", readiness: "planned" },
   { view: "studentServices", label: "Student support", detail: "Service requests, support cases and referrals.", readiness: "planned" }
 ]);
+
+export function getStudentDestinationNavigation(destination) {
+  if (destination.view === "records") {
+    return Object.freeze({ type: "anchor", target: "#student-released-results" });
+  }
+  return Object.freeze({
+    type: "workspace",
+    target: destination.view === "assessment" ? "learning" : destination.view
+  });
+}
