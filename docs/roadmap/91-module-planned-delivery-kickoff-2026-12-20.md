@@ -3,12 +3,12 @@
 **Kickoff date:** 2026-12-20  
 **Scope:** All 91 canonical modules across 16 workstreams  
 **Original kickoff baseline:** 12 In progress / 79 Planned / 0 fully implemented and verified  
-**Current programme snapshot:** 18 In progress / 73 Planned / 0 fully implemented and verified  
+**Current programme snapshot:** 19 In progress / 72 Planned / 0 fully implemented and verified  
 **Delivery branch:** `execution/91-module-planned-delivery-20261220`
 
 ## Decision and scope
 
-All 79 modules originally labelled Planned entered the execution programme. The original 12 In-progress modules remain active and must continue toward their own acceptance gates; they are not paused or reclassified. Six additional modules are now labelled In progress beyond the original 12: PLT-002, PLT-006, LRN-004, COM-005, MAC-001 and PLT-003. This reflects the canonical catalogue state; it is not a claim that all six have complete implementation evidence. This is a status transition, not a reduction in the original 79-module scope and not a completion claim.
+All 79 modules originally labelled Planned entered the execution programme. The original 12 In-progress modules remain active and must continue toward their own acceptance gates; they are not paused or reclassified. Seven additional modules are now labelled In progress beyond the original 12: PLT-002, PLT-003, PLT-004, PLT-006, LRN-004, COM-005 and MAC-001. This reflects the canonical catalogue state; it is not a claim that all seven have complete implementation evidence. This reflects the canonical catalogue state; it is not a claim that all six have complete implementation evidence. This is a status transition, not a reduction in the original 79-module scope and not a completion claim.
 
 The canonical catalogue remains authoritative for module IDs, names, dependencies and acceptance criteria. No module may be removed, merged, silently renamed or counted complete because a route, card, scaffold, mock, fixture or documentation entry exists.
 
@@ -58,16 +58,16 @@ Every module must be advanced through all applicable layers:
 
 ## Status and evidence rules
 
-The original baseline was **91 total / 12 In progress / 79 Planned / 0 fully implemented and verified**. The current programme snapshot is **91 total / 16 In progress / 75 Planned / 0 fully implemented and verified**. A module is promoted only when its acceptance criteria, security and tenant tests, persistence/integration behavior, frontend journeys, documentation and required CI checks pass. Record exact repository, branch, commit, test command/results and any remaining blockers.
+The original baseline was **91 total / 12 In progress / 79 Planned / 0 fully implemented and verified**. The current programme snapshot is **91 total / 19 In progress / 72 Planned / 0 fully implemented and verified**. A module is promoted only when its acceptance criteria, security and tenant tests, persistence/integration behavior, frontend journeys, documentation and required CI checks pass. Record exact repository, branch, commit, test command/results and any remaining blockers.
 
 ## Immediate execution order
 
 1. Continue all 16 active modules and close shared tenant, identity, authorization, audit and persistence acceptance gaps.
-2. Advance the 73 remaining Planned modules in dependency-aware parallel waves, starting independent modules immediately and reusing stable shared-service contracts.
+2. Advance the 72 remaining Planned modules in dependency-aware parallel waves, starting independent modules immediately and reusing stable shared-service contracts.
 3. Continue MAC, MAD, integration, PWA/device and operations capabilities alongside their prerequisites rather than deferring them.
 4. Port implementation and acceptance evidence deliberately between both repositories.
 5. Synchronize module-level implementation evidence, catalogues, traceability and architecture documentation after each verified slice.
 
 ## Non-claims
 
-This kickoff does not claim that all 79 originally planned modules (or the 73 currently Planned modules) have already been coded, tested, deployed or completed. No module is complete without its full acceptance evidence.
+This kickoff does not claim that all 79 originally planned modules (or the 72 currently Planned modules) have already been coded, tested, deployed or completed. No module is complete without its full acceptance evidence.
