@@ -1,4 +1,6 @@
 const STATUSES = new Set(["QUEUED", "PROCESSING", "READY", "FAILED", "EXPIRED"]);
+const FAILURE_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
+const UTC_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$/;
 
 function isIsoTimestamp(value) {
   return typeof value === "string" && Number.isFinite(Date.parse(value)) &&
@@ -19,8 +21,16 @@ function isSafeRelativeDownloadPath(value) {
 
 /** Validate an asynchronous report-export response before the UI changes state. */
 export function validateReportExportJob(value, expected = {}) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new TypeError("Report export response must be an object.");
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
+    throw new TypeError("Report export response must be a plain object.");
+  }
+  const allowed = new Set(["exportId", "reportId", "status", "createdAt", "expiresAt", "rowCount", "downloadPath", "failureCode"]);
+  const keys = Reflect.ownKeys(value);
+  if (keys.some(key => typeof key !== "string" || !allowed.has(key) ||
+      !Object.getOwnPropertyDescriptor(value, key)?.enumerable ||
+      !Object.prototype.hasOwnProperty.call(Object.getOwnPropertyDescriptor(value, key), "value"))) {
+    throw new TypeError("Report export response contains unsupported or accessor-backed fields.");
   }
   const { exportId, reportId, status, createdAt, expiresAt, rowCount, downloadPath, failureCode } = value;
   if (typeof exportId !== "string" || !exportId.trim() ||
@@ -49,7 +59,7 @@ export function validateReportExportJob(value, expected = {}) {
     throw new TypeError("A download path is only valid for a ready report export.");
   }
   if (status === "FAILED") {
-    if (typeof failureCode !== "string" || !failureCode.trim()) {
+    if (typeof failureCode !== "string" || !FAILURE_CODE.test(failureCode)) {
       throw new TypeError("A failed report export requires a failure code.");
     }
   } else if (failureCode !== undefined && failureCode !== null) {
