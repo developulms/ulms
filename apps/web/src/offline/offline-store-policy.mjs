@@ -7,7 +7,7 @@ export const MAX_RECORD_BYTES = 256 * 1024;
 
 export function validateOfflineScope(scope) {
   return !!scope && typeof scope === "object" && !Array.isArray(scope) &&
-    IDENTIFIER.test(scope.tenantId ?? "") && IDENTIFIER.test(scope.subjectId ?? "");
+    typeof scope.tenantId === "string" && IDENTIFIER.test(scope.tenantId) &&\n    typeof scope.subjectId === "string" && IDENTIFIER.test(scope.subjectId);
 }
 export function validateOfflineStoreName(storeName) {
   return typeof storeName === "string" && STORE_NAMES.has(storeName);
