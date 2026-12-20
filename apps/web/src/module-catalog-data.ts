@@ -157,8 +157,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-005"
     ],
-    "status": "Planned",
-    "acceptance": "Academic organizational units have valid ownership, hierarchy and lifecycle."
+    "status": "In progress",
+    "acceptance": "Reuses the tenant-scoped campus/faculty/school/department hierarchy API and workspace with guarded lifecycle, optimistic concurrency and outbox; academic-specific programme/staff ownership, effective-dated leadership and full replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "ACA-003",
