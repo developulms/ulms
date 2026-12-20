@@ -78,3 +78,10 @@ test("term dependency register clears protected state and requires sign-in after
   assert.match(handler, /Your session has expired\. Sign in again to manage academic term dependencies\./);
   assert.match(source, /window\.removeEventListener\("ulms:session-expired", handleSessionExpired\)/);
 });
+
+
+test("dependency registration input limit matches the API's 128-character identifier contract", async () => {
+  const source = await readFile(new URL("./AcademicTermDependenciesWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /id\.length > 128\).*1–128 characters/);
+  assert.match(source, /maxLength=\{128\} value=\{dependencyId\}/);
+});
