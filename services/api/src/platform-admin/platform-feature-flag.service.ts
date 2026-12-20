@@ -83,7 +83,7 @@ export class PlatformFeatureFlagService {
     if (typeof input.subjectId !== "string" || !input.subjectId.trim() || input.subjectId.length > 256) {
       throw new BadRequestException("A bounded subject identifier is required for deterministic evaluation.");
     }
-    let record = null;
+    let record: Awaited<ReturnType<PlatformConfigurationRegistryService["readCurrent"]>> = null;
     let source: "tenant" | "platform" | "default" = "default";
     if (input.tenantId !== null && input.tenantId !== undefined) {
       if (typeof input.tenantId !== "string" || input.tenantId.length < 2 || input.tenantId.length > 80) {
