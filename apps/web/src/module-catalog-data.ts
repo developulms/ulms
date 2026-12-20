@@ -470,7 +470,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-002",
       "IAM-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Awards and waivers follow eligibility, approval and audit rules."
   },
   {
@@ -772,7 +772,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-003",
       "INT-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Versioned APIs expose documented, authorized and rate-controlled contracts."
   },
   {
@@ -940,7 +940,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ANA-001",
       "MAD-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Metrics are reproducible, time-bounded and traceable to source data."
   },
   {
