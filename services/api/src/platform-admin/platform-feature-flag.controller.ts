@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Header, Post, Query, Req } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Header, Post, Req } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AllowWithoutTenant } from "../tenancy/allow-without-tenant.decorator";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
@@ -41,7 +41,7 @@ export class PlatformFeatureFlagController {
     });
   }
 
-  @Get("evaluate")
+  @Post("evaluate")
   @Header("Cache-Control", "no-store, private")
   @ApiOperation({
     summary: "Preview a deterministic feature flag decision",
@@ -49,13 +49,11 @@ export class PlatformFeatureFlagController {
   })
   async evaluate(
     @Req() request: { user?: UlmsAuthenticatedPrincipal; id?: string },
-    @Query("flagKey") flagKey: string,
-    @Query("tenantId") tenantId: string | undefined,
-    @Query("subjectId") subjectId: string
+    @Body() body: { flagKey?: unknown; tenantId?: unknown; subjectId?: unknown }
   ) {
     return this.flags.evaluate({
       principal: request.user, requestId: request.id,
-      flagKey, tenantId: tenantId ?? null, subjectId
+      flagKey: body?.flagKey, tenantId: body?.tenantId ?? null, subjectId: body?.subjectId
     });
   }
 }
