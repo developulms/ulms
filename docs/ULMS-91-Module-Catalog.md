@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 34 In progress, 57 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 35 In progress, 56 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -93,7 +93,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | DEV-003 | Developer ecosystem | ULMS SDK distribution and compatibility | DEV-001 | Planned | Supported SDKs expose stable typed contracts and compatibility guidance. |
 | DEV-004 | Developer ecosystem | Extension registry and lifecycle | DEV-001, DEV-003 | Planned | Extensions are registered, permission-scoped, versioned and governed. |
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | PLT-003 | In progress | Responsive application shell is installable with a versioned manifest, app icons, prompt-based service-worker updates and offline shell fallback; API routes and protected data are excluded from caching. Device registration, IndexedDB policy and durable synchronization remain separate modules. |
-| OFF-002 | Offline and device capabilities | IndexedDB local persistence | OFF-001, IAM-001 | Planned | Only approved data is cached locally with tenant/user isolation. |
+| OFF-002 | Offline and device capabilities | IndexedDB local persistence | OFF-001, IAM-001 | In progress | Added IndexedDB v1 storage with composite tenant+subject namespaces, allowlisted published-course-material/public-notice categories, strict JSON/data-property validation, rejection of credential/grade/financial/health/personal-record fields, 256 KiB record and 30-day TTL limits, expiry cleanup and identity-scoped deletion; session-derived subject and active tenant are passed into the Device workspace with per-identity cache counts and clear controls. Remaining: authenticated API-backed pin/unpin of explicitly approved published content, browser encryption or formal data-classification controls before sensitive content, cross-browser quota/eviction and offline acceptance, service-worker update interaction, and exact-head CI. |
 | OFF-003 | Offline and device capabilities | Durable offline synchronization engine | OFF-002, INT-003 | Planned | Queued changes synchronize reliably with retry and observability. |
 | OFF-004 | Offline and device capabilities | Synchronization conflict resolution | OFF-003 | Planned | Conflicts follow explicit domain policies and preserve audit history. |
 | OFF-005 | Offline and device capabilities | ULMS Device SDK and device registration | IAM-005, OFF-001 | Planned | Supported devices register, authenticate and operate within device policy. |
@@ -111,7 +111,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 34 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-001, LRN-002, LRN-003, LRN-004, LRN-005, LRN-006, LIB-001, COM-001, COM-002, COM-003, COM-004, COM-005, MAC-001, INT-003, OFF-001, ANA-001, LIB-002).
+- In-progress modules: 35 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-001, LRN-002, LRN-003, LRN-004, LRN-005, LRN-006, LIB-001, COM-001, COM-002, COM-003, COM-004, COM-005, MAC-001, INT-003, OFF-001, OFF-002, ANA-001, LIB-002).
 - Planned modules: 59.
 - Implemented modules: 0.
 - Verified modules: 0.
