@@ -32,7 +32,7 @@ export class TenantLifecycleService {
       throw new ConflictException("A valid tenant lifecycle action is required.");
     }
     if (input.expectedUpdatedAt === undefined || typeof input.expectedUpdatedAt !== "string" ||
-        !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(input.expectedUpdatedAt)) {
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(input.expectedUpdatedAt)) {
       throw new ConflictException("A canonical expectedUpdatedAt timestamp is required for concurrency control.");
     }
     const expectedUpdatedAt = new Date(input.expectedUpdatedAt);
