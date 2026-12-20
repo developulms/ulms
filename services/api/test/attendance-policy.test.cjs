@@ -57,3 +57,9 @@ test("requires a bounded non-empty reason for corrections", () => {
       { allowed: false, code: "CORRECTION_REASON_REQUIRED" });
   }
 });
+
+test("rejects marking while a session remains scheduled even after its start instant", () => {
+  assert.deepEqual(evaluateAttendanceRecording(input({ sessionState: "scheduled" })), {
+    allowed: false, code: "SESSION_NOT_OPEN"
+  });
+});
