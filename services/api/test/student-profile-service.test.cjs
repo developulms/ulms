@@ -12,7 +12,8 @@ function setup({ existing = null, student = true, link = null, membership = true
       updateOne: async (f,u) => { if (!state.profile || state.profile.studentId !== f.studentId || state.profile.version !== f.version) return { modifiedCount: 0 }; Object.assign(state.profile,u.$set); state.profile.version += u.$inc.version; state.writes++; return { modifiedCount: 1 }; }
     };
     if (name === "tenant_student_identity_links") return { findOne: async () => link };
-    if (name === "tenant_resource_registry") return { findOne: async () => student ? { resourceId: "student-1" } : null };\n    if (name === "tenant_memberships") return { findOne: async () => membership ? { subjectId: "registrar-1", status: "active" } : null };
+    if (name === "tenant_resource_registry") return { findOne: async () => student ? { resourceId: "student-1" } : null };
+    if (name === "tenant_memberships") return { findOne: async () => membership ? { subjectId: "registrar-1", status: "active" } : null };
     throw new Error("Unexpected collection " + name);
   }};
   return { service: new StudentProfileService({ withTransaction: async cb => cb({}) }, context(), { assertCurrentAllowed() {} }, { append: async event => state.events.push(event) }, collections), state };
