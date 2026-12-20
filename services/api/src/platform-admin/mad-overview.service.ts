@@ -74,8 +74,8 @@ export class MadOverviewService {
       this.overview.platformAdminActionCounts(new Date(now.getTime() - 24 * 60 * 60 * 1000), session)
     ]);
     if ([activePlatformGrants, pendingPlatformApprovals, activeTenantMemberships].some(value => !Number.isSafeInteger(value) || value < 0) ||
-        Object.values(demoDatasets).some(value => !Number.isSafeInteger(value) || value < 0) ||
-        Object.values(platformAdminActions).some(value => !Number.isSafeInteger(value) || value < 0) ||
+        Object.values(demoDatasets).some(value => !Number.isSafeInteger(value) || value < 0 || value > 100_000) ||
+        Object.values(platformAdminActions).some(value => !Number.isSafeInteger(value) || value < 0 || value > 100_000) ||
         activePlatformGrants > 100_000 || pendingPlatformApprovals > 100_000 || activeTenantMemberships > 1_000_000 ||
         demoDatasets.enabled + demoDatasets.disabled !== demoDatasets.total ||
         demoDatasets.hidden + demoDatasets.visible !== demoDatasets.total ||
