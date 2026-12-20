@@ -18,7 +18,7 @@
 |---|---|---|---|---|---|---|
 | PLT-001 | Tenant context and isolation | Platform and tenant foundations | In progress | `tenant` | IAM-001 | Not verified |
 | PLT-002 | Tenant provisioning and lifecycle | Platform and tenant foundations | In progress | `tenant` | IAM-006 | Not verified — provisioning API and audit transaction added; MAC workflow and acceptance remain open |
-| PLT-003 | Platform configuration registry | Platform and tenant foundations | In progress | `tenant` | IAM-001 | Not verified — privileged versioned read/publish APIs and MongoDB migration committed; MAC configuration workspace and replica-set HTTP acceptance remain open |
+| PLT-003 | Platform configuration registry | Platform and tenant foundations | In progress | `macConfig` | IAM-001 | Not verified — dedicated MAC registry workspace and privileged versioned read/publish APIs committed; browser E2E and replica-set HTTP acceptance remain open |
 | PLT-004 | Feature flags and policy controls | Platform and tenant foundations | Planned | `tenant` | IAM-003 | Not verified |
 | PLT-005 | Institutional organization hierarchy | Platform and tenant foundations | In progress | `tenant` | — | Not verified |
 | PLT-006 | Localization and regional settings | Platform and tenant foundations | In progress | `tenant` | — | Not verified — MAC regional settings API added; workspace UI, tenant default propagation and replica-set HTTP acceptance remain open |
