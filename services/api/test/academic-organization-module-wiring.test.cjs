@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { readFile } = require("node:fs/promises");
+const path = require("node:path");
 
 const root = path.join(__dirname, "../src");
 
