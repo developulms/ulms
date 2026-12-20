@@ -5,7 +5,7 @@ const { TenantContextService } = require("../dist/tenancy/tenant-context.service
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AcademicCalendarService } = require("../dist/academic/academic-calendar.service");
 
-function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete", "academic.calendar.term.cancel", "academic.calendar.term.dependency.manage", "academic.calendar.revision.restore"], existingPolicy = null, dependencyRows = []) {
+function setup(existingCalendar = null, permissions = ["academic.calendar.create", "academic.calendar.read", "academic.calendar.update", "academic.calendar.publish", "academic.calendar.archive", "academic.calendar.reopen", "academic.calendar.term.activate", "academic.calendar.term.complete", "academic.calendar.term.cancel", "academic.calendar.term.dependency.manage", "academic.calendar.revision.restore"], existingPolicy = null, dependencyRows = [], domainRows = {}) {
   const context = new TenantContextService();
   const calls = { inserts: [], updates: [], events: [], revisions: [], revisionRows: [], dependencyFind: [], dependencyInserts: [], dependencyUpdates: [], dependencyGuardUpdates: [], dependencyGuardInserts: [], sourceRevision: null, sourceRevisionFind: null };
   const collection = {
@@ -62,7 +62,19 @@ function setup(existingCalendar = null, permissions = ["academic.calendar.create
     insertOne: async (document, session) => { calls.revisions.push({ document, session }); },
     find: (filter, session) => ({ sort: (sort) => { calls.revisionFind = { filter, session }; calls.revisionSort = sort; return { limit: (limit) => { calls.revisionLimit = limit; return { toArray: async () => calls.revisionRows }; } }; } })
   };
+  const domainCollection = (key) => ({
+    findOne: async (filter, session) => {
+      calls.domainFinds = calls.domainFinds || [];
+      calls.domainFinds.push({ key, filter, session });
+      const row = domainRows[key];
+      if (!row) return null;
+      return Object.entries(filter).every(([field, value]) => row[field] === value) ? row : null;
+    }
+  });
   const collections = { forCollection: (name) => {
+    if (name === "academic_course_offerings") return domainCollection("offering");
+    if (name === "tenant_resource_registry") return domainCollection("enrollment");
+    if (name === "academic_grade_assessments") return domainCollection("assessment");
     if (name === "academic_calendars") return collection;
     if (name === "academic_calendar_revisions") return revisionCollection;
     if (name === "academic_calendar_policies") return policyCollection;
@@ -1236,4 +1248,34 @@ test("academic term dependency listing is tenant-scoped, bounded and requires an
   await assert.rejects(context.run({
     tenantId: "university-a", subjectId: "registrar-1", principal
   }, () => service.listTermDependencies("calendar-list", "bad term")), /termCode must contain/);
+});
+
+test("manual term dependencies require an existing tenant-owned record linked to the selected term", async () => {
+  const existing = { _id: "calendar-1", tenantId: "university-a", status: "published", terms: [{ code: "T1", status: "scheduled" }] };
+  const offering = { _id: "offering-1", tenantId: "university-a", academicTermId: "calendar-1:T1", status: "active" };
+  const { context, calls, service, principal, session } = setup(existing, undefined, null, [], { offering });
+  const created = await context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () =>
+    service.registerTermDependency("calendar-1", "T1", { dependencyType: "course-offering", dependencyId: "offering-1" }));
+  assert.equal(created.dependencyId, "offering-1");
+  assert.ok(calls.domainFinds.some(call => call.key === "offering" && call.session === session));
+  assert.equal(calls.dependencyInserts.length, 1);
+});
+
+test("manual term dependencies reject domain records assigned to a different term", async () => {
+  const existing = { _id: "calendar-1", tenantId: "university-a", status: "published", terms: [{ code: "T1", status: "scheduled" }] };
+  const offering = { _id: "offering-1", tenantId: "university-a", academicTermId: "calendar-2:T1", status: "active" };
+  const { context, calls, service, principal } = setup(existing, undefined, null, [], { offering });
+  await assert.rejects(context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () =>
+    service.registerTermDependency("calendar-1", "T1", { dependencyType: "course-offering", dependencyId: "offering-1" })),
+    /active course offering assigned to this academic term was not found/);
+  assert.equal(calls.dependencyInserts.length, 0);
+});
+
+test("manual term dependencies fail closed when a domain has no integrated tenant record adapter", async () => {
+  const existing = { _id: "calendar-1", tenantId: "university-a", status: "published", terms: [{ code: "T1", status: "scheduled" }] };
+  const { context, calls, service, principal } = setup(existing);
+  await assert.rejects(context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () =>
+    service.registerTermDependency("calendar-1", "T1", { dependencyType: "attendance", dependencyId: "attendance-42" })),
+    /Manual registration for attendance is unavailable/);
+  assert.equal(calls.dependencyInserts.length, 0);
 });
