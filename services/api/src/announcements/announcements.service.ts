@@ -53,7 +53,7 @@ export class AnnouncementsService {
 
 
   async list(statusInput?: unknown, limitInput?: unknown, offsetInput?: unknown) {
-    this.context.require();
+    const { tenantId } = this.context.require();
     const statuses = new Set(["DRAFT", "SCHEDULED", "PUBLISHED", "WITHDRAWN"]);
     if (statusInput !== undefined && (typeof statusInput !== "string" || !statuses.has(statusInput))) {
       throw new BadRequestException("Announcement status filter is invalid.");
@@ -146,7 +146,7 @@ export class AnnouncementsService {
   }
 
   private toResponse(item: TenantAnnouncement) {
-    return { id: item._id, title: item.title, body: item.body, visibility: item.visibility,
+    return { id: item._id, tenantId: item.tenantId, title: item.title, body: item.body, visibility: item.visibility,
       audience: item.audience, status: item.status, version: item.version, createdBy: item.createdBy,
       createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString(),
       publishAt: item.publishAt?.toISOString() ?? null, publishedAt: item.publishedAt?.toISOString() ?? null,
