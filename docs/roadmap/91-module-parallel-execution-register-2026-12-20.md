@@ -22,6 +22,7 @@
 | PLT-002 | Platform and tenant foundations | Tenant provisioning and lifecycle | In progress |
 | PLT-003 | Platform and tenant foundations | Platform configuration registry | In progress |
 | PLT-004 | Platform and tenant foundations | Feature flags and policy controls | In progress |
+| PLT-004 | Platform and tenant foundations | Feature flags and policy controls | In progress |
 | PLT-006 | Platform and tenant foundations | Localization and regional settings | In progress |
 | MAC-001 | Master Admin Console | Tenant administration console | In progress |
 | PLT-005 | Platform and tenant foundations | Institutional organization hierarchy | In progress |
@@ -42,7 +43,7 @@
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 15 modules
+### Wave 1 — 14 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -164,8 +165,8 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 73.
-- Planned modules scheduled in waves: 73.
+- Planned modules in source catalogue: 72.
+- Planned modules scheduled in waves: 72.
 - Unscheduled planned modules: 0.
 - Active modules retained separately: 14.
 - Fully implemented and verified modules at this snapshot: 0.
