@@ -374,3 +374,13 @@ Update the canonical catalogue, frontend coverage matrix, traceability matrix, l
 | #688 | feat(comms): start COM-002 audience targeting and segmentation | https://github.com/developulms/ulms/pull/688 |
 
 Treat this list as a work queue, not as 67 completed deliverables. Before merge: review dependency compatibility, duplicate/overlapping changes, security boundaries, migrations, tests, documentation and CI at the exact head commit. Preserve useful changes when closing duplicates and avoid parallel edits to shared catalogues or app-shell files.
+
+
+## Follow-up repository reconciliation and research refresh — 2026-12-21
+
+- Rechecked the open-PR inventory: 66 open PRs were returned before consolidation. PR #773 (MAD-002 tenant onboarding visibility) was closed as a duplicate delivery branch after comparing its branch tree with PR #772. The MAD-002 API, service, frontend contract, dashboard, tests and acceptance-document blobs were byte-identical across the two branches. PR #772 retains those changes plus the broader research, module-catalogue and traceability updates. The catalogue/test files differ intentionally because #772 carries the newer proposed programme status baseline. No MAD-002 implementation was discarded. After closing #773, the observed open-PR count is 65; the 67-row table above is retained as a historical snapshot, not a current count.
+- PR #772 remains draft and has no exact-head workflow runs visible at the follow-up check. Do not mark the research or MAD-002 work merged, accepted or verified. The current #772 branch catalogue tests specify 19 In progress / 72 Planned / 0 Implemented / 0 Verified; this is proposed branch state, not the main-branch baseline.
+- Updated global research with Frappe Learning's 2026 product update: proctored quizzes, sequential lesson gates, scheduled assessment windows, Google Meet live classes, audio/video assignments and course import/export. Treat these as workflow requirements to evaluate, not source code to transplant.
+- Fresh official 1EdTech references confirm Edu-API as the higher-education enterprise data exchange target, LTI 1.3 as the secure tool-launch integration foundation, and CLR 2.0 as a portable learner-record standard. Standards support and certification must not be claimed without implementation and formal conformance evidence.
+
+Sources checked 2026-12-21: https://frappe.io/blog/frappe-learning/frappe-learning-in-2026 ; https://docs.frappe.io/learning/introduction ; https://www.1edtech.org/standards/edu-api ; https://www.1edtech.org/standards/lti ; https://www.1edtech.org/standards/clr
