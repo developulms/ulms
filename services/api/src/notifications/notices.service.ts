@@ -5,7 +5,7 @@ import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { CreateNoticeInput, NoticeConcurrencyInput, ScheduleNoticeInput, TenantNotice, UpdateNoticeInput } from "./notices.types";
+import { CreateNoticeInput, NoticeConcurrencyInput, NoticeStatus, ScheduleNoticeInput, TenantNotice, UpdateNoticeInput } from "./notices.types";
 import { validateCreateNotice, validateNoticeConcurrency, validateScheduleNotice, validateUpdateNotice } from "./notices.validation";
 
 @Injectable()
@@ -65,7 +65,8 @@ export class NoticesService {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
       throw new BadRequestException("Notice page size must be between 1 and 100.");
     }
-    return this.notices.find(status ? { status } : {}).sort({ updatedAt: -1, _id: -1 }).limit(limit).toArray();
+    const noticeStatus = status === undefined ? undefined : status as NoticeStatus;
+    return this.notices.find(noticeStatus ? { status: noticeStatus } : {}).sort({ updatedAt: -1, _id: -1 }).limit(limit).toArray();
   }
 
   async update(noticeId: string, input: UpdateNoticeInput) {
