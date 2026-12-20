@@ -22,6 +22,9 @@ export default function OfflineDataWorkspace({ tenantId, subjectId }: Props) {
     }
     setState("loading");
     setMessage("");
+    const previous = storeRef.current;
+    storeRef.current = null;
+    if (previous) await previous.close();
     try {
       const store = createOfflineDataStore({ tenantId, subjectId });
       storeRef.current = store;
@@ -44,7 +47,7 @@ export default function OfflineDataWorkspace({ tenantId, subjectId }: Props) {
 
   useEffect(() => {
     void refresh();
-    const invalidate = () => { sequence.current += 1; storeRef.current = null; setCounts({ course: 0, notices: 0 }); setState("signed-out"); };
+    const invalidate = () => { sequence.current += 1; const store = storeRef.current; storeRef.current = null; if (store) void store.close(); setCounts({ course: 0, notices: 0 }); setState("signed-out"); };
     window.addEventListener("ulms:session-expired", invalidate);
     return () => {
       sequence.current += 1;
