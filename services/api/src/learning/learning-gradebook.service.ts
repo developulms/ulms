@@ -88,7 +88,7 @@ export class LearningGradebookService {
       summary: {
         submissions: submissions.length,
         graded,
-        awaitingGrade: submissions.filter(item => item.status === "submitted" && !bySubmission.has(item._id)).length,
+        awaitingGrade: submissions.filter(item => (item.status === "submitted" || item.status === "reviewed") && !bySubmission.has(item._id)).length,
         averagePercentage
       },
       limit: 200
@@ -138,7 +138,7 @@ export class LearningGradebookService {
       if (assignment.status === "draft") throw new ConflictException("Draft assignments cannot be graded.");
       const submission = await this.submissions.findOne({ _id: submissionId, assignmentId }, session);
       if (!submission) throw new NotFoundException("Submission was not found for this assignment.");
-      if (submission.status !== "submitted") throw new ConflictException("Only a final submitted response can be graded.");
+      if (submission.status !== "submitted" && submission.status !== "reviewed") throw new ConflictException("Only submitted or instructor-reviewed work can be graded.");
       if (submission.updatedAt.toISOString() !== input.expectedUpdatedAt) {
         throw new ConflictException("The submission changed; reload before grading.");
       }
