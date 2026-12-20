@@ -5,7 +5,7 @@ import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { CreateNoticeInput, NoticeConcurrencyInput, NoticeStatus, ScheduleNoticeInput, TenantNotice, UpdateNoticeInput } from "./notices.types";
+import { CreateNoticeInput, NoticeConcurrencyInput, ScheduleNoticeInput, TenantNotice, UpdateNoticeInput } from "./notices.types";
 import { validateCreateNotice, validateNoticeConcurrency, validateScheduleNotice, validateUpdateNotice } from "./notices.validation";
 
 @Injectable()
