@@ -115,6 +115,10 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   async function loadInstructorAssignments() {
     const requestedOfferingId = courseOfferingId.trim();
     if (!requestedOfferingId) return;
+    if (offeringState === "loading" || (offeringState === "ready" && !courseOfferings.some(offering => offering._id === requestedOfferingId))) {
+      setMessage("Select an active course offering from the verified tenant list before loading instructor assignments.");
+      return;
+    }
     const sequence = ++instructorAssignmentLoadSequence.current;
     setBusy(true);
     setMessage("");
@@ -145,7 +149,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
 
   async function create(event: FormEvent) {
     event.preventDefault();
-    if (!courseOfferingId.trim() || title.trim().length < 3 || !instructions.trim() ||
+    if (!courseOfferingId.trim() || title.trim().length < 3 || !instructions.trim() || offeringState === "loading" ||
         (offeringState === "ready" && !courseOfferings.some(offering => offering._id === courseOfferingId.trim()))) return;
     const contextSequence = instructorOfferingContextSequence.current;
     const requestedOfferingId = courseOfferingId.trim();
@@ -351,8 +355,8 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
             <label>Active course offering{offeringState === "ready" ? <select required value={courseOfferingId} onChange={event => changeCourseOfferingId(event.target.value)}>
               <option value="">Select an active course offering</option>
               {courseOfferings.map(offering => <option key={offering._id} value={offering._id}>{learningOfferingLabel(offering)}</option>)}
-            </select> : <input required value={courseOfferingId} onChange={event => changeCourseOfferingId(event.target.value)} placeholder="Enter offering ID only when the list is unavailable" />}
-              {offeringState === "loading" && <small className="form-hint">Loading tenant course offerings…</small>}
+            </select> : offeringState === "loading" ? <select aria-label="Active course offering" value="" disabled><option value="">Loading tenant course offerings…</option></select> : <input required value={courseOfferingId} onChange={event => changeCourseOfferingId(event.target.value)} placeholder="Enter offering ID only when the list is unavailable" />}
+              {offeringState === "loading" && <small className="form-hint">Wait for the tenant-scoped offering list before creating or loading instructor assignments.</small>}
               {offeringState === "ready" && courseOfferings.length === 0 && <small className="form-hint">No active course offerings are available in this institution.</small>}
               {offeringState === "unauthorized" && <small className="form-hint">Course offering list access is not granted to this account. Server-side learning permissions still validate any entered ID.</small>}
               {offeringState === "unavailable" && <small className="form-hint">The offering list could not be verified. The server will validate any entered ID.</small>}
@@ -361,7 +365,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
             <label>Due date<input type="datetime-local" value={dueAt} onChange={event => setDueAt(event.target.value)}/></label>
           </div>
           <label>Instructions<textarea required maxLength={10000} value={instructions} onChange={event => setInstructions(event.target.value)}/></label>
-          <div className="form-actions"><button className="btn primary" disabled={busy || (offeringState === "ready" && !courseOfferings.some(offering => offering._id === courseOfferingId.trim()))}>Create and publish</button>
+          <div className="form-actions"><button className="btn primary" disabled={busy || offeringState === "loading" || (offeringState === "ready" && !courseOfferings.some(offering => offering._id === courseOfferingId.trim()))}>Create and publish</button>
             <button type="button" className="btn secondary" disabled={busy || !courseOfferingId.trim()} onClick={() => void loadInstructorAssignments()}>Load offering assignments</button></div>
         </form>
         {instructorAssignments.length > 0 && <div className="table-scroll"><table className="data-table">
