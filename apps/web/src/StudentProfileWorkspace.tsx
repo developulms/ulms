@@ -56,7 +56,7 @@ export default function StudentProfileWorkspace({ request }: { request: ApiReque
       {loading ? <p role="status">Loading your profile…</p> :
         error ? <p className="inline-note" role="status">{error}</p> :
         profile ? (
-          <dl className="detail-grid">
+          <dl className="student-profile-grid">
             <div><dt>Legal name</dt><dd>{profile.legalGivenName} {profile.legalFamilyName}</dd></div>
             <div><dt>Preferred name</dt><dd>{profile.preferredName || "Not provided"}</dd></div>
             <div><dt>Email</dt><dd>{profile.email || "Not provided"}</dd></div>
