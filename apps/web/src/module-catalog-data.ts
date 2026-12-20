@@ -568,8 +568,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001",
       "IAM-004"
     ],
-    "status": "Planned",
-    "acceptance": "Messages reach only intended tenants, roles, cohorts and users."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped role-based audience segments, strict MongoDB validator/indexes, permission-guarded create/list and active-membership count preview with transactional outbox event. Remaining: cohort/section criteria, consent/preferences enforcement, notice binding and delivery orchestration integration, frontend controls, replica-set and cross-tenant acceptance."
   },
   {
     "id": "COM-003",
