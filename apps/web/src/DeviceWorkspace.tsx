@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { openOfflineDatabase, offlineCachePolicy } from "./offline-cache.mjs";
 
 type DeviceReadiness = {
   online: boolean;
@@ -8,6 +9,7 @@ type DeviceReadiness = {
   usedBytes: number | null;
   quotaBytes: number | null;
   persistent: boolean | null;
+  indexedDb: "checking" | "ready" | "unavailable";
 };
 
 const initialReadiness: DeviceReadiness = {
@@ -17,7 +19,8 @@ const initialReadiness: DeviceReadiness = {
   storage: "checking",
   usedBytes: null,
   quotaBytes: null,
-  persistent: null
+  persistent: null,
+  indexedDb: "checking"
 };
 
 function formatBytes(value: number | null): string {
@@ -47,6 +50,13 @@ export default function DeviceWorkspace({ installAvailable, installed, installSt
     window.addEventListener("offline", updateNetwork);
 
     async function inspectCapabilities() {
+      try {
+        await openOfflineDatabase();
+        if (!cancelled) setState(current => ({ ...current, indexedDb: "ready" }));
+      } catch {
+        if (!cancelled) setState(current => ({ ...current, indexedDb: "unavailable" }));
+      }
+
       if (!("serviceWorker" in navigator)) {
         if (!cancelled) setState(current => ({ ...current, serviceWorker: "unsupported" }));
       } else {
@@ -122,6 +132,7 @@ export default function DeviceWorkspace({ installAvailable, installed, installSt
         <article className="device-readiness-card"><span>NETWORK</span><strong>{state.online ? "Connected" : "Disconnected"}</strong><small>{state.online ? "The browser reports network connectivity." : state.serviceWorker === "active" ? "Network requests are unavailable; previously cached application resources may still load." : "Network requests are unavailable; offline application-shell availability is not confirmed."}</small></article>
         <article className="device-readiness-card"><span>APPLICATION INSTALL</span><strong>{isInstalled ? "Installed" : "Browser mode"}</strong><small>{isInstalled ? "ULMS is running as an installed application." : "Use the browser's install action when available."}</small></article>
         <article className="device-readiness-card"><span>SERVICE WORKER</span><strong>{state.serviceWorker === "active" ? "Active" : state.serviceWorker === "registered" ? "Registered" : state.serviceWorker === "checking" ? "Checking…" : state.serviceWorker === "unsupported" ? "Unsupported" : "Not detected"}</strong><small>Application-shell caching and update handling only; this does not confirm data synchronization.</small></article>
+        <article className="device-readiness-card"><span>INDEXEDDB OFFLINE STORE</span><strong>{state.indexedDb === "ready" ? "Ready" : state.indexedDb === "checking" ? "Checking…" : "Unavailable"}</strong><small>{state.indexedDb === "ready" ? "Tenant- and subject-scoped store is initialized. No data is cached automatically." : "Approved offline data cannot be stored until IndexedDB is available."}</small></article>
         <article className="device-readiness-card"><span>BROWSER STORAGE</span><strong>{state.storage === "available" ? "Available" : state.storage === "checking" ? "Checking…" : state.storage === "unsupported" ? "Unsupported" : "Unavailable"}</strong><small>{state.persistent === null ? "Persistence status not reported." : state.persistent ? "Browser granted persistent storage." : "Browser has not granted persistent storage."}</small></article>
       </div>
     </section>
@@ -141,14 +152,14 @@ export default function DeviceWorkspace({ installAvailable, installed, installSt
     </section>
 
     <section className="panel">
-      <div className="panel-head"><div><h2>Offline data and device governance</h2><p>Capabilities that still require trusted-device APIs and governed synchronization services.</p></div><span className="pill amber"><i/>Backend integration pending</span></div>
+      <div className="panel-head"><div><h2>Offline data and device governance</h2><p>Capabilities that still require trusted-device APIs and governed synchronization services.</p></div><span className={"pill " + (state.indexedDb === "ready" ? "green" : "amber")}><i/>{state.indexedDb === "ready" ? "Local store ready" : "Local store unavailable"}</span></div>
       <ul className="workflow-steps">
         <li><span>1</span><div><b>Trusted device registration</b><small>Register a device against the signed-in identity, active tenant and approved device policy.</small></div></li>
-        <li><span>2</span><div><b>Policy-approved offline data</b><small>Define data classification, cache scope, encryption, expiry and revocation rules before storing academic records.</small></div></li>
+        <li><span>2</span><div><b>Policy-approved offline data</b><small>Only course content, course outlines, academic calendars and library metadata are allowlisted. Each record requires a verified tenant and authenticated subject scope, bounded size and expiry. Sensitive grades, transcripts, submissions, credentials and personal data are rejected.</small></div></li>
         <li><span>3</span><div><b>Durable synchronization queue</b><small>Persist authorized changes with idempotency keys and tenant/user context; do not queue unsupported mutations.</small></div></li>
         <li><span>4</span><div><b>Conflict and revocation handling</b><small>Resolve stale writes, revoked devices and audit history through server-authoritative workflows.</small></div></li>
       </ul>
-      <div className="inline-note">This screen reports actual browser capabilities only. Device enrollment, encrypted academic-data caching and durable synchronization are not enabled by this frontend and are not simulated.</div>
+      <div className="inline-note">The IndexedDB schema is initialized without caching records. Data writes require an explicit verified tenant and subject scope; the current cache policy allowlists: {offlineCachePolicy().approvedCollections.join(", ")}. Device enrollment, encryption-at-rest key management and durable synchronization remain separate acceptance items.</div>
     </section>
   </div>;
 }
