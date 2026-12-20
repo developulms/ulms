@@ -88,7 +88,7 @@
 | INT-003 | Durable event and transactional outbox | Integration and orchestration | In progress | `integrations` | PLT-001 | Not verified |
 | INT-004 | Payment orchestration | Integration and orchestration | Planned | `integrations` | INT-001, INT-002 | Not verified |
 | INT-005 | Hosting and infrastructure orchestration | Integration and orchestration | Planned | `integrations` | PLT-003, IAM-005 | Not verified |
-| DEV-001 | Developer API gateway and contracts | Developer ecosystem | Planned | `developer` | IAM-003, INT-001 | Not verified |
+| DEV-001 | Developer API gateway and contracts | Developer ecosystem | In progress | `developer` | IAM-003, INT-001 | Not verified |
 | DEV-002 | API credentials, scopes and quotas | Developer ecosystem | Planned | `developer` | IAM-005, DEV-001 | Not verified |
 | DEV-003 | ULMS SDK distribution and compatibility | Developer ecosystem | Planned | `developer` | DEV-001 | Not verified |
 | DEV-004 | Extension registry and lifecycle | Developer ecosystem | Planned | `developer` | DEV-001, DEV-003 | Not verified |
