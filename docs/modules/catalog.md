@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-19):** 91 atomic modules; 12 In progress, 79 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 13 In progress, 78 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -79,7 +79,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | MAC-004 | Master Admin Console | Integration and infrastructure administration | INT-001, IAM-005 | Planned | Provider and hosting controls are safely managed and observable. |
 | MAC-005 | Master Admin Console | Demo-data lifecycle management | PLT-001, IAM-005 | Planned | Synthetic demo data can be enabled/disabled, hidden/unhidden and removed; production seeding is prohibited. |
 | MAD-001 | Master Admin Dashboard | Platform and service health overview | OPS-002, OPS-003 | Planned | Dashboard presents authoritative health state and operational status. |
-| MAD-002 | Master Admin Dashboard | Tenant activity and onboarding visibility | PLT-002, INT-003 | In progress | Authenticated MAD overview now reports bounded tenant-registry lifecycle totals, tenants created in 24h and explicitly labelled recorded activity-projection events, with aggregate integrity checks, audit and typed frontend visibility. Projection writer/outbox integration, provisioning-stage telemetry, freshness, replica-set HTTP and browser acceptance remain outstanding. |
+| MAD-002 | Master Admin Dashboard | Tenant activity and onboarding visibility | PLT-002, INT-003 | In progress | Authenticated MAD overview reports bounded tenant lifecycle totals, tenants created in 24h and explicitly labelled recorded activity-projection events, with aggregate integrity checks, audit and typed frontend visibility. Projection/outbox coverage, provisioning-stage telemetry, freshness and replica-set/browser acceptance remain outstanding. |
 | MAD-003 | Master Admin Dashboard | Service performance and reliability metrics | OPS-002 | Planned | Latency, errors and availability are measured with defined thresholds. |
 | MAD-004 | Master Admin Dashboard | Resource utilization and capacity view | OPS-002, OPS-003 | Planned | Resource consumption and capacity trends are traceable to source metrics. |
 | MAD-005 | Master Admin Dashboard | Financial metrics and operational alerts | FIN-007, OPS-002 | Planned | Authorized operational and financial indicators surface actionable alerts. |
