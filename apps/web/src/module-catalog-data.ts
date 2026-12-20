@@ -867,8 +867,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "INT-003"
     ],
-    "status": "Planned",
-    "acceptance": "Jobs are durable, retry-safe, observable and tenant-context aware."
+    "status": "In progress",
+    "acceptance": "Pure job-envelope policy binds tenant identity from trusted server context, validates bounded JSON payloads and idempotency identifiers, and calculates capped exponential retry delays; durable MongoDB lifecycle, worker runtime, handler authorization and full acceptance remain open."
   },
   {
     "id": "OPS-002",
