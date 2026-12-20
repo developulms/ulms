@@ -16,3 +16,14 @@ test("requires lifecycle evidence for published and withdrawn notices",()=>{
  assert.throws(()=>validateAnnouncementListResponse({items:[{...row,status:"PUBLISHED"}],page},tenantId),/lifecycle evidence/);
  assert.throws(()=>validateAnnouncementListResponse({items:[{...row,status:"WITHDRAWN"}],page},tenantId),/lifecycle evidence/);
 });
+
+test("rejects cross-tenant audience scopes and duplicate audience targets",()=>{
+ const foreign={...row,audience:[{kind:"ROLE",tenantId:"tenant-b",targetId:"STUDENT"}]};
+ const duplicate={...row,audience:[{kind:"ROLE",tenantId,targetId:"STUDENT"},{kind:"ROLE",tenantId,targetId:"STUDENT"}]};
+ assert.throws(()=>validateAnnouncementListResponse({items:[foreign],page},tenantId),/audience belongs to another tenant/);
+ assert.throws(()=>validateAnnouncementListResponse({items:[duplicate],page},tenantId),/duplicate scopes/);
+});
+test("rejects public notices with non-tenant audience scopes",()=>{
+ const invalid={...row,visibility:"PUBLIC",audience:[{kind:"ROLE",tenantId,targetId:"STUDENT"}]};
+ assert.throws(()=>validateAnnouncementListResponse({items:[invalid],page},tenantId),/Public announcement audience/);
+});
