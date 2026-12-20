@@ -70,3 +70,33 @@ test("real tenant collection boundary prepends trusted tenant scope to report ag
   assert.deepEqual(capturedPipeline[0],{$match:{tenantId:"university-a"}});
   assert.deepEqual(capturedPipeline[1],{$match:{resourceType:{$in:["student","enrollment","staff","course_offering","academic_program","organization","department","faculty"]}}});
 });
+
+ 
+test("programme enrollment analytics joins only active offerings and programmes within the trusted tenant",async()=>{
+  const tenant=new TenantContextService();
+  let captured;
+  const factory={forCollection:name=>({aggregate:pipeline=>({toArray:async()=>{
+    captured={name,pipeline};
+    return [{_id:"program-1",programName:"Applied Sciences",activeEnrollments:24,activeOfferings:3}];
+  }})})};
+  const service=new AnalyticsService(tenant,new AuthorizationService(tenant),factory);
+  const principal={subjectId:"analyst-1",tenantIds:["university-a"],permissions:["analytics.report.read"]};
+  const result=await tenant.run({tenantId:"university-a",subjectId:"analyst-1",principal},()=>service.enrollmentByProgram("25"));
+  assert.deepEqual(result.items,[{programId:"program-1",programName:"Applied Sciences",activeEnrollments:24,activeOfferings:3}]);
+  assert.equal(result.limit,25);
+  assert.equal(captured.name,"tenant_resource_registry");
+  assert.deepEqual(captured.pipeline[0],{$match:{tenantId:"university-a"}});
+  const lookups=captured.pipeline.filter(stage=>stage.$lookup);
+  assert.equal(lookups.length,2);
+  for(const lookup of lookups){
+    const match=lookup.$lookup.pipeline.find(stage=>stage.$match);
+    assert.ok(JSON.stringify(match).includes("$$tenantId"));
+    assert.ok(JSON.stringify(match).includes("$$"));
+  }
+  await assert.rejects(tenant.run({tenantId:"university-a",subjectId:"analyst-1",principal},()=>service.enrollmentByProgram("101")),BadRequestException);
+});
+
+test("programme enrollment analytics denies callers without analytics permission",async()=>{
+  const {service,run}=setup([]);
+  await assert.rejects(run(()=>service.enrollmentByProgram()),ForbiddenException);
+});
