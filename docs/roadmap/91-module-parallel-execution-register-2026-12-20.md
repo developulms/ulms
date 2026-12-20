@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 26 In progress / 65 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 27 In progress / 64 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -29,12 +29,15 @@
 | IAM-003 | Identity and access management | Role-based access control (RBAC) | In progress |
 | IAM-004 | Identity and access management | Attribute-based access control (ABAC) | In progress |
 | ACA-001 | Academic administration | Academic calendar and term management | In progress |
+| ACA-002 | Academic administration | Faculty, school and department management | In progress |
 | ACA-003 | Academic administration | Program and curriculum management | In progress |
 | ACA-004 | Academic administration | Course catalog management | In progress |
 | ACA-005 | Academic administration | Class, cohort and section management | In progress |
 | ACA-006 | Academic administration | Student admission and enrollment | In progress |
+| LRN-001 | Learning operations | Course learning workspace | In progress |
 | LRN-004 | Learning operations | Assignment creation and submission | In progress |
 | LRN-005 | Learning operations | Assessment and examination management | In progress |
+| COM-001 | Communication and notices | Notice and announcement publishing | In progress |
 | COM-003 | Communication and notices | Notification delivery orchestration | In progress |
 | COM-005 | Communication and notices | User communication preferences | In progress |
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | In progress |
@@ -43,11 +46,20 @@
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
 | LIB-001 | Library services | Library catalog and holdings | In progress |
 
+## LRN-001 — Course learning workspace (active increment)
+
+- Branch: `feature/lrn-001-course-learning-workspace` (child of the LIB-001 parallel delivery branch).
+- Frontend now loads `GET /academic/course-offerings?status=active&limit=100`, validates the response contract and rejects mixed-tenant result sets before presenting offerings to instructors.
+- Instructor assignment creation and review use a selected active offering instead of requiring a manually copied identifier when the offering list is available. A guarded manual-ID fallback remains visible only when the listing endpoint is unavailable or unauthorized; the learning API still enforces active tenant offering and permissions.
+- Tenant changes and session expiry invalidate pending offering requests and clear tenant-scoped offering/assignment state.
+- Student assignment/submission workflows remain connected to the existing server-verified student identity and enrollment checks.
+- Added focused tests for response validation, active-only filtering, mixed-tenant rejection and offering labels. Exact-head CI, role-specific course home/roster, replica-set and browser acceptance remain outstanding; LRN-001 is In progress, not complete.
+
 ## Planned module dependency waves
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 8 modules
+### Wave 1 — 6 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -55,7 +67,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 
 
-| LRN-001 | Learning operations | Course learning workspace | ACA-005, IAM-003 | Authorized learners and instructors access the correct course workspace. |
 | LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | Assessment outcomes are aggregated using documented grading rules. |
 
 
@@ -169,10 +180,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 68.
-- Planned modules scheduled in waves: 68.
+- Planned modules in source catalogue: 64.
+- Planned modules scheduled in waves: 64.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 23.
+- Active modules retained separately: 27.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
