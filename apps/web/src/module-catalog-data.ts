@@ -211,7 +211,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-006",
       "REC-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Progression rules calculate standing and flag exceptions with traceable decisions."
   },
   {
