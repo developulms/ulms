@@ -71,21 +71,22 @@ export class CrossDomainSearchService {
     const sourcesSearched: string[] = [];
     const tasks: Promise<CrossDomainSearchResult[]>[] = [];
 
-    const run = async <T extends SearchDocument>(
+    const run = async (
       sourceName: string,
       permission: string,
       resourceType: string,
       collectionName: string,
-      filter: Filter<T>,
+      filter: Filter<SearchDocument>,
       workspace: SearchWorkspace,
       domain: string,
-      subtitle: (row: T) => string
+      subtitle: (row: SearchDocument) => string
     ): Promise<CrossDomainSearchResult[]> => {
       if (!this.permitted(permission, resourceType, context.tenantId)) return [];
       sourcesSearched.push(sourceName);
-      const rows = await this.collections.forCollection<T>(collectionName)
+      const rows = await this.collections.forCollection<SearchDocument>(collectionName)
         .find(filter).sort({ updatedAt: -1, _id: 1 }).limit(perSource).toArray();
-      return rows.map(row => result(row, domain, workspace, subtitle(row)))
+      const documents = rows as unknown as SearchDocument[];
+      return documents.map(row => result(row, domain, workspace, subtitle(row)))
         .filter((item): item is CrossDomainSearchResult => item !== null);
     };
 
