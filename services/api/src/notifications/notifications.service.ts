@@ -152,7 +152,7 @@ export class NotificationsService {
   }
 
   async getMyPreferences() {
-    const { subjectId, tenantId } = this.context.require();
+    const { subjectId } = this.context.require();
     const stored = await this.preferences.findOne({ actorId: subjectId });
     return {
       mutedCategories: stored?.mutedCategories ?? [],
@@ -162,7 +162,7 @@ export class NotificationsService {
   }
 
   async updateMyPreferences(input: UpdateNotificationPreferencesInput) {
-    const { subjectId, tenantId } = this.context.require();
+    const { subjectId } = this.context.require();
     if (!input || typeof input !== "object" || Array.isArray(input) ||
       Object.keys(input).length !== 1 || !Array.isArray(input.mutedCategories) ||
       input.mutedCategories.length > CATEGORIES.size ||
