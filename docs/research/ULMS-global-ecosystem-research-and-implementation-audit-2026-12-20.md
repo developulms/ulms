@@ -210,7 +210,7 @@ Both repositories are accessible and must be treated as evidence-bearing source 
 | Web source files | 270 | 98 |
 | API source files | 210 (`services/api/src`) | 164 (`apps/api/src`) |
 | API test files | 132 | Existing tests are co-located as `.spec.ts`; separate `apps/api/test(s)` count is 0 |
-| Documentation files | 208 (`docs/`) | 191 (`DOCS/`) |
+| Documentation files | 208 (`docs/`) | 201 (`DOCS/`) |
 
 Path-level comparison at the audited commits found 91 shared file paths: 46 have identical Git blob SHA and 45 differ. The newer repository also has many source files absent from the older tree, while the older repository retains 396 paths not present in the newer tree (including DOCS records and legacy API/frontend material). These path counts are not a semantic parity score.
 
