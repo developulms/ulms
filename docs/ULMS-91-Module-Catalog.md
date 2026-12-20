@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-21):** 91 atomic modules; 23 In progress, 68 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-21):** 91 atomic modules; 24 In progress, 67 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -62,7 +62,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | FIN-004 | Finance and payments | Receipts and payment confirmations | FIN-003 | Planned | Receipts are issued only for verified transactions and are auditable. |
 | FIN-005 | Finance and payments | Scholarships, sponsorships and waivers | FIN-002, IAM-004 | Planned | Awards and waivers follow eligibility, approval and audit rules. |
 | FIN-006 | Finance and payments | Refunds and financial adjustments | FIN-002, FIN-003 | Planned | Refunds/adjustments require authorization, reason codes and ledger consistency. |
-| FIN-007 | Finance and payments | Finance reconciliation and reporting | FIN-002, FIN-003, FIN-006 | Planned | Institutional totals reconcile against payment-provider and ledger records. |
+| FIN-007 | Finance and payments | Finance reconciliation and reporting | FIN-002, FIN-003, FIN-006 | In progress | Deterministic read-only reconciliation preview supports exact provider/account/reference, currency, direction and minor-unit matching, split settlements, explicit exceptions and per-currency totals; tenant-scoped ingestion, persistent batches, maker-checker approval, ledger posting, audit/outbox and end-to-end acceptance remain outstanding. |
 | LIB-001 | Library services | Library catalog and holdings | PLT-001 | Planned | Catalog records and physical/digital holdings are searchable and tenant-owned. |
 | LIB-002 | Library services | Digital library resources | LIB-001, IAM-003 | Planned | Licensed digital content is discoverable and access-controlled. |
 | LIB-003 | Library services | Circulation and loan management | LIB-001, PPL-001 | Planned | Check-out, return, renewal and loan rules update item availability correctly. |
