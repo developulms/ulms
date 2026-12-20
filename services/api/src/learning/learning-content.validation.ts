@@ -2,7 +2,7 @@ import { BadRequestException } from "@nestjs/common";
 import { CreateLearningContentInput, UpdateLearningContentInput } from "./learning-content.types";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const URL = /^https:\/\//i;
+const URL = /^https:\/\//;
 
 function plainObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value) &&
