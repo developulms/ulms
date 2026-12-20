@@ -79,5 +79,5 @@ test("returns immutable preview and never represents it as approved", () => {
   assert.equal(Object.isFrozen(preview), true);
   assert.equal(Object.isFrozen(preview.lines), true);
   assert.equal(Object.isFrozen(preview.lines[0]), true);
-  assert.throws(() => { preview.lines[0].status = "approved"; }, TypeError);
+  assert.equal(Reflect.set(preview.lines[0], "status", "approved"), false);
 });
