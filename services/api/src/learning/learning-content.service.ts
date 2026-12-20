@@ -5,7 +5,6 @@ import { AuthorizationService } from "../authorization/authorization.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { Resource } from "./learning-content.resource";
 import { LearningContentDocument, LearningContentVersionDocument, CreateLearningContentInput, UpdateLearningContentInput } from "./learning-content.types";
 import { validateCreateLearningContent, validateUpdateLearningContent } from "./learning-content.validation";
 
