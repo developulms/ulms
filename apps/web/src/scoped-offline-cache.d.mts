@@ -12,7 +12,7 @@ export type OfflineStorageAdapter = {
   listAll(): Promise<unknown[]>;
 };
 export type ScopedOfflineCache = {
-  put(entry: OfflineCacheEntry): Promise<void>;
+  put(entry: OfflineCacheEntry): Promise<{ key: string; expiresAt: number }>;
   get(scope: OfflineCacheScope & { kind: OfflineCacheEntry["kind"]; recordId: string }): Promise<Record<string, unknown> | null>;
   clearScope(scope: OfflineCacheScope): Promise<number>;
   purgeExpired(): Promise<number>;
