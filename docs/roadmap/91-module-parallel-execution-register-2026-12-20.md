@@ -29,12 +29,14 @@
 | IAM-003 | Identity and access management | Role-based access control (RBAC) | In progress |
 | IAM-004 | Identity and access management | Attribute-based access control (ABAC) | In progress |
 | ACA-001 | Academic administration | Academic calendar and term management | In progress |
+| ACA-002 | Academic administration | Faculty, school and department management | In progress |
 | ACA-003 | Academic administration | Program and curriculum management | In progress |
 | ACA-004 | Academic administration | Course catalog management | In progress |
 | ACA-005 | Academic administration | Class, cohort and section management | In progress |
 | ACA-006 | Academic administration | Student admission and enrollment | In progress |
 | LRN-004 | Learning operations | Assignment creation and submission | In progress |
 | LRN-005 | Learning operations | Assessment and examination management | In progress |
+| COM-001 | Communication and notices | Notice and announcement publishing | In progress |
 | COM-003 | Communication and notices | Notification delivery orchestration | In progress |
 | COM-005 | Communication and notices | User communication preferences | In progress |
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | In progress |
