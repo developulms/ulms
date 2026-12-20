@@ -16,13 +16,14 @@
 - Both successful and denied reads/writes append integrity-hashed platform audit evidence in the same MongoDB transaction.
 - Publishing retires the prior current version and inserts a new immutable version in one transaction.
 - Validates canonical scope/tenant/key binding, trimmed reason, JSON-only payloads, nesting and 16 KiB bounds, and rejects secret material, MongoDB operator/dotted keys and prototype-sensitive names. Secret values must remain in managed secret stores and only references belong in configuration.
+- Added a dedicated MAC configuration registry workspace and navigation route with scoped lookup, JSON editing, publishing, live API responses and fail-closed authorization feedback.
 - Added focused tests for scope validation, unsafe values, version advancement, audited reads and denied-write audit persistence, plus migration registration/schema/index tests.
 
 ## Remaining acceptance work
 
 - Run exact-head TypeScript build and API tests; fix any compile, lint, migration checksum or test failures.
 - Add authenticated HTTP + MongoDB replica-set integration tests for permission denial, MFA denial, transaction rollback, concurrent version publication, current-version uniqueness and audit atomicity.
-- Add MAC configuration workspace with history/compare/rollback workflows, policy preview and operator-facing validation errors.
+- Extend the MAC configuration workspace with history/compare/rollback workflows, policy preview and operator-facing validation errors.
 - Implement managed-secret reference resolution and approved Vercel Development/Preview/Production synchronization with dry-run, verification, rollback and secret redaction.
 - Add configuration schema registry and typed validation contracts per namespace; enforce tenant-specific policy inheritance and override rules.
 - Reconcile implementation with `helloinnovators4/ulms` without claiming code parity or acceptance.
