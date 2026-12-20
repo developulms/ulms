@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 27 In progress / 64 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 28 In progress / 63 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -38,6 +38,7 @@
 | LRN-004 | Learning operations | Assignment creation and submission | In progress |
 | LRN-005 | Learning operations | Assessment and examination management | In progress |
 | COM-001 | Communication and notices | Notice and announcement publishing | In progress |
+| COM-002 | Communication and notices | Audience targeting and segmentation | In progress |
 | COM-003 | Communication and notices | Notification delivery orchestration | In progress |
 | COM-005 | Communication and notices | User communication preferences | In progress |
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | In progress |
@@ -55,11 +56,21 @@
 - Student assignment/submission workflows remain connected to the existing server-verified student identity and enrollment checks.
 - Added focused tests for response validation, active-only filtering, mixed-tenant rejection and offering labels. Exact-head CI, role-specific course home/roster, replica-set and browser acceptance remain outstanding; LRN-001 is In progress, not complete.
 
+## COM-002 — Audience targeting and segmentation (active increment)
+
+- Branch: `feature/com-002-audience-segmentation`, based on the active LRN-001 parallel branch.
+- Added tenant-owned notice audience policies with explicit role-code, cohort-ID and user-ID selectors, bounded and duplicate-free identifiers, and explicit `any`/`all` match semantics.
+- Policies are readable and replaceable only while the associated notice is a draft; replacement uses optimistic concurrency. Empty selectors (implicit tenant-wide broadcast), unknown fields, malformed IDs and stale versions are rejected.
+- Added a strict MongoDB Native validator, tenant/notice unique index and selector indexes in migration 0057; migration is registered after notice migration 0055 and library migration 0056.
+- Audience create/update events are appended to the transactional outbox without disclosing recipient IDs in event payloads. The tenant-scoped repository enforces the active tenant boundary.
+- Added focused validation and service tests for explicit targeting, broad-target rejection, duplicate/malformed/oversized selectors, concurrency, lifecycle and authorization.
+- Remaining: resolve current memberships, role assignments and cohort enrollments into actual recipients; enforce audience policy during delivery; add a responsive audience editor and recipient preview; live replica-set, cross-tenant delivery and browser acceptance. COM-002 is In Progress, not complete.
+
 ## Planned module dependency waves
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 6 modules
+### Wave 1 — 5 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -70,7 +81,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | Assessment outcomes are aggregated using documented grading rules. |
 
 
-| COM-002 | Communication and notices | Audience targeting and segmentation | PLT-001, IAM-004 | Messages reach only intended tenants, roles, cohorts and users. |
 | OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Jobs are durable, retry-safe, observable and tenant-context aware. |
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Backups are protected and restore procedures are regularly tested. |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | PLT-001, IAM-004 | Reports enforce tenant and role scope and expose documented definitions. |
