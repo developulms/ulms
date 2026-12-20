@@ -297,7 +297,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005",
       "PPL-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Attendance is recorded, corrected and reported with role-based access."
   },
   {
