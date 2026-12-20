@@ -161,3 +161,52 @@ test("denied publishing commits a denial audit event and writes no configuration
     else process.env.OIDC_PLATFORM_ADMIN_ACR = previousAcr;
   }
 });
+
+test("current configuration reads require a grant and append read audit evidence", async () => {
+  const auditEvents = [];
+  const session = { transaction: true };
+  const mongo = {
+    withTransaction: async (operation) => operation(session),
+    db: { collection: (name) => {
+      assert.equal(name, "platform_configuration_versions");
+      return { findOne: async (filter, options) => {
+        assert.deepEqual(filter, { scope: "tenant", tenantId: "north-campus", key: "academic.default-timezone", isCurrent: true });
+        assert.equal(options.session, session);
+        return {
+          scope: "tenant", tenantId: "north-campus", key: "academic.default-timezone",
+          version: 2, value: { timezone: "Europe/Amsterdam" }, createdAt: new Date("2026-12-20T10:00:00.000Z")
+        };
+      } };
+    } }
+  };
+  const audit = {
+    hasGrant: async (actorId, permission, now, actualSession) => {
+      assert.equal(actorId, "platform-admin-1");
+      assert.equal(permission, "platform.configuration.read");
+      assert.equal(actualSession, session);
+      return true;
+    },
+    appendAudit: async (event, actualSession) => {
+      assert.equal(actualSession, session);
+      auditEvents.push(event);
+    }
+  };
+  const service = new PlatformConfigurationRegistryService(mongo, audit);
+  const result = await service.readCurrent({
+    principal: { subjectId: "platform-admin-1", tenantIds: [] },
+    scope: "tenant", tenantId: "north-campus", key: "academic.default-timezone"
+  });
+  assert.equal(result.version, 2);
+  assert.equal(result.value.timezone, "Europe/Amsterdam");
+  assert.equal(auditEvents.length, 1);
+  assert.equal(auditEvents[0].operation, "platform.configuration.read");
+  assert.match(auditEvents[0].integrityHash, /^[a-f0-9]{64}$/);
+});
+
+test("current configuration reads reject platform scope with a tenant binding", async () => {
+  const service = new PlatformConfigurationRegistryService({}, {});
+  await assert.rejects(() => service.readCurrent({
+    principal: { subjectId: "platform-admin-1", tenantIds: [] },
+    scope: "platform", tenantId: "north-campus", key: "platform.branding"
+  }));
+});
