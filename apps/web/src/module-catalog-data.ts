@@ -126,7 +126,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Security-relevant actions are attributable, searchable and protected from silent alteration."
   },
   {
