@@ -28,3 +28,8 @@ This increment does not yet provide CRUD APIs, persistence, approval/publication
 6. Add the responsive MAC/communications template authoring workspace, browser E2E and replica-set tenant-isolation tests.
 
 COM-004 remains In Progress, not complete.
+
+
+## Frontend authoring workspace
+
+The Communications centre includes a Templates tab with a local-only composer for stable template keys, canonical BCP 47 locale selection, subject/body placeholders, variable previews and plain-text rendering. It does not persist, approve, publish or deliver templates. Tenant-scoped API persistence, immutable versioning, RBAC/ABAC, approval, audit/outbox and channel-safe provider delivery remain explicit acceptance work.
