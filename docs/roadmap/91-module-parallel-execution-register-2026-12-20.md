@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 33 In progress / 58 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 34 In progress / 57 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -126,11 +126,20 @@
 - Added the responsive reporting workspace, report validation, focused service tests and API/frontend wiring tests.
 - Remaining: report definitions/metadata, date-range filters, CSV/PDF exports, scheduled delivery, live replica-set tenant-isolation acceptance and browser E2E. ANA-001 remains In Progress, not complete.
 
+## ANA-004 — Cross-domain search and discovery (active increment)
+
+- Added `GET /search` as a tenant-scoped API module using the existing TenantMongoCollectionFactory and AuthorizationService.
+- Queries active academic courses, active course offerings, active library records, published notices and published learning content linked to active course offerings.
+- Each source is queried only after its own explicit domain read permission succeeds. Missing permission skips that source rather than widening access or failing unrelated permitted sources.
+- Adds migration 0063 with tenant-prefixed weighted text indexes for the five source collections.
+- Adds a dedicated Search & Discovery React workspace with validated live API responses, loading/empty/error/denied states and navigation into the relevant domain workspace.
+- Remaining: record-level ABAC proof for every source, replica-set tenant-negative HTTP tests, cursor pagination, query-plan/scale acceptance, accessibility and authenticated browser E2E. ANA-004 remains In Progress.
+
 ## Planned module dependency waves
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 5 modules
+### Wave 1 — 3 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -144,7 +153,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Jobs are durable, retry-safe, observable and tenant-context aware. |
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Backups are protected and restore procedures are regularly tested. |
 
-| ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | Search results respect tenant boundaries and record-level permissions. |
 
 ### Wave 2 — 9 modules
 
@@ -249,10 +257,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 58.
-- Planned modules scheduled in waves: 58.
+- Planned modules in source catalogue: 57.
+- Planned modules scheduled in waves: 57.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 33.
+- Active modules retained separately: 34.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
