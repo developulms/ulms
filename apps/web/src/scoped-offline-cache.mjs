@@ -167,3 +167,79 @@ export function createIndexedDbOfflineStorage({
     }
   };
 }
+
+
+/**
+ * Bind cache cleanup to authenticated context lifecycle events.
+ * getScope must read the application's trusted, already-verified tenant and subject.
+ * This helper never infers identity from URL, local storage or cached records.
+ */
+export function bindScopedOfflineCacheLifecycle({
+  cache,
+  getScope,
+  eventTarget = globalThis.window,
+  onError = () => {}
+}) {
+  if (!cache || typeof cache.clearScope !== "function" ||
+      typeof getScope !== "function" ||
+      !eventTarget || typeof eventTarget.addEventListener !== "function" ||
+      typeof eventTarget.removeEventListener !== "function" ||
+      typeof onError !== "function") {
+    throw new TypeError("OFFLINE_LIFECYCLE_BINDING_INVALID");
+  }
+
+  const readScope = () => {
+    try {
+      const value = getScope();
+      if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+      const scope = { tenantId: value.tenantId, subjectId: value.subjectId };
+      scopeKey(scope.tenantId, scope.subjectId);
+      return scope;
+    } catch (error) {
+      onError(error);
+      return null;
+    }
+  };
+
+  let activeScope = readScope();
+  let pending = Promise.resolve();
+  let disposed = false;
+
+  const enqueueClear = scope => {
+    if (!scope) return;
+    pending = pending.then(() => cache.clearScope(scope)).catch(error => {
+      onError(error);
+    });
+  };
+
+  const handleTenantChange = () => {
+    if (disposed) return;
+    const previous = activeScope;
+    const next = readScope();
+    activeScope = next;
+    if (previous && (!next || previous.tenantId !== next.tenantId || previous.subjectId !== next.subjectId)) {
+      enqueueClear(previous);
+    }
+  };
+
+  const handleSessionExpired = () => {
+    if (disposed) return;
+    const previous = activeScope;
+    activeScope = null;
+    enqueueClear(previous);
+  };
+
+  eventTarget.addEventListener("ulms:tenant-context-changed", handleTenantChange);
+  eventTarget.addEventListener("ulms:session-expired", handleSessionExpired);
+
+  return {
+    flush: () => pending,
+    dispose() {
+      if (disposed) return pending;
+      disposed = true;
+      eventTarget.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
+      eventTarget.removeEventListener("ulms:session-expired", handleSessionExpired);
+      return pending;
+    }
+  };
+}
