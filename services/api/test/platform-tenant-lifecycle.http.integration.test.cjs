@@ -40,7 +40,7 @@ test("MAC tenant provisioning and lifecycle transitions enforce MFA, grants, CAS
           if (!subjectId) return null;
           const stale = credential === "tenant-lifecycle-stale";
           return {
-            subjectId, tenantIds: [], roles: [], permissions: [],
+            subjectId, tenantIds: ["tenant-a"], roles: [], permissions: [],
             authenticationContext: {
               acr: "urn:ulms:platform-admin:mfa",
               amr: ["pwd", "otp"],
