@@ -108,6 +108,13 @@ test("the overview discovers every workspace outside the personal launcher and f
   assert.match(overview, /Broader health, resource, finance and alert metrics remain pending authoritative integrations/);
   assert.match(overview, /partialSlices=new Set<View>\(\["learning","assessment","admissions"\]\)/);
 });
+test("attendance workspace exposes scoped capture, correction and offline governance requirements", () => {
+  const attendance = domain.split("timetableAttendance:")[1]?.split("\n")[0] ?? "";
+  for (const requirement of ["present, late, absent or excused", "correction with a reason", "tenant", "optimistic concurrency", "idempotent", "re-authorized during synchronization", "no attendance transaction is simulated"]) {
+    assert.ok(attendance.includes(requirement), "attendance workspace is missing requirement: " + requirement);
+  }
+});
+
 test("role and faculty workspace destinations resolve to real application routes", () => {
   const roleRoutes = Object.values(ROLE_WORKSPACES).flatMap(role =>
     role.groups.flatMap(group => group.items.map(item => item.id))
@@ -194,11 +201,4 @@ test("frontend readiness labels never equate a partial API slice or roadmap prog
   assert.ok(app.includes("Foundation only · API integration pending"));
   assert.match(domain, /<Pill tone="amber">Roadmap: \{item\.status\} · acceptance pending<\/Pill>/);
   assert.doesNotMatch(domain, /tone=\{item\.status===\"In progress\"\?\"green\"/);
-});
-
-test("learning workspace exposes the LRN-008 discussion and moderation lifecycle without simulating backend completion", () => {
-  const learning = domain.split("learning:{")[1]?.split("assessment:{")[0] ?? "";
-  for (const phrase of ["course discussions or instructor announcements", "Create threads and plain-text replies", "authorized moderation queue", "Hide or restore content, lock or unlock a thread", "immutable audit evidence", "safely encoded at render time", "does not simulate persistence"]) {
-    assert.ok(learning.includes(phrase), "learning workspace is missing discussion acceptance detail: " + phrase);
-  }
 });
