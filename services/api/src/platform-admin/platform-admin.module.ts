@@ -21,6 +21,7 @@ import { MadOverviewRepository } from "./mad-overview.repository";
 import { MadOverviewService } from "./mad-overview.service";
 import { TenantLifecycleController } from "../tenancy/tenant-lifecycle.controller";
 import { TenantLifecycleService } from "../tenancy/tenant-lifecycle.service";
+import { TenantRegistryLifecycleRepository } from "./tenant-registry-lifecycle.repository";
 
 @Module({
   imports: [MongoModule],
@@ -47,7 +48,8 @@ import { TenantLifecycleService } from "../tenancy/tenant-lifecycle.service";
     PlatformDemoDataApprovalRepository,
     MadOverviewRepository,
     MadOverviewService,
-    TenantLifecycleService
+    TenantLifecycleService,
+    TenantRegistryLifecycleRepository
   ]
 })
 export class PlatformAdminModule {}
