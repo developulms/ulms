@@ -10,7 +10,7 @@ function setup(permissions=["analytics.report.read"]) {
   const calls=[];
   const rows=[
     {_id:{resourceType:"student",status:"active"},count:12},
-    {_id:{resourceType:"student",status:"suspended"},count:2},
+    {_id:{resourceType:"student",status:"archived"},count:2},
     {_id:{resourceType:"course_offering",status:"active"},count:3},
     {_id:{resourceType:"unknown",status:"active"},count:900},
     {_id:{resourceType:"staff",status:"invalid"},count:4}
@@ -36,7 +36,7 @@ test("operational summary aggregates bounded resource counts and filters unsuppo
   assert.equal(result.totals.staff,0);
   assert.equal(result.byStatus.length,3);
   assert.equal(calls[0].name,"tenant_resource_registry");
-  assert.deepEqual(calls[0].pipeline[0],{ $match:{resourceType:{$in:["student","staff","course","course_offering","enrollment","program","department","faculty"]}} });
+  assert.deepEqual(calls[0].pipeline[0],{ $match:{resourceType:{$in:["student","enrollment","staff","course_offering","academic_program","organization","department","faculty"]}} });
 });
 
 test("enrollment report groups only active enrollments and bounds result limits",async()=>{
