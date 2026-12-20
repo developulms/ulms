@@ -929,8 +929,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001",
       "IAM-004"
     ],
-    "status": "Planned",
-    "acceptance": "Reports enforce tenant and role scope and expose documented definitions."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped operational summary and active-enrollment-by-offering reports use the MongoDB tenant collection boundary, ABAC permission checks, bounded aggregation and validated responsive report workspace. Remaining: report definitions/metadata, date-range filters, CSV/PDF exports, scheduled delivery, live replica-set tenant-isolation acceptance and browser E2E."
   },
   {
     "id": "ANA-002",
