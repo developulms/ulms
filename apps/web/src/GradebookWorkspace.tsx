@@ -17,6 +17,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const assessmentSubmissionSequence = useRef(0);
   const assessmentActionSequence = useRef(0);
   const moderationHistoryLoadSequence = useRef(0);
+  const reviewQueueLoadSequence = useRef(0);
   const offeringLoadSequence = useRef(0);
   const rosterLoadSequence = useRef(0);
   const identityLoadSequence = useRef(0);
@@ -167,6 +168,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       assessmentSubmissionSequence.current += 1;
       assessmentActionSequence.current += 1;
       moderationHistoryLoadSequence.current += 1;
+      reviewQueueLoadSequence.current += 1;
       rosterLoadSequence.current += 1;
       identityLoadSequence.current += 1;
       scoreLoadSequence.current += 1;
@@ -213,6 +215,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       assessmentSubmissionSequence.current += 1;
       assessmentActionSequence.current += 1;
       moderationHistoryLoadSequence.current += 1;
+      reviewQueueLoadSequence.current += 1;
+      setReviewQueueItems([]);
+      setReviewQueueLoadedOffering("");
+      setReviewQueueLoading(false);
+      setReviewQueueMessage("");
       setSaving(false);
       setLoading(false);
       setItems([]);
@@ -985,7 +992,9 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   }
 
   async function loadReviewQueue() {
-    if (!loadedOffering) {
+    const targetOffering = loadedOffering;
+    const sequence = ++reviewQueueLoadSequence.current;
+    if (!targetOffering) {
       setReviewQueueItems([]);
       setReviewQueueLoadedOffering("");
       setReviewQueueMessage("Load an active course offering before viewing the review queue.");
@@ -994,19 +1003,22 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     setReviewQueueLoading(true);
     setReviewQueueMessage("");
     try {
-      const result: unknown = await request<unknown>("/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) + "/review-queue");
-      if (!isAssessmentList(result, loadedOffering)) throw new Error("INVALID_RESPONSE");
-      setReviewQueueItems(result.items.filter(item => item.status === "submitted"));
-      setReviewQueueLoadedOffering(loadedOffering);
-      setReviewQueueMessage("Review queue refreshed. " + result.items.filter(item => item.status === "submitted").length + " submitted assessment(s).");
+      const result: unknown = await request<unknown>("/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) + "/review-queue");
+      if (sequence !== reviewQueueLoadSequence.current || targetOffering !== loadedOffering) return;
+      if (!isAssessmentList(result, targetOffering)) throw new Error("INVALID_RESPONSE");
+      const submitted = result.items.filter(item => item.status === "submitted");
+      setReviewQueueItems(submitted);
+      setReviewQueueLoadedOffering(targetOffering);
+      setReviewQueueMessage("Review queue refreshed. " + submitted.length + " submitted assessment(s).");
     } catch (error) {
+      if (sequence !== reviewQueueLoadSequence.current || targetOffering !== loadedOffering) return;
       setReviewQueueItems([]);
       setReviewQueueLoadedOffering("");
       setReviewQueueMessage(error instanceof Error && error.message === "AUTH"
         ? "Your session or independent assessment review permission is missing. The review queue is hidden."
         : "The review queue could not be loaded or returned invalid data.");
     } finally {
-      setReviewQueueLoading(false);
+      if (sequence === reviewQueueLoadSequence.current && targetOffering === loadedOffering) setReviewQueueLoading(false);
     }
   }
 
