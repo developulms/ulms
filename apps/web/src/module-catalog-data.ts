@@ -38,8 +38,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Flags are tenant/platform scoped, permission controlled and observable."
+    "status": "In progress",
+    "acceptance": "MAC feature flag management and deterministic evaluation preview are implemented; tenant runtime evaluation, cache invalidation and full acceptance remain open."
   },
   {
     "id": "PLT-005",
