@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { StudentProfileService } = require("../dist/people/student-profile.service");
 
-function fixture({ existing = null, membership = { tenantId: "tenant-a", subjectId: "student-1", status: "active" } } = {}) {
+function fixture({ existing = null, membership = { tenantId: "tenant-a", subjectId: "auth-subject-1", status: "active" }, identityLink = { tenantId: "tenant-a", subjectId: "auth-subject-1", studentResourceId: "student-1", status: "ACTIVE" } } = {}) {
   const context = { require: () => ({ tenantId: "tenant-a", subjectId: "registrar-1" }) };
   let current = existing;
   const writes = [];
@@ -21,7 +21,7 @@ function fixture({ existing = null, membership = { tenantId: "tenant-a", subject
 }
 const payload = { legalGivenName: "Ada", legalFamilyName: "Lovelace", email: "ADA@example.edu", expectedVersion: 0, requestId: "req-1" };
 
-test("creates a tenant-bound profile after verifying active student membership and writes outbox in transaction", async () => {
+test("resolves academic student resource IDs through tenant identity links before verifying active membership", async () => {
   const f = fixture();
   const result = await f.service.save("student-1", payload);
   assert.equal(result.tenantId, "tenant-a"); assert.equal(result.status, "PENDING"); assert.equal(result.version, 1);
@@ -70,3 +70,4 @@ test("rejects inactive or missing student memberships", async () => {
   await assert.rejects(f.service.save("student-1", payload), /active student membership/);
   assert.equal(f.writes.length, 0); assert.equal(f.events.length, 0);
 });
+\n\ntest("rejects an identity link whose subject has no active tenant membership", async () => {\n  const f = fixture({ membership: null });\n  await assert.rejects(f.service.save("student-1", payload), /linked student does not have an active membership/);\n  assert.equal(f.writes.length, 0); assert.equal(f.events.length, 0);\n});\n
