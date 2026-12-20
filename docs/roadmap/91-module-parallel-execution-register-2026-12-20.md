@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 19 In progress / 72 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 20 In progress / 71 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -23,6 +23,7 @@
 | PLT-003 | Platform and tenant foundations | Platform configuration registry | In progress |
 | PLT-004 | Platform and tenant foundations | Feature flags and policy controls | In progress |
 | PLT-006 | Platform and tenant foundations | Localization and regional settings | In progress |
+| IAM-001 | Identity and access management | Authentication and session lifecycle | In progress |
 | MAC-001 | Master Admin Console | Tenant administration console | In progress |
 | PLT-005 | Platform and tenant foundations | Institutional organization hierarchy | In progress |
 | IAM-003 | Identity and access management | Role-based access control (RBAC) | In progress |
@@ -42,11 +43,11 @@
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 14 modules
+### Wave 1 — 13 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
-| IAM-001 | Identity and access management | Authentication and session lifecycle | None | Secure login, logout, session expiry, revocation and recovery are tested. |
+
 | IAM-007 | Identity and access management | Security and administrative audit trail | PLT-001 | Security-relevant actions are attributable, searchable and protected from silent alteration. |
 | IAM-008 | Identity and access management | Secret and credential management | PLT-001 | Secrets are injected from approved stores, rotated and excluded from logs/source control. |
 | ACA-002 | Academic administration | Faculty, school and department management | PLT-005 | Academic organizational units have valid ownership, hierarchy and lifecycle. |
@@ -164,8 +165,8 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 72.
-- Planned modules scheduled in waves: 72.
+- Planned modules in source catalogue: 71.
+- Planned modules scheduled in waves: 71.
 - Unscheduled planned modules: 0.
 - Active modules retained separately: 14.
 - Fully implemented and verified modules at this snapshot: 0.
