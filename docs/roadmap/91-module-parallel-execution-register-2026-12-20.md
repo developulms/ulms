@@ -138,7 +138,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 
 
-| LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | Assessment outcomes are aggregated using documented grading rules. |
 
 
 | OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Jobs are durable, retry-safe, observable and tenant-context aware. |
