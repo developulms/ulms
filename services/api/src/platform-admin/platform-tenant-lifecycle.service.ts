@@ -195,7 +195,7 @@ export class PlatformTenantLifecycleService {
         if (tenant.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
           return { authorized: true, conflict: true };
         }
-        if (!tenantLifecycleTransition(tenant.status, targetStatus)) {
+        if (!tenantLifecycleTransition(tenant.status as TenantLifecycleStatus, targetStatus)) {
           throw new ConflictException("The requested tenant lifecycle transition is not permitted.");
         }
 
