@@ -308,8 +308,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-001",
       "COM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Course conversations are permission-scoped, moderated and auditable."
+    "status": "In progress",
+    "acceptance": "Discussion policy validates course-scoped thread/post metadata, student/staff visibility rules, bounded plain-text content, replies, posting windows and staff moderation transitions with reason and audit reference. Membership/tenant authorization, persistence, content rendering, attachments, notification delivery and authenticated moderation workflows remain outstanding."
   },
   {
     "id": "REC-001",
