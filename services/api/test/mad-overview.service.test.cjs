@@ -71,6 +71,19 @@ test("MAD fails closed if aggregate metrics are inconsistent", () => withPolicy(
   assert.equal(calls.length, 1);
   assert.equal(calls[0].outcome, "FAILURE");
 }));
+test("MAD fails closed when aggregate subtotals exceed their verified ceilings", () => withPolicy(async () => {
+  const { service } = setup();
+  const oversized = {
+    ...counts,
+    demoDatasetCounts: { ...counts.demoDatasetCounts, total: 100_001, enabled: 100_000, disabled: 1, hidden: 50_000, visible: 50_001, test: 50_000, sandbox: 50_001 },
+  };
+  const repository = Object.fromEntries(Object.entries(oversized).map(([key, value]) => [key, async () => value]));
+  repository.appendAudit = async () => {};
+  const audit = { hasGrant: async () => true };
+  const mongo = { withTransaction: async callback => callback({}) };
+  await assert.rejects(new MadOverviewService(mongo, audit, repository).read({ principal }), error => error.status === 503);
+}));
+
 test("MAD fails closed when audit evidence cannot be persisted", () => withPolicy(async () => {
   const { service } = setup({ auditFails: true });
   await assert.rejects(service.read({ principal }), error => error.status === 503);
