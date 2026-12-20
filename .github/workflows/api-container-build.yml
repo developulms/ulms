@@ -2,7 +2,7 @@ name: ULMS API container image
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "execution/**", "feature/**"]
     paths:
       - "services/api/**"
       - "package.json"
