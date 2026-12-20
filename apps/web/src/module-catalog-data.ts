@@ -330,8 +330,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "REC-001",
       "IAM-004"
     ],
-    "status": "Planned",
-    "acceptance": "Configurable review/approval gates prevent unauthorized grade release."
+    "status": "In progress",
+    "acceptance": "A separate permission-controlled, tenant-scoped review queue lists bounded submitted assessments; read events are audited. Existing independent moderation records immutable decisions with distinct reviewer attribution, optimistic concurrency and separate result-publication gates. Institutional role/ABAC mapping, configurable policy profiles and live acceptance remain outstanding."
   },
   {
     "id": "REC-003",
