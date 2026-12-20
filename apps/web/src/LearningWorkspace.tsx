@@ -9,6 +9,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   const instructorAssignmentLoadSequence = useRef(0);
   const instructorOfferingContextSequence = useRef(0);
   const submissionLoadSequence = useRef(0);
+  const submissionMutationSequence = useRef(0);
   const [items, setItems] = useState<LearningAssignment[]>([]);
   const [courseOfferingId, setCourseOfferingId] = useState("");
   const [title, setTitle] = useState("");
@@ -49,6 +50,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
       instructorAssignmentLoadSequence.current += 1;
       instructorOfferingContextSequence.current += 1;
       submissionLoadSequence.current += 1;
+      submissionMutationSequence.current += 1;
     };
     const clearTenantScopedLearningState = () => {
       invalidatePendingWork();
@@ -197,10 +199,17 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     }
   }
 
+  function selectSubmissionAssignment(assignmentId: string) {
+    if (selected !== assignmentId) submissionMutationSequence.current += 1;
+    setSelected(assignmentId);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!selected || !response.trim()) return;
-    const selectedAssignment = items.find(item => item._id === selected);
+    const assignmentId = selected;
+    if (!assignmentId || !response.trim()) return;
+    const mutation = ++submissionMutationSequence.current;
+    const selectedAssignment = items.find(item => item._id === assignmentId);
     if (selectedAssignment && isAssignmentPastDue(selectedAssignment.dueAt)) {
       setMessage("The submission deadline has passed. The server will not accept a late submission.");
       return;
@@ -208,21 +217,23 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     setBusy(true);
     setMessage("");
     try {
-      const saved: unknown = await request("/learning/assignments/" + encodeURIComponent(selected) + "/submissions", {
+      const saved: unknown = await request("/learning/assignments/" + encodeURIComponent(assignmentId) + "/submissions", {
         method: "POST", body: JSON.stringify({ responseText: response })
       });
-      if (!isLearningSubmission(saved) || saved.assignmentId !== selected) {
+      if (mutation !== submissionMutationSequence.current) return;
+      if (!isLearningSubmission(saved) || saved.assignmentId !== assignmentId) {
         throw new Error("The saved submission response failed validation. Refresh before retrying to avoid duplicate attempts.");
       }
-      setItems(current => current.map(assignment => assignment._id === selected
+      setItems(current => current.map(assignment => assignment._id === assignmentId
         ? { ...assignment, submission: saved }
         : assignment));
       setResponse("");
       setMessage("Your submission was saved and verified.");
     } catch (error) {
+      if (mutation !== submissionMutationSequence.current) return;
       setMessage(error instanceof Error ? error.message : "Submission failed. Check your enrolment and the assignment deadline.");
     } finally {
-      setBusy(false);
+      if (mutation === submissionMutationSequence.current) setBusy(false);
     }
   }
 
@@ -307,8 +318,8 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
                     (isAssignmentPastDue(assignment.dueAt) ? <p className="form-hint" role="status">Deadline passed. Submissions are closed for this assignment.</p> :
                     <form onSubmit={submit}><label>Text response<textarea required maxLength={50000}
                       value={selected === assignment._id ? response : ""}
-                      onFocus={() => setSelected(assignment._id)}
-                      onChange={event => { setSelected(assignment._id); setResponse(event.target.value); }}/></label>
+                      onFocus={() => selectSubmissionAssignment(assignment._id)}
+                      onChange={event => { selectSubmissionAssignment(assignment._id); setResponse(event.target.value); }}/></label>
                       <button className="btn primary" disabled={busy || selected !== assignment._id || !response.trim()}>
                         {assignment.submission ? "Resubmit" : "Submit"}
                       </button></form>)}
