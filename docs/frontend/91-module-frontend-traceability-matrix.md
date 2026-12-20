@@ -51,7 +51,7 @@
 | REC-003 | Results publication | Grades and academic records | Planned | `records` | REC-002 | Not verified |
 | REC-004 | Academic record management | Grades and academic records | Planned | `records` | ACA-006, REC-003 | Not verified |
 | REC-005 | Academic transcript management | Grades and academic records | Planned | `records` | REC-004 | Not verified |
-| PPL-001 | Student profile management | Student, staff and faculty | Planned | `students` | IAM-006, PLT-001 | Not verified |
+| PPL-001 | Student profile management | Student, staff and faculty | In progress | `students` | IAM-006, PLT-001 | Not verified |
 | PPL-002 | Staff and faculty profiles | Student, staff and faculty | Planned | `students` | IAM-006, PLT-001 | Not verified |
 | PPL-003 | Academic responsibilities | Student, staff and faculty | Planned | `students` | PPL-002, ACA-002 | Not verified |
 | PPL-004 | Staff assignments and availability | Student, staff and faculty | Planned | `students` | PPL-002 | Not verified |
