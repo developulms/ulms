@@ -1,0 +1,153 @@
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { createHash, randomUUID } from "node:crypto";
+import { ClientSession, Document } from "mongodb";
+import { MongoService } from "../database/mongo.service";
+import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
+import { evaluatePlatformAdminStepUp } from "./platform-admin-step-up";
+import { PlatformAuditReadRepository } from "./platform-audit-read.repository";
+
+export type PlatformConfigurationScope = "platform" | "tenant";
+
+export interface NormalizedPlatformConfiguration {
+  scope: PlatformConfigurationScope;
+  tenantId: string | null;
+  key: string;
+  value: Record<string, unknown>;
+  reason: string;
+}
+
+const CONFIG_KEY = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+const TENANT_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const FORBIDDEN_VALUE_KEYS = new Set(["secret", "password", "token", "privatekey", "apikey", "clientsecret"]);
+
+function rejectSecretMaterial(value: unknown, depth = 0): void {
+  if (depth > 12) throw new BadRequestException("Configuration nesting exceeds the supported depth.");
+  if (Array.isArray(value)) {
+    for (const item of value) rejectSecretMaterial(item, depth + 1);
+    return;
+  }
+  if (!value || typeof value !== "object") return;
+  for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+    if (FORBIDDEN_VALUE_KEYS.has(key.replace(/[-_]/g, "").toLowerCase())) {
+      throw new BadRequestException("Secret material is not accepted; store a managed secret reference instead.");
+    }
+    rejectSecretMaterial(nested, depth + 1);
+  }
+}
+
+export function normalizePlatformConfigurationInput(input: {
+  scope: unknown; tenantId: unknown; key: unknown; value: unknown; reason: unknown;
+}): NormalizedPlatformConfiguration {
+  if (input.scope !== "platform" && input.scope !== "tenant") {
+    throw new BadRequestException("Configuration scope must be platform or tenant.");
+  }
+  let tenantId: string | null = null;
+  if (input.scope === "tenant") {
+    if (typeof input.tenantId !== "string" || input.tenantId.length < 2 ||
+        input.tenantId.length > 80 || !TENANT_SLUG.test(input.tenantId)) {
+      throw new BadRequestException("A valid tenant slug is required for tenant-scoped configuration.");
+    }
+    tenantId = input.tenantId;
+  } else if (input.tenantId !== null && input.tenantId !== undefined) {
+    throw new BadRequestException("Platform-scoped configuration cannot include a tenant identifier.");
+  }
+  if (typeof input.key !== "string" || input.key.length < 3 || input.key.length > 160 || !CONFIG_KEY.test(input.key)) {
+    throw new BadRequestException("Configuration keys must be canonical lowercase dotted or hyphenated identifiers.");
+  }
+  if (!input.value || typeof input.value !== "object" || Array.isArray(input.value)) {
+    throw new BadRequestException("Configuration value must be a JSON object.");
+  }
+  let serialized: string;
+  try {
+    serialized = JSON.stringify(input.value);
+  } catch {
+    throw new BadRequestException("Configuration value must be valid JSON data.");
+  }
+  if (typeof serialized !== "string" || Buffer.byteLength(serialized, "utf8") > 16_384) {
+    throw new BadRequestException("Configuration value exceeds the 16 KiB limit.");
+  }
+  const value = JSON.parse(serialized) as Record<string, unknown>;
+  rejectSecretMaterial(value);
+  if (typeof input.reason !== "string" || input.reason !== input.reason.trim() ||
+      input.reason.length < 8 || input.reason.length > 500) {
+    throw new BadRequestException("A trimmed change reason between 8 and 500 characters is required.");
+  }
+  return { scope: input.scope, tenantId, key: input.key, value, reason: input.reason };
+}
+
+@Injectable()
+export class PlatformConfigurationRegistryService {
+  constructor(
+    private readonly mongo: MongoService,
+    private readonly audit: PlatformAuditReadRepository
+  ) {}
+
+  async publish(input: {
+    principal: UlmsAuthenticatedPrincipal | undefined;
+    requestId?: string;
+    scope: unknown;
+    tenantId: unknown;
+    key: unknown;
+    value: unknown;
+    reason: unknown;
+  }): Promise<{ scope: PlatformConfigurationScope; tenantId: string | null; key: string; version: number; createdAt: string }> {
+    const actorId = input.principal?.subjectId;
+    if (typeof actorId !== "string" || !actorId.trim() || actorId.length > 256) {
+      throw new ForbiddenException("A verified platform administrator identity is required.");
+    }
+    const normalized = normalizePlatformConfigurationInput(input);
+    const stepUp = evaluatePlatformAdminStepUp({
+      principal: input.principal,
+      requiredAcr: process.env.OIDC_PLATFORM_ADMIN_ACR,
+      maxAgeSeconds: Number(process.env.PLATFORM_ADMIN_STEP_UP_MAX_AGE_SECONDS ?? 300)
+    });
+    const now = new Date();
+    try {
+      return await this.mongo.withTransaction(async (session: ClientSession) => {
+        if (!stepUp.allowed || !await this.audit.hasGrant(actorId, "platform.configuration.manage", now, session)) {
+          const denied = {
+            _id: randomUUID(), schemaVersion: 1, eventId: randomUUID(), occurredAt: now,
+            actorType: "platform-admin", action: "platform.admin_action", outcome: "DENIED",
+            actorId, resourceType: "platform-configuration", resourceId: normalized.key,
+            correlationId: input.requestId ?? randomUUID(), operation: "platform.configuration.publish",
+            targetType: "platform-configuration", targetId: normalized.key,
+            reasonCode: "PLATFORM_GRANT_OR_STEP_UP_REQUIRED"
+          };
+          const integrityHash = createHash("sha256").update(JSON.stringify({ ...denied, occurredAt: now.toISOString() }), "utf8").digest("hex");
+          await this.audit.appendAudit({ ...denied, integrityHash }, session);
+          throw new ForbiddenException("Platform configuration publishing is not authorized.");
+        }
+
+        const collection = this.mongo.db.collection<Document>("platform_configuration_versions");
+        const identity = { scope: normalized.scope, tenantId: normalized.tenantId, key: normalized.key };
+        const latest = await collection.find(identity, { session, projection: { version: 1 } }).sort({ version: -1 }).limit(1).next();
+        const version = Number(latest?.version ?? 0) + 1;
+        if (!Number.isSafeInteger(version) || version < 1) throw new ConflictException("Configuration version cannot be advanced.");
+        await collection.updateMany({ ...identity, isCurrent: true }, { $set: { isCurrent: false } }, { session });
+        await collection.insertOne({
+          ...identity, version, value: normalized.value, isCurrent: true,
+          actorId, reason: normalized.reason, createdAt: now
+        }, { session });
+
+        const event = {
+          _id: randomUUID(), schemaVersion: 1, eventId: randomUUID(), occurredAt: now,
+          actorType: "platform-admin", action: "platform.admin_action", outcome: "SUCCESS",
+          actorId, resourceType: "platform-configuration", resourceId: normalized.key,
+          correlationId: input.requestId ?? randomUUID(), operation: "platform.configuration.publish",
+          targetType: "platform-configuration", targetId: normalized.key,
+          reasonCode: "PLATFORM_CONFIGURATION_VERSION_PUBLISHED", scope: normalized.scope,
+          tenantId: normalized.tenantId, version, reason: normalized.reason
+        };
+        const integrityHash = createHash("sha256").update(JSON.stringify({ ...event, occurredAt: now.toISOString() }), "utf8").digest("hex");
+        await this.audit.appendAudit({ ...event, integrityHash }, session);
+        return { scope: normalized.scope, tenantId: normalized.tenantId, key: normalized.key, version, createdAt: now.toISOString() };
+      });
+    } catch (error) {
+      if (error instanceof BadRequestException || error instanceof ConflictException || error instanceof ForbiddenException) throw error;
+      if (error && typeof error === "object" && "code" in error && error.code === 11000) {
+        throw new ConflictException("A concurrent configuration version was published; retry against the latest version.");
+      }
+      throw new ServiceUnavailableException("Platform configuration and audit evidence could not be committed.");
+    }
+  }
+}
