@@ -27,6 +27,10 @@ export class AudiencesService {
     return this.collections.forCollection<AudienceSegment>("tenant_audience_segments");
   }
 
+  private get memberships() {
+    return this.collections.forCollection<TenantMembership>("tenant_memberships");
+  }
+
   private assert(action: string, segment?: AudienceSegment) {
     const context = this.context.require();
     this.authorization.assertCurrentAllowed(
@@ -109,9 +113,7 @@ export class AudiencesService {
       "communications.audience.preview",
       { requiredPermissions: ["communications.audience.preview"], conditions: [{ path: "resource.attributes.status", operator: "equals", value: "active" }] }
     );
-    const memberships = this.mongo.db.collection("tenant_memberships");
-    const count = await memberships.countDocuments({
-      tenantId: context.tenantId,
+    const count = await this.memberships.countDocuments({
       status: "active",
       roles: { $in: segment.roles }
     });
