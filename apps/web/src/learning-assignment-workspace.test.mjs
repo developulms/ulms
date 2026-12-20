@@ -77,8 +77,8 @@ test("learning assignment creation preserves a saved draft when publishing fails
 test("student submission writes validate the returned submission before updating verified assignment state", async () => {
  const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
  assert.match(workspace, /isLearningSubmission, isLearningSubmissionList/);
- assert.match(workspace, /const saved: unknown = await request\("\/learning\/assignments\/" \+ encodeURIComponent\(selected\) \+ "\/submissions"/);
- assert.match(workspace, /!isLearningSubmission\(saved\) \|\| saved\.assignmentId !== selected/);
+ assert.match(workspace, /const saved: unknown = await request\("\/learning\/assignments\/" \+ encodeURIComponent\(assignmentId\) \+ "\/submissions"/);
+ assert.match(workspace, /!isLearningSubmission\(saved\) \|\| saved\.assignmentId !== assignmentId/);
  assert.match(workspace, /submission: saved/);
  assert.match(workspace, /Your submission was saved and verified\./);
  assert.doesNotMatch(workspace, /await load\(\);\s*setMessage\("Your submission was saved\."\)/);
@@ -219,4 +219,16 @@ test("Learning workspace clears protected assignment and submission records on s
  assert.ok(handler.includes('setState("unavailable");'));
  assert.ok(handler.includes("Your session has expired. Sign in again to access learning assignments and submissions."));
  assert.match(workspace,/window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
+});
+
+
+test("student submission mutations cannot publish a prior tenant, session or selected-assignment response", async () => {
+ const workspace = await readFile(new URL("./LearningWorkspace.tsx", import.meta.url), "utf8");
+ assert.match(workspace, /const submissionMutationSequence = useRef\(0\)/);
+ assert.match(workspace, /submissionMutationSequence\.current \+= 1/);
+ assert.match(workspace, /function selectSubmissionAssignment\(assignmentId: string\)/);
+ assert.match(workspace, /const assignmentId = selected/);
+ assert.match(workspace, /if \(mutation !== submissionMutationSequence\.current\) return;/);
+ assert.match(workspace, /if \(mutation === submissionMutationSequence\.current\) setBusy\(false\)/);
+ assert.match(workspace, /onFocus=\{\(\) => selectSubmissionAssignment\(assignment\._id\)\}/);
 });
