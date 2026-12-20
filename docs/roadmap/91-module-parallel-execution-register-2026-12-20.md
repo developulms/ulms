@@ -47,7 +47,7 @@
 | IAM-007 | Identity and access management | Security and administrative audit trail | In progress |
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | In progress |
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
-| REC-001 | Grades and academic records | Grade entry | In progress |
+| REC-001 | Grades and academic records | Grade entry | In progress — immutable attributed revision history, strict MongoDB migration, permissioned history API and frontend timeline added; exact-head CI and replica-set/role acceptance outstanding |
 | LIB-001 | Library services | Library catalog and holdings | In progress |
 
 ## LRN-001 — Course learning workspace (active increment)
