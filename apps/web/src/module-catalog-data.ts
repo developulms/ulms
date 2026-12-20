@@ -372,8 +372,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-006",
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Student identity and profile data are validated, tenant-scoped and permissioned."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped student profile API resolves self-service identity through active membership and identity links, supports registrar operations, optimistic versions, idempotent writes and transactional outbox; authenticated student workspace uses a shared tenant-bound response contract. Permission catalogue/grant provisioning, exact-head replica-set HTTP and browser acceptance remain outstanding.""
   },
   {
     "id": "PPL-002",
