@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 14 In progress / 77 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 16 In progress / 75 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -77,7 +77,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
-| PLT-002 | Platform and tenant foundations | Tenant provisioning and lifecycle | IAM-006 | Tenant creation, activation, suspension and retirement are authorized, audited and repeatable. |
+
 | IAM-005 | Identity and access management | Privileged access management | IAM-002, IAM-003, IAM-004 | Sensitive platform actions require elevated authorization, MFA and audit evidence. |
 | REC-002 | Grades and academic records | Grade review and approval | REC-001, IAM-004 | Configurable review/approval gates prevent unauthorized grade release. |
 | PPL-001 | Student, staff and faculty | Student profile management | IAM-006, PLT-001 | Student identity and profile data are validated, tenant-scoped and permissioned. |
@@ -161,8 +161,8 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 77.
-- Planned modules scheduled in waves: 77.
+- Planned modules in source catalogue: 75.
+- Planned modules scheduled in waves: 75.
 - Unscheduled planned modules: 0.
 - Active modules retained separately: 14.
 - Fully implemented and verified modules at this snapshot: 0.
