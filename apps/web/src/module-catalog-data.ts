@@ -38,8 +38,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Flags are tenant/platform scoped, permission controlled and observable."
+    "status": "In progress",
+    "acceptance": "Pure policy validates platform/tenant scopes, environments, rollout percentages and versions; deterministic cohort evaluation denies tenant/environment mismatch. Persistence, trusted authorization, audit, MAC/MAD and production acceptance remain outstanding."
   },
   {
     "id": "PLT-005",
