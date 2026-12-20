@@ -29,7 +29,7 @@ function isCatalogResponse(value: unknown): value is { items: CatalogRecord[]; l
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const result = value as Record<string, unknown>;
   return Number.isInteger(result.limit) && (result.limit as number) >= 1 && (result.limit as number) <= 100 &&
-    Array.isArray(result.items) && result.items.length <= result.limit && result.items.every(isCatalogRecord);
+    Array.isArray(result.items) && result.items.length <= (result.limit as number) && result.items.every(isCatalogRecord);
 }
 
 function splitList(value: string): string[] {
