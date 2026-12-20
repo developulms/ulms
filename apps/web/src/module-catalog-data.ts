@@ -308,8 +308,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-001",
       "COM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Course conversations are permission-scoped, moderated and auditable."
+    "status": "In progress",
+    "acceptance": "Immutable thread/post/moderation policy contracts and unit tests; tenant-scoped persistence, membership authorization, subscriptions, notification fan-out, moderation queues and complete learner/instructor workspaces remain outstanding."
   },
   {
     "id": "REC-001",
