@@ -568,8 +568,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001",
       "IAM-004"
     ],
-    "status": "Planned",
-    "acceptance": "Messages reach only intended tenants, roles, cohorts and users."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped draft-notice audience policies support bounded explicit role, cohort and user selectors, any/all match mode, optimistic concurrency and transactional audit/outbox; recipient resolution, dispatch-time enforcement, UI and live cross-tenant acceptance remain open."
   },
   {
     "id": "COM-003",
