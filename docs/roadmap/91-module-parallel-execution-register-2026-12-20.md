@@ -51,6 +51,7 @@
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
 | LIB-001 | Library services | Library catalog and holdings | In progress |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | In progress |
+| ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | In progress |
 
 ## LRN-001 — Course learning workspace (active increment)
 
