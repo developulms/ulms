@@ -15,7 +15,7 @@ export interface AttendanceRecordingPolicyInput {
   readonly reason?: string;
 }
 export type AttendancePolicyDenialCode =
-  | "INVALID_INPUT" | "SESSION_CANCELLED" | "SESSION_NOT_STARTED"
+  | "INVALID_INPUT" | "SESSION_CANCELLED" | "SESSION_NOT_STARTED" | "SESSION_NOT_OPEN"
   | "MARK_PERMISSION_REQUIRED" | "CORRECTION_PERMISSION_REQUIRED"
   | "EXCUSE_PERMISSION_REQUIRED" | "CORRECTION_REASON_REQUIRED" | "REVISION_CONFLICT";
 export type AttendancePolicyDecision =
@@ -52,6 +52,7 @@ export function evaluateAttendanceRecording(input: AttendanceRecordingPolicyInpu
 
   if (input.sessionState === "cancelled") return { allowed: false, code: "SESSION_CANCELLED" };
   if (input.now.getTime() < input.sessionStartsAt.getTime()) return { allowed: false, code: "SESSION_NOT_STARTED" };
+  if (input.sessionState === "scheduled") return { allowed: false, code: "SESSION_NOT_OPEN" };
   if (!hasPermission(input.actorPermissions, MARK_PERMISSION)) {
     return { allowed: false, code: "MARK_PERMISSION_REQUIRED" };
   }
