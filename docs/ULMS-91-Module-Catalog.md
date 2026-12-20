@@ -49,7 +49,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | Planned | Authorized staff enter grades with validation, attribution and change history. |
 | REC-002 | Grades and academic records | Grade review and approval | REC-001, IAM-004 | Planned | Configurable review/approval gates prevent unauthorized grade release. |
 | REC-003 | Grades and academic records | Results publication | REC-002 | Planned | Approved results are released to intended learners with publication audit. |
-| REC-004 | Grades and academic records | Academic record management | ACA-006, REC-003 | Planned | Student academic history is complete, versioned and access-controlled. |
+| REC-004 | Grades and academic records | Academic record management | ACA-006, REC-003 | In progress | Tenant-scoped immutable result snapshots and release ledger, integrity verification, student identity links, authorized student history and released-results workspace; full cross-domain academic record, corrections, official transcript coordination and registrar acceptance remain outstanding. |
 | REC-005 | Grades and academic records | Academic transcript management | REC-004 | Planned | Official transcripts are generated from verified records with integrity controls. |
 | PPL-001 | Student, staff and faculty | Student profile management | IAM-006, PLT-001 | Planned | Student identity and profile data are validated, tenant-scoped and permissioned. |
 | PPL-002 | Student, staff and faculty | Staff and faculty profiles | IAM-006, PLT-001 | Planned | Staff/faculty records, affiliations and status are maintained securely. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 16 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-005, COM-003, INT-003).
-- Planned modules: 75.
+- In-progress modules: 17 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, REC-004, LRN-005, COM-003, INT-003).
+- Planned modules: 74.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
