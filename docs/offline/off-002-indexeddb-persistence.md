@@ -1,0 +1,20 @@
+# OFF-002 — Tenant- and user-partitioned IndexedDB persistence
+
+## Implemented increment
+
+Adds a browser IndexedDB persistence adapter for explicit offline data opt-in. The database is versioned and creates a single record store with compound tenant/subject and tenant/subject/store indexes. Records are keyed by tenant, verified subject, approved store and record ID. The adapter exposes put/get/list/delete and clearScope operations, closes database handles after each operation, applies bounded TTLs, filters expired rows and uses IndexedDB transactions for writes and scope clearing.
+
+The policy layer allows only course-content, calendar and reference-data stores. It rejects protected identity, grade, attendance, finance, authentication and secret-like fields, non-JSON values, non-plain objects, cycles, excessive nesting, oversized arrays/objects and records above 256 KiB. TTL is bounded from one minute to seven days (24-hour default).
+
+## Security and lifecycle boundaries
+
+This is client-side partitioning and data minimization, not an authorization boundary: all reads and writes must still be authorized by the server when online. The scope must come from the authenticated application's current tenant and subject context, never from a record payload. Sensitive student/person records, grades, attendance, finance, tokens, credentials and session material are not eligible for this store. Domain adapters must explicitly opt in; no API response is cached automatically. Logout and tenant switching must call clearScope for the prior verified scope.
+
+## Acceptance still outstanding
+
+- Wire explicit approved domain adapters and tenant/user lifecycle cleanup into the application shell.
+- Add browser IndexedDB integration tests across supported browsers, quota/eviction and upgrade/recovery scenarios.
+- Add offline UX for stale/expired records and revalidation when connectivity returns.
+- Complete accessibility, PWA install/offline tests and security review of every proposed cacheable data category.
+
+OFF-002 remains **In progress**, not complete.
