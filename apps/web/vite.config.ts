@@ -12,7 +12,27 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/^\/api(?:\/|$)/],
-        globPatterns: ["**/*.{js,css,html,svg,woff2}"]
+        globPatterns: ["**/*.{js,css,html,svg,woff2}"],
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\\.googleapis\\.com\//,
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "ulms-google-font-stylesheets",
+              expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          },
+          {
+            urlPattern: /^https:\/\/fonts\\.gstatic\\.com\//,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "ulms-google-font-files",
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          }
+        ]
       },
       manifest: {
         name: "ULMS — University Learning Management System",
