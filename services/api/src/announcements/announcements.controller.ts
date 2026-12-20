@@ -8,6 +8,13 @@ import { CreateAnnouncementInput } from "./announcements.types";
 @Controller("announcements")
 export class AnnouncementsController {
   constructor(private readonly announcements: AnnouncementsService) {}
+  @Get()
+  @RequireAccess({ permissions: ["communications.announcement.manage"] })
+  @ApiOperation({ summary: "List tenant-scoped announcements with bounded pagination and optional lifecycle filter" })
+  list(@Query("status") status?: string, @Query("limit") limit?: string, @Query("offset") offset?: string) {
+    return this.announcements.list(status, limit, offset);
+  }
+
   @Post()
   @RequireAccess({ permissions: ["communications.announcement.manage"] })
   @ApiOperation({ summary: "Create a tenant-scoped announcement draft or scheduled publication" })
