@@ -57,7 +57,7 @@ export function createAttendanceRecord(input: unknown) {
     }
     if (input.revision < 2) throw new TypeError("A correction must advance the record revision.");
   }
-  const record = {
+  const record: Record<string, any> = {
     schemaVersion: 1,
     attendanceId: input.attendanceId,
     learnerId: input.learnerId,
