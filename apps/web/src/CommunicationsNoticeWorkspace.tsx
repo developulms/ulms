@@ -61,7 +61,9 @@ export default function CommunicationsNoticeWorkspace({ request }: { request: Ap
     setState("loading");
     setMessage("");
     try {
-      const result: unknown = await request<unknown>("/communications/notices" + (filter === "all" ? "" : "?status=" + encodeURIComponent(filter)) + "?limit=100");
+      const params = new URLSearchParams({ limit: "100" });
+      if (filter !== "all") params.set("status", filter);
+      const result: unknown = await request<unknown>("/communications/notices?" + params.toString());
       if (current !== sequence.current) return;
       if (!isNoticeList(result)) throw new Error("INVALID_RESPONSE");
       setRows(result);
