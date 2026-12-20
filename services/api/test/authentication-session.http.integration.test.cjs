@@ -6,6 +6,7 @@ const { AppModule } = require("../dist/app.module");
 const { MongoService } = require("../dist/database/mongo.service");
 const { TRUSTED_CREDENTIAL_RESOLVER } = require("../dist/authentication/credential-resolver");
 const { tokenRevocationsMigration } = require("../dist/database/migrations/0008-oidc-token-revocations");
+const { platformAdminGrantInventoryMigration } = require("../dist/database/migrations/0032-platform-admin-grants-and-audit");
 
 test("authenticated session introspection and logout expose verified memberships and durably revoke the current credential", {
   skip: !process.env.MONGODB_REPLICA_SET_TEST_URI && "MongoDB replica-set test URI is not configured.",
@@ -56,6 +57,7 @@ test("authenticated session introspection and logout expose verified memberships
     await app.getHttpAdapter().getInstance().ready();
     const mongo = app.get(MongoService, { strict: false });
     await tokenRevocationsMigration.up(mongo.db);
+    await platformAdminGrantInventoryMigration.up(mongo.db);
 
     const inject = (method, url, credential) => app.getHttpAdapter().getInstance().inject({
       method, url, headers: { authorization: "Bearer " + credential }
