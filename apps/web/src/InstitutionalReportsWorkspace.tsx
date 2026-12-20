@@ -4,6 +4,8 @@ type ResourceCount = { resourceType:string; status:string; count:number };
 type Summary = { generatedAt:string; totals:Record<string,number>; byStatus:ResourceCount[] };
 type Enrollment = { courseOfferingId:string; activeEnrollments:number };
 type EnrollmentReport = { generatedAt:string; items:Enrollment[]; limit:number };
+type ProgrammeEnrollment = { programId:string; programName:string; activeEnrollments:number; activeOfferings:number };
+type ProgrammeEnrollmentReport = { generatedAt:string; items:ProgrammeEnrollment[]; limit:number };
 const metricKeys = ["student","staff","course_offering","enrollment","academic_program","organization","department","faculty"];
 const labels:Record<string,string> = {
   student:"Students", staff:"Staff", course_offering:"Course offerings", enrollment:"Enrollments",
@@ -23,6 +25,19 @@ function isSummary(value:unknown):value is Summary {
         Number.isSafeInteger(count.count)&&Number(count.count)>=0;
     });
 }
+function isProgrammeEnrollmentReport(value:unknown):value is ProgrammeEnrollmentReport {
+  if(!value||typeof value!=="object"||Array.isArray(value))return false;
+  const row=value as Record<string,unknown>;
+  return typeof row.generatedAt==="string"&&Number.isFinite(Date.parse(row.generatedAt))&&
+    Number.isInteger(row.limit)&&Number(row.limit)>=1&&Number(row.limit)<=100&&Array.isArray(row.items)&&
+    row.items.length<=Number(row.limit)&&row.items.every(item=>{
+      if(!item||typeof item!=="object"||Array.isArray(item))return false;
+      const entry=item as Record<string,unknown>;
+      return typeof entry.programId==="string"&&typeof entry.programName==="string"&&
+        Number.isSafeInteger(entry.activeEnrollments)&&Number(entry.activeEnrollments)>=0&&
+        Number.isSafeInteger(entry.activeOfferings)&&Number(entry.activeOfferings)>=0;
+    });
+}
 function isEnrollmentReport(value:unknown):value is EnrollmentReport {
   if(!value||typeof value!=="object"||Array.isArray(value))return false;
   const row=value as Record<string,unknown>;
@@ -37,7 +52,7 @@ function isEnrollmentReport(value:unknown):value is EnrollmentReport {
 export default function InstitutionalReportsWorkspace({request}:{request:ApiRequest}) {
   const sequence=useRef(0);
   const [summary,setSummary]=useState<Summary|null>(null);
-  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
+  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);\n  const [programmeEnrollments,setProgrammeEnrollments]=useState<ProgrammeEnrollment[]>([]);
   const [loading,setLoading]=useState(true);
   const [message,setMessage]=useState("");
   const load=useCallback(async()=>{
@@ -47,11 +62,11 @@ export default function InstitutionalReportsWorkspace({request}:{request:ApiRequ
       request("/analytics/reports/enrollment-by-offering?limit=50")
     ]);
     if(current!==sequence.current)return;
-    const first=results[0],second=results[1];
+    const first=results[0],second=results[1],third=results[2];
     if(first.status==="fulfilled"&&isSummary(first.value))setSummary(first.value);else setSummary(null);
-    if(second.status==="fulfilled"&&isEnrollmentReport(second.value))setEnrollments(second.value.items);else setEnrollments([]);
+    if(second.status==="fulfilled"&&isEnrollmentReport(second.value))setEnrollments(second.value.items);else setEnrollments([]);\n    if(third.status==="fulfilled"&&isProgrammeEnrollmentReport(third.value))setProgrammeEnrollments(third.value.items);else setProgrammeEnrollments([]);
     if(results.some((result,index)=>result.status==="rejected"||
-      (result.status==="fulfilled"&&(index===0?!isSummary(result.value):!isEnrollmentReport(result.value))))) {
+      (result.status==="fulfilled"&&(index===0?!isSummary(result.value):index===1?!isEnrollmentReport(result.value):!isProgrammeEnrollmentReport(result.value))))) {
       setMessage("Some reports are unavailable or could not be validated. Check analytics.report.read access and retry.");
     }
     setLoading(false);
