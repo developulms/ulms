@@ -86,6 +86,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
   const [moderationMessage, setModerationMessage] = useState("");
   const [reviewQueueItems, setReviewQueueItems] = useState<Assessment[]>([]);
+  const [reviewQueueLoadedOffering, setReviewQueueLoadedOffering] = useState("");
   const [reviewQueueLoading, setReviewQueueLoading] = useState(false);
   const [reviewQueueMessage, setReviewQueueMessage] = useState("");
   const [moderationSavingId, setModerationSavingId] = useState("");
@@ -989,6 +990,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   async function loadReviewQueue() {
     if (!loadedOffering) {
       setReviewQueueItems([]);
+      setReviewQueueLoadedOffering("");
       setReviewQueueMessage("Load an active course offering before viewing the review queue.");
       return;
     }
@@ -998,9 +1000,11 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
       const result: unknown = await request<unknown>("/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) + "/review-queue");
       if (!isAssessmentList(result, loadedOffering)) throw new Error("INVALID_RESPONSE");
       setReviewQueueItems(result.items.filter(item => item.status === "submitted"));
+      setReviewQueueLoadedOffering(loadedOffering);
       setReviewQueueMessage("Review queue refreshed. " + result.items.filter(item => item.status === "submitted").length + " submitted assessment(s).");
     } catch (error) {
       setReviewQueueItems([]);
+      setReviewQueueLoadedOffering("");
       setReviewQueueMessage(error instanceof Error && error.message === "AUTH"
         ? "Your session or independent assessment review permission is missing. The review queue is hidden."
         : "The review queue could not be loaded or returned invalid data.");
