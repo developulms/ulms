@@ -18,7 +18,7 @@
 
 ## Remaining acceptance work
 
-- Add authenticated HTTP + MongoDB replica-set integration tests for grant denial, absent/stale MFA step-up, successful creation, duplicate-slug handling, audit atomicity and transaction rollback.
+- Run and verify the committed authenticated HTTP + MongoDB replica-set integration test for grant denial, stale MFA step-up, successful creation, duplicate-slug handling and audit evidence; extend it with transaction rollback and concurrency races.
 - Implement the full MAC tenant inventory/provisioning workspace and onboarding progress visibility in MAD.
 - Connect the tenant creation workflow to IAM-006 identity provisioning, approved tenant configuration, organization hierarchy, entitlements and operational onboarding.
 - Add tenant-created outbox/event delivery and retry-safe downstream provisioning orchestration.
