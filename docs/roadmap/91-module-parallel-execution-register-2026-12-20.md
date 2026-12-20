@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 26 In progress / 65 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 27 In progress / 64 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -43,6 +43,7 @@
 | IAM-007 | Identity and access management | Security and administrative audit trail | In progress |
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | In progress |
 | OFF-002 | Offline and device capabilities | IndexedDB local persistence | In progress |
+| OFF-003 | Offline and device capabilities | Durable offline synchronization engine | In progress |
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
 
 ## Planned module dependency waves
@@ -121,7 +122,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | OPS-003 | Operations and reliability | Health checks and alert management | OPS-002 | Readiness/liveness and actionable alerts reflect actual dependencies. |
 | OPS-006 | Operations and reliability | Incident response and disaster recovery | OPS-002, OPS-004 | Incident roles, recovery objectives and tested restoration procedures exist. |
 
-### Wave 5 — 12 modules
+### Wave 5 — 11 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -136,7 +137,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | INT-004 | Integration and orchestration | Payment orchestration | INT-001, INT-002 | Payment workflows handle initiation, callbacks, retries, reconciliation and failures. |
 | DEV-002 | Developer ecosystem | API credentials, scopes and quotas | IAM-005, DEV-001 | Credentials are scoped, revocable, rotated and usage-limited. |
 | DEV-003 | Developer ecosystem | ULMS SDK distribution and compatibility | DEV-001 | Supported SDKs expose stable typed contracts and compatibility guidance. |
-| OFF-003 | Offline and device capabilities | Durable offline synchronization engine | OFF-002, INT-003 | Queued changes synchronize reliably with retry and observability. |
 
 ### Wave 6 — 6 modules
 
@@ -170,10 +170,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 65.
-- Planned modules scheduled in waves: 65.
+- Planned modules in source catalogue: 64.
+- Planned modules scheduled in waves: 64.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 26.
+- Active modules retained separately: 27.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
