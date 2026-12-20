@@ -25,7 +25,7 @@
 ## Remaining acceptance work
 
 - Run exact-head TypeScript build and API tests; fix any compile, lint, migration checksum or test failures.
-- Add authenticated HTTP + MongoDB replica-set integration tests for permission denial, MFA denial, transaction rollback, concurrent version publication, current-version uniqueness and audit atomicity.
+- Run and verify the committed authenticated HTTP + MongoDB replica-set integration test for distinct permission denial, stale MFA rejection, version advancement, current-version reads and audit evidence; extend it with transaction rollback and concurrent version publication races.
 - Extend the MAC configuration workspace with history/compare/rollback workflows, policy preview and operator-facing validation errors.
 - Implement managed-secret reference resolution and approved Vercel Development/Preview/Production synchronization with dry-run, verification, rollback and secret redaction.
 - Add configuration schema registry and typed validation contracts per namespace; enforce tenant-specific policy inheritance and override rules.
