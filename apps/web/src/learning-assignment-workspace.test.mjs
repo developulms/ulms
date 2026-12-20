@@ -217,6 +217,6 @@ test("Learning workspace clears protected assignment and submission records on s
  assert.ok(start >= 0 && end > start);
  assert.ok(handler.includes("clearTenantScopedLearningState();"));
  assert.ok(handler.includes('setState("unavailable");'));
- assert.ok(handler.includes("Your session has expired. Sign in again to access learning assignments and submissions."));
+ assert.ok(handler.includes("Your session has expired. Sign in again to access course offerings, assignments and submissions."));
  assert.match(workspace,/window\.addEventListener\("ulms:session-expired", handleSessionExpired\)/);
 });
