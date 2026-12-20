@@ -39,7 +39,7 @@ export class LearningContentService {
       { type: "course-offering", id: courseOfferingId, tenantId: context.tenantId, attributes: { status: offering.status } },
       "learning.content.read", { requiredPermissions: ["learning.content.read"] }
     );
-    const items = await this.content.find({ courseOfferingId, status: { $in: ["draft", "published"] } })
+    const items = await this.content.find({ courseOfferingId, $or: [{ status: "published" }, { status: "draft", createdBy: context.subjectId }] })
       .sort({ updatedAt: -1, _id: 1 }).limit(200).toArray();
     const versions = await this.versionsCollection.find({ contentId: { $in: items.map(item => item._id) }, status: "published" })
       .sort({ version: -1 }).limit(500).toArray();
@@ -90,10 +90,13 @@ export class LearningContentService {
       const context = this.assertOwner(item, "learning.content.manage");
       if (item.status === "archived") throw new ConflictException("Archived learning content cannot be revised.");
       if (item.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new ConflictException("Learning content changed; reload before creating a revision.");
-      const previous = await this.versionsCollection.find({ contentId }).sort({ version: -1 }).limit(1).toArray();
+      const previous = await this.versionsCollection.find({ contentId }, session).sort({ version: -1 }).limit(1).toArray();
       const current = previous[0];
       if (!current) throw new ConflictException("The learning content version history is missing.");
       const now = new Date();
+      if (current.status === "draft") {
+        await this.versionsCollection.updateOne({ _id: current._id, status: "draft" }, { $set: { status: "superseded", updatedAt: now } }, session);
+      }
       const version: LearningContentVersionDocument = {
         _id: randomUUID(), tenantId: context.tenantId, contentId, version: current.version + 1,
         body: input.body ?? current.body,
@@ -117,8 +120,8 @@ export class LearningContentService {
       if (!item) throw new NotFoundException("Learning content was not found.");
       const context = this.assertOwner(item, "learning.content.publish");
       if (item.status === "archived") throw new ConflictException("Archived learning content cannot be published.");
-      const drafts = await this.versionsCollection.find({ contentId, status: "draft" }).sort({ version: -1 }).limit(2).toArray();
-      if (drafts.length !== 1) throw new ConflictException("Exactly one latest draft version is required to publish.");
+      const drafts = await this.versionsCollection.find({ contentId, status: "draft" }, session).sort({ version: -1 }).limit(1).toArray();
+      if (drafts.length !== 1) throw new ConflictException("A latest draft version is required to publish.");
       const draft = drafts[0], now = new Date();
       const updated = await this.versionsCollection.updateOne({ _id: draft._id, status: "draft" },
         { $set: { status: "published", publishedAt: now, updatedAt: now } }, session);
