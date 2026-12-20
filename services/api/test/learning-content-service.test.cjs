@@ -112,9 +112,10 @@ test("rejects stale revisions and non-owner content changes", async () => {
   await assert.rejects(run(() => service.revise(created._id, {
     title: "Stale", expectedUpdatedAt: "2026-12-19T10:00:00.000Z"
   })), ConflictException);
-  const denied = setup(grants, "another-instructor");
+  const denied = setup();
   const foreign = await denied.run(() => denied.service.create({
     courseOfferingId: "offering-1", contentType: "document", title: "Owned elsewhere", body: "Notes."
   }));
+  denied.items.get(foreign._id).createdBy = "another-instructor";
   await assert.rejects(denied.run(() => denied.service.archive(foreign._id)), ForbiddenException);
 });
