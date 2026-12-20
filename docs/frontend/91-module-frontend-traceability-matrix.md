@@ -78,7 +78,7 @@
 | MAC-003 | Security policy administration | Master Admin Console | Planned | `mac` | IAM-003, IAM-004, IAM-005 | Not verified |
 | MAC-004 | Integration and infrastructure administration | Master Admin Console | Planned | `mac` | INT-001, IAM-005 | Not verified |
 | MAC-005 | Demo-data lifecycle management | Master Admin Console | Planned | `mac` | PLT-001, IAM-005 | Not verified |
-| MAD-001 | Platform and service health overview | Master Admin Dashboard | Planned | `mad` | OPS-002, OPS-003 | Not verified |
+| MAD-001 | Platform and service health overview | Master Admin Dashboard | In progress | `mad` | OPS-002, OPS-003 | Not verified |
 | MAD-002 | Tenant activity and onboarding visibility | Master Admin Dashboard | Planned | `mad` | PLT-002, INT-003 | Not verified |
 | MAD-003 | Service performance and reliability metrics | Master Admin Dashboard | Planned | `mad` | OPS-002 | Not verified |
 | MAD-004 | Resource utilization and capacity view | Master Admin Dashboard | Planned | `mad` | OPS-002, OPS-003 | Not verified |
