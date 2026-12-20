@@ -108,6 +108,13 @@ test("the overview discovers every workspace outside the personal launcher and f
   assert.match(overview, /Broader health, resource, finance and alert metrics remain pending authoritative integrations/);
   assert.match(overview, /partialSlices=new Set<View>\(\["learning","assessment","admissions"\]\)/);
 });
+test("finance workspace exposes read-only reconciliation preview and approval safeguards", () => {
+  const finance = domain.split("finance:")[1]?.split("\n")[0] ?? "";
+  for (const requirement of ["Preview settlement batches", "separately by currency", "maker-checker", "read-only", "tenant-scoped", "never approve a batch", "ledger entries", "immutable audit/outbox"]) {
+    assert.ok(finance.includes(requirement), "finance workspace is missing requirement: " + requirement);
+  }
+});
+
 test("academic administration workspace exposes progression policy and human-review safeguards", () => {
   const academic = domain.split("academicAdmin:")[1]?.split("\n")[0] ?? "";
   for (const requirement of ["progression criteria", "explainable standing outcomes", "pending grades", "appeals", "transfer-credit", "advisory", "authorized human review", "audit evidence"]) {
