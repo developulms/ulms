@@ -148,6 +148,7 @@ export class PlatformTenantLifecycleService {
       throw new BadRequestException("A valid tenant slug is required.");
     }
     const statuses: readonly string[] = ["provisioning", "active", "suspended", "archived"];
+    const tenantId = input.tenantId;
     if (typeof input.targetStatus !== "string" || !statuses.includes(input.targetStatus)) {
       throw new BadRequestException("Unsupported tenant lifecycle status.");
     }
