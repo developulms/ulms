@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { isLearningAssignment, isLearningAssignmentList, isLearningSubmission, isLearningSubmissionList, type LearningAssignment, type LearningSubmission } from "./learning-contract.mjs";
 import { isAssignmentPastDue } from "./learning-deadline.mjs";
 import { learningOfferingLabel, parseActiveLearningOfferings } from "./learning-offerings.mjs";
+import type { AcademicCourseOffering } from "./course-offering-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -11,7 +12,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   const instructorOfferingContextSequence = useRef(0);
   const submissionLoadSequence = useRef(0);
   const offeringLoadSequence = useRef(0);
-  const [courseOfferings, setCourseOfferings] = useState<Array<{ _id: string; tenantId: string; code?: string; title?: string; academicTermId?: string; status: string; createdAt: string; updatedAt: string }>>([]);
+  const [courseOfferings, setCourseOfferings] = useState<AcademicCourseOffering[]>([]);
   const [offeringState, setOfferingState] = useState<"loading" | "ready" | "unauthorized" | "unavailable">("loading");
   const [items, setItems] = useState<LearningAssignment[]>([]);
   const [courseOfferingId, setCourseOfferingId] = useState("");
