@@ -48,7 +48,7 @@ test("notification preferences default to an empty muted-category list", async (
   const f = fixture();
   const result = await f.service.getMyPreferences();
   assert.deepEqual(result.mutedCategories, []);
-  assert.deepEqual(result.availableCategories, ["academic", "finance", "service", "system"]);
+  assert.deepEqual(result.availableCategories, ["academic", "finance", "service"]);
   assert.equal(result.updatedAt, null);
 });
 
@@ -66,6 +66,7 @@ test("notification preferences reject duplicate and unsupported categories", asy
   const f = fixture();
   await assert.rejects(f.service.updateMyPreferences({ mutedCategories: ["academic", "academic"] }), /unique list/);
   await assert.rejects(f.service.updateMyPreferences({ mutedCategories: ["unknown"] }), /unique list/);
+  await assert.rejects(f.service.updateMyPreferences({ mutedCategories: ["system"] }), /unique list/);
   assert.equal(f.outboxEvents.length, 0);
 });
 
