@@ -15,6 +15,13 @@ function fixture(existing = null) {
       if (filter.version !== undefined && item.version !== filter.version) return null;
       return structuredClone(item);
     },
+    find: filter => ({
+      sort() { return this; },
+      skip() { return this; },
+      limit() { return this; },
+      toArray: async () => [...rows.values()].filter(item => !filter.status || item.status === filter.status).map(item => structuredClone(item))
+    }),
+    countDocuments: async filter => [...rows.values()].filter(item => !filter.status || item.status === filter.status).length,
     updateOne: async (filter, update) => {
       const item = rows.get(filter._id);
       if (!item || item.version !== filter.version || item.status !== filter.status) return { modifiedCount: 0 };
@@ -91,4 +98,16 @@ test("does not reveal or mutate announcements outside the active tenant", async 
   const f = fixture();
   await assert.rejects(f.service.transition("123e4567-e89b-12d3-a456-426614174000", "publish", 1), /not found/);
   await assert.rejects(f.service.transition("not-an-id", "publish", 1), /identifier or expected version/);
+});
+
+test("lists announcements with validated lifecycle filters and bounded pagination", async () => {
+  const f = fixture();
+  await f.service.create(base);
+  const page = await f.service.list("DRAFT", "10", "0");
+  assert.equal(page.items.length, 1);
+  assert.equal(page.items[0].status, "DRAFT");
+  assert.deepEqual(page.page, { limit: 10, offset: 0, total: 1, hasMore: false });
+  await assert.rejects(f.service.list("UNKNOWN"), /status filter is invalid/);
+  await assert.rejects(f.service.list(undefined, "0"), /page size/);
+  await assert.rejects(f.service.list(undefined, "10", "10001"), /page offset/);
 });
