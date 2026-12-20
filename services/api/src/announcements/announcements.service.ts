@@ -61,7 +61,7 @@ export class AnnouncementsService {
     if (!VISIBILITIES.has(visibility)) throw new BadRequestException("Announcement visibility is invalid.");
     const audience = validateAudience(input.audience, tenantId, visibility);
     const publishAt = input.publishAt == null ? null : new Date(input.publishAt);
-    if (publishAt && (!Number.isFinite(publishAt.getTime()) || typeof input.publishAt !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T/.test(input.publishAt))) {
+    if (publishAt && (!Number.isFinite(publishAt.getTime()) || typeof input.publishAt !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(input.publishAt))) {
       throw new BadRequestException("Announcement publishAt must be a valid ISO timestamp.");
     }
     const now = new Date();
