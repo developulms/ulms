@@ -54,7 +54,7 @@ test("purges only the requested tenant-user scope", async () => {
   await cache.put({ ...base, payload: { title: "A" } });
   await cache.put({ ...base, subjectId: "user-2", payload: { title: "B" } });
   assert.equal(await cache.clearScope({ tenantId: base.tenantId, subjectId: base.subjectId }), 1);
-  assert.equal(await cache.get({ ...base, subjectId: "user-2" }), null);
+  assert.deepEqual(await cache.get({ ...base, subjectId: "user-2" }), { title: "B" });
   assert.equal(storage.entries.size, 1);
 });
 
