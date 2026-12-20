@@ -386,3 +386,51 @@ Treat this list as a work queue, not as 67 completed deliverables. Before merge:
 Sources checked 2026-12-21: https://frappe.io/blog/frappe-learning/frappe-learning-in-2026 ; https://docs.frappe.io/learning/introduction ; https://www.1edtech.org/standards/edu-api ; https://www.1edtech.org/standards/lti ; https://www.1edtech.org/standards/clr
 
 - Duplicate review guardrail reinforced: identical head commits do not make pull requests duplicates when their base branches differ. Preserve stacked PRs until their ancestry and base-branch integration purpose have been reviewed.
+
+
+## Global research expansion — 2026-12-21
+
+### Higher-education strategy and institutional interoperability
+
+EDUCAUSE's 2026 work on the integrated institution emphasizes interoperability as an institutional strategy, not merely a collection of point-to-point integrations. ULMS should maintain canonical, governed data definitions for people, organizations, courses, enrollments, outcomes, credentials, finance and institutional reporting. Build versioned adapters around these domain boundaries; avoid uncontrolled direct database coupling between modules. Treat data quality, lineage, consent, retention, access purpose and stewardship as part of the integration contract. This is also a prerequisite for trustworthy AI and analytics.
+
+Research: https://www.educause.edu/content/2026/the-integrated-institution-a-guide-to-interoperability-for-student-success
+
+### AI in higher education and assessment integrity
+
+EDUCAUSE's 2026 Teaching and Learning Horizon Report identifies AI's impact on assessment, instructional design, academic support and student-faculty relationships. ULMS should therefore design AI capabilities as governed assistive services, not autonomous authorities over academic outcomes. Candidate controls include:
+- human review and appeal for consequential grading, progression, admissions and student-risk decisions;
+- provenance and disclosure for AI-assisted content, feedback and generated assessment material;
+- assessment designs that can capture process, drafts, oral demonstration, practical performance and authentic evidence, not only final text;
+- explicit institutional policy, learner notice, permitted-use settings and accommodation pathways;
+- data minimization, tenant-scoped retrieval, retention controls, evaluation for bias and quality, and auditable model/prompt/version metadata;
+- isolation of AI-generated recommendations from authoritative academic records until an authorized human approves them.
+
+Research: https://library.educause.edu/resources/2026/5/2026-educause-horizon-report-teaching-and-learning-edition
+
+### Security and accessibility baselines
+
+- OWASP ASVS 5.0.0 is a current, versioned requirements baseline for web applications and APIs. Translate applicable controls into testable security acceptance checks; do not claim certification merely by referencing the standard. https://asvs.owasp.org/
+- NIST SP 800-207 describes zero-trust principles: no implicit trust based on network location or asset ownership; authenticate and authorize subjects/devices before access to each resource. Apply this to MAC/MAD, workers, integrations, device sessions and tenant APIs. https://csrc.nist.gov/pubs/sp/800/207/final
+- WCAG 2.2 is the current W3C Recommendation baseline to target for the entire responsive interface, including focus visibility, target size, accessible authentication, keyboard support, error identification, contrast and assistive-technology semantics. https://www.w3.org/TR/WCAG22/
+
+### MongoDB-native transaction and tenancy implications
+
+MongoDB documents multi-document ACID transactions for replica sets and sharded clusters; standalone deployments do not provide this transaction capability. Production acceptance for ULMS workflows that coordinate domain records, audit and outbox writes must therefore run against a replica-set or sharded test topology with explicit transaction and retry behavior. MongoDB's multi-tenant guidance distinguishes shared collections with application-enforced tenantId isolation from database-per-tenant models for different scale/isolation needs; it explicitly warns against collection-per-tenant in one database. ULMS should keep tenant context mandatory in repositories, indexes, unique constraints, async jobs, cache keys, search, exports and event consumers, and document when a dedicated database/cluster tier is justified.
+
+References: https://www.mongodb.com/docs/manual/core/transactions/ ; https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/
+
+### Additional architecture acceptance implications
+
+| Cross-cutting area | Required ULMS evidence |
+|---|---|
+| Interoperability | Versioned schemas, adapter contracts, conformance fixtures, replay/idempotency and mapping tests |
+| AI governance | Human approval boundaries, source provenance, tenant-safe retrieval, evaluation, disclosure and audit |
+| Assessment integrity | Accommodation-aware controls, event provenance, moderation, appeal and alternate assessment modes |
+| Accessibility | WCAG 2.2 automated checks plus keyboard and assistive-technology manual testing |
+| Zero trust | Per-request authorization, short-lived credentials, device/session posture where appropriate, no implicit worker privilege |
+| MongoDB transactions | Replica-set integration tests, bounded transactions, retry-safe idempotency, transactional outbox and failure rollback |
+| Data governance | Data owners, definitions, lineage, retention, lawful purpose, quality checks and export controls |
+| PWA/offline | Durable local queue, tenant partitioning, stale authorization rejection, conflict review and foreground retry fallback |
+
+These are research-derived acceptance requirements and design recommendations, not claims that ULMS already conforms to these standards or has completed the corresponding modules.
