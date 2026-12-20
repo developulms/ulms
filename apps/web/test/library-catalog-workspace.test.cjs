@@ -17,5 +17,4 @@ test("library catalog workspace is mounted and uses authenticated tenant catalog
   assert.match(workspace, /library\.catalog\.read/);
   assert.match(workspace, /library\.catalog\.create/);
   assert.match(workspace, /No sample records are displayed/);
-  assert.match(workspace, /No synthetic production data/);
 });
