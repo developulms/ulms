@@ -1,6 +1,10 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { createStudentProfilePolicy } from "../src/people/student-profile-policy.mjs";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { before } = require("node:test");
+let createStudentProfilePolicy;
+before(async () => {
+  ({ createStudentProfilePolicy } = await import("../src/people/student-profile-policy.mjs"));
+});
 
 const valid = {
   studentRecordId: "student-1042", institutionalId: "UNI-2026-1042",
