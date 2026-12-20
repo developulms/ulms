@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createScopedOfflineCache } from "./scoped-offline-cache.mjs";
+import { bindScopedOfflineCacheLifecycle, createScopedOfflineCache } from "./scoped-offline-cache.mjs";
 
 function memoryStorage() {
   const entries = new Map();
