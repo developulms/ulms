@@ -35,6 +35,7 @@ test("migration creates a strict scoped immutable configuration-version collecti
     assert.ok(schema.required.includes(required));
   }
   assert.equal(schema.properties.key.pattern, "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$");
+  assert.equal(schema.properties.version.multipleOf, 1);
   assert.deepEqual(database.calls.indexes.map(entry => entry.options.name), [
     "uq_platform_config_scope_key_version",
     "uq_platform_config_current",
