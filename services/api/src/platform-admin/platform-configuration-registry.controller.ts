@@ -31,4 +31,24 @@ export class PlatformConfigurationRegistryController {
       reason: body?.reason
     });
   }
+  @Post("read-current")
+  @Header("Cache-Control", "no-store, private")
+  @Header("Pragma", "no-cache")
+  @ApiOperation({
+    summary: "Read the current platform or tenant configuration version",
+    description: "Requires an active platform.configuration.read grant. Scope and key inputs are accepted in a no-store POST body and reads are recorded in the platform integrity audit trail."
+  })
+  async readCurrent(
+    @Req() request: { user?: UlmsAuthenticatedPrincipal; id?: string },
+    @Body() body: { scope?: unknown; tenantId?: unknown; key?: unknown }
+  ) {
+    return this.configurations.readCurrent({
+      principal: request.user,
+      requestId: request.id,
+      scope: body?.scope,
+      tenantId: body?.tenantId,
+      key: body?.key
+    });
+  }
+
 }
