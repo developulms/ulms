@@ -2,7 +2,7 @@
 
 ## Delivered increment
 
-The API exposes `GET /people/students/:studentId/profile` and `POST /people/students/:studentId/profile`. Both require explicit `people.student-profile.read` or `people.student-profile.write` permissions. The service derives tenant and actor identity exclusively from the trusted request context, verifies that the student has an active membership in that tenant, and uses the tenant collection boundary for all profile and membership reads/writes.
+The API exposes `GET /people/students/:studentId/profile` and `POST /people/students/:studentId/profile`. Both require explicit `people.student-profile.read` or `people.student-profile.write` permissions. The service derives tenant and actor identity exclusively from the trusted request context, resolves the academic student resource ID through the tenant-scoped active student identity-link collection, then verifies that the linked authentication subject has an active membership in that tenant, and uses the tenant collection boundary for all profile and membership reads/writes.
 
 Writes validate legal and preferred names, email, phone and calendar-date birth values; reject unknown fields; use optimistic version checks; and provide request-ID replay protection for the latest accepted write. Profile changes and transactional outbox events commit in the same MongoDB transaction. The collection has a strict JSON Schema validator and tenant/student uniqueness index in migration 0053.
 
