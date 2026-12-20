@@ -19,7 +19,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-006"
     ],
     "status": "In progress",
-    "acceptance": "Privileged tenant lifecycle transition policy is implemented as a foundation for guarded state changes and is being integrated with the tenant registry; full provisioning saga, API lifecycle, bootstrap, audit/outbox and replica-set/browser acceptance remain outstanding.""
+    "acceptance": "Privileged tenant lifecycle transition policy is implemented as a foundation for guarded state changes and is being integrated with the tenant registry; full provisioning saga, API lifecycle, bootstrap, audit/outbox and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "PLT-003",
@@ -29,7 +29,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-001"
     ],
     "status": "In progress",
-    "acceptance": "MongoDB migration and immutable configuration-value policy foundation are in progress, including scoped records, revision/current indexes and validation; authenticated API, atomic version promotion, audit/outbox, MAC and Vercel synchronization remain outstanding.""
+    "acceptance": "MongoDB migration and immutable configuration-value policy foundation are in progress, including scoped records, revision/current indexes and validation; authenticated API, atomic version promotion, audit/outbox, MAC and Vercel synchronization remain outstanding."
   },
   {
     "id": "PLT-004",
@@ -39,7 +39,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-003"
     ],
     "status": "In progress",
-    "acceptance": "Deterministic scoped feature-flag policy evaluator is in progress, with fail-closed evaluation and rollout constraints; persistent registry, trusted context integration, MAC administration, cache consistency and full acceptance remain outstanding.""
+    "acceptance": "Deterministic scoped feature-flag policy evaluator is in progress, with fail-closed evaluation and rollout constraints; persistent registry, trusted context integration, MAC administration, cache consistency and full acceptance remain outstanding."
   },
   {
     "id": "PLT-005",
@@ -55,7 +55,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "name": "Localization and regional settings",
     "dependencies": [],
     "status": "In progress",
-    "acceptance": "Regional formatting and settings validation foundation is in progress for BCP 47 locale, IANA timezone, ISO 4217 currency and academic calendar boundaries; tenant persistence, cross-domain adoption, audited MAC administration and browser/replica-set acceptance remain outstanding.""
+    "acceptance": "Regional formatting and settings validation foundation is in progress for BCP 47 locale, IANA timezone, ISO 4217 currency and academic calendar boundaries; tenant persistence, cross-domain adoption, audited MAC administration and browser/replica-set acceptance remain outstanding."
   },
   {
     "id": "IAM-001",
