@@ -149,19 +149,31 @@ async function claimNext(scope, now) {
   const transaction = db.transaction(STORE_NAME, "readwrite");
   const store = transaction.objectStore(STORE_NAME);
   const rows = await requestResult(store.index("scopeCreated").getAll(IDBKeyRange.bound([scope.scopeKey, 0], [scope.scopeKey, now]), MAX_PENDING));
-  for (const row of rows) {
-    if (row.scopeKey === scope.scopeKey && row.tenantId === scope.tenantId && row.subjectId === scope.subjectId &&
-        (row.state === "queued" || row.state === "retry") &&
-        (now - row.createdAt > MAX_AGE_MS || row.attempts >= MAX_ATTEMPTS)) {
-      store.put({ ...row, state: "blocked", leaseUntil: null, updatedAt: now, lastErrorCode: "expired-or-attempt-limit" });
-    }
+  const candidate = rows[0];
+  if (!candidate || candidate.scopeKey !== scope.scopeKey || candidate.tenantId !== scope.tenantId ||
+      candidate.subjectId !== scope.subjectId) {
+    await transactionDone(transaction);
+    return null;
   }
-  const candidate = rows.find(row => row.scopeKey === scope.scopeKey && row.tenantId === scope.tenantId &&
-    row.subjectId === scope.subjectId && now - row.createdAt <= MAX_AGE_MS &&
-    (row.state === "queued" || row.state === "retry" ||
-      (row.state === "processing" && row.leaseUntil <= now)) && row.attempts < MAX_ATTEMPTS &&
-    row.nextAttemptAt <= now && (!row.leaseUntil || row.leaseUntil <= now));
-  if (!candidate) { await transactionDone(transaction); return null; }
+  if (candidate.state === "blocked") {
+    await transactionDone(transaction);
+    return null;
+  }
+  if (now - candidate.createdAt > MAX_AGE_MS || candidate.attempts >= MAX_ATTEMPTS) {
+    store.put({ ...candidate, state: "blocked", leaseToken: null, leaseUntil: null,
+      updatedAt: now, lastErrorCode: "expired-or-attempt-limit" });
+    await transactionDone(transaction);
+    return null;
+  }
+  if (candidate.state === "processing" && candidate.leaseUntil > now) {
+    await transactionDone(transaction);
+    return null;
+  }
+  if ((candidate.state !== "queued" && candidate.state !== "retry" && candidate.state !== "processing") ||
+      candidate.nextAttemptAt > now) {
+    await transactionDone(transaction);
+    return null;
+  }
   const claimed = { ...candidate, state: "processing", leaseToken: globalThis.crypto.randomUUID(),
     leaseUntil: now + MAX_LEASE_MS, updatedAt: now };
   store.put(claimed);
