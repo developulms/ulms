@@ -59,7 +59,7 @@
 | FIN-001 | Fee structure and pricing rules | Finance and payments | Planned | `finance` | ACA-003, PLT-006 | Not verified |
 | FIN-002 | Student billing and account ledger | Finance and payments | Planned | `finance` | FIN-001, PPL-001 | Not verified |
 | FIN-003 | Payment processing | Finance and payments | Planned | `finance` | FIN-002, INT-001, INT-004 | Not verified |
-| FIN-004 | Receipts and payment confirmations | Finance and payments | Planned | `finance` | FIN-003 | Not verified |
+| FIN-004 | Receipts and payment confirmations | Finance and payments | In progress | `finance` | FIN-003 | Not verified |
 | FIN-005 | Scholarships, sponsorships and waivers | Finance and payments | Planned | `finance` | FIN-002, IAM-004 | Not verified |
 | FIN-006 | Refunds and financial adjustments | Finance and payments | Planned | `finance` | FIN-002, FIN-003 | Not verified |
 | FIN-007 | Finance reconciliation and reporting | Finance and payments | Planned | `finance` | FIN-002, FIN-003, FIN-006 | Not verified |
