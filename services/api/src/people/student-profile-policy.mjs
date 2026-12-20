@@ -10,12 +10,12 @@ function isPlainObject(value) {
 function validName(value, required = false) {
   if (value === undefined && !required) return true;
   return typeof value === "string" && value.trim().length > 0 &&
-    value.trim().length <= 120 && !/[\\u0000-\\u001f\\u007f]/.test(value);
+    value.trim().length <= 120 && !/[\u0000-\u001f\u007f]/.test(value);
 }
 function validInstant(value) {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return false;
   const parsed = Date.parse(value);
-  return Number.isFinite(parsed) && new Date(parsed).toISOString().replace(/\\.000Z$/, "Z") === value.replace(/\\.000Z$/, "Z");
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().replace(/\.000Z$/, "Z") === value.replace(/\.000Z$/, "Z");
 }
 
 /**
