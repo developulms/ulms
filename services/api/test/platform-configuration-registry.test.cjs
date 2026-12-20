@@ -19,6 +19,12 @@ test("platform configuration accepts scoped versioned JSON without secret materi
     value: { timezone: "Europe/Amsterdam", calendar: { weekStartsOn: 1 } },
     reason: "Approved regional configuration"
   });
+  const managedReference = normalizePlatformConfigurationInput({
+    scope: "platform", tenantId: null, key: "platform.integrations",
+    value: { apiKeyRef: "vault://ulms/platform/api-key", clientSecretRef: "vault://ulms/platform/client-secret" },
+    reason: "Approved managed secret references"
+  });
+  assert.equal(managedReference.value.apiKeyRef, "vault://ulms/platform/api-key");
 });
 
 test("platform configuration rejects invalid scopes, tenant binding and secret values", () => {
@@ -32,6 +38,8 @@ test("platform configuration rejects invalid scopes, tenant binding and secret v
     { scope: "platform", tenantId: "north-campus" },
     { key: "Platform.Bad Key" },
     { value: { apiKey: "plaintext" } },
+    { value: { accessToken: "plaintext" } },
+    { value: { refresh_token: "plaintext" } },
     { value: { nested: { client_secret: "plaintext" } } },
     { value: { "$set": { displayName: "unsafe" } } },
     { value: { "nested.path": "unsafe" } },
