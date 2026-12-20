@@ -158,12 +158,12 @@ Shared platform capabilities are cross-cutting and must not be hidden inside a s
 
 ### 4.1 Repository snapshot
 
-At the refreshed main commit 38a837a61cc00a432fb53a959ea9ce5272bfc306 (2026-12-21):
-- 927 recursive Git tree entries, including 871 files.
+At the refreshed main commit 9c910def1876267d98ceeb4132350e75e359c164 (2026-12-21):
+- 935 recursive Git tree entries, including 877 files.
 - 270 files under apps/web/src/.
-- 212 files under services/api/src/.
-- 134 files under services/api/test/.
-- 214 files under docs/.
+- 214 files under services/api/src/.
+- 136 files under services/api/test/.
+- 216 files under docs/.
 - 78 frontend files with workspace/console/dashboard naming.
 - 51 numbered MongoDB migrations.
 - Existing CI, CodeQL, dependency review, API container build and deployment workflow definitions remain present in .github/workflows/.
@@ -174,11 +174,11 @@ These are repository inventory counts, not a claim that every file is production
 
 The canonical module catalog, mirrored 91-module catalogue, frontend catalogue data and traceability matrix now agree on:
 - 91 atomic modules across 16 workstreams.
-- 22 In progress: PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, COM-003, MAD-002 and INT-003.
-- 69 Planned.
+- 24 In progress: PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-007, COM-003, MAD-002 and INT-003.
+- 67 Planned.
 - 0 fully implemented and verified under the strict whole-module acceptance gate.
 
-The 22 In progress labels identify evidence-backed partial implementations or active implementation tracks; they do not mean the modules are complete. The 69 Planned modules remain in the delivery backlog. The live catalogue test and integrity tests enforce the 91-module scope, 16 workstreams, 22/69 status split, dependency integrity and route coverage. Never promote a module to complete merely because a policy helper, API slice, screen or documentation artifact exists.
+The 24 In progress labels identify evidence-backed partial implementations or active implementation tracks; they do not mean the modules are complete. The 67 Planned modules remain in the delivery backlog. The live catalogue test and integrity tests enforce the 91-module scope, 16 workstreams, 24/67 status split, dependency integrity and route coverage. Never promote a module to complete merely because a policy helper, API slice, screen or documentation artifact exists.
 
 ### 4.3 Evidence-backed main-branch capabilities
 
@@ -193,6 +193,8 @@ The main-branch evidence and implementation files show partial or substantial fo
 - Gradebook assessments, roster, score-entry, grading schemes, moderation history, immutable result snapshots and result-release foundations.
 - Learning assignments and submission-related work, plus an attendance recording/correction policy foundation with explicit mark, correction and excuse permissions, optimistic revision checks and edge-case tests. Tenant-scoped attendance sessions, roster eligibility, persistence, immutable audit/outbox, reporting and offline replay remain outstanding.
 - The learning workspace now describes course discussion, instructor announcement, reporting and moderation workflows with explicit server-authoritative membership, visibility, audit and safe-rendering boundaries; complete discussion persistence and subscription/notification workflows remain outstanding.
+- ACA-007 academic progression policy foundation: deterministic GPA, credit and completed-term evaluation, with human-review outcomes for pending grades, active appeals and unresolved transfer credits. Tenant-scoped policy authoring/persistence, registrar review and appeal workflows, durable audit/outbox and end-to-end acceptance remain outstanding.
+- FIN-007 reconciliation policy foundation: deterministic read-only matching of provider settlement lines to trusted source records, including split settlements, per-currency totals and explicit exception classes. Provider ingestion, tenant-scoped batch persistence, maker-checker approval, ledger posting, exports and replica-set acceptance remain outstanding.
 - Tenant-scoped notifications/inbox and communications preference policy.
 - Agent/conversation/tool/approval/worker subsystems with dedicated security and metering foundations.
 - Frontend application shell, workspace routing, responsive workspaces, role navigation, MAC/MAD screens, device/PWA-related components, and extensive contract/accessibility tests.
@@ -204,11 +206,11 @@ These are capabilities with bounded scope. Their presence does not establish end
 The catalogue marks 69 modules Planned. Important unclosed product areas include:
 - Full admissions-to-student provisioning and end-to-end student lifecycle.
 - Faculty/school/department administration beyond existing organization hierarchy.
-- Academic progression and standing; timetable and room scheduling.
+- Complete academic progression policy authoring, registrar standing/appeal workflows and audit; timetable and room scheduling.
 - Full learning-content lifecycle, activities, assignments/submissions, gradebook aggregation and attendance.
 - Complete grade review/approval, official record management and transcript services.
 - Student/staff/faculty profiles, responsibilities, assignments and people documents.
-- Fee schedules, student ledger, payments, receipts, scholarships, refunds and reconciliation.
+- Full fee schedules, student ledger, payment/receipt lifecycle, scholarships, refunds and end-to-end reconciliation workflow; the deterministic FIN-007 preview policy alone does not close finance acceptance.
 - Library catalog, digital resources, circulation, holds and fines.
 - Announcement publishing, audience segmentation, templates and channel preferences.
 - Complete MAC tenant/configuration/security/integration/demo-data console workflows and Vercel sync.
@@ -457,9 +459,9 @@ These are research-derived acceptance requirements and design recommendations, n
 
 ## Live repository checkpoint — 2026-12-21 (post-merge refresh)
 
-- Main snapshot: 38a837a61cc00a432fb53a959ea9ce5272bfc306; 927 tree entries / 871 files, 270 frontend source-tree files, 212 API source-tree files, 134 API test files and 214 documentation files.
-- Canonical module split: 91 total; 22 In progress; 69 Planned; 0 whole modules fully implemented and verified. The exact in-progress identifiers are enumerated in §4.2.
-- PR #772 research audit merged. PR #785 course-discussion workspace coverage merged. PR #787 added attendance correction edge-case tests and merged after exact-head CI, CodeQL, dependency review, API container build and repository governance passed.
-- PR #786 is the active non-draft frontend/catalogue synchronization and attendance-workspace improvement. At this checkpoint its exact-head CI was still running; CodeQL, dependency review, repository governance and API container build had passed. Do not merge until CI completes successfully and the head remains unchanged.
-- The open-PR queue is dynamic (70 open PRs at this scan). The 2026-12-20 PR inventory in §11 is a historical snapshot, not a current queue count.
-- PR #773 and #775 are closed without merge. PR #776 remains an older draft against the prior base branch; its attendance-policy work is superseded by the already merged main-branch policy foundation. Preserve branch history; do not reintroduce duplicate code without comparing ancestry and exact file content.
+- Main snapshot: 9c910def1876267d98ceeb4132350e75e359c164; 935 tree entries / 877 files, 270 frontend source-tree files, 214 API source-tree files, 136 API test files and 216 documentation files.
+- Canonical module split: 91 total; 24 In progress; 67 Planned; 0 whole modules fully implemented and verified. The exact in-progress identifiers are enumerated in §4.2.
+- PR #772 research audit merged. PR #785 course-discussion workspace coverage, PR #786 attendance workspace/catalogue synchronization and PR #787 attendance correction edge-case tests merged after their required exact-head checks passed.
+- PR #793 added the ACA-007 academic progression policy foundation; PR #795 added the FIN-007 reconciliation matching policy foundation. Both merged after exact-head CI, CodeQL, dependency review, API container build and repository governance passed.
+- PR #793 and #795 are bounded policy increments, not full module acceptance. ACA-007 still needs tenant-scoped policy management, registrar/appeal workflows and durable audit/outbox; FIN-007 still needs provider ingestion, persistent batches, maker-checker approval, ledger posting and reporting.
+- PR #794 and #796 were closed as superseded/duplicate ACA-007 delivery branches after the current main branch already contained the policy and catalogue changes. The 2026-12-20 PR inventory in §11 is a historical snapshot, not a current queue count.
