@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 29 In progress, 62 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 30 In progress, 61 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -43,7 +43,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | LRN-003 | Learning operations | Learning activities and resources | LRN-001 | Planned | Activities expose defined instructions, availability and completion states. |
 | LRN-004 | Learning operations | Assignment creation and submission | LRN-001, LRN-002 | In progress | Assignments support deadlines, submissions, resubmissions and feedback. |
 | LRN-005 | Learning operations | Assessment and examination management | ACA-005, LRN-001 | In progress | Tenant-scoped Gradebook assessment API: draft creation/listing, 100% weight-budget enforcement, guarded draft-to-open transition, active offering checks, transactional outbox, strict MongoDB validators/indexes and replica-set HTTP tenant-isolation tests (PR #175); initial responsive Gradebook assessment workspace with offering lookup, draft form, weight indicators and lifecycle controls (PR #176). Remaining: full course-offering/term administration, scheduling, roster eligibility, attempts, score entry, submission completeness, moderation, grading schemes, immutable result snapshots, release workflows, student results and full recovered workspace parity. LRN-005 remains in progress. |
-| LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | Planned | Assessment outcomes are aggregated using documented grading rules. |
+| LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | In progress | Tenant-scoped assignment gradebooks support immutable maximum-points/pass-threshold rules, permissioned scoring of submitted or reviewed work, score bounds, immutable grade records, percentage/pass outcomes, transactional outbox events and a responsive instructor workspace with submission summaries. Remaining: student-facing grade visibility, delegated marker/moderator workflows, corrections/appeals, rubric-level criteria, cross-course aggregation and live replica-set/browser acceptance. |
 | LRN-007 | Learning operations | Class attendance management | ACA-005, PPL-004 | Planned | Attendance is recorded, corrected and reported with role-based access. |
 | LRN-008 | Learning operations | Course discussions and collaboration | LRN-001, COM-003 | Planned | Course conversations are permission-scoped, moderated and auditable. |
 | REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | Planned | Authorized staff enter grades with validation, attribution and change history. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 29 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-001, LRN-004, LRN-005, LIB-001, COM-001, COM-002, COM-003, COM-004, COM-005, MAC-001, INT-003, OFF-001).
-- Planned modules: 62.
+- In-progress modules: 30 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-001, LRN-004, LRN-005, LRN-006, LIB-001, COM-001, COM-002, COM-003, COM-004, COM-005, MAC-001, INT-003, OFF-001).
+- Planned modules: 61.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
