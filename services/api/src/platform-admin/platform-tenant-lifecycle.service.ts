@@ -151,6 +151,7 @@ export class PlatformTenantLifecycleService {
     if (typeof input.targetStatus !== "string" || !statuses.includes(input.targetStatus)) {
       throw new BadRequestException("Unsupported tenant lifecycle status.");
     }
+    const tenantId = input.tenantId;
     const targetStatus = input.targetStatus as TenantLifecycleStatus;
     const expectedUpdatedAt = parseExpectedUpdatedAt(input.expectedUpdatedAt);
     if (typeof input.reason !== "string" || input.reason.trim().length < 8 ||
@@ -174,9 +175,9 @@ export class PlatformTenantLifecycleService {
           const denied = {
             _id: randomUUID(), schemaVersion: 1 as const, eventId: randomUUID(), occurredAt: now,
             actorType: "platform-admin", action: "platform.admin_action", outcome: "DENIED",
-            actorId, resourceType: "tenant", resourceId: input.tenantId,
+            actorId, resourceType: "tenant", resourceId: tenantId,
             correlationId: input.requestId ?? randomUUID(), operation: "tenant.lifecycle.transition",
-            targetType: "tenant", targetId: input.tenantId, reasonCode: "PLATFORM_GRANT_OR_STEP_UP_REQUIRED"
+            targetType: "tenant", targetId: tenantId, reasonCode: "PLATFORM_GRANT_OR_STEP_UP_REQUIRED"
           };
           const canonical = JSON.stringify({ ...denied, occurredAt: now.toISOString() });
           const integrityHash = createHash("sha256").update(canonical, "utf8").digest("hex");
@@ -187,7 +188,7 @@ export class PlatformTenantLifecycleService {
         const collection = this.mongo.db.collection<{
           slug: string; name: string; status: TenantLifecycleStatus; createdAt: Date; updatedAt: Date;
         }>("tenant_registry");
-        const tenant = await collection.findOne({ slug: input.tenantId }, { session });
+        const tenant = await collection.findOne({ slug: tenantId }, { session });
         if (!tenant) throw new ConflictException("The tenant does not exist.");
         if (!(statuses as string[]).includes(tenant.status)) {
           throw new ConflictException("The tenant has an unsupported lifecycle status.");
@@ -227,7 +228,7 @@ export class PlatformTenantLifecycleService {
     if (!outcome.authorized) throw new ForbiddenException("Tenant lifecycle management is not authorized.");
     if (outcome.conflict) throw new ConflictException("Tenant state changed; refresh the tenant and retry.");
     return {
-      tenantId: input.tenantId,
+      tenantId,
       status: outcome.status as TenantLifecycleStatus,
       updatedAt: (outcome.updatedAt as Date).toISOString()
     };
