@@ -30,6 +30,8 @@ test("sensitive categories, unapproved collections and malformed records are rej
   await assert.rejects(putOfflineRecord(scope, "grades", "g-1", { score: 90 }), OfflineCacheError);
   await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", { accessToken: "secret" }), OfflineCacheError);
   await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", { html: "<script>alert(1)</script>" }), OfflineCacheError);
+  await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", { title: "Contact: person@example.test" }), OfflineCacheError);
+  await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", { title: "Call +31 6 1234 5678" }), OfflineCacheError);
   await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", "untyped payload"), OfflineCacheError);
   await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", { profile: { email: "private@example.test" } }), OfflineCacheError);
   const accessor = {};
