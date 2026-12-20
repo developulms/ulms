@@ -38,7 +38,7 @@ function fixture({ rows = [], membership = { tenantId: "tenant-a", subjectId: "r
   const outbox = { append: async (event, usedSession) => { outboxEvents.push({ event, usedSession }); return "event-id"; } };
   return {
     service: new NotificationsService(mongo, context, collections, outbox),
-    inserted, updates, outboxEvents, session,
+    inserted, updates, outboxEvents, session, preferenceRecords,
     get findFilter() { return findFilter; },
     get requestedLimit() { return requestedLimit; }
   };
@@ -76,6 +76,13 @@ test("inbox list is restricted to the authenticated recipient", async () => {
   assert.equal(result.items.length, 1);
   assert.equal(result.items[0].notificationId, "n1");
   assert.equal(result.unreadCount, 1);
+});
+
+test("muted categories are excluded from the authenticated inbox and unread total", async () => {
+  const f = fixture();
+  f.preferenceRecords.set("sender-a", { actorId: "sender-a", mutedCategories: ["academic"] });
+  await f.service.listMine("10");
+  assert.deepEqual(f.findFilter, { recipientSubjectId: "sender-a", category: { $nin: ["academic"] } });
 });
 
 test("notification creation checks recipient membership and atomically writes inbox plus outbox", async () => {
