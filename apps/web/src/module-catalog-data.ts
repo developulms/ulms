@@ -54,7 +54,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "workstream": "Platform and tenant foundations",
     "name": "Localization and regional settings",
     "dependencies": [],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Locale, timezone, currency and academic calendar settings are applied consistently."
   },
   {
