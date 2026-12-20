@@ -1045,6 +1045,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         ? { ...item, score: result.score, revision: result.revision, status: "draft", updatedAt: result.updatedAt }
         : item));
       setScoreDrafts(current => ({ ...current, [entry.enrollmentId]: String(result.score) }));
+      setScoreHistory(current => { const next = { ...current }; delete next[entry.enrollmentId]; return next; });
+      if (scoreHistoryExpandedId === entry.enrollmentId) setScoreHistoryExpandedId("");
       setScoreMessage("Draft score saved for " + entry.enrollmentId + ". Revision " + result.revision + ".");
     } catch (error) {
       if (sequence !== scoreLoadSequence.current) return;
