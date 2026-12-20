@@ -15,7 +15,7 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/fonts\\.googleapis\\.com\//,
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\//,
             handler: "StaleWhileRevalidate",
             options: {
               cacheName: "ulms-google-font-stylesheets",
@@ -24,7 +24,7 @@ export default defineConfig({
             }
           },
           {
-            urlPattern: /^https:\/\/fonts\\.gstatic\\.com\//,
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\//,
             handler: "CacheFirst",
             options: {
               cacheName: "ulms-google-font-files",
