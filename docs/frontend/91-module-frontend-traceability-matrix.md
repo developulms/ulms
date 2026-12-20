@@ -17,7 +17,7 @@
 | Module ID | Module | Workstream | Roadmap status | Frontend route | Dependencies | Acceptance |
 |---|---|---|---|---|---|---|
 | PLT-001 | Tenant context and isolation | Platform and tenant foundations | In progress | `tenant` | IAM-001 | Not verified |
-| PLT-002 | Tenant provisioning and lifecycle | Platform and tenant foundations | Planned | `tenant` | IAM-006 | Not verified |
+| PLT-002 | Tenant provisioning and lifecycle | Platform and tenant foundations | In progress | `tenant` | IAM-006 | Not verified — provisioning API and audit transaction added; MAC workflow and acceptance remain open |
 | PLT-003 | Platform configuration registry | Platform and tenant foundations | Planned | `tenant` | IAM-001 | Not verified |
 | PLT-004 | Feature flags and policy controls | Platform and tenant foundations | Planned | `tenant` | IAM-003 | Not verified |
 | PLT-005 | Institutional organization hierarchy | Platform and tenant foundations | In progress | `tenant` | — | Not verified |
@@ -73,7 +73,7 @@
 | COM-003 | Notification delivery orchestration | Communication and notices | In progress | `communications` | COM-001, INT-001 | Not verified |
 | COM-004 | Communication templates | Communication and notices | Planned | `communications` | COM-001 | Not verified |
 | COM-005 | User communication preferences | Communication and notices | In progress | `communications` | IAM-001 | Not verified |
-| MAC-001 | Tenant administration console | Master Admin Console | Planned | `mac` | PLT-002, IAM-005 | Not verified |
+| MAC-001 | Tenant administration console | Master Admin Console | In progress | `mac` | PLT-002, IAM-005 | Not verified — tenant provisioning/lifecycle API increment; workspace and full acceptance remain open |
 | MAC-002 | Platform configuration console | Master Admin Console | Planned | `mac` | PLT-003, IAM-005 | Not verified |
 | MAC-003 | Security policy administration | Master Admin Console | Planned | `mac` | IAM-003, IAM-004, IAM-005 | Not verified |
 | MAC-004 | Integration and infrastructure administration | Master Admin Console | Planned | `mac` | INT-001, IAM-005 | Not verified |
