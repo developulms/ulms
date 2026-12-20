@@ -666,8 +666,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OPS-002",
       "OPS-003"
     ],
-    "status": "Planned",
-    "acceptance": "Dashboard presents authoritative health state and operational status."
+    "status": "In progress",
+    "acceptance": "MAD platform health policy aggregates bounded component health checks, computes worst-case service status and downgrades stale observations to unknown. Tenant identifiers and arbitrary fields are rejected. Live telemetry ingestion, authoritative dependency probes, authenticated platform access, alerting, historical trends and dashboard UI remain outstanding."
   },
   {
     "id": "MAD-002",
