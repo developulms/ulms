@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 25 In progress / 66 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 26 In progress / 65 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -41,6 +41,7 @@
 | IAM-007 | Identity and access management | Security and administrative audit trail | In progress |
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | In progress |
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
+| COM-002 | Communication and notices | Audience targeting and segmentation | In progress |
 
 ## Planned module dependency waves
 
@@ -58,7 +59,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | Assessment outcomes are aggregated using documented grading rules. |
 | LIB-001 | Library services | Library catalog and holdings | PLT-001 | Catalog records and physical/digital holdings are searchable and tenant-owned. |
 
-| COM-002 | Communication and notices | Audience targeting and segmentation | PLT-001, IAM-004 | Messages reach only intended tenants, roles, cohorts and users. |
 | OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Jobs are durable, retry-safe, observable and tenant-context aware. |
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Backups are protected and restore procedures are regularly tested. |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | PLT-001, IAM-004 | Reports enforce tenant and role scope and expose documented definitions. |
