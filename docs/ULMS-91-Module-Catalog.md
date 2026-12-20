@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 27 In progress, 64 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 28 In progress, 63 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -60,7 +60,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | FIN-002 | Finance and payments | Student billing and account ledger | FIN-001, PPL-001 | Planned | Charges and balances reconcile to student accounts with traceable adjustments. |
 | FIN-003 | Finance and payments | Payment processing | FIN-002, INT-001, INT-004 | Planned | Payments use provider adapters, idempotency, secure status handling and reconciliation. |
 | FIN-004 | Finance and payments | Receipts and payment confirmations | FIN-003 | Planned | Receipts are issued only for verified transactions and are auditable. |
-| FIN-005 | Finance and payments | Scholarships, sponsorships and waivers | FIN-002, IAM-004 | Planned | Awards and waivers follow eligibility, approval and audit rules. |
+| FIN-005 | Finance and payments | Scholarships, sponsorships and waivers | FIN-002, IAM-004 | In progress | Award policy validates scholarship, sponsorship and waiver proposals against bounded eligibility references, funding source, effective dates, currency and either fixed minor-unit value or percentage, with explicit caps and non-stacking controls. Approval is separate from proposal creation, requires independent authorized approval and audit evidence; award posting, student-account application, disbursement and renewal workflows remain outstanding. |
 | FIN-006 | Finance and payments | Refunds and financial adjustments | FIN-002, FIN-003 | Planned | Refunds/adjustments require authorization, reason codes and ledger consistency. |
 | FIN-007 | Finance and payments | Finance reconciliation and reporting | FIN-002, FIN-003, FIN-006 | Planned | Institutional totals reconcile against payment-provider and ledger records. |
 | LIB-001 | Library services | Library catalog and holdings | PLT-001 | Planned | Catalog records and physical/digital holdings are searchable and tenant-owned. |
