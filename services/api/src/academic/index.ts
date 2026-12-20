@@ -4,3 +4,4 @@ export * from "./academic-calendar.service";
 export * from "./organization.types";
 export * from "./organization.validation";
 export * from "./academic-organization.service";
+export * from "./progression-policy";
