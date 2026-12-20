@@ -200,7 +200,10 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
   }
 
   function selectSubmissionAssignment(assignmentId: string) {
-    if (selected !== assignmentId) submissionMutationSequence.current += 1;
+    if (selected !== assignmentId) {
+      submissionMutationSequence.current += 1;
+      setBusy(false);
+    }
     setSelected(assignmentId);
   }
 
@@ -241,7 +244,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     const requestedAssignmentId = id.trim();
     if (!requestedAssignmentId) return false;
     const sequence = ++submissionLoadSequence.current;
-    setSelected(requestedAssignmentId);
+    selectSubmissionAssignment(requestedAssignmentId);
     setSubmissions([]);
     setBusy(true);
     setMessage("");
