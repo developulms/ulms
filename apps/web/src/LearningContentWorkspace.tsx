@@ -102,7 +102,7 @@ export default function LearningContentWorkspace({ request }: { request: ApiRequ
   }
   async function create() {
     if (!offeringId || title.trim().length === 0 || body.trim().length === 0 ||
-        (contentType === "link" && !/^https:\/\//i.test(resourceUrl))) {
+        (contentType === "link" && !/^https:\/\//.test(resourceUrl))) {
       setMessage("Choose an offering, enter a title and content body, and supply an HTTPS URL for link content."); return;
     }
     const current = ++mutation.current; setBusy(true); setMessage("");
