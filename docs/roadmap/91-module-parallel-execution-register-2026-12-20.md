@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 35 In progress / 56 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 36 In progress / 55 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -53,6 +53,7 @@
 | LIB-002 | Library services | Digital library resources | In progress |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | In progress |
 | ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | In progress |
+| FIN-001 | Finance and payments | Fee structure and pricing rules | In progress |
 
 ## LRN-001 — Course learning workspace (active increment)
 
@@ -146,7 +147,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Backups are protected and restore procedures are regularly tested. |
 
 
-### Wave 2 — 6 modules
+### Wave 2 — 5 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -156,7 +157,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 | LRN-008 | Learning operations | Course discussions and collaboration | LRN-001, COM-003 | Course conversations are permission-scoped, moderated and auditable. |
 | REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | Authorized staff enter grades with validation, attribution and change history. |
-| FIN-001 | Finance and payments | Fee structure and pricing rules | ACA-003, PLT-006 | Fee schedules are versioned by program, cohort, term and applicable conditions. |
 | ANA-003 | Reporting, search and data insights | Secure export and scheduled report delivery | ANA-001, COM-003 | Exports are authorized, logged, scoped and securely delivered. |
 
 ### Wave 3 — 7 modules
@@ -247,10 +247,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 56.
-- Planned modules scheduled in waves: 56.
+- Planned modules in source catalogue: 55.
+- Planned modules scheduled in waves: 55.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 35.
+- Active modules retained separately: 36.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
