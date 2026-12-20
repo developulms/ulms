@@ -12,3 +12,10 @@ export interface InstitutionalOperationalSummary {
   readonly totals: Readonly<Record<string, number>>;
   readonly byStatus: readonly OperationalResourceCount[];
 }
+
+export interface EnrollmentProgramCount {
+  readonly programId: string;
+  readonly programName: string;
+  readonly activeEnrollments: number;
+  readonly activeOfferings: number;
+}
