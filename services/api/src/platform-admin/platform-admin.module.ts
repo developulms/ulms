@@ -29,6 +29,8 @@ import { PlatformRegionalSettingsController } from "./platform-regional-settings
 import { PlatformRegionalSettingsService } from "./platform-regional-settings.service";
 import { PlatformFeatureFlagController } from "./platform-feature-flag.controller";
 import { PlatformFeatureFlagService } from "./platform-feature-flag.service";
+import { PlatformSecretReferenceController } from "./platform-secret-reference.controller";
+import { PlatformSecretReferenceService } from "./platform-secret-reference.service";
 
 @Module({
   imports: [MongoModule],
@@ -43,7 +45,8 @@ import { PlatformFeatureFlagService } from "./platform-feature-flag.service";
     PlatformTenantLifecycleController,
     PlatformConfigurationRegistryController,
     PlatformRegionalSettingsController,
-    PlatformFeatureFlagController
+    PlatformFeatureFlagController,
+    PlatformSecretReferenceController
   ],
   providers: [
     PlatformAdminGrantInventoryRepository,
@@ -63,7 +66,8 @@ import { PlatformFeatureFlagService } from "./platform-feature-flag.service";
     PlatformConfigurationRegistryService,
     PlatformConfigurationRepository,
     PlatformRegionalSettingsService,
-    PlatformFeatureFlagService
+    PlatformFeatureFlagService,
+    PlatformSecretReferenceService
   ]
 })
 export class PlatformAdminModule {}
