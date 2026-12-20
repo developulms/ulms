@@ -1,0 +1,11 @@
+export type OfflineStoreName = "course-content" | "calendar" | "reference-data";
+export type OfflineScope = { tenantId: string; subjectId: string };
+export const DEFAULT_TTL_MS: number;
+export const MAX_TTL_MS: number;
+export const MAX_RECORD_BYTES: number;
+export function validateOfflineScope(scope: unknown): scope is OfflineScope;
+export function validateOfflineStoreName(storeName: unknown): storeName is OfflineStoreName;
+export function validateOfflineRecordId(recordId: unknown): recordId is string;
+export function normalizeOfflineTtl(ttlMs?: number): number;
+export function serializeOfflineValue(value: unknown): string;
+export function offlineRecordKey(scope: OfflineScope, storeName: OfflineStoreName, recordId: string): string;
