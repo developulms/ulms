@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
+import { Filter } from "mongodb";
 import { AuthorizationService } from "../authorization/authorization.service";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
@@ -81,7 +82,7 @@ export class CrossDomainSearchService {
       permission: string,
       resourceType: string,
       collectionName: string,
-      filter: Record<string, unknown>,
+      filter: Filter<T>,
       workspace: SearchWorkspace,
       domain: string,
       subtitle: (row: T) => string
