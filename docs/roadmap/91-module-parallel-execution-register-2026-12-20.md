@@ -252,7 +252,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 - Planned modules in source catalogue: 58.
 - Planned modules scheduled in waves: 58.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 27.
+- Active modules retained separately: 33.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
