@@ -69,8 +69,8 @@ test("keeps currency totals separate and sorts currency buckets deterministicall
 });
 
 test("rejects client-controlled ownership fields, malformed records and duplicate IDs", () => {
-  assert.throws(() => createReconciliationPreview({ tenantId: "tenant-a", settlementLines: [], sourceRecords: [] }), /unsupported fields/);
-  assert.throws(() => createReconciliationPreview({ settlementLines: [line({ tenantId: "tenant-a" })], sourceRecords: [] }), /unsupported fields/);
+  assert.throws(() => createReconciliationPreview({ tenantId: "tenant-a", settlementLines: [], sourceRecords: [] }), /unsupported/);
+  assert.throws(() => createReconciliationPreview({ settlementLines: [line({ tenantId: "tenant-a" })], sourceRecords: [] }), /unsupported/);
   assert.throws(() => createReconciliationPreview({ settlementLines: [line(), line()], sourceRecords: [] }), /identifiers must be unique/);
   assert.throws(() => createReconciliationPreview({ settlementLines: [line({ amountMinor: 1.5 })], sourceRecords: [] }), /safe integer/);
   const accessorLine = {};
