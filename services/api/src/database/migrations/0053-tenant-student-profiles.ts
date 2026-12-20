@@ -6,7 +6,7 @@ const validator = { $jsonSchema: { bsonType: "object", required: ["_id","tenantI
   studentId: { bsonType: "string", minLength: 1, maxLength: 128 }, status: { enum: ["PENDING","ACTIVE","SUSPENDED","WITHDRAWN"] },
   legalGivenName: { bsonType: "string", minLength: 1, maxLength: 120 }, legalFamilyName: { bsonType: "string", minLength: 1, maxLength: 120 },
   preferredName: { bsonType: ["string","null"], maxLength: 160 }, email: { bsonType: ["string","null"], maxLength: 254 },
-  phone: { bsonType: ["string","null"], maxLength: 40 }, dateOfBirth: { bsonType: ["string","null"], pattern: "^\\\\d{4}-\\\\d{2}-\\\\d{2}$" },
+  phone: { bsonType: ["string","null"], maxLength: 40 }, dateOfBirth: { bsonType: ["string","null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
   version: { bsonType: "int", minimum: 1 }, lastRequestId: { bsonType: "string", minLength: 1, maxLength: 128 },
   lastCommandHash: { bsonType: "string", pattern: "^[a-f0-9]{64}$" }, createdBy: { bsonType: "string", minLength: 1, maxLength: 128 },
   updatedBy: { bsonType: "string", minLength: 1, maxLength: 128 }, createdAt: { bsonType: "date" }, updatedAt: { bsonType: "date" }
