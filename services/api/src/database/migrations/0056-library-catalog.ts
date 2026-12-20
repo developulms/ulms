@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { Db } from "mongodb";
 import { defineMigration } from "./define-migration";
 
@@ -38,7 +39,7 @@ export const libraryCatalogMigration = defineMigration({
       await database.createCollection("library_catalog", {
         validator: libraryCatalogValidator, validationLevel: "strict", validationAction: "error"
       });
-    } else if (existing.options?.validationLevel !== "strict" || existing.options?.validationAction !== "error") {
+    } else if (!existing.options?.validator || !isDeepStrictEqual(existing.options.validator, libraryCatalogValidator) || existing.options.validationLevel !== "strict" || existing.options.validationAction !== "error") {
       throw new Error("Existing library catalog collection does not have strict validation; refusing implicit modification.");
     }
     const collection = database.collection("library_catalog");
