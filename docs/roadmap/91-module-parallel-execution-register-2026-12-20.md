@@ -258,8 +258,8 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 58.
-- Planned modules scheduled in waves: 58.
+- Planned modules in source catalogue: 57.
+- Planned modules scheduled in waves: 57.
 - Unscheduled planned modules: 0.
 - Active modules retained separately: 34.
 - Fully implemented and verified modules at this snapshot: 0.
