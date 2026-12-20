@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-21):** 91 atomic modules; 22 In progress, 69 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-21):** 91 atomic modules; 23 In progress, 68 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -36,7 +36,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | ACA-004 | Academic administration | Course catalog management | ACA-002, ACA-003 | In progress | Tenant-scoped course records support validated creation/editing and guarded activation/archive in the dedicated course catalogue; prerequisite graph enforcement, equivalencies and complete catalogue governance remain outstanding. |
 | ACA-005 | Academic administration | Class, cohort and section management | ACA-004 | In progress | Course offerings are created and edited against active courses, published calendar terms and tenant organizations, with guarded activation/close/complete/cancel lifecycle actions; section/cohort management, capacity, timetable, staff assignment and room-conflict workflows remain outstanding. |
 | ACA-006 | Academic administration | Student admission and enrollment | IAM-006, ACA-001, ACA-005 | In progress | Admissions supports tenant-scoped intakes, eligibility-checked applicant submissions, reviewer decisions and applicant self-history/withdrawal; active course-offering enrollment supports trusted student identity, duplicate protection and reasoned withdrawal. Admission-to-student provisioning, prerequisites, capacity/waitlists, fee holds, timetable checks and full lifecycle coordination remain outstanding. |
-| ACA-007 | Academic administration | Academic progression and standing | ACA-006, REC-004 | Planned | Progression rules calculate standing and flag exceptions with traceable decisions. |
+| ACA-007 | Academic administration | Academic progression and standing | ACA-006, REC-004 | In progress | Versioned policy evaluator validates GPA/credit/term criteria and blocks automatic positive decisions for pending grades, active appeals or unresolved transfer credit; institutional policy authoring, tenant-scoped API/persistence, registrar review/override, durable events and end-to-end acceptance remain outstanding. |
 | ACA-008 | Academic administration | Timetable and room scheduling | ACA-005, PPL-004 | Planned | Schedules validate staff, cohort, room and time conflicts. |
 | LRN-001 | Learning operations | Course learning workspace | ACA-005, IAM-003 | Planned | Authorized learners and instructors access the correct course workspace. |
 | LRN-002 | Learning operations | Learning content management | LRN-001 | Planned | Versioned learning materials support access rules and lifecycle management. |

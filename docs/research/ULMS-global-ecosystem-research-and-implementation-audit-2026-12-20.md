@@ -18,8 +18,8 @@ This refresh supersedes the older main-branch inventory and module-status figure
 - **Documentation files:** 214 under `docs/`.
 - **MongoDB migration files:** 58.
 - **Canonical programme:** 91 atomic modules across 16 workstreams.
-- **Current catalogue row status:** **22 In progress, 69 Planned, 0 fully implemented and accepted, 0 verified**.
-- **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, COM-003, MAD-002 and INT-003.
+- **Current catalogue row status:** **23 In progress, 68 Planned, 0 fully implemented and accepted, 0 verified**.
+- **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, COM-003, MAD-002 and INT-003.
 - **Open pull requests observed:** 69. This is a queue count, not a completion count; several PRs are stacked, overlapping or based on older branch heads and require exact-head review.
 - **LRN-007 attendance:** the main branch contains the deterministic attendance recording/correction policy foundation, tests and module acceptance document. Tenant-scoped session/roster APIs, transactional persistence, audit/outbox, full correction/reporting workflows, offline replay and end-to-end workspace acceptance remain outstanding.
 
