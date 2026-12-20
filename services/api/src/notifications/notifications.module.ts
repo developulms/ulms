@@ -6,10 +6,12 @@ import { NotificationsController } from "./notifications.controller";
 import { NotificationsService } from "./notifications.service";
 import { NoticesController } from "./notices.controller";
 import { NoticesService } from "./notices.service";
+import { AudiencesController } from "./audiences.controller";
+import { AudiencesService } from "./audiences.service";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
-  controllers: [NotificationsController, NoticesController],
-  providers: [NotificationsService, NoticesService]
+  controllers: [NotificationsController, NoticesController, AudiencesController],
+  providers: [NotificationsService, NoticesService, AudiencesService]
 })
 export class NotificationsModule {}
