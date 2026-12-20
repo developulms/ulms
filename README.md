@@ -41,7 +41,7 @@ MAC and MAD share platform services, authorization policies, audit infrastructur
 - Academic business domain: initial academic calendar and term API is in progress; other academic/learning workflows remain planned.
 - Offline synchronization and production operations: not yet implemented.
 - Workspace CI: frozen-lockfile install, typecheck, workspace build, API tests, CodeQL, Dependency Review and repository governance are enforced in PR workflows. PR #79 expanded the React frontend workspace and added API-backed academic calendar/organization screens; PR #80 added a searchable explorer for all 91 catalog modules. Both passed all four required exact-head workflows before merge. `main` branch protection still requires owner-side configuration and verification.
-- Atomic module catalog v0.1.0: 91 modules; 11 in progress, 0 fully implemented, 0 verified, 80 planned, 91 remaining (including in-progress work). See [module catalog](docs/modules/catalog.md). Do not count scaffolds or workstreams as completed modules.
+- Canonical 91-module programme: 22 In progress, 69 Planned, 0 fully implemented and verified. In-progress labels indicate partial or active delivery, not completion; whole-module acceptance remains evidence-gated. See the [module catalog](docs/modules/catalog.md) and [global ecosystem research and implementation audit](docs/research/ULMS-global-ecosystem-research-and-implementation-audit-2026-12-20.md).
 
 See [roadmap](docs/roadmap/README.md), [module register](docs/modules/README.md) and [workspace bootstrap status](docs/engineering/workspace-bootstrap.md).
 
