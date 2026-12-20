@@ -33,6 +33,9 @@ test("creates strict tenant-scoped profile schema and required indexes", async (
   assert.ok(created.options.validator.$jsonSchema.required.includes("tenantId"));
   assert.ok(created.options.validator.$jsonSchema.required.includes("studentId"));
   assert.ok(created.options.validator.$jsonSchema.required.includes("lastCommandHash"));
+  const datePattern = new RegExp(created.options.validator.$jsonSchema.properties.dateOfBirth.pattern);
+  assert.match("1815-12-10", datePattern);
+  assert.doesNotMatch("1815/12/10", datePattern);
   assert.deepEqual(indexes.map(item => item.options.name), [
     "uq_tenant_student_profile",
     "uq_tenant_student_profile_request",
