@@ -297,8 +297,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005",
       "PPL-004"
     ],
-    "status": "Planned",
-    "acceptance": "Attendance is recorded, corrected and reported with role-based access."
+    "status": "In progress",
+    "acceptance": "Deterministic attendance mark/correction policy foundation and unit tests; tenant-scoped session/roster API, transactional persistence/audit/outbox, corrections workflow, reporting, offline capture and complete instructor/student workspaces remain outstanding."
   },
   {
     "id": "LRN-008",
