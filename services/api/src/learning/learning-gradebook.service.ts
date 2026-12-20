@@ -104,8 +104,6 @@ export class LearningGradebookService {
       const context = this.assertAssignment(assignment, "learning.gradebook.manage");
       const existing = await this.schemes.findOne({ assignmentId }, session);
       if (existing) throw new ConflictException("A grading scheme already exists; scoring rules are immutable after setup.");
-      const submissions = await this.submissions.find({ assignmentId }, session).limit(1).toArray();
-      if (submissions.length) throw new ConflictException("Configure the grading scheme before the first student submission.");
       const now = new Date();
       const scheme: LearningAssignmentGradebookScheme = {
         _id: randomUUID(), tenantId: context.tenantId, assignmentId,
@@ -169,7 +167,7 @@ export class LearningGradebookService {
       await this.outbox.append({
         eventType: "learning.gradebook.submission.graded", schemaVersion: 1,
         aggregateType: "learning-assignment", aggregateId: assignmentId,
-        payload: { submissionId, studentResourceId: submission.studentResourceId, outcome: grade.outcome, percentage, actorSubjectId: context.subjectId }
+        payload: { submissionId, outcome: grade.outcome, percentage, actorSubjectId: context.subjectId }
       }, session);
       return this.gradeProjection(grade);
     });
