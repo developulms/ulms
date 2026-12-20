@@ -1,11 +1,11 @@
 # 91-module frontend traceability and live-acceptance register
 
-**Generated from** `apps/web/src/module-catalog-data.ts` and `apps/web/src/module-workspace-route.mjs` on 2026-12-19.
+**Generated from** `apps/web/src/module-catalog-data.ts` and `apps/web/src/module-workspace-route.mjs` on 2026-12-20.
 
 ## Baseline
 
 - Catalogue entries: **91**; unique IDs: **91**.
-- Roadmap labels (verified 2026-12-19): **12 In progress**, **79 Planned**.
+- Roadmap labels (verified 2026-12-20): **13 In progress**, **78 Planned**.
 - Modules verified by this register: **0**. No module is promoted to verified.
 - A workspace route is a navigation destination only. It does not prove a dedicated domain UI, API contract, authorization, tenant isolation, audit/outbox behavior, persistence, end-to-end tests or live deployment.
 
@@ -48,7 +48,7 @@
 | REC-003 | Results publication | Grades and academic records | records | REC-002 | Planned | Not verified |
 | REC-004 | Academic record management | Grades and academic records | records | ACA-006, REC-003 | Planned | Not verified |
 | REC-005 | Academic transcript management | Grades and academic records | records | REC-004 | Planned | Not verified |
-| PPL-001 | Student profile management | Student, staff and faculty | students | IAM-006, PLT-001 | Planned | Not verified |
+| PPL-001 | Student profile management | Student, staff and faculty | students | IAM-006, PLT-001 | In progress | Not verified |
 | PPL-002 | Staff and faculty profiles | Student, staff and faculty | students | IAM-006, PLT-001 | Planned | Not verified |
 | PPL-003 | Academic responsibilities | Student, staff and faculty | students | PPL-002, ACA-002 | Planned | Not verified |
 | PPL-004 | Staff assignments and availability | Student, staff and faculty | students | PPL-002 | Planned | Not verified |
