@@ -30,6 +30,12 @@ export interface SaveStudentProfileInput {
   expectedVersion?: number;
   requestId: string;
 }
+export interface StudentIdentityLink extends Document {
+  tenantId: string;
+  subjectId: string;
+  studentResourceId: string;
+  status: "ACTIVE" | "REVOKED";
+}
 export interface StudentMembership extends Document {
   tenantId: string;
   subjectId: string;
