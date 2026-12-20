@@ -16,6 +16,12 @@ export class StudentProfileController {
   @RequireAccess({ permissions: ["people.student.profile.read"] })
   @ApiOperation({ summary: "Read a tenant-scoped student profile" })
   getForStudent(@Param("studentId") studentId: string) { return this.profiles.getForStudent(studentId); }
+  @Put("me/profile")
+  @RequireAccess({ permissions: ["people.student.profile.self.manage"] })
+  @ApiOperation({ summary: "Update the authenticated student's profile using the active tenant identity link" })
+  updateMine(@Body() input: Omit<StudentProfileCommand, "studentId">) {
+    return this.profiles.updateMine(input);
+  }
   @Put(":studentId/profile")
   @RequireAccess({ permissions: ["people.student.profile.manage"] })
   @ApiOperation({ summary: "Create or optimistically update a tenant-scoped student profile" })
