@@ -64,7 +64,7 @@
 | FIN-006 | Refunds and financial adjustments | Finance and payments | Planned | `finance` | FIN-002, FIN-003 | Not verified |
 | FIN-007 | Finance reconciliation and reporting | Finance and payments | Planned | `finance` | FIN-002, FIN-003, FIN-006 | Not verified |
 | LIB-001 | Library catalog and holdings | Library services | In progress | `library` | PLT-001 | Not verified |
-| LIB-002 | Digital library resources | Library services | Planned | `library` | LIB-001, IAM-003 | Not verified |
+| LIB-002 | Digital library resources | Library services | In progress | `library` | LIB-001, IAM-003 | Not verified — tenant-keyed digital resources workspace mounted; authenticated APIs and server response validation covered by focused tests; live browser/replica-set acceptance outstanding |
 | LIB-003 | Circulation and loan management | Library services | Planned | `library` | LIB-001, PPL-001 | Not verified |
 | LIB-004 | Reservations and holds | Library services | Planned | `library` | LIB-001, LIB-003 | Not verified |
 | LIB-005 | Library fines and charges | Library services | Planned | `library` | LIB-003, FIN-002 | Not verified |
