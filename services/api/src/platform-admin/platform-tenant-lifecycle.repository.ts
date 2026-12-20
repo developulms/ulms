@@ -14,8 +14,10 @@ export interface TenantRegistryRecord extends Document {
 export class PlatformTenantLifecycleRepository {
   constructor(private readonly mongo: MongoService) {}
 
-  async insertTenant(record: Omit<TenantRegistryRecord, "_id">, session: ClientSession): Promise<void> {
-    await this.mongo.db.collection<TenantRegistryRecord>("tenant_registry").insertOne(record, { session });
+  async insertTenant(record: {
+    slug: string; name: string; status: string; createdAt: Date; updatedAt: Date;
+  }, session: ClientSession): Promise<void> {
+    await this.mongo.db.collection<TenantRegistryRecord>("tenant_registry").insertOne(record as TenantRegistryRecord, { session });
   }
 
   async findTenant(slug: string, session: ClientSession): Promise<TenantRegistryRecord | null> {
