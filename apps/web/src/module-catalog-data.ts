@@ -825,8 +825,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OFF-001",
       "IAM-001"
     ],
-    "status": "Planned",
-    "acceptance": "Only approved data is cached locally with tenant/user isolation."
+    "status": "In progress",
+    "acceptance": "Added IndexedDB v1 storage with composite tenant+subject namespaces, allowlisted published-course-material/public-notice categories, strict JSON/data-property validation, rejection of credential/grade/financial/health/personal-record fields, 256 KiB record and 30-day TTL limits, expiry cleanup and identity-scoped deletion; session-derived subject and active tenant are passed into the Device workspace with per-identity cache counts and clear controls. Remaining: authenticated API-backed pin/unpin of explicitly approved published content, browser encryption or formal data-classification controls before sensitive content, cross-browser quota/eviction and offline acceptance, service-worker update interaction, and exact-head CI."
   },
   {
     "id": "OFF-003",

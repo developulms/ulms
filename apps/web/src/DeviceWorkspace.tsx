@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import OfflineDataWorkspace from "./OfflineDataWorkspace";
 
 type DeviceReadiness = {
   online: boolean;
@@ -30,9 +31,9 @@ function formatBytes(value: number | null): string {
   return size.toFixed(1) + " " + units[unit];
 }
 
-type DeviceWorkspaceProps = { installAvailable: boolean; installed: boolean; installStatus: "idle" | "accepted" | "dismissed" | "unavailable"; installing: boolean; onInstall: () => void };
+type DeviceWorkspaceProps = { installAvailable: boolean; installed: boolean; installStatus: "idle" | "accepted" | "dismissed" | "unavailable"; installing: boolean; onInstall: () => void; tenantId: string | null; subjectId: string | null };
 
-export default function DeviceWorkspace({ installAvailable, installed, installStatus, installing, onInstall }: DeviceWorkspaceProps) {
+export default function DeviceWorkspace({ installAvailable, installed, installStatus, installing, onInstall, tenantId, subjectId }: DeviceWorkspaceProps) {
   const [state, setState] = useState<DeviceReadiness>(initialReadiness);
   const [persistenceRequest, setPersistenceRequest] = useState<"idle" | "requesting" | "granted" | "denied" | "unavailable">("idle");
 
@@ -139,6 +140,8 @@ export default function DeviceWorkspace({ installAvailable, installed, installSt
       <div className="panel-actions"><button type="button" className="btn secondary" onClick={() => void requestPersistentStorage()} disabled={state.persistent === true || persistenceRequest === "requesting" || typeof navigator === "undefined" || !navigator.storage?.persist}>{persistenceRequest === "requesting" ? "Requesting…" : state.persistent === true ? "Persistent storage granted" : "Request persistent storage"}</button><span className="form-hint" role="status" aria-live="polite">{persistenceRequest === "denied" ? "The browser declined persistent storage. ULMS will continue without assuming storage is protected from eviction." : persistenceRequest === "unavailable" ? "The browser could not confirm whether persistent storage was granted. ULMS will not report storage as persistent without confirmation." : persistenceRequest === "granted" ? "The browser granted persistent storage for this origin; this does not authorize offline academic-data caching." : "This asks the browser to reduce automatic storage eviction; it does not create an offline data cache."}</span></div>
       <p className="form-hint">The browser controls eviction and quota. Do not store sensitive academic records offline unless an approved tenant- and user-scoped offline data policy explicitly permits it.</p>
     </section>
+
+    <OfflineDataWorkspace tenantId={tenantId} subjectId={subjectId}/>
 
     <section className="panel">
       <div className="panel-head"><div><h2>Offline data and device governance</h2><p>Capabilities that still require trusted-device APIs and governed synchronization services.</p></div><span className="pill amber"><i/>Backend integration pending</span></div>
