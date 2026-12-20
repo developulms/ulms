@@ -39,7 +39,25 @@ function plain(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 function assertFields(value: Record<string, unknown>, allowed: Set<string>, label: string): void {
-  if (Object.keys(value).some(key => !allowed.has(key))) throw new TypeError(label + " contains unsupported fields.");
+  const keys = Reflect.ownKeys(value);
+  if (keys.some(key => typeof key !== "string")) throw new TypeError(label + " must not contain symbol properties.");
+  for (const key of keys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!allowed.has(key) || !descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new TypeError(label + " contains unsupported or accessor-backed fields.");
+    }
+  }
+}
+function assertDenseArray(value: unknown, label: string): asserts value is unknown[] {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || Reflect.ownKeys(value).length !== value.length + 1) {
+    throw new TypeError(label + " must be a dense native array.");
+  }
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new TypeError(label + " must contain only indexed data values.");
+    }
+  }
 }
 function assertIdentifier(value: unknown, label: string): asserts value is string {
   if (typeof value !== "string" || !IDENTIFIER.test(value)) throw new TypeError(label + " is invalid.");
@@ -99,9 +117,8 @@ function addSafe(total: number, amount: number): number {
 export function createReconciliationPreview(input: unknown): ReconciliationPreview {
   if (!plain(input)) throw new TypeError("Reconciliation preview input must be a plain object.");
   assertFields(input, new Set(["settlementLines", "sourceRecords"]), "Reconciliation preview");
-  if (!Array.isArray(input.settlementLines) || !Array.isArray(input.sourceRecords)) {
-    throw new TypeError("Settlement lines and source records must be arrays.");
-  }
+  assertDenseArray(input.settlementLines, "Settlement lines");
+  assertDenseArray(input.sourceRecords, "Source records");
   if (input.settlementLines.length > 10_000 || input.sourceRecords.length > 10_000) {
     throw new TypeError("A reconciliation preview is limited to 10,000 lines and source records.");
   }
