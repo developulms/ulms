@@ -136,8 +136,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Secrets are injected from approved stores, rotated and excluded from logs/source control."
+    "status": "In progress",
+    "acceptance": "MAC can publish versioned platform/tenant vault references, enforce provider/scheme and rotation metadata, and read metadata without disclosing secret references or values. Actual provider-side injection/rotation, Vercel sync, runtime consumption and acceptance remain open."
   },
   {
     "id": "ACA-001",
