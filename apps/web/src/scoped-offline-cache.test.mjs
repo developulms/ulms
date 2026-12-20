@@ -68,3 +68,15 @@ test("purges expired entries without affecting valid records", async () => {
   assert.equal(await cache.purgeExpired(), 1);
   assert.equal(storage.entries.size, 1);
 });
+
+test("keeps delimiter-containing tenant and user IDs in distinct partitions", async () => {
+  const storage = memoryStorage();
+  const cache = createScopedOfflineCache({ storage, now: () => 1000 });
+  const first = { tenantId: "tenant::part", subjectId: "user", kind: base.kind, recordId: "same" };
+  const second = { tenantId: "tenant", subjectId: "part::user", kind: base.kind, recordId: "same" };
+  await cache.put({ ...first, payload: { title: "first" } });
+  await cache.put({ ...second, payload: { title: "second" } });
+  assert.deepEqual(await cache.get(first), { title: "first" });
+  assert.deepEqual(await cache.get(second), { title: "second" });
+  assert.equal(storage.entries.size, 2);
+});
