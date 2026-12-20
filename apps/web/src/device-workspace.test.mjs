@@ -17,7 +17,7 @@ test("Devices & Offline workspace reports live browser capabilities", async () =
 test("device workspace does not claim to implement trusted enrollment or synchronization", async () => {
   const component = await readFile(new URL("./DeviceWorkspace.tsx", import.meta.url), "utf8");
   assert.match(component, /Backend integration pending/);
-  assert.match(component, /Device enrollment, encrypted academic-data caching and durable synchronization are not enabled/);
+  assert.match(component, /Device enrollment, encryption-at-rest key management and durable synchronization remain separate acceptance items/);
   assert.doesNotMatch(component, /fetch\s*\(/);
   assert.doesNotMatch(component, /localStorage/);
 });
