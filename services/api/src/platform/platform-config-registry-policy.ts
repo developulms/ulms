@@ -1,5 +1,5 @@
 export type PlatformConfigScope = "platform" | "tenant";
-export type JsonConfigValue = null | boolean | number | string | JsonConfigValue[] | { readonly [key: string]: JsonConfigValue };
+export type JsonConfigValue = null | boolean | number | string | readonly JsonConfigValue[] | { readonly [key: string]: JsonConfigValue };
 
 export interface PlatformConfigRecord {
   readonly key: string;
