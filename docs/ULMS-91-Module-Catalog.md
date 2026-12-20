@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 26 In progress, 65 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 27 In progress, 64 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -104,7 +104,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | OPS-005 | Operations and reliability | Deployment and environment configuration | PLT-003 | Planned | Environment configuration is reproducible, secret references are externally managed, and approved versioned changes synchronize to Vercel Development, Preview and Production with deployment verification and rollback. |
 | OPS-006 | Operations and reliability | Incident response and disaster recovery | OPS-002, OPS-004 | Planned | Incident roles, recovery objectives and tested restoration procedures exist. |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | PLT-001, IAM-004 | Planned | Reports enforce tenant and role scope and expose documented definitions. |
-| ANA-002 | Reporting, search and data insights | Operational and academic analytics | ANA-001, MAD-001 | Planned | Metrics are reproducible, time-bounded and traceable to source data. |
+| ANA-002 | Reporting, search and data insights | Operational and academic analytics | ANA-001, MAD-001 | In progress | Governed metric definitions validate stable versioned IDs, approved aggregation and source fields, time-bound query windows, safe dimensions, explicit tenant/platform visibility, freshness limits and minimum cohort thresholds for platform aggregates. Query execution, source adapters, authorized dashboard APIs, materialized views and MAD acceptance remain outstanding. |
 | ANA-003 | Reporting, search and data insights | Secure export and scheduled report delivery | ANA-001, COM-003 | Planned | Exports are authorized, logged, scoped and securely delivered. |
 | ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | Planned | Search results respect tenant boundaries and record-level permissions. |
 
