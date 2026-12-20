@@ -62,6 +62,33 @@ export class MadOverviewRepository {
     return { success, denied, failure };
   }
 
+  async tenantLifecycleCounts(session: ClientSession): Promise<{ total: number; provisioning: number; active: number; suspended: number; archived: number }> {
+    const tenants = this.mongo.db.collection("tenant_registry");
+    const count = (status?: string) => tenants.countDocuments(
+      status ? { status } : {},
+      { session, limit: 100_001, maxTimeMS: 5_000 }
+    );
+    const [total, provisioning, active, suspended, archived] = await Promise.all([
+      count(), count("provisioning"), count("active"), count("suspended"), count("archived")
+    ]);
+    return { total, provisioning, active, suspended, archived };
+  }
+
+  async countRecentlyCreatedTenants(since: Date, session: ClientSession): Promise<number> {
+    return this.mongo.db.collection("tenant_registry").countDocuments(
+      { createdAt: { $gte: since } },
+      { session, limit: 100_001, maxTimeMS: 5_000 }
+    );
+  }
+
+  /** Counts recorded projection events only; it is not a proxy for all tenant activity. */
+  async countRecordedTenantActivityEvents(since: Date, session: ClientSession): Promise<number> {
+    return this.mongo.db.collection("tenant_activity_events").countDocuments(
+      { occurredAt: { $gte: since } },
+      { session, limit: 1_000_001, maxTimeMS: 5_000 }
+    );
+  }
+
   async appendAudit(event: Document, session: ClientSession): Promise<void> {
     await this.mongo.db.collection("platform_audit_events").insertOne(event, { session });
   }
