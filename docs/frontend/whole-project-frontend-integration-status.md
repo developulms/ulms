@@ -227,3 +227,14 @@ This is a bounded Activity response-integrity improvement. It does not complete 
 - The canonical 91-module register remains unchanged: 91 catalogue entries, 11 `In progress`, 80 `Planned`, and 0 `Verified`. Whole-ecosystem authenticated deployment remains unverified.
 
 **Current evidence commit:** `153b19cacb1e20378a177d0601508f0e6c9090e5` (19 December 2026).
+
+
+## Evidence amendment — offline cache and notification pagination increments (20 December 2026)
+
+- PR [#746](https://github.com/developulms/ulms/pull/746) merged as `2ddf6ace005cb21cc533732cf501424730fcb78f`. Its exact-head ULMS continuous integration, CodeQL, Dependency Review and repository-governance workflows completed successfully. It adds a bounded, tenant-and-subject-partitioned IndexedDB cache for approved published learning content, course catalogue and academic calendar records. It rejects sensitive payload fields, caps payload size and expiry, and supports scoped cleanup and expiry purging.
+- PR [#745](https://github.com/developulms/ulms/pull/745) merged as `898c4bf491ad35195b0fd49eefb22e62c02fc845`. Its exact-head ULMS continuous integration, CodeQL, Dependency Review and repository-governance workflows completed successfully. It detects repeated/cyclic notification cursors and rejects duplicate notification IDs across pages rather than silently dropping inconsistent records.
+- These increments do not complete OFF-002/OFF-003/OFF-004 or COM-003. Offline cache application-shell wiring, durable synchronization, conflict resolution, cross-tab coordination and browser E2E remain outstanding. External notification delivery, provider receipts/retries/dead-letter handling, preferences, audience targeting and campaigns remain outstanding.
+- Follow-on PR [#747](https://github.com/developulms/ulms/pull/747) adds a tested lifecycle-binding helper to purge the previous tenant/subject cache scope after tenant changes and the active scope after session expiry. The helper is not yet mounted in the authenticated application shell; exact-head CI and CodeQL were still running at this evidence snapshot.
+- No catalogue module is promoted to verified by these partial increments. The 91-module live-acceptance register remains the authority for module status and live acceptance.
+
+**Evidence snapshot:** 20 December 2026; main includes commits `2ddf6ace005cb21cc533732cf501424730fcb78f` and `898c4bf491ad35195b0fd49eefb22e62c02fc845`.

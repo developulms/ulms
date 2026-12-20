@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createScopedOfflineCache } from "./scoped-offline-cache.mjs";
+import { bindScopedOfflineCacheLifecycle, createScopedOfflineCache } from "./scoped-offline-cache.mjs";
 
 function memoryStorage() {
   const entries = new Map();
@@ -79,4 +79,66 @@ test("keeps delimiter-containing tenant and user IDs in distinct partitions", as
   assert.deepEqual(await cache.get(first), { title: "first" });
   assert.deepEqual(await cache.get(second), { title: "second" });
   assert.equal(storage.entries.size, 2);
+});
+
+
+test("context lifecycle binding purges the previous tenant scope after a verified tenant switch", async () => {
+  const storage = memoryStorage();
+  const cache = createScopedOfflineCache({ storage, now: () => 1000 });
+  await cache.put({ ...base, payload: { title: "tenant A" } });
+  await cache.put({ ...base, tenantId: "tenant-b", payload: { title: "tenant B" } });
+  let scope = { tenantId: "tenant-a", subjectId: "user-1" };
+  const listeners = new Map();
+  const eventTarget = {
+    addEventListener(name, listener) { listeners.set(name, listener); },
+    removeEventListener(name, listener) { if (listeners.get(name) === listener) listeners.delete(name); }
+  };
+  const binding = bindScopedOfflineCacheLifecycle({ cache, getScope: () => scope, eventTarget });
+  scope = { tenantId: "tenant-b", subjectId: "user-1" };
+  listeners.get("ulms:tenant-context-changed")();
+  await binding.flush();
+  assert.equal(await cache.get(base), null);
+  assert.deepEqual(await cache.get({ ...base, tenantId: "tenant-b" }), { title: "tenant B" });
+  await binding.dispose();
+  assert.equal(listeners.size, 0);
+});
+
+test("context lifecycle binding clears the active scope on session expiry and is idempotently disposable", async () => {
+  const storage = memoryStorage();
+  const cache = createScopedOfflineCache({ storage, now: () => 1000 });
+  await cache.put({ ...base, payload: { title: "private cached content" } });
+  const listeners = new Map();
+  const eventTarget = {
+    addEventListener(name, listener) { listeners.set(name, listener); },
+    removeEventListener(name, listener) { if (listeners.get(name) === listener) listeners.delete(name); }
+  };
+  const binding = bindScopedOfflineCacheLifecycle({
+    cache, getScope: () => ({ tenantId: base.tenantId, subjectId: base.subjectId }), eventTarget
+  });
+  listeners.get("ulms:session-expired")();
+  await binding.flush();
+  assert.equal(await cache.get(base), null);
+  await binding.dispose();
+  await binding.dispose();
+  assert.equal(listeners.size, 0);
+});
+
+test("context lifecycle binding rejects missing trusted scope and reports scope lookup failures", async () => {
+  const storage = memoryStorage();
+  const cache = createScopedOfflineCache({ storage, now: () => 1000 });
+  const listeners = new Map();
+  const errors = [];
+  const eventTarget = {
+    addEventListener(name, listener) { listeners.set(name, listener); },
+    removeEventListener(name) { listeners.delete(name); }
+  };
+  const binding = bindScopedOfflineCacheLifecycle({
+    cache, getScope: () => { throw new Error("identity unavailable"); }, eventTarget,
+    onError: error => errors.push(error.message)
+  });
+  listeners.get("ulms:session-expired")();
+  await binding.flush();
+  assert.deepEqual(errors, ["identity unavailable"]);
+  await binding.dispose();
+  assert.throws(() => bindScopedOfflineCacheLifecycle({ cache, getScope: () => null, eventTarget: {} }), /OFFLINE_LIFECYCLE_BINDING_INVALID/);
 });
