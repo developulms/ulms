@@ -503,8 +503,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Catalog records and physical/digital holdings are searchable and tenant-owned."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped catalog record create/search APIs, strict MongoDB validator/indexes and transactional catalog-created outbox event. Remaining: physical holdings/copy inventory, replica-set HTTP acceptance, cross-tenant negative tests, frontend workspace and full search/pagination acceptance."
   },
   {
     "id": "LIB-002",
