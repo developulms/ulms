@@ -426,8 +426,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-003",
       "PLT-006"
     ],
-    "status": "Planned",
-    "acceptance": "Fee schedules are versioned by program, cohort, term and applicable conditions."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped fee schedules now support immutable version snapshots, optimistic draft updates, integer minor-unit fee lines, institution/program/published-term scope, strict MongoDB validators and indexes, overlap prevention across intersecting scopes with a transactional currency guard, and outbox-backed create/version/publish/retire events. Publishing validates active programme and published term references, registers the finance dependency against the academic term, and requires trusted recent MFA; retirement releases the dependency with a reason. Every lifecycle transition also writes an append-only tenant audit record in the same transaction. A dedicated Finance workspace supports draft creation, version history, publication, retirement and audit review. Remaining: cohort-level scope, full ISO currency metadata, billing/ledger/payment integration, active invoice dependency checks, replica-set HTTP acceptance and authenticated browser/accessibility verification."
   },
   {
     "id": "FIN-002",
