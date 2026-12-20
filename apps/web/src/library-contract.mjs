@@ -20,15 +20,15 @@ export function isLibraryCatalogRecord(value) {
     Object.keys(value).every(key => ALLOWED_KEYS.has(key)) &&
     typeof value._id === "string" && value._id.length > 0 &&
     typeof value.tenantId === "string" && value.tenantId.length > 0 &&
-    typeof value.accessionNumber === "string" && value.accessionNumber.length >= 2 &&
-    typeof value.title === "string" && value.title.length >= 1 &&
+    typeof value.accessionNumber === "string" && /^[A-Za-z0-9][A-Za-z0-9._/-]{1,63}$/.test(value.accessionNumber) &&
+    typeof value.title === "string" && value.title.trim().length >= 1 && value.title.length <= 240 &&
     Array.isArray(value.creators) && value.creators.length <= 20 &&
-    value.creators.every(item => typeof item === "string" && item.trim().length > 0) &&
+    value.creators.every(item => typeof item === "string" && item.trim().length > 0 && item.length <= 160) &&
     MATERIAL_TYPES.includes(value.materialType) &&
-    (value.isbn === undefined || typeof value.isbn === "string") &&
+    (value.isbn === undefined || (typeof value.isbn === "string" && /^[0-9Xx-]{10,17}$/.test(value.isbn))) &&
     Array.isArray(value.subjects) && value.subjects.length <= 30 &&
-    value.subjects.every(item => typeof item === "string") &&
-    (value.publicationYear === undefined || Number.isInteger(value.publicationYear)) &&
+    value.subjects.every(item => typeof item === "string" && item.trim().length > 0 && item.length <= 80) &&
+    (value.publicationYear === undefined || (Number.isInteger(value.publicationYear) && value.publicationYear >= 1400 && value.publicationYear <= new Date().getUTCFullYear() + 1)) &&
     ["active", "withdrawn"].includes(value.status) &&
     typeof value.createdBy === "string" && typeof value.updatedBy === "string" &&
     isoDate(value.createdAt) && isoDate(value.updatedAt);
