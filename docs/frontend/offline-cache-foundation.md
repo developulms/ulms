@@ -25,6 +25,6 @@ Each entry is partitioned by both the authenticated tenant ID and subject/user I
 
 ## Remaining OFF-002/OFF-003 acceptance work
 
-This primitive still requires application-level mounting of the lifecycle binding with the authenticated tenant/subject context, data-source allowlists, content-specific schema validators, storage quota handling, browser E2E coverage, cross-tab coordination, cache-version migrations and operational telemetry. The helper is implemented and unit-tested but is not yet wired into the authenticated application shell. Durable offline writes, idempotent synchronization, server conflict detection and replay are separate OFF-003/OFF-004 deliverables.
+This primitive still requires data-source allowlists, content-specific schema validators, storage quota handling, browser E2E coverage, cross-tab coordination, cache-version migrations and operational telemetry. The helper is mounted by the authenticated application shell after `/auth/session` supplies the verified subject ID. It reads the current tenant from the auth client's active tenant context, purges the prior tenant/subject partition on tenant changes, and purges the active partition on session expiry. IndexedDB unavailability or cleanup failures surface an accessible warning in the application header. Durable offline writes, idempotent synchronization, server conflict detection and replay are separate OFF-003/OFF-004 deliverables.
 
 No module status or live-acceptance state is promoted by this foundation increment.
