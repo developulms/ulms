@@ -7,8 +7,13 @@ const source = readFileSync(new URL("./StudentProfileWorkspace.tsx", import.meta
 test("student profile workspace reads only the authenticated student's active-tenant profile", () => {
   assert.match(source, /getActiveTenantId\(\)/);
   assert.match(source, /request<unknown>\("\/people\/students\/me\/profile"\)/);
-  assert.match(source, /item\.tenantId === expectedTenantId/);
+  assert.match(source, /validateStudentProfileRecord\(value, \{ tenantId: expectedTenantId \}\)/);
   assert.match(source, /active institution changed/i);
+});
+
+test("student profile responses use the shared tenant-bound contract", () => {
+  assert.match(source, /student-profile-contract\.mjs/);
+  assert.match(source, /validateStudentProfileRecord/);
 });
 
 test("student profile updates use optimistic versioning and an idempotency request ID", () => {
