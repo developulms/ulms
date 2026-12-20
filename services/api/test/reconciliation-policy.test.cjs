@@ -73,6 +73,11 @@ test("rejects client-controlled ownership fields, malformed records and duplicat
   assert.throws(() => createReconciliationPreview({ settlementLines: [line({ tenantId: "tenant-a" })], sourceRecords: [] }), /unsupported fields/);
   assert.throws(() => createReconciliationPreview({ settlementLines: [line(), line()], sourceRecords: [] }), /identifiers must be unique/);
   assert.throws(() => createReconciliationPreview({ settlementLines: [line({ amountMinor: 1.5 })], sourceRecords: [] }), /safe integer/);
+  const accessorLine = {};
+  Object.defineProperty(accessorLine, "lineId", { enumerable: true, get() { throw new Error("getter must not execute"); } });
+  assert.throws(() => createReconciliationPreview({ settlementLines: [accessorLine], sourceRecords: [] }), /accessor-backed/);
+  const sparseLines = new Array(1);
+  assert.throws(() => createReconciliationPreview({ settlementLines: sparseLines, sourceRecords: [] }), /dense native array/);
 });
 
 test("rejects totals outside JavaScript safe integer range", () => {
