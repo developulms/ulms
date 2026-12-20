@@ -77,7 +77,7 @@ export function normalizeCommunicationTemplate(input: unknown): NormalizedCommun
   if (typeof value.templateId !== "string" || !TEMPLATE_ID.test(value.templateId)) {
     throw new BadRequestException("Template identifier is invalid.");
   }
-  if (!Number.isSafeInteger(value.version) || (value.version as number) < 1) {
+  if (typeof value.version !== "number" || !Number.isSafeInteger(value.version) || value.version < 1) {
     throw new BadRequestException("Template version must be a positive safe integer.");
   }
   const subject = boundedText(value.subject, "Template subject", 240);
