@@ -5,7 +5,7 @@ import { AuthorizationService } from "../authorization/authorization.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { SaveStudentProfileInput, StudentMembership, StudentProfileDocument } from "./student-profile.types";
+import { SaveStudentProfileInput, StudentIdentityLink, StudentMembership, StudentProfileDocument } from "./student-profile.types";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
