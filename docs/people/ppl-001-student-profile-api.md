@@ -7,8 +7,8 @@
 - PUT /people/students/:studentId/profile creates or optimistically updates a profile for an active student registry record.
 - Reads and writes use TenantMongoCollectionFactory; tenant identity comes from trusted request context, never request payload.
 - Writes use optimistic versions, request-id replay protection, SHA-256 command fingerprints and transactional outbox events.
-- The authenticated Student Workspace mounts a tenant-validated profile summary and self-service editor. Writes carry an idempotency request ID and expected profile version; the API derives student identity from the active tenant identity link.
-- A frontend regression contract protects active-tenant response validation, authenticated self-profile routing, optimistic versioning, idempotency and safe unavailable/stale states.
+- The authenticated Student Workspace mounts a tenant-validated profile summary and self-service editor. The workspace reuses a shared runtime/type contract to validate and normalize response fields and bind each response to the active tenant before rendering. Writes carry an idempotency request ID and expected profile version; the API derives student identity from the active tenant identity link.
+- A frontend regression contract protects active-tenant response validation, authenticated self-profile routing, optimistic versioning, idempotency and safe unavailable/stale states. The reusable `student-profile-contract.mjs` validator is shared by the workspace and separately unit-tested.
 - Migration 0053 adds a strict MongoDB validator and tenant/student and request-id uniqueness indexes.
 
 ## Permissions
