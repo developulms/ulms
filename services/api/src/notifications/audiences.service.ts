@@ -73,7 +73,14 @@ export class NoticeAudiencesService {
           createdAt: now,
           updatedAt: now
         };
-        await this.audiences.insertOne(audience, session);
+        try {
+          await this.audiences.insertOne(audience, session);
+        } catch (error) {
+          if (error && typeof error === "object" && "code" in error && error.code === 11000) {
+            throw new ConflictException("An audience policy was created concurrently; reload and replace it.");
+          }
+          throw error;
+        }
         await this.outbox.append({
           eventType: "communications.audience.created",
           schemaVersion: 1,
