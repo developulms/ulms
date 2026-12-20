@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **17 In progress / 74 Planned**
+- Roadmap labels: **18 In progress / 73 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -31,7 +31,7 @@
 | IAM-007 | Security and administrative audit trail | Identity and access management | Planned | `identityAccess` | PLT-001 | Not verified |
 | IAM-008 | Secret and credential management | Identity and access management | Planned | `identityAccess` | PLT-001 | Not verified |
 | ACA-001 | Academic calendar and term management | Academic administration | In progress | `academicAdmin` | PLT-005, PLT-006 | Not verified |
-| ACA-002 | Faculty, school and department management | Academic administration | Planned | `academicAdmin` | PLT-005 | Not verified |
+| ACA-002 | Faculty, school and department management | Academic administration | In progress | `academicAdmin` | PLT-005 | Not verified |
 | ACA-003 | Program and curriculum management | Academic administration | In progress | `academicAdmin` | ACA-002 | Not verified |
 | ACA-004 | Course catalog management | Academic administration | In progress | `academicAdmin` | ACA-002, ACA-003 | Not verified |
 | ACA-005 | Class, cohort and section management | Academic administration | In progress | `academicAdmin` | ACA-004 | Not verified |
