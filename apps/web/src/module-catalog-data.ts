@@ -481,8 +481,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-002",
       "FIN-003"
     ],
-    "status": "Planned",
-    "acceptance": "Refunds/adjustments require authorization, reason codes and ledger consistency."
+    "status": "In progress",
+    "acceptance": "Refund and adjustment policy validates settled-payment linkage, remaining refundable minor-unit balance, currency consistency, bounded reason codes, idempotency and UTC request chronology. Independent approval requires distinct requester/approver and authorization/audit references. Provider disbursement, atomic ledger reversal, partial-refund concurrency, reconciliation and student/finance workflows remain outstanding."
   },
   {
     "id": "FIN-007",
