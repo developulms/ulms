@@ -1,10 +1,11 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
-import { ClientSession, Document } from "mongodb";
+import { ClientSession } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { evaluatePlatformAdminStepUp } from "./platform-admin-step-up";
 import { PlatformAuditReadRepository } from "./platform-audit-read.repository";
+import { PlatformConfigurationRepository } from "./platform-configuration.repository";
 
 export type PlatformConfigurationScope = "platform" | "tenant";
 
@@ -122,7 +123,8 @@ export function normalizePlatformConfigurationInput(input: {
 export class PlatformConfigurationRegistryService {
   constructor(
     private readonly mongo: MongoService,
-    private readonly audit: PlatformAuditReadRepository
+    private readonly audit: PlatformAuditReadRepository,
+    private readonly configurations: PlatformConfigurationRepository
   ) {}
 
 
@@ -167,9 +169,9 @@ export class PlatformConfigurationRegistryService {
           await this.audit.appendAudit({ ...denied, integrityHash }, session);
           return { authorized: false as const, record: null };
         }
-        const record = await this.mongo.db.collection<Document>("platform_configuration_versions").findOne(
-          { scope: input.scope, tenantId, key: input.key, isCurrent: true },
-          { session, projection: { scope: 1, tenantId: 1, key: 1, version: 1, value: 1, createdAt: 1 } }
+        const record = await this.configurations.findCurrent(
+          { scope: input.scope, tenantId, key: input.key },
+          session
         );
         const event = {
           _id: randomUUID(), schemaVersion: 1, eventId: randomUUID(), occurredAt: now,
@@ -236,16 +238,15 @@ export class PlatformConfigurationRegistryService {
           return { authorized: false as const };
         }
 
-        const collection = this.mongo.db.collection<Document>("platform_configuration_versions");
         const identity = { scope: normalized.scope, tenantId: normalized.tenantId, key: normalized.key };
-        const latest = await collection.find(identity, { session, projection: { version: 1 } }).sort({ version: -1 }).limit(1).next();
+        const latest = await this.configurations.findLatest(identity, session);
         const version = Number(latest?.version ?? 0) + 1;
         if (!Number.isSafeInteger(version) || version < 1) throw new ConflictException("Configuration version cannot be advanced.");
-        await collection.updateMany({ ...identity, isCurrent: true }, { $set: { isCurrent: false } }, { session });
-        await collection.insertOne({
+        await this.configurations.retireCurrent(identity, session);
+        await this.configurations.insertVersion({
           ...identity, version, value: normalized.value, isCurrent: true,
           actorId, reason: normalized.reason, createdAt: now
-        }, { session });
+        }, session);
 
         const event = {
           _id: randomUUID(), schemaVersion: 1, eventId: randomUUID(), occurredAt: now,
