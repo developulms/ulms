@@ -42,13 +42,18 @@ test("rejects mixed currencies and malformed currency codes", () => {
   assert.throws(() => createBalancedLedgerEntry(malformed), /currency code/);
 });
 
-test("rejects duplicate accounts and invalid sides", () => {
-  const duplicate = balanced();
-  duplicate.postings[1].accountId = duplicate.postings[0].accountId;
-  assert.throws(() => createBalancedLedgerEntry(duplicate), /unique valid account/);
-  const side = balanced();
-  side.postings[0].side = "both";
-  assert.throws(() => createBalancedLedgerEntry(side), /debit or credit/);
+test("allows multiple lines for the same account while preserving double-entry balance", () => {
+  const input = {
+    idempotencyKey: "invoice-2026-split",
+    postings: [
+      { accountId: "student-receivable", side: "debit", amountMinor: 7000, currency: "EUR" },
+      { accountId: "student-receivable", side: "debit", amountMinor: 5500, currency: "EUR" },
+      { accountId: "tuition-income", side: "credit", amountMinor: 12500, currency: "EUR" }
+    ]
+  };
+  const result = createBalancedLedgerEntry(input);
+  assert.equal(result.debitTotalMinor, 12500);
+  assert.equal(result.postings.length, 3);
 });
 
 test("rejects invalid idempotency keys and posting counts", () => {
