@@ -27,7 +27,7 @@ export default function CommunicationsWorkspace({ request }: { request: ApiReque
     </section>
     {tab === "notices" ? <CommunicationsNoticeWorkspace request={request}/> : <div className="workspace-stack">
       <section className="panel">
-        <div className="panel-head"><div><h2>Localized template composer</h2><p>Build and preview a plain-text template. This composer is a local draft; it does not publish or persist a template.</p></div><span className="pill">Local draft</span></div>
+        <div className="panel-head"><div><h2>Localized template composer</h2><p>Build and preview a plain-text template. This composer is a local draft; it does not persist, approve, publish or deliver templates.</p></div><span className="pill">Local draft</span></div>
         <div className="calendar-register-filters">
           <label>Template key<input value={templateId} maxLength={100} onChange={event => setTemplateId(event.target.value)} aria-describedby="template-key-help"/></label>
           <label>Locale (BCP 47)<input value={locale} maxLength={64} onChange={event => setLocale(event.target.value)} aria-describedby="template-locale-help"/></label>
