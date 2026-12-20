@@ -41,7 +41,6 @@ export function createBalancedLedgerEntry(input: {
     throw new Error("A ledger entry must contain between 2 and 100 postings.");
   }
 
-  const accountIds = new Set<string>();
   let currency: string | undefined;
   let debitTotalMinor = 0;
   let creditTotalMinor = 0;
@@ -49,11 +48,9 @@ export function createBalancedLedgerEntry(input: {
   const postings = input.postings.map((posting): LedgerPosting => {
     if (!posting || typeof posting !== "object" ||
       typeof posting.accountId !== "string" ||
-      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(posting.accountId) ||
-      accountIds.has(posting.accountId)) {
-      throw new Error("Each posting must reference a unique valid account.");
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(posting.accountId)) {
+      throw new Error("Each posting must reference a valid account.");
     }
-    accountIds.add(posting.accountId);
 
     if (posting.side !== "debit" && posting.side !== "credit") {
       throw new Error("Each posting must have a debit or credit side.");
