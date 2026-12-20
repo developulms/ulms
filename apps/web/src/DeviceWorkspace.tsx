@@ -4,6 +4,7 @@ type DeviceReadiness = {
   online: boolean;
   installed: boolean;
   serviceWorker: "checking" | "active" | "registered" | "unavailable" | "unsupported";
+  indexedDb: "available" | "unsupported";
   storage: "checking" | "available" | "unavailable" | "unsupported";
   usedBytes: number | null;
   quotaBytes: number | null;
@@ -14,6 +15,7 @@ const initialReadiness: DeviceReadiness = {
   online: typeof navigator === "undefined" ? false : navigator.onLine,
   installed: false,
   serviceWorker: "checking",
+  indexedDb: typeof indexedDB === "undefined" ? "unsupported" : "available",
   storage: "checking",
   usedBytes: null,
   quotaBytes: null,
@@ -122,6 +124,7 @@ export default function DeviceWorkspace({ installAvailable, installed, installSt
         <article className="device-readiness-card"><span>NETWORK</span><strong>{state.online ? "Connected" : "Disconnected"}</strong><small>{state.online ? "The browser reports network connectivity." : state.serviceWorker === "active" ? "Network requests are unavailable; previously cached application resources may still load." : "Network requests are unavailable; offline application-shell availability is not confirmed."}</small></article>
         <article className="device-readiness-card"><span>APPLICATION INSTALL</span><strong>{isInstalled ? "Installed" : "Browser mode"}</strong><small>{isInstalled ? "ULMS is running as an installed application." : "Use the browser's install action when available."}</small></article>
         <article className="device-readiness-card"><span>SERVICE WORKER</span><strong>{state.serviceWorker === "active" ? "Active" : state.serviceWorker === "registered" ? "Registered" : state.serviceWorker === "checking" ? "Checking…" : state.serviceWorker === "unsupported" ? "Unsupported" : "Not detected"}</strong><small>Application-shell caching and update handling only; this does not confirm data synchronization.</small></article>
+        <article className="device-readiness-card"><span>INDEXEDDB API</span><strong>{state.indexedDb === "available" ? "Available" : "Unsupported"}</strong><small>Tenant- and user-partitioned storage adapter is available in this build; no records are cached automatically.</small></article>
         <article className="device-readiness-card"><span>BROWSER STORAGE</span><strong>{state.storage === "available" ? "Available" : state.storage === "checking" ? "Checking…" : state.storage === "unsupported" ? "Unsupported" : "Unavailable"}</strong><small>{state.persistent === null ? "Persistence status not reported." : state.persistent ? "Browser granted persistent storage." : "Browser has not granted persistent storage."}</small></article>
       </div>
     </section>
