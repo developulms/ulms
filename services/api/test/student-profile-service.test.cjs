@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { BadRequestException, ConflictException, NotFoundException } = require("@nestjs/common");
 const { StudentProfileService } = require("../dist/people/student-profile.service");
 function context() { return { tenantId: "tenant-a", subjectId: "registrar-1", require() { return this; } }; }
-function setup({ existing = null, student = true, link = null } = {}) {
+function setup({ existing = null, student = true, link = null, membership = true } = {}) {
   const state = { profile: existing, events: [], writes: 0 };
   const collections = { forCollection(name) {
     if (name === "tenant_student_profiles") return {
@@ -12,7 +12,7 @@ function setup({ existing = null, student = true, link = null } = {}) {
       updateOne: async (f,u) => { if (!state.profile || state.profile.studentId !== f.studentId || state.profile.version !== f.version) return { modifiedCount: 0 }; Object.assign(state.profile,u.$set); state.profile.version += u.$inc.version; state.writes++; return { modifiedCount: 1 }; }
     };
     if (name === "tenant_student_identity_links") return { findOne: async () => link };
-    if (name === "tenant_resource_registry") return { findOne: async () => student ? { resourceId: "student-1" } : null };
+    if (name === "tenant_resource_registry") return { findOne: async () => student ? { resourceId: "student-1" } : null };\n    if (name === "tenant_memberships") return { findOne: async () => membership ? { subjectId: "registrar-1", status: "active" } : null };
     throw new Error("Unexpected collection " + name);
   }};
   return { service: new StudentProfileService({ withTransaction: async cb => cb({}) }, context(), { assertCurrentAllowed() {} }, { append: async event => state.events.push(event) }, collections), state };
@@ -25,3 +25,9 @@ test("rejects request id reuse with a different payload", async () => { const {s
 test("validates email, phone and calendar date before persistence", async () => { const {service,state}=setup(); await assert.rejects(service.update({...command,email:"invalid"}),BadRequestException); await assert.rejects(service.update({...command,phone:"call me"}),BadRequestException); await assert.rejects(service.update({...command,dateOfBirth:"2001-02-29"}),BadRequestException); assert.equal(state.writes,0); });
 test("requires an active student registry record", async () => { const {service}=setup({student:false}); await assert.rejects(service.update(command),NotFoundException); });
 test("self profile resolves the active tenant identity link", async () => { const existing={_id:"p",tenantId:"tenant-a",studentId:"student-1",status:"ACTIVE",legalGivenName:"Ada",legalFamilyName:"Lovelace",preferredName:null,email:null,phone:null,dateOfBirth:null,version:1,lastRequestId:"old",lastCommandHash:"b".repeat(64),createdBy:"registrar-1",updatedBy:"registrar-1",createdAt:new Date(),updatedAt:new Date()}; const {service}=setup({existing,link:{studentResourceId:"student-1"}}); assert.equal((await service.getMine()).studentId,"student-1"); });
+test("self profile requires active membership and an active linked student resource", async () => {
+  const { service: noMembership } = setup({ link: { studentResourceId: "student-1" }, membership: false });
+  await assert.rejects(noMembership.getMine(), NotFoundException);
+  const { service: inactiveStudent } = setup({ link: { studentResourceId: "student-1" }, student: false });
+  await assert.rejects(inactiveStudent.getMine(), NotFoundException);
+});
