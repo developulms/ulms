@@ -6,7 +6,7 @@
 
 ## Current 91-module programme execution — 2026-12-20
 
-**Canonical delivery snapshot:** 91 total; **20 In progress**, **71 Planned**, **0 fully implemented and verified**. The original programme baseline was 12 In progress / 79 Planned. Eight additional modules have entered active implementation: IAM-001, PLT-002, PLT-003, PLT-004, PLT-006, LRN-004, COM-005 and MAC-001. This is a status transition, not a reduction in the original 79-module scope or a completion claim.
+**Canonical delivery snapshot:** 91 total; **22 In progress**, **69 Planned**, **0 fully implemented and verified**. The original programme baseline was 12 In progress / 79 Planned. Ten additional modules have entered active implementation: IAM-001, IAM-007, PLT-002, PLT-003, PLT-004, PLT-006, LRN-004, COM-005, MAC-001 and OFF-001. This is a status transition, not a reduction in the original 79-module scope or a completion claim.
 
 - Canonical module inventory: [ULMS 91-Module Catalog](../ULMS-91-Module-Catalog.md).
 - Current frontend coverage and route mapping: [91-module frontend traceability matrix](../frontend/91-module-frontend-traceability-matrix.md).
@@ -44,7 +44,7 @@ All modules remain subject to their own frontend, API, MongoDB, authorization/te
 | MAD | Master Admin Dashboard | Planned |
 | Integrations | Providers, webhooks, events, payments, hosting | In progress |
 | Developer ecosystem | APIs and SDKs | Planned |
-| Offline/device | IndexedDB, Service Workers, sync, Device SDK | Planned |
+| Offline/device | IndexedDB, Service Workers, sync, Device SDK | In progress |
 | Operations | Observability, backup, recovery, deployment | Planned |
 
 ## Cross-cutting foundation status
