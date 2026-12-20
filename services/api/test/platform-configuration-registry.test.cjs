@@ -33,6 +33,9 @@ test("platform configuration rejects invalid scopes, tenant binding and secret v
     { key: "Platform.Bad Key" },
     { value: { apiKey: "plaintext" } },
     { value: { nested: { client_secret: "plaintext" } } },
+    { value: { "$set": { displayName: "unsafe" } } },
+    { value: { "nested.path": "unsafe" } },
+    { value: JSON.parse('{"__proto__":{"polluted":true}}') },
     { value: { secretRef: "vault://ulms/platform/key" }, reason: "short" }
   ]) {
     assert.throws(() => normalizePlatformConfigurationInput({ ...valid, ...patch }));
