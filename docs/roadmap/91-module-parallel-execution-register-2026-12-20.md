@@ -63,8 +63,8 @@
 - Policies are readable and replaceable only while the associated notice is a draft; replacement uses optimistic concurrency. Empty selectors (implicit tenant-wide broadcast), unknown fields, malformed IDs and stale versions are rejected.
 - Added a strict MongoDB Native validator, tenant/notice unique index and selector indexes in migration 0057; migration is registered after notice migration 0055 and library migration 0056.
 - Audience create/update events are appended to the transactional outbox without disclosing recipient IDs in event payloads. The tenant-scoped repository enforces the active tenant boundary.
-- Added focused validation and service tests for explicit targeting, broad-target rejection, duplicate/malformed/oversized selectors, concurrency, lifecycle and authorization.
-- Remaining: resolve current memberships, role assignments and cohort enrollments into actual recipients; enforce audience policy during delivery; add a responsive audience editor and recipient preview; live replica-set, cross-tenant delivery and browser acceptance. COM-002 is In Progress, not complete.
+- Added focused validation and service tests for explicit targeting, broad-target rejection, duplicate/malformed/oversized selectors, concurrency, lifecycle and authorization. The existing communications notice workspace now exposes a permissioned audience editor with role, cohort and individual-user selectors, any/all match mode, saved-policy loading, optimistic replacement and explicit messaging that delivery enforcement is not yet active.
+- Remaining: resolve current memberships, role assignments and cohort enrollments into actual recipients; enforce audience policy during delivery; add recipient preview; live replica-set, cross-tenant delivery and browser acceptance. COM-002 is In Progress, not complete.
 
 ## Planned module dependency waves
 
