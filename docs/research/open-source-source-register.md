@@ -191,3 +191,12 @@ Official references checked 2026-12-21:
 - Sakai feature reference: https://www.sakailms.org/sakai-lms-features/
 
 These are research inputs, not evidence of ULMS implementation or standards certification. Recheck exact upstream releases, licences, security advisories and conformance requirements before adoption.
+
+
+### Frappe Learning product update checked 2026-12-21
+
+Frappe's December 2026 product update describes additional learning-workflow capabilities worth adding to ULMS acceptance research: proctored quizzes with integrity/event logging, sequential lesson gates (completion or pass requirements), scheduled quiz/assignment availability windows, Google Meet live classes, audio/video assignments, and course import/export. These are **requirements-discovery references**, not a recommendation to copy Frappe implementation. ULMS should map the relevant requirements to its own LRN, REC, COM, OFF and MAC controls, especially accommodation/privacy, assessment integrity, timezone correctness, moderation, retention and accessibility. Confirm exact feature availability and licensing against the upstream release being considered.
+
+- Product update: https://frappe.io/blog/frappe-learning/frappe-learning-in-2026
+- Current product documentation: https://docs.frappe.io/learning/introduction
+- Public source repository: https://github.com/frappe/lms
