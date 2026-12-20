@@ -18,8 +18,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-006"
     ],
-    "status": "Planned",
-    "acceptance": "Tenant creation, activation, suspension and retirement are authorized, audited and repeatable."
+    "status": "In progress",
+    "acceptance": "Privileged tenant lifecycle transition policy is implemented as a foundation for guarded state changes and is being integrated with the tenant registry; full provisioning saga, API lifecycle, bootstrap, audit/outbox and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "PLT-003",
@@ -28,8 +28,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-001"
     ],
-    "status": "Planned",
-    "acceptance": "Configuration is versioned, validated, scoped and safely auditable."
+    "status": "In progress",
+    "acceptance": "MongoDB migration and immutable configuration-value policy foundation are in progress, including scoped records, revision/current indexes and validation; authenticated API, atomic version promotion, audit/outbox, MAC and Vercel synchronization remain outstanding."
   },
   {
     "id": "PLT-004",
@@ -38,8 +38,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Flags are tenant/platform scoped, permission controlled and observable."
+    "status": "In progress",
+    "acceptance": "Deterministic scoped feature-flag policy evaluator is in progress, with fail-closed evaluation and rollout constraints; persistent registry, trusted context integration, MAC administration, cache consistency and full acceptance remain outstanding."
   },
   {
     "id": "PLT-005",
@@ -54,8 +54,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "workstream": "Platform and tenant foundations",
     "name": "Localization and regional settings",
     "dependencies": [],
-    "status": "Planned",
-    "acceptance": "Locale, timezone, currency and academic calendar settings are applied consistently."
+    "status": "In progress",
+    "acceptance": "Regional formatting and settings validation foundation is in progress for BCP 47 locale, IANA timezone, ISO 4217 currency and academic calendar boundaries; tenant persistence, cross-domain adoption, audited MAC administration and browser/replica-set acceptance remain outstanding."
   },
   {
     "id": "IAM-001",
@@ -157,8 +157,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-005"
     ],
-    "status": "Planned",
-    "acceptance": "Academic organizational units have valid ownership, hierarchy and lifecycle."
+    "status": "In progress",
+    "acceptance": "Reuses the tenant-scoped campus/faculty/school/department hierarchy API and workspace with guarded lifecycle, optimistic concurrency and outbox; academic-specific programme/staff ownership, effective-dated leadership and full replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "ACA-003",
@@ -351,8 +351,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-006",
       "REC-003"
     ],
-    "status": "Planned",
-    "acceptance": "Student academic history is complete, versioned and access-controlled."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped immutable result snapshots and release ledger, integrity verification, student identity links, authorized student history and released-results workspace; full cross-domain academic record, corrections, official transcript coordination and registrar acceptance remain outstanding."
   },
   {
     "id": "REC-005",
@@ -372,8 +372,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-006",
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Student identity and profile data are validated, tenant-scoped and permissioned."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped student profile API resolves self-service identity through active membership and identity links, supports registrar operations, optimistic versions, idempotent writes and transactional outbox; authenticated student workspace uses a shared tenant-bound response contract. Permission catalogue/grant provisioning, exact-head replica-set HTTP and browser acceptance remain outstanding."
   },
   {
     "id": "PPL-002",
@@ -677,8 +677,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-002",
       "INT-003"
     ],
-    "status": "Planned",
-    "acceptance": "Provisioning progress and tenant activity are timely and attributable."
+    "status": "In progress",
+    "acceptance": "Authenticated MAD overview reports bounded tenant lifecycle totals, 24-hour tenant creation and explicitly labelled recorded activity-projection events, with aggregate integrity checks, audit and typed frontend visibility. Projection/outbox coverage, provisioning telemetry, freshness and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "MAD-003",

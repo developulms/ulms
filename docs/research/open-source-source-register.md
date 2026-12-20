@@ -134,3 +134,85 @@ No new runtime dependency was added as a result of this research. A candidate is
 | [Frappe Education](https://github.com/frappe/education) | Reference workflows include student/teacher, admissions, fees, scheduling, exams and student portal; built on Frappe/ERPNext with Vue-based UI. | Workflow reference only; do not introduce a second framework/UI stack. |
 
 **Dependency decision:** no runtime dependency was added in this research step. Adoption requires exact-version/peer-dependency review, transitive license and security checks, bundle impact, accessibility validation, and explicit tenant/session cache isolation. MIT still requires preserving notices.
+
+
+## Global ecosystem research refresh — 2026-12-20
+
+### Platform and higher-education references
+- Open edX architecture and platform overview: https://docs.openedx.org/en/latest/developers/concepts/platform_overview.html and https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html. Use the LMS/Studio separation, React micro-frontend and stable API patterns as architecture references; preserve ULMS NestJS/Fastify and MongoDB-native stack.
+- Moodle: https://github.com/moodle/moodle — use learning activity, gradebook and plugin lifecycle workflows as requirements references; GPL-3.0 source is not a drop-in for ULMS.
+- Sakai: https://www.sakailms.org/ — use higher-education collaboration and course-site workflows as requirements references; verify the exact licence of any component before reuse.
+- Canvas LMS: https://github.com/instructure/canvas-lms — use course/assignment/gradebook API and workflow patterns as references; AGPL-3.0 requires deliberate review before any source reuse.
+- Frappe Education: https://github.com/frappe/education — use admissions, student, fee, timetable and attendance domain coverage as workflow research; verify exact upstream licensing because public project metadata has shown differing GPL/AGPL signals.
+- EDUCAUSE digital campus platform research: https://er.educause.edu/-/media/files/articles/2021/10/er2142w.pdf — supports connected campus architecture across student systems, payments and credentials.
+
+### Interoperability standards
+- 1EdTech standards directory: https://standards.1edtech.org/
+- 1EdTech standards details: https://www.1edtech.org/standards/details
+- LTI: https://www.1edtech.org/standards/lti
+- QTI 3.0 implementation guide: https://www.imsglobal.org/spec/qti/v3p0/impl
+- Open Badges 3.0: https://www.imsglobal.org/spec/ob/v3p0
+- Target ULMS adapters: Edu-API, LTI 1.3/Advantage, QTI 3, Caliper Analytics, CASE, Common Cartridge, Open Badges 3 and CLR. OneRoster 1.2 is an optional roster adapter where partner requirements justify it.
+
+### Security, accessibility, data and offline
+- OWASP ASVS 5.0.0: https://asvs.owasp.org/ — use as the application security verification checklist.
+- NIST SP 800-207: https://csrc.nist.gov/pubs/sp/800/207/final — zero-trust reference for user, service, device and resource policy.
+- NIST SP 800-207A: https://www.nist.gov/news-events/news/2023/09/zero-trust-architecture-model-access-control-cloud-native-applications — cloud-native service identity and policy enforcement reference.
+- W3C WCAG 2.2: https://www.w3.org/TR/wcag/ — accessibility target for all ULMS workspaces.
+- MongoDB multi-tenant architecture: https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/ — choose shared collections versus database isolation based on scale and security; avoid collection-per-tenant.
+- MDN PWA fundamentals: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/What_is_a_progressive_web_app
+- MDN offline/background operation: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation
+- Background Sync compatibility: https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API — feature is not universally supported; foreground retry and visible sync state remain mandatory fallbacks.
+
+These sources are architecture and requirements references. They do not prove ULMS conformance, certification, legal compliance or production readiness. Recheck exact versions, licensing and applicability at the point of implementation.
+
+
+## Global ecosystem research extension — 2026-12-21
+
+### Additional learning-platform reference: Frappe Learning
+
+| Project | Upstream | Verified scope | ULMS use decision |
+|---|---|---|---|
+| Frappe Learning | https://github.com/frappe/lms ; https://docs.frappe.io/learning/introduction | Open-source LMS workflows for video/text/PDF/SCORM lessons, quizzes, assignments, programming exercises, live sessions, learning paths, progress analytics, certificates/badges and mobile-installable learner access. | Add as a learning-domain completeness reference alongside Open edX, Moodle, Sakai and Canvas. Inspect exact repository licence and file-level notices before any reuse; do not introduce a parallel Frappe/Vue/Python stack or copy code without legal review. |
+
+### Additional 1EdTech standards detail
+
+- **Edu-API** is the preferred higher-education enterprise-data interoperability target for organizations, courses, enrollments and outcomes; OneRoster remains an optional adapter for partners whose systems use the K–12 roster model.
+- **LTI 1.3 / LTI Advantage** should cover secure tool launch, Names and Role Provisioning, Deep Linking and Assignment and Grade Services. Treat OAuth 2.0/JWT validation, issuer/client registration, deployment identifiers, key rotation, replay defense and least-privilege scopes as security acceptance criteria.
+- **CLR 2.0 / Open Badges 3.0** should inform portable, verifiable learner achievements and transcript supplements. Keep issuer identity, credential status/revocation, evidence provenance, learner consent and verification separate from the institution's authoritative academic record.
+- **QTI 3, Caliper Analytics, CASE and Common Cartridge** remain candidates for assessment exchange, learning-event interoperability, competency mapping and course-package portability. Implement only against versioned partner requirements and conformance tests.
+
+Official references checked 2026-12-21:
+- 1EdTech standards directory: https://standards.1edtech.org/
+- 1EdTech LTI 1.3 / Advantage: https://www.1edtech.org/standards/lti
+- 1EdTech CLR 2.0: https://standards.1edtech.org/clr/specifications/standards/v2p0
+- 1EdTech Open Badges: https://www.1edtech.org/standards/open-badges
+- Frappe Learning documentation: https://docs.frappe.io/learning/introduction
+- Sakai feature reference: https://www.sakailms.org/sakai-lms-features/
+
+These are research inputs, not evidence of ULMS implementation or standards certification. Recheck exact upstream releases, licences, security advisories and conformance requirements before adoption.
+
+
+### Frappe Learning product update checked 2026-12-21
+
+Frappe's December 2026 product update describes additional learning-workflow capabilities worth adding to ULMS acceptance research: proctored quizzes with integrity/event logging, sequential lesson gates (completion or pass requirements), scheduled quiz/assignment availability windows, Google Meet live classes, audio/video assignments, and course import/export. These are **requirements-discovery references**, not a recommendation to copy Frappe implementation. ULMS should map the relevant requirements to its own LRN, REC, COM, OFF and MAC controls, especially accommodation/privacy, assessment integrity, timezone correctness, moderation, retention and accessibility. Confirm exact feature availability and licensing against the upstream release being considered.
+
+- Product update: https://frappe.io/blog/frappe-learning/frappe-learning-in-2026
+- Current product documentation: https://docs.frappe.io/learning/introduction
+- Public source repository: https://github.com/frappe/lms
+
+
+## Additional global research references — 2026-12-21
+
+| Domain | Source | Findings to apply | ULMS use decision |
+|---|---|---|---|
+| Higher-education interoperability | EDUCAUSE, The Integrated Institution (2026): https://www.educause.edu/content/2026/the-integrated-institution-a-guide-to-interoperability-for-student-success | Institutional interoperability, governed data, student success, AI readiness and reduced point-to-point integration debt. | Treat data governance and versioned adapters as ecosystem capabilities. |
+| Teaching and learning strategy | EDUCAUSE 2026 Horizon Report: https://library.educause.edu/resources/2026/5/2026-educause-horizon-report-teaching-and-learning-edition | AI impacts assessment, instructional design, student support and faculty relationships; assessment needs authentic evidence. | Build AI governance, human review and process-based assessment requirements. |
+| Application security | OWASP ASVS 5.0.0: https://asvs.owasp.org/ | Versioned, testable security requirements for web applications and APIs. | Map relevant controls to security tests; do not imply certification. |
+| Zero-trust security | NIST SP 800-207: https://csrc.nist.gov/pubs/sp/800/207/final | No implicit trust from network location or ownership; authenticate/authorize access to each resource. | Apply to tenants, privileged consoles, workers, integrations and devices. |
+| Accessibility | W3C WCAG 2.2: https://www.w3.org/TR/WCAG22/ | Current W3C Recommendation for accessible web content across devices. | Target whole-project frontend; combine automated and manual accessibility acceptance. |
+| MongoDB transactions | MongoDB Manual: https://www.mongodb.com/docs/manual/core/transactions/ | Multi-document ACID transactions on replica sets and sharded clusters; standalone does not support transactions. | Require replica-set integration tests for transactional domain/audit/outbox workflows. |
+| MongoDB multi-tenancy | MongoDB Atlas: https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/ | Shared collections require application-enforced tenant isolation; database-per-tenant may fit different isolation needs; avoid collection-per-tenant. | Keep tenant scope mandatory across repositories, indexes, async jobs, search and exports; document isolation tiers. |
+| Open edX architecture | https://docs.openedx.org/en/ulmo/developers/references/developer_guide/architecture.html | Modular monolith, independently deployed applications and React micro-frontends. | Architecture reference for bounded specialist workspaces and API contracts. |
+
+Research findings are not product certifications or compliance determinations. Validate jurisdiction-specific legal, privacy, accessibility and accreditation requirements with institutional owners.

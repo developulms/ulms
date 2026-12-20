@@ -98,6 +98,17 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
       {overview && (
         <>
           <p className="mac-muted mad-generated">Generated {new Date(overview.generatedAt).toLocaleString()}</p>
+          <SectionCard title="Tenant onboarding and lifecycle" description="Authoritative aggregate counts from the tenant registry. Activity-event count reflects only events recorded in the tenant activity projection.">
+            <DashboardGrid columns={3}>
+              <MetricCard label="Total tenants" value={overview.tenantActivity.totalTenants} />
+              <MetricCard label="Provisioning" value={overview.tenantActivity.provisioning} />
+              <MetricCard label="Active tenants" value={overview.tenantActivity.active} />
+              <MetricCard label="Suspended tenants" value={overview.tenantActivity.suspended} />
+              <MetricCard label="Archived tenants" value={overview.tenantActivity.archived} />
+              <MetricCard label="Created in last 24 hours" value={overview.tenantActivity.createdLast24Hours} />
+              <MetricCard label="Recorded activity events · 24h" value={overview.tenantActivity.recordedActivityEventsLast24Hours} />
+            </DashboardGrid>
+          </SectionCard>
           <SectionCard title="Platform summary" description="Current aggregate operational indicators.">
             <DashboardGrid columns={3}>
               <MetricCard label="Active platform grants" value={overview.activePlatformGrants} />
