@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
-import { MongoService } from "../database/mongo.service";
+import { TenantRegistryLifecycleRepository } from "../platform-admin/tenant-registry-lifecycle.repository";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { evaluatePlatformAdminStepUp } from "../platform-admin/platform-admin-step-up";
 import { PlatformAuditReadRepository } from "../platform-admin/platform-audit-read.repository";
@@ -11,7 +11,7 @@ const ACTIONS = new Set<TenantLifecycleAction>(["activate", "suspend", "reactiva
 
 @Injectable()
 export class TenantLifecycleService {
-  constructor(private readonly mongo: MongoService, private readonly audit: PlatformAuditReadRepository) {}
+  constructor(private readonly tenants: TenantRegistryLifecycleRepository, private readonly audit: PlatformAuditReadRepository) {}
 
   async transition(input: {
     principal: UlmsAuthenticatedPrincipal | undefined;
@@ -60,11 +60,7 @@ export class TenantLifecycleService {
           return { authorized: false as const };
         }
 
-        const tenants = this.mongo.db.collection("tenant_registry");
-        const tenant = await tenants.findOne(
-          { slug: input.slug },
-          { session, projection: { _id: 1, slug: 1, status: 1, updatedAt: 1 } }
-        );
+        const tenant = await this.tenants.findBySlug(input.slug as string, session);
         if (!tenant) throw new NotFoundException("Tenant was not found.");
         if (!(tenant.updatedAt instanceof Date) || tenant.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
           throw new ConflictException("Tenant lifecycle state changed; refresh the tenant record and retry.");
@@ -74,11 +70,10 @@ export class TenantLifecycleService {
           action: input.action as TenantLifecycleAction,
           ...(input.reason === undefined ? {} : { reason: input.reason as string })
         });
-        const updated = await tenants.updateOne(
-          { _id: tenant._id, slug: tenant.slug, status: tenant.status, updatedAt: expectedUpdatedAt },
-          { $set: { status: transition.status, updatedAt: now } },
-          { session }
-        );
+        const updated = await this.tenants.compareAndSetLifecycle({
+          id: tenant._id, slug: tenant.slug, previousStatus: tenant.status,
+          expectedUpdatedAt, status: transition.status, updatedAt: now, session
+        });
         if (updated.matchedCount !== 1 || updated.modifiedCount !== 1) {
           throw new ConflictException("Tenant lifecycle state changed; refresh the tenant record and retry.");
         }
