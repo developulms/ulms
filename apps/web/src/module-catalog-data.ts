@@ -253,8 +253,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "LRN-001"
     ],
-    "status": "Planned",
-    "acceptance": "Activities expose defined instructions, availability and completion states."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped course activities support reading/resource/video/task types, active-offering and same-offering published-content/assignment links, strict availability windows, draft/publish/archive lifecycle, learner active-enrollment checks, acknowledgement and assignment-submission completion states, unique completion records and transactional outbox events; dedicated responsive instructor/learner workspace exposes activity management and completion. Remaining: student replica-set cross-tenant acceptance, authenticated browser E2E, content-specific access windows, analytics/progress rollups and accessibility review."
   },
   {
     "id": "LRN-004",

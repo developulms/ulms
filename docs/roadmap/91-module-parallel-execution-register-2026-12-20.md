@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 31 In progress / 60 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 32 In progress / 59 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -36,6 +36,7 @@
 | ACA-006 | Academic administration | Student admission and enrollment | In progress |
 | LRN-001 | Learning operations | Course learning workspace | In progress |
 | LRN-002 | Learning operations | Learning content management | In progress |
+| LRN-003 | Learning operations | Learning activities and resources | In progress |
 | LRN-004 | Learning operations | Assignment creation and submission | In progress |
 | LRN-005 | Learning operations | Assessment and examination management | In progress |
 | LRN-006 | Learning operations | Learning gradebook | In progress |
@@ -110,6 +111,13 @@
 - Added a dedicated responsive frontend workspace with template creation, version history and publication controls, mounted in University Services navigation.
 - Added service, validation and API/migration/frontend wiring tests. Remaining: integrate published templates into notice composition and dispatch, safe variable rendering/escaping policy, broader localization and live replica-set/browser acceptance. COM-004 is In Progress, not complete.
 
+## LRN-003 — Learning activities and resources (active increment)
+
+- Branch: `feature/lrn-003-learning-activities`, based on the active LRN-002 learning-content branch so the content/assignment references use the same stable contracts.
+- Added tenant-scoped activity creation, bounded offering lists, draft/publish/archive lifecycle, active learner membership and identity-link verification, active-enrollment checks, availability windows, acknowledgement completion, assignment-submission completion projection, unique learner completion records and transactional outbox events.
+- Added strict MongoDB validators and tenant-scoped indexes in migration `0061`, registered in the migration chain, plus a responsive instructor/learner workspace in the application navigation.
+- Remaining: student replica-set cross-tenant acceptance, authenticated browser E2E, content-specific access windows, analytics/progress rollups and accessibility review. LRN-003 remains In Progress, not complete.
+
 ## Planned module dependency waves
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
@@ -138,7 +146,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | IAM-002 | Identity and access management | Multi-factor authentication | IAM-001 | MFA enrollment, challenge, recovery and privileged-user enforcement work. |
 | IAM-006 | Identity and access management | User lifecycle and identity provisioning | IAM-001, PLT-001 | Invitations, activation, suspension, deactivation and identity linking are controlled. |
 | LRN-002 | Learning operations | Learning content management | LRN-001 | Versioned learning materials support access rules and lifecycle management. |
-| LRN-003 | Learning operations | Learning activities and resources | LRN-001 | Activities expose defined instructions, availability and completion states. |
+
 | LRN-008 | Learning operations | Course discussions and collaboration | LRN-001, COM-003 | Course conversations are permission-scoped, moderated and auditable. |
 | REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | Authorized staff enter grades with validation, attribution and change history. |
 | FIN-001 | Finance and payments | Fee structure and pricing rules | ACA-003, PLT-006 | Fee schedules are versioned by program, cohort, term and applicable conditions. |
@@ -233,8 +241,8 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 64.
-- Planned modules scheduled in waves: 64.
+- Planned modules in source catalogue: 59.
+- Planned modules scheduled in waves: 59.
 - Unscheduled planned modules: 0.
 - Active modules retained separately: 27.
 - Fully implemented and verified modules at this snapshot: 0.

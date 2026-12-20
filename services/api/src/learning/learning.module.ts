@@ -8,11 +8,13 @@ import { LearningGradebookController } from "./learning-gradebook.controller";
 import { LearningGradebookService } from "./learning-gradebook.service";
 import { LearningContentController } from "./learning-content.controller";
 import { LearningContentService } from "./learning-content.service";
+import { LearningActivityController } from "./learning-activity.controller";
+import { LearningActivityService } from "./learning-activity.service";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
-  controllers: [LearningController, LearningGradebookController, LearningContentController],
-  providers: [LearningService, LearningGradebookService, LearningContentService],
-  exports: [LearningService, LearningGradebookService, LearningContentService]
+  controllers: [LearningController, LearningGradebookController, LearningContentController, LearningActivityController],
+  providers: [LearningService, LearningGradebookService, LearningContentService, LearningActivityService],
+  exports: [LearningService, LearningGradebookService, LearningContentService, LearningActivityService]
 })
 export class LearningModule {}
