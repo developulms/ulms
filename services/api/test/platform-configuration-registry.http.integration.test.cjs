@@ -42,7 +42,7 @@ test("MAC configuration publishing and reads enforce distinct grants, MFA, versi
           if (!subjectId) return null;
           const stale = credential === "platform-config-stale";
           return {
-            subjectId, tenantIds: [], roles: [], permissions: [],
+            subjectId, tenantIds: ["tenant-a"], roles: [], permissions: [],
             authenticationContext: {
               acr: "urn:ulms:platform-admin:mfa",
               amr: ["pwd", "otp"],
