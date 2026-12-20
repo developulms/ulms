@@ -10,6 +10,27 @@ import { PlatformTenantLifecycleService } from "./platform-tenant-lifecycle.serv
 export class PlatformTenantLifecycleController {
   constructor(private readonly lifecycle: PlatformTenantLifecycleService) {}
 
+
+  @Post()
+  @Header("Cache-Control", "no-store, private")
+  @Header("Pragma", "no-cache")
+  @ApiOperation({
+    summary: "Provision a tenant in the isolated provisioning state",
+    description: "Requires a trusted platform administrator, recent signed MFA step-up and an active tenant.lifecycle.manage grant. Tenant creation and integrity-hashed audit evidence commit in one MongoDB transaction."
+  })
+  async provision(
+    @Req() request: { user?: UlmsAuthenticatedPrincipal; id?: string },
+    @Body() body: { slug?: unknown; name?: unknown; reason?: unknown }
+  ) {
+    return this.lifecycle.provision({
+      principal: request.user,
+      requestId: request.id,
+      slug: body?.slug,
+      name: body?.name,
+      reason: body?.reason
+    });
+  }
+
   @Post(":tenantId/lifecycle")
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
