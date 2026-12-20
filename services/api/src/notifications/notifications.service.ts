@@ -173,11 +173,18 @@ export class NotificationsService {
     const mutedCategories = [...input.mutedCategories].sort() as TenantNotification["category"][];
     const now = new Date();
     return this.mongo.withTransaction(async session => {
-      await this.preferences.updateOne(
-        { actorId: subjectId },
-        { $set: { actorId: subjectId, mutedCategories, updatedAt: now } },
-        session
-      );
+      const existing = await this.preferences.findOne({ actorId: subjectId }, session);
+      if (existing) {
+        await this.preferences.updateOne(
+          { actorId: subjectId },
+          { $set: { mutedCategories, updatedAt: now } },
+          session
+        );
+      } else {
+        await this.preferences.insertOne({
+          _id: subjectId, actorId: subjectId, mutedCategories, updatedAt: now
+        }, session);
+      }
       await this.outbox.append({
         eventType: "communications.notification.preferences.updated",
         schemaVersion: 1,
