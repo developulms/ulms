@@ -139,10 +139,10 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
   } };
   const mongo = {
     withTransaction: async callback => {
-      const backups = [offerings, assessments, entries, events, moderationHistory].map(rows => structuredClone(rows));
+      const backups = [offerings, assessments, entries, events, moderationHistory, scoreHistory].map(rows => structuredClone(rows));
       try { return await callback(session); }
       catch (error) {
-        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]], [moderationHistory, backups[4]]]) {
+        for (const [target, backup] of [[offerings, backups[0]], [assessments, backups[1]], [entries, backups[2]], [events, backups[3]], [moderationHistory, backups[4]], [scoreHistory, backups[5]]]) {
           target.splice(0, target.length, ...backup);
         }
         throw error;
@@ -523,6 +523,6 @@ test("each draft score revision appends an immutable tenant-scoped actor-attribu
 test("score history insertion participates in the same transaction as the score and outbox", async () => {
   const failed = setup({ outboxFailure: true });
   await assert.rejects(failed.run(() => failed.service.saveDraftScore("offering-1", "assessment-1", "enroll-1", { score: 65, expectedRevision: 0 })), /outbox failure/);
-  assert.equal(failed.scoreHistory.length, 1, "fake collection records the attempted write; real transaction rollback is verified by replica-set acceptance");
+  assert.equal(failed.scoreHistory.length, 0, "history is rolled back with the score when the transactional outbox fails");
   assert.equal(failed.entries.length, 0);
 });
