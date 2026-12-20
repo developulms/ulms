@@ -16,6 +16,20 @@ export class NotificationsController {
     return this.notifications.listMine(limit, cursor);
   }
 
+  @Get("me/preferences")
+  @RequireAccess({ permissions: ["communications.notification.preferences.manage"] })
+  @ApiOperation({ summary: "Read the authenticated user's notification category preferences" })
+  getMyPreferences() {
+    return this.notifications.getMyPreferences();
+  }
+
+  @Patch("me/preferences")
+  @RequireAccess({ permissions: ["communications.notification.preferences.manage"] })
+  @ApiOperation({ summary: "Update the authenticated user's notification category preferences" })
+  updateMyPreferences(@Body() input: { mutedCategories: string[] }) {
+    return this.notifications.updateMyPreferences(input);
+  }
+
   @Post()
   @RequireAccess({ permissions: ["communications.notification.send"] })
   @ApiOperation({ summary: "Create a tenant-scoped in-app notification for an active institution member" })
