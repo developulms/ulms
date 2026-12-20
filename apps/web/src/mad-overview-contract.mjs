@@ -16,13 +16,10 @@ export function isDashboardOverview(value) {
   const demo = candidate.demoDatasets;
   const actions = candidate.platformAdminActions;
   const tenantActivity = candidate.tenantActivity;
-  const tenantActivity = candidate.tenantActivity;
   if (candidate.status !== "ready" || !isUtcTimestamp(candidate.generatedAt) ||
       !isCount(candidate.activePlatformGrants) ||
       !isCount(candidate.pendingPlatformApprovals) ||
       !isCount(candidate.activeTenantMemberships) ||
-      !tenantActivity || typeof tenantActivity !== "object" || Array.isArray(tenantActivity) ||
-      !["totalTenants", "provisioning", "active", "suspended", "archived", "createdLast24Hours", "recordedActivityEventsLast24Hours"].every(key => isCount(tenantActivity[key])) ||
       !tenantActivity || typeof tenantActivity !== "object" || Array.isArray(tenantActivity) ||
       !["totalTenants", "provisioning", "active", "suspended", "archived", "createdLast24Hours", "recordedActivityEventsLast24Hours"].every(key => isCount(tenantActivity[key])) ||
       !demo || typeof demo !== "object" || Array.isArray(demo) ||
