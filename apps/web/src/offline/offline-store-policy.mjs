@@ -1,5 +1,5 @@
 const STORE_NAMES = new Set(["course-content", "calendar", "reference-data"]);
-const FORBIDDEN_KEYS = /(?:^|[_-])(access.?token|refresh.?token|token|password|credential|secret|authorization|cookie|session|student|person|email|phone|address|grade|score|payment|invoice|financial|attendance)(?:$|[_-])/i;
+const FORBIDDEN_KEYS = /(access.?token|refresh.?token|token|password|credential|secret|authorization|cookie|session|student|person|email|phone|address|grade|score|payment|invoice|financial|attendance)/i;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 export const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_TTL_MS = 7 * 24 * 60 * 60 * 1000;
