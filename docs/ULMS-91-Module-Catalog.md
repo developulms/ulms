@@ -97,7 +97,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | OFF-003 | Offline and device capabilities | Durable offline synchronization engine | OFF-002, INT-003 | Planned | Queued changes synchronize reliably with retry and observability. |
 | OFF-004 | Offline and device capabilities | Synchronization conflict resolution | OFF-003 | Planned | Conflicts follow explicit domain policies and preserve audit history. |
 | OFF-005 | Offline and device capabilities | ULMS Device SDK and device registration | IAM-005, OFF-001 | Planned | Supported devices register, authenticate and operate within device policy. |
-| OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Planned | Jobs are durable, retry-safe, observable and tenant-context aware. |
+| OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | In progress | Pure job-envelope policy binds tenant identity from trusted server context, validates JSON-safe bounded payloads and idempotency identifiers, and calculates capped exponential retry delays (PR #721). Durable MongoDB job lifecycle, worker runtime, handler authorization, transactional outbox scheduling, replica-set concurrency/crash tests and MAC/MAD visibility remain open. |
 | OPS-002 | Operations and reliability | Centralized logs, metrics and traces | PLT-003 | Planned | Services emit correlated, privacy-safe operational telemetry. |
 | OPS-003 | Operations and reliability | Health checks and alert management | OPS-002 | Planned | Readiness/liveness and actionable alerts reflect actual dependencies. |
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Planned | Backups are protected and restore procedures are regularly tested. |
@@ -111,7 +111,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 25 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-004, LRN-005, COM-003, COM-005, MAC-001, INT-003, OFF-001).
+- In-progress modules: 25 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-004, LRN-005, COM-003, COM-005, MAC-001, INT-003, OFF-001, OPS-001).
 - Planned modules: 66.
 - Implemented modules: 0.
 - Verified modules: 0.
