@@ -79,7 +79,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | MAC-004 | Master Admin Console | Integration and infrastructure administration | INT-001, IAM-005 | Planned | Provider and hosting controls are safely managed and observable. |
 | MAC-005 | Master Admin Console | Demo-data lifecycle management | PLT-001, IAM-005 | Planned | Synthetic demo data can be enabled/disabled, hidden/unhidden and removed; production seeding is prohibited. |
 | MAD-001 | Master Admin Dashboard | Platform and service health overview | OPS-002, OPS-003 | Planned | Dashboard presents authoritative health state and operational status. |
-| MAD-002 | Master Admin Dashboard | Tenant activity and onboarding visibility | PLT-002, INT-003 | Planned | Provisioning progress and tenant activity are timely and attributable. |
+| MAD-002 | Master Admin Dashboard | Tenant activity and onboarding visibility | PLT-002, INT-003 | In progress | Authenticated MAD overview now reports bounded tenant-registry lifecycle totals, tenants created in 24h and explicitly labelled recorded activity-projection events, with aggregate integrity checks, audit and typed frontend visibility. Projection writer/outbox integration, provisioning-stage telemetry, freshness, replica-set HTTP and browser acceptance remain outstanding. |
 | MAD-003 | Master Admin Dashboard | Service performance and reliability metrics | OPS-002 | Planned | Latency, errors and availability are measured with defined thresholds. |
 | MAD-004 | Master Admin Dashboard | Resource utilization and capacity view | OPS-002, OPS-003 | Planned | Resource consumption and capacity trends are traceable to source metrics. |
 | MAD-005 | Master Admin Dashboard | Financial metrics and operational alerts | FIN-007, OPS-002 | Planned | Authorized operational and financial indicators surface actionable alerts. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 12 (PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-005, COM-003, INT-003).
-- Planned modules: 79.
+- In-progress modules: 13 (PLT-001, PLT-005, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-005, COM-003, INT-003, MAD-002).
+- Planned modules: 78.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
