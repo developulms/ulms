@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 35 In progress / 56 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 36 In progress / 55 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -52,6 +52,7 @@
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
 | LIB-001 | Library services | Library catalog and holdings | In progress |
 | LIB-002 | Library services | Digital library resources | In progress |
+| LIB-003 | Library services | Circulation and loan management | In progress |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | In progress |
 
 ## LRN-001 — Course learning workspace (active increment)
@@ -132,7 +133,7 @@
 
 Dependencies are copied from the canonical module catalogue. Modules within each wave can proceed in parallel subject to shared-service contracts and code ownership.
 
-### Wave 1 — 5 modules
+### Wave 1 — 3 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -140,7 +141,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 
 
-| LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | Assessment outcomes are aggregated using documented grading rules. |
 
 
 | OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Jobs are durable, retry-safe, observable and tenant-context aware. |
@@ -148,14 +148,13 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 | ANA-004 | Reporting, search and data insights | Cross-domain search and discovery | IAM-004, PLT-001 | Search results respect tenant boundaries and record-level permissions. |
 
-### Wave 2 — 8 modules
+### Wave 2 — 6 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
 
 | IAM-002 | Identity and access management | Multi-factor authentication | IAM-001 | MFA enrollment, challenge, recovery and privileged-user enforcement work. |
 | IAM-006 | Identity and access management | User lifecycle and identity provisioning | IAM-001, PLT-001 | Invitations, activation, suspension, deactivation and identity linking are controlled. |
-| LRN-002 | Learning operations | Learning content management | LRN-001 | Versioned learning materials support access rules and lifecycle management. |
 
 | LRN-008 | Learning operations | Course discussions and collaboration | LRN-001, COM-003 | Course conversations are permission-scoped, moderated and auditable. |
 | REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | Authorized staff enter grades with validation, attribution and change history. |
@@ -176,7 +175,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | OPS-002 | Operations and reliability | Centralized logs, metrics and traces | PLT-003 | Services emit correlated, privacy-safe operational telemetry. |
 | OPS-005 | Operations and reliability | Deployment and environment configuration | PLT-003 | Environment configuration is reproducible, secret references are externally managed, and approved versioned changes synchronize to Vercel Development, Preview and Production with deployment verification and rollback. |
 
-### Wave 4 — 18 modules
+### Wave 4 — 17 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -185,7 +184,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | PPL-004 | Student, staff and faculty | Staff assignments and availability | PPL-002 | Work assignments and availability are recorded with conflict validation. |
 | PPL-005 | Student, staff and faculty | People documents and credentials | PPL-001, PPL-002 | Documents have access controls, metadata, retention and audit history. |
 | FIN-002 | Finance and payments | Student billing and account ledger | FIN-001, PPL-001 | Charges and balances reconcile to student accounts with traceable adjustments. |
-| LIB-003 | Library services | Circulation and loan management | LIB-001, PPL-001 | Check-out, return, renewal and loan rules update item availability correctly. |
 
 | MAC-002 | Master Admin Console | Platform configuration console | PLT-003, IAM-005 | Platform configuration changes are validated, permissioned, versioned and synchronized to approved Vercel deployment environments with verification and audit. |
 | MAC-003 | Master Admin Console | Security policy administration | IAM-003, IAM-004, IAM-005 | Privileged security policies can be managed with approval and audit controls. |
@@ -249,10 +247,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 56.
-- Planned modules scheduled in waves: 56.
+- Planned modules in source catalogue: 55.
+- Planned modules scheduled in waves: 55.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 35.
+- Active modules retained separately: 36.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
