@@ -29,6 +29,8 @@ test("sensitive categories, unapproved collections and malformed records are rej
   const scope = createOfflineScope("university-a", "subject-123");
   await assert.rejects(putOfflineRecord(scope, "grades", "g-1", { score: 90 }), OfflineCacheError);
   await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", { accessToken: "secret" }), OfflineCacheError);
+  await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", { html: "<script>alert(1)</script>" }), OfflineCacheError);
+  await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", "untyped payload"), OfflineCacheError);
   await assert.rejects(putOfflineRecord(scope, "course-content", "c-1", { profile: { email: "private@example.test" } }), OfflineCacheError);
   const accessor = {};
   Object.defineProperty(accessor, "title", { enumerable: true, get() { throw new Error("getter executed"); } });
