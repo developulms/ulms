@@ -18,10 +18,18 @@ function fixture({ rows = [], membership = { tenantId: "tenant-a", subjectId: "r
     updateOne: async (filter, update) => { updates.push({ filter, update }); return { modifiedCount: 1 }; },
     findOne: async () => null
   };
-  const membershipCollection = { findOne: async () => membership };\n  const preferenceRecords = new Map();\n  const preferenceCollection = {\n    findOne: async filter => preferenceRecords.get(filter.actorId) ?? null,\n    insertOne: async doc => { preferenceRecords.set(doc.actorId, { ...doc }); return { acknowledged: true }; },\n    updateOne: async (filter, update) => { const current = preferenceRecords.get(filter.actorId); if (current) Object.assign(current, update.$set); return { modifiedCount: current ? 1 : 0 }; }\n  };
+  const membershipCollection = { findOne: async () => membership };
+  const preferenceRecords = new Map();
+  const preferenceCollection = {
+    findOne: async filter => preferenceRecords.get(filter.actorId) ?? null,
+    insertOne: async doc => { preferenceRecords.set(doc.actorId, { ...doc }); return { acknowledged: true }; },
+    updateOne: async (filter, update) => { const current = preferenceRecords.get(filter.actorId); if (current) Object.assign(current, update.$set); return { modifiedCount: current ? 1 : 0 }; }
+  };
   const collections = {
     forCollection(name) {
-      if (name === "tenant_notifications") return notificationCollection;\n      if (name === "tenant_memberships") return membershipCollection;\n      return preferenceCollection;
+      if (name === "tenant_notifications") return notificationCollection;
+      if (name === "tenant_memberships") return membershipCollection;
+      return preferenceCollection;
     }
   };
   const session = { id: "session" };
