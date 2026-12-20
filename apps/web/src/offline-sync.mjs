@@ -158,10 +158,12 @@ async function claimNext(scope, now) {
   }
   const candidate = rows.find(row => row.scopeKey === scope.scopeKey && row.tenantId === scope.tenantId &&
     row.subjectId === scope.subjectId && now - row.createdAt <= MAX_AGE_MS &&
-    (row.state === "queued" || row.state === "retry") && row.attempts < MAX_ATTEMPTS &&
+    (row.state === "queued" || row.state === "retry" ||
+      (row.state === "processing" && row.leaseUntil <= now)) && row.attempts < MAX_ATTEMPTS &&
     row.nextAttemptAt <= now && (!row.leaseUntil || row.leaseUntil <= now));
   if (!candidate) { await transactionDone(transaction); return null; }
-  const claimed = { ...candidate, state: "processing", leaseUntil: now + MAX_LEASE_MS, updatedAt: now };
+  const claimed = { ...candidate, state: "processing", leaseToken: globalThis.crypto.randomUUID(),
+    leaseUntil: now + MAX_LEASE_MS, updatedAt: now };
   store.put(claimed);
   await transactionDone(transaction);
   return claimed;
@@ -171,17 +173,21 @@ async function settle(mutation, state, now, errorCode = null) {
   const transaction = db.transaction(STORE_NAME, "readwrite");
   const store = transaction.objectStore(STORE_NAME);
   const current = await requestResult(store.get(mutation.id));
-  if (current && current.scopeKey === mutation.scopeKey && current.state === "processing") {
+  let outcome = state;
+  if (current && current.scopeKey === mutation.scopeKey && current.state === "processing" &&
+      current.leaseToken === mutation.leaseToken) {
     if (state === "accepted") store.delete(mutation.id);
     else {
       const attempts = current.attempts + 1;
       const finalState = state === "retry" && attempts >= MAX_ATTEMPTS ? "blocked" : state;
+      outcome = finalState;
       store.put({ ...current, state: finalState, attempts,
         updatedAt: now, nextAttemptAt: finalState === "retry" ? now + retryDelay(current.attempts) : current.nextAttemptAt,
-        leaseUntil: null, lastErrorCode: finalState === "blocked" ? "attempt-limit" : errorCode });
+        leaseToken: null, leaseUntil: null, lastErrorCode: finalState === "blocked" ? "attempt-limit" : errorCode });
     }
-  }
+  } else outcome = "stale";
   await transactionDone(transaction);
+  return outcome;
 }
 export async function drainOfflineQueue(scope, sender, options = {}) {
   const verified = createOfflineSyncScope(scope?.tenantId, scope?.subjectId);
@@ -196,14 +202,20 @@ export async function drainOfflineQueue(scope, sender, options = {}) {
       const result = await sender(Object.freeze({ idempotencyKey: mutation.id, type: mutation.type,
         payload: mutation.payload, tenantId: verified.tenantId }));
       if (result?.status === "accepted" || result?.status === "duplicate") {
-        await settle(mutation, "accepted", Date.now()); summary.accepted += 1;
+        const outcome = await settle(mutation, "accepted", Date.now());
+        if (outcome === "accepted") summary.accepted += 1;
       } else if (result?.status === "conflict" || result?.status === "rejected") {
-        await settle(mutation, "blocked", Date.now(), result.status); summary.blocked += 1;
+        const outcome = await settle(mutation, "blocked", Date.now(), result.status);
+        if (outcome === "blocked") summary.blocked += 1;
       } else {
-        await settle(mutation, "retry", Date.now(), "transient"); summary.retried += 1;
+        const outcome = await settle(mutation, "retry", Date.now(), "transient");
+        if (outcome === "retry") summary.retried += 1;
+        else if (outcome === "blocked") summary.blocked += 1;
       }
     } catch {
-      await settle(mutation, "retry", Date.now(), "transport"); summary.retried += 1;
+      const outcome = await settle(mutation, "retry", Date.now(), "transport");
+      if (outcome === "retry") summary.retried += 1;
+      else if (outcome === "blocked") summary.blocked += 1;
     }
   }
   summary.remaining = (await listOfflineMutations(verified)).length;
