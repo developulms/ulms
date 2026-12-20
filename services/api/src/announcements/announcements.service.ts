@@ -1,10 +1,11 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { Filter } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { AnnouncementAudienceScope, CreateAnnouncementInput, TenantAnnouncement } from "./announcements.types";
+import { AnnouncementAudienceScope, AnnouncementStatus, CreateAnnouncementInput, TenantAnnouncement } from "./announcements.types";
 
 const KINDS = new Set(["TENANT", "ROLE", "COHORT", "USER"]);
 const VISIBILITIES = new Set(["INTERNAL", "PUBLIC"]);
@@ -67,7 +68,9 @@ export class AnnouncementsService {
         !Number.isSafeInteger(offset) || offset < 0 || offset > 10000) {
       throw new BadRequestException("Announcement page offset must be between 0 and 10000.");
     }
-    const filter = statusInput ? { status: statusInput } : {};
+    const filter: Filter<TenantAnnouncement> = statusInput
+      ? { status: statusInput as AnnouncementStatus }
+      : {};
     const [rows, total] = await Promise.all([
       this.announcements.find(filter).sort({ createdAt: -1, _id: -1 }).skip(offset).limit(limit).toArray(),
       this.announcements.countDocuments(filter)
