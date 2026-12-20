@@ -170,7 +170,7 @@ export class PlatformConfigurationRegistryService {
           return { authorized: false as const, record: null };
         }
         const record = await this.configurations.findCurrent(
-          { scope: input.scope, tenantId, key: input.key },
+          { scope: input.scope as PlatformConfigurationScope, tenantId: tenantId as string | null, key: input.key as string },
           session
         );
         const event = {
