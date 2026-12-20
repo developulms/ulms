@@ -18,10 +18,10 @@ function fixture({ rows = [], membership = { tenantId: "tenant-a", subjectId: "r
     updateOne: async (filter, update) => { updates.push({ filter, update }); return { modifiedCount: 1 }; },
     findOne: async () => null
   };
-  const membershipCollection = { findOne: async () => membership };
+  const membershipCollection = { findOne: async () => membership };\n  const preferenceRecords = new Map();\n  const preferenceCollection = {\n    findOne: async filter => preferenceRecords.get(filter.actorId) ?? null,\n    insertOne: async doc => { preferenceRecords.set(doc.actorId, { ...doc }); return { acknowledged: true }; },\n    updateOne: async (filter, update) => { const current = preferenceRecords.get(filter.actorId); if (current) Object.assign(current, update.$set); return { modifiedCount: current ? 1 : 0 }; }\n  };
   const collections = {
     forCollection(name) {
-      return name === "tenant_notifications" ? notificationCollection : membershipCollection;
+      if (name === "tenant_notifications") return notificationCollection;\n      if (name === "tenant_memberships") return membershipCollection;\n      return preferenceCollection;
     }
   };
   const session = { id: "session" };
@@ -35,6 +35,31 @@ function fixture({ rows = [], membership = { tenantId: "tenant-a", subjectId: "r
     get requestedLimit() { return requestedLimit; }
   };
 }
+
+test("notification preferences default to an empty muted-category list", async () => {
+  const f = fixture();
+  const result = await f.service.getMyPreferences();
+  assert.deepEqual(result.mutedCategories, []);
+  assert.deepEqual(result.availableCategories, ["academic", "finance", "service", "system"]);
+  assert.equal(result.updatedAt, null);
+});
+
+test("notification preferences are persisted in the active tenant transaction and outbox", async () => {
+  const f = fixture();
+  const result = await f.service.updateMyPreferences({ mutedCategories: ["service", "academic"] });
+  assert.deepEqual(result.mutedCategories, ["academic", "service"]);
+  assert.equal(f.outboxEvents.length, 1);
+  assert.equal(f.outboxEvents[0].event.eventType, "communications.notification.preferences.updated");
+  assert.deepEqual(f.outboxEvents[0].event.payload, { mutedCategories: ["academic", "service"] });
+  assert.equal(f.outboxEvents[0].usedSession, f.session);
+});
+
+test("notification preferences reject duplicate and unsupported categories", async () => {
+  const f = fixture();
+  await assert.rejects(f.service.updateMyPreferences({ mutedCategories: ["academic", "academic"] }), /unique list/);
+  await assert.rejects(f.service.updateMyPreferences({ mutedCategories: ["unknown"] }), /unique list/);
+  assert.equal(f.outboxEvents.length, 0);
+});
 
 test("inbox list is restricted to the authenticated recipient", async () => {
   const f = fixture({ rows: [{ _id: "n1", title: "Notice", body: "Body", category: "academic", createdAt: new Date("2026-12-19T10:00:00Z"), readAt: null }] });
