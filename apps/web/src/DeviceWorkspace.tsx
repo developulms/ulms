@@ -152,7 +152,7 @@ export default function DeviceWorkspace({ installAvailable, installed, installSt
     </section>
 
     <section className="panel">
-      <div className="panel-head"><div><h2>Offline data and device governance</h2><p>Capabilities that still require trusted-device APIs and governed synchronization services.</p></div><span className={"pill " + (state.indexedDb === "ready" ? "green" : "amber")}><i/>{state.indexedDb === "ready" ? "Local store ready" : "Local store unavailable"}</span></div>
+      <div className="panel-head"><div><h2>Offline data and device governance</h2><p>Capabilities that still require trusted-device APIs and governed synchronization services.</p></div><span className="pill amber"><i/>Backend integration pending</span><span className="form-hint" role="status" aria-live="polite">IndexedDB: {state.indexedDb === "ready" ? "ready" : state.indexedDb === "checking" ? "checking" : "unavailable"}</span></div>
       <ul className="workflow-steps">
         <li><span>1</span><div><b>Trusted device registration</b><small>Register a device against the signed-in identity, active tenant and approved device policy.</small></div></li>
         <li><span>2</span><div><b>Policy-approved offline data</b><small>Only course content, course outlines, academic calendars and library metadata are allowlisted. Each record requires a verified tenant and authenticated subject scope, bounded size and expiry. Sensitive grades, transcripts, submissions, credentials and personal data are rejected.</small></div></li>
