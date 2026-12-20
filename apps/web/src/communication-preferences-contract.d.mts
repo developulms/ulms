@@ -1,0 +1,10 @@
+export type CommunicationPreferenceCategory = "academic" | "finance" | "service" | "system";
+export type CommunicationPreferenceChannel = "inApp" | "email" | "push";
+export type CommunicationPreferenceMatrix = Readonly<Record<CommunicationPreferenceCategory, Readonly<Record<CommunicationPreferenceChannel, boolean>>>>;
+export type CommunicationPreferencePatch = Partial<Record<CommunicationPreferenceCategory, Partial<Record<CommunicationPreferenceChannel, boolean>>>>;
+export const COMMUNICATION_PREFERENCE_CATEGORIES: readonly CommunicationPreferenceCategory[];
+export const COMMUNICATION_PREFERENCE_CHANNELS: readonly CommunicationPreferenceChannel[];
+export function isCommunicationPreferenceMatrix(value: unknown): value is CommunicationPreferenceMatrix;
+export function normalizeCommunicationPreferenceMatrix(value: unknown): CommunicationPreferenceMatrix;
+export function normalizeCommunicationPreferencePatch(value: unknown): CommunicationPreferencePatch;
+export function defaultCommunicationPreferenceMatrix(): CommunicationPreferenceMatrix;
