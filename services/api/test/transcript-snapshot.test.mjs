@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createTranscriptSnapshot, verifyTranscriptSnapshot } from "../src/records/transcript-snapshot.mjs";
+const record=(overrides={})=>({sourceResultId:"result-1",courseOfferingId:"offering-1",courseCode:"BIO101",courseTitle:"Foundations of Biology",attempt:1,credits:3,gradeCode:"B+",gradeLabel:"Very good",finalizedAt:"2026-06-20T10:00:00.000Z",...overrides});
+const input=(records=[record()])=>({tenantId:"tenant-a",studentId:"student-a",transcriptRevision:1,issuedAt:"2026-07-01T09:00:00.000Z",records});
+test("creates immutable snapshot and verifies digest",()=>{const s=createTranscriptSnapshot(input());assert.equal(verifyTranscriptSnapshot(s),true);assert.equal(s.digest.length,64);assert.equal(Object.isFrozen(s),true);assert.equal(Object.isFrozen(s.records),true);assert.equal(Object.isFrozen(s.records[0]),true);});
+test("canonical ordering makes digest independent of input order",()=>{const a=record(),b=record({sourceResultId:"result-2",courseOfferingId:"offering-2",courseCode:"CHEM101"});assert.equal(createTranscriptSnapshot(input([a,b])).digest,createTranscriptSnapshot(input([b,a])).digest);});
+test("detects altered snapshot content",()=>{const s=createTranscriptSnapshot(input());assert.equal(verifyTranscriptSnapshot({...s,studentId:"student-b"}),false);assert.equal(verifyTranscriptSnapshot({...s,digest:"0".repeat(64)}),false);});
+test("rejects duplicate source results and duplicate offering attempts",()=>{assert.throws(()=>createTranscriptSnapshot(input([record(),record()])),/duplicate sourceResultId/);assert.throws(()=>createTranscriptSnapshot(input([record(),record({sourceResultId:"result-2"})])),/duplicate course offering attempt/);});
+test("rejects invalid identity, revision, credits, dates and empty records",()=>{assert.throws(()=>createTranscriptSnapshot(input([])),/non-empty array/);assert.throws(()=>createTranscriptSnapshot({...input(),tenantId:""}));assert.throws(()=>createTranscriptSnapshot({...input(),transcriptRevision:0}));assert.throws(()=>createTranscriptSnapshot(input([record({credits:0})])));assert.throws(()=>createTranscriptSnapshot(input([record({finalizedAt:"not-a-date"})])));});
+test("produces stable digest for identical content",()=>{assert.equal(createTranscriptSnapshot(input()).digest,createTranscriptSnapshot(input()).digest);});
