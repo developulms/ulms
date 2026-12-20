@@ -47,6 +47,9 @@ function assertJsonValue(value: unknown, depth = 0, seen = new WeakSet<object>()
   }
   for (const key of Reflect.ownKeys(value)) {
     if (typeof key !== "string") throw new BadRequestException("Configuration objects cannot contain symbol keys.");
+    if (key.startsWith("$") || key.includes(".") || ["__proto__", "prototype", "constructor"].includes(key)) {
+      throw new BadRequestException("Configuration object keys cannot use MongoDB operators, dotted paths or prototype-sensitive names.");
+    }
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
       throw new BadRequestException("Configuration objects cannot contain accessors or hidden properties.");
