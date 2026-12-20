@@ -4,7 +4,8 @@ const { BadRequestException, ConflictException, NotFoundException } = require("@
 const { StudentProfileService } = require("../dist/people/student-profile.service");
 function context() { return { tenantId: "tenant-a", subjectId: "registrar-1", require() { return this; } }; }
 function setup({ existing = null, student = true, link = null, membership = true } = {}) {
-  const state = { profile: existing, events: [], writes: 0 };\n  const authorizationCalls = [];
+  const state = { profile: existing, events: [], writes: 0 };
+  const authorizationCalls = [];
   const collections = { forCollection(name) {
     if (name === "tenant_student_profiles") return {
       findOne: async f => state.profile && state.profile.studentId === f.studentId ? state.profile : null,
