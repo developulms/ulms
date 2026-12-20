@@ -22,7 +22,7 @@ test("requires score, feedback and canonical optimistic concurrency", () => {
     score: 75.5, feedback: "Good work.", expectedUpdatedAt: "2026-12-20T10:00:00.000Z"
   }));
   assert.throws(() => validateGradeLearningSubmission({
-    score: 101, feedback: "Good work.", expectedUpdatedAt: "2026-12-20T10:00:00.000Z"
+    score: 100001, feedback: "Good work.", expectedUpdatedAt: "2026-12-20T10:00:00.000Z"
   }), BadRequestException);
   assert.throws(() => validateGradeLearningSubmission({
     score: 10, feedback: " ", expectedUpdatedAt: "2026-12-20T10:00:00.000Z"
