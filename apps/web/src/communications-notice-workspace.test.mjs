@@ -7,8 +7,8 @@ const workspace = await readFile(new URL("./CommunicationsNoticeWorkspace.tsx", 
 const controller = await readFile(new URL("../../../services/api/src/notifications/notices.controller.ts", import.meta.url), "utf8");
 
 test("communications route mounts a live tenant notice authoring workspace", () => {
-  assert.ok(app.includes('import CommunicationsNoticeWorkspace from "./CommunicationsNoticeWorkspace"'));
-  assert.ok(app.includes('view==="communications"?<><Heading view={view}/><CommunicationsNoticeWorkspace'));
+  assert.ok(app.includes('import CommunicationsWorkspace from "./CommunicationsWorkspace"'));
+  assert.ok(app.includes('view==="communications"?<><Heading view={view}/><CommunicationsWorkspace'));
   for (const route of [
     "/communications/notices", "/schedule", "encodeURIComponent(notice._id)", '"publish"', '"withdraw"'
   ]) assert.ok(workspace.includes(route), "Missing notice UI route/action " + route);

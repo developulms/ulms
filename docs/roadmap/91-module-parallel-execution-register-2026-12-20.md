@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 25 In progress / 66 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 26 In progress / 65 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -36,6 +36,7 @@
 | LRN-004 | Learning operations | Assignment creation and submission | In progress |
 | LRN-005 | Learning operations | Assessment and examination management | In progress |
 | COM-003 | Communication and notices | Notification delivery orchestration | In progress |
+| COM-004 | Communication and notices | Communication templates | In progress |
 | COM-005 | Communication and notices | User communication preferences | In progress |
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | In progress |
 | IAM-007 | Identity and access management | Security and administrative audit trail | In progress |
@@ -77,7 +78,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | Authorized staff enter grades with validation, attribution and change history. |
 | FIN-001 | Finance and payments | Fee structure and pricing rules | ACA-003, PLT-006 | Fee schedules are versioned by program, cohort, term and applicable conditions. |
 | LIB-002 | Library services | Digital library resources | LIB-001, IAM-003 | Licensed digital content is discoverable and access-controlled. |
-| COM-004 | Communication and notices | Communication templates | COM-001 | Approved templates support localization, variables and version history. |
+
 | ANA-003 | Reporting, search and data insights | Secure export and scheduled report delivery | ANA-001, COM-003 | Exports are authorized, logged, scoped and securely delivered. |
 
 ### Wave 3 — 7 modules

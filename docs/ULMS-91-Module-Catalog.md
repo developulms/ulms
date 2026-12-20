@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 25 In progress, 66 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 26 In progress, 65 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -71,7 +71,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | COM-001 | Communication and notices | Notice and announcement publishing | IAM-003 | In progress | Tenant-scoped notice authoring API supports draft creation, validated edits, future scheduling metadata, immediate publication and withdrawal with optimistic concurrency and transactional outbox events; strict MongoDB schema/index migration and protected permissioned routes are registered. Scheduled publication worker, audience targeting/delivery, replica-set and end-to-end acceptance remain open; the communications notice workspace is mounted but still requires browser E2E and real permissioned-session verification. |
 | COM-002 | Communication and notices | Audience targeting and segmentation | PLT-001, IAM-004 | Planned | Messages reach only intended tenants, roles, cohorts and users. |
 | COM-003 | Communication and notices | Notification delivery orchestration | COM-001, INT-001 | In progress | Tenant-scoped in-app inbox, authorization, read state, pagination and transactional outbox persistence are implemented; external channel delivery, retries/receipts and user preferences remain open. |
-| COM-004 | Communication and notices | Communication templates | COM-001 | Planned | Approved templates support localization, variables and version history. |
+| COM-004 | Communication and notices | Communication templates | COM-001 | In progress | Pure policy validates stable template identifiers, canonical BCP 47 locales, positive versions, declared/required placeholders and bounded scalar plain-text rendering (PR #720). Tenant-scoped MongoDB persistence, immutable publication lifecycle, RBAC/ABAC, audit/outbox, delivery-channel integration, frontend authoring and replica-set/browser acceptance remain open. |
 | COM-005 | Communication and notices | User communication preferences | IAM-001 | In progress | Tenant-scoped category mute preferences have authenticated read/update endpoints, strict MongoDB validation, unique tenant/actor indexing, transactional persistence and outbox evidence; frontend preference controls are integrated. Permitted delivery-channel controls and enforcement by delivery orchestration remain outstanding. |
 | MAC-001 | Master Admin Console | Tenant administration console | PLT-002, IAM-005 | In progress | Guarded lifecycle transition API added with recent signed MFA step-up, tenant.lifecycle.manage grant, MongoDB optimistic concurrency and transactionally appended integrity-hashed audit evidence; provisioning UX, lifecycle workflow acceptance and cross-repository parity remain open. |
 | MAC-002 | Master Admin Console | Platform configuration console | PLT-003, IAM-005 | Planned | Platform configuration changes are validated, permissioned, versioned and synchronized to approved Vercel deployment environments with verification and audit. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 25 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-004, LRN-005, COM-003, COM-005, MAC-001, INT-003, OFF-001).
-- Planned modules: 66.
+- In-progress modules: 26 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, IAM-007, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-004, LRN-005, COM-003, COM-004, COM-005, MAC-001, INT-003, OFF-001).
+- Planned modules: 65.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
