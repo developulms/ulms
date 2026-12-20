@@ -9,6 +9,7 @@ import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { LibraryCatalogRecord } from "./library.types";
 import { LibraryLoan, LibraryLoanMutationInput } from "./library-loan.types";
+import { LibraryHoldService } from "./library-hold.service";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const LOAN_DAYS = 21;
@@ -44,7 +45,8 @@ export class LibraryLoanService {
     private readonly tenant: TenantContextService,
     private readonly auth: AuthorizationService,
     private readonly outbox: OutboxWriter,
-    private readonly collections: TenantMongoCollectionFactory
+    private readonly collections: TenantMongoCollectionFactory,
+    private readonly holds: LibraryHoldService
   ) {}
 
   private get loans(): TenantMongoCollection<LibraryLoan> {
@@ -77,6 +79,7 @@ export class LibraryLoanService {
       if (!record || record.materialType === "digital") {
         throw new NotFoundException("An active physical catalog record in this tenant is required.");
       }
+      await this.holds.fulfillReadyForBorrower(catalogRecordId, context.subjectId, session);
       const now = new Date();
       const loan: LibraryLoan = {
         _id: randomUUID(), tenantId: context.tenantId, catalogRecordId: record._id,
@@ -151,6 +154,7 @@ export class LibraryLoanService {
         session
       );
       if (result.matchedCount !== 1) throw new ConflictException("The loan changed while return was being processed.");
+      await this.holds.promoteNextForItem(loan.catalogRecordId, session);
       await this.outbox.append({
         eventType: "library.loan.returned", schemaVersion: 1,
         aggregateType: "library-loan", aggregateId: loan._id,

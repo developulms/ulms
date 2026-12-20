@@ -58,7 +58,8 @@ function setup({permissions=["library.loan.read","library.loan.checkout","librar
   const session={id:"loan-session"};
   const mongo={withTransaction:operation=>operation(session)};
   const outbox={append:async(event,activeSession)=>{calls.events.push({event,session:activeSession});return "event-id";}};
-  const service=new LibraryLoanService(mongo,tenant,new AuthorizationService(tenant),outbox,factory);
+  const holds={fulfillReadyForBorrower:async()=>null,promoteNextForItem:async()=>null};
+  const service=new LibraryLoanService(mongo,tenant,new AuthorizationService(tenant),outbox,factory,holds);
   const principal={subjectId,tenantIds:["university-a"],permissions,roles:["student"]};
   const run=operation=>tenant.run({tenantId:"university-a",subjectId,principal},operation);
   return {service,run,loans,catalog,calls,session,tenant};
