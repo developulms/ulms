@@ -867,8 +867,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "INT-003"
     ],
-    "status": "Planned",
-    "acceptance": "Jobs are durable, retry-safe, observable and tenant-context aware."
+    "status": "In progress",
+    "acceptance": "Continuous outbox worker daemon dispatches bounded batches using freshly rotated short-lived credentials, graceful shutdown, bounded polling/backoff and structured non-sensitive lifecycle output; existing outbox leases, retry/dead-letter and audit boundaries are reused. Remaining: production signed tenant-job producer/consumer adapter establishing verified TenantContext, cancellation/replay/idempotency controls, queue-level operational metrics/alerts, replica-set acceptance and deployment verification."
   },
   {
     "id": "OPS-002",
