@@ -63,7 +63,7 @@ export function createFinancialAwardProposal(input: unknown) {
     throw new TypeError("Non-stacking group must be a valid identifier.");
   }
   if (!boundedText(input.reason)) throw new TypeError("A bounded award rationale is required.");
-  const result = {
+  const result: Record<string, any> = {
     schemaVersion: 1,
     awardId: input.awardId,
     learnerId: input.learnerId,
