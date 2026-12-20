@@ -49,6 +49,13 @@ test("requires explicit restrictive access and retention metadata", () => {
   }));
 });
 
+test("accepts valid UTC timestamps with or without zero milliseconds", () => {
+  const result = createPeopleDocumentMetadata({
+    ...valid(), uploadedAt: "2026-12-20T10:00:00Z", retainUntil: "2036-12-20T10:00:00Z"
+  });
+  assert.equal(result.uploadedAt, "2026-12-20T10:00:00Z");
+});
+
 test("rejects invalid identifiers, empty names and zero-byte objects", () => {
   assert.throws(() => createPeopleDocumentMetadata({ ...valid(), subjectResourceId: "../other-tenant" }));
   assert.throws(() => createPeopleDocumentMetadata({ ...valid(), originalFilename: "" }));
