@@ -158,12 +158,12 @@ Shared platform capabilities are cross-cutting and must not be hidden inside a s
 
 ### 4.1 Repository snapshot
 
-At the refreshed main commit 9c910def1876267d98ceeb4132350e75e359c164 (2026-12-21):
-- 935 recursive Git tree entries, including 877 files.
+At the refreshed main commit e1ebc8ec287965207f2e91b0dc9a51c0e09f97ef (2026-12-21):
+- 946 recursive Git tree entries, including 886 files.
 - 270 files under apps/web/src/.
-- 214 files under services/api/src/.
-- 136 files under services/api/test/.
-- 216 files under docs/.
+- 217 files under services/api/src/.
+- 139 files under services/api/test/.
+- 219 files under docs/.
 - 78 frontend files with workspace/console/dashboard naming.
 - 51 numbered MongoDB migrations.
 - Existing CI, CodeQL, dependency review, API container build and deployment workflow definitions remain present in .github/workflows/.
@@ -174,11 +174,11 @@ These are repository inventory counts, not a claim that every file is production
 
 The canonical module catalog, mirrored 91-module catalogue, frontend catalogue data and traceability matrix now agree on:
 - 91 atomic modules across 16 workstreams.
-- 24 In progress: PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-007, COM-003, MAD-002 and INT-003.
-- 67 Planned.
+- 27 In progress: PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-003, DEV-001 and ANA-002.
+- 64 Planned.
 - 0 fully implemented and verified under the strict whole-module acceptance gate.
 
-The 24 In progress labels identify evidence-backed partial implementations or active implementation tracks; they do not mean the modules are complete. The 67 Planned modules remain in the delivery backlog. The live catalogue test and integrity tests enforce the 91-module scope, 16 workstreams, 24/67 status split, dependency integrity and route coverage. Never promote a module to complete merely because a policy helper, API slice, screen or documentation artifact exists.
+The 27 In progress labels identify evidence-backed partial implementations or active implementation tracks; they do not mean the modules are complete. The 64 Planned modules remain in the delivery backlog. The live catalogue test and integrity tests enforce the 91-module scope, 16 workstreams, 27/64 status split, dependency integrity and route coverage. Never promote a module to complete merely because a policy helper, API slice, screen or documentation artifact exists.
 
 ### 4.3 Evidence-backed main-branch capabilities
 
@@ -195,6 +195,9 @@ The main-branch evidence and implementation files show partial or substantial fo
 - The learning workspace now describes course discussion, instructor announcement, reporting and moderation workflows with explicit server-authoritative membership, visibility, audit and safe-rendering boundaries; complete discussion persistence and subscription/notification workflows remain outstanding.
 - ACA-007 academic progression policy foundation: deterministic GPA, credit and completed-term evaluation, with human-review outcomes for pending grades, active appeals and unresolved transfer credits. Tenant-scoped policy authoring/persistence, registrar review and appeal workflows, durable audit/outbox and end-to-end acceptance remain outstanding.
 - FIN-007 reconciliation policy foundation: deterministic read-only matching of provider settlement lines to trusted source records, including split settlements, per-currency totals and explicit exception classes. Provider ingestion, tenant-scoped batch persistence, maker-checker approval, ledger posting, exports and replica-set acceptance remain outstanding.
+- DEV-001 developer API contract policy foundation: versioned contract metadata, route/version alignment, scope allowlists, rate-limit metadata, schema references, deprecation chronology and idempotency requirements. Gateway route mounting, runtime authorization, credential integration, quotas, OpenAPI publication and developer portal acceptance remain outstanding.
+- ANA-002 analytics metric definition policy foundation: source references, bounded query windows, safe dimension allowlists, visibility rules and minimum cohort suppression. Query execution, source adapters, lineage, dashboard publication and runtime privacy controls remain outstanding.
+- FIN-005 scholarship/waiver proposal policy foundation: versioned immutable proposal metadata, eligibility references, caps, effective dates, rationale and separate approval evidence. Authoritative eligibility, funding reservation, approval workflows, disbursement and ledger posting remain outstanding.
 - Tenant-scoped notifications/inbox and communications preference policy.
 - Agent/conversation/tool/approval/worker subsystems with dedicated security and metering foundations.
 - Frontend application shell, workspace routing, responsive workspaces, role navigation, MAC/MAD screens, device/PWA-related components, and extensive contract/accessibility tests.
@@ -225,13 +228,13 @@ The catalogue marks 69 modules Planned. Important unclosed product areas include
 
 Both repositories are accessible and must be treated as evidence-bearing source repositories, not as disposable copies.
 
-| Inventory | `developulms/ulms` main | `helloinnovators4/ulms` main |
+| Inventory | `developulms/ulms` main (2026-12-21) | `helloinnovators4/ulms` last audited snapshot |
 |---|---:|---:|
-| Recursive tracked files | 861 | 487 |
+| Recursive tracked files | 886 | 487 |
 | Web source files | 270 | 98 |
-| API source files | 210 (`services/api/src`) | 164 (`apps/api/src`) |
-| API test files | 132 | Existing tests are co-located as `.spec.ts`; separate `apps/api/test(s)` count is 0 |
-| Documentation files | 208 (`docs/`) | 201 (`DOCS/`) |
+| API source files | 217 (`services/api/src`) | 164 (`apps/api/src`) |
+| API test files | 139 | Existing tests are co-located as `.spec.ts`; separate `apps/api/test(s)` count is 0 |
+| Documentation files | 219 (`docs/`) | 201 (`DOCS/`) |
 
 Path-level comparison at the audited commits found 91 shared file paths: 46 have identical Git blob SHA and 45 differ. The newer repository also has many source files absent from the older tree, while the older repository retains 396 paths not present in the newer tree (including DOCS records and legacy API/frontend material). These path counts are not a semantic parity score.
 
@@ -457,11 +460,11 @@ References: https://www.mongodb.com/docs/manual/core/transactions/ ; https://www
 These are research-derived acceptance requirements and design recommendations, not claims that ULMS already conforms to these standards or has completed the corresponding modules.
 
 
-## Live repository checkpoint — 2026-12-21 (post-merge refresh)
+## Live repository checkpoint — 2026-12-21 (post-policy merge refresh)
 
-- Main snapshot: 9c910def1876267d98ceeb4132350e75e359c164; 935 tree entries / 877 files, 270 frontend source-tree files, 214 API source-tree files, 136 API test files and 216 documentation files.
-- Canonical module split: 91 total; 24 In progress; 67 Planned; 0 whole modules fully implemented and verified. The exact in-progress identifiers are enumerated in §4.2.
-- PR #772 research audit merged. PR #785 course-discussion workspace coverage, PR #786 attendance workspace/catalogue synchronization and PR #787 attendance correction edge-case tests merged after their required exact-head checks passed.
-- PR #793 added the ACA-007 academic progression policy foundation; PR #795 added the FIN-007 reconciliation matching policy foundation. Both merged after exact-head CI, CodeQL, dependency review, API container build and repository governance passed.
-- PR #793 and #795 are bounded policy increments, not full module acceptance. ACA-007 still needs tenant-scoped policy management, registrar/appeal workflows and durable audit/outbox; FIN-007 still needs provider ingestion, persistent batches, maker-checker approval, ledger posting and reporting.
-- PR #794 and #796 were closed as superseded/duplicate ACA-007 delivery branches after the current main branch already contained the policy and catalogue changes. The 2026-12-20 PR inventory in §11 is a historical snapshot, not a current queue count.
+- Main snapshot: e1ebc8ec287965207f2e91b0dc9a51c0e09f97ef; 946 tree entries / 886 files, 270 frontend source-tree files, 217 API source-tree files, 139 API test files and 219 documentation files.
+- Canonical module split: 91 total; 27 In progress; 64 Planned; 0 whole modules fully implemented and verified. The exact in-progress identifiers are enumerated in §4.2.
+- PR #772 global research audit, PR #785 course-discussion workspace, PR #786 attendance workspace/catalogue synchronization and PR #787 attendance correction edge-case tests are merged.
+- PR #793 (ACA-007 progression), #795 (FIN-007 reconciliation) and #799 (DEV-001, ANA-002 and FIN-005 policy foundations) merged after exact-head CI, CodeQL, dependency review, API container build and repository governance passed.
+- Older duplicate branches #734, #736, #739, #778, #794 and #796 were closed after their unique work was carried forward or already present on main. Their history is retained; no accepted work was discarded.
+- The open-PR queue is dynamic. The 2026-12-20 inventory in §11 is a historical snapshot, not a current queue count.
