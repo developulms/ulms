@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { RequireAccess } from "../authorization/require-access.decorator";
 import { NotificationsService } from "./notifications.service";
-import { CreateNotificationInput } from "./notifications.types";
+import { CreateNotificationInput, UpdateNotificationPreferencesInput } from "./notifications.types";
 
 @ApiTags("notifications")
 @Controller("notifications")
@@ -24,7 +24,7 @@ export class NotificationsController {
 
   @Patch("me/preferences")
   @ApiOperation({ summary: "Update the authenticated user's own notification category preferences" })
-  updateMyPreferences(@Body() input: { mutedCategories: string[] }) {
+  updateMyPreferences(@Body() input: UpdateNotificationPreferencesInput) {
     return this.notifications.updateMyPreferences(input);
   }
 
