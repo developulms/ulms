@@ -32,12 +32,10 @@ class FakeDatabase {
   transaction() {
     const store = new FakeStore(this.rows);
     const transaction = { error: null, objectStore: () => store, oncomplete: null, onabort: null, onerror: null };
-    // A transaction completes after all request callbacks have had a chance to run.
     const original = store.request.bind(store);
     store.request = result => {
       const request = original(result);
-      const old = request.onsuccess;
-      request.onsuccess = () => { old?.(); setTimeout(() => transaction.oncomplete?.(), 0); };
+      setTimeout(() => transaction.oncomplete?.(), 10);
       return request;
     };
     return transaction;
