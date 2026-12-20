@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateAnnouncementListResponse } from "./announcement-workspace-contract.mjs";
+const tenantId="tenant-a", stamp="2026-12-20T10:00:00.000Z";
+const row={id:"notice-1",tenantId,title:"Registration",body:"Registration opens Monday.",visibility:"INTERNAL",audience:[{kind:"TENANT",tenantId}],status:"DRAFT",version:1,createdBy:"operator-1",createdAt:stamp,updatedAt:stamp,publishAt:null,publishedAt:null,withdrawnAt:null};
+const page={limit:25,offset:0,total:1,hasMore:false};
+test("accepts tenant-owned announcement page and freezes returned records",()=>{
+ const result=validateAnnouncementListResponse({items:[row],page},tenantId);
+ assert.equal(result.items[0].id,"notice-1"); assert.equal(Object.isFrozen(result.items),true);
+});
+test("rejects cross-tenant records and malformed pagination",()=>{
+ assert.throws(()=>validateAnnouncementListResponse({items:[{...row,tenantId:"tenant-b"}],page},tenantId),/another tenant/);
+ assert.throws(()=>validateAnnouncementListResponse({items:[],page:{...page,limit:500}},tenantId),/pagination/);
+});
+test("requires lifecycle evidence for published and withdrawn notices",()=>{
+ assert.throws(()=>validateAnnouncementListResponse({items:[{...row,status:"PUBLISHED"}],page},tenantId),/lifecycle evidence/);
+ assert.throws(()=>validateAnnouncementListResponse({items:[{...row,status:"WITHDRAWN"}],page},tenantId),/lifecycle evidence/);
+});
