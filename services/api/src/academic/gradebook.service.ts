@@ -1949,6 +1949,30 @@ export class GradebookService {
     });
   }
 
+  async listReviewQueue(courseOfferingId: string): Promise<{ items: Array<Omit<GradeAssessmentDocument, "tenantId" | "scoreWriteGuardRevision">>; limit: number }> {
+    const permission = "academic.gradebook.assessment.review.read";
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const rows = await this.assessments.find({ courseOfferingId, status: "submitted" }, session)
+        .sort({ updatedAt: 1, _id: 1 }).limit(MAX_ASSESSMENTS + 1).toArray();
+      if (rows.length > MAX_ASSESSMENTS) {
+        throw new ConflictException("The assessment review queue exceeds the supported 100-item page.");
+      }
+      await this.outbox.append({
+        eventType: "academic.gradebook.assessment.review-queue.read",
+        schemaVersion: 1,
+        aggregateType: "course-offering",
+        aggregateId: courseOfferingId,
+        payload: { courseOfferingId, submittedAssessmentCount: rows.length, actorSubjectId: context.subjectId }
+      }, session);
+      return {
+        items: rows.map(({ tenantId: _tenantId, scoreWriteGuardRevision: _scoreWriteGuardRevision, ...safe }) => safe),
+        limit: MAX_ASSESSMENTS
+      };
+    });
+  }
+
   async listAssessments(courseOfferingId: string): Promise<{ items: GradeAssessmentDocument[]; limit: number }> {
     await this.assertOfferingAccess(courseOfferingId, "academic.gradebook.read");
     const items = await this.assessments.find({ courseOfferingId }).sort({ createdAt: -1, _id: 1 }).limit(MAX_ASSESSMENTS).toArray();
