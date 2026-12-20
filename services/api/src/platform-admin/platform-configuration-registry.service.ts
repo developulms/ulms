@@ -103,7 +103,7 @@ export class PlatformConfigurationRegistryService {
     });
     const now = new Date();
     try {
-      return await this.mongo.withTransaction(async (session: ClientSession) => {
+      const outcome = await this.mongo.withTransaction(async (session: ClientSession) => {
         if (!stepUp.allowed || !await this.audit.hasGrant(actorId, "platform.configuration.manage", now, session)) {
           const denied = {
             _id: randomUUID(), schemaVersion: 1, eventId: randomUUID(), occurredAt: now,
@@ -115,7 +115,7 @@ export class PlatformConfigurationRegistryService {
           };
           const integrityHash = createHash("sha256").update(JSON.stringify({ ...denied, occurredAt: now.toISOString() }), "utf8").digest("hex");
           await this.audit.appendAudit({ ...denied, integrityHash }, session);
-          throw new ForbiddenException("Platform configuration publishing is not authorized.");
+          return { authorized: false as const };
         }
 
         const collection = this.mongo.db.collection<Document>("platform_configuration_versions");
@@ -140,8 +140,10 @@ export class PlatformConfigurationRegistryService {
         };
         const integrityHash = createHash("sha256").update(JSON.stringify({ ...event, occurredAt: now.toISOString() }), "utf8").digest("hex");
         await this.audit.appendAudit({ ...event, integrityHash }, session);
-        return { scope: normalized.scope, tenantId: normalized.tenantId, key: normalized.key, version, createdAt: now.toISOString() };
+        return { authorized: true as const, result: { scope: normalized.scope, tenantId: normalized.tenantId, key: normalized.key, version, createdAt: now.toISOString() } };
       });
+      if (!outcome.authorized) throw new ForbiddenException("Platform configuration publishing is not authorized.");
+      return outcome.result;
     } catch (error) {
       if (error instanceof BadRequestException || error instanceof ConflictException || error instanceof ForbiddenException) throw error;
       if (error && typeof error === "object" && "code" in error && error.code === 11000) {
