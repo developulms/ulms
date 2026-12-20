@@ -8,6 +8,7 @@ const valid = {
   activePlatformGrants: 4,
   pendingPlatformApprovals: 2,
   activeTenantMemberships: 9,
+  tenantActivity: { totalTenants: 4, provisioning: 1, active: 2, suspended: 1, archived: 0, createdLast24Hours: 2, recordedActivityEventsLast24Hours: 7 },
   demoDatasets: { total: 6, enabled: 4, disabled: 2, hidden: 1, visible: 5, test: 4, sandbox: 2 },
   platformAdminActions: { success: 12, denied: 3, failure: 1 }
 };
@@ -61,4 +62,10 @@ test("MAD clears prior administrator aggregates before requesting a refreshed se
   assert.ok(refreshStart.indexOf("setOverview(null)") < refreshStart.indexOf("fetch(API_BASE + '/platform/mad/overview'"));
   assert.match(refreshStart, /credentials: 'omit', cache: 'no-store'/);
   assert.match(refreshStart, /sequence !== requestSequence.current/);
+});
+
+test("rejects inconsistent tenant lifecycle totals and unsafe activity counters", () => {
+  assert.equal(isDashboardOverview({ ...valid, tenantActivity: { ...valid.tenantActivity, active: 4 } }), false);
+  assert.equal(isDashboardOverview({ ...valid, tenantActivity: { ...valid.tenantActivity, createdLast24Hours: 5 } }), false);
+  assert.equal(isDashboardOverview({ ...valid, tenantActivity: { ...valid.tenantActivity, recordedActivityEventsLast24Hours: -1 } }), false);
 });
