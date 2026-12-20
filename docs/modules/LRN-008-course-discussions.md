@@ -15,7 +15,7 @@ This policy does not prove that the actor is enrolled or staff for the target co
 - Thread subscriptions, mentions, notification fan-out, unread counts and course-level moderation settings.
 - Attachment scanning/storage, rich content editor with safe rendering and accessibility.
 - Report/flag workflow, moderator queues, retention and legal deletion controls.
-- Responsive learner/instructor discussion workspaces and PWA/offline read-only behavior.
+- The responsive learning workspace now specifies learner/instructor discussion, subscriptions, reporting and moderation workflows; wiring these flows to authenticated APIs, plus PWA/offline read-only behavior, remains outstanding.
 - Cross-tenant, race, moderation authorization, authenticated HTTP, replica-set and browser E2E acceptance.
 
 LRN-008 remains **In progress**, not complete. This increment validates metadata and transition intent only; it does not persist conversations or enforce course membership.
