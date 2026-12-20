@@ -75,15 +75,16 @@ test("creates a tenant-bound audience policy and transactional outbox event", as
 test("replaces audience policy only with the current version", async () => {
   const { service, run, calls } = setup();
   const created = await run(() => service.set("notice-001", input));
+  const staleVersion = created.updatedAt.toISOString();
   const updated = await run(() => service.set("notice-001", {
     ...input, matchMode: "any", userIds: ["student-123"],
-    expectedUpdatedAt: created.updatedAt.toISOString()
+    expectedUpdatedAt: staleVersion
   }));
   assert.equal(updated.matchMode, "any");
   assert.deepEqual(updated.userIds, ["student-123"]);
   assert.equal(calls.updates.length, 1);
   await assert.rejects(run(() => service.set("notice-001", {
-    ...input, expectedUpdatedAt: created.updatedAt.toISOString()
+    ...input, expectedUpdatedAt: staleVersion
   })), ConflictException);
 });
 
