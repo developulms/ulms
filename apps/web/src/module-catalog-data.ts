@@ -28,8 +28,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-001"
     ],
-    "status": "Planned",
-    "acceptance": "Configuration is versioned, validated, scoped and safely auditable."
+    "status": "In progress",
+    "acceptance": "Scoped configuration policy validates namespaced keys, platform/tenant scope, versions and immutable safe JSON values; persistence, authorization, audit, MAC/MAD and integration acceptance remain outstanding."
   },
   {
     "id": "PLT-004",
