@@ -4,6 +4,7 @@ import { MongoService } from "../database/mongo.service";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { evaluatePlatformAdminStepUp } from "./platform-admin-step-up";
 import { PlatformAuditReadRepository } from "./platform-audit-read.repository";
+import { PlatformTenantLifecycleRepository } from "./platform-tenant-lifecycle.repository";
 
 export type TenantLifecycleStatus = "provisioning" | "active" | "suspended" | "archived";
 const TENANT_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -52,7 +53,8 @@ function parseExpectedUpdatedAt(value: unknown): Date {
 export class PlatformTenantLifecycleService {
   constructor(
     private readonly mongo: MongoService,
-    private readonly audit: PlatformAuditReadRepository
+    private readonly audit: PlatformAuditReadRepository,
+    private readonly tenants: PlatformTenantLifecycleRepository
   ) {}
 
 
@@ -93,13 +95,13 @@ export class PlatformTenantLifecycleService {
           return { authorized: false as const };
         }
 
-        await this.mongo.db.collection("tenant_registry").insertOne({
+        await this.tenants.insertTenant({
           slug: normalized.slug,
           name: normalized.name,
           status: "provisioning",
           createdAt: now,
           updatedAt: now
-        }, { session });
+        }, session);
 
         const event = {
           _id: randomUUID(), schemaVersion: 1 as const, eventId: randomUUID(), occurredAt: now,
@@ -185,10 +187,7 @@ export class PlatformTenantLifecycleService {
           return { authorized: false };
         }
 
-        const collection = this.mongo.db.collection<{
-          slug: string; name: string; status: TenantLifecycleStatus; createdAt: Date; updatedAt: Date;
-        }>("tenant_registry");
-        const tenant = await collection.findOne({ slug: tenantId }, { session });
+        const tenant = await this.tenants.findTenant(tenantId, session);
         if (!tenant) throw new ConflictException("The tenant does not exist.");
         if (!(statuses as string[]).includes(tenant.status)) {
           throw new ConflictException("The tenant has an unsupported lifecycle status.");
@@ -200,12 +199,11 @@ export class PlatformTenantLifecycleService {
           throw new ConflictException("The requested tenant lifecycle transition is not permitted.");
         }
 
-        const update = await collection.updateOne(
-          { slug: tenantId, status: tenant.status, updatedAt: expectedUpdatedAt },
-          { $set: { status: targetStatus, updatedAt: now } },
-          { session }
-        );
-        if (update.matchedCount !== 1) return { authorized: true, conflict: true };
+        const updated = await this.tenants.transitionTenant({
+          slug: tenantId, currentStatus: tenant.status, expectedUpdatedAt,
+          targetStatus, updatedAt: now, session
+        });
+        if (!updated) return { authorized: true, conflict: true };
 
         const event = {
           _id: randomUUID(), schemaVersion: 1 as const, eventId: randomUUID(), occurredAt: now,
