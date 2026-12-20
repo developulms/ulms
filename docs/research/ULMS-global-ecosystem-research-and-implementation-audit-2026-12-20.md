@@ -457,7 +457,7 @@ These are research-derived acceptance requirements and design recommendations, n
 
 ## Live repository checkpoint — 2026-12-21 (post-merge refresh)
 
-- Main snapshot: 38a837a61cc00a432fb53a959ea9ce5272bfc306; 927 tree entries / 871 files, 270 frontend source-tree files, 212 API source-tree files, 134 API test files and 214 documentation files.
+- Main snapshot: 34f1236f061895aadcf03450ff93a4424188aad2; 927 tree entries / 871 files, 270 frontend source-tree files, 212 API source-tree files, 134 API test files and 214 documentation files.
 - Canonical module split: 91 total; 23 In progress; 68 Planned; 0 whole modules fully implemented and verified. The exact in-progress identifiers are enumerated in §4.2.
 - PR #772 research audit merged. PR #785 course-discussion workspace coverage merged. PR #786 attendance-workspace/catalogue synchronization merged. PR #787 added attendance correction edge-case tests and merged after exact-head CI, CodeQL, dependency review, API container build and repository governance passed.
 - PR #786 (frontend catalogue synchronization and attendance-workspace improvement) merged after exact-head CI, CodeQL, dependency review, repository governance and API container build passed.
