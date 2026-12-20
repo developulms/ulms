@@ -632,6 +632,44 @@ export class GradebookService {
     });
   }
 
+  async listScoreHistory(
+    courseOfferingId: string,
+    assessmentId: string,
+    enrollmentId: string
+  ): Promise<{ items: Array<Omit<GradeAssessmentScoreHistoryDocument, "tenantId">>; limit: number }> {
+    const permission = "academic.gradebook.score.history.read";
+    await this.assertOfferingAccess(courseOfferingId, permission);
+    this.assertGradebookIdentifier(assessmentId, "assessment identifier");
+    this.assertGradebookIdentifier(enrollmentId, "enrollment identifier");
+    const context = this.tenantContext.require();
+    return this.mongo.withTransaction(async (session) => {
+      await this.assertOfferingAccess(courseOfferingId, permission, session);
+      const assessment = await this.assessments.findOne({ _id: assessmentId, courseOfferingId }, session);
+      if (!assessment) throw new NotFoundException("Assessment was not found.");
+      const enrollment = await this.institutionalResources.findOne({
+        resourceType: "enrollment",
+        resourceId: enrollmentId,
+        status: "active",
+        parentResourceType: "course_offering",
+        parentResourceId: courseOfferingId
+      }, session);
+      if (!enrollment) throw new NotFoundException("An active enrollment was not found in this course offering and tenant.");
+      const rows = await this.scoreHistory.find({ courseOfferingId, assessmentId, enrollmentId }, session)
+        .sort({ revision: 1, _id: 1 }).limit(100).toArray();
+      await this.outbox.append({
+        eventType: "academic.gradebook.score.history.read",
+        schemaVersion: 1,
+        aggregateType: "grade-assessment-entry",
+        aggregateId: assessmentId,
+        payload: { courseOfferingId, assessmentId, enrollmentId, count: rows.length, actorSubjectId: context.subjectId }
+      }, session);
+      return {
+        items: rows.map(({ tenantId: _tenantId, ...item }) => item),
+        limit: 100
+      };
+    });
+  }
+
   async saveDraftScore(
     courseOfferingId: string,
     assessmentId: string,
