@@ -1282,3 +1282,14 @@ test("manual term dependencies fail closed when a domain has no integrated tenan
     /Manual registration for attendance is unavailable/);
   assert.equal(calls.dependencyInserts.length, 0);
 });
+
+test("manual term dependency endpoint rejects domains already managed by transactional adapters", async () => {
+  const existing = { _id: "calendar-1", tenantId: "university-a", status: "published", terms: [{ code: "T1", status: "scheduled" }] };
+  const { context, calls, service, principal } = setup(existing);
+  for (const dependencyType of ["course-offering", "enrolment"]) {
+    await assert.rejects(context.run({ tenantId: "university-a", subjectId: "registrar-1", principal }, () =>
+      service.registerTermDependency("calendar-1", "T1", { dependencyType, dependencyId: "real-domain-record" })),
+      /is not supported/);
+  }
+  assert.equal(calls.dependencyInserts.length, 0);
+});
