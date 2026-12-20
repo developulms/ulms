@@ -25,6 +25,8 @@ import { PlatformConfigurationRegistryController } from "./platform-configuratio
 import { PlatformConfigurationRegistryService } from "./platform-configuration-registry.service";
 import { PlatformRegionalSettingsController } from "./platform-regional-settings.controller";
 import { PlatformRegionalSettingsService } from "./platform-regional-settings.service";
+import { PlatformFeatureFlagController } from "./platform-feature-flag.controller";
+import { PlatformFeatureFlagService } from "./platform-feature-flag.service";
 
 @Module({
   imports: [MongoModule],
@@ -38,7 +40,8 @@ import { PlatformRegionalSettingsService } from "./platform-regional-settings.se
     MadOverviewController,
     PlatformTenantLifecycleController,
     PlatformConfigurationRegistryController,
-    PlatformRegionalSettingsController
+    PlatformRegionalSettingsController,
+    PlatformFeatureFlagController
   ],
   providers: [
     PlatformAdminGrantInventoryRepository,
@@ -55,7 +58,8 @@ import { PlatformRegionalSettingsService } from "./platform-regional-settings.se
     MadOverviewService,
     PlatformTenantLifecycleService,
     PlatformConfigurationRegistryService,
-    PlatformRegionalSettingsService
+    PlatformRegionalSettingsService,
+    PlatformFeatureFlagService
   ]
 })
 export class PlatformAdminModule {}
