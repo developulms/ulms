@@ -34,7 +34,7 @@ const versionValidator = {
       version: { bsonType: ["int", "long"], minimum: 1, maximum: 100000 },
       body: { bsonType: "string", minLength: 1, maxLength: 20000 },
       resourceUrl: { bsonType: "string", minLength: 9, maxLength: 2048, pattern: "^https://" },
-      status: { enum: ["draft", "published"] },
+      status: { enum: ["draft", "published", "superseded"] },
       createdBy: { bsonType: "string", minLength: 1, maxLength: 128 },
       createdAt: { bsonType: "date" },
       updatedAt: { bsonType: "date" },
