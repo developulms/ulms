@@ -29,6 +29,11 @@ test("mutation envelope binds tenant, authenticated subject, type and stable ide
     createOfflineSyncScope("university-b", "subject-123").scopeKey);
   assert.notEqual(createOfflineSyncScope("university-a", "subject-123").scopeKey,
     createOfflineSyncScope("university-a", "subject-456").scopeKey);
+  assert.equal(createOfflineSyncScope("university-a", "oidc:user@example.test").subjectId, "oidc:user@example.test");
+  const accessorScope = {};
+  Object.defineProperty(accessorScope, "tenantId", { enumerable: true, get() { throw new Error("getter executed"); } });
+  Object.defineProperty(accessorScope, "subjectId", { enumerable: true, value: "subject-123" });
+  assert.throws(() => createOfflineMutation(accessorScope, "course.progress.record", payload, 1000, "mutation-001"), OfflineSyncError);
 });
 
 test("unapproved mutations, unknown fields, accessors and invalid progress are rejected", () => {
@@ -36,6 +41,7 @@ test("unapproved mutations, unknown fields, accessors and invalid progress are r
   assert.throws(() => createOfflineMutation(scope, "course.progress.record", { ...payload, grade: 100 }, 1000, "mutation-001"), OfflineSyncError);
   assert.throws(() => createOfflineMutation(scope, "course.progress.record", { ...payload, progressPercent: 101 }, 1000, "mutation-001"), OfflineSyncError);
   assert.throws(() => createOfflineMutation(scope, "course.progress.record", { ...payload, courseId: "" }, 1000, "mutation-001"), OfflineSyncError);
+  assert.throws(() => createOfflineMutation(scope, "course.progress.record", { ...payload, progressPercent: 100 }, 1000, "mutation-001"), OfflineSyncError);
   const accessor = { courseId: "course-1", activityId: "activity-1", progressPercent: 10 };
   Object.defineProperty(accessor, "version", { enumerable: true, get() { throw new Error("getter executed"); } });
   assert.throws(() => createOfflineMutation(scope, "course.progress.record", accessor, 1000, "mutation-001"), OfflineSyncError);
