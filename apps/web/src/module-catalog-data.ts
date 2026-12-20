@@ -340,8 +340,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "REC-002"
     ],
-    "status": "Planned",
-    "acceptance": "Approved results are released to intended learners with publication audit."
+    "status": "In progress",
+    "acceptance": "Weighted SHA-256 result snapshots, idempotent append-only RELEASE/SUPERSEDE/REVOKE events and current release state are implemented. Authenticated student self-service resolves the active identity link and exposes only currently released results. Replica-set HTTP coverage exists for tenant isolation, approval separation, idempotency, supersession, revocation and tamper rejection; role/ABAC and browser acceptance remain outstanding."
   },
   {
     "id": "REC-004",
