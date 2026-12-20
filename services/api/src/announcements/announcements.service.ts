@@ -50,6 +50,31 @@ export class AnnouncementsService {
     return this.collections.forCollection<TenantAnnouncement>("tenant_announcements");
   }
 
+
+  async list(statusInput?: unknown, limitInput?: unknown, offsetInput?: unknown) {
+    this.context.require();
+    const statuses = new Set(["DRAFT", "SCHEDULED", "PUBLISHED", "WITHDRAWN"]);
+    if (statusInput !== undefined && (typeof statusInput !== "string" || !statuses.has(statusInput))) {
+      throw new BadRequestException("Announcement status filter is invalid.");
+    }
+    const limit = limitInput === undefined ? 25 : Number(limitInput);
+    const offset = offsetInput === undefined ? 0 : Number(offsetInput);
+    if ((limitInput !== undefined && (typeof limitInput !== "string" || !/^(0|[1-9]\\d{0,2})$/.test(limitInput))) ||
+        !Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+      throw new BadRequestException("Announcement page size must be between 1 and 50.");
+    }
+    if ((offsetInput !== undefined && (typeof offsetInput !== "string" || !/^(0|[1-9]\\d{0,4})$/.test(offsetInput))) ||
+        !Number.isSafeInteger(offset) || offset < 0 || offset > 10000) {
+      throw new BadRequestException("Announcement page offset must be between 0 and 10000.");
+    }
+    const filter = statusInput ? { status: statusInput } : {};
+    const [rows, total] = await Promise.all([
+      this.announcements.find(filter).sort({ createdAt: -1, _id: -1 }).skip(offset).limit(limit).toArray(),
+      this.announcements.countDocuments(filter)
+    ]);
+    return { items: rows.map(item => this.toResponse(item)), page: { limit, offset, total, hasMore: offset + rows.length < total } };
+  }
+
   async create(input: CreateAnnouncementInput) {
     const { tenantId, subjectId } = this.context.require();
     if (!input || typeof input !== "object" ||
