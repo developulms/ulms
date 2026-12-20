@@ -297,8 +297,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005",
       "PPL-004"
     ],
-    "status": "Planned",
-    "acceptance": "Attendance is recorded, corrected and reported with role-based access."
+    "status": "In progress",
+    "acceptance": "Attendance record policy validates learner/offering/session identifiers, one of present/absent/late/excused outcomes, UTC event and recording instants, bounded source and idempotency references, and immutable revision metadata. Corrections require a reason and link to the superseded record. Tenant binding, enrolment/session authorization, duplicate reservation, persistence, audit/outbox, reporting and browser/replica-set acceptance remain outstanding."
   },
   {
     "id": "LRN-008",
