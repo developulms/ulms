@@ -14,9 +14,10 @@ import { LearningModule } from "./learning/learning.module";
 import { ActivityModule } from "./activity/activity.module";
 import { AgentModule } from "./agent/agent.module";
 import { NotificationsModule } from "./notifications/notifications.module";
+import { LibraryModule } from "./library/library.module";
 
 @Module({
-  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule, ActivityModule, AgentModule, NotificationsModule],
+  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule, ActivityModule, AgentModule, NotificationsModule, LibraryModule],
   controllers: [HealthController]
 })
 export class AppModule {}
