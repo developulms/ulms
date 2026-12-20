@@ -33,14 +33,14 @@ All modules remain subject to their own frontend, API, MongoDB, authorization/te
 | Identity and access | Authentication, MFA, RBAC, ABAC, privileged access | In progress |
 | Tenant/platform core | Tenant lifecycle, context, configuration | In progress |
 | Academic core | Academic structures, terms, courses, enrolment | In progress |
-| Learning operations | Learning delivery, content, activities, assessment | Planned |
+| Learning operations | Learning delivery, content, activities, assessment | In progress |
 | Grades and records | Grade entry, results, academic records | Planned |
 | Transcripts | Academic transcript management | Planned |
 | Staff/faculty | Profiles and academic responsibilities | Planned |
 | Finance | Fees, payments, financial administration | Planned |
 | Library | Resources and circulation | Planned |
-| Communication | Notices and institutional communication | Planned |
-| MAC | Master Admin Console | Planned |
+| Communication | Notices and institutional communication | In progress |
+| MAC | Master Admin Console | In progress |
 | MAD | Master Admin Dashboard | Planned |
 | Integrations | Providers, webhooks, events, payments, hosting | In progress |
 | Developer ecosystem | APIs and SDKs | Planned |
