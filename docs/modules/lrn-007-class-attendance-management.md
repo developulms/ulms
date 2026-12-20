@@ -30,7 +30,7 @@ The evaluator is not an authentication, tenant-isolation or persistence boundary
 5. Excuse/absence evidence and accommodation/privacy controls with configurable retention.
 6. Aggregate attendance views, threshold rules, student self-service visibility and institutional reporting.
 7. Offline capture with tenant-partitioned queue, signed actor context, duplicate suppression and conflict review; stale authorization must be revalidated on sync.
-8. Responsive instructor and student workspaces with accessible roster, bulk actions, filters, correction history and clear sync state.
+8. The shared Timetabling & attendance workspace now specifies instructor/attendance-officer roster review, status capture, reasoned corrections, history and offline synchronization safeguards; the API-backed roster, bulk actions, accessible interactive controls and live sync state remain outstanding.
 9. Replica-set HTTP integration tests for tenant isolation, transaction rollback, audit/outbox, concurrent correction, duplicate delivery and permission denial.
 10. WCAG 2.2 keyboard, focus, contrast and screen-reader acceptance.
 
