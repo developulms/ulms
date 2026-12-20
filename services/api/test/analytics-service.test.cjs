@@ -4,6 +4,7 @@ const { ForbiddenException, BadRequestException } = require("@nestjs/common");
 const { TenantContextService } = require("../dist/tenancy/tenant-context.service");
 const { AuthorizationService } = require("../dist/authorization/authorization.service");
 const { AnalyticsService } = require("../dist/analytics/analytics.service");
+const { TenantMongoCollectionFactory } = require("../dist/tenancy/tenant-mongo-collection.factory");
 
 function setup(permissions=["analytics.report.read"]) {
   const tenant = new TenantContextService();
@@ -53,4 +54,19 @@ test("reports require explicit tenant-scoped analytics permission",async()=>{
   const denied=setup([]);
   await assert.rejects(denied.run(()=>denied.service.operationalSummary()),ForbiddenException);
   await assert.rejects(denied.run(()=>denied.service.enrollmentByOffering()),ForbiddenException);
+});
+
+test("real tenant collection boundary prepends trusted tenant scope to report aggregations",async()=>{
+  const tenant=new TenantContextService();
+  let capturedPipeline;
+  const collection={
+    aggregate:pipeline=>{capturedPipeline=pipeline;return {toArray:async()=>[]};}
+  };
+  const mongo={db:{collection:()=>collection}};
+  const factory=new TenantMongoCollectionFactory(mongo,tenant);
+  const service=new AnalyticsService(tenant,new AuthorizationService(tenant),factory);
+  const principal={subjectId:"analyst-1",tenantIds:["university-a"],permissions:["analytics.report.read"]};
+  await tenant.run({tenantId:"university-a",subjectId:"analyst-1",principal},()=>service.operationalSummary());
+  assert.deepEqual(capturedPipeline[0],{$match:{tenantId:"university-a"}});
+  assert.deepEqual(capturedPipeline[1],{$match:{resourceType:{$in:["student","enrollment","staff","course_offering","academic_program","organization","department","faculty"]}}});
 });
