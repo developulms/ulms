@@ -1,5 +1,7 @@
 import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 
+/** any = union across populated selector dimensions; all = intersection across dimensions.
+ * Values within one dimension are always alternatives (OR). */
 export type AudienceMatchMode = "any" | "all";
 
 export interface TenantNoticeAudience extends TenantOwnedDocument {
