@@ -1588,8 +1588,9 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
           <div className="panel-head"><div><h2>Independent assessment moderation</h2><p>Only a reviewer other than the submitter may approve or return a submitted assessment.</p></div><button type="button" className="btn secondary" disabled={!loadedOffering || reviewQueueLoading} onClick={() => void loadReviewQueue()}>{reviewQueueLoading ? "Refreshing…" : "Refresh review queue"}</button></div>
           {reviewQueueMessage && <div className="alert" role="status">{reviewQueueMessage}</div>}
           {!loadedOffering && <p className="muted">Load an active course offering to view its moderation queue.</p>}
-          {loadedOffering && items.filter(item => item.status === "submitted").length === 0 && <p className="muted">No assessments are currently awaiting moderation in this offering.</p>}
-          {items.filter(item => item.status === "submitted").map(item => (
+          {loadedOffering && reviewQueueLoadedOffering !== loadedOffering && !reviewQueueLoading && <p className="muted">Refresh the review queue to load submitted assessments for this offering.</p>}
+          {loadedOffering && reviewQueueLoadedOffering === loadedOffering && reviewQueueItems.length === 0 && <p className="muted">No assessments are currently awaiting moderation in this offering.</p>}
+          {reviewQueueItems.filter(item => item.status === "submitted").map(item => (
             <article className="panel" key={item._id}>
               <div className="panel-head"><div><h3>{item.name}</h3><p>{item.weightPercentage}% · Maximum score {item.maxScore} · Submitted assessment</p></div><span className="pill amber"><i/>Awaiting review</span></div>
               <label className="gradebook-moderation-label" htmlFor={"gradebook-moderation-note-" + item._id}>Reviewer note (required to return; 10–2000 characters)</label>
