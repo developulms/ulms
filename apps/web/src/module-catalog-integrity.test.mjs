@@ -30,8 +30,8 @@ test("the canonical ULMS catalogue contains 91 unique atomic modules", () => {
 
 test("the catalogue retains all 16 workstreams and the verified delivery split", () => {
   assert.equal(new Set(canonicalRows.map(row => row[1])).size, 16);
-  assert.equal(canonicalRows.filter(row => row[4] === "In progress").length, 21);
-  assert.equal(canonicalRows.filter(row => row[4] === "Planned").length, 70);
+  assert.equal(canonicalRows.filter(row => row[4] === "In progress").length, 22);
+  assert.equal(canonicalRows.filter(row => row[4] === "Planned").length, 69);
   assert.ok(canonicalRows.every(row => row[1] && row[2] && row[5]));
 });
 
