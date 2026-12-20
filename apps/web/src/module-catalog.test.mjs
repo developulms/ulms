@@ -4,6 +4,9 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("./module-catalog-data.ts", import.meta.url), "utf8");
 const component = await readFile(new URL("./ModuleCatalog.tsx", import.meta.url), "utf8");
+const canonicalDoc = await readFile(new URL("../../../docs/ULMS-91-Module-Catalog.md", import.meta.url), "utf8");
+const statusSnapshot = canonicalDoc.match(/91 atomic modules; (\d+) In progress, (\d+) Planned/);
+assert.ok(statusSnapshot, "canonical catalogue status snapshot must be present");
 const declaration = "export const MODULE_CATALOG: readonly ModuleRecord[] = ";
 const declarationIndex = source.indexOf(declaration);
 assert.notEqual(declarationIndex, -1, "the canonical module catalogue declaration must exist");
@@ -19,9 +22,9 @@ test("the canonical catalogue contains 91 unique atomic modules", () => {
   assert.ok(ids.every(id => /^[A-Z]{3}-\d{3}$/.test(id)));
 });
 
-test("module statuses match the current 25-in-progress and 66-planned baseline", () => {
-  assert.equal(modules.filter(module => module.status === "In progress").length, 25);
-  assert.equal(modules.filter(module => module.status === "Planned").length, 66);
+test("module status counts match the canonical catalogue snapshot", () => {
+  assert.equal(modules.filter(module => module.status === "In progress").length, Number(statusSnapshot[1]));
+  assert.equal(modules.filter(module => module.status === "Planned").length, Number(statusSnapshot[2]));
   assert.ok(modules.every(module => ["In progress", "Planned"].includes(module.status)));
 });
 
