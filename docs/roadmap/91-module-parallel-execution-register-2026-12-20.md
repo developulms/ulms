@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 27 In progress / 64 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 28 In progress / 63 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -44,6 +44,7 @@
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | In progress |
 | OFF-002 | Offline and device capabilities | IndexedDB local persistence | In progress |
 | OFF-003 | Offline and device capabilities | Durable offline synchronization engine | In progress |
+| OFF-004 | Offline and device capabilities | Synchronization conflict resolution | In progress |
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
 
 ## Planned module dependency waves
@@ -138,7 +139,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | DEV-002 | Developer ecosystem | API credentials, scopes and quotas | IAM-005, DEV-001 | Credentials are scoped, revocable, rotated and usage-limited. |
 | DEV-003 | Developer ecosystem | ULMS SDK distribution and compatibility | DEV-001 | Supported SDKs expose stable typed contracts and compatibility guidance. |
 
-### Wave 6 — 6 modules
+### Wave 6 — 5 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -146,7 +147,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | REC-005 | Grades and academic records | Academic transcript management | REC-004 | Official transcripts are generated from verified records with integrity controls. |
 | FIN-003 | Finance and payments | Payment processing | FIN-002, INT-001, INT-004 | Payments use provider adapters, idempotency, secure status handling and reconciliation. |
 | DEV-004 | Developer ecosystem | Extension registry and lifecycle | DEV-001, DEV-003 | Extensions are registered, permission-scoped, versioned and governed. |
-| OFF-004 | Offline and device capabilities | Synchronization conflict resolution | OFF-003 | Conflicts follow explicit domain policies and preserve audit history. |
 | ANA-002 | Reporting, search and data insights | Operational and academic analytics | ANA-001, MAD-001 | Metrics are reproducible, time-bounded and traceable to source data. |
 
 ### Wave 7 — 2 modules
@@ -170,10 +170,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 64.
-- Planned modules scheduled in waves: 64.
+- Planned modules in source catalogue: 63.
+- Planned modules scheduled in waves: 63.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 27.
+- Active modules retained separately: 28.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
