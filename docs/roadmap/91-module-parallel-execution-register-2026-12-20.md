@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 33 In progress / 58 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 34 In progress / 57 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -272,3 +272,14 @@ A module may move from Planned to In progress only when implementation starts on
 ## Reporting cadence
 
 Update the canonical catalogue and this register after each verified delivery slice. Report both the original kickoff baseline and current counts when they differ. Record repository, branch, commit SHA, PR, checks, test evidence, blockers and next dependency-ready modules.
+
+ 
+## ANA-002 — Operational and academic analytics (parallel increment)
+
+- Branch: `feature/ana-002-programme-enrollment-analytics`, stacked on the active ANA-001 institutional reporting branch.
+- Adds a permissioned `GET /analytics/reports/enrollment-by-program` report with a bounded 1–100 result limit.
+- Aggregates active enrolments by joining only active course offerings and active academic programmes in the same tenant. The tenant equality predicate is explicit inside each self-lookup; the tenant collection boundary also prepends the trusted tenant match to the root pipeline.
+- Returns minimized programme identifiers/names, active offering counts and active enrolment counts; archived, unlinked and cross-tenant rows are excluded.
+- Extends the existing institutional reports workspace with response validation, loading/empty/error states and a programme-level table.
+- Adds focused service tests for permission denial, result limits and tenant-constrained lookup stages.
+- Remaining: date-range trend analytics, further academic measures, drill-down, export/scheduling, live replica-set HTTP acceptance, authenticated browser E2E and exact-head CI. ANA-002 remains In Progress, not complete.
