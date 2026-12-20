@@ -82,10 +82,12 @@ export function evaluateFeatureFlag(rule: FeatureFlagRule, context: {
   readonly tenantId?: string;
   readonly subjectId: string;
 }): boolean {
-  if (!context || context.environment !== rule.environment) return false;
+  if (!context || typeof context !== "object") throw new Error("Feature flag evaluation context is required.");
+  const cohort = featureFlagCohort(rule.key, context.subjectId);
+  if (context.environment !== rule.environment) return false;
   if (rule.scope === "tenant" && context.tenantId !== rule.tenantId) return false;
   if (rule.scope === "platform" && context.tenantId !== undefined && context.tenantId.length === 0) return false;
   if (!rule.enabled || rule.rolloutPercentage <= 0) return false;
   if (rule.rolloutPercentage >= 100) return true;
-  return featureFlagCohort(rule.key, context.subjectId) < rule.rolloutPercentage;
+  return cohort < rule.rolloutPercentage;
 }
