@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **19 In progress / 72 Planned**
+- Roadmap labels: **20 In progress / 71 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -22,7 +22,7 @@
 | PLT-004 | Feature flags and policy controls | Platform and tenant foundations | In progress | `tenant` | IAM-003 | Not verified — MAC management and deterministic preview API added; tenant runtime evaluation, cache invalidation, UI and replica-set acceptance remain open |
 | PLT-005 | Institutional organization hierarchy | Platform and tenant foundations | In progress | `tenant` | — | Not verified |
 | PLT-006 | Localization and regional settings | Platform and tenant foundations | In progress | `tenant` | — | Not verified — MAC regional settings API added; workspace UI, tenant default propagation and replica-set HTTP acceptance remain open |
-| IAM-001 | Authentication and session lifecycle | Identity and access management | Planned | `identityAccess` | — | Not verified |
+| IAM-001 | Authentication and session lifecycle | Identity and access management | In progress | `identityAccess` | — | Not verified — authenticated session/logout endpoints and live replica-set revocation acceptance added; login/refresh/recovery and browser E2E remain open |
 | IAM-002 | Multi-factor authentication | Identity and access management | Planned | `identityAccess` | IAM-001 | Not verified |
 | IAM-003 | Role-based access control (RBAC) | Identity and access management | In progress | `identityAccess` | IAM-001 | Not verified |
 | IAM-004 | Attribute-based access control (ABAC) | Identity and access management | In progress | `identityAccess` | IAM-001, PLT-001 | Not verified |
