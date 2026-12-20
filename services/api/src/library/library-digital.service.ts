@@ -17,29 +17,69 @@ function exactInput(input: unknown): asserts input is CreateLibraryDigitalResour
       (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null)) {
     throw new BadRequestException("A digital resource object is required.");
   }
-  const allowed = ["catalogRecordId","title","description","resourceUrl","accessLevel","allowedRoles","licenceName","licenceExpiresAt"];
-  if (Object.keys(input).some(key => !allowed.includes(key))) throw new BadRequestException("Unsupported digital resource fields were supplied.");
-  const value = input as Record<string, unknown>;
-  if (typeof value.catalogRecordId !== "string" || !ID.test(value.catalogRecordId)) throw new BadRequestException("A valid catalog record identifier is required.");
-  if (typeof value.title !== "string" || value.title.trim().length < 2 || value.title !== value.title.trim() || value.title.length > 200) throw new BadRequestException("Digital resource title must be trimmed text up to 200 characters.");
-  if (typeof value.description !== "string" || value.description !== value.description.trim() || value.description.length > 3000) throw new BadRequestException("Digital resource description must be trimmed text up to 3,000 characters.");
-  if (typeof value.resourceUrl !== "string" || value.resourceUrl.length > 2048) throw new BadRequestException("A valid HTTPS resource URL is required.");
+  const allowed = ["catalogRecordId", "title", "description", "resourceUrl", "accessLevel",
+    "allowedRoles", "licenceName", "licenceExpiresAt"];
+  const value: Record<string, unknown> = Object.create(null);
+  for (const key of Reflect.ownKeys(input)) {
+    if (typeof key !== "string" || !allowed.includes(key)) {
+      throw new BadRequestException("Unsupported digital resource fields were supplied.");
+    }
+    const descriptor = Object.getOwnPropertyDescriptor(input, key);
+    if (!descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new BadRequestException("Digital resource fields must be own enumerable data properties.");
+    }
+    value[key] = descriptor.value;
+  }
+  if (typeof value.catalogRecordId !== "string" || !ID.test(value.catalogRecordId)) {
+    throw new BadRequestException("A valid catalog record identifier is required.");
+  }
+  if (typeof value.title !== "string" || value.title.trim().length < 2 ||
+      value.title !== value.title.trim() || value.title.length > 200) {
+    throw new BadRequestException("Digital resource title must be trimmed text up to 200 characters.");
+  }
+  if (typeof value.description !== "string" || value.description !== value.description.trim() ||
+      value.description.length > 3000) {
+    throw new BadRequestException("Digital resource description must be trimmed text up to 3,000 characters.");
+  }
+  if (typeof value.resourceUrl !== "string" || value.resourceUrl.length > 2048) {
+    throw new BadRequestException("A valid HTTPS resource URL is required.");
+  }
   try {
     const url = new URL(value.resourceUrl);
-    if (url.protocol !== "https:" || !url.hostname || url.username || url.password) throw new Error("invalid");
-  } catch { throw new BadRequestException("Digital resource URLs must use HTTPS and cannot contain embedded credentials."); }
-  if (!["open","institutional","roles"].includes(String(value.accessLevel))) throw new BadRequestException("Unsupported digital resource access level.");
+    if (url.protocol !== "https:" || !url.hostname || url.username || url.password ||
+        url.hostname === "localhost" || url.hostname.endsWith(".localhost")) throw new Error("invalid");
+  } catch {
+    throw new BadRequestException("Digital resource URLs must use HTTPS, a non-local host and no embedded credentials.");
+  }
+  if (!["open", "institutional", "roles"].includes(String(value.accessLevel))) {
+    throw new BadRequestException("Unsupported digital resource access level.");
+  }
   const roles = value.allowedRoles === undefined ? [] : value.allowedRoles;
-  if (!Array.isArray(roles) || roles.length > 30 || roles.some(role => typeof role !== "string" || !ROLE.test(role)) || new Set(roles).size !== roles.length) {
+  if (!Array.isArray(roles) || Object.getPrototypeOf(roles) !== Array.prototype || roles.length > 30 ||
+      Reflect.ownKeys(roles).length !== roles.length + 1 ||
+      roles.some(role => typeof role !== "string" || !ROLE.test(role)) ||
+      new Set(roles).size !== roles.length) {
     throw new BadRequestException("Allowed roles must be a unique list of up to 30 valid role codes.");
   }
-  if (value.accessLevel === "roles" && roles.length === 0) throw new BadRequestException("Role-restricted resources require at least one allowed role.");
-  if (value.accessLevel !== "roles" && roles.length > 0) throw new BadRequestException("Allowed roles are valid only for role-restricted resources.");
-  if (typeof value.licenceName !== "string" || value.licenceName.trim().length < 2 || value.licenceName !== value.licenceName.trim() || value.licenceName.length > 160) throw new BadRequestException("A valid licence name is required.");
-  if (value.licenceExpiresAt !== undefined && (typeof value.licenceExpiresAt !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value.licenceExpiresAt) ||
-      !Number.isFinite(Date.parse(value.licenceExpiresAt)) || new Date(value.licenceExpiresAt).toISOString() !== value.licenceExpiresAt)) {
-    throw new BadRequestException("Licence expiry must be a canonical UTC timestamp.");
+  if (value.accessLevel === "roles" && roles.length === 0) {
+    throw new BadRequestException("Role-restricted resources require at least one allowed role.");
+  }
+  if (value.accessLevel !== "roles" && roles.length > 0) {
+    throw new BadRequestException("Allowed roles are valid only for role-restricted resources.");
+  }
+  if (typeof value.licenceName !== "string" || value.licenceName.trim().length < 2 ||
+      value.licenceName !== value.licenceName.trim() || value.licenceName.length > 160) {
+    throw new BadRequestException("A valid licence name is required.");
+  }
+  if (value.licenceExpiresAt !== undefined) {
+    if (typeof value.licenceExpiresAt !== "string" ||
+        !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value.licenceExpiresAt) ||
+        !Number.isFinite(Date.parse(value.licenceExpiresAt)) ||
+        new Date(value.licenceExpiresAt).toISOString() !== value.licenceExpiresAt ||
+        Date.parse(value.licenceExpiresAt) <= Date.now()) {
+      throw new BadRequestException("Licence expiry must be a future canonical UTC timestamp.");
+    }
   }
 }
 @Injectable()
@@ -115,9 +155,16 @@ export class LibraryDigitalService {
       accessFilter,{$or:[{licenceExpiresAt:null},{licenceExpiresAt:{$gt:now}}]}
     ]};
     const rows=await this.resources.find(filter).sort({title:1,_id:1}).limit(limit).toArray();
-    const items=rows.map(row=>({_id:row._id,catalogRecordId:row.catalogRecordId,title:row.title,
+    const catalogIds=[...new Set(rows.map(row=>row.catalogRecordId))];
+    const activeCatalog=catalogIds.length
+      ? await this.catalog.find({_id:{$in:catalogIds},status:"active",materialType:"digital"}).toArray()
+      : [];
+    const activeCatalogIds=new Set(activeCatalog.map(record=>record._id));
+    const items=rows.filter(row=>activeCatalogIds.has(row.catalogRecordId)).map(row=>({
+      _id:row._id,catalogRecordId:row.catalogRecordId,title:row.title,
       description:row.description,resourceUrl:row.resourceUrl,licenceName:row.licenceName,
-      licenceExpiresAt:row.licenceExpiresAt,status:row.status}));
+      licenceExpiresAt:row.licenceExpiresAt,status:row.status
+    }));
     return {items,limit};
   }
 }
