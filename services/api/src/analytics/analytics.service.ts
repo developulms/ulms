@@ -75,7 +75,7 @@ export class AnalyticsService {
   }
 
   async enrollmentByProgram(rawLimit?: string): Promise<{ generatedAt: string; items: EnrollmentProgramCount[]; limit: number }> {
-    const context = this.authorizeRead();
+    this.authorizeRead();
     const limit = rawLimit === undefined ? 50 : Number(rawLimit);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
       throw new BadRequestException("Report limit must be from 1 to 100.");
@@ -109,7 +109,8 @@ export class AnalyticsService {
       { $group: {
         _id: "$offering.parentResourceId",
         activeEnrollments: { $sum: 1 },
-        offeringIds: { $addToSet: "$offering.resourceId" }
+        offeringIds: { $addToSet: "$offering.resourceId" },
+        tenantId: { $first: "$tenantId" }
       } },
       {
         $lookup: {
