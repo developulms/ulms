@@ -3,7 +3,7 @@ import { AuthorizationService } from "../authorization/authorization.service";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { EnrollmentOfferingCount, InstitutionalOperationalSummary, OperationalResourceCount } from "./analytics.types";
+import { EnrollmentOfferingCount, EnrollmentProgramCount, InstitutionalOperationalSummary, OperationalResourceCount } from "./analytics.types";
 
 interface TenantResource extends TenantOwnedDocument {
   _id: string; resourceType: string; resourceId: string; status: string;
@@ -70,6 +70,85 @@ export class AnalyticsService {
       items: rows.filter(row => typeof row._id === "string" &&
         Number.isSafeInteger(row.activeEnrollments) && row.activeEnrollments >= 0)
         .map(row => ({ courseOfferingId: row._id, activeEnrollments: row.activeEnrollments })),
+      limit
+    };
+  }
+
+  async enrollmentByProgram(rawLimit?: string): Promise<{ generatedAt: string; items: EnrollmentProgramCount[]; limit: number }> {
+    const context = this.authorizeRead();
+    const limit = rawLimit === undefined ? 50 : Number(rawLimit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new BadRequestException("Report limit must be from 1 to 100.");
+    }
+    const rows = await this.collections.forCollection<TenantResource>("tenant_resource_registry").aggregate<{
+      _id: string;
+      programName: string;
+      activeEnrollments: number;
+      activeOfferings: number;
+    }>([
+      { $match: { resourceType: "enrollment", status: "active", parentResourceId: { $type: "string" } } },
+      {
+        $lookup: {
+          from: "tenant_resource_registry",
+          let: { offeringId: "$parentResourceId", tenantId: "$tenantId" },
+          pipeline: [
+            { $match: { $expr: { $and: [
+              { $eq: ["$tenantId", "$tenantId"] },
+              { $eq: ["$resourceType", "course_offering"] },
+              { $eq: ["$resourceId", "$offeringId"] },
+              { $eq: ["$status", "active"] },
+              { $eq: ["$parentResourceType", "academic_program"] },
+              { $eq: [{ $type: "$parentResourceId" }, "string"] }
+            ] } } },
+            { $project: { _id: 0, resourceId: 1, parentResourceId: 1 } }
+          ],
+          as: "offering"
+        }
+      },
+      { $unwind: "$offering" },
+      { $group: {
+        _id: "$offering.parentResourceId",
+        activeEnrollments: { $sum: 1 },
+        offeringIds: { $addToSet: "$offering.resourceId" }
+      } },
+      {
+        $lookup: {
+          from: "tenant_resource_registry",
+          let: { programId: "$_id", tenantId: "$tenantId" },
+          pipeline: [
+            { $match: { $expr: { $and: [
+              { $eq: ["$tenantId", "$tenantId"] },
+              { $eq: ["$resourceType", "academic_program"] },
+              { $eq: ["$resourceId", "$programId"] },
+              { $eq: ["$status", "active"] }
+            ] } } },
+            { $project: { _id: 0, displayName: 1 } }
+          ],
+          as: "program"
+        }
+      },
+      { $unwind: "$program" },
+      { $project: {
+        _id: 1,
+        programName: "$program.displayName",
+        activeEnrollments: 1,
+        activeOfferings: { $size: "$offeringIds" }
+      } },
+      { $sort: { activeEnrollments: -1, _id: 1 } },
+      { $limit: limit }
+    ]).toArray();
+    return {
+      generatedAt: new Date().toISOString(),
+      items: rows.filter(row => typeof row._id === "string" &&
+        typeof row.programName === "string" && row.programName.length > 0 &&
+        Number.isSafeInteger(row.activeEnrollments) && row.activeEnrollments >= 0 &&
+        Number.isSafeInteger(row.activeOfferings) && row.activeOfferings >= 0)
+        .map(row => ({
+          programId: row._id,
+          programName: row.programName,
+          activeEnrollments: row.activeEnrollments,
+          activeOfferings: row.activeOfferings
+        })),
       limit
     };
   }
