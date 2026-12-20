@@ -825,8 +825,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OFF-001",
       "IAM-001"
     ],
-    "status": "Planned",
-    "acceptance": "Only approved data is cached locally with tenant/user isolation."
+    "status": "In progress",
+    "acceptance": "Versioned IndexedDB store, explicit tenant+authenticated-subject composite scope, collection and field allowlists, 512 KiB record cap, seven-day maximum TTL, expiry purge, scope-specific deletion and explicit unsupported-browser behavior; Device workspace reports store readiness without auto-caching. Remaining: authenticated scope wiring into approved read-only API consumers, encryption/key lifecycle, browser IndexedDB integration tests, revocation/tenant-switch purge acceptance and offline browser E2E."
   },
   {
     "id": "OFF-003",
