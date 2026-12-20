@@ -8,7 +8,7 @@
 
 ## Decision and scope
 
-All 79 modules originally labelled Planned entered the execution programme. The original 12 In-progress modules remain active and must continue toward their own acceptance gates; they are not paused or reclassified. Seven additional modules are now labelled In progress beyond the original 12: PLT-002, PLT-003, PLT-004, PLT-006, LRN-004, COM-005 and MAC-001. This reflects the canonical catalogue state; it is not a claim that all seven have complete implementation evidence. This reflects the canonical catalogue state; it is not a claim that all six have complete implementation evidence. This is a status transition, not a reduction in the original 79-module scope and not a completion claim.
+All 79 modules originally labelled Planned entered the execution programme. The original 12 In-progress modules remain active and must continue toward their own acceptance gates; they are not paused or reclassified. Seven additional modules are now labelled In progress beyond the original 12: PLT-002, PLT-003, PLT-004, PLT-006, LRN-004, COM-005 and MAC-001. This reflects the canonical catalogue state; it is not a claim that all seven have complete implementation evidence. This is a status transition, not a reduction in the original 79-module scope and not a completion claim.
 
 The canonical catalogue remains authoritative for module IDs, names, dependencies and acceptance criteria. No module may be removed, merged, silently renamed or counted complete because a route, card, scaffold, mock, fixture or documentation entry exists.
 
