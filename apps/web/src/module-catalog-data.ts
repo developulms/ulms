@@ -783,8 +783,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-005",
       "DEV-001"
     ],
-    "status": "Planned",
-    "acceptance": "Credentials are scoped, revocable, rotated and usage-limited."
+    "status": "In progress",
+    "acceptance": "API credential metadata validates tenant and owner binding, explicit unique scopes, hashed-secret-only storage, bounded quotas and expiry, rotation lineage and revocation evidence. Credential issuance, one-time secret delivery, IAM-005 privileged authorization, runtime scope enforcement, quota metering and durable revocation remain outstanding."
   },
   {
     "id": "DEV-003",
