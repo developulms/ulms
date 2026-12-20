@@ -23,6 +23,8 @@ import { PlatformTenantLifecycleController } from "./platform-tenant-lifecycle.c
 import { PlatformTenantLifecycleService } from "./platform-tenant-lifecycle.service";
 import { PlatformConfigurationRegistryController } from "./platform-configuration-registry.controller";
 import { PlatformConfigurationRegistryService } from "./platform-configuration-registry.service";
+import { PlatformConfigurationRepository } from "./platform-configuration.repository";
+import { PlatformTenantLifecycleRepository } from "./platform-tenant-lifecycle.repository";
 import { PlatformRegionalSettingsController } from "./platform-regional-settings.controller";
 import { PlatformRegionalSettingsService } from "./platform-regional-settings.service";
 import { PlatformFeatureFlagController } from "./platform-feature-flag.controller";
@@ -57,7 +59,9 @@ import { PlatformFeatureFlagService } from "./platform-feature-flag.service";
     MadOverviewRepository,
     MadOverviewService,
     PlatformTenantLifecycleService,
+    PlatformTenantLifecycleRepository,
     PlatformConfigurationRegistryService,
+    PlatformConfigurationRepository,
     PlatformRegionalSettingsService,
     PlatformFeatureFlagService
   ]
