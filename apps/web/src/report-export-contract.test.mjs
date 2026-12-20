@@ -35,15 +35,23 @@ test("requires ordered ISO timestamps and a nonnegative safe row count", () => {
   assert.throws(() => validateReportExportJob({ ...base, expiresAt: base.createdAt }), /timestamps/);
   assert.throws(() => validateReportExportJob({ ...base, rowCount: -1 }), /row count/);
   assert.throws(() => validateReportExportJob({ ...base, createdAt: "yesterday" }), /timestamps/);
+  assert.throws(() => validateReportExportJob({ ...base, createdAt: "2026-12-20T10:00:00+01:00" }), /timestamps/);
+  assert.throws(() => validateReportExportJob({ ...base, createdAt: "2026-02-30T10:00:00.000Z" }), /timestamps/);
+  assert.throws(() => validateReportExportJob({ ...base, createdAt: "2026-12-20T10:00:00.1Z" }), /timestamps/);
 });
 
 test("failed jobs expose a stable failure code, never a download path", () => {
   const failed = validateReportExportJob({ ...base, status: "FAILED", downloadPath: undefined, failureCode: "SOURCE_UNAVAILABLE" });
   assert.equal(failed.failureCode, "SOURCE_UNAVAILABLE");
   assert.throws(() => validateReportExportJob({ ...base, status: "FAILED", downloadPath: undefined }), /failure code/);
+  assert.throws(() => validateReportExportJob({ ...base, status: "FAILED", downloadPath: undefined, failureCode: "internal error" }), /failure code/);
 });
 
 test("rejects unknown status and malformed response containers", () => {
   assert.throws(() => validateReportExportJob(null), TypeError);
   assert.throws(() => validateReportExportJob({ ...base, status: "DONE" }), /status/);
+  assert.throws(() => validateReportExportJob({ ...base, tenantId: "tenant-a" }), /unsupported/);
+  const accessorResponse = {};
+  Object.defineProperty(accessorResponse, "exportId", { enumerable: true, get() { throw new Error("getter must not execute"); } });
+  assert.throws(() => validateReportExportJob(accessorResponse), /accessor-backed/);
 });
