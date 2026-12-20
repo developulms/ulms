@@ -49,6 +49,7 @@ export default function CommunicationsTemplateWorkspace({ request }: { request: 
   const [saving, setSaving] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [versionOpen, setVersionOpen] = useState(false);
+  const [newVersionOpen, setNewVersionOpen] = useState(false);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [locale, setLocale] = useState("en-GB");
@@ -83,6 +84,14 @@ export default function CommunicationsTemplateWorkspace({ request }: { request: 
     setSubject(""); setBody(""); setVariables("");
   }
 
+  async function refreshSelected(templateId: string) {
+    const result: unknown = await request<unknown>("/communications/templates");
+    if (!Array.isArray(result) || !result.every(isTemplate)) throw new Error("INVALID_RESPONSE");
+    setTemplates(result);
+    const current = result.find(item => item._id === templateId);
+    if (current) setSelected(current);
+  }
+
   async function createTemplate(event: FormEvent) {
     event.preventDefault();
     const variableList = splitValues(variables);
@@ -113,7 +122,7 @@ export default function CommunicationsTemplateWorkspace({ request }: { request: 
 
   async function openVersions(template: Template) {
     const current = ++sequence.current;
-    setSelected(template); setVersions([]); setVersionOpen(false); setMessage("");
+    setSelected(template); setVersions([]); setVersionOpen(false); setNewVersionOpen(false); setMessage("");
     try {
       const result: unknown = await request<unknown>("/communications/templates/" + encodeURIComponent(template._id) + "/versions");
       if (current !== sequence.current) return;
@@ -145,9 +154,8 @@ export default function CommunicationsTemplateWorkspace({ request }: { request: 
       if (!isTemplateVersion(result) || result.templateId !== selected._id) throw new Error("INVALID_RESPONSE");
       if (current !== mutation.current) return;
       resetContent();
-      await load();
-      const refreshed = templates.find(item => item._id === selected._id);
-      if (refreshed) setSelected(refreshed);
+      setNewVersionOpen(false);
+      await refreshSelected(selected._id);
       const history: unknown = await request<unknown>("/communications/templates/" + encodeURIComponent(selected._id) + "/versions");
       if (Array.isArray(history) && history.every(isTemplateVersion)) setVersions(history);
       setMessage("Draft template version " + result.version + " created. Earlier versions remain in history.");
@@ -170,7 +178,7 @@ export default function CommunicationsTemplateWorkspace({ request }: { request: 
       );
       if (!isTemplateVersion(result) || result.version !== version.version || result.status !== "published") throw new Error("INVALID_RESPONSE");
       if (current !== mutation.current) return;
-      await load();
+      await refreshSelected(selected._id);
       const history: unknown = await request<unknown>("/communications/templates/" + encodeURIComponent(selected._id) + "/versions");
       if (Array.isArray(history) && history.every(isTemplateVersion)) setVersions(history);
       setMessage("Version " + version.version + " is now the published template version.");
@@ -199,7 +207,7 @@ export default function CommunicationsTemplateWorkspace({ request }: { request: 
       <label>Subject<input required maxLength={200} value={subject} onChange={event => setSubject(event.target.value)} placeholder="Welcome {{studentName}}" /></label>
       <label>Body<textarea required rows={6} maxLength={8000} value={body} onChange={event => setBody(event.target.value)} /></label>
       <label>Declared variables, comma separated<input value={variables} onChange={event => setVariables(event.target.value)} placeholder="studentName, reference" /></label>
-      <p className="inline-note">Every {{variableName}} placeholder must be declared. Templates are not sent automatically; notice delivery integration is a separate acceptance gate.</p>
+      <p className="inline-note">Every {"{{variableName}}"} placeholder must be declared. Templates are not sent automatically; notice delivery integration is a separate acceptance gate.</p>
       <button type="submit" className="btn primary" disabled={saving}>{saving ? "Saving…" : "Create draft template"}</button>
     </form>}
     <section className="panel table-panel">
@@ -213,18 +221,18 @@ export default function CommunicationsTemplateWorkspace({ request }: { request: 
         </article>)}</div>}
     </section>
     {selected && versionOpen && <section className="panel">
-      <div className="panel-head"><div><h2>Version history · {selected.name}</h2><p>Published versions are immutable. New edits create a new draft version.</p></div><button type="button" className="btn secondary" onClick={() => { sequence.current += 1; setSelected(null); setVersionOpen(false); }} disabled={saving}>Close</button></div>
-      <button type="button" className="btn primary" onClick={() => { resetContent(); setVersionOpen(false); setVersionOpen(true); }} disabled={saving}>＋ New version</button>
+      <div className="panel-head"><div><h2>Version history · {selected.name}</h2><p>Published versions are immutable. New edits create a new draft version.</p></div><button type="button" className="btn secondary" onClick={() => { sequence.current += 1; setSelected(null); setVersionOpen(false); setNewVersionOpen(false); }} disabled={saving}>Close</button></div>
+      <button type="button" className="btn primary" onClick={() => { resetContent(); setNewVersionOpen(true); }} disabled={saving}>＋ New version</button>
       {versions.map(version => <article className="workspace-shortcut" key={version._id}>
         <div className="panel-head"><strong>Version {version.version}</strong><span className="pill">{version.status}</span></div>
         <p>{version.subject}</p><small>{version.variables.length} declared variable(s) · Updated {new Date(version.updatedAt).toLocaleString()}</small>
         {version.status === "draft" && <button type="button" className="btn secondary" onClick={() => void publishVersion(version)} disabled={saving}>Publish version</button>}
       </article>)}
-      {!versionOpen && <form className="form-panel" onSubmit={addVersion}>
+      {newVersionOpen && <form className="form-panel" onSubmit={addVersion}>
         <label>Subject<input required maxLength={200} value={subject} onChange={event => setSubject(event.target.value)} /></label>
         <label>Body<textarea required rows={5} maxLength={8000} value={body} onChange={event => setBody(event.target.value)} /></label>
         <label>Declared variables, comma separated<input value={variables} onChange={event => setVariables(event.target.value)} /></label>
-        <button type="submit" className="btn primary" disabled={saving}>Create draft version</button>
+        <div className="row-actions"><button type="button" className="btn secondary" onClick={() => setNewVersionOpen(false)} disabled={saving}>Cancel</button><button type="submit" className="btn primary" disabled={saving}>Create draft version</button></div>
       </form>}
     </section>}
   </div>;
