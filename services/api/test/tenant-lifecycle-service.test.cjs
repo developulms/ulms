@@ -93,7 +93,7 @@ test("tenant lifecycle rejects stale registry timestamps before mutation", async
 test("tenant lifecycle rejects compare-and-set races without recording success", async () => {
   const h = harness({ matchedCount: 0 });
   await assert.rejects(() => h.service.transition({
-    principal: h.principal, slug: "north-campus", action: "activate",
+    principal: h.principal, slug: "north-campus", action: "suspend", reason: "Concurrent update test",
     expectedUpdatedAt: "2026-12-20T10:00:00.000Z"
   }), ConflictException);
   assert.equal(h.writes.length, 1);
