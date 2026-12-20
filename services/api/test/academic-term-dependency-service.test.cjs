@@ -129,3 +129,29 @@ test("releaseIfRegistered is idempotent for legacy or already released dependenc
   assert.equal(releasedResult, false);
   assert.equal(alreadyReleased.calls.update, undefined);
 });
+
+test("all dependency writer entry points reject malformed identities before database access", async () => {
+  const invalidInputs = [
+    null,
+    {},
+    { calendarId: "   ", termCode: "T1", dependencyType: "timetable", dependencyId: "record-1" },
+    { calendarId: "calendar-1", termCode: "T1", dependencyType: "timetable", dependencyId: "  " },
+    { calendarId: "calendar-1", termCode: "T1", dependencyType: "unknown", dependencyId: "record-1" },
+    { calendarId: "calendar-1", termCode: "invalid term", dependencyType: "timetable", dependencyId: "record-1" },
+    { calendarId: "x".repeat(129), termCode: "T1", dependencyType: "timetable", dependencyId: "record-1" },
+    { calendarId: "calendar-1", termCode: "T1", dependencyType: "timetable", dependencyId: "x".repeat(129) }
+  ];
+  for (const input of invalidInputs) {
+    const { context, calls, service, session } = setup(calendar());
+    await context.run({ tenantId: "university-a", subjectId: "worker" }, async () => {
+      await assert.rejects(service.register(input, session), /Academic term dependency identity is invalid/);
+      await assert.rejects(service.releaseIfRegistered(input, session), /Academic term dependency identity is invalid/);
+      await assert.rejects(service.release(input, session), /Academic term dependency identity is invalid/);
+    });
+    assert.equal(calls.calendarFind, undefined);
+    assert.equal(calls.dependencyFind, undefined);
+    assert.equal(calls.guardUpdates.length, 0);
+    assert.equal(calls.insert, undefined);
+    assert.equal(calls.update, undefined);
+  }
+});
