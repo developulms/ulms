@@ -6,7 +6,7 @@
 
 ## Matching rules
 
-A settlement line is eligible for an exact match only when provider identity, provider account reference, provider transaction reference, currency, direction and integer minor-unit amount all agree. The policy classifies unmatched references, ambiguous source references, duplicate settlement references, currency mismatches, direction mismatches, partial settlements and amount mismatches as explicit exceptions. Duplicate settlement references are all treated as exceptions; input ordering cannot cause one duplicate to be silently accepted.
+A settlement line is eligible for an exact match only when provider identity, provider account reference, provider transaction reference, currency, direction and integer minor-unit amount all agree. The policy classifies unmatched references, ambiguous source references, currency mismatches, direction mismatches, partial settlements and amount mismatches as explicit exceptions. Multiple distinct settlement lines sharing a provider transaction reference are aggregated before comparison, so legitimate split settlements are supported. Duplicate line IDs and duplicate source record IDs are rejected; multiple source records for one provider reference are classified as ambiguous.
 
 ## Monetary rules
 
