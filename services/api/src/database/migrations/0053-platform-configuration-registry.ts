@@ -19,7 +19,7 @@ export const platformConfigurationRegistryMigration = defineMigration({
               scope: { enum: ["platform", "tenant"] },
               tenantId: { bsonType: ["string", "null"], minLength: 2, maxLength: 80 },
               key: { bsonType: "string", minLength: 3, maxLength: 160, pattern: "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$" },
-              version: { bsonType: ["int", "long", "double"], minimum: 1 },
+              version: { bsonType: ["int", "long", "double"], minimum: 1, multipleOf: 1 },
               value: { bsonType: "object" },
               isCurrent: { bsonType: "bool" },
               actorId: { bsonType: "string", minLength: 1, maxLength: 256 },
