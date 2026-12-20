@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { Filter } from "mongodb";
+import type { Filter } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { AuthorizationService } from "../authorization/authorization.service";
