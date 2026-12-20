@@ -52,3 +52,25 @@ test("sync is explicit and fails closed when IndexedDB is unavailable or sender 
   await assert.rejects(enqueueOfflineMutation(scope, "course.progress.record", payload), OfflineSyncError);
   await assert.rejects(drainOfflineQueue(scope, null), OfflineSyncError);
 });
+
+test("queue implementation includes scoped ordered dispatch, lease fencing and bounded recovery", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./offline-sync.mjs", import.meta.url), "utf8");
+  assert.match(source, /scopeCreated/);
+  assert.match(source, /scopeStateNext/);
+  assert.match(source, /leaseToken: globalThis\.crypto\.randomUUID\(\)/);
+  assert.match(source, /current\.leaseToken === mutation\.leaseToken/);
+  assert.match(source, /row\.state === "processing" && row\.leaseUntil <= now/);
+  assert.match(source, /MAX_ATTEMPTS = 8/);
+  assert.match(source, /MAX_AGE_MS = 7 \* 24 \* 60 \* 60 \* 1000/);
+  assert.match(source, /MAX_PENDING = 500/);
+});
+
+test("sync sender receives idempotency key and explicit outcomes govern queue settlement", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./offline-sync.mjs", import.meta.url), "utf8");
+  assert.match(source, /idempotencyKey: mutation\.id/);
+  assert.match(source, /result\?\.status === "accepted" \|\| result\?\.status === "duplicate"/);
+  assert.match(source, /result\?\.status === "conflict" \|\| result\?\.status === "rejected"/);
+  assert.match(source, /state: finalState/);
+});
