@@ -1,0 +1,82 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createScopedOfflineCache } from "./scoped-offline-cache.mjs";
+
+function memoryStorage() {
+  const entries = new Map();
+  return {
+    entries,
+    async get(key) { return entries.get(key) ?? null; },
+    async put(entry) { entries.set(entry.key, structuredClone(entry)); },
+    async delete(key) { entries.delete(key); },
+    async deleteScope(scope) {
+      let count = 0;
+      for (const [key, value] of entries) if (value.scope === scope) { entries.delete(key); count += 1; }
+      return count;
+    },
+    async listAll() { return [...entries.values()]; }
+  };
+}
+
+const base = { tenantId: "tenant-a", subjectId: "user-1", kind: "published-learning-content", recordId: "course-101" };
+
+test("stores approved offline content within a tenant and user partition", async () => {
+  const storage = memoryStorage();
+  const cache = createScopedOfflineCache({ storage, now: () => 1000 });
+  await cache.put({ ...base, payload: { title: "Course overview", sections: ["Week 1"] } });
+  assert.deepEqual(await cache.get(base), { title: "Course overview", sections: ["Week 1"] });
+  assert.equal(await cache.get({ ...base, subjectId: "user-2" }), null);
+  assert.equal(await cache.get({ ...base, tenantId: "tenant-b" }), null);
+});
+
+test("rejects unapproved kinds, invalid scope identifiers and sensitive payload fields", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  await assert.rejects(cache.put({ ...base, kind: "student-grades", payload: { grade: "A" } }), /OFFLINE_RECORD_ID_OR_KIND_INVALID/);
+  await assert.rejects(cache.put({ ...base, tenantId: "../tenant", payload: { title: "x" } }), /OFFLINE_SCOPE_INVALID/);
+  await assert.rejects(cache.put({ ...base, payload: { title: "x", accessToken: "do-not-cache" } }), /OFFLINE_SENSITIVE_FIELD_REJECTED/);
+  await assert.rejects(cache.put({ ...base, payload: ["not", "an", "object"] }), /OFFLINE_PAYLOAD_INVALID/);
+});
+
+test("enforces bounded expiry and deletes stale entries on read", async () => {
+  const storage = memoryStorage();
+  let now = 1000;
+  const cache = createScopedOfflineCache({ storage, now: () => now });
+  await assert.rejects(cache.put({ ...base, payload: { title: "x" }, ttlMs: 8 * 24 * 60 * 60 * 1000 }), /OFFLINE_TTL_INVALID/);
+  await cache.put({ ...base, payload: { title: "x" }, ttlMs: 100 });
+  now = 1100;
+  assert.equal(await cache.get(base), null);
+  assert.equal(storage.entries.size, 0);
+});
+
+test("purges only the requested tenant-user scope", async () => {
+  const storage = memoryStorage();
+  const cache = createScopedOfflineCache({ storage, now: () => 1000 });
+  await cache.put({ ...base, payload: { title: "A" } });
+  await cache.put({ ...base, subjectId: "user-2", payload: { title: "B" } });
+  assert.equal(await cache.clearScope({ tenantId: base.tenantId, subjectId: base.subjectId }), 1);
+  assert.deepEqual(await cache.get({ ...base, subjectId: "user-2" }), { title: "B" });
+  assert.equal(storage.entries.size, 1);
+});
+
+test("purges expired entries without affecting valid records", async () => {
+  const storage = memoryStorage();
+  let now = 1000;
+  const cache = createScopedOfflineCache({ storage, now: () => now });
+  await cache.put({ ...base, recordId: "old", payload: { title: "old" }, ttlMs: 50 });
+  await cache.put({ ...base, recordId: "fresh", payload: { title: "fresh" }, ttlMs: 500 });
+  now = 1050;
+  assert.equal(await cache.purgeExpired(), 1);
+  assert.equal(storage.entries.size, 1);
+});
+
+test("keeps delimiter-containing tenant and user IDs in distinct partitions", async () => {
+  const storage = memoryStorage();
+  const cache = createScopedOfflineCache({ storage, now: () => 1000 });
+  const first = { tenantId: "tenant::part", subjectId: "user", kind: base.kind, recordId: "same" };
+  const second = { tenantId: "tenant", subjectId: "part::user", kind: base.kind, recordId: "same" };
+  await cache.put({ ...first, payload: { title: "first" } });
+  await cache.put({ ...second, payload: { title: "second" } });
+  assert.deepEqual(await cache.get(first), { title: "first" });
+  assert.deepEqual(await cache.get(second), { title: "second" });
+  assert.equal(storage.entries.size, 2);
+});
