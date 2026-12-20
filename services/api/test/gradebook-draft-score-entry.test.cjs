@@ -17,7 +17,7 @@ function matches(document, filter) {
   });
 }
 
-function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen", "academic.gradebook.results.publish", "academic.gradebook.course-results.read"] } = {}) {
+function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments, existingEntries = [], outboxFailure = false, permissions = ["academic.gradebook.score.read", "academic.gradebook.score.history.read", "academic.gradebook.score.write", "academic.gradebook.assessment.submit", "academic.gradebook.assessment.moderate", "academic.gradebook.assessment.reopen", "academic.gradebook.results.publish", "academic.gradebook.course-results.read"] } = {}) {
   const tenant = new TenantContextService();
   const session = { id: "score-session" };
   const offerings = [{ _id: "offering-1", tenantId: "tenant-a", status: "active", gradebookGuardRevision: 0 }];
@@ -82,6 +82,15 @@ function setup({ assessmentStatus = "open", assessmentWeight = 100, enrollments,
       findOne: async () => null
     },
     academic_grade_assessment_score_history: {
+      find: (filter = {}) => {
+        let limit = Infinity;
+        const cursor = {
+          sort() { return cursor; },
+          limit(value) { limit = value; return cursor; },
+          toArray: async () => scoreHistory.filter(row => row.tenantId === tenant.tenantId && matches(row, filter)).slice(0, limit)
+        };
+        return cursor;
+      },
       insertOne: async (document, activeSession) => {
         assert.equal(activeSession, session);
         scoreHistory.push({ ...document, tenantId: "tenant-a" });
@@ -525,4 +534,19 @@ test("score history insertion participates in the same transaction as the score 
   await assert.rejects(failed.run(() => failed.service.saveDraftScore("offering-1", "assessment-1", "enroll-1", { score: 65, expectedRevision: 0 })), /outbox failure/);
   assert.equal(failed.scoreHistory.length, 0, "history is rolled back with the score when the transactional outbox fails");
   assert.equal(failed.entries.length, 0);
+});
+
+test("score history read is permission-controlled, tenant-scoped, bounded and audited", async () => {
+  const { service, runAs, scoreHistory, events } = setup();
+  await runAs("lecturer-1", () => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", { score: 70, expectedRevision: 0 }));
+  await runAs("lecturer-2", () => service.saveDraftScore("offering-1", "assessment-1", "enroll-1", { score: 82, expectedRevision: 1 }));
+  const result = await runAs("lecturer-1", () => service.listScoreHistory("offering-1", "assessment-1", "enroll-1"));
+  assert.equal(result.items.length, 2);
+  assert.equal(result.items[0].revision, 1);
+  assert.equal(result.items[1].revision, 2);
+  assert.equal(result.items[0].tenantId, undefined);
+  assert.equal(events.at(-1).eventType, "academic.gradebook.score.history.read");
+  const denied = setup({ permissions: ["academic.gradebook.score.read"] });
+  await assert.rejects(denied.run(() => denied.service.listScoreHistory("offering-1", "assessment-1", "enroll-1")), ForbiddenException);
+  await assert.rejects(runAs("lecturer-1", () => service.listScoreHistory("offering-1", "assessment-1", "other-tenant-enrollment")), NotFoundException);
 });
