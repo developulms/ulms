@@ -18,11 +18,24 @@ test("validates policy list envelopes and rejects malformed policy data", () => 
   assert.equal(isPolicyList([{ ...policy, status: "unknown" }]), false);
   assert.equal(isPolicyList([{ ...policy, termRules: null }]), false);
 });
+test("rejects malformed holiday records, impossible academic boundaries and invalid term ranges", () => {
+  const holiday = { code: "HOLIDAY", name: "Winter break", startDate: "2027-12-20T00:00:00.000Z", endDate: "2027-12-31T00:00:00.000Z" };
+  assert.equal(isPolicyList([{ ...policy, holidays: [holiday] }]), true);
+  assert.equal(isPolicyList([{ ...policy, holidays: [null] }]), false);
+  assert.equal(isPolicyList([{ ...policy, holidays: [{ ...holiday, startDate: "not-a-date" }] }]), false);
+  assert.equal(isPolicyList([{ ...policy, holidays: [{ ...holiday, endDate: "2027-12-01T00:00:00.000Z" }] }]), false);
+  assert.equal(isPolicyList([{ ...policy, academicYearBoundary: { month: 2, day: 30 } }]), false);
+  assert.equal(isPolicyList([{ ...policy, termRules: { ...policy.termRules, maximumTerms: 1 } }]), false);
+  assert.equal(isPolicyList([{ ...policy, registrationWindowDays: -1 }]), false);
+  assert.equal(isPolicyList([{ ...policy, createdAt: "yesterday" }]), false);
+});
 test("validates audit records and derives stable compound cursors", () => {
   assert.equal(isPolicyAuditPage([audit]), true);
   assert.deepEqual(policyAuditCursor([audit]), { before: audit.occurredAt, beforeId: audit._id });
   assert.equal(policyAuditCursor([]), null);
   assert.equal(isPolicyAuditPage([{ ...audit, action: "delete-all" }]), false);
+  assert.equal(isPolicyAuditPage([{ ...audit, occurredAt: "yesterday" }]), false);
+  assert.equal(isPolicyAuditPage([{ ...audit, actorId: "" }]), false);
 });
 test("detects repeated audit identifiers across pages", () => {
   assert.equal(policyAuditHasDuplicateIds(new Set(["a1"]), [{ ...audit, _id: "a2" }]), false);
