@@ -1,4 +1,4 @@
-import { DEFAULT_TTL_MS, MAX_TTL_MS, MAX_RECORD_BYTES, normalizeOfflineTtl, offlineRecordKey, serializeOfflineValue, validateOfflineScope, validateOfflineStoreName, validateOfflineRecordId, type OfflineScope, type OfflineStoreName } from "./offline-store-policy.mjs";
+import { DEFAULT_TTL_MS, normalizeOfflineTtl, offlineRecordKey, serializeOfflineValue, validateOfflineScope, validateOfflineStoreName, validateOfflineRecordId, type OfflineScope, type OfflineStoreName } from "./offline-store-policy.mjs";
 
 type StoredRecord = {
   key: string;
