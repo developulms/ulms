@@ -774,6 +774,39 @@ export class AcademicCalendarService {
       .toArray();
   }
 
+  /** Validate public/manual dependency registrations against the owning domain record. */
+  private async assertManualDependencyRecord(
+    dependencyType: RegisterAcademicTermDependencyInput["dependencyType"],
+    dependencyId: string, calendarId: string, termCode: string,
+    session: import("mongodb").ClientSession
+  ): Promise<void> {
+    const termId = calendarId + ":" + termCode;
+    if (dependencyType === "course-offering") {
+      const offerings = this.collections.forCollection<{ _id: string; academicTermId: string; status: string } & TenantOwnedDocument>("academic_course_offerings");
+      const offering = await offerings.findOne({ _id: dependencyId }, session);
+      if (!offering || offering.academicTermId !== termId || offering.status !== "active") throw new NotFoundException("An active course offering assigned to this academic term was not found.");
+      return;
+    }
+    if (dependencyType === "enrolment") {
+      const resources = this.collections.forCollection<{ _id: string; resourceType: string; status: string; parentResourceId?: string } & TenantOwnedDocument>("tenant_resource_registry");
+      const enrollment = await resources.findOne({ _id: dependencyId, resourceType: "enrollment", status: "active" }, session);
+      if (!enrollment?.parentResourceId) throw new NotFoundException("An active tenant enrolment record was not found.");
+      const offerings = this.collections.forCollection<{ _id: string; academicTermId: string } & TenantOwnedDocument>("academic_course_offerings");
+      const offering = await offerings.findOne({ _id: enrollment.parentResourceId }, session);
+      if (!offering || offering.academicTermId !== termId) throw new NotFoundException("The enrolment is not linked to a course offering in this academic term.");
+      return;
+    }
+    if (dependencyType === "assessment") {
+      const assessments = this.collections.forCollection<{ _id: string; courseOfferingId: string } & TenantOwnedDocument>("academic_grade_assessments");
+      const assessment = await assessments.findOne({ _id: dependencyId }, session);
+      if (!assessment) throw new NotFoundException("A tenant gradebook assessment was not found.");
+      const offerings = this.collections.forCollection<{ _id: string; academicTermId: string } & TenantOwnedDocument>("academic_course_offerings");
+      const offering = await offerings.findOne({ _id: assessment.courseOfferingId }, session);
+      if (!offering || offering.academicTermId !== termId) throw new NotFoundException("The assessment is not linked to a course offering in this academic term.");
+      return;
+    }
+    throw new ConflictException("Manual registration for " + dependencyType + " is unavailable until its tenant-owned domain workflow is integrated. Use a domain transaction adapter; no placeholder dependency was created.");
+  }
   async registerTermDependency(
     calendarId: string,
     termCode: string,
@@ -807,6 +840,7 @@ export class AcademicCalendarService {
           "academic.calendar.term.dependency.manage",
           { requiredPermissions: ["academic.calendar.term.dependency.manage"] }
         );
+        await this.assertManualDependencyRecord(input.dependencyType, input.dependencyId.trim(), calendarId, termCode, session);
         await this.advanceTermDependencyGuard(calendarId, termCode, session);
         const dependency: AcademicTermDependencyDocument = {
           _id: randomUUID(),
