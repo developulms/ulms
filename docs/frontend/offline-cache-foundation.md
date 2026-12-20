@@ -10,7 +10,7 @@ Only these published, read-only resource categories are accepted:
 - Published learning content
 - Published academic calendar
 
-Each entry is partitioned by both the authenticated tenant ID and subject/user ID. Scope identifiers are encoded independently before composition so delimiter characters cannot collapse two identities into one partition.
+Each entry is partitioned by both the authenticated tenant ID and subject/user ID. Scope identifiers are encoded independently before composition so delimiter characters cannot collapse two identities into one partition. The lifecycle binding helper can purge the previous verified scope after `ulms:tenant-context-changed` and the active scope after `ulms:session-expired`; the application must supply a trusted scope reader and explicitly mount/dispose this binding.
 
 ## Safety boundaries
 
@@ -25,6 +25,6 @@ Each entry is partitioned by both the authenticated tenant ID and subject/user I
 
 ## Remaining OFF-002/OFF-003 acceptance work
 
-This primitive still requires integration with explicit user/session lifecycle hooks, data-source allowlists, content-specific schema validators, storage quota handling, browser E2E coverage, cross-tab coordination, cache-version migrations and operational telemetry. Durable offline writes, idempotent synchronization, server conflict detection and replay are separate OFF-003/OFF-004 deliverables.
+This primitive still requires application-level mounting of the lifecycle binding with the authenticated tenant/subject context, data-source allowlists, content-specific schema validators, storage quota handling, browser E2E coverage, cross-tab coordination, cache-version migrations and operational telemetry. The helper is implemented and unit-tested but is not yet wired into the authenticated application shell. Durable offline writes, idempotent synchronization, server conflict detection and replay are separate OFF-003/OFF-004 deliverables.
 
 No module status or live-acceptance state is promoted by this foundation increment.
