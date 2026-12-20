@@ -6,6 +6,7 @@ type MadOverviewMetrics = {
   activePlatformGrants: number;
   pendingPlatformApprovals: number;
   activeTenantMemberships: number;
+  tenantActivity: { totalTenants: number; provisioning: number; active: number; suspended: number; archived: number; createdLast24Hours: number; recordedActivityEventsLast24Hours: number };
   demoDatasets: { total: number; enabled: number; disabled: number; hidden: number; visible: number; test: number; sandbox: number };
   platformAdminActions: { success: number; denied: number; failure: number };
 };
@@ -66,22 +67,55 @@ export class MadOverviewService {
   }
 
   private async readAuthorized(now: Date, actorId: string, session: ClientSession): Promise<MadOverviewMetrics> {
-    const [activePlatformGrants, pendingPlatformApprovals, activeTenantMemberships, demoDatasets, platformAdminActions] = await Promise.all([
+    const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const [
+      activePlatformGrants,
+      pendingPlatformApprovals,
+      activeTenantMemberships,
+      tenantLifecycle,
+      createdLast24Hours,
+      recordedActivityEventsLast24Hours,
+      demoDatasets,
+      platformAdminActions
+    ] = await Promise.all([
       this.overview.countActivePlatformGrants(now, session),
       this.overview.countPendingApprovals(now, actorId, session),
       this.overview.countActiveTenantMemberships(session),
+      this.overview.tenantLifecycleCounts(session),
+      this.overview.countRecentlyCreatedTenants(since, session),
+      this.overview.countRecordedTenantActivityEvents(since, session),
       this.overview.demoDatasetCounts(session),
-      this.overview.platformAdminActionCounts(new Date(now.getTime() - 24 * 60 * 60 * 1000), session)
+      this.overview.platformAdminActionCounts(since, session)
     ]);
     if ([activePlatformGrants, pendingPlatformApprovals, activeTenantMemberships].some(value => !Number.isSafeInteger(value) || value < 0) ||
+        Object.values(tenantLifecycle).some(value => !Number.isSafeInteger(value) || value < 0 || value > 100_000) ||
+        !Number.isSafeInteger(createdLast24Hours) || createdLast24Hours < 0 || createdLast24Hours > 100_000 ||
+        !Number.isSafeInteger(recordedActivityEventsLast24Hours) || recordedActivityEventsLast24Hours < 0 || recordedActivityEventsLast24Hours > 1_000_000 ||
         Object.values(demoDatasets).some(value => !Number.isSafeInteger(value) || value < 0 || value > 100_000) ||
         Object.values(platformAdminActions).some(value => !Number.isSafeInteger(value) || value < 0 || value > 100_000) ||
         activePlatformGrants > 100_000 || pendingPlatformApprovals > 100_000 || activeTenantMemberships > 1_000_000 ||
+        tenantLifecycle.provisioning + tenantLifecycle.active + tenantLifecycle.suspended + tenantLifecycle.archived !== tenantLifecycle.total ||
+        createdLast24Hours > tenantLifecycle.total ||
         demoDatasets.enabled + demoDatasets.disabled !== demoDatasets.total ||
         demoDatasets.hidden + demoDatasets.visible !== demoDatasets.total ||
         demoDatasets.test + demoDatasets.sandbox !== demoDatasets.total) {
       throw new ServiceUnavailableException("MAD aggregate metrics failed integrity validation.");
     }
-    return { activePlatformGrants, pendingPlatformApprovals, activeTenantMemberships, demoDatasets, platformAdminActions };
+    return {
+      activePlatformGrants,
+      pendingPlatformApprovals,
+      activeTenantMemberships,
+      tenantActivity: {
+        totalTenants: tenantLifecycle.total,
+        provisioning: tenantLifecycle.provisioning,
+        active: tenantLifecycle.active,
+        suspended: tenantLifecycle.suspended,
+        archived: tenantLifecycle.archived,
+        createdLast24Hours,
+        recordedActivityEventsLast24Hours
+      },
+      demoDatasets,
+      platformAdminActions
+    };
   }
 }
