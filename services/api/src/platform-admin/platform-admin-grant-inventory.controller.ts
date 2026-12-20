@@ -3,6 +3,7 @@ import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AllowWithoutTenant } from "../tenancy/allow-without-tenant.decorator";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { PlatformAdminGrantInventoryService } from "./platform-admin-grant-inventory.service";
+import { RequireMfa } from "../authentication/require-mfa.decorator";
 
 @ApiTags("platform-mac")
 @Controller("platform/mac/grants")
@@ -11,6 +12,7 @@ export class PlatformAdminGrantInventoryController {
   constructor(private readonly inventory: PlatformAdminGrantInventoryService) {}
 
   @Get()
+  @RequireMfa()
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
   @ApiOperation({
