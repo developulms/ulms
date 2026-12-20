@@ -101,3 +101,8 @@ test("notification creation requires a canonical UUID identifier and refresh cle
   assert.match(workspace, /\^\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{12\}\$\/i\.test\(record\.notificationId\)/);
   assert.match(workspace, /setItems\(\[\]\);[\s\S]*?setUnreadCount\(0\);[\s\S]*?setNextCursor\(null\)/);
 });
+
+
+test("notification inbox invalidates in-flight API responses when its workspace unmounts", () => {
+  assert.match(workspace, /return \(\) => \{\s*requestEpoch\.current \+= 1;/);
+});
