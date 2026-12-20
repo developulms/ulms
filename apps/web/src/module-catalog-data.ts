@@ -589,8 +589,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "COM-001"
     ],
-    "status": "Planned",
-    "acceptance": "Approved templates support localization, variables and version history."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped localized templates support declared placeholders, immutable draft versions, optimistic version creation, permissioned publication and a responsive version-management workspace; notice delivery integration, rendering policy and live acceptance remain open."
   },
   {
     "id": "COM-005",
