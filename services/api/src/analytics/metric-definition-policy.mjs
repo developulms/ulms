@@ -1,0 +1,93 @@
+const IDENTIFIER = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+){0,7}$/;
+const FIELD = /^[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*){0,3}$/;
+const AGGREGATIONS = new Set(["count", "sum", "average", "minimum", "maximum", "distinct_count"]);
+const VISIBILITY = new Set(["tenant_private", "platform_aggregate_only"]);
+const LIFECYCLE = new Set(["draft", "active", "retired"]);
+const SENSITIVE_DIMENSION = /(?:^|[._])(email|phone|mobile|address|street|birth|dob|name|password|token|credential|nationalid|passport|studentid|staffid)(?:$|[._])/i;
+
+function plain(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+function text(value, max) {
+  return typeof value === "string" && value.trim().length > 0 &&
+    value.trim().length <= max && !/[\u0000-\u001f\u007f]/.test(value);
+}
+
+/**
+ * Validates a governed, tenant-aware analytics metric definition.
+ * Does not execute queries, grant access, or publish dashboard data.
+ */
+export function createMetricDefinition(input) {
+  if (!plain(input)) throw new TypeError("Metric definition must be a plain object.");
+  const allowed = new Set([
+    "metricId", "version", "name", "description", "domain", "sourceRef",
+    "aggregation", "valueField", "timeField", "dimensions", "defaultWindowDays",
+    "maxWindowDays", "freshnessSlaMinutes", "visibility", "minimumCohortSize",
+    "lifecycle"
+  ]);
+  if (Object.keys(input).some(key => !allowed.has(key))) {
+    throw new TypeError("Metric definition contains unsupported fields.");
+  }
+  if (!text(input.metricId, 80) || !IDENTIFIER.test(input.metricId)) throw new TypeError("Metric ID is invalid.");
+  if (!text(input.version, 32) || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(input.version)) {
+    throw new TypeError("Metric version must use semantic versioning.");
+  }
+  if (!text(input.name, 120) || !text(input.description, 1000) || !text(input.domain, 64) || !IDENTIFIER.test(input.domain)) {
+    throw new TypeError("Metric name, description and domain are required and bounded.");
+  }
+  if (!text(input.sourceRef, 200) || !/^[A-Za-z0-9][A-Za-z0-9._:/#-]*$/.test(input.sourceRef)) {
+    throw new TypeError("Metric source reference is invalid.");
+  }
+  if (!AGGREGATIONS.has(input.aggregation)) throw new TypeError("Metric aggregation is unsupported.");
+  if (input.aggregation === "count") {
+    if (input.valueField !== undefined) throw new TypeError("Count metrics cannot specify a value field.");
+  } else if (!text(input.valueField, 160) || !FIELD.test(input.valueField)) {
+    throw new TypeError("This aggregation requires a valid value field.");
+  }
+  if (!text(input.timeField, 160) || !FIELD.test(input.timeField)) throw new TypeError("A time field is required for bounded analytics.");
+  if (!Array.isArray(input.dimensions) || input.dimensions.length > 12 ||
+      input.dimensions.some(field => !text(field, 160) || !FIELD.test(field) || SENSITIVE_DIMENSION.test(field)) ||
+      new Set(input.dimensions).size !== input.dimensions.length) {
+    throw new TypeError("Dimensions must be unique, bounded, non-sensitive field references.");
+  }
+  if (!Number.isSafeInteger(input.defaultWindowDays) || input.defaultWindowDays < 1 ||
+      !Number.isSafeInteger(input.maxWindowDays) || input.maxWindowDays < input.defaultWindowDays ||
+      input.maxWindowDays > 3660) {
+    throw new TypeError("Metric query windows must be bounded and ordered.");
+  }
+  if (!Number.isSafeInteger(input.freshnessSlaMinutes) || input.freshnessSlaMinutes < 1 ||
+      input.freshnessSlaMinutes > 525600) {
+    throw new TypeError("Metric freshness SLA must be between 1 minute and 365 days.");
+  }
+  if (!VISIBILITY.has(input.visibility)) throw new TypeError("Metric visibility is invalid.");
+  if (!Number.isSafeInteger(input.minimumCohortSize) || input.minimumCohortSize < 1 ||
+      input.minimumCohortSize > 100000) {
+    throw new TypeError("Minimum cohort size is invalid.");
+  }
+  if (input.visibility === "platform_aggregate_only" && input.minimumCohortSize < 10) {
+    throw new TypeError("Platform aggregate metrics require a minimum cohort size of at least 10.");
+  }
+  if (!LIFECYCLE.has(input.lifecycle)) throw new TypeError("Metric lifecycle is invalid.");
+  const definition = {
+    schemaVersion: 1,
+    metricId: input.metricId,
+    version: input.version,
+    name: input.name.trim(),
+    description: input.description.trim(),
+    domain: input.domain,
+    sourceRef: input.sourceRef,
+    aggregation: input.aggregation,
+    timeField: input.timeField,
+    dimensions: Object.freeze([...input.dimensions]),
+    defaultWindowDays: input.defaultWindowDays,
+    maxWindowDays: input.maxWindowDays,
+    freshnessSlaMinutes: input.freshnessSlaMinutes,
+    visibility: input.visibility,
+    minimumCohortSize: input.minimumCohortSize,
+    lifecycle: input.lifecycle
+  };
+  if (input.valueField !== undefined) definition.valueField = input.valueField;
+  return Object.freeze(definition);
+}
