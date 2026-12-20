@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 19 In progress, 72 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 20 In progress, 71 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -22,7 +22,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | PLT-004 | Platform and tenant foundations | Feature flags and policy controls | IAM-003 | In progress | MAC feature-flag publish and evaluation-preview APIs support platform/tenant scopes, strict enabled/rollout/description validation, deterministic subject bucketing, tenant override with platform fallback, and reuse the privileged versioned configuration registry for MFA, grants and transactional audit. Remaining: authenticated HTTP/replica-set tests, runtime tenant-context evaluation path, cache/invalidation strategy and MAC workspace UI. |
 | PLT-005 | Platform and tenant foundations | Institutional organization hierarchy | — | In progress | Tenant-scoped campus/faculty/school/department hierarchy supports validated creation, inline name updates with optimistic concurrency, permission-guarded leaf-only soft archival, parent-first restoration and transactional subtree reparenting; active-child/active-parent safeguards, cycle/depth validation, descendant ancestry recalculation, parent-version serialization, optimistic concurrency and transactional outbox events; full lifecycle acceptance remains outstanding. |
 | PLT-006 | Platform and tenant foundations | Localization and regional settings | — | In progress | Regional locale, timezone, currency and academic-calendar settings foundation is under active delivery; shared tenant policy, application-wide formatting, per-campus overrides and acceptance remain open. |
-| IAM-001 | Identity and access management | Authentication and session lifecycle | — | Planned | Secure login, logout, session expiry, revocation and recovery are tested. |
+| IAM-001 | Identity and access management | Authentication and session lifecycle | — | In progress | Authenticated session introspection returns verified tenant memberships; logout revokes the current OIDC token through durable MongoDB revocation storage and append-only audit. Live replica-set HTTP acceptance covers session response, logout, idempotency and missing revocation claims. Remaining: login/provider issuance and refresh lifecycle, session expiry enforcement across all adapters, recovery, browser E2E and revocation enforcement after logout. |
 | IAM-002 | Identity and access management | Multi-factor authentication | IAM-001 | Planned | MFA enrollment, challenge, recovery and privileged-user enforcement work. |
 | IAM-003 | Identity and access management | Role-based access control (RBAC) | IAM-001 | In progress | Role grants are least-privilege, scoped and enforced on APIs and UI actions. |
 | IAM-004 | Identity and access management | Attribute-based access control (ABAC) | IAM-001, PLT-001 | In progress | Policies evaluate trusted subject, resource, action and environment attributes. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 19 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-004, LRN-005, COM-003, COM-005, MAC-001, INT-003).
-- Planned modules: 72.
+- In-progress modules: 20 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-004, LRN-005, COM-003, COM-005, MAC-001, INT-003).
+- Planned modules: 71.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
