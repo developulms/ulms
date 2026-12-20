@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 26 In progress, 65 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 27 In progress, 64 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -58,7 +58,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | PPL-005 | Student, staff and faculty | People documents and credentials | PPL-001, PPL-002 | Planned | Documents have access controls, metadata, retention and audit history. |
 | FIN-001 | Finance and payments | Fee structure and pricing rules | ACA-003, PLT-006 | Planned | Fee schedules are versioned by program, cohort, term and applicable conditions. |
 | FIN-002 | Finance and payments | Student billing and account ledger | FIN-001, PPL-001 | Planned | Charges and balances reconcile to student accounts with traceable adjustments. |
-| FIN-003 | Finance and payments | Payment processing | FIN-002, INT-001, INT-004 | Planned | Payments use provider adapters, idempotency, secure status handling and reconciliation. |
+| FIN-003 | Finance and payments | Payment processing | FIN-002, INT-001, INT-004 | In progress | Payment-attempt policy validates tenant-context-independent payment intent identifiers, idempotency key, positive minor-unit amount, ISO currency and provider identity, and validates normalized provider outcomes against the immutable amount/currency/reference and allowed status transitions. Provider authentication, durable idempotency, ledger posting, reconciliation and replica-set acceptance remain outstanding. |
 | FIN-004 | Finance and payments | Receipts and payment confirmations | FIN-003 | Planned | Receipts are issued only for verified transactions and are auditable. |
 | FIN-005 | Finance and payments | Scholarships, sponsorships and waivers | FIN-002, IAM-004 | Planned | Awards and waivers follow eligibility, approval and audit rules. |
 | FIN-006 | Finance and payments | Refunds and financial adjustments | FIN-002, FIN-003 | Planned | Refunds/adjustments require authorization, reason codes and ledger consistency. |

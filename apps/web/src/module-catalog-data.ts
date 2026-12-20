@@ -449,8 +449,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "INT-001",
       "INT-004"
     ],
-    "status": "Planned",
-    "acceptance": "Payments use provider adapters, idempotency, secure status handling and reconciliation."
+    "status": "In progress",
+    "acceptance": "Payment-attempt policy validates tenant-context-independent payment intent identifiers, idempotency key, positive minor-unit amount, ISO currency and provider identity, and validates normalized provider outcomes against the immutable amount/currency/reference and allowed status transitions. Provider authentication, durable idempotency, ledger posting, reconciliation and replica-set acceptance remain outstanding."
   },
   {
     "id": "FIN-004",
