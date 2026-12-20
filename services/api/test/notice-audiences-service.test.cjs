@@ -49,7 +49,7 @@ function setup(permissions = grants) {
   const run = operation => context.run({
     tenantId: "university-a", subjectId: "comms-admin", principal
   }, operation);
-  return { service, run, calls, audiences, session };
+  return { service, run, calls, audiences, notices, session };
 }
 
 const input = {
@@ -93,7 +93,10 @@ test("rejects missing notices, published notices and missing grants without writ
   assert.equal(missing.calls.inserts.length, 0);
 
   const published = setup();
-  published.service.context = undefined;
+  published.notices.get("notice-001").status = "published";
+  await assert.rejects(published.run(() => published.service.set("notice-001", input)), ConflictException);
+  assert.equal(published.calls.inserts.length, 0);
+
   const noGrant = setup(["communications.audience.read"]);
   await assert.rejects(noGrant.run(() => noGrant.service.set("notice-001", input)), ForbiddenException);
   assert.equal(noGrant.calls.inserts.length, 0);
