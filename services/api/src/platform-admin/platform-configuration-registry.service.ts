@@ -124,7 +124,7 @@ export class PlatformConfigurationRegistryService {
   constructor(
     private readonly mongo: MongoService,
     private readonly audit: PlatformAuditReadRepository,
-    private readonly configurations: PlatformConfigurationRepository
+    private readonly configurations: PlatformConfigurationRepository = new PlatformConfigurationRepository(mongo)
   ) {}
 
 
