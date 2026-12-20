@@ -54,10 +54,10 @@ export function MacConfigurationRegistryWorkspace({ accessToken }: { accessToken
     setStatus("loading");
     setMessage("");
     try {
-      const query = new URLSearchParams({ scope, key, ...(scope === "tenant" ? { tenantId } : {}) });
-      const response = await fetch(API_BASE + "/platform/mac/configurations?" + query.toString(), {
-        method: "GET", credentials: "omit", cache: "no-store", signal: controller.signal,
-        headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" }
+      const response = await fetch(API_BASE + "/platform/mac/configurations/read-current", {
+        method: "POST", credentials: "omit", cache: "no-store", signal: controller.signal,
+        headers: { Authorization: "Bearer " + accessToken, Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ scope, tenantId: scope === "tenant" ? tenantId : null, key })
       });
       if (currentSequence !== sequence.current || tokenRef.current !== accessToken) return;
       if (response.status === 401 || response.status === 403) throw new Error("unauthorized");
