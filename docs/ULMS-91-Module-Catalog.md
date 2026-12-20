@@ -1,5 +1,4 @@
-# ULMS atomic module catalog
-
+| ANA-002 | Reporting, search and data insights | Operational and academic analytics | ANA-001 | In progress | Tenant-scoped active enrolments are aggregated by active academic programme through permissioned analytics APIs and the existing reports workspace; programme/offering joins enforce tenant equality and exclude archived or unlinked resources. Date-range trends, richer academic measures, drill-down, export and live browser/replica-set acceptance remain outstanding. |
 **Catalog version:** 0.1.0  
 **Current status (2026-12-20):** 91 atomic modules; 33 In progress, 58 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
