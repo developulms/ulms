@@ -940,7 +940,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ANA-001",
       "MAD-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Metrics are reproducible, time-bounded and traceable to source data."
   },
   {
