@@ -17,10 +17,10 @@
 Permission catalogue/grant provisioning remains a separate authorization rollout task; route guards fail closed when grants are absent.
 
 ## Validation
-Service and migration tests have been added but have not yet been executed in this environment.
+Service tests cover validation, idempotent replay, stale versions, active-student requirements and self-profile identity resolution. Migration tests cover registration, strict schema/index creation, the strict outbox prerequisite and fail-closed schema drift. A replica-set HTTP acceptance test now covers permission denial, tenant isolation, registrar create/update, student self-read and transactional outbox events. These tests are committed but have not yet been executed in this environment.
 
 ## Remaining operational work
 - Add the three permissions to the canonical authorization catalogue and tenant grant lifecycle.
-- Run API build, typecheck, unit/migration suites and MongoDB replica-set HTTP integration tests.
-- Wire the student profile workspace to these routes and verify tenant-switch and optimistic-conflict UI behavior.
+- Execute API build, typecheck, unit/migration suites and MongoDB replica-set HTTP integration tests on the exact branch head.
+- Extend the read-only student profile workspace with authorized self-service editing and verify tenant-switch, permission-denied and optimistic-conflict UI behavior.
 - Confirm migration 0053 against a disposable replica set before release.
