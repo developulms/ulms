@@ -39,7 +39,6 @@
 | LRN-003 | Learning operations | Learning activities and resources | In progress |
 | LRN-004 | Learning operations | Assignment creation and submission | In progress |
 | LRN-005 | Learning operations | Assessment and examination management | In progress |
-| LRN-006 | Learning operations | Learning gradebook | In progress |
 | COM-001 | Communication and notices | Notice and announcement publishing | In progress |
 | COM-002 | Communication and notices | Audience targeting and segmentation | In progress |
 | COM-003 | Communication and notices | Notification delivery orchestration | In progress |
