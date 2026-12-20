@@ -67,5 +67,5 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   studentIdentityLinkGeneratedIdMigration, tenantActivityEventsMigration, agentConversationsMigration, agentExecutionLeasesMigration,
   agentApprovalsMigration, agentMessageCancellationMigration, agentOptInMemoryMigration, agentApprovalRequesterIndexMigration,
   admissionsIntakeTimelineIndexMigration, agentExecutionCheckpointsMigration, agentStreamingPartialResponseMigration,
-  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration
+  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, tenantNotificationPreferencesMigration
 ];
