@@ -46,6 +46,10 @@ function inspectValue(value, depth = 0, seen = new WeakSet()) {
   }
   if (typeof value === "string") {
     if (value.length > 100_000) throw new OfflineCacheError("Offline data contains an oversized string.");
+    if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(value) ||
+        /(?:\\+?\\d[\\s().-]*){10,}/.test(value)) {
+      throw new OfflineCacheError("Contact-like personal data is not approved for offline storage.");
+    }
     return;
   }
   if (typeof value !== "object" || seen.has(value)) throw new OfflineCacheError("Offline data must be plain, acyclic JSON-compatible data.");
