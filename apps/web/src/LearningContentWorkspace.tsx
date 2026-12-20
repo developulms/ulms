@@ -6,7 +6,7 @@ type ContentType = "document" | "link" | "video" | "file";
 type ContentItem = {
   _id: string; courseOfferingId: string; contentType: ContentType; title: string;
   status: "draft" | "published" | "archived"; currentPublishedVersion: number | null;
-  published: ContentVersion | null; createdAt: string; updatedAt: string;
+  published: ContentVersion | null; draft: ContentVersion | null; createdAt: string; updatedAt: string;
 };
 type ContentVersion = {
   _id: string; contentId: string; version: number; body: string; resourceUrl: string | null;
@@ -28,7 +28,7 @@ function isItem(value: unknown): value is ContentItem {
     types.includes(row.contentType as ContentType) && typeof row.title === "string" &&
     ["draft", "published", "archived"].includes(String(row.status)) &&
     (row.currentPublishedVersion === null || Number.isInteger(row.currentPublishedVersion)) &&
-    (row.published === null || isVersion(row.published)) &&
+    (row.published === null || isVersion(row.published)) && (row.draft === null || isVersion(row.draft)) &&
     typeof row.createdAt === "string" && typeof row.updatedAt === "string";
 }
 function isList(value: unknown): value is { items: ContentItem[]; limit: number } {
@@ -111,7 +111,7 @@ export default function LearningContentWorkspace({ request }: { request: ApiRequ
         courseOfferingId:offeringId, contentType, title:title.trim(), body:body.trim(),
         ...(resourceUrl.trim()?{resourceUrl:resourceUrl.trim()}:{})
       })});
-      if (!result || typeof result !== "object" || !isItem({...result as object, published:null})) throw new Error("INVALID_RESPONSE");
+      if (!result || typeof result !== "object" || !isItem({...result as object, published:null, draft: (result as Record<string, unknown>).draft ?? null})) throw new Error("INVALID_RESPONSE");
       if (current !== mutation.current) return;
       setTitle(""); setBody(""); setResourceUrl("");
       await load(); setMessage("Draft learning content created. Publish it when ready for learners.");
@@ -173,7 +173,7 @@ export default function LearningContentWorkspace({ request }: { request: ApiRequ
           <small>{item.contentType} · Published version {item.currentPublishedVersion ?? "—"}</small>
           <button type="button" className="btn secondary" onClick={()=>void loadVersions(item._id)}>Version history</button>
           {item.status!=="archived" && <button type="button" className="btn secondary" onClick={()=>{setSelected(item._id);setRevisionTitle(item.title);setRevisionBody("");setRevisionUrl("");}}>Prepare revision</button>}
-          {item.status==="draft" && <button type="button" className="btn primary" disabled={busy} onClick={()=>void action(item._id,"publish")}>Publish latest draft</button>}
+          {item.draft !== null && <button type="button" className="btn primary" disabled={busy} onClick={()=>void action(item._id,"publish")}>Publish latest draft</button>}
           {item.status!=="archived" && <button type="button" className="btn secondary" disabled={busy} onClick={()=>void action(item._id,"archive")}>Archive</button>}
           {item.published && <details><summary>Published content · v{item.published.version}</summary><p>{item.published.body}</p>{item.published.resourceUrl && <a href={item.published.resourceUrl} target="_blank" rel="noreferrer">Open learning resource</a>}</details>}
         </article>)}</div>}
