@@ -9,6 +9,15 @@ const isDateValue = value => {
   const parsed = new Date(value);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value;
 };
+const isValidTimezone = value => {
+  if (typeof value !== "string" || value.trim().length === 0 || value.length > 100) return false;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value }).format(0);
+    return true;
+  } catch {
+    return false;
+  }
+};
 const isHoliday = value => isRecord(value) &&
   typeof value.code === "string" && /^[A-Z0-9][A-Z0-9_-]{1,31}$/.test(value.code) &&
   typeof value.name === "string" && value.name.trim().length >= 2 && value.name.length <= 120 &&
@@ -22,7 +31,7 @@ export function isPolicyList(value) {
       !Number.isInteger(item.version) || item.version <= 0 ||
       typeof item.name !== "string" || item.name.trim().length < 2 || item.name.length > 120 ||
       !["draft", "published", "retired"].includes(item.status) ||
-      typeof item.timezone !== "string" || item.timezone.length === 0 ||
+      !isValidTimezone(item.timezone) ||
       !isDateValue(item.effectiveFrom) ||
       !(item.effectiveTo === null || (isDateValue(item.effectiveTo) && item.effectiveTo > item.effectiveFrom)) ||
       !isRecord(item.academicYearBoundary) ||
@@ -36,6 +45,7 @@ export function isPolicyList(value) {
       !Number.isInteger(item.registrationWindowDays) || item.registrationWindowDays < 0 || item.registrationWindowDays > 3650 ||
       !Number.isInteger(item.examinationWindowDays) || item.examinationWindowDays < 0 || item.examinationWindowDays > 3650 ||
       !Array.isArray(item.holidays) || item.holidays.length > 200 || !item.holidays.every(isHoliday) ||
+      new Set(item.holidays.map(holiday => holiday.code)).size !== item.holidays.length ||
       !isCanonicalTimestamp(item.createdAt) ||
       (item.updatedAt !== undefined && !isCanonicalTimestamp(item.updatedAt))) return false;
     const boundary = new Date(Date.UTC(2000, item.academicYearBoundary.month - 1, item.academicYearBoundary.day));
