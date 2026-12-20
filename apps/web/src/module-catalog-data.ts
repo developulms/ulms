@@ -459,8 +459,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "FIN-003"
     ],
-    "status": "Planned",
-    "acceptance": "Receipts are issued only for verified transactions and are auditable."
+    "status": "In progress",
+    "acceptance": "Receipt policy permits immutable receipt metadata only for an explicitly verified settled payment, validates positive integer minor-unit amount, ISO currency, settlement/issue UTC timestamps, bounded account/payment/provider references and unique idempotency reference, and excludes payment-instrument secrets. Provider settlement verification, atomic ledger linkage, receipt numbering, reversal/credit-note lifecycle, delivery, audit and replica-set acceptance remain outstanding."
   },
   {
     "id": "FIN-005",
