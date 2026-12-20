@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { isNotificationCursorCycle, mergeNotificationPage } from "./notification-pagination.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type NotificationItem = {
@@ -67,10 +68,12 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
   const [sending, setSending] = useState(false);
   const [markingIds, setMarkingIds] = useState<Set<string>>(() => new Set());
   const requestEpoch = useRef(0);
+  const consumedCursors = useRef(new Set<string>());
 
   const refresh = useCallback(async () => {
     const epoch = ++requestEpoch.current;
     setLoadingMore(false);
+    consumedCursors.current.clear();
     setSending(false);
     setMarkingIds(new Set());
     setState("loading");
@@ -99,26 +102,32 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
   const loadMore = async () => {
     if (!nextCursor || loadingMore || state !== "ready") return;
     const epoch = requestEpoch.current;
+    if (consumedCursors.current.has(nextCursor)) {
+      setNextCursor(null);
+      setInboxMessage("The notification service returned a repeated page cursor. Pagination has stopped to prevent duplicate or looping results.");
+      return;
+    }
     setLoadingMore(true);
     setInboxMessage("");
     try {
       const result: unknown = await request(`/notifications/me?limit=25&cursor=${encodeURIComponent(nextCursor)}`);
       if (epoch !== requestEpoch.current) return;
       if (!isInbox(result)) throw new Error("The next notification page failed response validation.");
-      setItems(current => {
-        const known = new Set(current.map(item => item.notificationId));
-        const additions = result.items.filter(item => {
-          if (known.has(item.notificationId)) return false;
-          known.add(item.notificationId);
-          return true;
-        });
-        return [...current, ...additions];
-      });
+      if (isNotificationCursorCycle(consumedCursors.current, nextCursor, result.nextCursor)) {
+        throw new Error("NOTIFICATION_CURSOR_CYCLE");
+      }
+      setItems(current => mergeNotificationPage(current, result.items));
+      consumedCursors.current.add(nextCursor);
       setUnreadCount(result.unreadCount);
       setNextCursor(result.nextCursor);
     } catch (error) {
       if (epoch !== requestEpoch.current) return;
-      setInboxMessage(error instanceof Error ? error.message : "More notifications could not be loaded.");
+      if (error instanceof Error && (error.message === "NOTIFICATION_CURSOR_CYCLE" || error.message === "NOTIFICATION_DUPLICATE_PAGE_ITEM")) {
+        setNextCursor(null);
+        setInboxMessage("The notification service returned an inconsistent page sequence. Pagination has stopped; refresh the inbox before continuing.");
+      } else {
+        setInboxMessage(error instanceof Error ? error.message : "More notifications could not be loaded.");
+      }
     } finally {
       if (epoch === requestEpoch.current) setLoadingMore(false);
     }
@@ -127,6 +136,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
   useEffect(() => {
     void refresh();
     const tenantChanged = () => {
+      consumedCursors.current.clear();
       setItems([]);
       setUnreadCount(0);
       setNextCursor(null);
@@ -138,6 +148,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
     };
     const sessionExpired = () => {
       requestEpoch.current += 1;
+      consumedCursors.current.clear();
       setLoadingMore(false);
       setSending(false);
       setMarkingIds(new Set());
