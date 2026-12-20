@@ -75,7 +75,7 @@ export class AnalyticsService {
   }
 
   async enrollmentByProgram(rawLimit?: string): Promise<{ generatedAt: string; items: EnrollmentProgramCount[]; limit: number }> {
-    this.authorizeRead();
+    const context = this.authorizeRead();
     const limit = rawLimit === undefined ? 50 : Number(rawLimit);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
       throw new BadRequestException("Report limit must be from 1 to 100.");
@@ -90,16 +90,16 @@ export class AnalyticsService {
       {
         $lookup: {
           from: "tenant_resource_registry",
-          let: { offeringId: "$parentResourceId", tenantId: "$tenantId" },
+          localField: "parentResourceId",
+          foreignField: "resourceId",
           pipeline: [
-            { $match: { $expr: { $and: [
-              { $eq: ["$tenantId", "$tenantId"] },
-              { $eq: ["$resourceType", "course_offering"] },
-              { $eq: ["$resourceId", "$offeringId"] },
-              { $eq: ["$status", "active"] },
-              { $eq: ["$parentResourceType", "academic_program"] },
-              { $eq: [{ $type: "$parentResourceId" }, "string"] }
-            ] } } },
+            { $match: {
+              tenantId: context.tenantId,
+              resourceType: "course_offering",
+              status: "active",
+              parentResourceType: "academic_program",
+              parentResourceId: { $type: "string" }
+            } },
             { $project: { _id: 0, resourceId: 1, parentResourceId: 1 } }
           ],
           as: "offering"
@@ -109,20 +109,19 @@ export class AnalyticsService {
       { $group: {
         _id: "$offering.parentResourceId",
         activeEnrollments: { $sum: 1 },
-        offeringIds: { $addToSet: "$offering.resourceId" },
-        tenantId: { $first: "$tenantId" }
+        offeringIds: { $addToSet: "$offering.resourceId" }
       } },
       {
         $lookup: {
           from: "tenant_resource_registry",
-          let: { programId: "$_id", tenantId: "$tenantId" },
+          localField: "_id",
+          foreignField: "resourceId",
           pipeline: [
-            { $match: { $expr: { $and: [
-              { $eq: ["$tenantId", "$tenantId"] },
-              { $eq: ["$resourceType", "academic_program"] },
-              { $eq: ["$resourceId", "$programId"] },
-              { $eq: ["$status", "active"] }
-            ] } } },
+            { $match: {
+              tenantId: context.tenantId,
+              resourceType: "academic_program",
+              status: "active"
+            } },
             { $project: { _id: 0, displayName: 1 } }
           ],
           as: "program"
