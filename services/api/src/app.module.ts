@@ -14,6 +14,7 @@ import { LearningModule } from "./learning/learning.module";
 import { ActivityModule } from "./activity/activity.module";
 import { AgentModule } from "./agent/agent.module";
 import { NotificationsModule } from "./notifications/notifications.module";
+import { StudentProfileModule } from "./people/student-profile.module";
 import { AnnouncementsModule } from "./announcements/announcements.module";
 
 @Module({
