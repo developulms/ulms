@@ -18,8 +18,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-006"
     ],
-    "status": "Planned",
-    "acceptance": "Tenant creation, activation, suspension and retirement are authorized, audited and repeatable."
+    "status": "In progress",
+    "acceptance": "Pure lifecycle policy validates tenant identifiers, explicit lifecycle transitions and expected versions; retirement is terminal. MongoDB provisioning saga, privileged authorization, audit/outbox and MAC/MAD acceptance remain outstanding."
   },
   {
     "id": "PLT-003",
