@@ -55,3 +55,22 @@ test("self-service update fails closed when active membership or identity link i
   const { service: noLink } = setup({ link: null });
   await assert.rejects(noLink.updateMine({ ...command, studentId: undefined }), NotFoundException);
 });
+
+test("allows optional profile fields to be cleared", async () => {
+  const { service } = setup();
+  await service.update({ ...command, dateOfBirth: "1990-01-01" });
+  const updated = await service.update({
+    ...command,
+    requestId: "profile-clear-optional-fields",
+    expectedVersion: 1,
+    preferredName: "",
+    email: "",
+    phone: "",
+    dateOfBirth: ""
+  });
+  assert.equal(updated.version, 2);
+  assert.equal(updated.preferredName, null);
+  assert.equal(updated.email, null);
+  assert.equal(updated.phone, null);
+  assert.equal(updated.dateOfBirth, null);
+});
