@@ -10,8 +10,8 @@ test("institutional reporting module and responsive workspace are registered", a
     readFile(path.join(root, "analytics/analytics.module.ts"), "utf8"),
     readFile(path.join(root, "analytics/analytics.controller.ts"), "utf8"),
     readFile(path.join(root, "analytics/analytics.service.ts"), "utf8"),
-    readFile(path.join(__dirname, "../../apps/web/src/App.tsx"), "utf8"),
-    readFile(path.join(__dirname, "../../apps/web/src/InstitutionalReportsWorkspace.tsx"), "utf8")
+    readFile(path.join(__dirname, "../../../apps/web/src/App.tsx"), "utf8"),
+    readFile(path.join(__dirname, "../../../apps/web/src/InstitutionalReportsWorkspace.tsx"), "utf8")
   ]);
   assert.match(app, /AnalyticsModule/);
   assert.match(moduleSource, /TenantContextModule/);
