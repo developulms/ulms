@@ -233,8 +233,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005",
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Authorized learners and instructors access the correct course workspace."
+    "status": "In progress",
+    "acceptance": "Responsive learning workspace validates active tenant course offerings for instructor selection and retains student assignment/submission access; role-specific course overview, learner roster, live isolation and browser acceptance remain open."
   },
   {
     "id": "LRN-002",
