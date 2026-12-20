@@ -97,12 +97,12 @@ test("rejects resources that are not linked to an active digital catalog record"
 
 test("rejects unsafe URLs, role-policy mismatches, expired licences and accessor-backed input", async () => {
   const { service, run } = setup();
-  await assert.rejects(run(() => service.create(createInput({ resourceUrl: "http://provider.example/file" })), BadRequestException);
-  await assert.rejects(run(() => service.create(createInput({ resourceUrl: "https://user:pass@provider.example/file" })), BadRequestException);
-  await assert.rejects(run(() => service.create(createInput({ resourceUrl: "https://localhost/resource" })), BadRequestException);
-  await assert.rejects(run(() => service.create(createInput({ accessLevel: "roles", allowedRoles: [] })), BadRequestException);
-  await assert.rejects(run(() => service.create(createInput({ accessLevel: "institutional", allowedRoles: ["student"] })), BadRequestException);
-  await assert.rejects(run(() => service.create(createInput({ licenceExpiresAt: "2020-01-01T00:00:00.000Z" })), BadRequestException);
+  await assert.rejects(run(() => service.create(createInput({ resourceUrl: "http://provider.example/file" }))), BadRequestException);
+  await assert.rejects(run(() => service.create(createInput({ resourceUrl: "https://user:pass@provider.example/file" }))), BadRequestException);
+  await assert.rejects(run(() => service.create(createInput({ resourceUrl: "https://localhost/resource" }))), BadRequestException);
+  await assert.rejects(run(() => service.create(createInput({ accessLevel: "roles", allowedRoles: [] }))), BadRequestException);
+  await assert.rejects(run(() => service.create(createInput({ accessLevel: "institutional", allowedRoles: ["student"] }))), BadRequestException);
+  await assert.rejects(run(() => service.create(createInput({ licenceExpiresAt: "2020-01-01T00:00:00.000Z" }))), BadRequestException);
   const accessor = createInput();
   Object.defineProperty(accessor, "title", { enumerable: true, get() { throw new Error("getter executed"); } });
   await assert.rejects(run(() => service.create(accessor)), BadRequestException);
