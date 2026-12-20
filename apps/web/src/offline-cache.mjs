@@ -9,7 +9,14 @@ const ALLOWED_COLLECTIONS = new Set([
   "academic-calendar",
   "library-metadata"
 ]);
-const FORBIDDEN_KEY = /(?:token|secret|password|credential|authorization|cookie|session|payment|bank|health|medical|grade|result|transcript|assessment|submission|message|email|phone|address|birth|national|passport|identity|personal)/i;
+const SAFE_FIELDS = new Set([
+  "_id", "id", "code", "title", "name", "description", "summary", "plainText",
+  "moduleCode", "moduleTitle", "resourceType", "materialType", "subjectCodes",
+  "startDate", "endDate", "registrationStartDate", "registrationEndDate",
+  "examinationStartDate", "examinationEndDate", "academicYearCode", "termCode",
+  "termName", "timezone", "language", "version", "updatedAt", "publishedAt",
+  "durationMinutes", "format", "status"
+]);
 
 export class OfflineCacheError extends Error {
   constructor(message) { super(message); this.name = "OfflineCacheError"; }
@@ -53,7 +60,7 @@ function inspectValue(value, depth = 0, seen = new WeakSet()) {
       throw new OfflineCacheError("Offline records must contain plain data objects.");
     }
     for (const key of Reflect.ownKeys(value)) {
-      if (typeof key !== "string" || FORBIDDEN_KEY.test(key)) throw new OfflineCacheError("Sensitive fields are not approved for offline storage.");
+      if (typeof key !== "string" || !SAFE_FIELDS.has(key)) throw new OfflineCacheError("This field is not in the approved offline data contract.");
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
         throw new OfflineCacheError("Offline records must contain own enumerable data properties.");
