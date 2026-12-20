@@ -235,7 +235,7 @@ export default function LearningGradebookWorkspace({ request }: { request: ApiRe
             <small>Attempt {row.attempt} · Submitted {new Date(row.submittedAt).toLocaleString()}</small>
             <p>{row.responseText}</p>
             {row.grade ? <><strong>{row.grade.score} / {row.grade.maximumPoints} ({row.grade.percentage}%)</strong><p>{row.grade.feedback}</p></> :
-              gradebook.scheme && row.submissionStatus === "submitted" ? <>
+              gradebook.scheme && (row.submissionStatus === "submitted" || row.submissionStatus === "reviewed") ? <>
                 <label>Score<input type="number" min="0" max={gradebook.scheme.maximumPoints} step="0.01" value={scores[row.submissionId] ?? ""} onChange={event => setScores(previous => ({ ...previous, [row.submissionId]: event.target.value }))} /></label>
                 <label>Feedback<textarea rows={3} value={feedback[row.submissionId] ?? ""} onChange={event => setFeedback(previous => ({ ...previous, [row.submissionId]: event.target.value }))} /></label>
                 <button type="button" className="btn primary" onClick={() => void grade(row)} disabled={saving}>Record grade</button>
