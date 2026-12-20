@@ -10,13 +10,16 @@ test("MAD repository bounds every dashboard count query and preserves the transa
     ["platform_demo_data_approvals", 3],
     ["tenant_memberships", 4],
     ["platform_demo_datasets", 5],
-    ["platform_audit_events", 6]
+    ["platform_audit_events", 6],
+    ["tenant_registry", 8],
+    ["tenant_activity_events", 7]
   ]);
   const database = {
     collection(name) {
       return {
         countDocuments: async (filter, options) => {
           calls.push({ name, filter, options });
+          if (name === "tenant_registry") return Object.keys(filter).length === 0 ? 8 : ({ provisioning: 1, active: 5, suspended: 1, archived: 1 }[filter.status] ?? 2);
           return values.get(name);
         },
         aggregate: () => { throw new Error("Unbounded aggregate must not be used by MAD"); },
@@ -38,16 +41,22 @@ test("MAD repository bounds every dashboard count query and preserves the transa
     success: 6, denied: 6, failure: 6
   });
 
-  assert.equal(calls.length, 13, "three scalar counts, seven dataset counts and three action counts are issued");
+  assert.deepEqual(await repository.tenantLifecycleCounts(session), { total: 8, provisioning: 1, active: 5, suspended: 1, archived: 1 });
+  assert.equal(await repository.countRecentlyCreatedTenants(since, session), 2);
+  assert.equal(await repository.countRecordedTenantActivityEvents(since, session), 7);
+  assert.equal(calls.length, 20, "three scalar counts, five tenant lifecycle counts, two activity counts, seven dataset counts and three action counts are issued");
   for (const call of calls) {
     assert.equal(call.options.session, session);
     assert.equal(call.options.maxTimeMS, 5_000);
-    assert.equal(call.options.limit, call.name === "tenant_memberships" ? 1_000_001 : 100_001);
+    assert.equal(call.options.limit, call.name === "tenant_memberships" || call.name === "tenant_activity_events" ? (call.name === "tenant_memberships" ? 1_000_001 : 1_000_001) : 100_001);
   }
   assert.deepEqual(calls.filter(call => call.name === "platform_demo_datasets").map(call => call.filter), [
     {}, { enabled: true }, { enabled: false }, { hidden: true }, { hidden: false },
     { environment: "TEST" }, { environment: "SANDBOX" }
   ]);
+  const activityCalls = calls.filter(call => call.name === "tenant_activity_events");
+  assert.equal(activityCalls.length, 1);
+  assert.deepEqual(activityCalls[0].filter, { occurredAt: { $gte: since } });
   const actionCalls = calls.filter(call => call.name === "platform_audit_events");
   assert.equal(actionCalls.length, 3);
   for (const call of actionCalls) {
