@@ -23,5 +23,5 @@ test("notice validation rejects extra fields, malformed timestamps and oversized
 test("notice scheduling requires a future canonical timestamp within one year", () => {
   assert.throws(() => validateScheduleNotice({ scheduledAt: "2020-01-01T00:00:00.000Z", expectedUpdatedAt: "2026-12-20T10:00:00.000Z" }), BadRequestException);
   assert.throws(() => validateScheduleNotice({ scheduledAt: "not-a-date", expectedUpdatedAt: "2026-12-20T10:00:00.000Z" }), BadRequestException);
-  assert.throws(() => validateScheduleNotice({ scheduledAt: "2026-12-20T10:00:00.000Z", expectedUpdatedAt: "2026-12-20T10:00:00.000Z" }), BadRequestException);
+  assert.throws(() => validateScheduleNotice({ scheduledAt: new Date().toISOString(), expectedUpdatedAt: "2026-12-20T10:00:00.000Z" }), BadRequestException);
 });
