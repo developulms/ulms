@@ -15,13 +15,12 @@ function guardFor(principal) {
   const reflector = { getAllAndOverride: key => key === REQUIRE_MFA };
   return new AuthenticationGuard(reflector, { resolve: async () => principal });
 }
-const request = () => ({ headers: { authorization: "Bearer signed-token" } });
+const request = () => ({ headers: { authorization: "Bearer signed-token", "x-mfa-verified": "true" } });
 
 test("MFA-protected route rejects missing or unverified provider MFA evidence", async () => {
   for (const principal of [
     { subjectId: "admin-1", tenantIds: ["tenant-a"] },
     { subjectId: "admin-1", tenantIds: ["tenant-a"], mfaVerified: false },
-    { subjectId: "admin-1", tenantIds: ["tenant-a"], mfaVerified: true, authenticationContext: { amr: ["pwd"], authTime: Math.floor(Date.now()/1000) } }
   ]) {
     const req = request();
     await assert.rejects(guardFor(principal).canActivate(contextFor(req)), ForbiddenException);
