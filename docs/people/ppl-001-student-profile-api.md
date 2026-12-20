@@ -15,6 +15,10 @@ Profile fields are limited to the PPL-001 contract. No profile is exposed by lis
 - `GET /people/students/:studentId/profile` — `people.student-profile.read`
 - `POST /people/students/:studentId/profile` — `people.student-profile.write`
 
+## Frontend integration
+
+The Students navigation destination mounts a tenant-keyed student-profile workspace. It supports explicit student-resource lookup, tenant/student-bound response validation, profile editing, version-aware writes and user-visible permission/version conflict handling. The UI does not treat navigation as authorization; the API remains authoritative.
+
 ## Verification
 
 Service and migration regression tests cover tenant-bound membership, validation, version conflicts, request replay, outbox transaction participation, strict schema and index registration. These tests are added but still require execution in CI and authenticated replica-set HTTP acceptance. Permission grants must be provisioned through the tenant authorization lifecycle before tenant users can call the routes.
