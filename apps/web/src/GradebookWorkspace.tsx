@@ -997,7 +997,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     try {
       const result: unknown = await request<unknown>("/academic/gradebook/offerings/" + encodeURIComponent(loadedOffering) + "/review-queue");
       if (!isAssessmentList(result, loadedOffering)) throw new Error("INVALID_RESPONSE");
-      setReviewQueueItems(result.reviewQueueItems.filter(item => item.status === "submitted"));
+      setReviewQueueItems(result.items.filter(item => item.status === "submitted"));
       setReviewQueueMessage("Review queue refreshed. " + result.items.filter(item => item.status === "submitted").length + " submitted assessment(s).");
     } catch (error) {
       setReviewQueueItems([]);
