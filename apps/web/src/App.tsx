@@ -25,7 +25,6 @@ import { filterWorkspaceGroups } from "./workspace-navigation.mjs";
 import { getOverviewReadiness } from "./overview-readiness.mjs";
 import PreferencesWorkspace from "./PreferencesWorkspace";
 import DeviceWorkspace from "./DeviceWorkspace";
-import OfflineDataWorkspace from "./OfflineDataWorkspace";
 import HostingDeploymentWorkspace from "./HostingDeploymentWorkspace";
 import InstitutionalResourceWorkspace from "./InstitutionalResourceWorkspace";
 import CourseOfferingWorkspace from "./CourseOfferingWorkspace";
