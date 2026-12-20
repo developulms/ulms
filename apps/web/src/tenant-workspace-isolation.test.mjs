@@ -25,11 +25,12 @@ test("active tenant changes publish one context invalidation from the auth clien
 
 test("authenticated application shell binds approved offline cache cleanup to verified tenant and subject context", async () => {
   const source = await readFile(new URL("./App.tsx", import.meta.url), "utf8");
+  const authSource = await readFile(new URL("./auth-client.ts", import.meta.url), "utf8");
   assert.match(source, /bindScopedOfflineCacheLifecycle, createIndexedDbOfflineStorage, createScopedOfflineCache/);
   assert.match(source, /setActiveSubjectId\(session\.subjectId\)/);
   assert.match(source, /getScope:\(\)=>\{const tenantId=getActiveTenantId\(\);return tenantId\?\{tenantId,subjectId:activeSubjectId\}:null;\}/);
   assert.match(source, /setActiveSubjectId\(null\)/);
-  assert.match(source, /ulms:tenant-context-changed/);
+  assert.match(authSource, /ulms:tenant-context-changed/);
   assert.match(source, /ulms:session-expired/);
   assert.match(source, /OFFLINE CACHE CLEANUP NEEDS ATTENTION/);
 });
