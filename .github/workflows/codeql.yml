@@ -6,9 +6,9 @@ concurrency:
 
 on:
   push:
-    branches: [main]
+    branches: [main, "execution/**", "feature/**", "sync/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "execution/**", "feature/**", "sync/**"]
   schedule:
     - cron: "23 4 * * 1"
   workflow_dispatch:
