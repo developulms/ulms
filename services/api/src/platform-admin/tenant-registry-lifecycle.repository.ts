@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { ClientSession, Collection, Document, UpdateResult } from "mongodb";
+import { ClientSession, Collection, Document, ObjectId, UpdateResult } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 
 export interface TenantRegistryLifecycleRecord extends Document {
-  readonly _id: unknown;
+  readonly _id: ObjectId;
   readonly slug: string;
   readonly status: string;
   readonly updatedAt: Date;
@@ -29,7 +29,7 @@ export class TenantRegistryLifecycleRepository {
   }
 
   compareAndSetLifecycle(input: {
-    id: unknown;
+    id: ObjectId;
     slug: string;
     previousStatus: string;
     expectedUpdatedAt: Date;
