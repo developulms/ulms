@@ -1949,7 +1949,7 @@ export class GradebookService {
     });
   }
 
-  async listReviewQueue(courseOfferingId: string): Promise<{ items: GradeAssessmentDocument[]; limit: number }> {
+  async listReviewQueue(courseOfferingId: string): Promise<{ items: Array<Omit<GradeAssessmentDocument, "tenantId" | "scoreWriteGuardRevision">>; limit: number }> {
     const permission = "academic.gradebook.assessment.review.read";
     const context = this.tenantContext.require();
     return this.mongo.withTransaction(async (session) => {
@@ -1972,7 +1972,7 @@ export class GradebookService {
           delete safe.tenantId;
           delete safe.scoreWriteGuardRevision;
           return safe;
-        }) as GradeAssessmentDocument[],
+        }),
         limit: MAX_ASSESSMENTS
       };
     });
