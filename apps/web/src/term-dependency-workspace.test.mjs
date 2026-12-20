@@ -16,3 +16,10 @@ test("term dependency mutations cannot publish stale results after the panel unm
     assert.match(action, /if \(mutation === mutationSequence\.current\) setBusy\(false\)/);
   }
 });
+
+
+test("workspace input validation and HTML length match the 128-character API limit", async () => {
+  const source = await readFile(new URL("./AcademicTermDependenciesWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(source, /id\.length > 128\).*1–128 characters/);
+  assert.match(source, /maxLength=\{128\} value=\{dependencyId\}/);
+});
