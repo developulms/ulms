@@ -36,6 +36,7 @@ test("platform MAC grant inventory requires signed step-up and active grant and 
             tenantIds: ["tenant-a"],
             roles: [],
             permissions: [],
+            mfaVerified: true,
             ...(credential === "platform-grant-admin" ? {
               authenticationContext: {
                 acr: "urn:ulms:platform-admin:mfa",
