@@ -97,14 +97,8 @@ export class AcademicTermDependencyService {
     input: { calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string },
     session: ClientSession
   ): Promise<AcademicTermDependencyDocument> {
+    this.assertDependencyIdentity(input);
     const context = this.tenantContext.require();
-    if (!input || typeof input !== "object" ||
-        typeof input.calendarId !== "string" || input.calendarId.length < 1 || input.calendarId.length > 128 ||
-        typeof input.termCode !== "string" || !/^[A-Z0-9_-]{1,24}$/.test(input.termCode) ||
-        typeof input.dependencyId !== "string" || input.dependencyId.length < 1 || input.dependencyId.length > 128 ||
-        !["timetable", "course-offering", "enrolment", "attendance", "assessment", "finance"].includes(input.dependencyType)) {
-      throw new BadRequestException("Academic term dependency identity is invalid.");
-    }
     const calendar = await this.calendars.findOne({ _id: input.calendarId }, session);
     if (!calendar) throw new NotFoundException("Academic calendar was not found.");
     if (calendar.status !== "published") {
@@ -148,6 +142,7 @@ export class AcademicTermDependencyService {
     input: { calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string },
     session: ClientSession
   ): Promise<boolean> {
+    this.assertDependencyIdentity(input);
     const existing = await this.dependencies.findOne({
       calendarId: input.calendarId,
       termCode: input.termCode,
@@ -163,6 +158,7 @@ export class AcademicTermDependencyService {
     input: { calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string },
     session: ClientSession
   ): Promise<void> {
+    this.assertDependencyIdentity(input);
     const context = this.tenantContext.require();
     const current = await this.dependencies.findOne({
       calendarId: input.calendarId,
