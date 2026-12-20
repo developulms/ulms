@@ -21,4 +21,11 @@ export class AnalyticsController {
   enrollmentByOffering(@Query("limit") limit?: string) {
     return this.analytics.enrollmentByOffering(limit);
   }
+ 
+  @Get("enrollment-by-program")
+  @RequireAccess({ permissions: ["analytics.report.read"] })
+  @ApiOperation({ summary: "Read bounded active enrollment totals grouped by active academic programme" })
+  enrollmentByProgram(@Query("limit") limit?: string) {
+    return this.analytics.enrollmentByProgram(limit);
+  }
 }
