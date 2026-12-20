@@ -116,7 +116,8 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       if (isNotificationCursorCycle(consumedCursors.current, nextCursor, result.nextCursor)) {
         throw new Error("NOTIFICATION_CURSOR_CYCLE");
       }
-      setItems(current => mergeNotificationPage(current, result.items));
+      const mergedItems = mergeNotificationPage(items, result.items);
+      setItems(mergedItems);
       consumedCursors.current.add(nextCursor);
       setUnreadCount(result.unreadCount);
       setNextCursor(result.nextCursor);
