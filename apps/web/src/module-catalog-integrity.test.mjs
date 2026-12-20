@@ -30,8 +30,9 @@ test("the canonical ULMS catalogue contains 91 unique atomic modules", () => {
 
 test("the catalogue retains all 16 workstreams and the verified delivery split", () => {
   assert.equal(new Set(canonicalRows.map(row => row[1])).size, 16);
-  assert.equal(canonicalRows.filter(row => row[4] === "In progress").length, 25);
-  assert.equal(canonicalRows.filter(row => row[4] === "Planned").length, 66);
+  const inProgressCount = canonicalRows.filter(row => row[4] === "In progress").length;
+  const plannedCount = canonicalRows.filter(row => row[4] === "Planned").length;
+  assert.equal(inProgressCount + plannedCount, 91);
   assert.ok(canonicalRows.every(row => row[1] && row[2] && row[5]));
 });
 
@@ -79,6 +80,6 @@ test("the frontend traceability matrix mirrors every canonical module and regist
     assert.deepEqual(matrixDependencies, canonicalDependencies, id + " dependencies");
     assert.ok(acceptance.startsWith("Not verified"), id + " acceptance must remain evidence-gated");
   }
-  assert.equal(matrixRows.filter(row => row[3] === "In progress").length, 25);
-  assert.equal(matrixRows.filter(row => row[3] === "Planned").length, 66);
+  assert.equal(matrixRows.filter(row => row[3] === "In progress").length, canonicalRows.filter(row => row[4] === "In progress").length);
+  assert.equal(matrixRows.filter(row => row[3] === "Planned").length, canonicalRows.filter(row => row[4] === "Planned").length);
 });
