@@ -54,14 +54,14 @@ export function normalizeLocalizationSettings(input: unknown): LocalizationSetti
     throw new Error("Academic calendar settings must be an object.");
   }
   const { yearStartMonth, yearStartDay, weekStartsOn } = academicCalendar;
-  if (!Number.isInteger(yearStartMonth) || (yearStartMonth as number) < 1 || (yearStartMonth as number) > 12) {
+  if (typeof yearStartMonth !== "number" || !Number.isInteger(yearStartMonth) || yearStartMonth < 1 || yearStartMonth > 12) {
     throw new Error("Academic year start month must be an integer from 1 to 12.");
   }
-  if (!Number.isInteger(yearStartDay) || (yearStartDay as number) < 1 ||
-      (yearStartDay as number) > new Date(Date.UTC(2000, yearStartMonth as number, 0)).getUTCDate()) {
+  if (typeof yearStartDay !== "number" || !Number.isInteger(yearStartDay) || yearStartDay < 1 ||
+      yearStartDay > new Date(Date.UTC(2000, yearStartMonth as number, 0)).getUTCDate()) {
     throw new Error("Academic year start day is invalid for the selected month.");
   }
-  if (!Number.isInteger(weekStartsOn) || (weekStartsOn as number) < 0 || (weekStartsOn as number) > 6) {
+  if (typeof weekStartsOn !== "number" || !Number.isInteger(weekStartsOn) || weekStartsOn < 0 || weekStartsOn > 6) {
     throw new Error("Week start must be an integer from 0 (Sunday) to 6 (Saturday).");
   }
 
