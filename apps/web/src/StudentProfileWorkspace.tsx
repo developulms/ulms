@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getActiveTenantId } from "./auth-client";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type StudentProfile = {
@@ -7,10 +8,10 @@ type StudentProfile = {
   legalGivenName: string; legalFamilyName: string; preferredName: string | null;
   email: string | null; phone: string | null; dateOfBirth: string | null; updatedAt: string;
 };
-function isProfile(value: unknown): value is StudentProfile {
+function isProfile(value: unknown, expectedTenantId: string): value is StudentProfile {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const item = value as Record<string, unknown>;
-  return typeof item.id === "string" && typeof item.tenantId === "string" &&
+  return typeof item.id === "string" && item.tenantId === expectedTenantId &&
     typeof item.studentId === "string" && Number.isSafeInteger(item.version) && Number(item.version) > 0 &&
     ["PENDING", "ACTIVE", "SUSPENDED", "WITHDRAWN"].includes(String(item.status)) &&
     typeof item.legalGivenName === "string" && typeof item.legalFamilyName === "string" &&
@@ -29,10 +30,16 @@ export default function StudentProfileWorkspace({ request }: { request: ApiReque
     let active = true;
     setLoading(true);
     setError("");
+    const expectedTenantId = getActiveTenantId();
+    if (!expectedTenantId) {
+      setError("Select an active institution before viewing your student profile.");
+      setLoading(false);
+      return () => { active = false; };
+    }
     request<unknown>("/people/students/me/profile")
       .then(value => {
         if (!active) return;
-        if (!isProfile(value)) throw new Error("The student profile response did not match the expected contract.");
+        if (!isProfile(value, expectedTenantId)) throw new Error("The student profile response did not match the active tenant contract.");
         setProfile(value);
       })
       .catch(() => {
