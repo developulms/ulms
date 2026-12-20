@@ -120,6 +120,7 @@ export function openOfflineDatabase(factory = globalThis.indexedDB) {
 export async function putOfflineRecord(scope, collection, key, value, options = {}) {
   const verified = createOfflineScope(scope?.tenantId, scope?.subjectId);
   validateCollection(collection); validateKey(key);
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new OfflineCacheError("Offline records must be plain data objects.");
   const ttlMs = options.ttlMs === undefined ? 24 * 60 * 60 * 1000 : options.ttlMs;
   if (!Number.isSafeInteger(ttlMs) || ttlMs < 1000 || ttlMs > MAX_TTL_MS) {
     throw new OfflineCacheError("Offline expiry must be between one second and seven days.");
