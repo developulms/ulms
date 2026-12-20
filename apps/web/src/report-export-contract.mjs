@@ -1,10 +1,12 @@
 const STATUSES = new Set(["QUEUED", "PROCESSING", "READY", "FAILED", "EXPIRED"]);
 const FAILURE_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
-const UTC_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$/;
+const UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 
 function isIsoTimestamp(value) {
-  return typeof value === "string" && Number.isFinite(Date.parse(value)) &&
-    /^\d{4}-\d{2}-\d{2}T/.test(value);
+  if (typeof value !== "string" || !UTC_TIMESTAMP.test(value)) return false;
+  const parsed = new Date(value);
+  return Number.isFinite(parsed.getTime()) &&
+    parsed.toISOString().replace(/\.000Z$/, "Z") === value.replace(/\.000Z$/, "Z");
 }
 
 function isSafeRelativeDownloadPath(value) {
