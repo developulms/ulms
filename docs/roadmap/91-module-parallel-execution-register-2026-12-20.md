@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 34 In progress / 57 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 35 In progress / 56 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -48,6 +48,7 @@
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | In progress |
 | IAM-007 | Identity and access management | Security and administrative audit trail | In progress |
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | In progress |
+| OFF-002 | Offline and device capabilities | IndexedDB local persistence | In progress |
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
 | LIB-001 | Library services | Library catalog and holdings | In progress |
 | LIB-002 | Library services | Digital library resources | In progress |
@@ -175,7 +176,7 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | OPS-002 | Operations and reliability | Centralized logs, metrics and traces | PLT-003 | Services emit correlated, privacy-safe operational telemetry. |
 | OPS-005 | Operations and reliability | Deployment and environment configuration | PLT-003 | Environment configuration is reproducible, secret references are externally managed, and approved versioned changes synchronize to Vercel Development, Preview and Production with deployment verification and rollback. |
 
-### Wave 4 — 19 modules
+### Wave 4 — 18 modules
 
 | Module ID | Workstream | Planned module | Prerequisites | Acceptance gate |
 |---|---|---|---|---|
@@ -195,7 +196,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | INT-002 | Integration and orchestration | Webhook intake and verification | INT-001 | Inbound webhooks are authenticated, validated, deduplicated and replay-safe. |
 | INT-005 | Integration and orchestration | Hosting and infrastructure orchestration | PLT-003, IAM-005 | Provisioning actions are scoped, auditable, retry-safe and observable. |
 | DEV-001 | Developer ecosystem | Developer API gateway and contracts | IAM-003, INT-001 | Versioned APIs expose documented, authorized and rate-controlled contracts. |
-| OFF-002 | Offline and device capabilities | IndexedDB local persistence | OFF-001, IAM-001 | Only approved data is cached locally with tenant/user isolation. |
 | OFF-005 | Offline and device capabilities | ULMS Device SDK and device registration | IAM-005, OFF-001 | Supported devices register, authenticate and operate within device policy. |
 | OPS-003 | Operations and reliability | Health checks and alert management | OPS-002 | Readiness/liveness and actionable alerts reflect actual dependencies. |
 | OPS-006 | Operations and reliability | Incident response and disaster recovery | OPS-002, OPS-004 | Incident roles, recovery objectives and tested restoration procedures exist. |
@@ -249,10 +249,10 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 
 ## Scheduling integrity
 
-- Planned modules in source catalogue: 57.
-- Planned modules scheduled in waves: 57.
+- Planned modules in source catalogue: 56.
+- Planned modules scheduled in waves: 56.
 - Unscheduled planned modules: 0.
-- Active modules retained separately: 34.
+- Active modules retained separately: 35.
 - Fully implemented and verified modules at this snapshot: 0.
 
 All currently planned modules are assigned to a dependency wave.
