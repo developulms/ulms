@@ -304,6 +304,20 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       {inboxMessage && <p className="alert" role="status">{inboxMessage}</p>}
     </section>
     <section className="panel">
+      <div className="panel-head"><div><h2>Communication preferences</h2><p>Mute notification categories in this account's inbox. This changes inbox visibility only; it does not change delivery, retention or mandatory institutional notices.</p></div></div>
+      {preferencesState === "loading" && <p role="status">Loading preferences…</p>}
+      {preferencesState === "unavailable" && <p className="alert" role="alert">{preferencesMessage}</p>}
+      {preferencesState === "ready" && <fieldset className="form-panel">
+        <legend>Muted categories</legend>
+        {(["academic", "finance", "service", "system"] as NotificationCategory[]).map(value => <label key={value}>
+          <input type="checkbox" checked={mutedCategories.includes(value)} onChange={event => setMutedCategories((current: NotificationCategory[]) => event.target.checked ? [...current, value] : current.filter((item: NotificationCategory) => item !== value))}/>
+          Mute {value} notifications
+        </label>)}
+        <div className="panel-actions"><button type="button" className="btn primary" onClick={() => void savePreferences()} disabled={savingPreferences}>{savingPreferences ? "Saving…" : "Save preferences"}</button></div>
+      </fieldset>}
+      {preferencesMessage && preferencesState === "ready" && <p className="alert" role="status">{preferencesMessage}</p>}
+    </section>
+    <section className="panel">
       <div className="panel-head"><div><h2>Send an in-app notification</h2><p>Requires the server permission communications.notification.send and an active recipient membership.</p></div></div>
       <form className="form-panel" onSubmit={send}>
         <label>Recipient subject ID<input value={recipientSubjectId} onChange={event => setRecipientSubjectId(event.target.value)} required maxLength={128} autoComplete="off"/></label>
@@ -316,18 +330,4 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       <p className="muted">This first slice persists in-app inbox messages. Email, SMS, push delivery, user preferences, receipts, retries and dead-letter recovery are separate integrations and are not represented as active here.</p>
     </section>
   </div>;
-}    <section className="notifications-panel">
-      <div className="notifications-panel-head"><div><h2>Communication preferences</h2><p>Mute notification categories in this account's inbox. This changes inbox visibility only; it does not change delivery, retention or mandatory institutional notices.</p></div></div>
-      {preferencesState === "loading" && <p role="status">Loading preferences…</p>}
-      {preferencesState === "unavailable" && <p className="notifications-alert" role="alert">{preferencesMessage}</p>}
-      {preferencesState === "ready" && <fieldset className="notifications-form">
-        <legend>Muted categories</legend>
-        {(["academic", "finance", "service", "system"] as NotificationCategory[]).map(value => <label key={value}>
-          <input type="checkbox" checked={mutedCategories.includes(value)} onChange={event => setMutedCategories(current => event.target.checked ? [...current, value] : current.filter(item => item !== value))}/>
-          Mute {value} notifications
-        </label>)}
-        <div className="notifications-panel-actions"><button type="button" className="notifications-button primary" onClick={() => void savePreferences()} disabled={savingPreferences}>{savingPreferences ? "Saving…" : "Save preferences"}</button></div>
-      </fieldset>}
-      {preferencesMessage && preferencesState === "ready" && <p className="notifications-alert" role="status">{preferencesMessage}</p>}
-    </section>
-
+}
