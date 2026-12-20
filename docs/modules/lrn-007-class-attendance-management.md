@@ -13,7 +13,7 @@ Provide tenant-scoped attendance sessions, roster eligibility, attendance captur
 The pure evaluateAttendanceRecording policy establishes a deterministic decision boundary for:
 - supported statuses: present, late, absent and excused;
 - explicit attendance.mark, attendance.correct and attendance.excuse permissions;
-- cancellation and pre-session restrictions;
+- cancellation, pre-session and not-yet-open session restrictions;
 - late/backfilled attendance requiring correction permission and a reason;
 - changed existing records requiring a reason and optimistic revision match;
 - repeated identical statuses returning an idempotent no-op;
