@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Post, Query, Req, BadRequestException } from "@nestjs/common";
+import { Body, Controller, Header, Post, Req, BadRequestException } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AllowWithoutTenant } from "../tenancy/allow-without-tenant.decorator";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
@@ -24,18 +24,17 @@ export class PlatformRegionalSettingsController {
     return { scope, tenantId: scope === "tenant" ? tenantId as string : null };
   }
 
-  @Get()
+  @Post("read")
   @Header("Cache-Control", "no-store, private")
   @ApiOperation({ summary: "Read versioned platform or tenant regional settings" })
   async read(
     @Req() request: { user?: UlmsAuthenticatedPrincipal; id?: string },
-    @Query("scope") scope: string,
-    @Query("tenantId") tenantId?: string
+    @Body() body: { scope?: unknown; tenantId?: unknown }
   ) {
     return this.regionalSettings.read({
       principal: request.user,
       requestId: request.id,
-      ...this.scope(scope, tenantId)
+      ...this.scope(body?.scope, body?.tenantId)
     });
   }
 
