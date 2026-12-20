@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 30 In progress, 61 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 31 In progress, 60 Planned, 0 fully implemented and verified. This Markdown register is the canonical cross-repository module inventory. The development repository maintains a structured frontend mirror at `apps/web/src/module-catalog-data.ts`, checked against this register by CI; the original repository validates this Markdown source directly. Historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -46,7 +46,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | LRN-006 | Learning operations | Learning gradebook | LRN-004, LRN-005 | In progress | Tenant-scoped assignment gradebooks support immutable maximum-points/pass-threshold rules, permissioned scoring of submitted or reviewed work, score bounds, immutable grade records, percentage/pass outcomes, transactional outbox events and a responsive instructor workspace with submission summaries. Remaining: student-facing grade visibility, delegated marker/moderator workflows, corrections/appeals, rubric-level criteria, cross-course aggregation and live replica-set/browser acceptance. |
 | LRN-007 | Learning operations | Class attendance management | ACA-005, PPL-004 | Planned | Attendance is recorded, corrected and reported with role-based access. |
 | LRN-008 | Learning operations | Course discussions and collaboration | LRN-001, COM-003 | Planned | Course conversations are permission-scoped, moderated and auditable. |
-| REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | Planned | Authorized staff enter grades with validation, attribution and change history. |
+| REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | In progress | Tenant-scoped score entry now appends immutable per-revision history with previous/new score, trusted actor attribution and a strict MongoDB validator plus unique revision indexes; score, history and outbox writes share the same transaction. Remaining: confirm the new history-read permission in institutional role/ABAC policy, run live replica-set migration/rollback and concurrent-writer acceptance, and complete end-to-end staff workflow verification. |
 | REC-002 | Grades and academic records | Grade review and approval | REC-001, IAM-004 | Planned | Configurable review/approval gates prevent unauthorized grade release. |
 | REC-003 | Grades and academic records | Results publication | REC-002 | Planned | Approved results are released to intended learners with publication audit. |
 | REC-004 | Grades and academic records | Academic record management | ACA-006, REC-003 | Planned | Student academic history is complete, versioned and access-controlled. |

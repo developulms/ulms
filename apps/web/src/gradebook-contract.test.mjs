@@ -173,3 +173,20 @@ test("assessment creation response confirms the exact offering, draft state and 
   assert.equal(isAssessmentMutationResult({ ...assessment, maxScore: 0 }, offering, payload), false);
   assert.equal(isAssessmentMutationResult(null, offering, payload), false);
 });
+
+import { isGradebookScoreHistoryList } from "./gradebook-contract.mjs";
+const scoreHistoryItem = { _id: "history-1", courseOfferingId: "offering-1", assessmentId: "assessment-1", enrollmentId: "enroll-1", scoreEntryId: "entry-1", revision: 1, previousScore: null, score: 70, actorSubjectId: "lecturer-1", occurredAt: "2026-12-01T10:00:00.000Z" };
+test("accepts bounded score history with strictly increasing revisions", () => {
+  const page = { limit: 100, items: [scoreHistoryItem, { ...scoreHistoryItem, _id: "history-2", revision: 2, previousScore: 70, score: 85 }] };
+  assert.equal(isGradebookScoreHistoryList(page, "offering-1", "assessment-1", "enroll-1"), true);
+  assert.equal(isGradebookScoreHistoryList(page, "other-offering", "assessment-1", "enroll-1"), false);
+});
+test("rejects malformed, unordered, duplicate and over-disclosing score history", () => {
+  for (const page of [null, {}, { limit: 101, items: [] }, { limit: 100, items: [{ ...scoreHistoryItem, revision: 0 }] },
+    { limit: 100, items: [{ ...scoreHistoryItem, occurredAt: "not-a-date" }] },
+    { limit: 100, items: [{ ...scoreHistoryItem, tenantId: "tenant-a" }] },
+    { limit: 100, items: [scoreHistoryItem, { ...scoreHistoryItem, _id: "history-2" }] },
+    { limit: 100, items: Array.from({ length: 101 }, (_, index) => ({ ...scoreHistoryItem, _id: "h-" + index, revision: index + 1 })) }
+  ]) assert.equal(isGradebookScoreHistoryList(page, "offering-1", "assessment-1", "enroll-1"), false);
+});
+

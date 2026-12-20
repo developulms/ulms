@@ -163,3 +163,27 @@ export function isAssessmentMutationResult(value, offeringId, expected) {
     value.status === "draft" &&
     Object.entries(expected).every(([key, expectedValue]) => Object.is(value[key], expectedValue));
 }
+
+export function isGradebookScoreHistoryList(value, offeringId, assessmentId, enrollmentId) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const page = value;
+  if (Object.keys(page).some(key => !["items", "limit"].includes(key)) || !Array.isArray(page.items) ||
+      page.items.length > 100 || !Number.isInteger(page.limit) || page.limit !== 100) return false;
+  let previousRevision = 0;
+  return page.items.every(raw => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+    const item = raw;
+    const valid = Object.keys(item).every(key => ["_id", "courseOfferingId", "assessmentId", "enrollmentId", "scoreEntryId", "revision", "previousScore", "score", "actorSubjectId", "occurredAt"].includes(key)) &&
+      typeof item._id === "string" && item._id.length > 0 && item._id.length <= 128 &&
+      item.courseOfferingId === offeringId && item.assessmentId === assessmentId && item.enrollmentId === enrollmentId &&
+      typeof item.scoreEntryId === "string" && item.scoreEntryId.length > 0 && item.scoreEntryId.length <= 128 &&
+      Number.isSafeInteger(item.revision) && item.revision > previousRevision &&
+      (item.previousScore === null || (typeof item.previousScore === "number" && Number.isFinite(item.previousScore) && item.previousScore >= 0)) &&
+      typeof item.score === "number" && Number.isFinite(item.score) && item.score >= 0 &&
+      typeof item.actorSubjectId === "string" && item.actorSubjectId.length > 0 && item.actorSubjectId.length <= 128 &&
+      typeof item.occurredAt === "string" && Number.isFinite(Date.parse(item.occurredAt));
+    if (valid) previousRevision = item.revision;
+    return valid;
+  });
+}
+

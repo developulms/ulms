@@ -65,3 +65,13 @@ export function isModerationHistoryList(value: unknown, offeringId: string, asse
 export function isAssessmentOpenResult(value: unknown, assessmentId: string): boolean;
 
 export function isAssessmentMutationResult(value: unknown, offeringId: string, expected: Record<string, unknown>): value is Assessment;
+
+export type GradebookScoreHistoryEntry = {
+  _id: string; courseOfferingId: string; assessmentId: string; enrollmentId: string;
+  scoreEntryId: string; revision: number; previousScore: number | null; score: number;
+  actorSubjectId: string; occurredAt: string;
+};
+export function isGradebookScoreHistoryList(value: unknown, offeringId: string, assessmentId: string, enrollmentId: string): value is {
+  items: GradebookScoreHistoryEntry[]; limit: 100;
+};
+

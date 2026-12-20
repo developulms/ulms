@@ -41,7 +41,7 @@ test("all gradebook register tables expose descriptive captions and explicit col
  assert.match(workspace, /Course offering enrolment roster with linked student identity, student account and score-entry availability/);
  assert.match(workspace, /Draft score register for enrolled students, including current revision and save action/);
  assert.match(workspace, /Result rows captured in snapshot \{snapshot\.snapshotId\}/);
- assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 41);
+ assert.equal((workspace.match(/<th scope="col">/g) ?? []).length, 43);
 });
 
 

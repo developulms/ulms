@@ -47,6 +47,17 @@ export class GradebookController {
     return this.gradebook.listAssessmentEntries(courseOfferingId, assessmentId);
   }
 
+  @Get("offerings/:courseOfferingId/assessments/:assessmentId/entries/:enrollmentId/history")
+  @RequireAccess({ permissions: ["academic.gradebook.score.history.read"] })
+  @ApiOperation({ summary: "Read bounded tenant-scoped immutable score revision history for one active enrollment" })
+  listScoreHistory(
+    @Param("courseOfferingId") courseOfferingId: string,
+    @Param("assessmentId") assessmentId: string,
+    @Param("enrollmentId") enrollmentId: string
+  ) {
+    return this.gradebook.listScoreHistory(courseOfferingId, assessmentId, enrollmentId);
+  }
+
   @Put("offerings/:courseOfferingId/assessments/:assessmentId/entries/:enrollmentId")
   @RequireAccess({ permissions: ["academic.gradebook.score.write"] })
   @ApiOperation({ summary: "Create or revise a draft score using an optimistic concurrency revision" })

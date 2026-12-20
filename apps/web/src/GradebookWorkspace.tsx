@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { isAssessmentList, isAssessmentOpenResult, isAssessmentMutationResult, isCourseOfferingList, isEnrollmentRoster, isEnrollmentIdentityProjection, isAssessmentEntryList, isSavedScoreEntry, isModerationHistoryList, type Assessment, type CourseOfferingOption, type EnrollmentRosterEntry, type EnrollmentIdentityEntry, type GradebookScoreEntry, type GradebookModerationHistoryEntry } from "./gradebook-contract.mjs";
+import { isAssessmentList, isAssessmentOpenResult, isAssessmentMutationResult, isCourseOfferingList, isEnrollmentRoster, isEnrollmentIdentityProjection, isAssessmentEntryList, isSavedScoreEntry, isModerationHistoryList, isGradebookScoreHistoryList, type Assessment, type CourseOfferingOption, type EnrollmentRosterEntry, type EnrollmentIdentityEntry, type GradebookScoreEntry, type GradebookModerationHistoryEntry, type GradebookScoreHistoryEntry } from "./gradebook-contract.mjs";
 import { buildGradeAssessmentPayload } from "./gradebook-assessment-input.mjs";
 import { buildGradebookScorePayload } from "./gradebook-score-input.mjs";
 import { filterGradebookAssessments, type AssessmentStatusFilter } from "./gradebook-register-filter.mjs";
@@ -21,6 +21,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const rosterLoadSequence = useRef(0);
   const identityLoadSequence = useRef(0);
   const scoreLoadSequence = useRef(0);
+  const scoreHistoryLoadSequence = useRef(0);
   const resultsLoadSequence = useRef(0);
   const schemesLoadSequence = useRef(0);
   const schemeMutationSequence = useRef(0);
@@ -75,6 +76,10 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
   const [scoreSavingEnrollmentId, setScoreSavingEnrollmentId] = useState("");
   const [scoreMessage, setScoreMessage] = useState("");
   const [scoreDrafts, setScoreDrafts] = useState<Record<string, string>>({});
+  const [scoreHistory, setScoreHistory] = useState<Record<string, GradebookScoreHistoryEntry[]>>({});
+  const [scoreHistoryExpandedId, setScoreHistoryExpandedId] = useState("");
+  const [scoreHistoryLoadingId, setScoreHistoryLoadingId] = useState("");
+  const [scoreHistoryMessage, setScoreHistoryMessage] = useState("");
   const [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
   const [moderationMessage, setModerationMessage] = useState("");
   const [moderationSavingId, setModerationSavingId] = useState("");
@@ -942,6 +947,39 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
     }
   }
 
+  async function loadScoreHistory(enrollmentId: string) {
+    const targetOffering = scoreLoadedOffering;
+    const targetAssessment = scoreLoadedAssessment;
+    if (!targetOffering || !targetAssessment || targetOffering !== loadedOffering || targetAssessment !== selectedScoreAssessmentId) {
+      setScoreHistoryMessage("Refresh the score register before reading score history.");
+      return;
+    }
+    if (scoreHistoryExpandedId === enrollmentId) { setScoreHistoryExpandedId(""); return; }
+    setScoreHistoryExpandedId(enrollmentId);
+    if (scoreHistory[enrollmentId]) return;
+    const sequence = ++scoreHistoryLoadSequence.current;
+    setScoreHistoryLoadingId(enrollmentId);
+    setScoreHistoryMessage("");
+    try {
+      const result: unknown = await request<unknown>(
+        "/academic/gradebook/offerings/" + encodeURIComponent(targetOffering) +
+        "/assessments/" + encodeURIComponent(targetAssessment) +
+        "/entries/" + encodeURIComponent(enrollmentId) + "/history"
+      );
+      if (sequence !== scoreHistoryLoadSequence.current) return;
+      if (!isGradebookScoreHistoryList(result, targetOffering, targetAssessment, enrollmentId)) throw new Error("INVALID_RESPONSE");
+      setScoreHistory(current => ({ ...current, [enrollmentId]: result.items }));
+    } catch (error) {
+      if (sequence !== scoreHistoryLoadSequence.current) return;
+      setScoreHistoryMessage(error instanceof Error && error.message === "AUTH"
+        ? "Your session or score-history read permission is missing. No history was displayed."
+        : "Score history could not be loaded or did not match the selected tenant records.");
+      setScoreHistoryExpandedId("");
+    } finally {
+      if (sequence === scoreHistoryLoadSequence.current) setScoreHistoryLoadingId("");
+    }
+  }
+
   async function saveDraftScore(entry: GradebookScoreEntry) {
     const targetOffering = scoreLoadedOffering;
     const targetAssessment = scoreLoadedAssessment;
@@ -975,6 +1013,8 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
         ? { ...item, score: result.score, revision: result.revision, status: "draft", updatedAt: result.updatedAt }
         : item));
       setScoreDrafts(current => ({ ...current, [entry.enrollmentId]: String(result.score) }));
+      setScoreHistory(current => { const next = { ...current }; delete next[entry.enrollmentId]; return next; });
+      if (scoreHistoryExpandedId === entry.enrollmentId) setScoreHistoryExpandedId("");
       setScoreMessage("Draft score saved for " + entry.enrollmentId + ". Revision " + result.revision + ".");
     } catch (error) {
       if (sequence !== scoreLoadSequence.current) return;
@@ -1484,7 +1524,7 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
               : scoreLoading ? <div className="loading" role="status">Loading the bounded score register…</div>
               : scoreLoadedOffering !== loadedOffering || scoreLoadedAssessment !== selectedScoreAssessmentId ? <div className="empty"><h4>Score register not loaded</h4><p>Select an open assessment and load its active enrollment score register.</p></div>
               : scoreItems.length === 0 ? <div className="empty"><h4>No active enrollments</h4><p>There are no active enrollment references to score for this offering.</p></div>
-              : <div className="table-scroll"><table><caption className="sr-only">Draft score register for enrolled students, including current revision and save action</caption><thead><tr><th scope="col">Enrollment / student</th><th scope="col">Draft score</th><th scope="col">Revision</th><th scope="col">Save</th></tr></thead><tbody>
+              : <div className="table-scroll"><table><caption className="sr-only">Draft score register for enrolled students, including current revision and save action</caption><thead><tr><th scope="col">Enrollment / student</th><th scope="col">Draft score</th><th scope="col">Revision</th><th scope="col">History</th><th scope="col">Save</th><th scope="col">History</th></tr></thead><tbody>
                 {scoreItems.map(entry => {
                   const identity = identityLoadedOffering === loadedOffering
                     ? identityItems.find(item => item.enrollmentId === entry.enrollmentId)?.student
@@ -1494,9 +1534,21 @@ export default function GradebookWorkspace({ request }: { request: ApiRequest })
                     <td><input type="number" min="0" max={scoreMaxScore} step="any" aria-label={"Draft score for " + entry.enrollmentId} value={scoreDrafts[entry.enrollmentId] ?? ""} onChange={event => setScoreDrafts(current => ({ ...current, [entry.enrollmentId]: event.target.value }))} disabled={Boolean(scoreSavingEnrollmentId)}/></td>
                     <td>{entry.revision} · {entry.status}</td>
                     <td><button type="button" className="text-button" disabled={Boolean(scoreSavingEnrollmentId) || !scoreDrafts[entry.enrollmentId]?.trim()} aria-label={"Save draft score for enrollment " + entry.enrollmentId} onClick={() => void saveDraftScore(entry)}>{scoreSavingEnrollmentId === entry.enrollmentId ? "Saving…" : "Save draft"}</button></td>
+                    <td><button type="button" className="text-button" disabled={Boolean(scoreHistoryLoadingId)} aria-expanded={scoreHistoryExpandedId === entry.enrollmentId} onClick={() => void loadScoreHistory(entry.enrollmentId)}>{scoreHistoryLoadingId === entry.enrollmentId ? "Loading…" : scoreHistoryExpandedId === entry.enrollmentId ? "Hide history" : "View history"}</button></td>
                   </tr>;
                 })}
               </tbody></table></div>}
+            {scoreHistoryMessage && <div className="alert" role="status">{scoreHistoryMessage}</div>}
+            {scoreHistoryExpandedId && <section className="panel" aria-label="Score revision history">
+              <h3>Score history · {scoreHistoryExpandedId}</h3>
+              {(scoreHistory[scoreHistoryExpandedId] ?? []).length === 0
+                ? <p className="muted">No saved score revisions are recorded for this enrollment.</p>
+                : <ol className="timeline">{scoreHistory[scoreHistoryExpandedId].map(item => <li key={item._id}>
+                    <b>Revision {item.revision}: {item.score} / {scoreMaxScore}</b>
+                    <p>{item.previousScore === null ? "Initial score entry" : "Changed from " + item.previousScore + " to " + item.score}</p>
+                    <small>{item.actorSubjectId} · {new Date(item.occurredAt).toLocaleString()}</small>
+                  </li>)}</ol>}
+            </section>}
             {scoreMessage && <div className="alert" role="status">{scoreMessage}</div>}
             <div className="inline-note">Each save is tenant-scoped, bounded by the assessment maximum, tied to the active enrollment, protected by an optimistic revision and written with its audit event in one transaction. These are draft scores only; calculation, moderation and publication remain separate workflows.</div>
           </div>

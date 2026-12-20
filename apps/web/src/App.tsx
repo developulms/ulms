@@ -98,6 +98,7 @@ devices:{title:"Devices & offline",group:"PLATFORM",description:"Registered devi
 admissions:{title:"Admissions & applicants",group:"ACADEMIC JOURNEY",description:"Applicant intake, application review, admission decisions and controlled enrollment hand-off."},
 academicStructure:{title:"Academic structure & curriculum",group:"ACADEMIC JOURNEY",description:"Faculties, schools, departments, programmes, terms, curricula and course catalogue governance."},
 learningContent:{title:"Learning content & resources",group:"LEARNING OPERATIONS",description:"Versioned learning materials, digital resources, content organization and access."},
+learningGradebook:{title:"Learning gradebook",group:"LEARNING OPERATIONS",description:"Assignment grading, instructor feedback and learner submission outcomes."},
 timetableAttendance:{title:"Timetabling & attendance",group:"ACADEMIC OPERATIONS",description:"Timetables, room allocation, class sessions, attendance capture and corrections."},
 studentServices:{title:"Student services & support",group:"UNIVERSITY SERVICES",description:"Student support cases, service requests, referrals and institution-approved service workflows."},
 notifications:{title:"Notifications & messaging",group:"UNIVERSITY SERVICES",description:"Notification preferences, delivery channels, templates and message orchestration."},

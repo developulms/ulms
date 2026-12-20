@@ -2,7 +2,7 @@
 
 **Programme scope:** 91 atomic modules across 16 workstreams.
 **Original kickoff baseline:** 12 In progress / 79 Planned.
-**Current delivery-branch snapshot:** 30 In progress / 61 Planned / 0 fully implemented and verified.
+**Current delivery-branch snapshot:** 31 In progress / 60 Planned / 0 fully implemented and verified.
 **Source of truth:** `docs/ULMS-91-Module-Catalog.md`; this register is a scheduling view only.
 
 ## Parallel execution rules
@@ -47,6 +47,7 @@
 | IAM-007 | Identity and access management | Security and administrative audit trail | In progress |
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | In progress |
 | IAM-008 | Identity and access management | Secret and credential management | In progress |
+| REC-001 | Grades and academic records | Grade entry | In progress — immutable attributed revision history, strict MongoDB migration, permissioned history API and frontend timeline added; exact-head CI and replica-set/role acceptance outstanding |
 | LIB-001 | Library services | Library catalog and holdings | In progress |
 
 ## LRN-001 — Course learning workspace (active increment)
@@ -127,7 +128,6 @@ Dependencies are copied from the canonical module catalogue. Modules within each
 | LRN-002 | Learning operations | Learning content management | LRN-001 | Versioned learning materials support access rules and lifecycle management. |
 | LRN-003 | Learning operations | Learning activities and resources | LRN-001 | Activities expose defined instructions, availability and completion states. |
 | LRN-008 | Learning operations | Course discussions and collaboration | LRN-001, COM-003 | Course conversations are permission-scoped, moderated and auditable. |
-| REC-001 | Grades and academic records | Grade entry | LRN-006, IAM-003 | Authorized staff enter grades with validation, attribution and change history. |
 | FIN-001 | Finance and payments | Fee structure and pricing rules | ACA-003, PLT-006 | Fee schedules are versioned by program, cohort, term and applicable conditions. |
 | LIB-002 | Library services | Digital library resources | LIB-001, IAM-003 | Licensed digital content is discoverable and access-controlled. |
 | ANA-003 | Reporting, search and data insights | Secure export and scheduled report delivery | ANA-001, COM-003 | Exports are authorized, logged, scoped and securely delivered. |
