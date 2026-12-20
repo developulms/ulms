@@ -1119,3 +1119,13 @@ The original repository's open-issue search returned no open issues at this insp
 - Original implementation commit: `2e3609f06de91e4ac39895c21a2e00e210375396`; new original-repository regression tests: `e12a63946771cdeee2548ce6eba31f3d8233d668`.
 - Both codebases now reject unsupported IANA timezone identifiers, duplicate/invalid holiday codes and malformed holiday date ranges, invalid academic boundary dates, inconsistent term ranges, and non-canonical audit timestamps/actors. The development side additionally includes focused tests for the full policy contract.
 - Exact-head CI/CodeQL remains pending; this parity increment is not marked verified until checks finish in both repositories.
+
+
+## Term dependency contract regression fix — 2026-12-20
+
+- Fixed the Vitest/jsdom regression in `apps/web/src/term-dependency-contract.test.mjs`: the workspace source assertion now resolves the TSX file from the web workspace working directory rather than relying on a transformed `import.meta.url` value that is not a filesystem URL in the test environment.
+- Preserved the API/UI 128-character dependency-identifier boundary assertion and added the corresponding workspace-source assertion to the development repository's test, aligning regression coverage without copying incompatible application code.
+- Original PR [#286](https://github.com/helloinnovators4/ulms/pull/286) merged as `962c060a962911beac99665999881a2bd485f33f`; development PR [#683](https://github.com/developulms/ulms/pull/683) merged as `e3f7b16378a46775418976de5f584ec1b9e46b92`.
+- Exact PR-head checks passed before merge: original CodeQL, canonical-register verification, dependency audit, TypeScript/JavaScript analysis, application verification and MongoDB replica-set jobs; development CodeQL, dependency review, governance, TypeScript/JavaScript analysis and workspace install/typecheck/build.
+- Post-merge `main` workflows have been triggered on both merge commits and were still queued/in progress at the last inspection. Do not treat the post-merge heads as fully verified until those workflows finish successfully.
+- This closes one test-environment regression and aligns one contract test. It does not close the whole-project frontend issue, establish repository parity, or promote any catalogue module to live-accepted.
