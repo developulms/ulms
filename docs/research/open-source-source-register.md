@@ -200,3 +200,19 @@ Frappe's December 2026 product update describes additional learning-workflow cap
 - Product update: https://frappe.io/blog/frappe-learning/frappe-learning-in-2026
 - Current product documentation: https://docs.frappe.io/learning/introduction
 - Public source repository: https://github.com/frappe/lms
+
+
+## Additional global research references — 2026-12-21
+
+| Domain | Source | Findings to apply | ULMS use decision |
+|---|---|---|---|
+| Higher-education interoperability | EDUCAUSE, The Integrated Institution (2026): https://www.educause.edu/content/2026/the-integrated-institution-a-guide-to-interoperability-for-student-success | Institutional interoperability, governed data, student success, AI readiness and reduced point-to-point integration debt. | Treat data governance and versioned adapters as ecosystem capabilities. |
+| Teaching and learning strategy | EDUCAUSE 2026 Horizon Report: https://library.educause.edu/resources/2026/5/2026-educause-horizon-report-teaching-and-learning-edition | AI impacts assessment, instructional design, student support and faculty relationships; assessment needs authentic evidence. | Build AI governance, human review and process-based assessment requirements. |
+| Application security | OWASP ASVS 5.0.0: https://asvs.owasp.org/ | Versioned, testable security requirements for web applications and APIs. | Map relevant controls to security tests; do not imply certification. |
+| Zero-trust security | NIST SP 800-207: https://csrc.nist.gov/pubs/sp/800/207/final | No implicit trust from network location or ownership; authenticate/authorize access to each resource. | Apply to tenants, privileged consoles, workers, integrations and devices. |
+| Accessibility | W3C WCAG 2.2: https://www.w3.org/TR/WCAG22/ | Current W3C Recommendation for accessible web content across devices. | Target whole-project frontend; combine automated and manual accessibility acceptance. |
+| MongoDB transactions | MongoDB Manual: https://www.mongodb.com/docs/manual/core/transactions/ | Multi-document ACID transactions on replica sets and sharded clusters; standalone does not support transactions. | Require replica-set integration tests for transactional domain/audit/outbox workflows. |
+| MongoDB multi-tenancy | MongoDB Atlas: https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/ | Shared collections require application-enforced tenant isolation; database-per-tenant may fit different isolation needs; avoid collection-per-tenant. | Keep tenant scope mandatory across repositories, indexes, async jobs, search and exports; document isolation tiers. |
+| Open edX architecture | https://docs.openedx.org/en/ulmo/developers/references/developer_guide/architecture.html | Modular monolith, independently deployed applications and React micro-frontends. | Architecture reference for bounded specialist workspaces and API contracts. |
+
+Research findings are not product certifications or compliance determinations. Validate jurisdiction-specific legal, privacy, accessibility and accreditation requirements with institutional owners.
