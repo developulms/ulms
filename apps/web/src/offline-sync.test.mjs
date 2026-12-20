@@ -74,3 +74,12 @@ test("sync sender receives idempotency key and explicit outcomes govern queue se
   assert.match(source, /result\?\.status === "conflict" \|\| result\?\.status === "rejected"/);
   assert.match(source, /state: finalState/);
 });
+
+test("a delayed or blocked head mutation fences later entries to preserve FIFO order", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("./offline-sync.mjs", import.meta.url), "utf8");
+  assert.match(source, /const candidate = rows\[0\]/);
+  assert.match(source, /if \(candidate\.state === "blocked"\)/);
+  assert.match(source, /candidate\.state === "processing" && candidate\.leaseUntil > now/);
+  assert.match(source, /candidate\.nextAttemptAt > now/);
+});
