@@ -13,7 +13,8 @@
 - Creates tenant records only in the `provisioning` state; it does not activate tenants or seed tenant data.
 - Inserts the tenant registry record and appends integrity-hashed platform audit evidence in the same MongoDB replica-set transaction.
 - Uses the existing strict `tenant_registry` collection validator and unique slug index; duplicate slugs return a conflict.
-- Added focused tests for provisioning input validation and the lifecycle transition policy.
+- Isolated tenant registry writes behind a dedicated platform tenant lifecycle repository.
+- Added a live replica-set HTTP acceptance test for MFA/grant denial, provisioning, duplicate slug handling, lifecycle activation and integrity-hashed audit evidence; CI execution is pending.
 
 ## Remaining acceptance work
 
