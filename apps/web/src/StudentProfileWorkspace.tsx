@@ -32,7 +32,7 @@ function isProfile(value: unknown, expectedTenantId: string): value is StudentPr
     (item.preferredName === null || typeof item.preferredName === "string") &&
     (item.email === null || typeof item.email === "string") &&
     (item.phone === null || typeof item.phone === "string") &&
-    (item.dateOfBirth === null || (typeof item.dateOfBirth === "string" && /^\d{4}-\\d{2}-\\d{2}$/.test(item.dateOfBirth))) &&
+    (item.dateOfBirth === null || (typeof item.dateOfBirth === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.dateOfBirth))) &&
     typeof item.updatedAt === "string" && Number.isFinite(Date.parse(item.updatedAt));
 }
 
