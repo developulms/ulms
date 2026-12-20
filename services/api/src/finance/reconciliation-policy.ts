@@ -16,8 +16,8 @@ export type ReconciliationSourceRecord = Readonly<{
   direction: ReconciliationDirection;
 }>;
 export type ReconciliationException =
-  | "unmatched" | "ambiguous_source" | "duplicate_settlement_reference"
-  | "currency_mismatch" | "direction_mismatch" | "partial_settlement" | "amount_mismatch";
+  | "unmatched" | "ambiguous_source" | "currency_mismatch"
+  | "direction_mismatch" | "partial_settlement" | "amount_mismatch";
 export type ReconciliationLineResult = Readonly<{
   lineId: string; providerReference: string; amountMinor: number; currency: string;
   status: "matched" | ReconciliationException; sourceRecordId?: string;
@@ -122,44 +122,51 @@ export function createReconciliationPreview(input: unknown): ReconciliationPrevi
     candidates.push(source);
     sourceIndex.set(key, candidates);
   }
-  const settlementReferenceCounts = new Map<string, number>();
+  const settlementGroups = new Map<string, SettlementLine[]>();
   for (const line of lines) {
     const key = referenceKey(line);
-    settlementReferenceCounts.set(key, (settlementReferenceCounts.get(key) ?? 0) + 1);
+    const group = settlementGroups.get(key) ?? [];
+    group.push(line);
+    settlementGroups.set(key, group);
   }
 
   const results: ReconciliationLineResult[] = [];
   const totals = new Map<string, { lineCount: number; settlementAmountMinor: number; matchedAmountMinor: number; exceptionAmountMinor: number }>();
   let matchedCount = 0;
-  for (const line of lines) {
-    const key = referenceKey(line);
+  for (const [key, group] of settlementGroups) {
     const candidates = sourceIndex.get(key) ?? [];
-    let status: ReconciliationLineResult["status"];
-    let sourceRecord: ReconciliationSourceRecord | undefined;
-    if ((settlementReferenceCounts.get(key) ?? 0) > 1) status = "duplicate_settlement_reference";
-    else if (candidates.length === 0) status = "unmatched";
-    else if (candidates.length > 1) status = "ambiguous_source";
-    else {
-      sourceRecord = candidates[0];
-      if (line.currency !== sourceRecord.currency) status = "currency_mismatch";
+    const sourceRecord = candidates.length === 1 ? candidates[0] : undefined;
+    const matchingCurrencyLines = sourceRecord ? group.filter(line => line.currency === sourceRecord.currency) : [];
+    const matchingDirectionLines = sourceRecord ? matchingCurrencyLines.filter(line => line.direction === sourceRecord.direction) : [];
+    let groupedAmount = 0;
+    for (const line of matchingDirectionLines) groupedAmount = addSafe(groupedAmount, line.amountMinor);
+    const groupStatus: ReconciliationLineResult["status"] =
+      candidates.length === 0 ? "unmatched" :
+      candidates.length > 1 ? "ambiguous_source" :
+      groupedAmount < sourceRecord!.expectedAmountMinor ? "partial_settlement" :
+      groupedAmount > sourceRecord!.expectedAmountMinor ? "amount_mismatch" : "matched";
+
+    for (const line of group) {
+      let status: ReconciliationLineResult["status"];
+      if (!sourceRecord) status = candidates.length === 0 ? "unmatched" : "ambiguous_source";
+      else if (line.currency !== sourceRecord.currency) status = "currency_mismatch";
       else if (line.direction !== sourceRecord.direction) status = "direction_mismatch";
-      else if (line.amountMinor < sourceRecord.expectedAmountMinor) status = "partial_settlement";
-      else if (line.amountMinor > sourceRecord.expectedAmountMinor) status = "amount_mismatch";
-      else status = "matched";
+      else status = groupStatus;
+      const result: ReconciliationLineResult = {
+        lineId: line.lineId, providerReference: line.providerReference,
+        amountMinor: line.amountMinor, currency: line.currency, status,
+        ...(sourceRecord ? { sourceRecordId: sourceRecord.recordId, expectedAmountMinor: sourceRecord.expectedAmountMinor } : {})
+      };
+      results.push(Object.freeze(result));
+      const total = totals.get(line.currency) ?? { lineCount: 0, settlementAmountMinor: 0, matchedAmountMinor: 0, exceptionAmountMinor: 0 };
+      total.lineCount += 1;
+      total.settlementAmountMinor = addSafe(total.settlementAmountMinor, line.amountMinor);
+      if (status === "matched") { matchedCount += 1; total.matchedAmountMinor = addSafe(total.matchedAmountMinor, line.amountMinor); }
+      else total.exceptionAmountMinor = addSafe(total.exceptionAmountMinor, line.amountMinor);
+      totals.set(line.currency, total);
     }
-    const result: ReconciliationLineResult = {
-      lineId: line.lineId, providerReference: line.providerReference,
-      amountMinor: line.amountMinor, currency: line.currency, status,
-      ...(sourceRecord ? { sourceRecordId: sourceRecord.recordId, expectedAmountMinor: sourceRecord.expectedAmountMinor } : {})
-    };
-    results.push(Object.freeze(result));
-    const total = totals.get(line.currency) ?? { lineCount: 0, settlementAmountMinor: 0, matchedAmountMinor: 0, exceptionAmountMinor: 0 };
-    total.lineCount += 1;
-    total.settlementAmountMinor = addSafe(total.settlementAmountMinor, line.amountMinor);
-    if (status === "matched") { matchedCount += 1; total.matchedAmountMinor = addSafe(total.matchedAmountMinor, line.amountMinor); }
-    else total.exceptionAmountMinor = addSafe(total.exceptionAmountMinor, line.amountMinor);
-    totals.set(line.currency, total);
   }
+  results.sort((a, b) => a.lineId.localeCompare(b.lineId));
   const totalsByCurrency = [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, total]) =>
     Object.freeze({ currency, ...total })
   );
