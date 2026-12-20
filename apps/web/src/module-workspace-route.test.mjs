@@ -27,3 +27,7 @@ test("unknown and malformed workstreams fail closed without a guessed destinatio
   assert.equal(getModuleWorkspaceRoute(undefined), undefined);
   assert.equal(getModuleWorkspaceRoute(null), undefined);
 });
+
+test("PLT-003 resolves to the dedicated MAC configuration registry workspace", () => {
+  assert.equal(getModuleWorkspaceRoute("Platform and tenant foundations", "PLT-003"), "macConfig");
+});

@@ -30,8 +30,8 @@ test("the canonical ULMS catalogue contains 91 unique atomic modules", () => {
 
 test("the catalogue retains all 16 workstreams and the verified delivery split", () => {
   assert.equal(new Set(canonicalRows.map(row => row[1])).size, 16);
-  assert.equal(canonicalRows.filter(row => row[4] === "In progress").length, 12);
-  assert.equal(canonicalRows.filter(row => row[4] === "Planned").length, 79);
+  assert.equal(canonicalRows.filter(row => row[4] === "In progress").length, 29);
+  assert.equal(canonicalRows.filter(row => row[4] === "Planned").length, 62);
   assert.ok(canonicalRows.every(row => row[1] && row[2] && row[5]));
 });
 
@@ -69,7 +69,7 @@ test("the frontend traceability matrix mirrors every canonical module and regist
     assert.equal(name, canonical[2], id + " name");
     assert.equal(workstream, canonical[1], id + " workstream");
     assert.equal(status, canonical[4], id + " status");
-    assert.equal(route.replaceAll(String.fromCharCode(96), ""), getModuleWorkspaceRoute(workstream), id + " route");
+    assert.equal(route.replaceAll(String.fromCharCode(96), ""), getModuleWorkspaceRoute(workstream, id), id + " route");
     const matrixDependencies = dependencyText === "—" || !dependencyText
       ? []
       : dependencyText.split(",").map(value => value.trim()).sort();
@@ -77,8 +77,8 @@ test("the frontend traceability matrix mirrors every canonical module and regist
       ? []
       : canonical[3].split(",").map(value => value.trim()).sort();
     assert.deepEqual(matrixDependencies, canonicalDependencies, id + " dependencies");
-    assert.equal(acceptance, "Not verified", id + " acceptance must remain evidence-gated");
+    assert.ok(acceptance.startsWith("Not verified"), id + " acceptance must remain evidence-gated");
   }
-  assert.equal(matrixRows.filter(row => row[3] === "In progress").length, 12);
-  assert.equal(matrixRows.filter(row => row[3] === "Planned").length, 79);
+  assert.equal(matrixRows.filter(row => row[3] === "In progress").length, 29);
+  assert.equal(matrixRows.filter(row => row[3] === "Planned").length, 62);
 });

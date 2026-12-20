@@ -19,9 +19,9 @@ test("the canonical catalogue contains 91 unique atomic modules", () => {
   assert.ok(ids.every(id => /^[A-Z]{3}-\d{3}$/.test(id)));
 });
 
-test("module statuses match the current 12-in-progress and 79-planned baseline", () => {
-  assert.equal(modules.filter(module => module.status === "In progress").length, 12);
-  assert.equal(modules.filter(module => module.status === "Planned").length, 79);
+test("module statuses match the current 29-in-progress and 62-planned baseline", () => {
+  assert.equal(modules.filter(module => module.status === "In progress").length, 29);
+  assert.equal(modules.filter(module => module.status === "Planned").length, 62);
   assert.ok(modules.every(module => ["In progress", "Planned"].includes(module.status)));
 });
 
@@ -72,7 +72,7 @@ test("domain workspace module details also navigate to the owning workspace", as
 
 test("catalogue dependency references are actionable and open the referenced module detail", () => {
   assert.match(component, /className="dependency-link"/);
-  assert.match(component, /onClick=\{\(\) => setSelectedId\(dep\)\}/);
+  assert.match(component, /setQuery\(""\); setWorkstream\("All domains"\); setStatus\("All statuses"\); setSelectedId\(dep\)/);
   assert.match(component, /aria-label=\{"View dependency " \+ dep\}/);
 });
 

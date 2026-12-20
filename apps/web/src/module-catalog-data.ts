@@ -18,7 +18,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-006"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Tenant creation, activation, suspension and retirement are authorized, audited and repeatable."
   },
   {
@@ -28,7 +28,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Configuration is versioned, validated, scoped and safely auditable."
   },
   {
@@ -38,8 +38,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Flags are tenant/platform scoped, permission controlled and observable."
+    "status": "In progress",
+    "acceptance": "MAC feature flag management and deterministic evaluation preview are implemented; tenant runtime evaluation, cache invalidation and full acceptance remain open."
   },
   {
     "id": "PLT-005",
@@ -54,15 +54,15 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "workstream": "Platform and tenant foundations",
     "name": "Localization and regional settings",
     "dependencies": [],
-    "status": "Planned",
-    "acceptance": "Locale, timezone, currency and academic calendar settings are applied consistently."
+    "status": "In progress",
+    "acceptance": "MAC regional settings API validates locale, time zone, currency and academic-year start month; frontend propagation and full acceptance remain open."
   },
   {
     "id": "IAM-001",
     "workstream": "Identity and access management",
     "name": "Authentication and session lifecycle",
     "dependencies": [],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Secure login, logout, session expiry, revocation and recovery are tested."
   },
   {
@@ -126,7 +126,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Security-relevant actions are attributable, searchable and protected from silent alteration."
   },
   {
@@ -136,8 +136,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Secrets are injected from approved stores, rotated and excluded from logs/source control."
+    "status": "In progress",
+    "acceptance": "MAC can publish versioned platform/tenant vault references, enforce provider/scheme and rotation metadata, and read metadata without disclosing secret references or values. Actual provider-side injection/rotation, Vercel sync, runtime consumption and acceptance remain open."
   },
   {
     "id": "ACA-001",
@@ -157,8 +157,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-005"
     ],
-    "status": "Planned",
-    "acceptance": "Academic organizational units have valid ownership, hierarchy and lifecycle."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped campus/faculty/school/department hierarchy supports validated creation, listing, updates, subtree reparenting, archive/restore, optimistic concurrency and transactional outbox events through protected APIs and the academic organization workspace. Real replica-set acceptance, cross-tenant negative coverage and end-to-end operational verification remain open."
   },
   {
     "id": "ACA-003",
@@ -264,7 +264,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-001",
       "LRN-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Assignments support deadlines, submissions, resubmissions and feedback."
   },
   {
@@ -297,8 +297,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005",
       "PPL-004"
     ],
-    "status": "Planned",
-    "acceptance": "Attendance is recorded, corrected and reported with role-based access."
+    "status": "In progress",
+    "acceptance": "Attendance record policy validates learner/offering/session identifiers, one of present/absent/late/excused outcomes, UTC event and recording instants, bounded source and idempotency references, and immutable revision metadata. Corrections require a reason and link to the superseded record. Tenant binding, enrolment/session authorization, duplicate reservation, persistence, audit/outbox, reporting and browser/replica-set acceptance remain outstanding."
   },
   {
     "id": "LRN-008",
@@ -372,8 +372,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-006",
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Student identity and profile data are validated, tenant-scoped and permissioned."
+    "status": "In progress",
+    "acceptance": "Student profile policy validates tenant-owned institutional identifiers, bounded legal/preferred names and explicit lifecycle status while rejecting caller-supplied tenant/authentication/authorization fields. Persistence, trusted identity linking, consent/retention, authorized profile workspaces and replica-set acceptance remain outstanding."
   },
   {
     "id": "PPL-002",
@@ -459,8 +459,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "FIN-003"
     ],
-    "status": "Planned",
-    "acceptance": "Receipts are issued only for verified transactions and are auditable."
+    "status": "In progress",
+    "acceptance": "Receipt policy permits immutable receipt metadata only for an explicitly verified settled payment, validates positive integer minor-unit amount, ISO currency, settlement/issue UTC timestamps, bounded account/payment/provider references and unique idempotency reference, and excludes payment-instrument secrets. Provider settlement verification, atomic ledger linkage, receipt numbering, reversal/credit-note lifecycle, delivery, audit and replica-set acceptance remain outstanding."
   },
   {
     "id": "FIN-005",
@@ -557,8 +557,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Authorized publishers create, schedule, update and withdraw notices."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped notice authoring API supports draft creation, validated edits, future scheduling metadata, immediate publication and withdrawal with optimistic concurrency and transactional outbox events; strict MongoDB schema/index migration and protected permissioned routes are registered. Scheduled publication worker, audience targeting/delivery, replica-set and end-to-end acceptance remain open; the communications notice workspace is mounted but still requires browser E2E and real permissioned-session verification."
   },
   {
     "id": "COM-002",
@@ -599,8 +599,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-001"
     ],
-    "status": "Planned",
-    "acceptance": "Users can manage permitted channels and notification categories."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped category mute preferences have authenticated read/update endpoints, strict MongoDB validation, unique tenant/actor indexing, transactional persistence and outbox evidence; frontend preference controls are integrated. Permitted delivery-channel controls and enforcement by delivery orchestration remain outstanding."
   },
   {
     "id": "MAC-001",
@@ -610,7 +610,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-002",
       "IAM-005"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Privileged operators provision and manage tenants with auditable controls."
   },
   {
@@ -729,8 +729,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "INT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Inbound webhooks are authenticated, validated, deduplicated and replay-safe."
+    "status": "In progress",
+    "acceptance": "Inbound webhook verification policy authenticates the exact raw body with HMAC-SHA256, enforces timestamp replay windows, constant-time signature comparison, bounded payload/schema validation and signed header/body identity consistency. Durable receipt deduplication, provider adapters, endpoint routing, tenant-scoped transactional processing and HTTP/replica-set acceptance remain outstanding."
   },
   {
     "id": "INT-003",
@@ -814,8 +814,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-003"
     ],
-    "status": "Planned",
-    "acceptance": "Application shell supports installable responsive web experience."
+    "status": "In progress",
+    "acceptance": "Responsive application shell is installable with a versioned manifest, app icons, prompt-based service-worker updates and offline shell fallback; API routes and protected data are excluded from caching. Device registration, IndexedDB policy and durable synchronization remain separate modules."
   },
   {
     "id": "OFF-002",

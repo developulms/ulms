@@ -4,6 +4,19 @@
 
 **Current module accounting (2026-12-12):** 91 total; 11 In progress, 80 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
+## Current 91-module programme execution — 2026-12-20
+
+**Canonical delivery snapshot:** 91 total; **22 In progress**, **69 Planned**, **0 fully implemented and verified**. The original programme baseline was 12 In progress / 79 Planned. Ten additional modules have entered active implementation: IAM-001, IAM-007, PLT-002, PLT-003, PLT-004, PLT-006, LRN-004, COM-005, MAC-001 and OFF-001. This is a status transition, not a reduction in the original 79-module scope or a completion claim.
+
+- Canonical module inventory: [ULMS 91-Module Catalog](../ULMS-91-Module-Catalog.md).
+- Current frontend coverage and route mapping: [91-module frontend traceability matrix](../frontend/91-module-frontend-traceability-matrix.md).
+- Dependency-aware execution of all remaining planned modules: [91-module parallel execution register](91-module-parallel-execution-register-2026-12-20.md).
+- Programme kickoff and status reconciliation: [91-module delivery kickoff](91-module-planned-delivery-kickoff-2026-12-20.md).
+- Active increments: [IAM-001 authentication/session lifecycle](iam-001-authentication-session-lifecycle-delivery-2026-12-20.md), [IAM-007 security audit trail](iam-007-security-audit-trail-delivery-2026-12-20.md), [OFF-001 PWA shell/installability](off-001-pwa-shell-installability-delivery-2026-12-20.md), [PLT-002 tenant provisioning](plt-002-tenant-provisioning-delivery-2026-12-20.md), and [PLT-003 platform configuration registry](plt-003-platform-configuration-registry-delivery-2026-12-20.md).
+- Development implementation and verification: [PR #686](https://github.com/developulms/ulms/pull/686). Original repository catalogue synchronization: [PR #292](https://github.com/helloinnovators4/ulms/pull/292).
+
+All modules remain subject to their own frontend, API, MongoDB, authorization/tenant-isolation, audit/event, integration, test, documentation and operational acceptance gates. A module remains In progress until its actual acceptance evidence is verified. The historical snapshots below retain their original dates and counts; do not treat them as the current catalogue.
+
 ## Status definitions
 - Planned — specified, not started.
 - In progress — active implementation exists in repository.
@@ -20,18 +33,18 @@
 | Identity and access | Authentication, MFA, RBAC, ABAC, privileged access | In progress |
 | Tenant/platform core | Tenant lifecycle, context, configuration | In progress |
 | Academic core | Academic structures, terms, courses, enrolment | In progress |
-| Learning operations | Learning delivery, content, activities, assessment | Planned |
+| Learning operations | Learning delivery, content, activities, assessment | In progress |
 | Grades and records | Grade entry, results, academic records | Planned |
 | Transcripts | Academic transcript management | Planned |
 | Staff/faculty | Profiles and academic responsibilities | Planned |
 | Finance | Fees, payments, financial administration | Planned |
 | Library | Resources and circulation | Planned |
-| Communication | Notices and institutional communication | Planned |
-| MAC | Master Admin Console | Planned |
+| Communication | Notices and institutional communication | In progress |
+| MAC | Master Admin Console | In progress |
 | MAD | Master Admin Dashboard | Planned |
 | Integrations | Providers, webhooks, events, payments, hosting | In progress |
 | Developer ecosystem | APIs and SDKs | Planned |
-| Offline/device | IndexedDB, Service Workers, sync, Device SDK | Planned |
+| Offline/device | IndexedDB, Service Workers, sync, Device SDK | In progress |
 | Operations | Observability, backup, recovery, deployment | Planned |
 
 ## Cross-cutting foundation status

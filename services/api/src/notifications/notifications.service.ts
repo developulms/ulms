@@ -5,7 +5,7 @@ import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { TenantNotification, CreateNotificationInput } from "./notifications.types";
+import { TenantNotification, CreateNotificationInput, NotificationPreferences, UpdateNotificationPreferencesInput } from "./notifications.types";
 
 interface TenantMembership {
   tenantId: string;
@@ -15,6 +15,7 @@ interface TenantMembership {
 type NotificationCursor = { createdAt: Date; notificationId: string };
 
 const CATEGORIES = new Set(["academic", "finance", "service", "system"]);
+const PREFERENCE_CATEGORIES = new Set(["academic", "finance", "service"]);
 
 function boundedLimit(value: unknown): number {
   if (value === undefined) return 25;
@@ -72,13 +73,19 @@ export class NotificationsService {
   private get notifications() {
     return this.collections.forCollection<TenantNotification>("tenant_notifications");
   }
+  private get preferences() {
+    return this.collections.forCollection<NotificationPreferences>("tenant_notification_preferences");
+  }
 
   async listMine(limitInput?: unknown, cursorInput?: unknown) {
     const { subjectId } = this.context.require();
     const limit = boundedLimit(limitInput);
     const cursor = decodeCursor(cursorInput);
+    const preferences = await this.preferences.findOne({ actorId: subjectId });
+    const mutedCategories = preferences?.mutedCategories ?? [];
     const filter = {
       recipientSubjectId: subjectId,
+      ...(mutedCategories.length ? { category: { $nin: mutedCategories } } : {}),
       ...(cursor ? {
         $or: [
           { createdAt: { $lt: cursor.createdAt } },
@@ -90,7 +97,7 @@ export class NotificationsService {
       .sort({ createdAt: -1, _id: -1 }).limit(limit + 1).toArray();
     const hasMore = rows.length > limit;
     const page = rows.slice(0, limit);
-    const unreadCount = await this.notifications.countDocuments({ recipientSubjectId: subjectId, readAt: null });
+    const unreadCount = await this.notifications.countDocuments({ recipientSubjectId: subjectId, readAt: null, ...(mutedCategories.length ? { category: { $nin: mutedCategories } } : {}) });
     return {
       items: page.map(item => ({
         notificationId: item._id,
@@ -145,6 +152,51 @@ export class NotificationsService {
         payload: { recipientSubjectId: item.recipientSubjectId, category: item.category }
       }, session);
       return { notificationId: item._id, createdAt: now.toISOString(), deliveryState: "in-app-persisted" as const };
+    });
+  }
+
+  async getMyPreferences() {
+    const { subjectId } = this.context.require();
+    const stored = await this.preferences.findOne({ actorId: subjectId });
+    return {
+      mutedCategories: stored?.mutedCategories ?? [],
+      availableCategories: [...PREFERENCE_CATEGORIES].sort(),
+      updatedAt: stored?.updatedAt?.toISOString() ?? null
+    };
+  }
+
+  async updateMyPreferences(input: UpdateNotificationPreferencesInput) {
+    const { subjectId, tenantId } = this.context.require();
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+      Object.keys(input).length !== 1 || !Array.isArray(input.mutedCategories) ||
+      input.mutedCategories.length > PREFERENCE_CATEGORIES.size ||
+      input.mutedCategories.some(category => typeof category !== "string" || !PREFERENCE_CATEGORIES.has(category)) ||
+      new Set(input.mutedCategories).size !== input.mutedCategories.length) {
+      throw new BadRequestException("Notification preferences must contain a unique list of supported categories.");
+    }
+    const mutedCategories = [...input.mutedCategories].sort() as TenantNotification["category"][];
+    const now = new Date();
+    return this.mongo.withTransaction(async session => {
+      const existing = await this.preferences.findOne({ actorId: subjectId }, session);
+      if (existing) {
+        await this.preferences.updateOne(
+          { actorId: subjectId },
+          { $set: { mutedCategories, updatedAt: now } },
+          session
+        );
+      } else {
+        await this.preferences.insertOne({
+          _id: randomUUID(), tenantId, actorId: subjectId, mutedCategories, updatedAt: now
+        }, session);
+      }
+      await this.outbox.append({
+        eventType: "communications.notification.preferences.updated",
+        schemaVersion: 1,
+        aggregateType: "notification-preferences",
+        aggregateId: subjectId,
+        payload: { mutedCategories }
+      }, session);
+      return { mutedCategories, availableCategories: [...CATEGORIES].sort(), updatedAt: now.toISOString() };
     });
   }
 

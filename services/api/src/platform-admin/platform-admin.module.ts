@@ -19,6 +19,18 @@ import { PlatformDemoDataApprovalRepository } from "./platform-demo-data-approva
 import { MadOverviewController } from "./mad-overview.controller";
 import { MadOverviewRepository } from "./mad-overview.repository";
 import { MadOverviewService } from "./mad-overview.service";
+import { PlatformTenantLifecycleController } from "./platform-tenant-lifecycle.controller";
+import { PlatformTenantLifecycleService } from "./platform-tenant-lifecycle.service";
+import { PlatformConfigurationRegistryController } from "./platform-configuration-registry.controller";
+import { PlatformConfigurationRegistryService } from "./platform-configuration-registry.service";
+import { PlatformConfigurationRepository } from "./platform-configuration.repository";
+import { PlatformTenantLifecycleRepository } from "./platform-tenant-lifecycle.repository";
+import { PlatformRegionalSettingsController } from "./platform-regional-settings.controller";
+import { PlatformRegionalSettingsService } from "./platform-regional-settings.service";
+import { PlatformFeatureFlagController } from "./platform-feature-flag.controller";
+import { PlatformFeatureFlagService } from "./platform-feature-flag.service";
+import { PlatformSecretReferenceController } from "./platform-secret-reference.controller";
+import { PlatformSecretReferenceService } from "./platform-secret-reference.service";
 
 @Module({
   imports: [MongoModule],
@@ -29,7 +41,12 @@ import { MadOverviewService } from "./mad-overview.service";
     PlatformDemoDataInventoryController,
     PlatformDemoDataFixtureTemplateController,
     PlatformDemoDataApprovalController,
-    MadOverviewController
+    MadOverviewController,
+    PlatformTenantLifecycleController,
+    PlatformConfigurationRegistryController,
+    PlatformRegionalSettingsController,
+    PlatformFeatureFlagController,
+    PlatformSecretReferenceController
   ],
   providers: [
     PlatformAdminGrantInventoryRepository,
@@ -43,7 +60,14 @@ import { MadOverviewService } from "./mad-overview.service";
     PlatformDemoDataApprovalService,
     PlatformDemoDataApprovalRepository,
     MadOverviewRepository,
-    MadOverviewService
+    MadOverviewService,
+    PlatformTenantLifecycleService,
+    PlatformTenantLifecycleRepository,
+    PlatformConfigurationRegistryService,
+    PlatformConfigurationRepository,
+    PlatformRegionalSettingsService,
+    PlatformFeatureFlagService,
+    PlatformSecretReferenceService
   ]
 })
 export class PlatformAdminModule {}

@@ -4,10 +4,12 @@ import { TenantContextModule } from "../tenancy/tenant-context.module";
 import { OutboxModule } from "../events/outbox.module";
 import { NotificationsController } from "./notifications.controller";
 import { NotificationsService } from "./notifications.service";
+import { NoticesController } from "./notices.controller";
+import { NoticesService } from "./notices.service";
 
 @Module({
   imports: [MongoModule, TenantContextModule, OutboxModule],
-  controllers: [NotificationsController],
-  providers: [NotificationsService]
+  controllers: [NotificationsController, NoticesController],
+  providers: [NotificationsService, NoticesService]
 })
 export class NotificationsModule {}
