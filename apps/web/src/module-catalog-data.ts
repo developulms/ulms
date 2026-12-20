@@ -28,7 +28,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Configuration is versioned, validated, scoped and safely auditable."
   },
   {
