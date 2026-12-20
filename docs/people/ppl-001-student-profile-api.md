@@ -6,6 +6,7 @@
 - PUT /people/students/:studentId/profile creates or optimistically updates a profile for an active student registry record.
 - Reads and writes use TenantMongoCollectionFactory; tenant identity comes from trusted request context, never request payload.
 - Writes use optimistic versions, request-id replay protection, SHA-256 command fingerprints and transactional outbox events.
+- The authenticated Student Workspace mounts a read-only profile summary, validates the API response shape, and keys the workspace to the active tenant so tenant changes remount the view.
 - Migration 0053 adds a strict MongoDB validator and tenant/student and request-id uniqueness indexes.
 
 ## Permissions
