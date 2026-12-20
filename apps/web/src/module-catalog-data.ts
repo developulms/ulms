@@ -243,8 +243,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "LRN-001"
     ],
-    "status": "Planned",
-    "acceptance": "Versioned learning materials support access rules and lifecycle management."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped versioned course materials support HTTPS-safe external resources, immutable published versions, optimistic-concurrency revisions, superseded draft history, guarded publication/archive, permissions and transactional outbox events with a responsive content workspace; student delivery/access windows, file-storage and scanning, activity linkage, replica-set cross-tenant acceptance and browser E2E remain open."
   },
   {
     "id": "LRN-003",
