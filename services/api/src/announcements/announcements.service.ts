@@ -53,7 +53,7 @@ export class AnnouncementsService {
 
 
   async list(statusInput?: unknown, limitInput?: unknown, offsetInput?: unknown) {
-    const { tenantId } = this.context.require();
+    this.context.require();
     const statuses = new Set(["DRAFT", "SCHEDULED", "PUBLISHED", "WITHDRAWN"]);
     if (statusInput !== undefined && (typeof statusInput !== "string" || !statuses.has(statusInput))) {
       throw new BadRequestException("Announcement status filter is invalid.");
