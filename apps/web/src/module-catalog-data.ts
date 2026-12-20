@@ -772,8 +772,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-003",
       "INT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Versioned APIs expose documented, authorized and rate-controlled contracts."
+    "status": "In progress",
+    "acceptance": "Versioned API contract policy validates stable contract IDs, semantic API versions, explicit HTTP methods and versioned routes, unique required authorization scopes, bounded per-client rate limits, schema references and safe deprecation/sunset chronology. Gateway mounting, credential issuance, runtime authorization/rate enforcement and OpenAPI/HTTP acceptance remain outstanding."
   },
   {
     "id": "DEV-002",
