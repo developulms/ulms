@@ -49,6 +49,7 @@ import { agentStreamingPartialResponseMigration } from "./0048-agent-streaming-p
 import { agentUsageMeteringMigration } from "./0049-agent-usage-metering";
 import { platformHostingGrantPermissionMigration } from "./0050-platform-hosting-grant-permission";
 import { tenantNotificationsMigration } from "./0051-tenant-notifications";
+import { tenantNotificationPreferencesMigration } from "./0052-tenant-notification-preferences";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
