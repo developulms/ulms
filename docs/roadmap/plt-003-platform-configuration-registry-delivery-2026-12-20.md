@@ -17,6 +17,7 @@
 - Publishing retires the prior current version and inserts a new immutable version in one transaction.
 - Validates canonical scope/tenant/key binding, trimmed reason, JSON-only payloads, nesting and 16 KiB bounds, and rejects secret material, MongoDB operator/dotted keys and prototype-sensitive names. Secret values must remain in managed secret stores and only references belong in configuration.
 - Added a dedicated MAC configuration registry workspace and navigation route with scoped lookup, JSON editing, publishing, live API responses and fail-closed authorization feedback.
+- Added migration 0054 to extend the strict platform grant validator with a distinct `platform.configuration.read` permission, preserving least-privilege separation from write access.
 - Added focused tests for scope validation, unsafe values, version advancement, audited reads and denied-write audit persistence, plus migration registration/schema/index tests.
 
 ## Remaining acceptance work
