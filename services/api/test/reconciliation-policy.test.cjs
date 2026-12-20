@@ -20,12 +20,23 @@ test("matches exact provider reference, account, direction, currency and minor-u
   assert.equal(preview.totalsByCurrency[0].matchedAmountMinor, 12500);
 });
 
-test("classifies unmatched, ambiguous, duplicate, partial, amount, currency and direction exceptions", () => {
+test("aggregates legitimate split settlement lines before comparing the source amount", () => {
+  const preview = createReconciliationPreview({
+    settlementLines: [
+      line({ lineId: "split-a", amountMinor: 5000 }),
+      line({ lineId: "split-b", amountMinor: 7500 })
+    ],
+    sourceRecords: [source()]
+  });
+  assert.deepEqual(preview.lines.map(item => item.status), ["matched", "matched"]);
+  assert.equal(preview.matchedCount, 2);
+  assert.equal(preview.totalsByCurrency[0].matchedAmountMinor, 12500);
+});
+
+test("classifies unmatched, ambiguous, partial, amount, currency and direction exceptions", () => {
   const lines = [
     line({ lineId: "unmatched", providerReference: "missing" }),
     line({ lineId: "ambiguous", providerReference: "ambiguous" }),
-    line({ lineId: "duplicate-a", providerReference: "duplicate" }),
-    line({ lineId: "duplicate-b", providerReference: "duplicate" }),
     line({ lineId: "partial", providerReference: "partial", amountMinor: 5000 }),
     line({ lineId: "over", providerReference: "over", amountMinor: 13000 }),
     line({ lineId: "currency", providerReference: "currency", currency: "USD" }),
@@ -34,7 +45,6 @@ test("classifies unmatched, ambiguous, duplicate, partial, amount, currency and 
   const sources = [
     source({ recordId: "ambiguous-a", providerReference: "ambiguous" }),
     source({ recordId: "ambiguous-b", providerReference: "ambiguous" }),
-    source({ recordId: "duplicate-source", providerReference: "duplicate" }),
     source({ recordId: "partial-source", providerReference: "partial" }),
     source({ recordId: "over-source", providerReference: "over" }),
     source({ recordId: "currency-source", providerReference: "currency" }),
@@ -42,11 +52,10 @@ test("classifies unmatched, ambiguous, duplicate, partial, amount, currency and 
   ];
   const preview = createReconciliationPreview({ settlementLines: lines, sourceRecords: sources });
   assert.deepEqual(preview.lines.map(item => item.status), [
-    "unmatched", "ambiguous_source", "duplicate_settlement_reference",
-    "duplicate_settlement_reference", "partial_settlement", "amount_mismatch",
-    "currency_mismatch", "direction_mismatch"
+    "ambiguous_source", "currency_mismatch", "direction_mismatch",
+    "amount_mismatch", "partial_settlement", "unmatched"
   ]);
-  assert.equal(preview.exceptionCount, 8);
+  assert.equal(preview.exceptionCount, 6);
 });
 
 test("keeps currency totals separate and sorts currency buckets deterministically", () => {
