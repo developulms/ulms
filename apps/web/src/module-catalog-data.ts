@@ -286,8 +286,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-004",
       "LRN-005"
     ],
-    "status": "Planned",
-    "acceptance": "Assessment outcomes are aggregated using documented grading rules."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped assignment gradebooks support immutable maximum-points/pass-threshold rules, permissioned scoring of submitted or reviewed work, score bounds, immutable grade records, percentage/pass outcomes, transactional outbox events and a responsive instructor workspace; student-facing grades, correction/appeals, rubric-level criteria, cross-course aggregation and live acceptance remain open."
   },
   {
     "id": "LRN-007",
