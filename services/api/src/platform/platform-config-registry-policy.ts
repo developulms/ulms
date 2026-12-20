@@ -10,7 +10,7 @@ export interface PlatformConfigRecord {
 
 const KEY_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
-const SECRET_KEY_PATTERN = /(^|[._-])(secret|password|passwd|token|private[-_]?key|client[-_]?secret|credential)([._-]|$)/i;
+const SECRET_KEY_PATTERN = /(secret|password|passwd|token|private.?key|credential)/i;
 const MAX_DEPTH = 16;
 const MAX_NODES = 2000;
 const MAX_STRING_LENGTH = 16_384;
@@ -40,7 +40,7 @@ function copyJsonValue(value: unknown, depth: number, budget: { nodes: number })
   }
   if (!isRecord(value)) throw new Error("Configuration values must contain only JSON-compatible data.");
 
-  const result: Record<string, JsonConfigValue> = Object.create(null);
+  const result: Record<string, JsonConfigValue> = {};
   for (const [key, child] of Object.entries(value)) {
     if (FORBIDDEN_KEYS.has(key)) throw new Error("Configuration contains a forbidden object key.");
     if (SECRET_KEY_PATTERN.test(key)) throw new Error("Secrets and credentials must use the approved secret manager, not the configuration registry.");
