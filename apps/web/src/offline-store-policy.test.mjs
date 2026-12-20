@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_TTL_MS, MAX_TTL_MS, MAX_RECORD_BYTES, normalizeOfflineTtl, offlineRecordKey, serializeOfflineValue, validateOfflineScope, validateOfflineStoreName, offlineRecordKey } from "./offline/offline-store-policy.mjs";
+import { DEFAULT_TTL_MS, MAX_TTL_MS, MAX_RECORD_BYTES, normalizeOfflineTtl, offlineRecordKey, serializeOfflineValue, validateOfflineScope, validateOfflineStoreName } from "./offline/offline-store-policy.mjs";
 
 const scope = { tenantId: "tenant-a", subjectId: "user-1" };
 
