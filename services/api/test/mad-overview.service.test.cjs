@@ -10,6 +10,9 @@ const counts = {
   countActivePlatformGrants: 3,
   countPendingApprovals: 2,
   countActiveTenantMemberships: 17,
+  tenantLifecycleCounts: { total: 10, provisioning: 1, active: 7, suspended: 1, archived: 1 },
+  countRecentlyCreatedTenants: 2,
+  countRecordedTenantActivityEvents: 12,
   demoDatasetCounts: { total: 4, enabled: 2, disabled: 2, hidden: 1, visible: 3, test: 3, sandbox: 1 },
   platformAdminActionCounts: { success: 10, denied: 2, failure: 1 }
 };
@@ -38,9 +41,10 @@ test("MAD returns verified aggregate-only operational metrics and writes integri
   assert.equal(result.activePlatformGrants, 3);
   assert.equal(result.pendingPlatformApprovals, 2);
   assert.equal(result.activeTenantMemberships, 17);
+  assert.deepEqual(result.tenantActivity, { totalTenants: 10, provisioning: 1, active: 7, suspended: 1, archived: 1, createdLast24Hours: 2, recordedActivityEventsLast24Hours: 12 });
   assert.deepEqual(result.demoDatasets, counts.demoDatasetCounts);
   assert.deepEqual(result.platformAdminActions, counts.platformAdminActionCounts);
-  assert.equal(calls.metrics, 5);
+  assert.equal(calls.metrics, 8);
   assert.equal(calls.audits.length, 1);
   assert.equal(calls.audits[0].operation, "platform.mad.overview.read");
   assert.equal(calls.audits[0].outcome, "SUCCESS");
@@ -87,4 +91,13 @@ test("MAD fails closed when aggregate subtotals exceed their verified ceilings",
 test("MAD fails closed when audit evidence cannot be persisted", () => withPolicy(async () => {
   const { service } = setup({ auditFails: true });
   await assert.rejects(service.read({ principal }), error => error.status === 503);
+}));
+
+test("MAD fails closed when tenant lifecycle status counts do not reconcile to the tenant registry total", () => withPolicy(async () => {
+  const { service } = setup();
+  const repository = Object.fromEntries(Object.entries(counts).map(([key, value]) => [key, async () => key === "tenantLifecycleCounts" ? { ...value, active: 99 } : value]));
+  repository.appendAudit = async () => {};
+  const audit = { hasGrant: async () => true };
+  const mongo = { withTransaction: async callback => callback({}) };
+  await assert.rejects(new MadOverviewService(mongo, audit, repository).read({ principal }), error => error.status === 503);
 }));
