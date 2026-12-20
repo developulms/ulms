@@ -18,10 +18,25 @@ function identifier(value, maximum = 128) {
     value === value.trim() && /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(value);
 }
 export function createOfflineSyncScope(tenantId, subjectId) {
-  if (!identifier(tenantId) || !identifier(subjectId, 192)) {
+  if (!identifier(tenantId) ||
+      typeof subjectId !== "string" || subjectId.length < 1 || subjectId.length > 192 ||
+      subjectId !== subjectId.trim() || !/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/.test(subjectId)) {
     throw new OfflineSyncError("A verified tenant and authenticated subject are required for offline synchronization.");
   }
   return Object.freeze({ tenantId, subjectId, scopeKey: JSON.stringify([tenantId, subjectId]) });
+}
+function verifyScope(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
+    throw new OfflineSyncError("An immutable tenant and authenticated subject scope is required.");
+  }
+  const tenant = Object.getOwnPropertyDescriptor(value, "tenantId");
+  const subject = Object.getOwnPropertyDescriptor(value, "subjectId");
+  if (!tenant || !subject || !Object.prototype.hasOwnProperty.call(tenant, "value") ||
+      !Object.prototype.hasOwnProperty.call(subject, "value")) {
+    throw new OfflineSyncError("Offline synchronization scope must use own data properties.");
+  }
+  return createOfflineSyncScope(tenant.value, subject.value);
 }
 function validatePayload(type, payload) {
   if (!ALLOWED_MUTATIONS.has(type) || !payload || typeof payload !== "object" || Array.isArray(payload) ||
@@ -52,8 +67,9 @@ function validatePayload(type, payload) {
     result[key] = value;
   }
   if (!identifier(result.courseId, 192) || !identifier(result.activityId, 192) ||
-      !Number.isInteger(result.progressPercent)) {
-    throw new OfflineSyncError("Course progress mutations require course, activity and progress values.");
+      !Number.isInteger(result.progressPercent) ||
+      (result.progressPercent === 100) !== (typeof result.completedAt === "string")) {
+    throw new OfflineSyncError("Course progress mutations require valid course, activity, progress and completion values.");
   }
   const encoded = JSON.stringify(result);
   if (new TextEncoder().encode(encoded).byteLength > MAX_PAYLOAD_BYTES) {
@@ -62,7 +78,7 @@ function validatePayload(type, payload) {
   return JSON.parse(encoded);
 }
 export function createOfflineMutation(scope, type, payload, now = Date.now(), id = globalThis.crypto?.randomUUID?.()) {
-  const verified = createOfflineSyncScope(scope?.tenantId, scope?.subjectId);
+  const verified = verifyScope(scope);
   if (!Number.isSafeInteger(now) || now < 0 || !identifier(id, 64)) {
     throw new OfflineSyncError("A valid mutation timestamp and unique idempotency key are required.");
   }
@@ -121,7 +137,7 @@ export async function enqueueOfflineMutation(scope, type, payload) {
   return Object.freeze({ id: mutation.id, state: mutation.state, queuedAt: mutation.createdAt });
 }
 export async function listOfflineMutations(scope) {
-  const verified = createOfflineSyncScope(scope?.tenantId, scope?.subjectId);
+  const verified = verifyScope(scope);
   const db = await openOfflineSyncDatabase();
   const transaction = db.transaction(STORE_NAME, "readonly");
   const completed = transactionDone(transaction);
@@ -135,7 +151,7 @@ export async function listOfflineMutations(scope) {
       createdAt: row.createdAt, nextAttemptAt: row.nextAttemptAt, lastErrorCode: row.lastErrorCode }));
 }
 export async function clearOfflineSyncScope(scope) {
-  const verified = createOfflineSyncScope(scope?.tenantId, scope?.subjectId);
+  const verified = verifyScope(scope);
   const db = await openOfflineSyncDatabase();
   const transaction = db.transaction(STORE_NAME, "readwrite");
   const store = transaction.objectStore(STORE_NAME);
@@ -202,7 +218,7 @@ async function settle(mutation, state, now, errorCode = null) {
   return outcome;
 }
 export async function drainOfflineQueue(scope, sender, options = {}) {
-  const verified = createOfflineSyncScope(scope?.tenantId, scope?.subjectId);
+  const verified = verifyScope(scope);
   if (typeof sender !== "function") throw new OfflineSyncError("An authenticated synchronization adapter is required.");
   const maximum = options.maximum === undefined ? 25 : options.maximum;
   if (!Number.isInteger(maximum) || maximum < 1 || maximum > 100) throw new OfflineSyncError("Sync batch size must be from 1 to 100.");
