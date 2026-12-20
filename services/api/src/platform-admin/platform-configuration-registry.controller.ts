@@ -3,6 +3,7 @@ import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AllowWithoutTenant } from "../tenancy/allow-without-tenant.decorator";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { PlatformConfigurationRegistryService } from "./platform-configuration-registry.service";
+import { RequireMfa } from "../authentication/require-mfa.decorator";
 
 @ApiTags("platform-mac")
 @Controller("platform/mac/configurations")
@@ -11,6 +12,7 @@ export class PlatformConfigurationRegistryController {
   constructor(private readonly configurations: PlatformConfigurationRegistryService) {}
 
   @Post()
+  @RequireMfa()
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
   @ApiOperation({
