@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-20):** 91 atomic modules; 17 In progress, 74 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-20):** 91 atomic modules; 18 In progress, 73 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -21,7 +21,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | PLT-003 | Platform and tenant foundations | Platform configuration registry | IAM-001 | In progress | Strict MongoDB version registry and unique current-version indexes; privileged publish/read APIs enforce signed MFA step-up for writes, separate read/write grants, non-secret JSON validation, immutable version history and transactional integrity-hashed audit. Remaining: authenticated HTTP + replica-set acceptance, rollback/restore workflow, MAC frontend and Vercel secret-reference synchronization. |
 | PLT-004 | Platform and tenant foundations | Feature flags and policy controls | IAM-003 | Planned | Flags are tenant/platform scoped, permission controlled and observable. |
 | PLT-005 | Platform and tenant foundations | Institutional organization hierarchy | — | In progress | Tenant-scoped campus/faculty/school/department hierarchy supports validated creation, inline name updates with optimistic concurrency, permission-guarded leaf-only soft archival, parent-first restoration and transactional subtree reparenting; active-child/active-parent safeguards, cycle/depth validation, descendant ancestry recalculation, parent-version serialization, optimistic concurrency and transactional outbox events; full lifecycle acceptance remains outstanding. |
-| PLT-006 | Platform and tenant foundations | Localization and regional settings | — | Planned | Locale, timezone, currency and academic calendar settings are applied consistently. |
+| PLT-006 | Platform and tenant foundations | Localization and regional settings | — | In progress | Regional locale, timezone, currency and academic-calendar settings foundation is under active delivery; shared tenant policy, application-wide formatting, per-campus overrides and acceptance remain open. |
 | IAM-001 | Identity and access management | Authentication and session lifecycle | — | Planned | Secure login, logout, session expiry, revocation and recovery are tested. |
 | IAM-002 | Identity and access management | Multi-factor authentication | IAM-001 | Planned | MFA enrollment, challenge, recovery and privileged-user enforcement work. |
 | IAM-003 | Identity and access management | Role-based access control (RBAC) | IAM-001 | In progress | Role grants are least-privilege, scoped and enforced on APIs and UI actions. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 17 (PLT-001, PLT-002, PLT-003, PLT-005, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-004, LRN-005, COM-003, COM-005, MAC-001, INT-003).
-- Planned modules: 74.
+- In-progress modules: 18 (PLT-001, PLT-002, PLT-003, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-003, ACA-004, ACA-005, ACA-006, LRN-004, LRN-005, COM-003, COM-005, MAC-001, INT-003).
+- Planned modules: 73.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
