@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createApiCredentialMetadata, createApiCredentialRevocation } = require("../dist/developer/api-credential-policy");
+const { createApiCredentialMetadata, createApiCredentialRevocation } = require("../dist/developer/api-credential-service-policy");
 const valid = {
   credentialId: "cred-001", tenantId: "tenant-1", ownerUserId: "user-2", clientId: "client-3",
   secretHash: "a".repeat(64), secretSuffix: "9xK2", scopes: ["courses:read", "results:read"],
@@ -34,6 +34,10 @@ test("bounds rate limits and credential lifetime", () => {
   assert.throws(() => createApiCredentialMetadata({ ...valid, rateLimit: { requests: 100001, windowSeconds: 60 } }), TypeError);
   assert.throws(() => createApiCredentialMetadata({ ...valid, expiresAt: "2026-12-01T09:00:00Z" }), TypeError);
   assert.throws(() => createApiCredentialMetadata({ ...valid, expiresAt: "2028-01-01T10:00:00Z" }), TypeError);
+});
+test("rejects normalized impossible calendar timestamps", () => {
+  assert.throws(() => createApiCredentialMetadata({ ...valid, issuedAt: "2026-02-30T10:00:00Z" }), TypeError);
+  assert.throws(() => createApiCredentialMetadata({ ...valid, expiresAt: "2027-01-01T10:00:00.1Z" }), TypeError);
 });
 test("rotation references a distinct prior credential", () => {
   assert.equal(createApiCredentialMetadata({ ...valid, rotatesCredentialId: "cred-old" }).rotatesCredentialId, "cred-old");
