@@ -160,7 +160,7 @@ The canonical `docs/modules/catalog.md` and mirrored 91-module catalogue record:
 - 0 Implemented.
 - 0 Verified.
 
-At the audited main commit this was the baseline split. This audit PR updates the live catalogue to **18 In progress / 73 Planned / 0 Implemented / 0 Verified**: PLT-002, PLT-003, PLT-004 and PLT-006 have evidence-backed parallel workstreams; REC-004 is tracked because the main branch already contains immutable result snapshots, release integrity, identity links and student academic-history access; and ACA-002 is tracked against the existing tenant-scoped academic organization hierarchy API/workspace rather than creating a duplicate hierarchy. No module is yet recorded as fully accepted and verified. Do not silently change the totals because an unmerged PR exists or a workspace is navigable.
+At the audited main commit this was the baseline split. This audit PR updates the live catalogue to **19 In progress / 72 Planned / 0 Implemented / 0 Verified**: PLT-002, PLT-003, PLT-004 and PLT-006 have evidence-backed parallel workstreams; REC-004 is tracked because the main branch already contains immutable result snapshots, release integrity, identity links and student academic-history access; ACA-002 is tracked against the existing tenant-scoped academic organization hierarchy API/workspace rather than creating a duplicate hierarchy; and MAD-002 is tracked for the authenticated tenant activity/onboarding overview slice, with projection freshness and complete provisioning telemetry still outstanding. No module is yet recorded as fully accepted and verified. Do not silently change the totals because an unmerged PR exists or a workspace is navigable.
 
 ### 4.3 Evidence-backed main-branch capabilities
 
