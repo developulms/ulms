@@ -214,22 +214,24 @@ The in-progress modules also remain partial until their listed acceptance eviden
 
 ## 5. Recovered repository reconciliation
 
-Both repositories are accessible and must be treated as evidence-bearing source repositories, not as disposable copies.
+Both repositories remain evidence-bearing source repositories. The latest recursive tree comparison is:
 
-| Inventory | `developulms/ulms` main (2026-12-21) | `helloinnovators4/ulms` last audited snapshot |
+| Inventory | `developulms/ulms` main | `helloinnovators4/ulms` main |
 |---|---:|---:|
-| Recursive tracked files | 886 | 487 |
-| Web source files | 270 | 98 |
-| API source files | 217 (`services/api/src`) | 164 (`apps/api/src`) |
-| API test files | 139 | Existing tests are co-located as `.spec.ts`; separate `apps/api/test(s)` count is 0 |
-| Documentation files | 219 (`docs/`) | 201 (`DOCS/`) |
+| Tracked files | **912** | **488** |
+| Web source files | 270 (`apps/web/src`) | 98 (original frontend source tree) |
+| API source files | 224 (`services/api/src`) | 164 (`apps/api/src`) |
+| API test files | 147 (`services/api/test`) | Tests are largely co-located as `.spec.ts`; separate test directory count is 0 |
+| Documentation files | 230 (`docs/`) | 201 (`DOCS/`) |
 
-Path-level comparison at the audited commits found 91 shared file paths: 46 have identical Git blob SHA and 45 differ. The newer repository also has many source files absent from the older tree, while the older repository retains 396 paths not present in the newer tree (including DOCS records and legacy API/frontend material). These path counts are not a semantic parity score.
+Path-level comparison: **91 shared paths**, of which **44 have identical Git blob hashes and 47 differ**; **821 development-only paths** and **397 recovered-only paths**. These figures compare paths and blob hashes only; they do not prove semantic, behavioral or security parity. Different directory conventions (`docs/` versus `DOCS/`) mean equivalent content may exist under different paths.
+
+The original repository still contains valuable security, Gradebook, audit, replica-set acceptance and historical recovery evidence. The development repository contains the expanded 91-module catalogue, frontend workspaces, modular NestJS/Fastify API, MongoDB-native foundations and broader programme documentation. Neither tree is disposable.
 
 **Required reconciliation method:**
-1. Preserve both histories and all unique work until reviewed.
+1. Preserve both Git histories and all unique work until reviewed.
 2. Inventory every old-only API/frontend/documentation path and map it to the current architecture.
-3. Compare same-purpose files semantically, not just by path or filename.
+3. Compare same-purpose files semantically, not only by path or filename.
 4. Port valuable domain behavior, tests, acceptance evidence and documentation into the current stack; resolve conflicts deliberately.
 5. Record source path, destination path, disposition (ported, superseded, duplicate, retained, rejected), reason, owner and test evidence.
 6. Preserve the 91 module IDs and the live acceptance register.
@@ -237,7 +239,6 @@ Path-level comparison at the audited commits found 91 shared file paths: 46 have
 8. Do not claim repository parity while old-only items remain unreviewed.
 
 Existing reconciliation records in `docs/repository-reconciliation/`, `docs/reconciliation/`, `docs/recovery/` and `docs/frontend/` remain required inputs. This audit does not replace those detailed registers.
-
 ## 6. Open-source reuse and licensing policy
 
 Existing research register: `docs/research/open-source-source-register.md`.
