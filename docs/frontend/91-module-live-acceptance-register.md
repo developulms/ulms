@@ -5,7 +5,7 @@
 ## Baseline
 
 - Catalogue entries: **91**; unique IDs: **91**.
-- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **45 In progress**, **46 Planned**.
+- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **46 In progress**, **45 Planned**.
 - Modules verified by this register: **0**. No module is promoted to verified.
 - A workspace route is a navigation destination only. It does not prove a dedicated domain UI, API contract, authorization, tenant isolation, audit/outbox behavior, persistence, end-to-end tests or live deployment.
 
@@ -65,7 +65,7 @@
 | LIB-003 | Circulation and loan management | Library services | library | LIB-001, PPL-001 | Planned | Not verified |
 | LIB-004 | Reservations and holds | Library services | library | LIB-001, LIB-003 | Planned | Not verified |
 | LIB-005 | Library fines and charges | Library services | library | LIB-003, FIN-002 | Planned | Not verified |
-| COM-001 | Notice and announcement publishing | Communication and notices | communications | IAM-003 | Planned | Not verified |
+| COM-001 | Notice and announcement publishing | Communication and notices | communications | IAM-003 | In progress | Notice publication policy foundation: strict identifier/category/plain-text/UTC scheduling validation; fail-closed tenant-scope and publisher/withdrawer permission gates; draft-to-scheduled/published/withdrawn transitions with expiry and idempotent repeats. Remaining: tenant-scoped notice APIs and persistence, MongoDB migration/indexes, versioned editing and approval workflow, audience targeting (COM-002), transactional audit/outbox, delivery orchestration (COM-003), responsive publisher/recipient workspaces and replica-set/browser acceptance. |
 | COM-002 | Audience targeting and segmentation | Communication and notices | communications | PLT-001, IAM-004 | Planned | Not verified |
 | COM-003 | Notification delivery orchestration | Communication and notices | communications | COM-001, INT-001 | In progress | Not verified |
 | COM-004 | Communication templates | Communication and notices | communications | COM-001 | Planned | Not verified |
@@ -144,3 +144,8 @@ The baseline and all 91 per-module roadmap labels above have been reconciled aga
 ## LRN-003 policy increment — 21 December 2026
 
 A pure learning-activity policy foundation has been added in the development repository. It validates draft activity metadata and availability windows, and evaluates learner/staff completion transitions fail-closed. It does not persist activities, publish them, create per-learner completion records, or provide an integrated workspace. Therefore LRN-003 is **In progress**, not complete; live acceptance remains **Not verified**.
+
+
+## COM-001 policy increment — 21 December 2026
+
+A pure notice-publication policy foundation has been added on the stacked delivery branch. It validates draft metadata and scheduling windows, and enforces tenant-scope and explicit publish/withdraw permission decisions for the lifecycle. It does not persist or publish notices, resolve audiences, send messages, or provide integrated publisher/recipient workspaces. COM-001 is **In progress**, not complete; live acceptance remains **Not verified**.
