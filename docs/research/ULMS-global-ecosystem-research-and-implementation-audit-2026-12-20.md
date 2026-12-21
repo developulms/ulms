@@ -858,3 +858,18 @@ The new MAD-003 policy foundation defines bounded SLI/SLO evaluation for availab
 | Privacy and governed AI | IAM, REC, ACA, analytics and platform governance |
 
 No source above proves a ULMS feature is implemented. Product comparisons guide requirements; repository code, tests, security evidence and accepted end-to-end workflows determine implementation status.
+
+
+## Latest mainline checkpoint — after MAD-003 PR #852 merge
+
+**Checkpoint:** 2026-12-21  
+**Development main commit:** `5bfe25faaca9922be37383a897348445e7b72d90`  
+**Canonical catalogue:** 91 atomic modules across 16 workstreams; **42 In progress, 49 Planned, 0 whole modules verified complete**. The canonical documentation catalogue and frontend module catalogue both independently count 42/49.
+
+- **PR #851 — MAC-004:** merged. Added governed provider registration metadata policy, tenant/platform scope, secret-reference-only configuration, capability and lifecycle validation, and independent approval before activation.
+- **PR #852 — MAD-003:** merged. Added deterministic SLI/SLO evaluation for bounded request counts, availability, error rate and p95 latency; stale and low-sample telemetry returns unknown rather than healthy. Catalogue and frontend mirror are synchronized.
+- PR #852 exact-head checks: ULMS CI, API container image, repository governance, dependency review and CodeQL all passed. Its first test run exposed an invalid stale-window fixture; the fixture was corrected, the exact-head suite reran successfully, and only then was the PR merged.
+- Both modules remain partial. MAC-004 still lacks durable provider registry, runtime connectors, hosting orchestration, audit/outbox integration and MAD health. MAD-003 still lacks telemetry ingestion, durable rollups, versioned SLO registry, charts, alert routing and production measurement.
+- The previous prose list of in-progress IDs is now reconciled to 42 and includes MAC-004 and MAD-003. The old 40/51 and 41/50 figures remain dated historical checkpoints, not current mainline totals.
+
+This is a catalogue progress count, not a completion percentage: **zero of the 91 whole modules has yet been marked fully implemented and accepted**.
