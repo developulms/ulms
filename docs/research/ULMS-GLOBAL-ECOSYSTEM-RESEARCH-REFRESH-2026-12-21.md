@@ -305,3 +305,10 @@ As of 22 December 2026, the primary `docs/modules/catalog.md` and `apps/web/src/
 - Frappe Education: https://docs.frappe.io/education/introduction
 - Service-worker/offline operation: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation
 
+
+
+## 10. Catalogue implementation synchronization — 22 December 2026
+
+The implementation evidence for PR #917 (DEV-004 extension registry lifecycle policy) and PR #921 (INT-005 provider-neutral hosting orchestration policy) is now reflected in the canonical 91-module catalogue and frontend traceability records. Both are **In progress**, not complete: their merged increments are deterministic metadata/policy foundations and still require persistence, trusted execution, governance, security, integration, browser and replica-set acceptance. PPL-003 and DEV-003 remain In progress; this reconciliation does not demote or overwrite those modules.
+
+The synchronized baseline is **91 total; 62 In progress; 29 Planned; 0 fully implemented and verified**. Counts are recomputed from module rows; the 91-module scope is unchanged.
