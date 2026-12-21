@@ -223,3 +223,19 @@ test("learning workspace exposes the LRN-008 discussion and moderation lifecycle
     assert.ok(learning.includes(phrase), "learning workspace is missing discussion acceptance detail: " + phrase);
   }
 });
+
+
+test("developer, analytics and finance workspaces expose their new policy foundations and security boundaries", () => {
+  const developer = domain.split("developer:{")[1]?.split("devices:{")[0] ?? "";
+  const finance = domain.split("finance:{")[1]?.split("library:{")[0] ?? "";
+  const reporting = domain.split("reporting:{")[1]?.split("search:")[0] ?? "";
+  for (const phrase of ["route-major version", "schema references", "deprecation/sunset chronology", "idempotency requirements", "gateway routes, runtime enforcement"]) {
+    assert.ok(developer.includes(phrase), "developer workspace missing policy control: " + phrase);
+  }
+  for (const phrase of ["scholarship, sponsorship and waiver proposals", "eligibility evidence", "independent maker-checker approval", "Award proposals are not approvals"]) {
+    assert.ok(finance.includes(phrase), "finance workspace missing award governance: " + phrase);
+  }
+  for (const phrase of ["governed metric definitions", "bounded time windows", "cohort suppression", "stale-data warnings", "query execution, source adapters"]) {
+    assert.ok(reporting.includes(phrase), "analytics workspace missing metric governance: " + phrase);
+  }
+});
