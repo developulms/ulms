@@ -14,6 +14,7 @@ export class PlatformDemoDataInventoryController {
   @Get()
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
+  @RequireMfa()
   @ApiOperation({
     summary: "Read the bounded MAC synthetic demo-data inventory",
     description: "Returns dataset metadata only. Requires a verified platform administrator identity, signed recent MFA step-up and an active platform.demo_data.manage grant. Every decision is transactionally audited."
