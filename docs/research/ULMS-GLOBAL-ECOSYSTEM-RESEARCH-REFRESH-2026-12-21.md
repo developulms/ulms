@@ -103,3 +103,67 @@ The current canonical programme baseline is **91 modules / 16 workstreams / 55 I
 6. **Evidence:** add conformance fixtures, contract tests, partner sandbox tests and module-specific acceptance evidence before marking any integration complete.
 
 This research refresh is a design and backlog input, not a legal opinion, standards certification or claim that ULMS currently implements EWP, EUDI, EDC or AI Act compliance.
+
+
+## 8. Open-source higher-education and LMS ecosystem comparison
+
+This comparison is an architectural and product-capability review, not a recommendation to copy another platform wholesale. Reuse must pass license, dependency, security, accessibility, maintenance and tenant-isolation review.
+
+### Open edX — learning platform and React micro-frontends
+Open edX documents a platform composed of a Django-based core, independently deployable applications and React micro-frontends. Its frontend-platform provides shared services such as authenticated API clients, analytics, logging, internationalization and application initialization.
+
+**ULMS lessons**
+- Preserve shared frontend platform services for authentication, tenant context, telemetry, localization and error handling rather than reimplementing these separately in each workspace.
+- Keep learning-content authoring and learner delivery as separate capabilities with explicit contracts.
+- Use independently deployable frontends only where operational ownership and release cadence justify the complexity; ULMS's approved workspace shell remains the integration point.
+- Review API stability before adopting external integrations; an available REST endpoint is not automatically a stable contract.
+
+References: https://docs.openedx.org/en/latest/developers/concepts/platform_overview.html, https://github.com/openedx/frontend-platform, https://docs.openedx.org/projects/edx-platform/en/release-teak/concepts/extension_points.html
+
+### Moodle — plugin architecture and extension governance
+Moodle documents an application core surrounded by typed plugins, with plugin-specific APIs and common installation, upgrade, permission and configuration mechanisms. Its architecture guidance emphasizes extension through plugins instead of modifying core code.
+
+**ULMS lessons**
+- Adopt a governed extension contract: manifest, stable API version, declared permissions, lifecycle hooks, migration policy, compatibility constraints and security review.
+- Keep institution-specific extensions outside core domain modules.
+- MAC should own extension registration, enablement, version compatibility and emergency disablement; MAD should expose failures and extension health.
+- Do not treat plugin isolation as automatic: every extension still needs tenant-context enforcement, resource quotas and audit.
+
+Reference: https://docs.moodle.org/dev/Moodle_architecture
+
+### Sakai — campus learning, roles and interoperability
+Sakai describes a campus learning environment spanning course design, assessment, feedback, messaging, discussions, configurable roles and permissions, LTI and deeper APIs. Its project is community-developed and institution-governed.
+
+**ULMS lessons**
+- Validate faculty workflows as end-to-end teaching journeys: course resources, assessment, submissions, feedback, discussions and release controls.
+- Treat role and permission administration as a platform capability with auditable institutional governance.
+- Use LTI for external learning tools while retaining ULMS as the authoritative owner of academic records and tenant policy.
+- Maintain accessible workflows and institution-specific configuration without forking core product behavior.
+
+References: https://github.com/sakaiproject/sakai, https://www.sakailms.org/sakai-lms-features/
+
+### Frappe Education — academic administration and finance
+Frappe Education is a separate open-source education-management application for the Frappe/ERPNext ecosystem. Its documented capabilities include student and teacher records, admissions, programmes/courses, attendance, fees, scheduling and a student portal; ERPNext supplies broader accounting and business processes.
+
+**ULMS lessons**
+- Keep academic fee schedules, student billing, payment orchestration and the financial ledger as separate but connected domains.
+- Model student lifecycle and academic scheduling as explicit workflows, not generic CRUD pages.
+- Evaluate education-specific operational journeys for the student and staff workspaces.
+- Do not import its data model or assumptions without mapping them to ULMS multi-tenant identity, academic structures and MongoDB-native transaction boundaries.
+
+References: https://github.com/frappe/education, https://docs.frappe.io/education/introduction, https://docs.frappe.io/erpnext/education-module-in-erpnext
+
+### Cross-platform architectural conclusions
+
+| Capability | Research-informed ULMS direction |
+|---|---|
+| Frontend platform | Shared React/TypeScript shell, common authenticated API client, tenant-aware navigation, localization, telemetry and design-system primitives |
+| Extensibility | Versioned extension/plugin contracts with permissions, lifecycle, migration and compatibility governance |
+| Learning operations | Separate authoring, delivery, assessment, feedback and analytics contracts |
+| Academic administration | Canonical student, staff, course, programme, term, timetable, attendance and financial domain boundaries |
+| Interoperability | Edu-API for higher-education enterprise data, LTI for tool integration, QTI for assessment exchange and Caliper for learning events |
+| Governance | MAC for tenant/platform policy and extension controls; MAD for operational health, usage, failure and delivery visibility |
+| Security | Enforce tenant scope in APIs, background jobs, storage, caches, exports and extension execution; verify with same-role integration tests |
+| Reuse | Prefer standards and bounded adapters over copying entire application subsystems; audit each candidate's license and security posture |
+
+No platform reviewed here removes the need for ULMS's own multi-tenant controls, MongoDB-native transaction model, institutional governance, MAC/MAD, offline synchronization or complete 91-module scope.
