@@ -13,8 +13,8 @@ test("library catalog workspace is mounted in the authenticated application", ()
 test("library workspace uses the tenant-authenticated catalog API", () => {
   assert.match(workspace, /request\("\/library\/catalog\?/);
   assert.match(workspace, /request\("\/library\/catalog"/);
-  assert.match(workspace, /library\.catalog\.read/);
-  assert.match(workspace, /library\.catalog\.create/);
-  assert.match(workspace, /aria-label="Library catalog workspace"/);
+  assert.match(workspace, /ulms:tenant-context-changed/);
+  assert.match(workspace, /ulms:session-expired/);
+  assert.match(workspace, /tenant-scoped API/);
   assert.match(workspace, /role="status"/);
 });
