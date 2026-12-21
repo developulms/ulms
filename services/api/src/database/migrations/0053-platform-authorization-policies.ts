@@ -45,13 +45,14 @@ const approvalPolicySchema = {
 const approvalValidator = {
   $jsonSchema: {
     bsonType: "object",
-    required: ["_id", "approvalId", "policy", "payloadHash", "requestedBy", "requestedAt", "expiresAt", "status"],
+    required: ["_id", "approvalId", "policy", "payloadHash", "expectedVersion", "requestedBy", "requestedAt", "expiresAt", "status"],
     additionalProperties: false,
     properties: {
       _id: { bsonType: "string", pattern: "^[0-9a-fA-F-]{36}$" },
       approvalId: { bsonType: "string", pattern: "^[0-9a-fA-F-]{36}$" },
       policy: approvalPolicySchema,
       payloadHash: { bsonType: "string", pattern: "^[a-f0-9]{64}$" },
+      expectedVersion: { bsonType: "int", minimum: 0 },
       requestedBy: { bsonType: "string", minLength: 1, maxLength: 256 },
       requestedAt: { bsonType: "date" },
       expiresAt: { bsonType: "date" },
