@@ -30,7 +30,8 @@ function plain(value: unknown): value is Record<string, unknown> {
 function validInstant(value: unknown): value is string {
   if (typeof value !== "string" || !INSTANT.test(value)) return false;
   const time = Date.parse(value);
-  return Number.isFinite(time) && new Date(time).toISOString().replace(".000Z", "Z") === value;
+  const canonical = new Date(time).toISOString();
+  return Number.isFinite(time) && (canonical === value || canonical.replace(".000Z", "Z") === value);
 }
 function boundedText(value: unknown, maximum: number): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= maximum &&
