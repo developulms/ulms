@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-22):** 91 atomic modules; 60 In progress, 31 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-22):** 91 atomic modules; 63 In progress, 28 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -69,7 +69,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | LIB-004 | Library services | Reservations and holds | LIB-001, LIB-003 | Planned | Eligible users can place, queue and cancel holds consistently. |
 | LIB-005 | Library services | Library fines and charges | LIB-003, FIN-002 | Planned | Overdue charges follow policy and reconcile to financial accounts. |
 | COM-001 | Communication and notices | Notice and announcement publishing | IAM-003 | Planned | Authorized publishers create, schedule, update and withdraw notices. |
-| COM-002 | Communication and notices | Audience targeting and segmentation | PLT-001, IAM-004 | Planned | Messages reach only intended tenants, roles, cohorts and users. |
+| COM-002 | Communication and notices | Audience targeting and segmentation | PLT-001, IAM-004 | In progress | Tenant-scoped audience policy normalizes immutable rules for user, role, cohort, department and campus selectors; verified active memberships are matched within the audience tenant, explicit exclusions win, and tenant-wide targeting requires an independent approver. Persistence, trusted membership resolution, authenticated APIs, COM-001/COM-003 delivery integration, audit/outbox and production browser/replica-set acceptance remain outstanding. |
 | COM-003 | Communication and notices | Notification delivery orchestration | COM-001, INT-001 | In progress | Tenant-scoped in-app inbox, authorization, read state, pagination and transactional outbox persistence are implemented; external channel delivery, retries/receipts and user preferences remain open. |
 | COM-004 | Communication and notices | Communication templates | COM-001 | In progress | Policy validates stable identifiers, canonical BCP 47 locales, positive versions, declared/required placeholders and bounded scalar plain-text rendering; tenant-scoped persistence, immutable publication lifecycle, authorization, audit/outbox, delivery integration and full acceptance remain open. |
 | COM-005 | Communication and notices | User communication preferences | IAM-001 | In progress | Authenticated self-service preference API with tenant-scoped strict MongoDB storage, unique tenant/subject key, immutable channel matrix, mandatory system in-app delivery, optimistic concurrency and transactional outbox metadata; responsive authenticated preference workspace is added. Remaining: apply preferences in each notification dispatch adapter, consent/version history, provider privacy controls and replica-set/browser acceptance. |
