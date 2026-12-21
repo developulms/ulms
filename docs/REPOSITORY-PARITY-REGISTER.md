@@ -1203,8 +1203,17 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 
 ## Current cross-repository checkpoint — 2026-12-21 (post-PR #825)
 
-- Development main: `fba4246d85c89c680670239308c503103f23354c`; recovered main: `51946f071973dfa5148fb392eba4d69138344cf1`.
-- Recursive tracked-file counts: 912 development, 488 recovered; 91 identical paths, 821 development-only paths, 397 recovered-only paths and 1,309 distinct paths.
-- Canonical programme: 91 modules, 36 In progress, 55 Planned, 0 accepted and 0 verified.
+- Development main: `5913e01be2179e6fd7626eb210fbff663b59395c`; recovered main: `51946f071973dfa5148fb392eba4d69138344cf1`.
+- Recursive tracked-file counts: 915 development, 488 recovered; 91 identical paths, 824 development-only paths, 397 recovered-only paths and 1,312 distinct paths.
+- Canonical programme: 91 modules, 37 In progress, 54 Planned, 0 accepted and 0 verified.
 - PRs #821–#825 added IAM-001 session lifecycle, INT-002 webhook verification, IAM-006 lifecycle policy, IAM-002 step-up acceptance documentation and European interoperability research. These new paths are listed in the path-level manifest.
 - The comparison is path-only. It does not prove semantic, behavioral or security parity; old-only material must be dispositioned through the reconciliation register before any deletion or replacement.
+
+
+## Current cross-repository checkpoint — 2026-12-21 (post-OPS-004)
+
+- Development main: `5913e01be2179e6fd7626eb210fbff663b59395c`; recovered main: `c603c208431992dd5fcce644c4b0d056e8e1f5c0`.
+- Recursive tracked-file counts: 915 development, 488 recovered; 91 shared paths, 824 development-only paths, 397 recovered-only paths and 1,312 distinct paths.
+- Canonical programme: 91 modules, 37 In progress, 54 Planned, 0 accepted and 0 verified.
+- PR #828 adds the OPS-004 backup/restore policy foundation; its storage, KMS, scheduler, restore execution and drill requirements remain open.
+- This comparison remains path-level evidence, not semantic or runtime parity.
