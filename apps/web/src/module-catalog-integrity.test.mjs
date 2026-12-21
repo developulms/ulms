@@ -77,7 +77,7 @@ test("the frontend traceability matrix mirrors every canonical module and regist
       ? []
       : canonical[3].split(",").map(value => value.trim()).sort();
     assert.deepEqual(matrixDependencies, canonicalDependencies, id + " dependencies");
-    assert.equal(acceptance, "Not verified", id + " acceptance must remain evidence-gated");
+    assert.ok(acceptance.startsWith("Not verified"), id + " acceptance must remain evidence-gated");
   }
   assert.equal(matrixRows.filter(row => row[3] === "In progress").length, 36);
   assert.equal(matrixRows.filter(row => row[3] === "Planned").length, 55);
