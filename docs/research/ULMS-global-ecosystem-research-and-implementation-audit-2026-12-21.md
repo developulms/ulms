@@ -569,3 +569,32 @@ This section records a targeted review of active planned-module delivery branche
 3. Run exact-head CI after the final rebase and integration; earlier green checks do not transfer to a changed head.
 4. Keep each module In Progress until tenant isolation, authorization, persistence, audit/outbox, negative tests, frontend E2E and accessibility acceptance are evidenced.
 5. Close or supersede duplicate drafts only after their unique changes have been preserved in the canonical branch.
+
+
+
+## 23. Exact-head PR and parallel delivery gate recheck — 21 December 2026
+
+### PR #869 — catalogue and ecosystem research reconciliation
+
+- Current head: `c8a42cb9fd91dd629bdc5d68378c32e01d822530`.
+- Current base: `main` at `16c6f41e1439e2e7719f29219d43573886a9624e`.
+- GitHub reports the PR open, draft, mergeable and clean.
+- Exact-head pull-request workflow runs were rechecked for this SHA: ULMS continuous integration, CodeQL, Dependency review and Repository governance all completed successfully.
+- The PR contains 10 changed files, including canonical frontend catalogue data, catalogue integrity tests, module catalog mirrors, frontend coverage/traceability records and this research audit.
+- It corrects ACA-008 and OFF-001 to In progress with explicit partial-scope and remaining-acceptance descriptions. The branch total is 47 In progress / 44 Planned. The primary main branch remains unchanged at 45 / 46 until this PR is accepted and merged.
+- Despite green exact-head checks and a clean mergeability state, this PR is still marked draft. It has not been merged and must not be reported as a mainline change.
+
+### COM-004 — implementation branch integration blocker
+
+- PR #720 is an open draft with 18 commits, 13 changed files and a current branch head of `c89f36b31590181c9ad466d8f296d0a5047c59d6`.
+- GitHub currently reports `mergeable: false` and `mergeable_state: dirty`. The branch therefore cannot be treated as merge-ready; its code must be rebased/reconciled against the current mainline and exact-head checks rerun.
+- The recorded slice includes localized-template validation/rendering policy, focused tests and a local-only communications composer. It remains partial: no tenant-scoped persistence, immutable version storage, approval/publication APIs, RBAC/ABAC, audit/outbox, or end-to-end integration with COM-001/002/003/005.
+- Do not close this draft or discard its unique work. First preserve its changes, reconcile overlapping frontend/API/catalogue edits and migration/route registrations against current main, then validate the resulting branch.
+
+### Delivery control
+
+1. Keep the 91-module mainline catalogue as the status authority until a reviewed PR is merged.
+2. Keep draft PR evidence separate from merged implementation evidence.
+3. Treat green CI as commit-scoped verification, not whole-module acceptance.
+4. Prioritize a safe COM-004 rebase and integration plan, while parallel streams continue on their own dependency-safe branches.
+5. The next functional acceptance increments must connect template policy to tenant-scoped persistence, authorization, immutable versioning, audit/outbox and preference/audience-aware delivery; a composer preview alone is not operational template management.
