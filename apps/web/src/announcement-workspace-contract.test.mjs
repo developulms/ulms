@@ -27,3 +27,7 @@ test("rejects public notices with non-tenant audience scopes",()=>{
  const invalid={...row,visibility:"PUBLIC",audience:[{kind:"ROLE",tenantId,targetId:"STUDENT"}]};
  assert.throws(()=>validateAnnouncementListResponse({items:[invalid],page},tenantId),/Public announcement audience/);
 });
+test("accepts department and campus audience scopes within the active tenant",()=>{
+ const result=validateAnnouncementListResponse({items:[{...row,audience:[{kind:"DEPARTMENT",tenantId,targetId:"SCIENCE"},{kind:"CAMPUS",tenantId,targetId:"NORTH"}]}],page},tenantId);
+ assert.equal(result.items[0].audience.length,2);
+});
