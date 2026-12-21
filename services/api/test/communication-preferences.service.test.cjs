@@ -66,6 +66,7 @@ test("updates an existing record only with exact expectedUpdatedAt", async () =>
     preferences: { finance: { push: true } }, expectedUpdatedAt: "2026-12-21T09:00:00.000Z"
   });
   assert.equal(result.preferences.finance.push, true);
+  assert.equal(result.preferences.finance.email, false);
   assert.equal(result.preferences.academic.email, true);
   assert.equal(calls.updates.length, 1);
   assert.equal(calls.updates[0].filter.updatedAt.toISOString(), "2026-12-21T09:00:00.000Z");
