@@ -81,6 +81,7 @@ test("honors deprecation support boundary and retirement", () => {
 });
 
 test("rejects malformed or temporally inconsistent lifecycle metadata", () => {
+  assert.throws(() => createSdkReleaseManifest({ ...valid, status: "deprecated", deprecatedAt: "2026-12-01T00:00:00Z" }), TypeError);
   assert.throws(() => createSdkReleaseManifest({ ...valid, status: "deprecated", deprecatedAt: "2026-10-01T00:00:00Z", supportUntil: "2027-01-01T00:00:00Z" }), TypeError);
   assert.throws(() => createSdkReleaseManifest({ ...valid, status: "retired", retiredAt: "2027-02-01T00:00:00Z", supportUntil: "2027-03-01T00:00:00Z" }), TypeError);
   assert.throws(() => createSdkReleaseManifest({ ...valid, publishedAt: "not-a-date" }), TypeError);
