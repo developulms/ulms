@@ -39,6 +39,7 @@ test("hosting access HTTP route enforces grant and signed MFA and commits platfo
             tenantIds: ["tenant-a"],
             roles: [],
             permissions: [],
+            mfaVerified: !isStale,
             authenticationContext: {
               acr: "urn:ulms:platform-admin:mfa",
               amr: ["pwd", "otp"],
