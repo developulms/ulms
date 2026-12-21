@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-21):** 91 atomic modules; 49 In progress, 42 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-21):** 91 atomic modules; 50 In progress, 41 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -63,7 +63,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | FIN-005 | Finance and payments | Scholarships, sponsorships and waivers | FIN-002, IAM-004 | In progress | Awards and waivers follow eligibility, approval and audit rules. |
 | FIN-006 | Finance and payments | Refunds and financial adjustments | FIN-002, FIN-003 | Planned | Refunds/adjustments require authorization, reason codes and ledger consistency. |
 | FIN-007 | Finance and payments | Finance reconciliation and reporting | FIN-002, FIN-003, FIN-006 | In progress | Deterministic read-only reconciliation preview supports exact provider/account/reference, currency, direction and minor-unit matching, split settlements, explicit exceptions and per-currency totals; tenant-scoped ingestion, persistent batches, maker-checker approval, ledger posting, audit/outbox and end-to-end acceptance remain outstanding. |
-| LIB-001 | Library services | Library catalog and holdings | PLT-001 | Planned | Catalog records and physical/digital holdings are searchable and tenant-owned. |
+| LIB-001 | Library services | Library catalog and holdings | PLT-001 | In progress | Tenant-scoped catalog API and authenticated responsive library workspace support create/search for books, journals, theses, media and digital materials with strict MongoDB validation, unique tenant/accession and tenant search indexes, trusted tenant context, permission checks, bounded validation, escaped search, transactional outbox and migration 0054. Remaining: physical holdings/copies, digital entitlements, update/withdraw lifecycle, permission provisioning, replica-set HTTP tenant-negative tests, browser E2E and WCAG 2.2 acceptance. |
 | LIB-002 | Library services | Digital library resources | LIB-001, IAM-003 | Planned | Licensed digital content is discoverable and access-controlled. |
 | LIB-003 | Library services | Circulation and loan management | LIB-001, PPL-001 | Planned | Check-out, return, renewal and loan rules update item availability correctly. |
 | LIB-004 | Library services | Reservations and holds | LIB-001, LIB-003 | Planned | Eligible users can place, queue and cancel holds consistently. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 49 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, ACA-008, LRN-003, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, COM-004, COM-005, MAC-002, MAC-004, MAC-005, MAD-002, MAD-003, MAD-004, INT-001, INT-002, INT-003, DEV-001, OFF-001, OFF-002, OPS-002, OPS-003, OPS-004, ANA-002).
-- Planned modules: 42.
+- In-progress modules: 50 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, ACA-008, LRN-003, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, LIB-001, COM-003, COM-004, COM-005, MAC-002, MAC-004, MAC-005, MAD-002, MAD-003, MAD-004, INT-001, INT-002, INT-003, DEV-001, OFF-001, OFF-002, OPS-002, OPS-003, OPS-004, ANA-002).
+- Planned modules: 41.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.

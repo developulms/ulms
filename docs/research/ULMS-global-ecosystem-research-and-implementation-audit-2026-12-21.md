@@ -674,3 +674,15 @@ As always, checks are commit-specific; a subsequent commit requires a fresh exac
 - European Commission GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
 - MongoDB transaction production considerations: https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
 - MongoDB replica-set write concern: https://www.mongodb.com/docs/manual/core/replica-set-write-concern/
+
+
+## 27. LIB-001 parallel delivery slice — 21 December 2026
+
+- A clean branch, `feat/lib-001-catalog-rebased-20261221`, was created from current mainline after the COM-005 merge and research refresh.
+- The tenant-scoped catalog API slice from older draft PR #687 was ported without importing that branch's unrelated stale migrations. Migration numbering was rebased to **0054**, immediately after current mainline migration 0053 (communication preferences).
+- The slice adds authenticated tenant-context catalog create/search endpoints; strict collection validation; unique tenant/accession and tenant search indexes; bounded material metadata validation; escaped regular-expression search; capped pagination; transactional record creation and outbox event; module wiring; migration and service tests; and a module-specific scope/acceptance document.
+- The API currently handles catalog records for books, journals, theses, media and digital materials. It does **not** yet manage physical copies/holdings, locations/shelves, provider entitlements, circulation, fines, reservations or the complete metadata lifecycle.
+- A dedicated authenticated responsive library catalog workspace is mounted on the `library` route, with search, material filtering and record creation. Browser E2E, tenant-switch/error-path and WCAG 2.2 verification remain open.
+- Catalogue branch proposal: **50 In progress / 41 Planned / 0 verified complete**. This branch count is not mainline until the PR is reviewed and merged.
+- Acceptance gates still required: exact-head CI; permission provisioning; replica-set HTTP tenant-negative tests; duplicate accession concurrency tests; browser E2E and WCAG 2.2; operational holdings/digital-resource workflows; integration with LIB-002 through LIB-005.
+- The old PR #687 is not treated as merge-ready because it contains stale branch ancestry and migration registry changes for unrelated workstreams. Preserve its unique work and close/supersede it only after the clean branch is reviewed.
