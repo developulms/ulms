@@ -63,7 +63,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "name": "Authentication and session lifecycle",
     "dependencies": [],
     "status": "In progress",
-    "acceptance": "Browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, authenticated session lookup and audited access-token logout/revocation are implemented; refresh-token rotation, idle/absolute session expiry, account-wide session invalidation, recovery and production IdP provisioning remain outstanding."
+    "acceptance": "Browser OIDC Authorization Code + PKCE, issuer/discovery/JWKS validation, ID-token verification, verified tenant-session discovery/selection, authenticated session lookup, access-token expiry handling and audited logout/revocation are implemented with focused tests; refresh-token rotation, idle/absolute expiry, account-wide session invalidation, recovery and production IdP provisioning remain outstanding."
   },
   {
     "id": "IAM-002",
