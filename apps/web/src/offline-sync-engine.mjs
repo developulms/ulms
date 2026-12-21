@@ -36,7 +36,7 @@ function retryDelay(attempt) {
   return Math.min(1000 * (2 ** Math.max(0, attempt - 1)), MAX_BACKOFF_MS);
 }
 function validStatus(status) {
-  return ["queued", "sending", "retry", "blocked", "conflict", "failed"].includes(status);
+  return ["queued", "sending", "retry", "blocked", "conflict", "failed", "accepted"].includes(status);
 }
 
 /**
@@ -164,15 +164,21 @@ export function createIndexedDbOfflineSyncStorage({
   };
   return {
     async put(entry) {
-      return transaction("readwrite", store => {
-        const request = store.add(entry);
+      const db = await database();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("queue", "readwrite");
+        const request = tx.objectStore("queue").add(entry);
+        let inserted = true;
         request.onerror = event => {
-          if (request.error?.name === "ConstraintError") { event.preventDefault(); event.stopPropagation(); }
+          if (request.error?.name === "ConstraintError") {
+            inserted = false;
+            event.preventDefault();
+            event.stopPropagation();
+          }
         };
-        return request;
-      }).then(() => true).catch(error => {
-        if (error?.name === "ConstraintError") return false;
-        throw error;
+        tx.oncomplete = () => resolve(inserted);
+        tx.onerror = () => reject(tx.error || new Error("OFFLINE_SYNC_WRITE_FAILED"));
+        tx.onabort = () => reject(tx.error || new Error("OFFLINE_SYNC_WRITE_ABORTED"));
       });
     },
     async listScope(scope) {
