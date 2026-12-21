@@ -243,8 +243,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "LRN-001"
     ],
-    "status": "Planned",
-    "acceptance": "Versioned learning materials support access rules and lifecycle management."
+    "status": "In progress",
+    "acceptance": "Immutable versioned metadata policy for document/video/file/HTTPS-link content; bounded titles, MIME/size/SHA-256 checks, learner/staff audience metadata and permission-guarded draft→published→archived transitions. Remaining: authenticated tenant API, durable persistence/indexes/migrations, safe upload/download and malware scanning, current enrolment/staff audience enforcement, object-store verification, audit/outbox, content workspace, version supersession/retention, replica-set/browser/WCAG acceptance."
   },
   {
     "id": "LRN-003",
