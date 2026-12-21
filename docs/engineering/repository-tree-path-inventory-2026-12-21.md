@@ -1,8 +1,8 @@
 # ULMS repository path-level parity inventory
 
-**Observed:** 2026-12-21 (post-PR #825)  
-**Development repository:** `developulms/ulms`, main `fba4246d85c89c680670239308c503103f23354c`  
-**Recovered repository:** `helloinnovators4/ulms`, main `51946f071973dfa5148fb392eba4d69138344cf1`
+**Observed:** 2026-12-21 (post-PR #828)  
+**Development repository:** `developulms/ulms`, main `5913e01be2179e6fd7626eb210fbff663b59395c`  
+**Recovered repository:** `helloinnovators4/ulms`, main `c603c208431992dd5fcce644c4b0d056e8e1f5c0`
 
 ## Scope and limitations
 
@@ -10,12 +10,12 @@ This is a deterministic recursive Git tree path comparison. It compares path nam
 
 ## Summary
 
-- Development repository files: **912**
+- Development repository files: **915**
 - Recovered repository files: **488**
 - Identical paths in both trees: **91**
-- Development-only paths: **821**
+- Development-only paths: **824**
 - Recovered-only paths: **397**
-- Total distinct paths: **1309**
+- Total distinct paths: **1312**
 
 ## Shared paths (91)
 
@@ -111,7 +111,7 @@ This is a deterministic recursive Git tree path comparison. It compares path nam
 - `pnpm-lock.yaml`
 - `pnpm-workspace.yaml`
 
-## Development-only paths (821)
+## Development-only paths (824)
 
 - `.dockerignore`
 - `.github/CODEOWNERS`
@@ -937,6 +937,10 @@ This is a deterministic recursive Git tree path comparison. It compares path nam
 - `services/api/test/user-lifecycle-policy.test.cjs`
 - `docs/security/mfa-assurance-and-step-up.md`
 - `docs/research/ULMS-European-higher-education-interoperability-research-2026-12-21.md`
+
+- `docs/modules/OPS-004-backup-and-restore-operations.md`
+- `services/api/src/operations/backup-restore-policy.ts`
+- `services/api/test/backup-restore-policy.test.cjs`
 
 ## Recovered-only paths (397)
 
