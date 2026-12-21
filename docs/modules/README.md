@@ -94,6 +94,6 @@ A reusable raw-body HMAC-SHA256 verifier is implemented with constant-time signa
 A deterministic tenant-bound lifecycle policy now creates invitations with bounded seven-day expiry, allows only the invited subject to accept an unexpired invitation, supports active/suspended/reactivated states and terminal deactivation, requires meaningful administrative reasons and rejects stale expected versions. IAM-006 is **In progress** only: invitation token issuance/delivery, identity linking, RBAC/ABAC authorization, MongoDB transactional persistence/audit, session revocation and responsive MAC/MAD workflows remain outstanding.
 
 
-## IAM-002 privileged MFA route enforcement increment — 2026-12-21
+## IAM-002 MFA assurance and privileged step-up increment — 2026-12-21
 
-The global authentication guard now supports fail-closed `@RequireMfa()` route metadata and protects the current privileged MAC grant inventory, hosting access, demo-data inventory/template/approval and audit read/export operations. Tests ensure client-supplied MFA headers cannot substitute for trusted OIDC evidence. IAM-002 remains **In progress**: provider enrollment, challenge, recovery, factor removal, complete route inventory and live IdP/browser acceptance remain open.
+The existing trusted OIDC resolver preserves signed ACR/AMR/auth_time context and the platform-admin step-up policy checks explicit MFA method semantics and freshness. Privileged MAC services perform step-up together with grant/scope authorization and transactionally audit both success and denial. IAM-002 remains **In progress**: provider enrollment, challenge, recovery, factor removal, complete sensitive-route inventory and live IdP/browser acceptance remain open.
