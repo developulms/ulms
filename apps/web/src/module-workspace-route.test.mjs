@@ -20,6 +20,11 @@ test("every catalogue workstream resolves to a real application workspace", () =
   assert.deepEqual([...getSupportedModuleWorkstreams()].sort(), workstreams.sort());
 });
 
+test("ACA-008 opens the dedicated timetable workspace", () => {
+  assert.equal(getModuleWorkspaceRoute("Academic administration", "ACA-008"), "timetable");
+  assert.equal(getModuleWorkspaceRoute("Academic administration", "ACA-001"), "academicAdmin");
+});
+
 test("unknown and malformed workstreams fail closed without a guessed destination", () => {
   assert.equal(getModuleWorkspaceRoute("Unregistered workstream"), undefined);
   assert.equal(getModuleWorkspaceRoute("toString"), undefined);
