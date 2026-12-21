@@ -126,8 +126,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Security-relevant actions are attributable, searchable and protected from silent alteration."
+    "status": "In progress",
+    "acceptance": "A versioned metadata-only audit envelope validates trusted actor/tenant attribution, action/outcome/resource, correlation and reason, rejects sensitive metadata, and computes a deterministic SHA-256 integrity digest; shared transactional writer, full producer coverage, keyed tamper evidence, retention/legal hold, search and end-to-end MAC/MAD acceptance remain outstanding."
   },
   {
     "id": "IAM-008",
