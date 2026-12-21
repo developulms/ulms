@@ -2,7 +2,7 @@
 
 **Baseline:** Repository bootstrap, initial application/API scaffolds, browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, responsive domain workspace foundations, and PWA cached-shell/install/network readiness are committed. Product-domain implementation remains ahead. This roadmap is an evidence-based status snapshot as of 2026-12-11.
 
-**Current module accounting (2026-12-21):** 91 total; 33 In progress, 58 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
+**Current module accounting (2026-12-21):** 91 total; 34 In progress, 57 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
 ## Status definitions
 - Planned — specified, not started.
@@ -396,3 +396,8 @@ The recovered public `helloinnovators4/ulms` repository was re-inspected recursi
 ## IAM-001 session lifecycle increment — 2026-12-21
 
 Browser OIDC Authorization Code + PKCE, authenticated membership discovery and tenant selection, authenticated session lookup, and audited access-token logout/revocation are present. The revocation record and audit event are written transactionally and the replica-set integration suite verifies that a revoked token cannot authenticate subsequent requests. IAM-001 is now **In progress**, not complete: refresh-token rotation, idle/absolute expiry, account-wide session invalidation, recovery, production identity-provider provisioning and browser end-to-end acceptance remain open.
+
+
+## INT-002 webhook intake verification increment — 2026-12-21
+
+A reusable raw-body HMAC-SHA256 verification policy now authenticates signed webhook envelopes with constant-time comparison, bounded timestamp freshness, duplicate-header rejection and strict event-envelope validation. INT-002 is **In progress**. HTTP intake mounting, trusted tenant secret resolution, durable event-ID idempotency, replay monitoring, key rotation and replica-set HTTP acceptance remain open.
