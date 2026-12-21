@@ -1,5 +1,5 @@
-const SEMVER = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/;
-const PACKAGE = /^@ulms\\/[a-z][a-z0-9-]{1,62}$/;
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const PACKAGE = /^@ulms\/[a-z][a-z0-9-]{1,62}$/;
 const RUNTIMES = new Set(["node", "browser", "react-native"]);
 const CHANNELS = new Set(["stable", "beta", "preview"]);
 const STATUSES = new Set(["active", "deprecated", "retired"]);
@@ -10,9 +10,9 @@ function record(value: unknown): value is Record<string, any> {
   return proto === Object.prototype || proto === null;
 }
 function instant(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return false;
   const ms = Date.parse(value);
-  return Number.isFinite(ms) && new Date(ms).toISOString().replace(/\\.000Z$/, "Z") === value.replace(/\\.000Z$/, "Z");
+  return Number.isFinite(ms) && new Date(ms).toISOString().replace(/\.000Z$/, "Z") === value.replace(/\.000Z$/, "Z");
 }
 function semver(value: unknown): value is string {
   return typeof value === "string" && SEMVER.test(value);
