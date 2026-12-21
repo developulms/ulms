@@ -618,7 +618,7 @@ This addendum supersedes the live-head fields in section 23 where they have chan
 As always, checks are commit-specific; a subsequent commit requires a fresh exact-head verification.
 
 
-## 24. COM-005 tenant-scoped preferences integration repair — 21 December 2026
+## 25. COM-005 tenant-scoped preferences integration repair — 21 December 2026
 
 - Existing draft PR #868 contains a substantive COM-005 implementation: authenticated self-service read/update API, trusted tenant/subject identity, strict tenant-owned MongoDB collection and unique tenant/subject index, mandatory system in-app channel, optimistic concurrency, transaction-bound outbox event, migration/service tests and a responsive authenticated preferences panel.
 - Its exact recorded CI failure was isolated to one frontend test assertion: the existing notification workspace test expected the phrase "Email, SMS, push delivery", while the new panel update had changed that explanatory copy. Typecheck and build passed; 618 of 619 frontend tests passed. This is a wording/test-contract mismatch, not evidence that the API or MongoDB migration failed.
@@ -626,3 +626,51 @@ As always, checks are commit-specific; a subsequent commit requires a fresh exac
 - The branch catalogue proposal now records 49 In progress / 42 Planned / 0 verified complete. Main remains 48 / 43 until the new PR is accepted and merged.
 - Remaining COM-005 acceptance: apply preferences in every notification dispatch adapter, verified recipient and provider consent handling, consent/version history, data export/erasure workflows, replica-set HTTP tenant-negative tests, browser/accessibility acceptance and deployed permission/outbox verification.
 - Do not close or discard PR #868 until the new branch's full test/security results are green and unique changes have been confirmed preserved.
+
+
+## 26. Mainline merge and global research currency — 21 December 2026
+
+### Verified mainline state
+
+- Primary repository: `developulms/ulms`; mainline now includes the successful merge of PR #869 (ecosystem research/catalogue reconciliation), PR #871 (COM-004 localized-template policy) and PR #872 (COM-005 tenant-scoped communication preferences).
+- Latest verified COM-005 merge commit: `55192e5c89a84ab15dab2d9b1b4a49c15b96fd93`. Its exact-head CI, CodeQL, dependency review, API container build and repository governance checks all completed successfully.
+- Canonical 91-module status: **49 In progress / 42 Planned / 0 fully implemented and verified**. No module is promoted to accepted solely because its PR merged or CI passed.
+- Original repository `helloinnovators4/ulms` retains its independent architecture/phase/visual documentation. Its 91-module catalogue and live-acceptance register were synchronized to the primary repository's current status while preserving the original repository's unique content. The two repositories remain separate; this is not a claim that every file has been semantically reconciled or every primary source file has been backported.
+- COM-005 is a partial implementation: authenticated tenant-scoped read/update, strict MongoDB storage, unique tenant/subject index, optimistic concurrency, transactional outbox metadata and authenticated preferences UI. Dispatch adapters do not yet enforce the preferences, and consent/version history, provider controls, full HTTP tenant-negative tests and browser/accessibility acceptance remain open.
+
+### Current global standards source check
+
+- 1EdTech's live standards portal identifies Edu-API as higher-education enterprise data exchange, LTI as secure tool integration, CASE as competency/standards exchange, QTI as assessment interchange, Caliper as learning analytics, and CLR/Open Badges as portable achievement records. Use Edu-API for higher-education SIS/LMS/campus exchange rather than treating OneRoster (the K–12 roster counterpart) as the primary university model.
+- LTI 1.3 and LTI Advantage are the current final adoption path. Common Cartridge 1.4 is marked Candidate Final on the current 1EdTech page; QTI 3.0 is a final release. Keep specification status explicit in adapters and procurement/interop claims.
+- W3C Verifiable Credentials Data Model 2.0 is a Recommendation (15 May 2025). 1EdTech Open Badges 3.0 and CLR 2.0 align with VC Data Model 2.0. Do not describe later drafts as Recommendations until W3C advances their status.
+- OWASP ASVS 5.0.0 is the stable application-security verification baseline (published 30 May 2025). NIST SP 800-207 and SP 800-207A inform resource-centric zero-trust controls and cloud-native workload/service identity.
+- WCAG 2.2 is a W3C Recommendation. Treat accessibility as testable module acceptance (keyboard, focus, target size, status announcements, contrast, zoom/reflow and assistive-technology paths), not a design aspiration.
+- GDPR engineering must operationalize lawful basis/transparency, purpose limitation, minimization, accuracy, storage limitation, integrity/confidentiality and accountability. Applicability, controller/processor roles and retention schedules must be decided per institution and jurisdiction; do not make blanket compliance claims.
+- MongoDB multi-document transactions require replica-set or sharded deployment, not a standalone server. Define transaction-level read/write concerns, test majority durability and failover/retry, use idempotent outbox consumers, and validate backup/restore and migration compatibility. Avoid per-operation write concern overrides inside a transaction.
+
+### Next parallel delivery priorities
+
+1. **COM-001/002/003/004/005 integrated communications:** resolve the two COM-002 competing audience-selector branches before choosing one canonical migration and API; connect audience evaluation, preference enforcement, template rendering, scheduling, inbox/provider delivery and idempotent receipts. No duplicate migration 0057 implementations.
+2. **LIB-001/002 library:** port the tenant-scoped catalog foundation onto current mainline with a unique next migration version; add service/HTTP tenant-negative tests and a dedicated workspace; then add physical holdings/copies, licensed digital-resource entitlements and circulation lifecycle.
+3. **OFF-003/004/005:** build durable sync, explicit per-domain conflict policies and device registration. Never use generic last-write-wins for grades, transcripts, financial ledgers or identity.
+4. **LRN/REC academic lifecycle:** course content, assignment lifecycle, gradebook, moderation, publication and transcripts must share authoritative assessment/record invariants and immutable audit trails.
+5. **FIN payment/ledger:** double-entry ledger, idempotent provider callbacks, reconciliation, refunds and immutable receipts before claiming payment processing complete.
+6. **MAC/MAD/OPS/INT/DEV/ANA:** finish privileged platform controls, health/alerting, integrations, hosting/deployment, developer credential lifecycle, reporting and exports with tenant/role scoping and audit.
+7. For every module: preserve requirements, update API/UI/docs in the same increment, test replica-set transactions, authorization, tenant isolation, migrations, negative paths, accessibility and end-to-end workflows; keep status In progress until all acceptance evidence exists.
+
+### Primary sources checked
+
+- 1EdTech standards portal: https://standards.1edtech.org/
+- Edu-API: https://www.1edtech.org/standards/edu-api
+- LTI 1.3 / LTI Advantage: https://www.1edtech.org/standards/lti
+- Common Cartridge 1.4: https://www.1edtech.org/standards/cc
+- QTI 3.0: https://www.imsglobal.org/spec/qti/v3p0/impl/
+- Open Badges: https://www.1edtech.org/standards/open-badges
+- W3C VC Data Model 2.0: https://www.w3.org/TR/vc-data-model/
+- OWASP ASVS: https://asvs.owasp.org/
+- NIST SP 800-207: https://csrc.nist.gov/pubs/sp/800/207/final
+- NIST SP 800-207A: https://csrc.nist.gov/pubs/sp/800/207/A/final
+- WCAG 2.2: https://www.w3.org/TR/wcag/
+- European Commission GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- MongoDB transaction production considerations: https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
+- MongoDB replica-set write concern: https://www.mongodb.com/docs/manual/core/replica-set-write-concern/
