@@ -35,7 +35,8 @@ function plain(value: unknown): value is Record<string, unknown> {
 function validInstant(value: unknown): value is string {
   if (typeof value !== "string" || !INSTANT.test(value)) return false;
   const time = Date.parse(value);
-  return Number.isFinite(time) && new Date(time).toISOString().replace(".000Z", "Z") === value;
+  const normalized = new Date(time).toISOString();
+  return Number.isFinite(time) && (normalized === value || normalized.replace(".000Z", "Z") === value);
 }
 function validId(value: unknown): value is string {
   return typeof value === "string" && ID.test(value);
