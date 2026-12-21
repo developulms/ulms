@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **27 In progress / 64 Planned**
+- Roadmap labels: **28 In progress / 63 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -98,7 +98,7 @@
 | OFF-004 | Synchronization conflict resolution | Offline and device capabilities | Planned | `devices` | OFF-003 | Not verified |
 | OFF-005 | ULMS Device SDK and device registration | Offline and device capabilities | Planned | `devices` | IAM-005, OFF-001 | Not verified |
 | OPS-001 | Background worker and job orchestration | Operations and reliability | Planned | `platformOperations` | INT-003 | Not verified |
-| OPS-002 | Centralized logs, metrics and traces | Operations and reliability | Planned | `platformOperations` | PLT-003 | Not verified |
+| OPS-002 | Centralized logs, metrics and traces | Operations and reliability | In progress | `platformOperations` | PLT-003 | Not verified |
 | OPS-003 | Health checks and alert management | Operations and reliability | Planned | `platformOperations` | OPS-002 | Not verified |
 | OPS-004 | Backup and restore operations | Operations and reliability | Planned | `platformOperations` | PLT-001 | Not verified |
 | OPS-005 | Deployment and environment configuration | Operations and reliability | Planned | `platformOperations` | PLT-003 | Not verified |

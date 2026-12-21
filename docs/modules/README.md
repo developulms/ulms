@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-12): 11 in progress, 80 planned/not started, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 28 in progress, 63 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Initial workstreams
 
@@ -52,7 +52,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | Transactional outbox and durable events | In progress | Transaction-bound writer, atomic lease repository, retry/dead-letter dispatcher and collection migration committed; transport and worker scheduling pending |
 | Offline durable synchronization | Planned | PWA configuration only |
 
-Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-12): 91 total; 11 in progress; 0 fully implemented; 0 verified; 80 planned/not started; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
+Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-21): 91 total; 28 in progress; 0 fully implemented; 0 verified; 63 planned; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
 
 
 ## Academic calendar revision-history delivery (2026-12-10)
@@ -61,7 +61,7 @@ Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](cata
 - The API now captures immutable tenant-scoped revisions transactionally for create, metadata update, term update, publish, activate, complete, archive and reopen. Migration 0009 establishes strict validation and indexes; the history endpoint is bounded and tenant-authorized.
 - The responsive frontend exposes revision history with pagination and clears its state on sign-out and institution changes. Replica-set integration tests cover cross-tenant access denial, lifecycle snapshots, pagination boundaries and outbox rollback.
 - The atomic module remains **in progress**. This feature delivery does not satisfy institutional date rules, term cancellation/rollback, restore-from-history, timetable/enrolment integration or the full ACA-001 acceptance criteria.
-- Historical note: the 7-in-progress / 84-planned figure reflects an earlier snapshot and is superseded by the canonical catalog's current 2026-12-12 count of 11 in progress and 80 planned. The catalog header and row-level statuses are authoritative.
+- Historical note: older 7/84 and 11/80 figures are point-in-time snapshots and are superseded by the canonical catalog's current 2026-12-21 count of 28 in progress and 63 planned. The catalog header and row-level statuses are authoritative.
 
 
 ## Workspace crosswalk
@@ -73,4 +73,4 @@ See [the proposed 91-module to workspace crosswalk](repository-workspace-crosswa
 
 - The LRN-005 in-progress module now has API-backed assessment submission, independent moderation approval/return, immutable moderation history, and controlled returned-work reopening.
 - These increments do not satisfy the full module acceptance criteria. Grading schemes, deterministic weighted results, immutable result snapshots, controlled publication/revocation, student result history, transcript integration and full lifecycle acceptance remain outstanding.
-- The canonical accounting remains unchanged: 91 total; 11 in progress; 80 planned; 0 fully implemented; 0 verified; 91 remaining including in-progress work (current catalog baseline 2026-12-12).
+- The canonical accounting remains unchanged: 91 total; 28 in progress; 63 planned; 0 fully implemented; 0 verified; 91 remaining including in-progress work (current catalog baseline 2026-12-21).

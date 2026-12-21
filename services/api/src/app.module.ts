@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { APP_INTERCEPTOR } from "@nestjs/core";
 import { HealthController } from "./health.controller";
 import { MongoModule } from "./database/mongo.module";
 import { TenantContextModule } from "./tenancy/tenant-context.module";
@@ -14,9 +15,11 @@ import { LearningModule } from "./learning/learning.module";
 import { ActivityModule } from "./activity/activity.module";
 import { AgentModule } from "./agent/agent.module";
 import { NotificationsModule } from "./notifications/notifications.module";
+import { HttpTelemetryInterceptor } from "./observability/http-telemetry";
 
 @Module({
   imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule, ActivityModule, AgentModule, NotificationsModule],
-  controllers: [HealthController]
+  controllers: [HealthController],
+  providers: [{ provide: APP_INTERCEPTOR, useClass: HttpTelemetryInterceptor }]
 })
 export class AppModule {}
