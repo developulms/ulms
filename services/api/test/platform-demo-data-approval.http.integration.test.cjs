@@ -43,7 +43,6 @@ test("MAC demo-data approvals enforce two-person control, expiry-bound queue and
             tenantIds: ["tenant-a"],
             roles: [],
             permissions: [],
-            mfaVerified: true,
             authenticationContext: {
               acr: "urn:ulms:platform-admin:mfa",
               amr: ["pwd", "otp"],
