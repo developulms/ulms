@@ -687,8 +687,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "OPS-002"
     ],
-    "status": "Planned",
-    "acceptance": "Latency, errors and availability are measured with defined thresholds."
+    "status": "In progress",
+    "acceptance": "Deterministic SLI/SLO policy validates bounded request counters, reconciled success/failure totals, p95 latency, observation windows and freshness; returns healthy/degraded/unknown without treating stale or low-volume telemetry as healthy. Source telemetry ingestion, durable rollups, versioned SLO registry, MAD charts/alerts, audit/outbox and replica-set/browser/load acceptance remain outstanding."
   },
   {
     "id": "MAD-004",
