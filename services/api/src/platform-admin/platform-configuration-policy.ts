@@ -12,13 +12,13 @@ export type PlatformConfigValue =
 export interface PlatformConfigRevisionInput{
  readonly configSetId:string;readonly revisionId:string;readonly revision:number;
  readonly scope:{readonly kind:"platform"|"tenant";readonly tenantId:string|null};
- readonly environment:"development"|"preview"|"production";readonly vercelProjectRef:string;
+ readonly environment:"development"|"preview"|"production";readonly vercelTeamRef:string;readonly vercelProjectRef:string;
  readonly actorId:string;readonly approverId?:string;readonly approvedAt?:string;
  readonly changedAt:string;readonly reason:string;readonly values:readonly PlatformConfigValue[];
 }
 export function createPlatformConfigRevision(input:PlatformConfigRevisionInput,now:Date=new Date()){
  if(!input||!ID.test(input.configSetId)||!ID.test(input.revisionId)||!Number.isSafeInteger(input.revision)||input.revision<1||
-  !validScope(input.scope)||!ENVIRONMENTS.has(input.environment)||!ID.test(input.vercelProjectRef)||
+  !validScope(input.scope)||!ENVIRONMENTS.has(input.environment)||!ID.test(input.vercelTeamRef)||!ID.test(input.vercelProjectRef)||
   !ID.test(input.actorId)||!(input.approverId===undefined||ID.test(input.approverId))||
   !(input.approvedAt===undefined||canonicalDate(input.approvedAt))||!canonicalDate(input.changedAt)||
   !(now instanceof Date)||!Number.isFinite(now.getTime())||Date.parse(input.changedAt)>now.getTime()+300000||
@@ -48,7 +48,7 @@ export function evaluatePlatformConfigPublication(input:PlatformConfigRevisionIn
   return Object.freeze({allowed:false as const,reason:"APPROVAL_REQUIRED" as const});
  return Object.freeze({allowed:true as const,reason:"CONFIGURATION_POLICY_VALIDATED" as const,
   syncIntent:Object.freeze({configSetId:revision.configSetId,revisionId:revision.revisionId,revision:revision.revision,
-   scope:Object.freeze({...revision.scope}),environment:revision.environment,vercelProjectRef:revision.vercelProjectRef,
+   scope:Object.freeze({...revision.scope}),environment:revision.environment,vercelTeamRef:revision.vercelTeamRef,vercelProjectRef:revision.vercelProjectRef,
    actorId:revision.actorId,approverId:revision.approverId??null,changedAt:revision.changedAt,approvedAt:revision.approvedAt??null,
    keys:Object.freeze(revision.values.map(v=>v.key)),containsSecretReferences:revision.values.some(v=>v.kind==="secret-reference"),
    values:revision.values})});
