@@ -2,7 +2,7 @@
 
 **Baseline:** Repository bootstrap, initial application/API scaffolds, browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, responsive domain workspace foundations, and PWA cached-shell/install/network readiness are committed. Product-domain implementation remains ahead. This roadmap is an evidence-based status snapshot as of 2026-12-11.
 
-**Current module accounting (2026-12-21):** 91 total; 38 In progress, 53 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
+**Current module accounting (2026-12-21):** 91 total; 39 In progress, 52 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
 ## Status definitions
 - Planned — specified, not started.
@@ -421,3 +421,8 @@ The new backup/restore policy validates immutable checksum-backed manifests, sec
 ## OFF-002 IndexedDB local persistence increment — 2026-12-21
 
 The scoped IndexedDB cache now revalidates stored entry identity, tenant/user partition, allowlisted resource kind, TTL and sensitive-field rules; malformed or expired entries are purged. OFF-002 is **In progress**; browser E2E, quota/version migrations, cross-tab coordination and durable sync/conflict resolution remain outstanding.
+
+
+## IAM-007 audit event envelope increment — 2026-12-21
+
+The shared versioned audit envelope validates trusted actor/tenant attribution, bounded metadata, sensitive-field exclusions and integrity digest. IAM-007 is **In progress**; transactional writer integration, complete producer coverage, keyed tamper evidence, retention/legal hold and end-to-end search/MAC/MAD acceptance remain outstanding.
