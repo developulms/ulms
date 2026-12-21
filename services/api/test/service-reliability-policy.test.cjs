@@ -39,7 +39,7 @@ test("marks breached availability, error-rate or latency objectives degraded", (
 
 test("does not claim healthy when telemetry is stale or sample size is insufficient", () => {
   assert.equal(evaluateServiceReliability({
-    ...base, observation: { ...base.observation, observedAt: "2026-12-21T11:40:00.000Z", windowEnd: "2026-12-21T11:39:00.000Z" }
+    ...base, observation: { ...base.observation, windowStart: "2026-12-21T11:25:00.000Z", observedAt: "2026-12-21T11:40:00.000Z", windowEnd: "2026-12-21T11:39:00.000Z" }
   }, now).status, "unknown");
   assert.equal(evaluateServiceReliability({ ...base, minimumSamples: 2000 }, now).reason, "INSUFFICIENT_SAMPLE_SIZE");
 });
