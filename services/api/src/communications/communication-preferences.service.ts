@@ -63,7 +63,7 @@ function validatePatch(value: unknown): CommunicationPreferenceInput {
     normalizeCommunicationPreferences(value);
     return value as CommunicationPreferenceInput;
   } catch {
-    throw new BadRequestException("Communication preference patch contains an unsupported category, channel or value.");
+    throw new BadRequestException("Communication preference patch contains an invalid or unsupported category, channel or value.");
   }
 }
 
