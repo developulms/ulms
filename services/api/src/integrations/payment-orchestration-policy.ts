@@ -36,7 +36,7 @@ export type PaymentAttempt = Readonly<{
 }>;
 export type VerifiedPaymentProviderEvent = Readonly<{
   eventId: string; tenantId: string; providerAdapterId: string;
-  attemptId: string; providerReference: string;
+  attemptId: string; providerReference?: string;
   eventType: "pending" | "succeeded" | "failed" | "cancelled" | "expired";
   occurredAt: string; verificationReference: string;
 }>;
@@ -71,7 +71,8 @@ export function applyVerifiedPaymentProviderEvent(attempt: PaymentAttempt, input
   if (!attempt || attempt.schemaVersion !== 1 || !plain(input)) throw new TypeError("A valid payment attempt and provider event are required.");
   const allowed = new Set(["eventId", "tenantId", "providerAdapterId", "attemptId", "providerReference", "eventType", "occurredAt", "verificationReference"]);
   if (Object.keys(input).some(key => !allowed.has(key))) throw new TypeError("Provider event contains unsupported fields.");
-  for (const field of ["eventId", "tenantId", "providerAdapterId", "attemptId", "providerReference", "verificationReference"] as const) assertId(input[field], field);
+  for (const field of ["eventId", "tenantId", "providerAdapterId", "attemptId", "verificationReference"] as const) assertId(input[field], field);
+  if (input.providerReference !== undefined && input.providerReference !== "") assertId(input.providerReference, "providerReference");
   if (!UUID.test(input.eventId)) throw new TypeError("Provider event identifier must be a UUID.");
   if (input.tenantId !== attempt.tenantId || input.providerAdapterId !== attempt.providerAdapterId || input.attemptId !== attempt.attemptId) {
     throw new TypeError("Provider event does not belong to this tenant, adapter and payment attempt.");
@@ -85,11 +86,11 @@ export function applyVerifiedPaymentProviderEvent(attempt: PaymentAttempt, input
   if (occurredAt.getTime() > Date.parse(attempt.expiresAt) && input.eventType !== "expired") {
     throw new TypeError("An event after attempt expiry cannot confirm payment.");
   }
-  if (input.eventType === "succeeded" && !input.providerReference.trim()) throw new TypeError("A provider reference is required for successful payment confirmation.");
+  if (input.eventType === "succeeded" && (typeof input.providerReference !== "string" || !input.providerReference.trim())) throw new TypeError("A provider reference is required for successful payment confirmation.");
   return Object.freeze({
     ...attempt,
     status: input.eventType as PaymentAttemptStatus,
-    providerReference: input.providerReference,
+    ...(input.providerReference ? { providerReference: input.providerReference } : {}),
     lastEventId: input.eventId,
     eventIds: Object.freeze([...attempt.eventIds, input.eventId])
   });
