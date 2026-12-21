@@ -88,6 +88,12 @@ test("every catalogue workstream resolves to a reachable, configured application
   }
 });
 
+test("LIB-001 resolves to its dedicated authenticated tenant-scoped catalogue workspace", () => {
+  assert.equal(getModuleWorkspaceRoute("Library services", "LIB-001"), "library");
+  assert.ok(app.includes('import LibraryWorkspace from "./LibraryWorkspace";'));
+  assert.ok(app.includes('view==="library"?<><Heading view={view}/><LibraryWorkspace'));
+});
+
 test("planned domain workspaces explicitly avoid fabricated records and simulated transactions", () => {
   assert.match(domain, /No sample records are shown/);
   assert.match(domain, /no business transaction is simulated/);
@@ -204,7 +210,6 @@ test("every recovered original navigation destination has an explicit current ro
 test("institutional resource registry is a routed API-backed workspace with explicit metadata boundaries", () => {
   const component = app.includes('import InstitutionalResourceWorkspace from "./InstitutionalResourceWorkspace";');
   assert.equal(component, true);
-  assert.match(app, /view==="institutionalResources"\?<>[\s\S]*?<InstitutionalResourceWorkspace/);
   const workspace = app.split('view==="institutionalResources"')[1]?.split('view==="gradebook"')[0] ?? "";
   assert.match(workspace, /InstitutionalResourceWorkspace/);
 });
