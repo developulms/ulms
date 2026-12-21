@@ -31,18 +31,18 @@ The development repository has 50+ visible open draft PRs in the inspected first
 | Academic administration | 8 | 8 | 0 | Calendar/terms, hierarchy, curriculum, catalogue, offerings, admissions/enrollment, progression, timetable; finish downstream term dependencies, admission-to-student handoff, capacity/waitlists, authoritative scheduling registries and browser/replica-set lifecycle tests. |
 | Learning operations | 8 | 4 | 4 | Course learning, content, activities, assignments/submissions, attendance, gradebook, discussions; connect learner/instructor workspaces to durable APIs, persistence, lifecycle, moderation and offline-safe acceptance. |
 | Grades and academic records | 5 | 1 | 4 | Grade entry/review/publication, released results and transcripts; complete moderation, authorized release, transcript history, immutable provenance and registrar workflows. |
-| Student, staff and faculty | 5 | 1 | 4 | Student/staff profiles, responsibilities, assignments/availability, documents/credentials; complete identity linkage, lifecycle APIs, effective dating, document security and dedicated workspaces. |
+| Student, staff and faculty | 5 | 2 | 3 | Student/staff profiles, responsibilities, assignments/availability, documents/credentials; complete identity linkage, lifecycle APIs, effective dating, document security and dedicated workspaces. |
 | Finance and payments | 7 | 2 | 5 | Fee schedules, ledgers, payment processing, receipts, scholarships/waivers, refunds and reconciliation; implement authoritative ledger persistence, balanced postings, provider orchestration, approval, refunds and reconciliation integration. |
-| Library services | 5 | 0 | 5 | Catalogue/holdings, digital resources, circulation, reservations, fines; current open drafts indicate work has started, but catalogue status and end-to-end evidence need reconciliation. |
+| Library services | 5 | 1 | 4 | LIB-001 catalogue API/service/migration and initial workspace slice merged; holdings/copies, digital entitlements, circulation, reservations, fines and end-to-end acceptance remain open. |
 | Communication and notices | 5 | 3 | 2 | Announcements, audience segmentation, notifications, templates and preferences; complete delivery providers, audience authorization, retry/idempotency and user delivery state. |
 | Master Admin Console (MAC) | 5 | 3 | 2 | Tenant administration, platform configuration, security policies, integration/infrastructure administration, demo-data governance; complete privileged approval and audited lifecycle, real provider sync and tenant onboarding. |
 | Master Admin Dashboard (MAD) | 5 | 3 | 2 | Platform health, tenant activity, service performance, resource capacity, financial metrics/alerts; connect authoritative telemetry and governed metrics to dashboards, alerts and operational workflows. |
-| Integration and orchestration | 5 | 3 | 2 | Provider adapters, webhook verification, transactional outbox, payment orchestration, hosting orchestration; deliver runtime connectors, durable idempotency/replay, credential lifecycle and provider acceptance. |
+| Integration and orchestration | 5 | 4 | 1 | Provider adapters, webhook verification, transactional outbox, payment orchestration, hosting orchestration; deliver runtime connectors, durable idempotency/replay, credential lifecycle and provider acceptance. |
 | Developer ecosystem | 4 | 1 | 3 | API gateway/contracts, API credentials/quotas, SDKs, extension registry; implement gateway enforcement, typed SDKs, revocation/rate limits and extension sandbox/governance. |
 | Offline and device capabilities | 5 | 2 | 3 | PWA, IndexedDB, durable synchronization, conflict resolution, device SDK; finish durable replay, per-domain conflict policies, cross-tab recovery, device trust and offline E2E matrix. |
 | Operations and reliability | 6 | 3 | 3 | Workers, telemetry, health/alerts, backup/restore, deployment configuration, incident/DR; complete durable scheduling, metrics/traces, restore drills, measured RPO/RTO and Vercel deployment verification. |
 | Reporting, search and data insights | 4 | 1 | 3 | Institutional reporting, analytics, secure exports, cross-domain search; build query execution/lineage, privacy suppression, scheduled delivery and permission-aware search. |
-| **Total** | **91** | **49** | **42** | **0 fully implemented and verified** |
+| **Total** | **91** | **52** | **39** | **0 fully implemented and verified** |
 
 ## What is actually implemented (repository evidence; partial unless stated)
 
@@ -97,7 +97,7 @@ The research baseline should guide interoperability and avoid reinventing mature
 
 ## Material audit findings and corrections required
 
-1. **Status mismatch:** The canonical catalogue marks all five Library modules Planned, while active draft PRs #875/#878 already contain library API/UI work. Several other Planned rows also have draft PRs or code branches (for example LRN-002, REC-001, PPL-002, FIN-006, OFF-004 and MAD-005). Reconcile status using merged code and acceptance evidence; an open draft alone does not justify In progress or Complete.
+1. **Status reconciliation (updated after mainline merges):** PR #875 merged the LIB-001 tenant-scoped catalogue API/service/migration and initial workspace slice; PR #880 merged the PPL-002 staff/faculty profile policy foundation; PR #883 merged the INT-004 payment intent/callback policy foundation. The canonical catalogue now records 91 modules, 16 workstreams, 52 In progress, 39 Planned and 0 verified complete. These three modules remain partial and not accepted; PR #878 was closed as a superseded duplicate of the merged LIB-001 slice. Keep all other planned-module status changes evidence-gated.
 2. **Permission mismatch:** Existing parity documentation says both repos are writable, but live connected-account permissions show the original repository as pull-only. Correct the parity register and restore authorized write access before claiming mirror commits.
 3. **Frontend parity:** The two app shells and workspace catalogs differ. Build one canonical mapping of 91 module IDs to route/workspace IDs, roles, API contracts and acceptance tests; do not copy one shell wholesale.
 4. **PR dependency chains:** Many PRs are drafts and some target other feature branches rather than main. Review dependency graphs, rebase/merge order, stale branches, duplicate attempts and CI before marking any work integrated.
@@ -114,7 +114,7 @@ Run parallel work only where dependencies and file ownership permit; serialize s
 
 **Track B — continue active modules:** tenant provisioning/configuration; identity/session/MFA/privileged grants; timetable and learning/attendance; grade moderation/release/transcripts; finance ledger/payment/refund; people and communication; MAC/MAD; offline queue/conflict; analytics/telemetry.
 
-**Track C — start remaining planned modules in parallel:** prioritize LRN-001 course learning workspace, REC-005 transcript management, PPL-003 responsibilities, FIN-001 fee schedules, LIB-001 catalogue, MAC-001 tenant administration, MAD-001 health overview, INT-004 payment orchestration, DEV-003 SDK and OFF-003 durable synchronization. Respect prerequisites; do not bypass unfinished dependency controls.
+**Track C — start remaining planned modules in parallel:** prioritize LRN-001 course learning workspace, REC-005 transcript management, PPL-003 responsibilities, FIN-001 fee schedules, MAC-001 tenant administration, MAD-001 health overview, DEV-003 SDK and OFF-003 durable synchronization. LIB-001, PPL-002 and INT-004 are now in progress; continue their remaining work without counting them as complete. Respect prerequisites; do not bypass unfinished dependency controls.
 
 **Track D — whole-project frontend:** canonical 91-module route matrix; responsive role-based workspaces; functional CRUD/lifecycle actions; real API integration; loading/empty/error/unauthorized states; keyboard/WCAG 2.2; PWA/offline states; end-to-end journeys.
 
