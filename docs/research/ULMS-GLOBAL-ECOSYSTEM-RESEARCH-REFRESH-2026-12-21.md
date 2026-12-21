@@ -315,3 +315,11 @@ The policy deliberately does not execute queries, grant access, prove tenant iso
 The canonical catalogue now records 91 modules, 58 In progress, 33 Planned and 0 fully implemented/verified. This is a work-state update only; ANA-001 remains incomplete until its persistence, API, execution, security, frontend, replica-set and browser acceptance gates pass.
 
 Primary implementation record: `docs/modules/ANA-001-institutional-reporting-framework.md`.
+
+### 9.10 DEV-004 extension registry foundation — 22 December 2026
+
+PR #917 merged at `ad7e7c0081c4b2ba54d0838f35cfede62e6d3399` after exact-head ULMS CI, CodeQL, dependency review, API container image and repository governance all passed. It adds immutable extension-manifest validation and a fail-closed activation policy for explicit capability allowlists, tenant/platform scope, API/runtime compatibility, prerelease opt-in, independent fresh approval, artifact digest/provenance references and bounded resource declarations.
+
+This is not a registry or runtime. Artifact signatures and SBOMs are not verified; no extension is downloaded, scanned, installed or executed. Persistent registry, trusted publisher lifecycle, RBAC/ABAC grants, sandbox/network isolation, audit/outbox, MAC lifecycle UX, rollback and replica-set/browser acceptance remain outstanding.
+
+The canonical programme snapshot in this branch is 91 modules, 59 In progress, 32 Planned and 0 fully implemented/verified. DEV-004 is in progress, not complete.
