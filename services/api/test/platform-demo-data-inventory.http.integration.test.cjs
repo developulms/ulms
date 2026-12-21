@@ -37,6 +37,7 @@ test("MAC demo-data inventory returns metadata only and requires a fresh platfor
             tenantIds: ["tenant-a"],
             roles: [],
             permissions: [],
+            mfaVerified: true,
             authenticationContext: {
               acr: "urn:ulms:platform-admin:mfa",
               amr: ["pwd", "otp"],
