@@ -313,6 +313,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
   };
 
   return <div className="workspace-stack">
+    <CommunicationPreferencesPanel request={request}/>
     <section className="panel">
       <div className="panel-head">
         <div><h2>Institution inbox</h2><p>Private notifications addressed to your account in the active institution.</p></div>
