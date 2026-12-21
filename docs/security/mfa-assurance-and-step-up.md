@@ -1,27 +1,23 @@
 # ULMS MFA assurance and privileged step-up
 
-## IAM-002 implementation increment
+## Current IAM-002 implementation foundation
 
-The trusted OIDC resolver derives MFA evidence from signed identity-provider claims and a bounded authentication-time freshness policy. The API does not trust request headers or body fields as evidence of MFA.
+ULMS preserves the signed OIDC authentication context (acr, amr and auth_time) on the trusted authenticated principal. The platform-admin step-up policy evaluates that context against a configured required ACR, explicit MFA method semantics and a bounded freshness interval. It does not trust request headers, request bodies, role labels or the legacy mfaVerified boolean as independent proof.
 
-This increment adds `@RequireMfa()` route metadata and a fail-closed check in the global authentication guard. It protects current privileged MAC operations:
-- platform administrator grant inventory;
-- hosting workspace access;
-- demo-data inventory, standard fixture template and all approval lifecycle routes;
-- platform audit event reading and export.
+The policy is used by privileged MAC services, including platform grant inventory, hosting access, demo-data administration and audit read/export. Those services perform the step-up decision together with their active-grant/scope checks and transactionally append the security audit outcome. This preserves an auditable denial path for missing, weak or stale MFA evidence.
 
-The route guard requires the trusted authenticated principal to carry `mfaVerified === true`. Existing service-level checks remain in place and continue to validate the configured signed ACR/AMR assurance context, active grant, scope and audit behavior. This is defense in depth, not a replacement for the service authorization policy.
+The accepted AMR semantics must be configured and verified against the identity provider. A single authentication method must not automatically be interpreted as multi-factor authentication. The step-up policy bounds the configured age and rejects future or malformed authentication times.
 
 ## Provider-managed factor lifecycle
 
-ULMS does not store raw TOTP seeds or recovery codes in application MongoDB. Enrollment, authenticator challenge, device lifecycle and recovery remain delegated to the configured OIDC identity provider. The provider must emit signed, explicitly validated MFA assurance claims and a fresh authentication time.
+ULMS does not store raw TOTP seeds or recovery codes in application MongoDB. Enrollment, authenticator challenge, device lifecycle, recovery and factor removal remain delegated to the configured OIDC identity provider, which must emit signed and correctly interpreted assurance claims.
 
 ## Remaining acceptance
 
 1. Configure provider enrollment, challenge, recovery, factor removal and privileged-user policies.
 2. Validate each provider's ACR/AMR semantics and freshness behavior before enabling production values.
-3. Inventory every sensitive platform, finance, identity and tenant-administration route; add route metadata and negative tests for bypass paths.
+3. Inventory every sensitive platform, finance, identity and tenant-administration route; verify every path invokes the service-level step-up and audit policy.
 4. Add live identity-provider browser tests for enrollment, challenge, recovery, stale sessions and factor removal.
-5. Verify cross-tenant authorization, session binding, audit evidence and step-up on all privileged MAC workflows.
+5. Verify cross-tenant authorization, session binding, durable audit evidence and step-up on every privileged MAC workflow.
 
-**Status: In progress, not complete.** The current increment enforces MFA at the route boundary for the listed MAC operations; it does not implement provider enrollment/recovery or prove complete ecosystem-wide route coverage.
+**Status: In progress, not complete.** Existing signed OIDC and service-level step-up foundations are not proof that provider-managed factor lifecycle or every sensitive route has been accepted end-to-end.
