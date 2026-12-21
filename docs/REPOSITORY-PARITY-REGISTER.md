@@ -1187,7 +1187,7 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 
 ### Follow-up observation — 2026-12-21 after PR #818
 
-- Development main: `25100a371e7f2694b07cb28d72409c47234810b1`; recovered main: `a5cd805025f1735bccd48c6c3723c15a9b83702d`.
+- Development main: `25100a371e7f2694b07cb28d72409c47234810b1`; recovered main: `51946f071973dfa5148fb392eba4d69138344cf1`.
 - Recomputed recursive tree counts: 899 development files, 488 recovered files, 91 shared paths, 808 development-only paths, 397 recovered-only paths and 1,296 distinct paths.
 - The IAM-005 implementation added three development-only paths: `docs/modules/IAM-005-privileged-access-management.md`, `services/api/src/platform-admin/privileged-access-policy.ts`, and `services/api/test/privileged-access-policy.test.cjs`.
 - This is path-level comparison only. Semantic equivalence, source parity, runtime behavior and production acceptance still require separate review.
@@ -1195,7 +1195,7 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 
 ### Follow-up observation — 2026-12-21 after PR #819
 
-- Development main: `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3`; recovered main: `a5cd805025f1735bccd48c6c3723c15a9b83702d`.
+- Development main: `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3`; recovered main: `51946f071973dfa5148fb392eba4d69138344cf1`.
 - Recomputed recursive tree counts: 902 development files, 488 recovered files, 91 shared paths, 811 development-only paths, 397 recovered-only paths and 1,299 distinct paths.
 - IAM-008 added three development-only paths: `docs/modules/IAM-008-secret-and-credential-management.md`, `services/api/src/platform-admin/secret-reference-policy.ts`, and `services/api/test/secret-reference-policy.test.cjs`.
 - This remains path-level evidence only. Semantic equivalence, source parity, runtime behavior and production acceptance require separate review.
