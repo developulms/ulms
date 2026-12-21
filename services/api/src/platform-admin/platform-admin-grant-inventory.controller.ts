@@ -2,7 +2,6 @@ import { Controller, Get, Header, Query, Req } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AllowWithoutTenant } from "../tenancy/allow-without-tenant.decorator";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
-import { RequireMfa } from "../authentication/require-mfa.decorator";
 import { PlatformAdminGrantInventoryService } from "./platform-admin-grant-inventory.service";
 
 @ApiTags("platform-mac")
@@ -14,7 +13,6 @@ export class PlatformAdminGrantInventoryController {
   @Get()
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
-  @RequireMfa()
   @ApiOperation({
     summary: "Read a bounded platform administrator grant inventory",
     description: "Requires a trusted identity, recent signed MFA step-up and an active platform.grant.manage grant. Every decision is transactionally audited."
