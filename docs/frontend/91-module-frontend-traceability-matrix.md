@@ -23,7 +23,7 @@
 | PLT-005 | Institutional organization hierarchy | Platform and tenant foundations | In progress | `tenant` | — | Not verified |
 | PLT-006 | Localization and regional settings | Platform and tenant foundations | In progress | `tenant` | — | Not verified |
 | IAM-001 | Authentication and session lifecycle | Identity and access management | In progress | `identityAccess` | — | Not verified |
-| IAM-002 | Multi-factor authentication | Identity and access management | In progress | `identityAccess` | IAM-001 | Not verified — trusted OIDC MFA evidence enforced on selected privileged MAC routes; provider factor lifecycle and full route coverage remain open |
+| IAM-002 | Multi-factor authentication | Identity and access management | In progress | `identityAccess` | IAM-001 | Not verified — service-level signed OIDC step-up and audited denial policy exists; factor lifecycle and full route coverage remain open |
 | IAM-003 | Role-based access control (RBAC) | Identity and access management | In progress | `identityAccess` | IAM-001 | Not verified |
 | IAM-004 | Attribute-based access control (ABAC) | Identity and access management | In progress | `identityAccess` | IAM-001, PLT-001 | Not verified |
 | IAM-005 | Privileged access management | Identity and access management | In progress | `identityAccess` | IAM-002, IAM-003, IAM-004 | Not verified |
