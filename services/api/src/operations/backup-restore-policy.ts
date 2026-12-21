@@ -39,7 +39,7 @@ export function evaluateBackupRestoreRequest(input:BackupRestoreRequestInput){
  if(manifest.status!=="verified")return Object.freeze({allowed:false as const,reason:"BACKUP_NOT_VERIFIED" as const});
  if(manifest.scope.kind!==input.requestedScope.kind||manifest.scope.tenantId!==input.requestedScope.tenantId)return Object.freeze({allowed:false as const,reason:"RESTORE_SCOPE_MISMATCH" as const});
  const now=Date.parse(input.now),restorePoint=Date.parse(input.restorePointAt);
- if(restorePoint<Date.parse(manifest.createdAt)||restorePoint>now||now>Date.parse(manifest.expiresAt))return Object.freeze({allowed:false as const,reason:"RESTORE_POINT_OUTSIDE_BACKUP_RETENTION" as const});
+ if(restorePoint<Date.parse(manifest.createdAt)||restorePoint>now||now>=Date.parse(manifest.expiresAt))return Object.freeze({allowed:false as const,reason:"RESTORE_POINT_OUTSIDE_BACKUP_RETENTION" as const});
  if(now-restorePoint>input.maxRpoSeconds*1000)return Object.freeze({allowed:false as const,reason:"RPO_EXCEEDED" as const});
  if(Date.parse(input.maintenanceWindow.endsAt)<=Date.parse(input.maintenanceWindow.startsAt)||Date.parse(input.maintenanceWindow.endsAt)<=now)return Object.freeze({allowed:false as const,reason:"INVALID_MAINTENANCE_WINDOW" as const});
  return Object.freeze({allowed:true as const,reason:"RESTORE_POLICY_VERIFIED" as const,backupId:manifest.backupId,scope:Object.freeze({...manifest.scope}),actorId:input.actorId,approverId:input.approverId,requestId:input.requestId,restorePointAt:input.restorePointAt,checksumSha256:manifest.checksumSha256,encryptionKeyReference:manifest.encryptionKeyReference,encryptionKeyVersion:manifest.encryptionKeyVersion,maintenanceWindow:Object.freeze({...input.maintenanceWindow})});
