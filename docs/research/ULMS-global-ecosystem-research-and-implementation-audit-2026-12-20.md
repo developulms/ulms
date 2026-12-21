@@ -10,17 +10,17 @@
 
 This refresh supersedes the older main-branch inventory and module-status figures retained below as historical audit snapshots.
 
-- **Current main commit:** `c7964a834a87b1bec021833ac0c1a7a292f01636`.
-- **Tracked files in the recursive Git tree:** 874.
+- **Current main commit:** `9c910def1876267d98ceeb4132350e75e359c164`.
+- **Tracked files in the recursive Git tree:** 877.
 - **Frontend source files:** 270 under `apps/web/src/`.
-- **API source files:** 213 under `services/api/src/`.
-- **API test files:** 135 under `services/api/test/`.
-- **Documentation files:** 215 under `docs/`.
+- **API source files:** 214 under `services/api/src/`.
+- **API test files:** 136 under `services/api/test/`.
+- **Documentation files:** 216 under `docs/`.
 - **MongoDB migration files:** 58.
 - **Canonical programme:** 91 atomic modules across 16 workstreams.
 - **Current catalogue row status:** **24 In progress, 67 Planned, 0 fully implemented and accepted, 0 verified**.
 - **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, FIN-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, COM-003, MAD-002 and INT-003.
-- **Open pull requests observed:** 69. This is a queue count, not a completion count; several PRs are stacked, overlapping or based on older branch heads and require exact-head review.
+- **Open pull requests observed:** 66. This is a queue count, not a completion count; several PRs are stacked, overlapping or based on older branch heads and require exact-head review.
 - **LRN-007 attendance:** the main branch contains the deterministic attendance recording/correction policy foundation, tests and module acceptance document. Tenant-scoped session/roster APIs, transactional persistence, audit/outbox, full correction/reporting workflows, offline replay and end-to-end workspace acceptance remain outstanding.
 
 The earlier 12/79 and 20/71 status statements, the 861-file inventory and the 67-PR count below are retained only to document prior audit points in time. They must not be used as the current main-branch status. The canonical 91-row catalogue and its corresponding frontend registry are the source of truth; catalogue assertions and documentation synchronization are being corrected in PR #786.
