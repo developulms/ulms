@@ -33,7 +33,7 @@ The strict acceptance gate remains unchanged: a policy helper, UI route, API sli
 
 ULMS is being developed as a university-wide, multi-tenant digital campus ecosystem, not only as a learning management system. Its scope includes academic administration, learning, student and staff services, records, finance, library, communications, platform governance, integrations, developer services, offline/device capabilities, operations and analytics.
 
-The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **37 modules In progress, 54 Planned, 0 fully accepted and 0 verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
+The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **38 modules In progress, 53 Planned, 0 fully accepted and 0 verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
 
 There are also many active draft pull requests with useful implementation increments not yet merged into `main`. These must be reviewed as separate evidence, not silently counted as main-branch implementation. This audit therefore distinguishes:
 1. merged code visible on the audited main branch;
@@ -606,7 +606,7 @@ This is the current research supplement for the full ULMS ecosystem. The machine
 
 **Current in-progress module IDs:** PLT-001–PLT-006; IAM-001–IAM-006 and IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAD-002; INT-001–INT-003; DEV-001; OPS-002, OPS-003; ANA-002.
 
-**Planned catalogue modules:** IAM-007; ACA-008; LRN-001–LRN-004 and LRN-006; REC-001–REC-003 and REC-005; PPL-002–PPL-005; FIN-001–FIN-004 and FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004, COM-005; MAC-001–MAC-005; MAD-001 and MAD-003–MAD-005; INT-004, INT-005; DEV-002–DEV-004; OFF-001–OFF-005; OPS-001, OPS-005 and OPS-006; ANA-001, ANA-003, ANA-004.
+**Planned catalogue modules:** IAM-007; ACA-008; LRN-001–LRN-004 and LRN-006; REC-001–REC-003 and REC-005; PPL-002–PPL-005; FIN-001–FIN-004 and FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004, COM-005; MAC-001–MAC-005; MAD-001 and MAD-003–MAD-005; INT-004, INT-005; DEV-002–DEV-004; OFF-001, OFF-003–OFF-005; OPS-001, OPS-005 and OPS-006; ANA-001, ANA-003, ANA-004.
 
 ### Implementation evidence and gaps
 
