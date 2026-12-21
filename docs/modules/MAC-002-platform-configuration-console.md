@@ -25,3 +25,18 @@ Focused tests cover revision metadata, safe Vercel intent, secret-reference-only
 7. Verify dev/preview/production separation, tenant isolation, cross-project denial, approval replay protection and replica-set acceptance.
 
 **Status: In progress, not complete.** This policy is not a MAC UI, MongoDB revision store, Vercel API integration or successful deployment sync. The user's desired automatic MAC-to-Vercel environment sync remains an explicit acceptance requirement.
+
+
+## Vercel integration research constraints
+
+Vercel documents project-scoped environment-variable APIs under `/v10/projects/{idOrName}/env`, with explicit team context available through `teamId`. Its current UI model distinguishes readable Config values from write-only Secret values; Secret values are encrypted at rest and cannot be read back after saving. Default environments are Development, Preview and Production; Custom Environments and branch-specific Preview values require additional target metadata. Environment-variable changes apply to new deployments, so a sync must record and verify the resulting deployment rather than assume existing deployments changed.
+
+**Adapter consequences:**
+- Always bind a Vercel team and project explicitly; never rely on the account's default team.
+- Resolve an IAM-008 secret reference only inside the trusted sync worker, send the value to Vercel, then discard it. Never return, persist or log the resolved secret.
+- Reconcile Secret variables by provider metadata (variable ID, key, target, type and sync version), not by attempting to read their values.
+- Use idempotent upsert semantics, bounded retries/rate-limit handling and provider receipts.
+- Track redeploy and health verification because existing deployments retain their prior environment values.
+- Add Custom Environment and branch-specific Preview support as explicit versioned targets, not implicit string aliases.
+
+Official references: https://vercel.com/docs/rest-api/projects/create-one-or-more-environment-variables ; https://vercel.com/docs/environment-variables ; https://vercel.com/docs/environment-variables/sensitive-environment-variables ; https://vercel.com/docs/deployments/environments.
