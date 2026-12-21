@@ -1,8 +1,8 @@
 # ULMS repository path-level parity inventory
 
-**Observed:** 2026-12-21 (post-PR #839)  
-**Development repository:** `developulms/ulms`, main `598d1c4d089117738a3ec466473f852ba545d093`  
-**Recovered repository:** `helloinnovators4/ulms`, main `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`
+**Observed:** 2026-12-21 (post-PR #841)  
+**Development repository:** `developulms/ulms`, main `4270f10bfe169af647076842337642727bac43c1`  
+**Recovered repository:** `helloinnovators4/ulms`, main `8742782506cc53a8f9790db5608d60594a119759`
 
 ## Scope and limitations
 
@@ -10,12 +10,12 @@ This is a deterministic recursive Git tree path comparison. It compares path nam
 
 ## Summary
 
-- Development repository files: **919**
+- Development repository files: **922**
 - Recovered repository files: **488**
 - Identical paths in both trees: **91**
-- Development-only paths: **828**
+- Development-only paths: **831**
 - Recovered-only paths: **397**
-- Total distinct paths: **1316**
+- Total distinct paths: **1319**
 
 ## Shared paths (91)
 
@@ -111,7 +111,7 @@ This is a deterministic recursive Git tree path comparison. It compares path nam
 - `pnpm-lock.yaml`
 - `pnpm-workspace.yaml`
 
-## Development-only paths (828)
+## Development-only paths (831)
 
 - `.dockerignore`
 - `.github/CODEOWNERS`
@@ -948,6 +948,10 @@ This is a deterministic recursive Git tree path comparison. It compares path nam
 
 - `services/api/src/platform-admin/platform-audit-event-policy.ts`
 - `services/api/test/platform-audit-event-policy.test.cjs`
+
+- `docs/modules/MAC-002-platform-configuration-console.md`
+- `services/api/src/platform-admin/platform-configuration-policy.ts`
+- `services/api/test/platform-configuration-policy.test.cjs`
 
 ## Recovered-only paths (397)
 
