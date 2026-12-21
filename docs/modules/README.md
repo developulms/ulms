@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 43 in progress, 48 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 44 in progress, 47 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Initial workstreams
 
@@ -52,7 +52,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | Transactional outbox and durable events | In progress | Transaction-bound writer, atomic lease repository, retry/dead-letter dispatcher and collection migration committed; transport and worker scheduling pending |
 | Offline durable synchronization | Planned | PWA configuration only |
 
-Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-21): 91 total; 43 in progress; 0 fully implemented; 0 verified; 48 planned; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
+Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-21): 91 total; 44 in progress; 0 fully implemented; 0 verified; 47 planned; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
 
 
 ## Academic calendar revision-history delivery (2026-12-10)
@@ -122,3 +122,8 @@ A metadata-only revision policy now validates platform/tenant scope, versioned V
 ## MAD-004 resource utilization and capacity policy increment — 2026-12-21
 
 A deterministic source-attributed capacity evaluation policy validates resource type/unit, capacity, usage, canonical observation windows and sample size; it returns healthy/warning/critical/unknown with headroom and freshness safeguards. MAD-004 is **In progress** only: telemetry ingestion, durable trends, governed resource inventory/threshold registry, MAD workspace, alerts, audit/outbox and replica-set/browser/load acceptance remain outstanding. See [MAD-004 implementation and acceptance record](MAD-004-resource-utilization-capacity.md).
+
+
+## LRN-002 learning content management increment — 2026-12-21
+
+A deterministic versioned content metadata and lifecycle policy now validates content type, MIME, size, SHA-256 checksum, safe HTTPS links, audience metadata and permissioned draft → published → archived transitions. LRN-002 is **In progress** only. Tenant persistence, object storage, scanning, audience authorization, API/UI, audit/outbox and full acceptance remain outstanding. See [LRN-002 implementation and acceptance record](LRN-002-learning-content-management.md).
