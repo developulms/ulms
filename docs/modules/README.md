@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 38 in progress, 53 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 39 in progress, 52 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Initial workstreams
 
@@ -52,7 +52,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | Transactional outbox and durable events | In progress | Transaction-bound writer, atomic lease repository, retry/dead-letter dispatcher and collection migration committed; transport and worker scheduling pending |
 | Offline durable synchronization | Planned | PWA configuration only |
 
-Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-21): 91 total; 38 in progress; 0 fully implemented; 0 verified; 53 planned; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
+Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-21): 91 total; 39 in progress; 0 fully implemented; 0 verified; 52 planned; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
 
 
 ## Academic calendar revision-history delivery (2026-12-10)
@@ -107,3 +107,8 @@ A deterministic policy now validates immutable checksum-backed backup manifests,
 ## OFF-002 IndexedDB local persistence increment — 2026-12-21
 
 The approved read-only cache now revalidates tenant/user scope, record kind/key, TTL chronology and sensitive-field constraints on every read; corrupted and expired entries are removed during read or maintenance purge. OFF-002 is **In progress** only: browser E2E, cross-tab coordination, quota/version migrations and durable synchronization/conflict resolution remain open.
+
+
+## IAM-007 audit event envelope increment — 2026-12-21
+
+A versioned metadata-only audit envelope now validates trusted actor/tenant attribution, action/outcome/resource, correlation and reason; rejects sensitive metadata; and computes a deterministic SHA-256 integrity digest. IAM-007 is **In progress** only: shared transactional writer, producer coverage, keyed tamper evidence, retention/legal hold, searchable audit APIs and full MAC/MAD acceptance remain open.

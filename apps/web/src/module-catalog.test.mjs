@@ -19,9 +19,9 @@ test("the canonical catalogue contains 91 unique atomic modules", () => {
   assert.ok(ids.every(id => /^[A-Z]{3}-\d{3}$/.test(id)));
 });
 
-test("module statuses match the current 38-in-progress and 53-planned baseline", () => {
-  assert.equal(modules.filter(module => module.status === "In progress").length, 38);
-  assert.equal(modules.filter(module => module.status === "Planned").length, 53);
+test("module statuses match the current 39-in-progress and 52-planned baseline", () => {
+  assert.equal(modules.filter(module => module.status === "In progress").length, 39);
+  assert.equal(modules.filter(module => module.status === "Planned").length, 52);
   assert.ok(modules.every(module => ["In progress", "Planned"].includes(module.status)));
 });
 

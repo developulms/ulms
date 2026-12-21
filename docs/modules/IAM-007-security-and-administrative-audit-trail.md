@@ -2,7 +2,7 @@
 
 **Programme:** ULMS 91-module catalogue  
 **Workstream:** Identity and access management  
-**Catalogue status at specification:** Planned  
+**Catalogue status:** In progress (partial policy foundation).  
 **Dependencies:** PLT-001 tenant context and isolation  
 **Implementation baseline:** Existing MAC audit read/export foundation in `services/api/src/platform-admin/platform-audit-read.*` and migration/index coverage. This module specification does not imply that the complete audit domain is implemented.
 
@@ -80,3 +80,12 @@ These are valuable platform-admin read capabilities. They are not yet evidence o
 Use NIST CSF 2.0 for governance and incident evidence mapping, OWASP ASVS 5.0 for application verification, NIST SP 800-207 for request-level trust decisions and GDPR principles for purpose limitation, minimisation, storage limitation and accountability. References: https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20 ; https://asvs.owasp.org/ ; https://csrc.nist.gov/pubs/sp/800/207/final ; https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en .
 
 **Status:** acceptance contract created; implementation remains Planned until the criteria above are met and verified.
+
+
+## Implementation increment — 2026-12-21
+
+The API now has a pure versioned audit-event envelope policy at `services/api/src/platform-admin/platform-audit-event-policy.ts`. It validates trusted actor and tenant identifiers, action/outcome/resource, correlation, reason codes, bounded metadata and sensitive-field exclusions. It computes a deterministic SHA-256 digest and provides integrity verification for accidental or unauthorized mutation of the envelope.
+
+This digest is a corruption/tamper signal, not cryptographic proof against an attacker who can rewrite both data and digest. Production-grade tamper evidence requires a keyed or externally anchored chain, protected key lifecycle, and write-once storage. No shared transactional writer or complete event producer coverage is claimed yet.
+
+**Remaining:** integrate a shared writer into all security/domain producers; add transaction/session-aware append and indexes; enforce tenant-scoped read/search/export; add hash chaining or KMS/HMAC anchoring; retention/legal hold and archive; MAC/MAD visibility; and replica-set acceptance tests.
