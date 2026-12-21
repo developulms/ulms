@@ -168,3 +168,16 @@ A module is complete only when all applicable conditions are evidenced:
 - MDN PWA offline guide: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation
 - WCAG 2.2: https://www.w3.org/TR/WCAG22/
 - GDPR: https://gdpr-info.eu/
+
+
+## Parallel execution and integration checkpoint — 2026-12-21
+
+The live development-main catalogue and the recovered repository catalogue now both contain the same 91 module IDs and the same 55 In progress / 36 Planned split. This is register parity, not full source-tree or runtime parity.
+
+Exact-head workflow observations for current delivery branches:
+- PR #686 execution umbrella: all five observed workflows (CodeQL, API container image, ULMS CI, repository governance and dependency review) passed at head `2e00738b8c84da7145de94f7f62abb14c3aa6bf4`. It remains draft, reports `mergeable: false`, and contains 283 commits / 87 changed files. Treat this as an integration/rebase/conflict-resolution queue, not a merge-ready release.
+- PR #720 COM-004 localized templates: ULMS CI, CodeQL, governance and dependency review passed at head `c89f36b31590181c9ad466d8f296d0a5047c59d6`. It remains draft and targets the execution branch, not main; persistence, approval, delivery integration and browser/replica-set acceptance remain outstanding.
+- PR #708 OFF-003 durable offline queue and PR #709 OFF-004 conflict policy: their four observed workflows passed at heads `76e9bcef7a83c3458f5a282b4bf9a833cb0e964f` and `dbb8303482c777867708b167513e738465adb6da` respectively. They are stacked on dependent OFF-002/OFF-003 branches; do not merge out of dependency order. Authenticated application integration, API replay contracts, browser concurrency, user conflict resolution and audit acceptance remain outstanding.
+- PR #844 MAC-003 security policy API foundation: five observed workflows passed at head `ea19260c4e4e7dbf15e4de8b25c291c3d9652f43`. It remains draft and reports `mergeable: false`; migration 0053 registration after migration 0052, replica-set HTTP acceptance, runtime evaluator enforcement, platform outbox events and complete accessible workspace acceptance remain outstanding.
+
+Green CI is necessary but does not by itself satisfy module acceptance. Keep these changes in their dependency order and preserve the 91-module scope. No module is promoted to complete by this checkpoint.
