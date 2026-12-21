@@ -929,8 +929,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001",
       "IAM-004"
     ],
-    "status": "Planned",
-    "acceptance": "Reports enforce tenant and role scope and expose documented definitions."
+    "status": "In progress",
+    "acceptance": "A deterministic immutable report-definition policy validates identifiers, permission scopes, bounded columns, non-sensitive field/dimension paths, query windows, row caps, visibility, cohort thresholds and lifecycle. Remaining: MongoDB persistence/migrations/indexes, authenticated approval APIs, report execution/source adapters/lineage, record-level authorization, result-time cohort and inference suppression, ANA-002/MAD integration, accessible builder/preview/export/scheduling and replica-set/browser acceptance."
   },
   {
     "id": "ANA-002",
