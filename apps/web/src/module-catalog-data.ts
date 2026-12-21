@@ -568,8 +568,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001",
       "IAM-004"
     ],
-    "status": "Planned",
-    "acceptance": "Messages reach only intended tenants, roles, cohorts and users."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped audience policy normalizes immutable rules for user, role, cohort, department and campus selectors; verified active memberships are matched within the audience tenant, explicit exclusions win, and tenant-wide targeting requires an independent approver. Persistence, trusted membership resolution, authenticated APIs, COM-001/COM-003 delivery integration, audit/outbox and production browser/replica-set acceptance remain outstanding."
   },
   {
     "id": "COM-003",
