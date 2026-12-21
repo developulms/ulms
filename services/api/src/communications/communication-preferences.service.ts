@@ -6,6 +6,7 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import {
+  COMMUNICATION_CATEGORIES,
   CommunicationPreferences,
   CommunicationPreferenceInput,
   normalizeCommunicationPreferences
@@ -118,10 +119,12 @@ export class CommunicationPreferencesService {
       } else if (input.expectedUpdatedAt !== undefined) {
         throw new ConflictException("Communication preferences do not yet exist; reload before creating them.");
       }
-      const merged = normalizeCommunicationPreferences({
-        ...(current?.preferences ?? {}),
-        ...patch
-      });
+      const base = current?.preferences ?? normalizeCommunicationPreferences();
+      const mergedInput = Object.fromEntries(COMMUNICATION_CATEGORIES.map(category => [
+        category,
+        { ...base[category], ...(patch[category] ?? {}) }
+      ]));
+      const merged = normalizeCommunicationPreferences(mergedInput);
       const now = new Date(Math.max(Date.now(), (current?.updatedAt.getTime() ?? 0) + 1));
       if (current) {
         const result = await this.preferences.updateOne(
