@@ -715,3 +715,22 @@ The following is a domain-level interpretation of the current catalogue and repo
 - Do not merge drafts, bypass failed checks, label incomplete work complete, or claim production readiness without live deployment and operational evidence.
 
 **Status of this supplement:** research and programme register only. It does not itself implement the listed modules, certify any standard, or mark any capability production-ready.
+
+
+## Current authoritative checkpoint — 2026-12-21 after MAC-002 merge
+
+This checkpoint supersedes earlier catalogue counts and repository path totals above. Earlier snapshots are retained for audit history.
+
+- Development main: `4270f10bfe169af647076842337642727bac43c1`.
+- Recovered repository main: `8742782506cc53a8f9790db5608d60594a119759`.
+- Canonical catalogue: **91 modules / 16 workstreams; 40 In progress, 51 Planned, 0 accepted, 0 verified complete**.
+- MAC-002 moved into In progress after PR #841 merged. Its current foundation adds a governed platform configuration revision policy, explicit Vercel team/environment binding, strict key/value metadata validation and production publication approval requirements. It is not yet a complete environment/secrets control plane or live Vercel sync service.
+- IAM-007 remains In progress after its versioned audit-event envelope policy merged. The envelope is not yet a complete shared writer, producer-wide adoption, keyed/external tamper evidence or full retention/legal-hold implementation.
+- OFF-002 remains In progress; tenant-partitioned IndexedDB persistence does not establish complete offline synchronization, device lifecycle, conflict resolution or revocation.
+- ACA-008 remains Planned. Its current delivery is draft PR #843, not merged or accepted.
+- MAC-003 remains Planned. Its current API foundation is draft PR #844, not merged or accepted.
+- Current repository tree comparison: **922 development blob paths**, **488 recovered blob paths**, **91 shared paths**, **831 development-only paths**, **397 recovered-only paths**, **44 identical shared blobs**, **47 different shared blobs**, and **1,319 distinct paths**. Both recursive trees returned without truncation. This is path/blob evidence only, not semantic or runtime parity.
+- Current in-progress IDs: PLT-001–PLT-006; IAM-001–IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAC-002; MAD-002; INT-001–INT-003; DEV-001; OFF-002; OPS-002–OPS-004; ANA-002.
+- Current planned IDs: ACA-008; LRN-001–LRN-004, LRN-006; REC-001–REC-003, REC-005; PPL-002–PPL-005; FIN-001–FIN-004, FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004, COM-005; MAC-001, MAC-003–MAC-005; MAD-001, MAD-003–MAD-005; INT-004, INT-005; DEV-002–DEV-004; OFF-001, OFF-003–OFF-005; OPS-001, OPS-005, OPS-006; ANA-001, ANA-003, ANA-004.
+
+No module is complete based on a catalogue label, policy helper, specification, isolated API, frontend shell or green CI alone. Keep each module In progress until its module-specific UI, API, persistence, authorization, audit/outbox, integration, replica-set, browser, accessibility, operational and documentation acceptance gates pass.
