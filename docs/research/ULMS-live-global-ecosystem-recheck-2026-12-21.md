@@ -240,3 +240,18 @@ Report separately: planned, in progress, implemented-but-unverified, verified co
 ## 10. Scope and limitations
 
 This recheck is based on repository metadata, canonical catalogue, acceptance register, selected implementation notes, current workflow-run observations and public standards/platform documentation. It is not a complete code review of every file or a live deployment/production acceptance test. Every further status change requires fresh evidence and exact-head verification.
+
+
+## Live follow-up checkpoint — 2026-12-21 19:10 UTC+03:00
+
+This follow-up supersedes only the time-sensitive PR/workflow observations above; the primary-main module counts remain as stated unless the catalogue is merged.
+
+- Primary main remains `4809e589efa68316be696430c87dac7d797bf5f6`; the canonical main catalogue remains **91 modules / 49 In progress / 42 Planned / 0 verified complete**.
+- PR #871 (COM-004 localized templates) and PR #872 (COM-005 communication preferences) were subsequently merged into primary main. Their exact-head CI, CodeQL, dependency review, API image and governance checks were successful.
+- PR #874 (this research refresh) is open, draft, mergeable; latest observed checks: ULMS CI, CodeQL, dependency review and governance all successful. It has not been merged.
+- PR #875 (LIB-001 tenant-scoped catalog API) is open, draft, mergeable; 22 files, 597 additions, 24 deletions at its latest observed head. Exact-head ULMS CI, CodeQL, dependency review, API image and governance all successful. It has not been merged. Its module status change is therefore pending, not yet part of main.
+- PR #876 (PPL-002 staff/faculty profile policy foundation) is open, draft, mergeable; 6 files, 256 additions and 8 deletions before the latest TypeScript fix commit. Its first exact-head CI and API image builds exposed a TypeScript narrowing defect in draft-status validation. The defect was corrected in commit `3947975b69951ac5fba4c89e98638c1f05c99fcb`; fresh CI, API image and CodeQL runs were queued/in progress at this checkpoint, so the fix is not yet verified by green CI.
+- Latest open-PR search returned **70 open pull requests, all 70 drafts and zero ready-for-review**. This high draft count makes consolidation, stale-branch triage and clear merge gates a priority. Do not equate open drafts with delivered functionality.
+- PPL-002 has a policy-only foundation and is classified In progress on PR #876's branch; its API, tenant persistence, audit/outbox, dedicated workspace and end-to-end acceptance remain open. Main remains 49/42 until relevant PRs merge.
+
+Do not promote PRs to ready or merge drafts automatically. Recheck exact head SHAs and required workflows immediately before any merge.
