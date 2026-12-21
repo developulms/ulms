@@ -897,8 +897,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Backups are protected and restore procedures are regularly tested."
+    "status": "In progress",
+    "acceptance": "A policy validates immutable checksum-backed backup manifests, secret-store encryption references, retention chronology, tenant/platform restore scope, two-person approval, RPO and maintenance windows; storage, scheduling, KMS, restore execution, drills and measured RPO/RTO remain outstanding."
   },
   {
     "id": "OPS-005",
