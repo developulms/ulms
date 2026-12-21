@@ -644,8 +644,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "INT-001",
       "IAM-005"
     ],
-    "status": "Planned",
-    "acceptance": "Provider and hosting controls are safely managed and observable."
+    "status": "In progress",
+    "acceptance": "Immutable provider registration metadata, tenant/platform scope, secret-reference-only configuration, bounded capabilities and independently approved lifecycle policy with unit tests; authenticated MAC workspace/API, durable registry, runtime connectors, hosting orchestration, audit/outbox, MAD health and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "MAC-005",
