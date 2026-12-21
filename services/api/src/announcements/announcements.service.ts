@@ -7,7 +7,7 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AnnouncementAudienceScope, AnnouncementStatus, CreateAnnouncementInput, TenantAnnouncement } from "./announcements.types";
 
-const KINDS = new Set(["TENANT", "ROLE", "COHORT", "USER"]);
+const KINDS = new Set(["TENANT", "ROLE", "COHORT", "USER", "DEPARTMENT", "CAMPUS"]);
 const VISIBILITIES = new Set(["INTERNAL", "PUBLIC"]);
 function validId(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value);
