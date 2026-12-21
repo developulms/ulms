@@ -63,7 +63,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "name": "Authentication and session lifecycle",
     "dependencies": [],
     "status": "In progress",
-    "acceptance": "Browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, authenticated session lookup and audited access-token logout/revocation are implemented; refresh-token rotation, idle/absolute session expiry, account-wide session invalidation, recovery and production IdP provisioning remain outstanding."
+    "acceptance": "Browser OIDC Authorization Code + PKCE, issuer/discovery/JWKS validation, ID-token verification, verified tenant-session discovery/selection, authenticated session lookup, access-token expiry handling and audited logout/revocation are implemented with focused tests; refresh-token rotation, idle/absolute expiry, account-wide session invalidation, recovery and production IdP provisioning remain outstanding."
   },
   {
     "id": "IAM-002",
@@ -644,8 +644,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "INT-001",
       "IAM-005"
     ],
-    "status": "Planned",
-    "acceptance": "Provider and hosting controls are safely managed and observable."
+    "status": "In progress",
+    "acceptance": "Immutable provider registration metadata, tenant/platform scope, secret-reference-only configuration, bounded capabilities and independently approved lifecycle policy with unit tests; authenticated MAC workspace/API, durable registry, runtime connectors, hosting orchestration, audit/outbox, MAD health and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "MAC-005",
