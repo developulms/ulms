@@ -60,7 +60,7 @@
 | FIN-005 | Scholarships, sponsorships and waivers | Finance and payments | finance | FIN-002, IAM-004 | In progress | Not verified |
 | FIN-006 | Refunds and financial adjustments | Finance and payments | finance | FIN-002, FIN-003 | Planned | Not verified |
 | FIN-007 | Finance reconciliation and reporting | Finance and payments | finance | FIN-002, FIN-003, FIN-006 | In progress | Not verified |
-| LIB-001 | Library catalog and holdings | Library services | library | PLT-001 | In progress | Not verified — tenant-scoped catalog API; holdings, digital entitlements and browser E2E and WCAG 2.2 acceptance remain open |
+| LIB-001 | Library catalog and holdings | Library services | library | PLT-001 | In progress | Not verified — tenant-scoped catalog API and authenticated responsive search/create workspace; holdings, digital entitlements, replica-set HTTP negative tests, browser E2E and WCAG 2.2 remain open |
 | LIB-002 | Digital library resources | Library services | library | LIB-001, IAM-003 | Planned | Not verified |
 | LIB-003 | Circulation and loan management | Library services | library | LIB-001, PPL-001 | Planned | Not verified |
 | LIB-004 | Reservations and holds | Library services | library | LIB-001, LIB-003 | Planned | Not verified |
