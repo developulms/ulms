@@ -32,7 +32,7 @@ test("MAC audit read and export enforce distinct grants and persist audit eviden
           const subjectId = credential === "audit-reader" ? "audit-reader-1" :
             credential === "audit-exporter" ? "audit-exporter-1" : "audit-unprivileged-1";
           return {
-            subjectId, tenantIds: ["tenant-a"], roles: [], permissions: [], mfaVerified: true,
+            subjectId, tenantIds: ["tenant-a"], roles: [], permissions: [],
             authenticationContext: { acr: "urn:ulms:platform-admin:mfa", amr: ["pwd", "otp"], authTime: Math.floor(Date.now() / 1000) }
           };
         }
