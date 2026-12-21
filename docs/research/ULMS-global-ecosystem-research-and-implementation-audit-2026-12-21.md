@@ -270,3 +270,37 @@ The repository remains a development programme, not a production-accepted univer
 - LRN-001 PR #862 passed all six exact-head checks (the same six gates), was marked ready and squash-merged as `34db7c07b5431777a8380ad4b8c2918a4b6bc00f`. It adds the fail-closed course-workspace capability policy, focused tests and acceptance documentation. LRN-001 remains **Planned** pending integration with trusted identity, authoritative course/offering/enrollment/instructor records, API enforcement, responsive learner/instructor UI, replica-set tenant-negative tests, browser E2E and WCAG 2.2 acceptance.
 - These merges are implementation increments, not module completion. The canonical catalogue remains 91 total / 44 In progress / 47 Planned / 0 verified complete / 0 accepted unless a separately reviewed catalogue update establishes otherwise.
 - Do not report the six checks as proof of end-to-end business acceptance. They validate the branch's configured CI gates only.
+
+
+## 14. Live follow-up checkpoint — 2026-12-21 (repository recheck)
+
+This addendum records a fresh GitHub recheck after the earlier follow-up entries. It does not change module acceptance status.
+
+- Development repository: `developulms/ulms`, default branch `main`; current main commit observed: `d282927340017a030b6cba527d376b77903c55d7`.
+- Companion repository: `helloinnovators4/ulms`, default branch `main`; current main commit observed: `7f1c8866c2fe06ac0176454081ef52cac1d68d74`.
+- MAC-005 PR #856 was merged to development main at `235d9811f375fd85e60b6dacd374929108b81fa2`. It reconciles the already-present synthetic demo-data lifecycle foundation and its acceptance gaps. It does not complete MAC-005.
+- The canonical development catalogue remains 91 total / 44 In progress / 47 Planned / 0 fully implemented and accepted / 0 verified complete. Do not increment the mainline count based on unmerged draft PRs.
+- Newly observed open development drafts include PR #857 (MAD-005 financial operations metrics and alert policy foundation), #858 (LRN-002 versioned learning-content policy foundation) and #860 (OFF-004 deterministic synchronization conflict policy). Their descriptions explicitly leave API/UI integration, persistence, end-to-end or security acceptance incomplete as applicable. They are separate branches with catalogue edits and must be reconciled sequentially; do not merge competing count changes independently.
+- Other open work includes MAC-003 (#844), LRN-007 frontend work (#789–#791), finance, library, communications, people, analytics, platform, offline/device and developer ecosystem slices. Review the existing draft backlog and consolidate duplicates before opening another slice.
+- The recovered companion repository remains independently governed. Its documentation checkpoint PR #310 is still open; the observed commit status was pending. Do not claim it has merged or that the two repositories have semantic code parity.
+- The primary repository tree currently exposes a dedicated 91-module catalogue, frontend traceability and live-acceptance registers, a global research audit, and a Phase 161 open-source research/operationalization baseline. The baseline recommends selective reuse of accessible React/Tailwind primitives and composable frontend patterns while preserving ULMS navigation, design tokens, authorization and API boundaries.
+
+### External research refresh
+
+- 1EdTech's standards portal groups higher-education Edu-API, LTI, CASE, QTI, Common Cartridge, Caliper Analytics, Open Badges and Comprehensive Learner Record. Map these to explicit ULMS adapters and conformance tests; do not claim certification merely because an adapter exists: https://standards.1edtech.org/ and https://www.1edtech.org/specifications.
+- QTI 3.0 provides exchange for assessment items, tests, usage data and results, with accessibility support: https://www.imsglobal.org/spec/qti/v3p0/impl/.
+- Open edX's current architecture documents stable API boundaries, independently deployed applications and React micro-frontends; its 2026 impact material highlights composable frontend, plugin slots, documented APIs and flexible permissions. These are patterns to benchmark, not a reason to replace ULMS's approved NestJS/Fastify/MongoDB-native backend: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html and https://openedx.org/wp-content/uploads/2026/11/2026-Digital-Impact-Report.pdf.
+- Canvas's API documentation now points developers to the Instructure Developer Documentation Portal and includes REST/OpenAPI-oriented documentation. Maintain provider-neutral versioned adapters rather than coupling ULMS domain services to Canvas-specific contracts: https://developerdocs.instructure.com/services/canvas.
+- WCAG 2.2 remains the W3C Recommendation to use as the accessibility target for new and updated interfaces: https://www.w3.org/TR/WCAG22/.
+- The EU AI Act consolidated EUR-Lex text is dated 27 July 2026 and records phased application dates. ULMS AI features need an inventory, intended-purpose/risk classification, human oversight, transparency, logging and data-protection review; this research note is not a legal compliance assessment: https://eur-lex.europa.eu/eli/reg/2024/1689.
+- OWASP ASVS 5.0 is a current security verification reference for web applications and services, including OAuth/OIDC controls: https://github.com/OWASP/ASVS.
+- MongoDB retryable writes require a replica set or sharded cluster; transaction commit/abort retry behavior must be distinguished from individual writes inside a transaction. Preserve replica-set integration tests and explicit idempotency/outbox handling: https://www.mongodb.com/docs/manual/core/retryable-writes/.
+- OpenTelemetry defines traces, metrics, logs and baggage as observability signals. MAD must consume measured, correlated telemetry with freshness and source attribution rather than synthetic operational claims: https://opentelemetry.io/docs/concepts/signals/.
+
+### Immediate execution controls
+
+1. Keep the 91-module catalogue as the only count authority; update catalogue, frontend traceability, acceptance register, README and audit together when a module's state genuinely changes.
+2. Continue all active module branches in parallel only where dependencies permit; avoid duplicate/superseded drafts and reconcile shared catalogue files before merge.
+3. Prioritize whole-project frontend operationalization: connect each workspace to a real authenticated tenant-scoped API; provide role/permission-aware controls and loading, empty, error, unavailable and conflict states; add responsive and WCAG 2.2 checks.
+4. For every vertical slice, require server-side authorization, MongoDB persistence/transactions where applicable, audit/outbox, tenant-negative tests, browser tests, exact-head CI and acceptance documentation.
+5. Keep modules Planned or In progress until all applicable acceptance evidence exists. No current evidence supports a verified-complete or production-accepted module count above zero.
