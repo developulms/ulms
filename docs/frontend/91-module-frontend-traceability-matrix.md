@@ -91,7 +91,7 @@
 | DEV-001 | Developer API gateway and contracts | Developer ecosystem | In progress | `developer` | IAM-003, INT-001 | Not verified |
 | DEV-002 | API credentials, scopes and quotas | Developer ecosystem | Planned | `developer` | IAM-005, DEV-001 | Not verified |
 | DEV-003 | ULMS SDK distribution and compatibility | Developer ecosystem | Planned | `developer` | DEV-001 | Not verified |
-| DEV-004 | Extension registry and lifecycle | Developer ecosystem | Planned | `developer` | DEV-001, DEV-003 | Not verified |
+| DEV-004 | Extension registry and lifecycle | Developer ecosystem | In progress | `developer` | DEV-001, DEV-003 | Not verified |
 | OFF-001 | Progressive Web App shell and installability | Offline and device capabilities | In progress | `devices` | PLT-003 | Not verified |
 | OFF-002 | IndexedDB local persistence | Offline and device capabilities | In progress | `devices` | OFF-001, IAM-001 | Not verified — approved read-only IndexedDB cache with tenant/user partitioning, TTL and sensitive-field validation; browser E2E and sync/conflict workflows remain open |
 | OFF-003 | Durable offline synchronization engine | Offline and device capabilities | Planned | `devices` | OFF-002, INT-003 | Not verified |
