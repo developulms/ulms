@@ -1,41 +1,39 @@
 # ULMS global ecosystem research and repository implementation audit
 
-**Research and audit date:** 2026-12-20  
+**Research and audit date:** 2026-12-21  
 **Repository audited:** `developulms/ulms`, default branch `main`  
-**Main tree commit:** `22877a71afde877ff0731845f74800f33ebf6cee`  
+**Main tree commit:** `9ccc083be3a9c9a37a44a4403d963b320ecb7ba1`  
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
-**Companion tree commit:** `b5d100f031a2a88eca2f6bf108a7c87e091813a9`
+**Companion tree commit:** `16d6dba6ae90d0d537cb3d09232cfef28f3f92e9`
 
-## Current repository refresh — 2026-12-21 (post-PR #819)
+## Current repository refresh — 2026-12-21 (post-PR #825)
 
-This section supersedes earlier point-in-time refreshes below. Older inventories and PR counts are retained as historical snapshots, not current state.
+This is the latest verified checkpoint and supersedes earlier snapshots below. Older inventories and PR counts are retained as historical records, not current state.
 
-- **Current development main commit:** `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3` (PR #819, IAM-008 secret reference governance foundation).
-- **Current recovered-repository main commit:** `51946f071973dfa5148fb392eba4d69138344cf1`.
-- **Canonical programme on main:** 91 atomic modules across 16 workstreams; **32 In progress, 59 Planned, 0 fully implemented and accepted, 0 verified**.
-- **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, IAM-005, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-003, DEV-001, OPS-002, OPS-003 and ANA-002.
-- **Open PR inventory at this observation:** 64 in `developulms/ulms`; 63 drafts and one ready documentation PR (#820). Branch count is not a completion count.
-- **PR #803:** merged as `b1b99eef41de1b1689278d78644cf9f8116e0683`; canonical catalogue/research status reconciliation.
-- **PR #804:** merged as `9cee0868c7786712d1997bcdd5ba366ac72f27d1f`; global standards research and acceptance recommendations.
-- **PR #805:** merged as `d10109cfe19be2e38636290fb1ff28a702f27d1f`; OPS-002 privacy-safe structured HTTP telemetry. Exporters, worker/MongoDB instrumentation, metrics, retention/access controls, alerting, MAD integration and live acceptance remain outstanding.
-- **PR #806:** merged as `cc204207b6b2f54969d5b373c795a8bf8e432f64`; post-OPS-002 research/audit refresh.
-- **PR #811:** merged as `3c749c9847f65cec4b586551fc9070bc5a348626`; INT-001 immutable versioned provider adapter contract. Runtime registry, concrete connectors, credential exchange/rotation, health/circuit breakers, MAC/MAD administration, provider conformance and replica-set acceptance remain outstanding.
-- **PR #812:** merged as `64840fecbb3036b43d4cb4556c392b4e7ee362b8`; recursive repository path inventory and parity refresh.
-- **PR #813:** merged as `447200ee10acf7fe63bdd1c417abb7c8a4af872c`; research and parity audit refresh.
-- **PR #816:** merged as `39bb048d37a7229e56fa5fb963a3ab57c36b00a6`; OPS-003 deterministic health-alert policy. Durable alert state, metrics collection, notifications/escalation, silencing, MAD integration and operational acceptance remain outstanding.
-- **PR #817:** merged as `eac64fea761f0edaa850407126138deb0b8a354c`; research and parity audit refresh after OPS-003.
-- **PR #818:** merged as `25100a371e7f2694b07cb28d72409c47234810b1`; IAM-005 privileged access policy foundation. Durable request/approval/revocation lifecycle, quorum, APIs, break-glass, session binding, full audit lifecycle, MAC/MAD visibility and replica-set/end-to-end acceptance remain outstanding.
-- **PR #819:** merged as `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3`; IAM-008 metadata-only secret reference governance with explicit scope, owner/consumer allowlist, lifecycle/version and bounded rotation policy. Vault integration, workload identity, automated rotation, revocation, key hierarchy, audit, MAC/MAD and provider acceptance remain outstanding.
-- **Repository tree comparison, recomputed from both recursive default-branch trees:** 902 development files, 488 recovered-repository files, 91 shared paths, 811 development-only paths, 397 recovered-only paths, 1,299 distinct paths. This is path-only evidence, not semantic or content parity. The three newly merged IAM-008 files are included in the updated development-only manifest.
-- **Original-repository parity PRs #297–#299:** merged; the latest observed original main commit is recorded above. Full cross-repository reconciliation remains incomplete despite the path manifest.
+- **Development main:** `9ccc083be3a9c9a37a44a4403d963b320ecb7ba1`.
+- **Recovered repository main:** `16d6dba6ae90d0d537cb3d09232cfef28f3f92e9`.
+- **Canonical programme:** 91 atomic modules across 16 workstreams; **38 In progress, 53 Planned, 0 fully implemented and accepted, 0 verified**.
+- **In-progress IDs:** PLT-001–PLT-006; IAM-001–IAM-006 except IAM-007, plus IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAD-002; INT-001, INT-002, INT-003; DEV-001; OFF-002; OPS-002, OPS-003, OPS-004; ANA-002. The exact canonical rows are the source of truth.
+- **Open PR inventory:** 64 open PRs; 62 drafts and two ready audit/implementation PRs (#834 and #836) at this observation, before this refreshed-base PR was opened. A draft branch is not a merged implementation.
+- **Latest development tree:** 917 tracked files; 270 under `apps/web/src/`, 225 under `services/api/src/`, 148 under `services/api/test/`, 231 under `docs/`, 82 frontend files with workspace/console/dashboard naming and 58 numbered MongoDB migration files.
+- **Cross-repository path comparison:** 917 development files, 488 recovered files, 91 shared paths, 826 development-only paths, 397 recovered-only paths, 1,314 distinct paths. This is path-only evidence, not semantic parity.
+- **PR #820:** merged research/audit/parity refresh (`8527de64f68ddac1a800f2da70911de82d880ede`).
+- **PR #821:** merged IAM-001 authentication/session lifecycle increment (`b97d2a663ccdc6001b58b0aeb5f9ecc8342f9f08`): browser OIDC PKCE, verified tenant membership discovery/selection, authenticated session lookup and transactional token revocation/audit. Refresh rotation, idle/absolute expiry, account-wide invalidation, recovery and production IdP provisioning remain open.
+- **PR #822:** merged INT-002 raw-body HMAC webhook verification foundation (`9b7b8b4fa5cc8935466013b774deced439570c70`): constant-time signature comparison, bounded timestamp freshness, strict header/envelope validation. HTTP receiver, trusted tenant secret resolution, durable idempotency and replica-set HTTP acceptance remain open.
+- **PR #823:** merged IAM-006 tenant-bound user lifecycle policy (`79152f9d94d61b90ef71992f4186cd73c91c48c2`): bounded invitations, subject-only acceptance, suspension/reactivation, terminal deactivation, reason and optimistic-version controls. Invitation tokens, identity linking, persistence, authorization, audit and browser journeys remain open.
+- **PR #824:** merged IAM-002 status/acceptance reconciliation (`9ccc083be3a9c9a37a44a4403d963b320ecb7ba1`): signed OIDC ACR/AMR/auth_time and service-level privileged step-up with audited denials are present; provider enrollment/recovery, complete route inventory and live IdP acceptance remain open.
+- **PR #825:** merged European higher-education interoperability research (`425f0bb4fbf6804d6780aea52550624a4f15a47a`): ELM, EDC, Erasmus Without Paper and European Student Card/ESC-R adapters mapped to ULMS workstreams.
+- **PR #828:** merged OPS-004 backup/restore policy foundation (`9ccc083be3a9c9a37a44a4403d963b320ecb7ba1`): immutable checksum-backed manifest, encryption-key reference, retention, tenant/platform scope, two-person approval, RPO and maintenance-window policy. Storage provider, KMS, scheduling, restore execution, drills and measured RPO/RTO remain outstanding.
+- **PR #700:** closed as superseded, not merged. Its stale route-guard proposal was not carried forward because it would bypass service-level audited denials and referenced configuration/secret controllers no longer present on current main.
+- **PRs #803–#819:** earlier catalogue, global research, OPS-002/OPS-003, INT-001, IAM-005/IAM-008 and parity increments remain merged; detailed commit history is retained in the earlier checkpoint below.
 
-The canonical 91-module register remains the source of truth. A module remains In progress or Planned until its full cross-layer acceptance evidence is met; a screen, policy helper, API slice, test subset, open PR or documentation artifact alone is insufficient.
+The strict acceptance gate remains unchanged: a policy helper, UI route, API slice, test subset, open PR or research document alone does not complete a whole module.
 
 ## 1. Executive conclusion
 
 ULMS is being developed as a university-wide, multi-tenant digital campus ecosystem, not only as a learning management system. Its scope includes academic administration, learning, student and staff services, records, finance, library, communications, platform governance, integrations, developer services, offline/device capabilities, operations and analytics.
 
-The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **32 modules In progress, 59 Planned, 0 fully accepted and 0 verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
+The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **37 modules In progress, 54 Planned, 0 fully accepted and 0 verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
 
 There are also many active draft pull requests with useful implementation increments not yet merged into `main`. These must be reviewed as separate evidence, not silently counted as main-branch implementation. This audit therefore distinguishes:
 1. merged code visible on the audited main branch;
@@ -164,93 +162,77 @@ Shared platform capabilities are cross-cutting and must not be hidden inside a s
 
 ### 4.1 Repository snapshot
 
-At the latest audited main commit `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3` (2026-12-21):
-- 962 recursive Git tree entries, including **902 files**.
+At development main `9ccc083be3a9c9a37a44a4403d963b320ecb7ba1` (2026-12-21):
+- **917 tracked files** in the recursive Git tree.
 - 270 files under `apps/web/src/`.
-- 222 files under `services/api/src/`.
-- 144 files under `services/api/test/`.
-- 225 files under `docs/`.
-- 82 frontend files with workspace/console/dashboard naming.
-- 58 numbered MongoDB migrations.
-- Existing CI, CodeQL, dependency review, API container build and deployment workflow definitions remain present in `.github/workflows/`.
+- 224 files under `services/api/src/`.
+- 147 files under `services/api/test/`.
+- 230 files under `docs/`.
+- 82 frontend files whose paths contain workspace, console or dashboard.
+- 58 files under the numbered MongoDB migration directory.
+- CI, CodeQL, dependency review, API image and repository governance workflows are present.
 
-These are repository inventory counts, not a claim that every file is production-complete or every test has passed. Counts change as branches merge; the commit above is the reproducible snapshot reference.
+These are inventory counts only, not a production-completeness or quality score.
+
 
 ### 4.2 Canonical programme status on main
 
-The canonical module catalog, mirrored 91-module catalogue, frontend catalogue data and traceability matrix agree on:
+The canonical module catalog, UI catalogue, module register and frontend traceability matrix agree on:
 - 91 atomic modules across 16 workstreams.
-- **32 In progress:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, IAM-005, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-003, DEV-001, OPS-002, OPS-003 and ANA-002.
-- **59 Planned.**
-- 0 fully implemented and accepted; 0 verified under the strict whole-module acceptance gate.
+- **38 In progress:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-002, INT-003, DEV-001, OFF-002, OPS-002, OPS-003, OPS-004 and ANA-002.
+- **53 Planned.**
+- 0 fully implemented and accepted; 0 verified.
 
-The 32 In progress labels identify evidence-backed partial implementations or active implementation tracks; they do not mean the modules are complete. The 59 Planned modules remain in the delivery backlog. The live catalogue and integrity tests enforce the 91-module scope, 16 workstreams, 32/59 status split, dependency integrity and route coverage. Never promote a module to complete merely because a policy helper, API slice, screen or documentation artifact exists.
+“In progress” means a bounded, evidenced implementation slice exists or is actively being advanced. It does not mean that the whole module is accepted. The catalogue tests enforce 91 rows, 16 workstreams, 37/54 status split, dependency integrity and route coverage.
+
 
 ### 4.3 Evidence-backed main-branch capabilities
 
-The main-branch evidence and implementation files show partial or substantial foundations in:
-- Tenant request context, AsyncLocalStorage and tenant-scoped Mongo collection boundaries.
-- Authentication/session, OIDC credential resolution and token revocation components; production identity-provider configuration and end-to-end rollout still need verification.
-- RBAC guards and ABAC policy evaluator; complete route/domain coverage remains outstanding.
-- Platform admin grants, privileged step-up, IAM-005 independently approved time-bounded privileged grant policy, platform audit read, demo-data inventory/approval/fixture APIs and MAD overview API.
-- IAM-008 metadata-only secret reference governance: canonical secret-store references, explicit owner/consumer allowlists, tenant/platform scope, lifecycle/version and bounded rotation schedule. Vault retrieval, workload identity and automated rotation remain outstanding.
-- INT-001 immutable versioned provider adapter contract with canonical HTTPS endpoints, secret references, capability declarations, tenant isolation, mutation idempotency and bounded retry policy; no production provider connectors or runtime registry are accepted yet.
-- OPS-002 privacy-safe structured HTTP telemetry and OPS-003 deterministic health-alert policy foundations; distributed collectors, metrics persistence, notifications/escalation and full MAD integration remain outstanding.
-- MongoDB migration runner, replica-set transaction foundations and transactional outbox/dispatcher.
-- Academic calendar and term lifecycle, policy/revision/cancellation/restore, term dependencies and academic organization hierarchy.
-- Curriculum, course catalogue, course offering, admissions and student enrollment API/workspace slices.
-- Gradebook assessments, roster, score-entry, grading schemes, moderation history, immutable result snapshots and result-release foundations.
-- Learning assignments and submission-related work, plus an attendance recording/correction policy foundation with explicit mark, correction and excuse permissions, optimistic revision checks and edge-case tests. Tenant-scoped attendance sessions, roster eligibility, persistence, immutable audit/outbox, reporting and offline replay remain outstanding.
-- The learning workspace now describes course discussion, instructor announcement, reporting and moderation workflows with explicit server-authoritative membership, visibility, audit and safe-rendering boundaries; complete discussion persistence and subscription/notification workflows remain outstanding.
-- ACA-007 academic progression policy foundation: deterministic GPA, credit and completed-term evaluation, with human-review outcomes for pending grades, active appeals and unresolved transfer credits. Tenant-scoped policy authoring/persistence, registrar review and appeal workflows, durable audit/outbox and end-to-end acceptance remain outstanding.
-- FIN-007 reconciliation policy foundation: deterministic read-only matching of provider settlement lines to trusted source records, including split settlements, per-currency totals and explicit exception classes. Provider ingestion, tenant-scoped batch persistence, maker-checker approval, ledger posting, exports and replica-set acceptance remain outstanding.
-- DEV-001 developer API contract policy foundation: versioned contract metadata, route/version alignment, scope allowlists, rate-limit metadata, schema references, deprecation chronology and idempotency requirements. Gateway route mounting, runtime authorization, credential integration, quotas, OpenAPI publication and developer portal acceptance remain outstanding.
-- ANA-002 analytics metric definition policy foundation: source references, bounded query windows, safe dimension allowlists, visibility rules and minimum cohort suppression. Query execution, source adapters, lineage, dashboard publication and runtime privacy controls remain outstanding.
-- FIN-005 scholarship/waiver proposal policy foundation: versioned immutable proposal metadata, eligibility references, caps, effective dates, rationale and separate approval evidence. Authoritative eligibility, funding reservation, approval workflows, disbursement and ledger posting remain outstanding.
-- Tenant-scoped notifications/inbox and communications preference policy.
-- Agent/conversation/tool/approval/worker subsystems with dedicated security and metering foundations.
-- Frontend application shell, workspace routing, responsive workspaces, role navigation, MAC/MAD screens, device/PWA-related components, and extensive contract/accessibility tests.
+The main branch contains partial or substantial foundations across the ecosystem:
 
-These are capabilities with bounded scope. Their presence does not establish end-to-end acceptance of the associated catalogue module.
+- **Platform and tenancy:** React/TypeScript/Vite/Tailwind application shell; NestJS/Fastify API; trusted tenant context, AsyncLocalStorage and tenant-scoped MongoDB repository boundaries; migration runner and replica-set transaction foundations.
+- **Identity and privileged access:** OIDC Authorization Code + PKCE, signed identity-provider claim validation, tenant membership discovery/selection, token revocation, RBAC/ABAC foundations, platform-admin step-up using signed ACR/AMR/auth_time and transactional audit. IAM-001 now includes current-token logout/revocation; IAM-005 privileged grant policy; IAM-006 invitation/user lifecycle policy; IAM-008 metadata-only secret reference governance. Provider-managed MFA lifecycle, full session lifecycle, vault/workload identity integration and complete route coverage remain open.
+- **Academic administration:** calendar and term lifecycle, policy/revision/cancellation/restore, term dependencies, organization hierarchy, curriculum, course catalogue, offerings, admissions and enrollment slices. Timetable/room scheduling and end-to-end student lifecycle remain open.
+- **Learning and records:** assessment, assignment/submission, gradebook, moderation, immutable result snapshot and release foundations; attendance correction policy; course discussion and announcement workflow foundations; results/transcript and academic progression slices. Whole learning/records lifecycles remain incomplete.
+- **Finance and people:** scholarship/waiver proposal and reconciliation policy foundations, student/staff profile and academic responsibility slices; ledger, billing, payments, receipts, refunds and full people records remain incomplete.
+- **Library and communication:** catalogue/resource/circulation and communications workflow foundations; complete reservations/fines, digital entitlements, delivery providers and preference lifecycle remain open.
+- **MAC/MAD:** platform grant inventory, hosting access, demo-data inventory/approval/fixture APIs, platform audit read, MAD overview and service health/alert policy foundations. Full tenant/configuration/security/integration control plane and complete operational/financial dashboards remain open.
+- **Integrations and developer ecosystem:** INT-001 versioned provider adapter contract; INT-002 raw-body HMAC webhook verifier; transactional outbox/dispatcher; DEV-001 versioned API contract metadata; agent/tool/approval/worker foundations. Production provider registry/connectors, webhook intake/idempotency, gateway authorization, quotas, OpenAPI publication, SDKs and extension lifecycle remain open.
+- **Operations and analytics:** OPS-002 privacy-safe structured HTTP telemetry, OPS-003 deterministic alert policy, OPS-004 immutable backup/restore manifest and two-person restore eligibility policy, ANA-002 governed metric definition and finance reconciliation policy. Distributed metrics/collectors, durable alert state, notifications/escalation, backup/restore, incident response, query execution, lineage and full MAD integration remain open.
+- **Offline/device and frontend:** responsive domain workspaces, role navigation, PWA shell/device components and OFF-002 tenant/user-scoped IndexedDB persistence for approved read-only content, with TTL and integrity revalidation. Browser E2E, quota/migration, cross-tab coordination, durable writes, synchronization and conflict resolution remain open. Tenant-partitioned durable replay, conflict resolution, device registration and complete frontend workflows remain open.
+
+All of the above are partial capabilities. A code path or screen is not proof of end-to-end module acceptance.
+
 
 ### 4.4 Known partial or unimplemented product areas
 
-The current catalogue marks 59 modules Planned. Important unclosed product areas include:
-- Full admissions-to-student provisioning and end-to-end student lifecycle.
-- Faculty/school/department administration beyond existing organization hierarchy.
-- Complete academic progression policy authoring, registrar standing/appeal workflows and audit; timetable and room scheduling.
-- Full learning-content lifecycle, activities, assignments/submissions, gradebook aggregation and attendance.
-- Complete grade review/approval, official record management and transcript services.
-- Student/staff/faculty profiles, responsibilities, assignments and people documents.
-- Full fee schedules, student ledger, payment/receipt lifecycle, scholarships, refunds and end-to-end reconciliation workflow; the deterministic FIN-007 preview policy alone does not close finance acceptance.
-- Library catalog, digital resources, circulation, holds and fines.
-- Announcement publishing, audience segmentation, templates and channel preferences.
-- Complete MAC tenant/configuration/security/integration/demo-data console workflows and Vercel sync.
-- MAD full health, reliability, capacity, finance and alerting coverage.
-- Provider adapters, verified webhooks, payment/hosting orchestration.
-- Developer API gateway, credential quotas, SDK and extension lifecycle.
-- PWA installability, tenant-partitioned offline persistence, durable sync, conflict resolution and device registration.
-- Background job orchestration, centralized observability, backup/restore and disaster recovery.
-- Institutional reporting, analytics, secure scheduled exports and cross-domain search.
+The current catalogue marks **53 modules Planned**. They include IAM-007; ACA-008; LRN-001–LRN-004 and LRN-006; REC-001–REC-003 and REC-005; PPL-002–PPL-005; FIN-001–FIN-004 and FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004 and COM-005; MAC-001–MAC-005; MAD-001 and MAD-003–MAD-005; INT-004 and INT-005; DEV-002–DEV-004; OFF-001, OFF-003–OFF-005; OPS-001, OPS-005 and OPS-006; ANA-001, ANA-003 and ANA-004.
+
+These planned items include full timetable/room scheduling, course learning workspace/content/activities/submissions/gradebook, grade entry/review/publication/transcript, staff/faculty profiles and assignments, finance ledger/payments/receipts/refunds, library holdings/digital access/circulation/holds/fines, announcements and audience/template preferences, MAC tenant/configuration/security/integration/demo-data consoles, MAD health/performance/capacity/finance/alerts, payment/hosting orchestration, developer credentials/SDK/extensions, offline persistence/synchronization/conflict/device registration, worker orchestration/backup/deployment/disaster recovery, and institutional reporting/exports/search.
+
+The in-progress modules also remain partial until their listed acceptance evidence is met.
+
 
 ## 5. Recovered repository reconciliation
 
-Both repositories are accessible and must be treated as evidence-bearing source repositories, not as disposable copies.
+Both repositories remain evidence-bearing source repositories. The latest recursive tree comparison is:
 
-| Inventory | `developulms/ulms` main (2026-12-21) | `helloinnovators4/ulms` last audited snapshot |
+| Inventory | `developulms/ulms` main | `helloinnovators4/ulms` main |
 |---|---:|---:|
-| Recursive tracked files | 886 | 487 |
-| Web source files | 270 | 98 |
-| API source files | 217 (`services/api/src`) | 164 (`apps/api/src`) |
-| API test files | 139 | Existing tests are co-located as `.spec.ts`; separate `apps/api/test(s)` count is 0 |
-| Documentation files | 219 (`docs/`) | 201 (`DOCS/`) |
+| Tracked files | **912** | **488** |
+| Web source files | 270 (`apps/web/src`) | 98 (original frontend source tree) |
+| API source files | 224 (`services/api/src`) | 164 (`apps/api/src`) |
+| API test files | 147 (`services/api/test`) | Tests are largely co-located as `.spec.ts`; separate test directory count is 0 |
+| Documentation files | 230 (`docs/`) | 201 (`DOCS/`) |
 
-Path-level comparison at the audited commits found 91 shared file paths: 46 have identical Git blob SHA and 45 differ. The newer repository also has many source files absent from the older tree, while the older repository retains 396 paths not present in the newer tree (including DOCS records and legacy API/frontend material). These path counts are not a semantic parity score.
+Path-level comparison: **91 shared paths**, of which **44 have identical Git blob hashes and 47 differ**; **826 development-only paths** and **397 recovered-only paths**. These figures compare paths and blob hashes only; they do not prove semantic, behavioral or security parity. Different directory conventions (`docs/` versus `DOCS/`) mean equivalent content may exist under different paths.
+
+The original repository still contains valuable security, Gradebook, audit, replica-set acceptance and historical recovery evidence. The development repository contains the expanded 91-module catalogue, frontend workspaces, modular NestJS/Fastify API, MongoDB-native foundations and broader programme documentation. Neither tree is disposable.
 
 **Required reconciliation method:**
-1. Preserve both histories and all unique work until reviewed.
+1. Preserve both Git histories and all unique work until reviewed.
 2. Inventory every old-only API/frontend/documentation path and map it to the current architecture.
-3. Compare same-purpose files semantically, not just by path or filename.
+3. Compare same-purpose files semantically, not only by path or filename.
 4. Port valuable domain behavior, tests, acceptance evidence and documentation into the current stack; resolve conflicts deliberately.
 5. Record source path, destination path, disposition (ported, superseded, duplicate, retained, rejected), reason, owner and test evidence.
 6. Preserve the 91 module IDs and the live acceptance register.
@@ -258,7 +240,6 @@ Path-level comparison at the audited commits found 91 shared file paths: 46 have
 8. Do not claim repository parity while old-only items remain unreviewed.
 
 Existing reconciliation records in `docs/repository-reconciliation/`, `docs/reconciliation/`, `docs/recovery/` and `docs/frontend/` remain required inputs. This audit does not replace those detailed registers.
-
 ## 6. Open-source reuse and licensing policy
 
 Existing research register: `docs/research/open-source-source-register.md`.
@@ -469,12 +450,12 @@ References: https://www.mongodb.com/docs/manual/core/transactions/ ; https://www
 These are research-derived acceptance requirements and design recommendations, not claims that ULMS already conforms to these standards or has completed the corresponding modules.
 
 
-## Live repository checkpoint — 2026-12-21 (post-policy merge refresh)
+## Live repository checkpoint — 2026-12-21 (post-PR #825)
 
-- Main snapshot at the time of this refreshed audit: `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3`; 962 tree entries / 902 files, 270 frontend source-tree files, 222 API source-tree files, 144 API test files and 225 documentation files.
-- Canonical module split: 91 total; 32 In progress; 59 Planned; 0 whole modules fully implemented and accepted; 0 verified. The exact in-progress identifiers are enumerated in §4.2.
-- PR #803–#819 merged catalogue/research, telemetry, provider adapter, repository parity, health-alert, privileged-access and secret-reference increments; exact merge commits and remaining gaps are recorded in the current repository refresh at the top of this document.
-- The open-PR queue is dynamic. The 2026-12-20 inventory in §11 is a historical snapshot, not a current queue count.
+- Latest main snapshot: `9ccc083be3a9c9a37a44a4403d963b320ecb7ba1`; 917 files, 270 frontend source-tree files, 224 API source-tree files, 147 API test files and 230 documentation files.
+- Canonical module split: 91 total; 38 In progress; 53 Planned; 0 whole modules fully implemented and accepted; 0 verified. The exact IDs are enumerated in §4.2.
+- PRs #820–#825, #828 and #833 are merged; a subsequent main commit adds the IAM-007 security-audit acceptance record without changing its Planned status. The current top-of-document checkpoint records exact merge commits and the bounded implementation/acceptance gaps.
+- The open-PR queue at this observation is 62, all draft. The 2026-12-20 table in §11 is historical, not the current queue.
 
 
 ## Global research refresh — official standards checked 2026-12-21
@@ -533,3 +514,203 @@ References: https://www.mongodb.com/docs/manual/core/transactions/ and https://w
 | High | AI governance | Human review for consequential decisions, tenant-safe retrieval, source provenance, disclosure and audit |
 
 These recommendations extend the acceptance checklist; they do not change the approved ULMS product architecture or imply that any unaccepted module is complete.
+
+
+### European higher-education interoperability profile
+
+The European profile adds four relevant institutional integration families without changing ULMS's canonical domain model:
+- **European Learning Model (ELM):** multilingual data vocabulary and application profiles for learning opportunities, qualifications, accreditation and credentials. Use versioned ELM adapters, preserve external identifiers and profile versions, and map national/institutional extensions explicitly.
+- **European Digital Credentials for Learning (EDC):** issuer/viewer/wallet infrastructure for electronically sealed, verifiable credentials aligned to W3C Verifiable Credentials. Integrate approved diploma, transcript, micro-credential and certificate issuance/verification with learner-controlled disclosure and revocation/status checks.
+- **Erasmus Without Paper (EWP):** partner API exchange for institutional agreements, student nomination, learning agreements, changes, arrival/departure and transcript-of-records. Keep ULMS as the institutional system of record and make partner callbacks idempotent and reconcilable.
+- **European Student Card / ESC-R:** institution-governed student-card issuance and service directory adapter. Treat card identifiers as scoped external identifiers, never as login credentials; manage partner API tokens through MAC-governed secret references.
+
+The detailed implementation map and acceptance requirements are saved in `docs/research/ULMS-European-higher-education-interoperability-research-2026-12-21.md`. Official references: https://europa.eu/europass/elm-browser/index.html ; https://europass.europa.eu/en/information-developers ; https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp ; https://erasmus-plus.ec.europa.eu/european-student-card-initiative.
+
+
+### AI governance and human agency — additional research
+
+EDUCAUSE's 2026 Teaching and Learning Horizon Report identifies assessment and instructional design as areas reshaped by AI. UNESCO guidance stresses human agency and accountability. ULMS AI features should therefore remain assistive and auditable: consequential grading, progression, admissions and student-risk decisions require authorized human review and appeal; AI-generated content/feedback needs provenance and disclosure; retrieval must be tenant-safe and data-minimizing; model, prompt, version and source evidence must be auditable. Research: https://library.educause.edu/resources/2026/5/2026-educause-horizon-report-teaching-and-learning-edition and https://www.unesco.org/en/articles/guidance-generative-ai-education-and-research.
+
+
+## Additional global research and parallel execution guidance — 2026-12-21
+
+This supplement extends the current-main audit and keeps the approved ULMS stack unchanged.
+
+### Research findings and adoption decisions
+
+- **Higher-education interoperability:** prioritize versioned 1EdTech Edu-API for higher-education enterprise data, LTI 1.3/LTI Advantage for secure learning-tool launches, QTI 3 for assessment exchange, Caliper for learning events, CASE for competency frameworks, Common Cartridge for course portability, and Open Badges 3.0/CLR for portable achievements. Offer OneRoster 1.2 as a partner adapter where needed, not as the higher-ed core model. Standards portal: https://standards.1edtech.org/ ; Edu-API: https://www.1edtech.org/standards/edu-api ; LTI: https://www.1edtech.org/standards/lti .
+- **Credentials:** W3C Verifiable Credentials Data Model 2.0 is a Recommendation; surfaced VC 2.1 is still a Working Draft. Production credential workflows must include issuer trust, proof validation, status/revocation, consent and selective disclosure. https://www.w3.org/TR/vc-data-model-2.0/ ; https://www.w3.org/TR/2026/WD-vc-data-model-2.1-20261129/ .
+- **Learning platform references:** Moodle, Sakai and Canvas provide workflow references for course sites, assessment, gradebooks and collaboration. Open edX documents a modular platform with independently deployed applications and React micro-frontends; reuse the architectural lessons without importing its Django backend. https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html .
+- **Library/repository references:** FOLIO informs modular library-services workflows; Koha informs cataloguing, circulation, acquisitions, MARC and offline circulation; DSpace informs institutional repositories, preservation and OAI-PMH/SWORD integration. https://docs.folio.org/docs/about-folio/ ; https://koha-community.org/about/ ; https://dspace.org/ .
+- **Security and governance:** map institutional risk ownership and controls to NIST CSF 2.0; map implementation checks to OWASP ASVS 5.0; apply NIST SP 800-207 zero-trust principles to people, devices, workers and integrations. https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20 ; https://asvs.owasp.org/ ; https://csrc.nist.gov/pubs/sp/800/207/final .
+- **Privacy and accessibility:** implement GDPR purpose limitation, minimisation, accuracy, storage limitation, integrity/confidentiality and accountability as domain-level requirements. WCAG 2.2 should be the frontend accessibility baseline, combining automation with manual keyboard, screen-reader and touch testing. https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en ; https://www.w3.org/TR/WCAG22/ .
+- **Operations and supply chain:** use OpenTelemetry for vendor-neutral correlated traces, metrics and logs across API, workers, outbox, integrations and MongoDB operations; it is an instrumentation/collection framework, not the backend itself. Adopt SLSA-style build provenance and artifact integrity controls. https://opentelemetry.io/docs/what-is-opentelemetry/ ; https://slsa.dev/ .
+
+### Parallel work package register
+
+| Work package | Delivery focus | Required acceptance evidence |
+|---|---|---|
+| Interoperability | Edu-API, LTI, QTI, Caliper, CASE, Common Cartridge, Open Badges/CLR and optional OneRoster | Versioned schemas, tenant/issuer trust, conformance fixtures, replay/idempotency and partner sandbox tests |
+| Academic lifecycle | Programme, course, offerings, admissions, enrollment, scheduling, attendance, assessment, results, transcript and progression | Full learner journey, race/rollback tests, immutable decision provenance and appeal/correction workflows |
+| Finance | Fee policy, ledger, provider-neutral payments, receipts, reconciliation, refunds and scholarship approvals | Balanced ledger invariants, idempotency, maker-checker controls, settlement and replica-set acceptance |
+| Library and research | Cataloguing, holdings, circulation, digital resources, institutional repository and research outputs | MARC/OAI-PMH/SWORD/ORCID/ROR adapters where relevant, rights/retention and tenant isolation |
+| People and services | Student/staff profiles, responsibilities, documents, facilities, support and communications | Role-scoped records, lifecycle ownership, consent/retention and complete UI/API workflows |
+| MAC/MAD | Tenant provisioning, configuration, policy, secrets, integrations, infrastructure, demo data, health, capacity, finance and alerts | Step-up + grants, immutable audit, transactional changes, telemetry and recovery tests |
+| Offline/device | Installability, IndexedDB partitioning, sync queue, conflict policy, device registration and revocation | Expiring authorization, replay safety, conflict review, tenant separation and browser/device tests |
+| Developer ecosystem | API gateway, SDKs, partner onboarding, webhooks, marketplace, billing and hosting orchestration | Versioned contracts, scopes/quotas, signed webhooks, credential rotation and provider conformance |
+| Operations/analytics | Workers, telemetry, SLOs, alerting, backup/restore, DR, reporting, search and governed AI | Measured SLOs, tested restore/DR, lineage, privacy-safe telemetry and human oversight |
+| Whole frontend | All 91 module workspaces within the approved modular/card/tab design | Real API, permission-aware states, loading/empty/error states, WCAG checks and browser E2E; route presence alone is not completion |
+
+### Execution guardrails
+
+1. Continue independent modules in parallel; serialize shared catalogue, migration registry, route resolver, auth and common UI changes to prevent merge races.
+2. Select work by dependency readiness and shared-platform leverage. Do not simulate workflows whose persistence, policy or APIs do not exist.
+3. Track specification, UI, API, persistence/migration, authorization, audit/outbox, integration, tests, live replica-set tests, browser E2E, operations and documentation independently.
+4. Keep a module In progress until all module-specific acceptance criteria pass. A green CI run proves only the checks actually executed on that exact commit.
+5. Reconcile open PRs against current main before merge; require exact-head typecheck, build, unit/integration tests, CodeQL, dependency review and repository governance. Never merge drafts or bypass failed checks.
+6. Continue recovered-repository parity as a distinct workstream: compare semantic source and history, preserve unique recovered work, resolve case-sensitive collisions and record keep/port/merge/defer disposition before deletion or replacement.
+7. Preserve MongoDB-native persistence, React/TypeScript/Vite/Tailwind, NestJS/Fastify, approved workspace design, MAC/MAD and synthetic-only non-production demo data.
+
+This research supplement does not certify any standard, mark any module complete, or claim production readiness.
+
+
+---
+
+## Whole-ecosystem research and delivery audit — 2026-12-21
+
+This is the current research supplement for the full ULMS ecosystem. The machine-readable 91-module catalogue in `apps/web/src/module-catalog-data.ts` remains the source of truth for module IDs, names, dependencies, workstreams, status labels and acceptance descriptions.
+
+### Current implementation register (canonical catalogue)
+
+**91 modules / 16 workstreams: 38 In progress, 53 Planned, 0 fully implemented and accepted, 0 verified.** "In progress" means work has begun or a foundation exists; it does not mean end-to-end operational. "Planned" means the canonical catalogue does not yet classify the module as in progress, even if a draft PR or isolated branch contains exploratory work. No programme-wide production readiness or standards certification is implied.
+
+| Workstream | Total | In progress | Planned |
+|---|---:|---:|---:|
+| Platform and tenant foundations | 6 | 6 | 0 |
+| Identity and access management | 8 | 7 | 1 |
+| Academic administration | 8 | 7 | 1 |
+| Learning operations | 8 | 3 | 5 |
+| Grades and academic records | 5 | 1 | 4 |
+| Student, staff and faculty | 5 | 1 | 4 |
+| Finance and payments | 7 | 2 | 5 |
+| Library services | 5 | 0 | 5 |
+| Communication and notices | 5 | 1 | 4 |
+| Master Admin Console (MAC) | 5 | 0 | 5 |
+| Master Admin Dashboard (MAD) | 5 | 1 | 4 |
+| Integration and orchestration | 5 | 3 | 2 |
+| Developer ecosystem | 4 | 1 | 3 |
+| Offline and device capabilities | 5 | 0 | 5 |
+| Operations and reliability | 6 | 2 | 4 |
+| Reporting, search and data insights | 4 | 1 | 3 |
+| **Total** | **91** | **36** | **55** |
+
+**Current in-progress module IDs:** PLT-001–PLT-006; IAM-001–IAM-006 and IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAD-002; INT-001–INT-003; DEV-001; OPS-002, OPS-003; ANA-002.
+
+**Planned catalogue modules:** IAM-007; ACA-008; LRN-001–LRN-004 and LRN-006; REC-001–REC-003 and REC-005; PPL-002–PPL-005; FIN-001–FIN-004 and FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004, COM-005; MAC-001–MAC-005; MAD-001 and MAD-003–MAD-005; INT-004, INT-005; DEV-002–DEV-004; OFF-001–OFF-005; OPS-001, OPS-005 and OPS-006; ANA-001, ANA-003, ANA-004.
+
+### Implementation evidence and gaps
+
+The following is a domain-level interpretation of the current catalogue and repository records. The module-specific acceptance text and linked implementation/tests remain authoritative; this section is not a claim that every sub-capability below is complete.
+
+- **Platform/tenant:** tenant-context, tenant lifecycle, versioned configuration, feature-policy, institutional hierarchy and regional-setting foundations are in progress. Complete trusted context propagation through API, workers and integrations; lifecycle provisioning saga; transactional configuration promotion; MAC/Vercel sync; policy cache consistency; full hierarchy lifecycle; cross-domain localization and replica-set acceptance remain gaps.
+- **Identity/security:** OIDC/PKCE session foundation, signed MFA step-up policy, RBAC/ABAC, privileged-access policy, user lifecycle and metadata-only secret-reference governance are in progress. Complete refresh rotation/expiry/recovery, MFA enrollment/challenge/recovery, all-route authorization inventory, durable privileged grant lifecycle/quorum/break-glass/session binding, provisioning and IdP lifecycle, audit evidence and vault/workload identity/automated secret rotation.
+- **Academic administration:** academic calendar, faculty/school/department, curriculum, course catalog, class/cohort/section, admissions/enrollment and progression work are in progress. Complete full student lifecycle, timetable/room allocation, rules and approvals, capacity/conflict management, event/audit integration and end-to-end browser/replica-set journeys.
+- **Learning:** assessment/examination, attendance and collaboration have active foundations. Course workspace, versioned content, activities/resources, assignment submission and gradebook need end-to-end delivery and alignment with records/grade workflows.
+- **Records:** academic record management is in progress; grade entry, independent review/approval, publication and transcript modules remain planned in the catalogue. Preserve immutable grade attribution, independent approval, controlled publication, transcript snapshots, correction/appeal and verifiable credential export.
+- **People:** student profile is in progress. Staff/faculty profiles, effective-dated responsibilities, assignments/availability and document/credential lifecycle remain planned. Complete consent, retention, access segmentation, identity linking and academic/HR lifecycle.
+- **Finance:** scholarship/waiver and reconciliation/reporting have active foundations. Fee schedules, balanced student ledger, payment orchestration, receipts, refunds and adjustment workflows remain planned. Require idempotent provider callbacks, immutable journal/reconciliation evidence, approval controls, settlement and tested reversals.
+- **Library:** the five library modules are planned in the canonical catalogue. Draft branches and PRs exist for catalogue/holdings, digital resources, circulation/loans, reservations/holds and fine assessment; treat these as draft work until merged and accepted. Integrate MARC/metadata, circulation rules, rights, patron privacy, fines and finance safely.
+- **Communications:** notification orchestration is in progress; announcement publishing, audience segmentation, templates and preferences remain planned in the catalogue. Draft implementation work exists for announcement lifecycle/workspace and localized templates; connect consent/preferences, delivery retries, suppression, audit and channel-provider adapters.
+- **MAC/MAD:** MAC's five catalogue modules are planned; MAD tenant activity/onboarding visibility is in progress while health, performance, capacity and finance/alerts remain planned. Treat MAC and MAD as first-class ecosystem control plane and operational observability surfaces, not static admin pages. Require step-up, scoped grants, immutable audit, synthetic-only demo data, real service telemetry and operational actions with rollback.
+- **Integration/developer:** provider adapters, webhook verification and transactional outbox foundations are in progress. Payment and hosting orchestration remain planned. Developer gateway/contracts are in progress; API credentials/scopes/quotas, SDKs and extension registry remain planned. Complete signed webhook intake, replay protection, durable delivery, provider health/rotation, quotas, contract tests and partner onboarding.
+- **Offline/devices:** all five catalogue modules remain planned even though exploratory branches exist for tenant-partitioned IndexedDB, durable sync and conflict policies. Complete installable PWA, secure local partitioning, revocable device identity, offline authorization expiry, idempotent sync, deterministic conflict review and browser/device tests.
+- **Operations:** telemetry and health/alert policy foundations are in progress. Durable job orchestration, backup/restore, deployment/environment management and disaster recovery remain planned. Complete worker leases/retries/dead-letter handling, end-to-end traces/metrics/logs, alert persistence/escalation, tested backups/restores and DR objectives.
+- **Analytics/search:** analytics foundations are in progress; institutional reporting, secure export/scheduled delivery and cross-domain search remain planned. Implement row/record-level authorization, privacy-safe aggregates, lineage, retention, export expiry and audit.
+
+### Global research: standards, open-source references and architecture decisions
+
+#### 1. Higher-education data exchange and learning interoperability
+
+- **1EdTech Edu-API** is the preferred higher-education enterprise data exchange target for organization, course, enrollment and outcomes data between SIS, LMS and campus applications. Implement as a versioned adapter with explicit data ownership, mapping and conformance fixtures: https://www.1edtech.org/standards/edu-api and https://standards.1edtech.org/
+- **LTI 1.3 / LTI Advantage** is the secure external learning-tool launch and service integration pattern. Implement OIDC login initiation, issuer/audience checks, signed JWT validation, key rotation, deployment registration, scoped services, AGS grade posting and NRPS membership only where required: https://www.1edtech.org/standards/lti
+- **QTI 3** supports exchange of assessment items, tests and results; preserve accessibility semantics and item/test versioning: https://www.imsglobal.org/spec/qti/v3p0/impl/
+- **Caliper Analytics** provides standardized learning activity event exchange; use a privacy-aware event profile and avoid sending unnecessary learner-identifying attributes: https://standards.1edtech.org/
+- **CASE** provides competency and academic-standard framework exchange; use it to map outcomes, curriculum and assessment alignment: https://standards.1edtech.org/
+- **Common Cartridge** supports course content packaging and portability. **Open Badges 3.0** and **Comprehensive Learner Record (CLR)** support portable achievements and learner records: https://standards.1edtech.org/ and https://www.imsglobal.org/spec/ob/v3p0
+- **OneRoster** is primarily a K–12 roster/gradebook exchange standard. Keep it as an optional partner adapter, not the core higher-education institutional data model. 1EdTech distinguishes it from Edu-API: https://standards.1edtech.org/
+- 1EdTech standards are freely available, but claiming formal conformance requires following the applicable certification process; do not describe ULMS as certified without certification evidence: https://www.1edtech.org/specifications
+
+#### 2. Digital identity and verifiable credentials
+
+- Use **W3C Verifiable Credentials Data Model 2.0** as the stable recommendation baseline for credential architecture; treat later working drafts as experimental until finalized: https://www.w3.org/TR/vc-data-model-2.0/
+- Credential issuance and verification require trusted issuer registries, proof verification, credential status/revocation, holder consent, selective disclosure, expiry and auditable key rotation.
+- Open Badges 3.0 and CLR should be adapter profiles over the ULMS credential domain, not separate incompatible credential stores.
+
+#### 3. Open-source higher-education and learning platforms
+
+- **Moodle** is a mature open-source learning platform and workflow reference for course activities, assessment, gradebook and plugins. Its repository declares GPL-3.0; review copyleft obligations and exact dependency licences before copying or linking code: https://github.com/moodle/moodle
+- **Open edX** provides course authoring and learner-facing LMS capabilities, extensibility through plugins/XBlocks/APIs and modular frontend lessons. Use its architecture as a reference without replacing ULMS's React/Vite and NestJS/Fastify stack: https://openedx.org/ and https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- **Sakai** is an open-source higher-education platform with course, assessment, collaboration and LTI integration patterns. Its repository identifies Educational Community License 2.0; review terms before reuse: https://www.sakailms.org/ and https://github.com/sakaiproject/sakai
+- **Canvas LMS** can be evaluated as an API/workflow reference, but confirm the exact repository and licence for the component/version considered before reuse.
+- Decision: ULMS remains its own modular ecosystem; compare behavior, workflows, accessibility and interoperability, not product screenshots alone. No wholesale LMS replacement or blind code copying.
+
+#### 4. Library, research and institutional repository ecosystem
+
+- **FOLIO** is a cloud-native modular Library Services Platform with selectable applications for print/electronic resource management. Use it as the reference for independently extensible library workflows: https://docs.folio.org/docs/about-folio/
+- **Koha** is a mature integrated library system covering cataloguing, circulation, acquisitions, serials and patron management; use its MARC and library workflow practices as a reference: https://www.koha-community.org/ and https://wwws.loc.gov/marc/marcsysvend.html
+- **DSpace** is an institutional repository reference with REST, OAI-PMH and SWORD interfaces, useful for durable scholarly asset and repository integrations: https://dspace.org/ and https://github.com/DSpace/DSpace
+- ULMS library/research domains should keep metadata, holdings, licensing, circulation, digital objects, preservation, identifiers, access rights and finance linked through explicit domain contracts.
+
+#### 5. Security, privacy, accessibility and governance
+
+- **NIST Cybersecurity Framework 2.0**: map institutional governance, risk ownership, protection, detection, response and recovery to measurable control owners and evidence: https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20
+- **OWASP ASVS 5.0**: turn security requirements into traceable application/API verification, particularly authentication, authorization, session management, validation, file handling, cryptography and logging: https://asvs.owasp.org/
+- **NIST SP 800-207 Zero Trust**: authorize each request using verified subject, device, resource and policy context; network location and client-supplied tenant identifiers are not trust anchors: https://csrc.nist.gov/pubs/sp/800/207/final
+- **GDPR**: implement lawfulness/transparency, purpose limitation, data minimisation, accuracy, storage limitation, integrity/confidentiality and accountability as data-domain controls, including retention, export, correction, erasure and legal hold: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- **WCAG 2.2**: use as the frontend accessibility baseline for keyboard/focus, target size, reflow, authentication, accessible errors and mobile interaction; automated scans must be supplemented by manual keyboard and assistive-technology testing: https://www.w3.org/TR/WCAG22/
+- **Software supply chain**: require pinned dependencies, provenance, controlled build identities, signed artifacts and vulnerability review; use SLSA as a maturity framework: https://slsa.dev/
+
+#### 6. Observability, operations and reliability
+
+- **OpenTelemetry** is a vendor-neutral framework/toolkit for generating, exporting and collecting traces, metrics and logs; it is not itself a storage or dashboard backend. Instrument browser/API, workers, outbox, integrations and MongoDB operations with trace context and privacy-safe attributes: https://opentelemetry.io/docs/what-is-opentelemetry/
+- Establish service-level indicators/objectives for API availability/latency, queue age, event delivery, sync backlog, payment reconciliation, backup recovery and tenant provisioning.
+- MAD should present sourced, timestamped operational metrics and alert lifecycle state; never substitute hardcoded demo values for operational telemetry.
+- Backup/restore and disaster recovery require recurring restore drills and measured recovery time/point objectives, not only backup job success.
+
+### Global architecture decisions for ULMS
+
+1. Preserve React + TypeScript + Vite + Tailwind for the responsive web/PWA frontend and NestJS + Fastify + TypeScript for backend APIs/workers.
+2. Preserve MongoDB-native persistence, replica-set transactions, tenant-scoped access, versioned migrations, controlled indexes and transactional outbox/inbox.
+3. Treat tenant identity as trusted server-side context propagated into API, background workers, event handlers, integrations, exports and offline sync. Never trust a client-supplied tenant ID alone.
+4. Use modular monolith/domain boundaries and provider adapters where they reduce operational coupling; do not introduce microservices merely to imitate reference platforms.
+5. Keep MAC as the governed platform control plane and MAD as its operational visibility plane, sharing policy, identity, audit and telemetry foundations.
+6. Keep the 91-module programme traceable to real route, API, schema, permission, test, audit/event and operational evidence.
+7. Keep synthetic demo data isolated to non-production environments, controllable through MAC and never automatically seeded into production.
+8. Preserve offline-first capabilities only where data classification, local encryption, device revocation, tenant partitioning and conflict semantics are explicit.
+
+### Parallel execution plan
+
+| Priority lane | Modules/work packages | Parallel work allowed | Blocking dependencies / acceptance |
+|---|---|---|---|
+| A — security and tenant foundation | PLT-001–006, IAM-001–008 | Policy tests, session lifecycle, audit and secret governance can progress concurrently | Trusted tenant context, signed identity, transactional audit/outbox, negative cross-tenant tests |
+| B — academic lifecycle | ACA-001–008, PPL-001–005 | Profiles, academic calendar, curriculum, course catalog and hierarchy can progress concurrently | Identity, hierarchy, term rules, enrollment and progression acceptance |
+| C — learning and records | LRN-001–008, REC-001–005 | Course content, activities, attendance, assessment, grade workflow and transcript foundations can progress in parallel with clear contracts | Course/section membership, RBAC/ABAC, grade provenance, independent review and publication |
+| D — finance | FIN-001–007, INT-004 | Fee policy, ledger and reconciliation rules can be specified/tested in parallel | Balanced ledger, idempotent payment events, provider contract and approval policy |
+| E — library/research | LIB-001–005 | Catalog, digital resources and circulation foundations can be developed concurrently against shared catalog/holding contracts | Patron identity, MARC metadata, loan rules, finance integration and rights |
+| F — communications | COM-001–005 | Templates, audience segmentation and preferences can be prepared in parallel | Consent, tenant audience resolution, durable delivery and provider adapter |
+| G — MAC/MAD | MAC-001–005, MAD-001–005 | Console panels and dashboard read models can progress alongside shared platform APIs | Step-up grants, policy/audit, real telemetry and guarded operations |
+| H — integration/developer | INT-001–005, DEV-001–004 | Provider adapters, SDK contracts and extension lifecycle can progress independently after API contracts stabilize | Credential scopes, signature verification, retries, replay protection and compatibility tests |
+| I — offline/device | OFF-001–005 | PWA shell, local persistence, sync and conflict UI can proceed in staged parallel branches | Identity/session lifecycle, durable outbox, device revocation and offline threat model |
+| J — operations/analytics | OPS-001–006, ANA-001–004 | Worker, telemetry, backup, reporting and search work can proceed concurrently | Trusted context, privacy policy, lineage, SLOs and restore evidence |
+| K — whole-project frontend | Every module workspace | Independent workspace implementation and tests can proceed in parallel | Approved card/tab design, real API integration, permission states, WCAG and E2E |
+
+### Repository execution and change-control rules
+
+- Maintain both repositories as one product but separate Git histories. Reconcile semantic source, migrations, tests, CI and documentation; a path-only comparison is not code parity.
+- Keep original-only security/gradebook/replica-set acceptance work until its value and compatibility are reviewed. Resolve `DOCS/` versus `docs/`, Node/pnpm and lockfile differences deliberately.
+- Current open-PR inventory contains numerous draft module branches. Draft PRs are evidence of work in progress, not accepted functionality. Do not duplicate their scope; consolidate branch chains, fix dependency ordering and promote only after exact-head checks.
+- Shared files (module catalogue, migration registry, route resolver, auth and common UI) require serialized integration to avoid conflicts; independent domain branches can continue in parallel.
+- Require exact-head lint, typecheck, build, unit/integration tests, security/dependency checks, MongoDB replica-set tests where applicable, browser E2E, documentation checks and acceptance review.
+- Do not merge drafts, bypass failed checks, label incomplete work complete, or claim production readiness without live deployment and operational evidence.
+
+**Status of this supplement:** research and programme register only. It does not itself implement the listed modules, certify any standard, or mark any capability production-ready.
