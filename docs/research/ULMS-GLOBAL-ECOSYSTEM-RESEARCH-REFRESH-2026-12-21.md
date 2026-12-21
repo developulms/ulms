@@ -258,3 +258,50 @@ ULMS implementation consequence:
 - Treat browser background sync as a best-effort trigger, not a guaranteed scheduler; expose manual retry and reconciliation in the workspace.
 
 Primary sources: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation ; https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerGlobalScope ; https://web.dev/learn/pwa/service-workers
+
+## 9.8 Delivery and research checkpoint — 22 December 2026
+
+### Merged implementation evidence
+
+- **OPS-005 deployment/environment policy** — PR #911 merged at `321a6465c79130e8a2cbaf83277fcf7ab281166d`. The metadata-only policy checks independent author/approver/deployer identities, fresh approval, secret-reference-only sensitive variables, same-artifact promotion, rollback artifact availability and production demo-data exclusion. It does not configure a vault, execute a Vercel deployment or persist a production approval workflow.
+- **OPS-006 disaster-recovery readiness** — PR #905 merged at `6e3f85477d41f05e5f8e098d80fd0076551c8983`. It validates bounded recovery-plan metadata and evidence declarations; it is not incident management, failover or recovery orchestration.
+- **DEV-003 SDK release compatibility policy** — PR #908 merged after its corrected exact-head checks passed. It validates immutable release metadata and declared consumer compatibility. It does not publish/sign packages, verify downloaded bytes, resolve dependency trees, install packages or provide a live registry.
+- **European credentials and offline runtime research** — PR #912 merged at `8b21e5093e1d42d3c7118e1bf71a2a2aea180651`. It adds EUDI Wallet, European Digital Credentials for Learning, European Student Card Router and service-worker lifecycle findings.
+- **OPS-005 catalogue synchronization** — PR #913 merged at `edae89a13deb989e1892a59880efcc98aa3ebc3e`; the primary catalogue now records 57 In progress / 34 Planned.
+- **Research synchronization** — PR #907 merged at `e6ba4a8fe6d356757b4fd344223a2c2d82203fc4`; earlier open-source platform comparison and OPS-006 implementation checkpoint were recorded.
+
+These increments are evidence of foundations only. No whole module is promoted to Complete or Verified by these merges.
+
+### Canonical programme status
+
+As of 22 December 2026, the primary `docs/modules/catalog.md` and `apps/web/src/module-catalog-data.ts` contain 91 module records: 57 In progress, 34 Planned, 0 fully implemented and verified. Module status is a work-state signal, not an acceptance certificate. The recovered repository's catalogue mirror is being reconciled separately; matching catalogue data does not establish code parity.
+
+### Standards and research priorities
+
+1. **Higher-education interoperability:** prioritize Edu-API for university enterprise data; LTI 1.3/LTI Advantage for external learning tools; QTI for assessment exchange; Caliper for learning activity analytics; Open Badges 3.0 and CLR for portable credentials. OneRoster remains useful for K–12 partner integrations. Conformance claims require the applicable 1EdTech certification process.
+2. **European mobility and credentials:** EWP is an institutional network connecting each university's existing mobility-management system. EUDI Wallet and European Digital Credentials for Learning support portable credential presentation. ULMS should remain authoritative for its own tenant records and implement institution-governed adapters, selective disclosure, provenance, revocation/status checks, consent and audit.
+3. **AI governance:** the Commission's updated timeline places Annex III high-risk obligations, including relevant education systems, from 2 December 2027; product-regulated Annex I high-risk systems have a later 2 August 2028 date. Classify by intended purpose and legal category, not by the fact that a system is used in education. MAC should own AI inventory, risk approvals and provider controls; MAD should expose usage, incidents and drift.
+4. **Accessibility:** engineer toward WCAG 2.2 and EN 301 549 v4.1.1. Track the distinction between publication of the updated standard and formal legal harmonisation; the cited WAD reference remains v3.2.1 until the Commission publishes a new Official Journal reference.
+5. **Tenant security:** apply OWASP's tenant-isolation guidance across databases, caches, object storage, search, exports, queues, workers, webhooks and extension execution. Derive tenant context from verified identity and reject caller-supplied tenant overrides.
+6. **MongoDB reliability:** use replica-set transactions only for multi-document invariants; pass the session to every transaction operation; do not parallelize operations inside a transaction. Test transient transaction errors, unknown commit outcomes, primary step-down, idempotent outbox delivery and duplicate processing.
+7. **Frontend and offline:** keep the approved React/TypeScript multi-workspace shell with shared auth, tenant context, localization, telemetry and accessible components. Service workers may stop and restart, so durable queue state belongs in IndexedDB; background sync is best-effort, and replay must be idempotent, re-authorized and acknowledged by the server.
+8. **Open-source architecture:** retain Open edX's shared frontend services and modular applications, Moodle's permission-aware component APIs, Sakai's complete teaching and campus integration journeys, and Frappe Education's explicit academic workflows as research references—not as substitute architectures.
+
+### Primary research sources
+
+- 1EdTech standards portal: https://standards.1edtech.org/
+- LTI 1.3: https://www.1edtech.org/standards/lti
+- Open Badges 3.0 final release: https://www.imsglobal.org/spec/ob/v3p0
+- Erasmus Without Paper: https://erasmus-plus.ec.europa.eu/nl/european-student-card-initiative/ewp
+- European Digital Identity Wallet: https://commission.europa.eu/topics/digital-economy-and-society/european-digital-identity_en
+- European Digital Credentials for Learning: https://europass.europa.eu/uk/information-developers
+- EU AI Act timeline: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
+- EN 301 549 update: https://accessible-eu-centre.ec.europa.eu/content-corner/news/european-accessibility-standard-en-301-549-has-been-updated-2026-09-07_en
+- OWASP Multi-Tenant Security Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
+- MongoDB Node.js transactions: https://www.mongodb.com/docs/drivers/node/current/crud/transactions/
+- Open edX architecture: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- Sakai features: https://www.sakailms.org/sakai-lms-features/
+- Moodle developer API: https://docs.moodle.org/dev/API
+- Frappe Education: https://docs.frappe.io/education/introduction
+- Service-worker/offline operation: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation
+
