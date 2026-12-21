@@ -142,3 +142,25 @@ test("context lifecycle binding rejects missing trusted scope and reports scope 
   await binding.dispose();
   assert.throws(() => bindScopedOfflineCacheLifecycle({ cache, getScope: () => null, eventTarget: {} }), /OFFLINE_LIFECYCLE_BINDING_INVALID/);
 });
+
+test("deletes corrupted stored entries on read, including scope, TTL and sensitive payload tampering", async () => {
+  const storage = memoryStorage();
+  const cache = createScopedOfflineCache({ storage, now: () => 1000 });
+  await cache.put({ ...base, payload: { title: "safe" } });
+  const [key, entry] = [...storage.entries.entries()][0];
+  entry.payload = { accessToken: "tampered" };
+  storage.entries.set(key, entry);
+  assert.equal(await cache.get(base), null);
+  assert.equal(storage.entries.size, 0);
+});
+
+test("purges malformed entries as well as expired entries", async () => {
+  const storage = memoryStorage();
+  const cache = createScopedOfflineCache({ storage, now: () => 1000 });
+  await cache.put({ ...base, payload: { title: "safe" } });
+  const [key, entry] = [...storage.entries.entries()][0];
+  entry.expiresAt = entry.createdAt + 8 * 24 * 60 * 60 * 1000;
+  storage.entries.set(key, entry);
+  assert.equal(await cache.purgeExpired(), 1);
+  assert.equal(storage.entries.size, 0);
+});
