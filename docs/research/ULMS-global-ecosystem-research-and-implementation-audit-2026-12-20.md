@@ -6,24 +6,21 @@
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
 **Companion tree commit:** `b5d100f031a2a88eca2f6bf108a7c87e091813a9`
 
-## Current repository refresh — 2026-12-21
+## Current repository refresh — 2026-12-21 (post-PR #803)
 
 This refresh supersedes the older main-branch inventory and module-status figures retained below as historical audit snapshots.
 
-- **Current main commit at this refresh:** `3270d3d86771fe2c508be913893e96d714d9350a`.
-- **Tracked files in the audited recursive Git tree:** 877.
-- **Frontend source files:** 270 under `apps/web/src/`.
-- **API source files:** 214 under `services/api/src/`.
-- **API test files:** 136 under `services/api/test/`.
-- **Documentation files:** 216 under `docs/`.
-- **MongoDB migration files:** 58.
+- **Current development main commit:** `b1b99eef41de1b1689278d78644cf9f8116e0683` (PR #803 research/catalogue reconciliation).
+- **Companion repository latest observed commit:** `b5d100f031a2a88eca2f6bf108a7c87e091813a9` in `helloinnovators4/ulms` (2026-12-20 19:47 UTC). Both repositories remain reachable and writable, but this timestamp difference is not a full tree-parity test.
 - **Canonical programme:** 91 atomic modules across 16 workstreams.
-- **Canonical source-record status (directly recounted 2026-12-21):** **27 In progress, 64 Planned, 0 fully implemented and accepted, 0 verified**.
+- **Canonical source-record status (directly recounted from `apps/web/src/module-catalog-data.ts`):** **27 In progress, 64 Planned, 0 fully implemented and accepted, 0 verified**.
 - **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-003, DEV-001 and ANA-002.
-- **Open pull requests observed:** 65 at the preceding repository query; this is a queue count, not a completion count. PRs may be stacked, overlapping or based on older branch heads and require exact-head review.
-- **LRN-007 attendance:** the main branch contains the deterministic attendance recording/correction policy foundation, tests and module acceptance document. Tenant-scoped session/roster APIs, transactional persistence, audit/outbox, full correction/reporting workflows, offline replay and end-to-end workspace acceptance remain outstanding.
+- **Open pull requests observed after PR #803 merged:** 63; all 63 were drafts at the latest query. This is a queue count, not a completion count. Stacked PRs can depend on other branches and must be reviewed by ancestry, exact head SHA and checks.
+- **PR #803:** merged as commit `b1b99eef41de1b1689278d78644cf9f8116e0683`; exact-head ULMS CI, CodeQL, dependency review and repository governance all passed.
+- **LRN-007 attendance:** main contains the deterministic attendance recording/correction policy foundation, tests and module acceptance document. Tenant-scoped session/roster APIs, transactional persistence, audit/outbox, full correction/reporting workflows, offline replay and end-to-end workspace acceptance remain outstanding.
 
-The earlier 12/79, 20/71 and 24/67 status statements, older file inventories and earlier PR counts are retained only as historical snapshots. They must not be used as current module status. The canonical 91-row catalogue in `apps/web/src/module-catalog-data.ts` is the row-level source of truth; the Markdown catalogue and research snapshots must be reconciled to it.
+The previously reported source-file and migration counts are tied to their explicitly identified historical tree snapshots; they have not been independently recounted at this latest commit and must not be presented as current. Earlier 12/79, 20/71 and 24/67 statements remain historical only. The canonical 91-row catalogue in `apps/web/src/module-catalog-data.ts` is the row-level source of truth; `docs/modules/catalog.md` is synchronized to 27/64 as of this refresh.
+
 ## 1. Executive conclusion
 
 ULMS is being developed as a university-wide, multi-tenant digital campus ecosystem, not only as a learning management system. Its scope includes academic administration, learning, student and staff services, records, finance, library, communications, platform governance, integrations, developer services, offline/device capabilities, operations and analytics.
@@ -467,3 +464,61 @@ These are research-derived acceptance requirements and design recommendations, n
 - PR #793 (ACA-007 progression), #795 (FIN-007 reconciliation) and #799 (DEV-001, ANA-002 and FIN-005 policy foundations) merged after exact-head CI, CodeQL, dependency review, API container build and repository governance passed.
 - Older duplicate branches #734, #736, #739, #778, #794 and #796 were closed after their unique work was carried forward or already present on main. Their history is retained; no accepted work was discarded.
 - The open-PR queue is dynamic. The 2026-12-20 inventory in §11 is a historical snapshot, not a current queue count.
+
+
+## Global research refresh — official standards checked 2026-12-21
+
+This update supplements the platform and interoperability research above with current official standards references. These are implementation targets, not claims of ULMS certification or conformance.
+
+### Higher-education interoperability and assessment
+
+- **Edu-API:** prioritize this higher-education enterprise-data standard for organization, course, enrollment and outcome exchange between SIS, LMS and campus applications. Keep canonical ULMS domain models behind versioned adapters rather than coupling institutional systems directly to MongoDB collections.
+- **LTI 1.3 / LTI Advantage:** use the OAuth 2.0/JWT-based security model for third-party tool launch and supported assignment/grade services. Validate issuer, audience, deployment, key rotation, replay protections, resource-link context and tenant mapping.
+- **QTI 3.0 / 3.0.1:** target portable assessment items, tests, response processing and result reporting. Import/export needs schema validation, safe package handling, accessibility fixtures and deterministic scoring tests.
+- **Caliper Analytics:** adopt interoperable event vocabularies for learning activities while retaining ULMS event identity, tenant scope, provenance and privacy rules.
+- **CASE:** exchange competency frameworks, learning outcomes and rubric criteria with explicit versioning and stable identifiers.
+- **Open Badges 3.0 and CLR 2.0:** support verifiable achievements and learner-controlled portable records, including issuer trust, signature verification, revocation/status checks and consent-aware disclosure.
+- **OneRoster 1.2:** provide as an optional adapter for partners that use it; do not treat it as a substitute for higher-education-oriented Edu-API.
+
+Official references:
+- https://standards.1edtech.org/
+- https://www.1edtech.org/standards/lti
+- https://www.1edtech.org/standards/edu-api
+- https://www.imsglobal.org/spec/qti/v3p0/impl
+- https://www.1edtech.org/standards/details
+- https://www.imsglobal.org/spec/ob/v3p0
+- https://www.1edtech.org/standards/clr
+
+The 1EdTech standards portal describes Edu-API as higher-education academic enterprise data exchange, LTI as secure tool integration, QTI as assessment exchange, Caliper as learning analytics, and CLR as a portable learner record. The current Open Badges 3.0 specification release was issued in June 2026. Formal conformance must be demonstrated against the exact specification and certification process; merely implementing a subset is not certification.
+
+### Comparative platform research and reuse policy
+
+Continue benchmarking Moodle, Open edX, Sakai, Canvas and Frappe Education for course delivery, assessment, gradebooks, authoring, student lifecycle, finance, attendance, extensibility, institutional workflows and partner integrations. The intended ULMS architecture remains the approved React/Vite/Tailwind + NestJS/Fastify + MongoDB-native platform with dedicated domain workspaces and shared platform services. Do not transplant code without reviewing each exact repository's license, dependency tree, security posture and compatibility. Use documented patterns and independently implemented functionality when license obligations are unclear.
+
+### Security, accessibility and privacy acceptance
+
+- **OWASP ASVS 5.0.0:** map applicable verification requirements to API, frontend, session, upload, secrets, audit and privileged-operation tests. https://asvs.owasp.org/
+- **NIST SP 800-207:** apply zero-trust principles to human users, devices, service identities, workers, integrations and every privileged MAC operation. Network location alone must not grant trust. https://csrc.nist.gov/pubs/sp/800/207/final
+- **WCAG 2.2:** apply accessible names, keyboard operation, focus visibility, target sizing, error identification, accessible authentication and assistive-technology testing across all workspaces. https://www.w3.org/TR/WCAG22/
+- **GDPR:** design purpose limitation, data minimisation, accuracy, retention limitation, security and data-subject rights into tenant and institutional workflows. https://eur-lex.europa.eu/eli/reg/2016/679/oj
+
+### MongoDB-native architecture and operational evidence
+
+Continue using MongoDB replica-set integration tests for workflows that commit domain state, audit evidence and outbox events atomically. Enforce trusted tenant context in repository filters, unique indexes, transactions, background jobs, cache keys, search, exports and event consumers. Shared-collection tenancy requires strict application-level tenant partitioning and negative cross-tenant tests; database-per-tenant may be considered for justified isolation tiers. Avoid collection-per-tenant proliferation. Production acceptance additionally requires tested failover, backup/restore, key/secret rotation, migration rollback strategy and disaster recovery.
+
+References: https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/
+
+### Research-to-delivery implications
+
+| Priority | Research-derived requirement | ULMS evidence expected |
+|---|---|---|
+| Highest | Trusted identity and tenant isolation | OIDC/SAML federation tests, lifecycle provisioning, cross-tenant denial tests, privileged step-up |
+| Highest | Durable institutional transactions | Replica-set tests for domain + audit + outbox commit/rollback and retry/idempotency |
+| High | Education interoperability | Versioned Edu-API/LTI/QTI/Caliper adapters and conformance fixtures |
+| High | Academic record integrity | Human approval, immutable history, transcript provenance, appeal and correction workflows |
+| High | MAC/MAD governance | Scoped control plane, audited configuration, service telemetry, alerts and tenant onboarding evidence |
+| High | Offline trust | Tenant/user-partitioned persistence, authorization expiry, replay/idempotency and human conflict review |
+| High | Accessibility | WCAG 2.2 automated and manual browser/assistive-technology acceptance |
+| High | AI governance | Human review for consequential decisions, tenant-safe retrieval, source provenance, disclosure and audit |
+
+These recommendations extend the acceptance checklist; they do not change the approved ULMS product architecture or imply that any unaccepted module is complete.
