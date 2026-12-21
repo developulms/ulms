@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   CanActivate,
   ExecutionContext,
   Injectable,
@@ -10,6 +11,7 @@ import { Reflector } from "@nestjs/core";
 import { IS_PUBLIC_ROUTE } from "../common/http/public.decorator";
 import { UlmsAuthenticatedPrincipal, UlmsTenantRequest } from "../tenancy/tenant.types";
 import { TRUSTED_CREDENTIAL_RESOLVER, TrustedCredentialResolver } from "./credential-resolver";
+import { REQUIRE_MFA } from "./require-mfa.decorator";
 
 const MAX_IDENTIFIER_LENGTH = 128;
 const MAX_TENANTS = 100;
@@ -202,6 +204,14 @@ export class AuthenticationGuard implements CanActivate {
     const principal = snapshotTrustedPrincipal(resolvedPrincipal);
     if (!principal) {
       throw new UnauthorizedException("The credential could not be authenticated.");
+    }
+
+    const requiresMfa = this.reflector.getAllAndOverride<boolean>(REQUIRE_MFA, [
+      context.getHandler(),
+      context.getClass()
+    ]);
+    if (requiresMfa === true && principal.mfaVerified !== true) {
+      throw new ForbiddenException("Recent multi-factor authentication is required for this operation.");
     }
 
     request.user = principal;
