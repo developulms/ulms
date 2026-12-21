@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **60 In progress / 31 Planned**
+- Roadmap labels: **63 In progress / 28 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -69,7 +69,7 @@
 | LIB-004 | Reservations and holds | Library services | Planned | `library` | LIB-001, LIB-003 | Not verified |
 | LIB-005 | Library fines and charges | Library services | Planned | `library` | LIB-003, FIN-002 | Not verified |
 | COM-001 | Notice and announcement publishing | Communication and notices | Planned | `communications` | IAM-003 | Not verified |
-| COM-002 | Audience targeting and segmentation | Communication and notices | Planned | `communications` | PLT-001, IAM-004 | Not verified |
+| COM-002 | Audience targeting and segmentation | Communication and notices | In progress | `communications` | PLT-001, IAM-004 | Not verified — policy foundation only; persistence, API, delivery integration and browser/replica-set acceptance remain open |
 | COM-003 | Notification delivery orchestration | Communication and notices | In progress | `communications` | COM-001, INT-001 | Not verified |
 | COM-004 | Communication templates | Communication and notices | In progress | `communications` | COM-001 | Not verified — API validation/rendering policy for localized plain-text templates added; tenant persistence, immutable lifecycle, authorization, audit/outbox and delivery integration remain open |
 | COM-005 | User communication preferences | Communication and notices | In progress | `communications` | IAM-001 | Not verified — tenant-scoped self-service preference API, strict persistence and responsive authenticated preference workspace; dispatch integration, consent/version history and provider privacy controls remain open |
