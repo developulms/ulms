@@ -37,7 +37,7 @@
 | ACA-008 | Timetable and room scheduling | Academic administration | academicAdmin | ACA-005, PPL-004 | Planned | Not verified |
 | LRN-001 | Course learning workspace | Learning operations | learning | ACA-005, IAM-003 | Planned | Not verified |
 | LRN-002 | Learning content management | Learning operations | learning | LRN-001 | Planned | Not verified |
-| LRN-003 | Learning activities and resources | Learning operations | learning | LRN-001 | In progress | Learning activity lifecycle and completion policy foundation: strict activity-type, text, UTC availability-window and completion-mode validation; fail-closed student/staff scope and availability checks; monotonic, idempotent completion transitions. Remaining: tenant-scoped activity/resource APIs, MongoDB persistence/indexes/migrations, activity publication lifecycle, per-learner completion ledger, audit/outbox, dedicated responsive learner/instructor workspace, API/replica-set/browser acceptance. |
+| LRN-003 | Learning activities and resources | Learning operations | learning | LRN-001 | In progress | Not verified |
 | LRN-004 | Assignment creation and submission | Learning operations | learning | LRN-001, LRN-002 | Planned | Not verified |
 | LRN-005 | Assessment and examination management | Learning operations | learning | ACA-005, LRN-001 | In progress | Not verified |
 | LRN-006 | Learning gradebook | Learning operations | learning | LRN-004, LRN-005 | Planned | Not verified |
@@ -65,7 +65,7 @@
 | LIB-003 | Circulation and loan management | Library services | library | LIB-001, PPL-001 | Planned | Not verified |
 | LIB-004 | Reservations and holds | Library services | library | LIB-001, LIB-003 | Planned | Not verified |
 | LIB-005 | Library fines and charges | Library services | library | LIB-003, FIN-002 | Planned | Not verified |
-| COM-001 | Notice and announcement publishing | Communication and notices | communications | IAM-003 | In progress | Notice publication policy foundation: strict identifier/category/plain-text/UTC scheduling validation; fail-closed tenant-scope and publisher/withdrawer permission gates; draft-to-scheduled/published/withdrawn transitions with expiry and idempotent repeats. Remaining: tenant-scoped notice APIs and persistence, MongoDB migration/indexes, versioned editing and approval workflow, audience targeting (COM-002), transactional audit/outbox, delivery orchestration (COM-003), responsive publisher/recipient workspaces and replica-set/browser acceptance. |
+| COM-001 | Notice and announcement publishing | Communication and notices | communications | IAM-003 | In progress | Not verified |
 | COM-002 | Audience targeting and segmentation | Communication and notices | communications | PLT-001, IAM-004 | Planned | Not verified |
 | COM-003 | Notification delivery orchestration | Communication and notices | communications | COM-001, INT-001 | In progress | Not verified |
 | COM-004 | Communication templates | Communication and notices | communications | COM-001 | Planned | Not verified |
