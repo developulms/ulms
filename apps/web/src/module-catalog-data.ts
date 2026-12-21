@@ -750,8 +750,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "INT-001",
       "INT-002"
     ],
-    "status": "Planned",
-    "acceptance": "Payment workflows handle initiation, callbacks, retries, reconciliation and failures."
+    "status": "In progress",
+    "acceptance": "Pure policy creates immutable tenant/provider-bound payment intents and enforces pending/terminal callback transitions, UUID idempotency, duplicate event handling and expiry; no provider call or ledger posting. Remaining: MongoDB persistence/unique indexes, INT-001 adapter execution, INT-002 verified callback integration, transactional outbox, authenticated API, retry/reconciliation workers, replica-set race/tenant-negative tests, frontend and production acceptance."
   },
   {
     "id": "INT-005",
