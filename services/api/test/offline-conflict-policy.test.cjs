@@ -31,6 +31,16 @@ test("merges disjoint changes only for explicitly low-risk resource types", () =
   assert.deepEqual(result.conflictingFields, []);
 });
 
+test("requires manual review when the server change set is unavailable", () => {
+  const result = evaluateOfflineConflict({
+    ...base,
+    serverVersion: 5,
+    serverChangedFields: []
+  });
+  assert.equal(result.decision, "MANUAL_REVIEW");
+  assert.equal(result.reason, "SERVER_CHANGE_SET_UNAVAILABLE");
+});
+
 test("requires manual review when low-risk fields overlap", () => {
   const result = evaluateOfflineConflict({
     ...base,
@@ -72,6 +82,7 @@ test("rejects cross-tenant/malformed identifiers, invalid versions and duplicate
   assert.throws(() => evaluateOfflineConflict({ ...base, tenantId: "tenant id" }), TypeError);
   assert.throws(() => evaluateOfflineConflict({ ...base, serverVersion: 3 }), TypeError);
   assert.throws(() => evaluateOfflineConflict({ ...base, baseVersion: -1 }), TypeError);
+  assert.throws(() => evaluateOfflineConflict({ ...base, localChangedFields: [] }), TypeError);
   assert.throws(() => evaluateOfflineConflict({ ...base, localChangedFields: ["body", "body"] }), TypeError);
   assert.throws(() => evaluateOfflineConflict({ ...base, serverChangedFields: ["unsafe field"] }), TypeError);
 });
