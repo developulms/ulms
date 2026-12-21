@@ -557,8 +557,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Authorized publishers create, schedule, update and withdraw notices."
+    "status": "In progress",
+    "acceptance": "Notice publication policy foundation: strict identifier/category/plain-text/UTC scheduling validation; fail-closed tenant-scope and publisher/withdrawer permission gates; draft-to-scheduled/published/withdrawn transitions with expiry and idempotent repeats. Remaining: tenant-scoped notice APIs and persistence, MongoDB migration/indexes, versioned editing and approval workflow, audience targeting (COM-002), transactional audit/outbox, delivery orchestration (COM-003), responsive publisher/recipient workspaces and replica-set/browser acceptance."
   },
   {
     "id": "COM-002",
