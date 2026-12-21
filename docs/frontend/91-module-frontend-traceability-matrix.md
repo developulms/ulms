@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **50 In progress / 41 Planned**
+- Roadmap labels: **51 In progress / 40 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -52,7 +52,7 @@
 | REC-004 | Academic record management | Grades and academic records | In progress | `records` | ACA-006, REC-003 | Not verified |
 | REC-005 | Academic transcript management | Grades and academic records | Planned | `records` | REC-004 | Not verified |
 | PPL-001 | Student profile management | Student, staff and faculty | In progress | `students` | IAM-006, PLT-001 | Not verified |
-| PPL-002 | Staff and faculty profiles | Student, staff and faculty | Planned | `students` | IAM-006, PLT-001 | Not verified |
+| PPL-002 | Staff and faculty profiles | Student, staff and faculty | In progress | `students` | IAM-006, PLT-001 | Not verified — immutable proposal and independent approval policy; tenant API, persistence, lifecycle, dedicated workspace and end-to-end acceptance remain open |
 | PPL-003 | Academic responsibilities | Student, staff and faculty | Planned | `students` | PPL-002, ACA-002 | Not verified |
 | PPL-004 | Staff assignments and availability | Student, staff and faculty | Planned | `students` | PPL-002 | Not verified |
 | PPL-005 | People documents and credentials | Student, staff and faculty | Planned | `students` | PPL-001, PPL-002 | Not verified |
