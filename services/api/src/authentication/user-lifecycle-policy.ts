@@ -49,9 +49,14 @@ export interface TransitionUserLifecycleInput {
  * event in one MongoDB transaction.
  */
 export function transitionUserLifecycle(input:TransitionUserLifecycleInput):Readonly<UserLifecycleState>{
+ if(!input||typeof input!=="object")fail();
  const {current,action,actorId,expectedVersion}=input;
  const now=input.now??new Date();
- if(!current||!validId(current.tenantId)||!validId(current.subjectId)||!validId(actorId)||
+ if(!current||!["invited","active","suspended","deactivated"].includes(current.status)||
+  !validDate(new Date(current.createdAt))||!validDate(new Date(current.updatedAt))||
+  !current.lastTransition||!validId(current.lastTransition.actorId)||
+  !validDate(new Date(current.lastTransition.at))||
+  !validId(current.tenantId)||!validId(current.subjectId)||!validId(actorId)||
   !Number.isSafeInteger(current.version)||current.version<1||!Number.isSafeInteger(expectedVersion)||
   expectedVersion!==current.version||!validDate(now))fail();
  let next:UserLifecycleStatus,reasonRequired=true;
