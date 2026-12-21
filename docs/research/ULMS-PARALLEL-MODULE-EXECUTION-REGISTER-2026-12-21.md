@@ -6,7 +6,7 @@
 
 ## Baseline and reconciliation
 
-The current default-branch catalogue reports 91 modules, 49 In progress, 42 Planned, 0 implemented and verified. The live-acceptance register reports 0 verified. Separate draft PRs currently propose policy or vertical-slice increments (including PPL-002 #876, INT-004 #877, LIB-001 #875/#878, OFF-004 #860, LRN-002 #858 and MAD-005 #857). These changes are not on main and must not be added to mainline totals until merged. Some draft branches edit the same catalogue, traceability files, count assertions and README; they therefore require serial reconciliation rather than blind parallel merges.
+The pre-LRN-002 mainline snapshot reported 91 modules, 52 In progress, 39 Planned and 0 implemented and verified. This branch updates the split to 53 In progress / 38 Planned; LRN-002 remains not verified. The live-acceptance register reports 0 verified. Separate draft PRs currently propose policy or vertical-slice increments (including PPL-002 #876, INT-004 #877, LIB-001 #875/#878, OFF-004 #860 and MAD-005 #857). LRN-002 #858 is superseded by the current-main reapplication in PR #895; its policy foundation is not accepted until exact-head CI and full module acceptance. Some draft branches edit the same catalogue, traceability files, count assertions and README; they therefore require serial reconciliation rather than blind parallel merges.
 
 ## Parallel delivery lanes
 
@@ -14,7 +14,7 @@ The current default-branch catalogue reports 91 modules, 49 In progress, 42 Plan
 |---|---|---|---|---|
 | A — platform and identity | PLT-001–006, IAM-001–008 | Tenant context, provisioning, configuration, OIDC/session, MFA, RBAC/ABAC, privileged access, audit and secrets | Complete production IdP/MFA lifecycle, tenant provisioning saga, configuration promotion and MAC-managed environment sync | One shared tenant/identity contract; never fork authorization or audit semantics |
 | B — academic core | ACA-001–008 | Calendar, organization, curriculum, course catalogue, offerings, admissions, progression and timetable | Close admission-to-student handoff, capacity/waitlists, scheduling dependencies and progression governance | Preserve academic-term invariants and immutable academic history |
-| C — learning and assessment | LRN-001–008 | Activities, assessment, attendance and discussion foundations | LRN-001 course learning workspace; then LRN-002 content, LRN-004 assignments and LRN-006 gradebook in dependency order | Coordinate course membership, content entitlements, submissions and gradebook contracts |
+| C — learning and assessment | LRN-001–008 | LRN-002 metadata/lifecycle policy; activity, assessment, attendance and discussion foundations | LRN-001 course learning workspace and tenant membership contract; then complete LRN-002 persistence/object storage/audience enforcement, followed by LRN-004 assignments and LRN-006 gradebook in dependency order | Coordinate course membership, content entitlements, submissions and gradebook contracts |
 | D — grades and records | REC-001–005 | Result snapshots and publication foundations | REC-001 grade entry → REC-002 independent review → REC-003 release → REC-005 transcript | Do not release unapproved results; preserve attribution, appeals and immutable records |
 | E — people and faculty | PPL-001–005 | Student profile and staff-profile policy foundation | Complete PPL-002 API/workspace; then PPL-003 responsibilities, PPL-004 assignments and PPL-005 documents | Effective dates, least privilege, sensitive document controls and independent approvals |
 | F — finance and payments | FIN-001–007, INT-001/002/004 | Waiver/reconciliation policies and provider-neutral integration foundations | FIN-001 fees → FIN-002 ledger → FIN-003 payment processing → FIN-004 receipts; FIN-006 refunds; reconcile FIN-007 | Integer minor units, currency isolation, maker-checker approval, idempotency and transactional posting |
@@ -28,7 +28,7 @@ The current default-branch catalogue reports 91 modules, 49 In progress, 42 Plan
 ## Immediate dependency-aware sequence
 
 1. Keep active PR streams moving, but serialize merges that touch the shared module catalogue, traceability matrix, live-acceptance register, README or count tests.
-2. Finish the prerequisites for learning delivery: course learning workspace (LRN-001), then content (LRN-002), assignments (LRN-004), assessment and gradebook (LRN-005/LRN-006), and grade/record workflows (REC-001–005).
+2. Finish the prerequisites for learning delivery: course learning workspace (LRN-001) and LRN-002 metadata policy are active in parallel; connect LRN-002 persistence/audience enforcement after LRN-001 membership is ready, then assignments (LRN-004), assessment and gradebook (LRN-005/LRN-006), and grade/record workflows (REC-001–005).
 3. Complete staff profile lifecycle (PPL-002) before responsibilities and availability (PPL-003/PPL-004); these unblock timetable staffing and attendance.
 4. Complete fee schedules and ledger (FIN-001/FIN-002) before payment, receipts and refunds (FIN-003/FIN-004/FIN-006); use provider adapters and reconciliation only after verified transaction evidence.
 5. Complete library catalogue lifecycle and holdings (LIB-001) before digital entitlements, circulation, holds and fines (LIB-002–005).
