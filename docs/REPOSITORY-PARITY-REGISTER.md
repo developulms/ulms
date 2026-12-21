@@ -1199,3 +1199,12 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 - Recomputed recursive tree counts: 902 development files, 488 recovered files, 91 shared paths, 811 development-only paths, 397 recovered-only paths and 1,299 distinct paths.
 - IAM-008 added three development-only paths: `docs/modules/IAM-008-secret-and-credential-management.md`, `services/api/src/platform-admin/secret-reference-policy.ts`, and `services/api/test/secret-reference-policy.test.cjs`.
 - This remains path-level evidence only. Semantic equivalence, source parity, runtime behavior and production acceptance require separate review.
+
+
+## Current cross-repository checkpoint — 2026-12-21 (post-PR #825)
+
+- Development main: `fba4246d85c89c680670239308c503103f23354c`; recovered main: `51946f071973dfa5148fb392eba4d69138344cf1`.
+- Recursive tracked-file counts: 912 development, 488 recovered; 91 identical paths, 821 development-only paths, 397 recovered-only paths and 1,309 distinct paths.
+- Canonical programme: 91 modules, 36 In progress, 55 Planned, 0 accepted and 0 verified.
+- PRs #821–#825 added IAM-001 session lifecycle, INT-002 webhook verification, IAM-006 lifecycle policy, IAM-002 step-up acceptance documentation and European interoperability research. These new paths are listed in the path-level manifest.
+- The comparison is path-only. It does not prove semantic, behavioral or security parity; old-only material must be dispositioned through the reconciliation register before any deletion or replacement.
