@@ -89,6 +89,9 @@ The development repository mainline also includes the subsequent verified delive
 - PR #901: corrected repository-access documentation after write access to the recovered repository was verified.
 - PR #902: expanded the global ecosystem research refresh and recorded the post-reconciliation delivery checkpoint.
 - PR #903: added the OFF-005 Ed25519 device proof-of-possession challenge/verifier foundation, with unit tests and explicit production-integration boundaries.
+- PR #904: corrected the stale research-refresh module-count snapshot to the canonical 55/36 baseline.
+- PR #905: added the OPS-006 disaster-recovery readiness evaluator and focused tests; the PR passed all five observed required workflows and was squash-merged (commit `6e3f85477d41f05e5f8e098d80fd0076551c8983`). This remains an implementation foundation, not a production recovery service or accepted module.
+- PR #906: added the Open edX, Moodle, Sakai and Frappe Education comparison and ULMS architecture lessons; all four observed required workflows passed and the PR was squash-merged (commit `189d8ea9d176c33aa6a80d296df22c7fbe59f1ce`).
 - Recovered repository PR #313: reconciled the canonical 91-module catalogue, frontend catalogue data, traceability matrix and integrity tests.
 
 The current canonical programme baseline is **91 modules / 16 workstreams / 55 In progress / 36 Planned / 0 fully implemented and verified** (21 December 2026). This supersedes the earlier 52/39 snapshot above. Status describes roadmap work state; it does not imply production readiness. The OFF-005 proof verifier, LIB-001, PPL-002 and INT-004 increments remain partial foundations, not accepted modules.
