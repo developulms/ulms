@@ -27,6 +27,7 @@ test("announcement collection is created with strict schema and tenant-oriented 
   assert.equal(created.options.validationLevel, "strict");
   assert.equal(created.options.validationAction, "error");
   assert.equal(created.options.validator.$jsonSchema.additionalProperties, false);
+  assert.deepEqual(created.options.validator.$jsonSchema.properties.audience.items.properties.kind.enum, ["TENANT", "ROLE", "COHORT", "USER", "DEPARTMENT", "CAMPUS"]);
   assert.deepEqual(created.options.validator.$jsonSchema.required, [
     "_id", "tenantId", "title", "body", "visibility", "audience", "status", "version",
     "createdBy", "createdAt", "updatedAt", "publishAt", "publishedAt", "withdrawnAt"
