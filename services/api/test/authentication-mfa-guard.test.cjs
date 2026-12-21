@@ -1,0 +1,10 @@
+const test=require("node:test"),assert=require("node:assert/strict");
+const {ForbiddenException}=require("@nestjs/common");
+const {AuthenticationGuard}=require("../dist/authentication/authentication.guard");
+const {REQUIRE_MFA}=require("../dist/authentication/require-mfa.decorator");
+function contextFor(request){return{getHandler:()=>function handler(){},getClass:()=>class Controller{},switchToHttp:()=>({getRequest:()=>request})};}
+function guardFor(principal){const reflector={getAllAndOverride:key=>key===REQUIRE_MFA};return new AuthenticationGuard(reflector,{resolve:async()=>principal});}
+const request=()=>({headers:{authorization:"Bearer signed-token","x-mfa-verified":"true"}});
+test("MFA route denies missing or false trusted MFA evidence despite client header",async()=>{for(const principal of [{subjectId:"admin-1",tenantIds:["tenant-a"]},{subjectId:"admin-1",tenantIds:["tenant-a"],mfaVerified:false}]){const req=request();await assert.rejects(guardFor(principal).canActivate(contextFor(req)),ForbiddenException);assert.equal(req.user,undefined);}});
+test("MFA route accepts recent MFA evidence only from the trusted resolver",async()=>{const req=request(),principal={subjectId:"admin-1",tenantIds:["tenant-a"],mfaVerified:true,authenticationContext:{acr:"urn:ulms:aal2",amr:["pwd","mfa"],authTime:Math.floor(Date.now()/1000)}};assert.equal(await guardFor(principal).canActivate(contextFor(req)),true);assert.equal(req.user.mfaVerified,true);assert(Object.isFrozen(req.user));});
+test("all current privileged MAC controller operations declare MFA route metadata",async()=>{const {readFile}=require("node:fs/promises"),path=require("node:path");const files=["platform-admin-grant-inventory.controller.ts","platform-mac-access.controller.ts","platform-demo-data-approval.controller.ts","platform-demo-data-inventory.controller.ts","platform-demo-data-fixture-template.controller.ts","platform-audit-read.controller.ts"];for(const file of files){const source=await readFile(path.join(__dirname,"../src/platform-admin",file),"utf8");assert.match(source,/import \{ RequireMfa \}/);assert.match(source,/@RequireMfa\(\)/);}});
