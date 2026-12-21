@@ -32,7 +32,7 @@ The strict acceptance gate remains unchanged: a policy helper, UI route, API sli
 
 ULMS is being developed as a university-wide, multi-tenant digital campus ecosystem, not only as a learning management system. Its scope includes academic administration, learning, student and staff services, records, finance, library, communications, platform governance, integrations, developer services, offline/device capabilities, operations and analytics.
 
-The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **32 modules In progress, 59 Planned, 0 fully accepted and 0 verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
+The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **36 modules In progress, 55 Planned, 0 fully accepted and 0 verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
 
 There are also many active draft pull requests with useful implementation increments not yet merged into `main`. These must be reviewed as separate evidence, not silently counted as main-branch implementation. This audit therefore distinguishes:
 1. merged code visible on the audited main branch;
@@ -449,12 +449,12 @@ References: https://www.mongodb.com/docs/manual/core/transactions/ ; https://www
 These are research-derived acceptance requirements and design recommendations, not claims that ULMS already conforms to these standards or has completed the corresponding modules.
 
 
-## Live repository checkpoint — 2026-12-21 (post-policy merge refresh)
+## Live repository checkpoint — 2026-12-21 (post-PR #825)
 
-- Main snapshot at the time of this refreshed audit: `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3`; 962 tree entries / 902 files, 270 frontend source-tree files, 222 API source-tree files, 144 API test files and 225 documentation files.
-- Canonical module split: 91 total; 32 In progress; 59 Planned; 0 whole modules fully implemented and accepted; 0 verified. The exact in-progress identifiers are enumerated in §4.2.
-- PR #803–#819 merged catalogue/research, telemetry, provider adapter, repository parity, health-alert, privileged-access and secret-reference increments; exact merge commits and remaining gaps are recorded in the current repository refresh at the top of this document.
-- The open-PR queue is dynamic. The 2026-12-20 inventory in §11 is a historical snapshot, not a current queue count.
+- Latest main snapshot: `fba4246d85c89c680670239308c503103f23354c`; 912 files, 270 frontend source-tree files, 224 API source-tree files, 147 API test files and 230 documentation files.
+- Canonical module split: 91 total; 36 In progress; 55 Planned; 0 whole modules fully implemented and accepted; 0 verified. The exact IDs are enumerated in §4.2.
+- PRs #820–#825 are merged. The current top-of-document checkpoint records exact merge commits and the bounded implementation/acceptance gaps.
+- The open-PR queue at this observation is 62, all draft. The 2026-12-20 table in §11 is historical, not the current queue.
 
 
 ## Global research refresh — official standards checked 2026-12-21
