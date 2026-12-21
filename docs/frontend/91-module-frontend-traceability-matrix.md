@@ -40,7 +40,7 @@
 | ACA-008 | Timetable and room scheduling | Academic administration | Planned | `academicAdmin` | ACA-005, PPL-004 | Not verified |
 | LRN-001 | Course learning workspace | Learning operations | Planned | `learning` | ACA-005, IAM-003 | Not verified |
 | LRN-002 | Learning content management | Learning operations | Planned | `learning` | LRN-001 | Not verified |
-| LRN-003 | Learning activities and resources | Learning operations | Planned | `learning` | LRN-001 | Not verified |
+| LRN-003 | Learning activities and resources | Learning operations | In progress | `learning` | LRN-001 | Not verified |
 | LRN-004 | Assignment creation and submission | Learning operations | Planned | `learning` | LRN-001, LRN-002 | Not verified |
 | LRN-005 | Assessment and examination management | Learning operations | In progress | `learning` | ACA-005, LRN-001 | Not verified |
 | LRN-006 | Learning gradebook | Learning operations | Planned | `learning` | LRN-004, LRN-005 | Not verified |
