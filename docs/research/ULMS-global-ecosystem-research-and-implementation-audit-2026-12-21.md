@@ -2,23 +2,32 @@
 
 **Audit date:** 2026-12-21  
 **Primary repository:** `developulms/ulms`  
-**Audited main commit:** `6167b12445486fe850ee95fa54ebce9ff78a9077`  
+**Audited main commit:** `235d9811f375fd85e60b6dacd374929108b81fa2`  
 **Companion repository:** `helloinnovators4/ulms`  
-**Companion main commit:** `ee178c4bd5b4feafad166dc4e5326569582b4c55`  
+**Companion main commit:** `062db9639ff24e9e791ccd57ac3b732f9c9f2ce7`  
 **Canonical module register:** `docs/modules/catalog.md` on the primary repository.
 
 > This is a point-in-time repository and research audit, not a declaration of production readiness, standards certification, legal compliance, or complete module delivery.
+
+## Current repository refresh — 2026-12-21, post-MAC-005
+
+- Primary `main`: `235d9811f375fd85e60b6dacd374929108b81fa2`; 933 tracked files, 270 frontend source files, 230 API source files, 153 API tests and 239 `docs/` files.
+- Companion `main`: `062db9639ff24e9e791ccd57ac3b732f9c9f2ce7`; 494 tracked files, 98 frontend source files, 168 API source files, 77 API test/spec files and 204 combined `DOCS/` + `docs/` files.
+- Path-level comparison: 92 shared, 841 primary-only and 402 companion-only paths. This is not semantic parity.
+- Open pull requests: 67 primary (all drafts) and 6 companion (all drafts). Draft work is not merged work.
+- PR #854 (MAD-004) and PR #856 (MAC-005) are merged. PR #857 (MAD-005), #858 (LRN-002), and offline PRs #708/#709 remain draft work at this observation.
+- The duplicate OFF-003 branch PR #859 was closed as redundant after comparison with #708/#709; no competing queue implementation was merged.
 
 ## 1. Executive findings
 
 - The canonical programme contains **91 atomic modules across 16 workstreams**.
 - The current primary-repository catalogue classifies **44 In progress, 47 Planned, 0 fully implemented and accepted, and 0 verified complete**.
 - “In progress” means a partial implementation, policy, UI/API slice, test or other delivery has begun. It does not mean end-to-end operational.
-- The primary repository main tree contains **932 files**: 270 under `apps/web/src/`, 230 under `services/api/src/`, 153 under `services/api/test/`, 238 under `docs/`, and 58 migration-path files matching the audit's migration scan.
-- The companion repository main tree contains **493 files**: 98 under `apps/web/src/`, 168 under `services/api/src/`, 77 under `services/api/test/`, 203 under `docs/`, and 57 migration-path files matching the same scan.
-- Current path-level comparison: 92 shared file paths, 840 primary-only paths, and 401 companion-only paths. This is path evidence only, not semantic equivalence; it is not a license to overwrite either repository.
-- At observation, the primary repository had 67 open pull requests, all drafts; the companion repository had 7 open pull requests (6 drafts and 1 ready for review). Draft work is not merged work.
-- The latest primary main commit is `6167b12` (MAD-004 resource-utilization policy foundation and global research audit). The companion main commit is `ee178c4` (MAC-004 integration/infrastructure administration increment).
+- The primary repository main tree contains **933 files**: 270 under `apps/web/src/`, 230 under `services/api/src/`, 153 under `services/api/test/`, 239 under `docs/`, and 58 migration-path files matching the audit's migration scan.
+- The companion repository main tree contains **494 files**: 98 under `apps/web/src/`, 168 under `services/api/src/`, 77 under `services/api/test/`, 204 under `DOCS/` and `docs/`, and 57 migration-path files matching the same scan.
+- Current path-level comparison: 92 shared file paths, 841 primary-only paths, and 402 companion-only paths. This is path evidence only, not semantic equivalence; it is not a license to overwrite either repository.
+- At observation, the primary repository had 67 open pull requests, all drafts; the companion repository had 6 open pull requests, all drafts. Draft work is not merged work.
+- The latest primary main commit is `235d981` (MAC-005 demo-data lifecycle reconciliation), following merged PR #854 (MAD-004 resource-utilization policy foundation; merge commit `6167b12`) and PR #856 (MAC-005; merge commit `235d981`). The companion main commit is `062db963`.
 - Current CI evidence is commit-specific. Green CI does not prove all modules, live IdP, production integrations, deployment, backup/restore or user journeys are accepted.
 
 ## 2. Canonical 91-module status
@@ -116,7 +125,7 @@ MAD includes tenant activity/onboarding visibility, service reliability SLI/SLO 
 
 ### 3.7 Offline, devices and operations
 
-PWA shell and device workspace foundations exist. IndexedDB partitioning, durable queues and deterministic conflict-policy work are underway. Full authenticated offline data lifecycle, safe replay/idempotency, device registration/trust, local bridge/SDK, sync recovery and operational telemetry remain open. Generic last-write-wins must not be used for grades, transcripts, financial ledgers or identity data.
+PWA shell and device workspace foundations exist. IndexedDB partitioning is present on main. Durable synchronization and deterministic conflict-policy work are in open draft PRs #708 and #709, not yet merged to main. Full authenticated offline data lifecycle, safe replay/idempotency, device registration/trust, local bridge/SDK, sync recovery and operational telemetry remain open. Generic last-write-wins must not be used for grades, transcripts, financial ledgers or identity data.
 
 ## 4. Two-repository reconciliation
 
@@ -203,7 +212,7 @@ For every module, complete the vertical slice: workspace/UI, authenticated API, 
 
 ## 8. Prioritized blockers and risks
 
-1. **Catalogue drift:** README and older research snapshots report 40/51 and 39/52 while the current canonical catalogue reports 42/49. Synchronize all summaries to the catalogue.
+1. **Catalogue drift:** Historical README/research snapshots still contain earlier 42/49 and 39/52 totals; the current canonical catalogue reports 44/47. Synchronize current summaries to the catalogue and retain older counts only as dated history.
 2. **PR accumulation:** the primary repository has many open drafts; prioritize consolidation, superseded-branch closure and exact-head CI rather than opening duplicate slices.
 3. **Two-repository divergence:** only 92 paths are shared in the current path comparison. Semantic and security parity require subsystem-level review.
 4. **Frontend/backend mismatch:** a visible workspace may not have a production API. Keep capability states honest.
@@ -246,4 +255,4 @@ Report counts separately as planned, in progress, implemented-but-unverified, ve
 
 ## 11. Snapshot corrections
 
-This audit supersedes the older primary-repository status summaries for the 2026-12-21 snapshot. The canonical module catalogue is authoritative: **91 total / 42 in progress / 49 planned / 0 accepted / 0 verified**. Historical snapshots remain historical and must not be silently rewritten as if they were current observations.
+This audit supersedes the older primary-repository status summaries for the 2026-12-21 snapshot. The canonical module catalogue is authoritative: **91 total / 44 in progress / 47 planned / 0 accepted / 0 verified**. Historical snapshots remain historical and must not be silently rewritten as if they were current observations.
