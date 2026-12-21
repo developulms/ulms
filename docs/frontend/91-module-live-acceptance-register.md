@@ -5,7 +5,7 @@
 ## Baseline
 
 - Catalogue entries: **91**; unique IDs: **91**.
-- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **45 In progress**, **46 Planned**.
+- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **46 In progress**, **45 Planned**.
 - Modules verified by this register: **0**. No module is promoted to verified.
 - A workspace route is a navigation destination only. It does not prove a dedicated domain UI, API contract, authorization, tenant isolation, audit/outbox behavior, persistence, end-to-end tests or live deployment.
 
@@ -69,7 +69,7 @@
 | COM-002 | Audience targeting and segmentation | Communication and notices | communications | PLT-001, IAM-004 | Planned | Not verified |
 | COM-003 | Notification delivery orchestration | Communication and notices | communications | COM-001, INT-001 | In progress | Not verified |
 | COM-004 | Communication templates | Communication and notices | communications | COM-001 | Planned | Not verified |
-| COM-005 | User communication preferences | Communication and notices | communications | IAM-001 | Planned | Not verified |
+| COM-005 | User communication preferences | Communication and notices | communications | IAM-001 | In progress | Not verified |
 | MAC-001 | Tenant administration console | Master Admin Console | mac | PLT-002, IAM-005 | Planned | Not verified |
 | MAC-002 | Platform configuration console | Master Admin Console | mac | PLT-003, IAM-005 | In progress | Not verified |
 | MAC-003 | Security policy administration | Master Admin Console | mac | IAM-003, IAM-004, IAM-005 | Planned | Not verified |
@@ -144,3 +144,8 @@ The baseline and all 91 per-module roadmap labels above have been reconciled aga
 ## LRN-003 policy increment — 21 December 2026
 
 A pure learning-activity policy foundation has been added in the development repository. It validates draft activity metadata and availability windows, and evaluates learner/staff completion transitions fail-closed. It does not persist activities, publish them, create per-learner completion records, or provide an integrated workspace. Therefore LRN-003 is **In progress**, not complete; live acceptance remains **Not verified**.
+
+
+## COM-005 API increment — 21 December 2026
+
+A tenant-scoped self-service preference API and strict MongoDB persistence migration are proposed in the active COM-005 pull request. The increment preserves mandatory system in-app notices, applies optimistic concurrency and emits transactional preference-change metadata. The responsive preference workspace, dispatch-adapter enforcement, consent/version history and replica-set/browser acceptance remain outstanding. COM-005 remains **In progress** and live acceptance remains **Not verified**.
