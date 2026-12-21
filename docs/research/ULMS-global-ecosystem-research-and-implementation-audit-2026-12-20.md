@@ -6,25 +6,27 @@
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
 **Companion tree commit:** `b5d100f031a2a88eca2f6bf108a7c87e091813a9`
 
-## Current repository refresh — 2026-12-21 (post-PR #811)
+## Current repository refresh — 2026-12-21 (post-PR #813)
 
 This section supersedes earlier point-in-time refreshes below. Older inventories and PR counts are retained as historical snapshots, not current state.
 
-- **Current development main commit:** `3c749c9847f65cec4b586551fc9070bc5a348626` (PR #811, INT-001 provider adapter contract foundation).
-- **Current recovered-repository main commit:** `6277f75dfa119ed8bbef3f765bbd2c8d7dfe0fd1` (PR #298, refreshed parity inventory).
-- **Canonical programme:** 91 atomic modules across 16 product workstreams.
-- **Canonical source-record status:** **29 In progress, 62 Planned, 0 fully implemented and accepted, 0 verified**.
-- **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-003, DEV-001, OPS-002 and ANA-002.
-- **Open PR inventory at this observation:** 64 in `developulms/ulms`: 63 drafts and one ready, non-draft documentation PR (#812). Drafts are not merge candidates. Branch count is not a completion count.
+- **Current development main commit:** `447200ee10acf7fe63bdd1c417abb7c8a4af872c` (PR #813, current global research and repository parity refresh).
+- **Current recovered-repository main commit:** `1f8aa14d93cb2479e5b7c7d2cade7a4aca2ba17e` (PR #299, current parity inventory refresh).
+- **Canonical programme on main:** 91 atomic modules across 16 product workstreams; **29 In progress, 62 Planned, 0 fully implemented and accepted, 0 verified**.
+- **In-progress module IDs on main:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-003, DEV-001, OPS-002 and ANA-002.
+- **Open PR inventory at this observation:** 64 in `developulms/ulms`: 63 drafts and one ready, non-draft implementation PR (#814). Drafts are not merge candidates; branch count is not a completion count.
 - **PR #803:** merged as `b1b99eef41de1b1689278d78644cf9f8116e0683`; canonical catalogue/research status reconciliation.
 - **PR #804:** merged as `9cee0868c7786712d1997bcdd5ba366ac72f27d1f`; global standards research and implementation acceptance recommendations.
-- **PR #805:** merged as `d10109cfe19be2e38636290fb1ff28a702f27d1f`; OPS-002 privacy-safe structured HTTP telemetry, tests and global interceptor registration. Remaining: distributed tracing/exporters, worker/MongoDB instrumentation, metrics, collector configuration, retention/access controls, alerting, MAD integration and live acceptance.
+- **PR #805:** merged as `d10109cfe19be2e38636290fb1ff28a702f27d1f`; OPS-002 privacy-safe structured HTTP telemetry. Distributed tracing/exporters, worker/MongoDB instrumentation, metrics, collector configuration, retention/access controls, alerting, MAD integration and live acceptance remain outstanding.
 - **PR #806:** merged as `cc204207b6b2f54969d5b373c795a8bf8e432f64`; post-OPS-002 global research and repository audit refresh.
-- **PR #811:** merged as `3c749c9847f65cec4b586551fc9070bc5a348626`; INT-001 immutable versioned provider adapter descriptors, HTTPS endpoint validation, secret-store references, declared capabilities, tenant-scoped isolation, mutation idempotency, bounded retry policy and focused tests. Remaining: runtime registry, concrete connectors, credential exchange/rotation, health/circuit breakers, MAC/MAD administration, provider conformance and replica-set/end-to-end acceptance.
-- **Planned modules without a dedicated module-specific open PR title/branch:** IAM-001, IAM-005, IAM-006, IAM-007, IAM-008, FIN-004, MAC-003, MAC-004, MAD-003, MAD-004, MAD-005, INT-002, INT-004, INT-005, DEV-003, DEV-004, OFF-001, OFF-005, OPS-003, OPS-004, OPS-005 and OPS-006. This is branch/title coverage only, not a finding that no code exists. Broad PR #686 touches several of these, including FIN-004, INT-002, IAM-001, IAM-007, OFF-001 and platform/MAC areas.
-- **PR #686 broad delivery branch:** draft, 87 changed files, 4,992 additions and 123 deletions; its base `6f0f0d785d6db58a945784a20b88f65e8d1ca6b2` is stale against current main. Review its overlapping module contributions and split/rebase them deliberately; do not merge it blindly.
-- **Repository tree comparison:** 889 development files, 488 recovered-repository files, 91 shared paths, 798 development-only paths and 397 recovered-only paths (1,286 distinct paths). The full path manifest is preserved in both repositories. This is a path-only comparison; renamed or semantically equivalent files still require content-level mapping.
-- **Original-repository parity PRs #297 and #298:** merged after their required governance, dependency, CodeQL, verification and replica-set checks passed. They preserve the path manifest and parity register in the recovered repository.
+- **PR #811:** merged as `3c749c9847f65cec4b586551fc9070bc5a348626`; INT-001 immutable versioned provider adapter contract foundation. Runtime registry, concrete connectors, credential exchange/rotation, health/circuit breakers, MAC/MAD administration, provider conformance and replica-set/end-to-end acceptance remain outstanding.
+- **PR #812:** merged as `64840fecbb3036b43d4cb4556c392b4e7ee362b8`; full path-level parity inventory and audit refresh.
+- **PR #813:** merged as `447200ee10acf7fe63bdd1c417abb7c8a4af872c`; current global audit and recursive repository tree comparison.
+- **PR #814 (pending):** proposes OPS-003 health-alert policy foundation and catalogue transition to **30 In progress / 61 Planned**. It is not counted in main until exact-head checks pass and it merges.
+- **Planned modules without a dedicated module-specific open PR title/branch:** IAM-001, IAM-005, IAM-006, IAM-007, IAM-008, FIN-004, MAC-003, MAC-004, MAD-003, MAD-004, MAD-005, INT-002, INT-004, INT-005, DEV-003, DEV-004, OFF-001, OFF-005, OPS-004, OPS-005 and OPS-006. This is branch/title coverage only, not a finding that no code exists. Broad PR #686 touches several of these, including FIN-004, INT-002, IAM-001, IAM-007 and OFF-001.
+- **PR #686 broad delivery branch:** draft, 87 changed files, 4,992 additions and 123 deletions; its base `6f0f0d785d6db58a945784a20b88f65e8d1ca6b2` is stale against current main. Review overlap and split/rebase deliberately; do not merge it blindly.
+- **Current repository tree comparison:** 893 development files, 488 recovered-repository files, 91 shared paths, 802 development-only paths and 397 recovered-only paths (1,290 distinct paths). The full path manifest is preserved in both repositories. This is a path-only comparison, not semantic parity proof.
+- **Original-repository parity PRs #297, #298 and #299:** merged after their required governance, dependency, CodeQL, verification and replica-set checks passed.
 
 The canonical 91-module register remains the source of truth. A module remains In progress or Planned until its full cross-layer acceptance evidence is met; a screen, policy helper, API slice, test subset, open PR or documentation artifact alone is insufficient.
 
