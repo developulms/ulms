@@ -5,7 +5,7 @@
 ## Baseline
 
 - Catalogue entries: **91**; unique IDs: **91**.
-- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **49 In progress**, **42 Planned**.
+- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **50 In progress**, **41 Planned**.
 - Modules verified by this register: **0**. No module is promoted to verified.
 - A workspace route is a navigation destination only. It does not prove a dedicated domain UI, API contract, authorization, tenant isolation, audit/outbox behavior, persistence, end-to-end tests or live deployment.
 
@@ -60,7 +60,7 @@
 | FIN-005 | Scholarships, sponsorships and waivers | Finance and payments | finance | FIN-002, IAM-004 | In progress | Not verified |
 | FIN-006 | Refunds and financial adjustments | Finance and payments | finance | FIN-002, FIN-003 | Planned | Not verified |
 | FIN-007 | Finance reconciliation and reporting | Finance and payments | finance | FIN-002, FIN-003, FIN-006 | In progress | Not verified |
-| LIB-001 | Library catalog and holdings | Library services | library | PLT-001 | Planned | Not verified |
+| LIB-001 | Library catalog and holdings | Library services | library | PLT-001 | In progress | Not verified — tenant-scoped catalog API; holdings, digital entitlements and dedicated workspace remain open |
 | LIB-002 | Digital library resources | Library services | library | LIB-001, IAM-003 | Planned | Not verified |
 | LIB-003 | Circulation and loan management | Library services | library | LIB-001, PPL-001 | Planned | Not verified |
 | LIB-004 | Reservations and holds | Library services | library | LIB-001, LIB-003 | Planned | Not verified |
