@@ -136,8 +136,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Secrets are injected from approved stores, rotated and excluded from logs/source control."
+    "status": "In progress",
+    "acceptance": "Immutable metadata-only secret reference policy validates secret-store references, secret class, tenant/platform scope, owner and consumer allowlists, lifecycle/version and bounded rotation schedule; provider-backed retrieval, workload identity, automated rotation, revocation, key hierarchy, MAC/MAD, audit and end-to-end acceptance remain outstanding."
   },
   {
     "id": "ACA-001",
