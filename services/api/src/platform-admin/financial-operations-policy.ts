@@ -58,8 +58,9 @@ export function evaluateFinancialOperationsMetric(input: FinancialEvaluationInpu
   if (typeof metric !== "string" || !METRICS.has(metric) ||
       typeof observation.sourceMetricId !== "string" || !ID.test(observation.sourceMetricId) ||
       observation.unit !== expectedUnit[metric] ||
-      !isSafeCount(observation.value) ||
-      (metric === "failed_payment_rate" && (observation.value as number) > 1) ||
+      (metric === "failed_payment_rate"
+        ? typeof observation.value !== "number" || !Number.isFinite(observation.value) || observation.value < 0 || observation.value > 1
+        : !isSafeCount(observation.value)) ||
       (metric === "overdue_receivable_minor" && (typeof observation.currency !== "string" || !/^[A-Z]{3}$/.test(observation.currency))) ||
       (metric !== "overdue_receivable_minor" && observation.currency !== undefined) ||
       !isTimestamp(observation.windowStart) || !isTimestamp(observation.windowEnd) ||
