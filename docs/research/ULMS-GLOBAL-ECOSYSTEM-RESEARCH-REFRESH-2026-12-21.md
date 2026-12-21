@@ -305,3 +305,13 @@ As of 22 December 2026, the primary `docs/modules/catalog.md` and `apps/web/src/
 - Frappe Education: https://docs.frappe.io/education/introduction
 - Service-worker/offline operation: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation
 
+
+### 9.9 ANA-001 institutional reporting foundation — 22 December 2026
+
+PR #914 merged at `1d49b91355bee31371f6151eb80cc590783ff2cc`. It adds immutable, deterministic report-definition metadata validation for stable identifiers and versions, source references, permission declarations, non-sensitive fields and dimensions, bounded windows and row caps, visibility, minimum cohort thresholds and lifecycle state.
+
+The policy deliberately does not execute queries, grant access, prove tenant isolation, suppress small groups at runtime, persist definitions, schedule exports or deliver files. Report execution must independently enforce verified tenant context, record-level authorization, actual-result minimum-cohort and complementary suppression, inference-risk controls, query-cost bounds, audit and data lineage.
+
+The canonical catalogue now records 91 modules, 58 In progress, 33 Planned and 0 fully implemented/verified. This is a work-state update only; ANA-001 remains incomplete until its persistence, API, execution, security, frontend, replica-set and browser acceptance gates pass.
+
+Primary implementation record: `docs/modules/ANA-001-institutional-reporting-framework.md`.
