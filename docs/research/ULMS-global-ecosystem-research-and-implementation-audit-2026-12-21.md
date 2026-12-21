@@ -448,3 +448,67 @@ PR #846 merged the timetable workspace, tenant-scoped API, migration 0052 and de
 ### 19.7 OFF-001 PWA catalogue-to-code reconciliation
 
 The primary repository already merged PR #424 at `2300873968769ccffd57483826171e75963e452e`, delivering the standalone installable PWA shell, manifest, service worker, application asset precache, API cache boundary, native install lifecycle and update/offline-ready prompts. The previous Planned label was stale. The synchronized canonical catalogue, frontend traceability, live-acceptance register and coverage matrix now classify OFF-001 as **In progress**. The resulting programme count is **47 In progress / 44 Planned / 0 accepted / 0 verified complete**. Browser/device installability, offline-startup E2E, service-worker upgrade/rollback recovery and accessible install/update states remain acceptance gates; OFF-002 and OFF-003 remain separate.
+
+
+## 20. Global standards refresh — 2026-12-21
+
+This refresh distinguishes ratified standards from drafts and from implementation claims. ULMS must implement only the relevant profiles and record conformance evidence; listing a standard here does not mean ULMS is certified or compliant.
+
+### 20.1 Higher-education interoperability
+
+- **1EdTech Edu-API** is the higher-education academic-enterprise exchange standard for organizations, courses, enrolments and outcomes across SIS, LMS and campus applications. Prioritize this for ULMS-to-ULMS and external SIS integration.
+- **LTI 1.3 and LTI Advantage** remain the secure learning-tool launch and service integration baseline. Plan Assignment and Grade Services, Names and Role Provisioning Services, and Deep Linking as separately testable capabilities.
+- **OneRoster 1.2** is valuable for roster and gradebook interchange, but 1EdTech describes it primarily as a K–12 standard; do not make it the sole higher-education integration model.
+- **QTI 3.0** is the assessment interchange target for item banks, tests, results and accessible assessment delivery.
+- **CASE 1.1** supports exchange and alignment of competencies, learning outcomes, frameworks, rubrics and criteria.
+- **Caliper Analytics 1.2** should inform a versioned learning-event vocabulary and analytics ingestion contract.
+- **Common Cartridge 1.4** is listed by 1EdTech as Candidate Final; treat it as an interoperability candidate pending final status and partner requirements, not as a finalized conformance commitment.
+- **Comprehensive Learner Record / Open Badges** and W3C Verifiable Credentials provide a path for portable learner achievements and credentials. W3C Verifiable Credentials Data Model 2.0 is a Recommendation (15 May 2025); the 2.1 work visible in the December 2026 W3C reports is a Working Draft, not a Recommendation. Keep VC 2.0 as the stable baseline and isolate version upgrades behind credential adapters.
+
+### 20.2 Security and trust
+
+- Use **OWASP ASVS 5.0.0** (stable, published 30 May 2025) as a requirement-level application security verification catalogue. Map applicable requirements to APIs, frontend, integrations, platform administration and evidence.
+- Apply **NIST SP 800-207 Zero Trust** concepts: no implicit trust from network location; authenticate and authorize subjects and workloads; continuously evaluate context and protect each service boundary.
+- Keep OIDC/OAuth authorization code with PKCE, short-lived access, refresh-token rotation/reuse detection, workload identities, least privilege, secret rotation, immutable audit evidence and explicit tenant context as testable controls.
+- Add supply-chain controls: pinned dependencies, lockfile integrity, SBOM, provenance/attestations, signed releases where feasible, dependency review and vulnerability response SLAs.
+
+### 20.3 EU privacy, accessibility and governance
+
+- GDPR applies to organizations established in the EU and to relevant processing of people in the EU. Map the seven principles—lawfulness/fairness/transparency, purpose limitation, data minimisation, accuracy, storage limitation, integrity/confidentiality and accountability—to product requirements and operational evidence.
+- Provide data-subject workflows: access/export, rectification, erasure where legally applicable, restriction, portability, objection, retention and legal holds. Academic-record retention and erasure must be governed by lawful basis and jurisdiction-specific retention rules, not a universal delete button.
+- Use **WCAG 2.2** as the frontend accessibility target. Add keyboard-only journeys, focus visibility/order, target size, labels, error identification, screen-reader announcements, contrast and zoom/reflow to workspace acceptance.
+- Regulatory applicability must be assessed per institution, country, legal role and service. Do not claim NIS2 or any other regulatory compliance from generic security controls alone.
+
+### 20.4 MongoDB production reliability
+
+- MongoDB multi-document transactions require a replica set or sharded deployment; standalone MongoDB is not an acceptable production acceptance environment for transactional workflows.
+- Validate replica-set behaviour with majority write concern, journaling, failover/retry semantics, transaction duration/size limits, idempotency, duplicate delivery and outbox recovery.
+- Explicitly create and test indexes; design tenant-prefixed unique constraints and query predicates; use schema validation where appropriate; test migration rollback/forward compatibility and backup/restore.
+- Keep transactional outbox writes in the same transaction as domain changes; delivery remains at-least-once, so consumers must be idempotent and maintain deduplication state.
+
+### 20.5 Architecture decisions and implementation implications
+
+1. Build a versioned **Edu-API/LTI integration gateway** with provider adapters, tenant-scoped credentials, allow-listed redirects, signed launch validation, replay protection, rate limits and audit.
+2. Build an **academic data exchange layer** with canonical ULMS identifiers, mapping registries, versioned schemas, reconciliation reports, retry/dead-letter handling and import/export previews.
+3. Build a **portable credentials service** with issuer/holder/verifier roles, credential status/revocation, privacy-minimised presentations, key lifecycle and audit; keep cryptographic formats pluggable.
+4. Build a **learning event pipeline** that normalizes Caliper-compatible events, enforces tenant boundaries, supports consent/purpose controls and exposes governed analytics to MAD.
+5. Turn GDPR, WCAG 2.2 and ASVS into traceable acceptance requirements in the 91-module register; do not use generic checklists as a substitute for module-level tests.
+6. Extend MongoDB acceptance to replica-set failover, concurrency, tenant-crossing negatives, majority durability, outbox recovery and tested restore procedures.
+
+### 20.6 Primary sources checked
+
+- 1EdTech standards portal: https://standards.1edtech.org/
+- LTI and LTI Advantage: https://www.1edtech.org/standards/lti
+- 1EdTech specifications catalogue: https://www.1edtech.org/specifications
+- QTI 3.0 implementation guide: https://www.imsglobal.org/spec/qti/v3p0/impl/
+- CASE 1.1 implementation guide: https://www.imsglobal.org/spec/CASE/v1p1/impl/
+- OWASP ASVS 5.0: https://asvs.owasp.org/
+- NIST Zero Trust Architecture: https://csrc.nist.gov/pubs/sp/800/207/final
+- WCAG 2.2: https://www.w3.org/TR/wcag/
+- European Commission GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-and-business-organisations/principles-gdpr_en
+- W3C Verifiable Credentials 2.0: https://www.w3.org/TR/vc-data-model/
+- W3C VC 2.0 Recommendation announcement: https://www.w3.org/news/2025/the-verifiable-credentials-2-0-family-of-specifications-is-now-a-w3c-recommendation/
+- MongoDB transaction production considerations: https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
+- MongoDB production development checklist: https://www.mongodb.com/docs/manual/administration/production-checklist-development/
+
+Research source status checked on 2026-12-21. Standards version/status must be rechecked before a conformance claim or procurement commitment.
