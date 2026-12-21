@@ -1,6 +1,6 @@
 # Tenant- and user-scoped offline cache foundation
 
-This increment provides a bounded IndexedDB storage primitive for the OFF-002 workstream. It is not a complete offline synchronization implementation.
+This increment provides a bounded IndexedDB storage primitive for the OFF-002 workstream. It is a bounded local-persistence foundation, not a complete offline synchronization implementation.
 
 ## Permitted cached content
 
@@ -17,7 +17,8 @@ Each entry is partitioned by both the authenticated tenant ID and subject/user I
 - Never cache access tokens, refresh tokens, passwords, credentials, authorization headers, cookies, session material or fields with equivalent sensitive names.
 - Payloads must be JSON objects and are capped at 256 KiB per entry.
 - Expiry is mandatory and capped at seven days; callers should choose shorter lifetimes for frequently changing institutional data.
-- Expired or malformed entries are discarded on read; a maintenance operation can purge expired records.
+- Every read revalidates the stored key, tenant/user partition, permitted kind, creation/expiry chronology, seven-day maximum TTL and sensitive-field policy. Corrupted or expired entries are deleted rather than returned.
+- The maintenance purge removes both expired and structurally invalid/tampered entries.
 - Tenant/user scope cleanup is available for logout, tenant switching and account revocation integration.
 - The API is read-only. It does not queue mutations, replay requests, resolve conflicts or claim server acceptance.
 - IndexedDB is browser storage, not a trusted secret vault. Do not put grades, financial records, health/student-support records, identity documents or other restricted personal data in this cache.
