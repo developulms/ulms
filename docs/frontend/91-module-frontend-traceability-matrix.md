@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **52 In progress / 39 Planned**
+- Roadmap labels: **53 In progress / 38 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -39,7 +39,7 @@
 | ACA-007 | Academic progression and standing | Academic administration | In progress | `academicAdmin` | ACA-006, REC-004 | Not verified |
 | ACA-008 | Timetable and room scheduling | Academic administration | In progress | `academicAdmin` | ACA-005, PPL-004 | Not verified |
 | LRN-001 | Course learning workspace | Learning operations | Planned | `learning` | ACA-005, IAM-003 | Not verified |
-| LRN-002 | Learning content management | Learning operations | Planned | `learning` | LRN-001 | Not verified |
+| LRN-002 | Learning content management | Learning operations | In progress | `learning` | LRN-001 | Not verified — metadata/version and lifecycle policy foundation only; persistence, secure object storage/scanning, audience authorization, API/UI and full acceptance remain open |
 | LRN-003 | Learning activities and resources | Learning operations | In progress | `learning` | LRN-001 | Not verified |
 | LRN-004 | Assignment creation and submission | Learning operations | Planned | `learning` | LRN-001, LRN-002 | Not verified |
 | LRN-005 | Assessment and examination management | Learning operations | In progress | `learning` | ACA-005, LRN-001 | Not verified |
