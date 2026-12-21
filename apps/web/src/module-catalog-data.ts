@@ -589,8 +589,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "COM-001"
     ],
-    "status": "Planned",
-    "acceptance": "Approved templates support localization, variables and version history."
+    "status": "In progress",
+    "acceptance": "Policy validates stable identifiers, canonical BCP 47 locales, positive versions, declared/required placeholders and bounded scalar plain-text rendering; tenant-scoped persistence, immutable publication lifecycle, authorization, audit/outbox, delivery integration and full acceptance remain open."
   },
   {
     "id": "COM-005",
