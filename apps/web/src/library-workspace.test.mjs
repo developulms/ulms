@@ -7,7 +7,7 @@ const workspace = await readFile(new URL("./LibraryWorkspace.tsx", import.meta.u
 
 test("library catalog workspace is mounted in the authenticated application", () => {
   assert.match(app, /import LibraryWorkspace from "\.\/LibraryWorkspace"/);
-  assert.match(app, /view==="library"\?<><Heading view=\{view\} \/><LibraryWorkspace/);
+  assert.match(app, /view==="library"\?<><Heading view=\{view\}\/\><LibraryWorkspace/);
 });
 
 test("library workspace uses the tenant-authenticated catalog API", () => {
