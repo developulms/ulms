@@ -2,6 +2,7 @@ import { Controller, Get, Header, Req } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AllowWithoutTenant } from "../tenancy/allow-without-tenant.decorator";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
+import { RequireMfa } from "../authentication/require-mfa.decorator";
 import { PlatformMacAccessService } from "./platform-mac-access.service";
 
 @ApiTags("platform-mac")
