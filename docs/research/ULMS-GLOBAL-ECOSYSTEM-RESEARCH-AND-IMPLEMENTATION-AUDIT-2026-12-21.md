@@ -16,9 +16,9 @@ The repository README describes a 16-workstream programme and a substantial fron
 | Repository | Default branch | Live access observed for connected account | Role in programme |
 |---|---|---|---|
 | `developulms/ulms` | `main` | Admin / maintain / push | Current practical implementation target |
-| `helloinnovators4/ulms` | `main` | Read-only (pull) | Recovered source and historical evidence; preserve and compare |
+| `helloinnovators4/ulms` | `main` | Write access verified in this session (branch creation, commits and PR creation succeeded) | Recovered source and historical evidence; preserve and compare |
 
-The original repository's connected account currently reports pull-only access. Older parity documentation says both repositories were writable; that permission statement is stale and must be corrected. Do not claim cross-repository write synchronization until access is restored. Preserve original-only security, audit, MongoDB replica-set, CI and documentation evidence.
+The connected GitHub account successfully created a reconciliation branch, committed five catalogue/frontend synchronization files and opened PR #313 in the recovered repository during the 2026-12-21 audit. Write access is therefore verified for this session. Continue to verify permissions at the time of each operation; preserve original-only security, audit, MongoDB replica-set, CI and documentation evidence.
 
 The development repository has 50+ visible open draft PRs in the inspected first API page, including parallel work in library, people, finance, offline synchronization, learning, MAC/MAD, communication, reporting and academic domains. Examples of current parallel streams include #886 library workspace, #860 offline conflict policy, #858 learning content, #857 MAD financial metrics, #844 MAC security policy, #699 digital library resources, #762 student profiles and #758 tenant lifecycle. PR #875 (LIB-001 API), #880 (PPL-002 policy) and #883 (INT-004 policy) are merged; #878 was closed as superseded. These open drafts remain unaccepted. These are open drafts, not merged delivery or acceptance. PR chains with non-main bases require dependency and merge-order review.
 
