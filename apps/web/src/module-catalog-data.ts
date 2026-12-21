@@ -655,8 +655,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001",
       "IAM-005"
     ],
-    "status": "Planned",
-    "acceptance": "Synthetic demo data can be enabled/disabled, hidden/unhidden and removed; production seeding is prohibited."
+    "status": "In progress",
+    "acceptance": "Platform-scoped synthetic TEST/SANDBOX datasets; validated demo-only fixtures; production environment rejected; create/enable/disable/hide/unhide/remove via two-person approval and transactional integrity-audited execution; disabled-by-default creation and metadata-only inventory. Service/repository and replica-set HTTP test foundations exist. Browser lifecycle, all-consumer tenant isolation, production-path exclusion, retention/monitoring, accessibility/load and exact-head replica-set acceptance remain open."
   },
   {
     "id": "MAD-001",
