@@ -3,7 +3,7 @@ import { AuthorizationService } from "../authorization/authorization.service";
 import { MongoService } from "../database/mongo.service";
 import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
-import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
+import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AcademicCalendarDocument } from "./calendar.types";
 import { CreateTimetableInput, PublishTimetableInput, TimetableDocument, UpdateTimetableInput } from "./timetable.types";
