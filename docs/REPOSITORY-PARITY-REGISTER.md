@@ -1179,8 +1179,8 @@ A recursive path-level comparison was performed against both default-branch tree
 - Identical file paths: **91**
 - Development-only paths: **798**
 - Recovered-only paths: **397**
-- Distinct paths across both repositories: **1285**
+- Distinct paths across both repositories: **1286**
 
-The full deterministic path manifest is recorded in [the tree path inventory](engineering/repository-tree-path-inventory-2026-12-21.md). This is a path-only comparison: matching names do not prove matching contents, and differing names do not prove missing functionality. In particular, uppercase `DOCS/` and lowercase `docs/` require semantic document mapping. The 396 recovered-only paths are preserved as reconciliation candidates; none should be deleted or ignored merely because a path is absent from the development tree. The 798 development-only paths are likewise not evidence that the recovered repository has no equivalent capability.
+The full deterministic path manifest is recorded in [the tree path inventory](engineering/repository-tree-path-inventory-2026-12-21.md). This is a path-only comparison: matching names do not prove matching contents, and differing names do not prove missing functionality. In particular, uppercase `DOCS/` and lowercase `docs/` require semantic document mapping. The 397 recovered-only paths are preserved as reconciliation candidates; none should be deleted or ignored merely because a path is absent from the development tree. The 798 development-only paths are likewise not evidence that the recovered repository has no equivalent capability.
 
 **Parity remains incomplete:** shared-path content hashes, renamed-document mapping, code/API equivalence, workflow/toolchain compatibility, and cross-repository test/acceptance parity still require file-level review.
