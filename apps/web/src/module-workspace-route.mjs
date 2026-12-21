@@ -19,6 +19,7 @@ const WORKSTREAM_ROUTES = Object.freeze({
 
 export function getModuleWorkspaceRoute(workstream, moduleId) {
   if (moduleId === "ACA-008") return "timetable";
+  if (moduleId === "MAC-003") return "policies";
   return typeof workstream === "string" && Object.hasOwn(WORKSTREAM_ROUTES, workstream)
     ? WORKSTREAM_ROUTES[workstream]
     : undefined;
