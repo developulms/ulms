@@ -804,8 +804,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "DEV-001",
       "DEV-003"
     ],
-    "status": "Planned",
-    "acceptance": "Extensions are registered, permission-scoped, versioned and governed."
+    "status": "In progress",
+    "acceptance": "A deterministic immutable extension-manifest validator and fail-closed activation policy enforce platform/tenant scope, independent fresh approval, API/runtime compatibility, prerelease opt-in, explicit allowlisted capabilities, artifact digest and provenance references, and bounded resource declarations. Remaining: persistent registry, trusted publisher onboarding, signature/SBOM verification, scanning, credential scopes, RBAC/ABAC, sandbox execution, network isolation, audit/outbox, MAC lifecycle UX, rollback and replica-set/browser acceptance."
   },
   {
     "id": "OFF-001",
