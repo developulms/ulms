@@ -35,8 +35,7 @@ const ZERO_TRACE_ID = /^0{32}$/;
 function traceId(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const match = TRACEPARENT.exec(value);
-  if (!match || ZERO_TRACE_ID.test(match[1])) return undefined;
-  if (/^0{16}$/i.test(match[2])) return undefined;
+  if (!match || ZERO_TRACE_ID.test(match[1]) || /^0{16}$/i.test(match[2])) return undefined;
   return match[1].toLowerCase();
 }
 
@@ -57,11 +56,13 @@ export function createHttpTelemetryRecord(input: TelemetryInput): HttpTelemetryR
     !input.routeTemplate.includes("..")
     ? input.routeTemplate
     : "unmatched";
-  const statusCode = Number.isInteger(input.statusCode) && Number(input.statusCode) >= 100 && Number(input.statusCode) <= 599
-    ? Number(input.statusCode)
+  const statusValue = typeof input.statusCode === "number" ? input.statusCode : Number.NaN;
+  const statusCode = Number.isInteger(statusValue) && statusValue >= 100 && statusValue <= 599
+    ? statusValue
     : 500;
-  const durationMs = Number.isFinite(input.durationMs)
-    ? Math.max(0, Math.min(2_147_483_647, Math.floor(Number(input.durationMs))))
+  const durationValue = typeof input.durationMs === "number" ? input.durationMs : Number.NaN;
+  const durationMs = Number.isFinite(durationValue)
+    ? Math.max(0, Math.min(2_147_483_647, Math.floor(durationValue)))
     : 0;
   const observedAt = typeof input.observedAt === "string" && Number.isFinite(Date.parse(input.observedAt))
     ? new Date(input.observedAt).toISOString()
@@ -77,7 +78,7 @@ export function createHttpTelemetryRecord(input: TelemetryInput): HttpTelemetryR
     routeTemplate,
     statusCode,
     durationMs,
-    outcome: input.failed === true || statusCode >= 500 ? "error" : "success"
+    outcome: input.failed === true || statusCode >= 400 ? "error" : "success"
   });
 }
 
