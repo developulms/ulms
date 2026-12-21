@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **45 In progress / 46 Planned**
+- Roadmap labels: **46 In progress / 45 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -68,7 +68,7 @@
 | LIB-003 | Circulation and loan management | Library services | Planned | `library` | LIB-001, PPL-001 | Not verified |
 | LIB-004 | Reservations and holds | Library services | Planned | `library` | LIB-001, LIB-003 | Not verified |
 | LIB-005 | Library fines and charges | Library services | Planned | `library` | LIB-003, FIN-002 | Not verified |
-| COM-001 | Notice and announcement publishing | Communication and notices | Planned | `communications` | IAM-003 | Not verified |
+| COM-001 | Notice and announcement publishing | Communication and notices | In progress | `communications` | IAM-003 | Not verified |
 | COM-002 | Audience targeting and segmentation | Communication and notices | Planned | `communications` | PLT-001, IAM-004 | Not verified |
 | COM-003 | Notification delivery orchestration | Communication and notices | In progress | `communications` | COM-001, INT-001 | Not verified |
 | COM-004 | Communication templates | Communication and notices | Planned | `communications` | COM-001 | Not verified |
