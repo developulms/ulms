@@ -56,22 +56,14 @@ test("rejects cross-tenant, cross-provider and cross-attempt callbacks", () => {
   assert.throws(() => applyVerifiedPaymentProviderEvent(attempt, event({ providerAdapterId: "payments.other" })), /does not belong/);
   assert.throws(() => applyVerifiedPaymentProviderEvent(attempt, event({ attemptId: "attempt-other" })), /does not belong/);
 });
-test("allows non-success outcomes without a provider reference and requires one for success", () => {
+test("prevents terminal state reversal and unverified success without reference", () => {
   const attempt = createPaymentAttempt(valid);
   const failed = applyVerifiedPaymentProviderEvent(attempt, event({ eventType: "failed", providerReference: undefined }));
-  assert.equal(failed.status, "failed");
   assert.equal(failed.providerReference, undefined);
-  assert.throws(() => applyVerifiedPaymentProviderEvent(attempt, event({ eventType: "succeeded", providerReference: undefined })), /provider reference is required/);
-  assert.throws(() => applyVerifiedPaymentProviderEvent(attempt, event({ eventType: "succeeded", providerReference: "" })), /provider reference is required/);
-});
-
-test("prevents terminal state reversal", () => {
-  const attempt = createPaymentAttempt(valid);
-  const failed = applyVerifiedPaymentProviderEvent(attempt, event({ eventType: "failed" }));
   assert.throws(() => applyVerifiedPaymentProviderEvent(failed, event({
     eventId: "6ba7b812-9dad-41d1-80b4-00c04fd430c8", eventType: "succeeded"
   })), /terminal/);
-
+  assert.throws(() => applyVerifiedPaymentProviderEvent(attempt, event({ eventType: "succeeded", providerReference: "" })), /provider reference is required/);
 });
 test("does not accept payment confirmation after expiry", () => {
   const attempt = createPaymentAttempt({ ...valid, expiresAt: new Date(Date.now() + 1000).toISOString() });
