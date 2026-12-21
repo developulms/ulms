@@ -1,0 +1,172 @@
+# ULMS global ecosystem research and implementation status — 22 December 2026
+
+## Executive position
+
+ULMS is being developed as a multi-tenant university operating ecosystem, not only a learning management system. Preserve the approved React + TypeScript + Vite + Tailwind web/PWA, NestJS + Fastify API, MongoDB-native persistence, tenant-scoped security, modular domain boundaries, MAC, MAD, integration adapters, offline/device capabilities and the approved modular multi-card/multi-tab workspace design.
+
+This document is a research and engineering input. It is not a production-readiness declaration, standards certification, legal opinion, or claim that all 91 modules are complete.
+
+## 1. Live repository and programme checkpoint
+
+Repositories checked on 22 December 2026:
+
+| Repository | Default branch | Recursive tree entries | Frontend source paths | API/service paths | Docs paths |
+|---|---|---:|---:|---:|---:|
+| developulms/ulms | main | 1,101 | 280 | 483 | 288 |
+| helloinnovators4/ulms | main | 522 | 100 | 180 | 16 |
+
+Tree counts are structural measurements, not module-completion metrics. The repositories are independently governed and are not byte-identical. Preserve original-only backend, MongoDB, migration, security, frontend, test and documentation evidence until an equivalent implementation is ported and accepted through contract and integration tests. Do not wholesale-copy either repository over the other.
+
+The development repository's canonical 91-module register currently contains 16 workstreams and 91 atomic module IDs. Recounted from the module rows and mirrored frontend module data after the 22 December mainline merges:
+
+- 64 modules: In progress
+- 27 modules: Planned
+- 0 modules: fully implemented and verified
+
+A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The recovered repository currently records 57 In progress / 34 Planned / 0 verified complete. That divergence is a reconciliation item, not permission to promote statuses without matching implementation evidence.
+
+Two eligible, non-draft PRs were merged after all observed exact-head required checks succeeded:
+- PR #927, OPS-001 tenant-bound job envelope/retry policy foundation; squash merge commit ef762fd5868b7056a60ee18d37424c04a1b34768.
+- PR #928, COM-002 audience-targeting policy status and catalogue synchronization; squash merge commit ae17f01ec4d9a7fd9942e9c6417190778c40f1ce.
+
+The catalogue summary count was then corrected from 63/28 to the actual 64/27 row-level count in both canonical catalogue documents. The module data contains 91 records and independently counts to 64/27. The correction does not change module scope or claim any completed module.
+
+## 2. Global platform research and ULMS decisions
+
+### 2.1 Higher-education and LMS platforms
+
+- Open edX documents a modular platform with a core platform, independently deployed applications and React micro-frontends. Its shared frontend platform centralizes common concerns such as authentication, logging, monitoring and translations. ULMS should reuse this pattern of shared frontend capabilities while retaining its approved application shell and NestJS domain architecture.
+- Moodle uses a plugin-centred architecture with component-specific APIs and common permission, configuration and upgrade mechanisms. ULMS should provide a governed extension contract: versioned manifests, scoped permissions, stable APIs, lifecycle hooks, compatibility policy, audit and installation/upgrade controls.
+- Sakai demonstrates community-governed open-source higher education software, course workflows, feedback, messaging and LTI integration. ULMS should prioritize standards-based tool connections and institution-level governance.
+- Canvas is a useful benchmark for course, assessment, gradebook and integration workflows. Evaluate its published interfaces and implementation evidence rather than treating product feature parity as a substitute for ULMS's broader university administration scope.
+- Frappe Education is a useful benchmark for education ERP and administrative workflows. Reuse should be limited to well-isolated ideas or components after license, dependency, security, accessibility and maintenance review.
+
+### 2.2 Interoperability and learning standards
+
+Prioritize standards adapters and canonical data mappings:
+- 1EdTech Edu-API for higher-education enterprise data exchange across organizations, courses, enrollments and outcomes.
+- LTI 1.3 / LTI Advantage for secure launches and learning-tool services, including assignment and grade exchange.
+- QTI for portable assessment items, tests and results.
+- Caliper Analytics for learning-event exchange and analytics.
+- CASE for competency and academic-standard frameworks.
+- Open Badges and Comprehensive Learner Record (CLR) for verifiable, portable achievements and learner records.
+- Common Cartridge for learning-content packaging and exchange.
+- OneRoster only where K–12 roster/gradebook exchange is relevant; it is not a substitute for higher-education Edu-API.
+
+Implement these at bounded provider-adapter seams. ULMS remains the authoritative owner of its domain records. Mapping or exporting data must not silently overwrite local authoritative records. Standards support must not be described as conformance or certification until official conformance tests and certification requirements are satisfied.
+
+### 2.3 European higher education, EUDI and credentials
+
+- Erasmus Without Paper (EWP) connects institutional mobility systems. Model partner agreements, nominations, learning agreements and amendments, arrival/departure confirmations and transcripts as versioned, auditable, idempotent institutional exchanges. Keep partner credentials and adapter health in MAC; show delivery/backlog/failure state in MAD.
+- Regulation (EU) 2024/1183 establishes the European Digital Identity Framework and requires Member States to provide EUDI Wallets by the end of 2026. Design wallet support as a provider-neutral adapter, separate from ULMS OIDC sessions. Use selective disclosure and explicit relying-party/trust requirements.
+- Europass European Digital Credentials for Learning (EDC) support electronically sealed, verifiable diplomas, certificates and micro-credentials. Add issuer identity, credential schema/version, subject binding, proof/seal validation, expiry, revocation/status and audit provenance. Keep learner-controlled presentation and do not require a wallet for access to ULMS.
+- Treat European credentials as a first-class integration with student records, transcripts, achievements and developer APIs, not as a replacement for authoritative academic records.
+
+### 2.4 Privacy, security, AI governance and accessibility
+
+- GDPR data protection by design/default should become concrete domain controls: purpose limitation, minimization, retention/deletion, access restrictions, subject-rights workflows, audit and controlled exports.
+- The EU AI Act has phased application. The Commission's current timeline identifies August 2026 for most applicable provisions/transparency obligations and 2 December 2027 for rules on high-risk systems in specified Annex III areas, including certain education uses. Classification depends on intended purpose and actual use. Do not label every AI feature high-risk or assume all education AI is exempt.
+- MAC should maintain the AI-system inventory, purpose, provider/model, data classes, tenant scope, affected people, risk classification, owner, human oversight and lifecycle approvals. MAD should expose usage, risk, incidents and operational health. Consequential admissions, grading, progression and proctoring decisions require legal classification, human review and contest/appeal pathways before activation.
+- WCAG 2.2 is the accessibility target. Automated scans alone are insufficient: test keyboard-only operation, focus visibility/order, screen readers, zoom/reflow, contrast, touch target size, error/status announcements and real role-based workflows.
+
+### 2.5 MongoDB-native data and offline-first operations
+
+- Prefer effective document modelling and single-document atomicity where possible. Use MongoDB multi-document ACID transactions when business invariants span multiple documents/collections, and verify those paths on a replica set with rollback, concurrency and failure tests.
+- Tenant context must be trusted and immutable across HTTP, workers, scheduled tasks, webhooks, provider adapters and audit/outbox flows. A client-supplied tenant identifier is not an authorization source.
+- Offline writes require tenant-partitioned IndexedDB, durable mutation queues, idempotency/replay protection, explicit conflict policy, bounded retry, visible reconciliation and server-authoritative commit state. Do not use generic last-write-wins for grades, finance, identity or official records.
+- Browser service workers are event-driven and can be stopped/restarted; do not design them as permanent background daemons. The Device SDK/Local Bridge requires explicit device identity, proof-of-possession, revocation, least privilege and audit.
+
+## 3. Implementation evidence and acceptance boundary
+
+The development repository contains substantive source across the React/Vite frontend, NestJS services, MongoDB migrations and tests, documentation, CI/security workflows and infrastructure. Current work includes foundations across tenant/platform, identity, academic administration, learning, records, people, finance, library, communications, MAC/MAD, integrations, developer ecosystem, offline/device, operations and analytics.
+
+Representative evidence includes:
+- React/TypeScript/Vite/Tailwind application and modular workspace source.
+- NestJS/Fastify API services and OpenAPI-oriented structure.
+- MongoDB migration, index, validation and transactional workflow foundations.
+- OIDC/session lifecycle and tenant-bound authorization foundations.
+- Academic calendar, curriculum, course, offering, admission and enrollment workflows.
+- Gradebook/assessment and academic result foundations.
+- Student profile, communications and library workflows.
+- MAC privileged administration/policy foundations and MAD operational views.
+- PWA/static-shell, IndexedDB and offline synchronization foundations.
+- CI, CodeQL, dependency review and repository-governance automation.
+
+A source file, screen, DTO, contract, policy evaluator, migration, unit test or documentation page alone does not establish a complete module. Whole-module acceptance requires the applicable end-to-end workflow, authorization and tenant-isolation checks, persistence and concurrency behavior, audit/outbox behavior, negative tests, browser/accessibility verification, documentation and exact-head CI evidence. Production readiness additionally requires live environment, provider, deployment, operational and recovery acceptance.
+
+## 4. Sixteen parallel workstreams
+
+1. Platform and tenant foundations.
+2. Identity and access management.
+3. Academic administration.
+4. Learning operations.
+5. Grades and academic records.
+6. Student, staff and faculty.
+7. Finance and payments.
+8. Library services.
+9. Communication and notices.
+10. Master Admin Console (MAC).
+11. Master Admin Dashboard (MAD).
+12. Integration and orchestration.
+13. Developer ecosystem.
+14. Offline and device capabilities.
+15. Operations and reliability.
+16. Reporting, search and data insights.
+
+Run these in parallel where dependencies allow. Preserve existing in-progress branches and module IDs; do not start duplicate implementations where a compatible branch or PR already exists. Rebase or port stale branches onto current main only after checking their diffs and tests. Do not merge draft PRs merely because they are mergeable.
+
+## 5. Priority execution sequence
+
+### P0 — repository integrity and delivery controls
+- Recount canonical module rows, frontend data, legacy catalogue, coverage matrix and assertions after every merge.
+- Keep the two repositories' parity register current; classify paths as identical, divergent, original-only, development-only, obsolete or unresolved.
+- Maintain lockfile reproducibility, typecheck/build, tests, CodeQL, dependency review and governance gates.
+- Merge only non-draft PRs with fresh exact-head required checks successful and mergeability confirmed.
+
+### P1 — whole-project frontend and lifecycle integration
+- Continue every role workspace against all 91 module IDs; complete navigation, tabs, responsive states, loading/empty/error/success states, accessible forms, tables, filters and record detail.
+- Connect every screen to real authenticated tenant-scoped APIs and server-validated response contracts; remove placeholders and mock-only success paths from production workflows.
+- Complete student, instructor, registrar, finance, librarian, faculty/staff and platform-admin journeys.
+- Preserve the approved design system and application shell; do not redesign the ecosystem as isolated demo screens.
+
+### P2 — security, data and operations
+- Complete trusted tenant context propagation through workers, webhooks, scheduled jobs and provider integrations.
+- Finish production identity-provider configuration, MFA enrollment/recovery, privileged grant lifecycle, audit retention/search and secret rotation.
+- Complete transactional outbox/inbox, worker leases/heartbeats, idempotent execution, retries/dead-letter and replay-safe recovery.
+- Run actual replica-set HTTP integration tests for rollback, concurrency and cross-tenant negative cases.
+- Complete tenant provisioning/lifecycle, MAC configuration and Vercel sync with audited environment promotion.
+
+### P3 — domain and ecosystem expansion
+- Finish academic progression, official records/transcripts, results review/release, timetable dependencies and end-to-end enrollment.
+- Finish library resource, circulation, reservation and fines workflows.
+- Finish fee schedules, student ledger, payment attempts, reconciliation, refunds and provider adapters.
+- Finish communications targeting, preferences, localized templates and delivery orchestration.
+- Complete reporting/export/search and MAD aggregation with tenant-safe, permissioned data.
+- Deliver EWP, EDC/EUDI, Edu-API, LTI, QTI and Caliper adapters through provider contracts and sandbox/conformance testing.
+- Complete durable offline workflows and Device SDK lifecycle/security acceptance.
+
+## 6. Source register
+
+Official and primary references consulted for this refresh:
+
+- 1EdTech Standards Portal: https://standards.1edtech.org/
+- Edu-API: https://www.1edtech.org/standards/edu-api
+- LTI: https://www.1edtech.org/standards/lti
+- Open edX architecture: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- Open edX platform overview: https://docs.openedx.org/en/latest/developers/concepts/platform_overview.html
+- Moodle architecture: https://docs.moodle.org/dev/Moodle_architecture
+- Moodle component communication: https://moodledev.io/general/development/policies/component-communication
+- Sakai: https://www.sakailms.org/
+- Erasmus Without Paper: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp
+- EWP workflow: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp/how-it-works
+- EUDI Regulation: https://digital-strategy.ec.europa.eu/en/policies/eudi-regulation
+- Europass EDC: https://europass.europa.eu/en/european-digital-credentials-learning
+- EU AI Act timeline: https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act
+- GDPR: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/
+- WCAG 2.2: https://www.w3.org/TR/wcag/
+- MongoDB transactions: https://www.mongodb.com/docs/manual/core/transactions/
+- PWA offline/background operation: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation
+
+## 7. Verification and limitations
+
+This refresh uses repository tree/catalogue evidence and official documentation. It does not claim that every external source was exhaustively evaluated, that every module has been independently tested in a live environment, or that ULMS is production-ready. Research findings are design/backlog inputs; each implementation decision still requires license, security, privacy, accessibility, compatibility and operational review.
