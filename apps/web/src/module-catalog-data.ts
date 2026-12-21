@@ -222,8 +222,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005",
       "PPL-004"
     ],
-    "status": "Planned",
-    "acceptance": "Schedules validate staff, cohort, room and time conflicts."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped timetable create/list/get/update/publish API, strict MongoDB migration 0052, transactional writes and outbox, trusted tenant context, authorization, optimistic concurrency, and responsive timetable workspace with deterministic weekly room/staff/cohort conflict detection are implemented (PR #846, merge 8d5563140495a69942f2e9833b5664af3909e6bf). Remaining: authoritative room/staff/cohort registry validation, academic-term dependency integration, history/cancellation/archive lifecycle, timezone/DST/date-specific exceptions, replica-set concurrent create/update and cross-tenant HTTP negative tests, explicit permission seeding, and full browser E2E plus WCAG 2.2 acceptance. ACA-008 remains in progress; this is not whole-module acceptance."
   },
   {
     "id": "LRN-001",
