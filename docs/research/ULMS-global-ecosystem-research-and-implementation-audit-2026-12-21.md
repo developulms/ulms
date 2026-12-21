@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-21  
 **Primary repository:** `developulms/ulms`  
-**Audited main commit:** `5bfe25faaca9922be37383a897348445e7b72d90`  
+**Audited main commit after MAD-004 merge:** `6167b12445486fe850ee95fa54ebce9ff78a9077`  
 **Companion repository:** `helloinnovators4/ulms`  
 **Companion main commit:** `ee178c4bd5b4feafad166dc4e5326569582b4c55`  
 **Canonical module register:** `docs/modules/catalog.md` on the primary repository.
@@ -12,13 +12,13 @@
 ## 1. Executive findings
 
 - The canonical programme contains **91 atomic modules across 16 workstreams**.
-- The current primary-repository catalogue classifies **42 In progress, 49 Planned, 0 fully implemented and accepted, and 0 verified complete**.
+- The current primary-repository catalogue classifies **43 In progress, 48 Planned, 0 fully implemented and accepted, and 0 verified complete**.
 - “In progress” means a partial implementation, policy, UI/API slice, test or other delivery has begun. It does not mean end-to-end operational.
 - The primary repository main tree contains **928 files**: 270 under `apps/web/src/`, 229 under `services/api/src/`, 152 under `services/api/test/`, 236 under `docs/`, and 58 migration-path files matching the audit's migration scan.
 - The companion repository main tree contains **493 files**: 98 under `apps/web/src/`, 168 under `services/api/src/`, 77 under `services/api/test/`, 203 under `docs/`, and 57 migration-path files matching the same scan.
 - Current path-level comparison: 92 shared file paths, 836 primary-only paths, and 401 companion-only paths. This is path evidence only, not semantic equivalence; it is not a license to overwrite either repository.
 - At observation, the primary repository had 65 open pull requests, all drafts; the companion repository had 6 open pull requests, all drafts. Draft work is not merged work.
-- The latest primary main commit is `5bfe25f` (MAD-003 reliability SLI/SLO policy increment). The companion main commit is `ee178c4` (MAC-004 integration/infrastructure administration increment).
+- The latest primary main commit at this audit refresh is `6167b12` (MAD-004 resource utilization and capacity policy foundation merged). The companion main commit is `ee178c4` (MAC-004 integration/infrastructure administration increment).
 - Current CI evidence is commit-specific. Green CI does not prove all modules, live IdP, production integrations, deployment, backup/restore or user journeys are accepted.
 
 ## 2. Canonical 91-module status
@@ -37,7 +37,7 @@
 | Library services | 5 | 0 | 5 |
 | Communication and notices | 5 | 1 | 4 |
 | Master Admin Console | 5 | 2 | 3 |
-| Master Admin Dashboard | 5 | 2 | 3 |
+| Master Admin Dashboard | 5 | 3 | 2 |
 | Integration and orchestration | 5 | 3 | 2 |
 | Developer ecosystem | 4 | 1 | 3 |
 | Offline and device capabilities | 5 | 1 | 4 |
@@ -56,7 +56,7 @@
 - Finance: FIN-005, FIN-007.
 - Communications: COM-003.
 - MAC: MAC-002, MAC-004.
-- MAD: MAD-002, MAD-003.
+- MAD: MAD-002, MAD-003, MAD-004.
 - Integrations: INT-001, INT-002, INT-003.
 - Developer ecosystem: DEV-001.
 - Offline/device: OFF-002.
@@ -73,7 +73,7 @@
 - Library: LIB-001, LIB-002, LIB-003, LIB-004, LIB-005.
 - Communications: COM-001, COM-002, COM-004, COM-005.
 - MAC: MAC-001, MAC-003, MAC-005.
-- MAD: MAD-001, MAD-004, MAD-005.
+- MAD: MAD-001, MAD-005.
 - Integrations: INT-004, INT-005.
 - Developer ecosystem: DEV-002, DEV-003, DEV-004.
 - Offline/device: OFF-001, OFF-003, OFF-004, OFF-005.
@@ -112,7 +112,7 @@ Finance includes scholarship/waiver and read-only reconciliation policy foundati
 
 MAC foundations cover platform configuration policy, integration/provider governance, privileged grant inventory, environment configuration and demo-data controls. MAC still needs full authenticated administration APIs and workspaces, durable configuration registry, approval workflow, Vercel sync/drift/rollback and deployment verification. Demo data remains synthetic, isolated, reversible and prohibited from automatic production seeding.
 
-MAD includes tenant activity/onboarding visibility and service reliability SLI/SLO policy foundations. Authoritative telemetry ingestion, freshness, resource and financial metrics, alert lifecycle, backup posture and complete operational dashboards remain outstanding.
+MAD includes tenant activity/onboarding visibility, service reliability SLI/SLO policy, and a deterministic resource utilization/capacity evaluation policy. MAD-004 validates source attribution, resource type/unit, capacity, usage, canonical measurement windows, sample size and freshness; it returns healthy/warning/critical/unknown with headroom. It does not collect live telemetry or persist trends. Authoritative telemetry ingestion, durable resource trends, MAC-governed inventory/thresholds, MAD charts, financial metrics, alert lifecycle, backup posture and complete operational dashboards remain outstanding.
 
 ### 3.7 Offline, devices and operations
 
@@ -203,7 +203,7 @@ For every module, complete the vertical slice: workspace/UI, authenticated API, 
 
 ## 8. Prioritized blockers and risks
 
-1. **Catalogue drift:** README and older research snapshots report 40/51 and 39/52 while the current canonical catalogue reports 42/49. Synchronize all summaries to the catalogue.
+1. **Catalogue drift:** older research snapshots contain 40/51, 39/52 and 42/49 totals. The refreshed canonical catalogue and README now report 43/48. Keep older dated observations explicitly historical and update current summaries only when the canonical catalogue changes.
 2. **PR accumulation:** the primary repository has many open drafts; prioritize consolidation, superseded-branch closure and exact-head CI rather than opening duplicate slices.
 3. **Two-repository divergence:** only 92 paths are shared in the current path comparison. Semantic and security parity require subsystem-level review.
 4. **Frontend/backend mismatch:** a visible workspace may not have a production API. Keep capability states honest.
@@ -246,4 +246,4 @@ Report counts separately as planned, in progress, implemented-but-unverified, ve
 
 ## 11. Snapshot corrections
 
-This audit supersedes the older primary-repository status summaries for the 2026-12-21 snapshot. The canonical module catalogue is authoritative: **91 total / 42 in progress / 49 planned / 0 accepted / 0 verified**. Historical snapshots remain historical and must not be silently rewritten as if they were current observations.
+This audit supersedes the older primary-repository status summaries for the 2026-12-21 snapshot. The canonical module catalogue is authoritative: **91 total / 43 in progress / 48 planned / 0 accepted / 0 verified**. Historical snapshots remain historical and must not be silently rewritten as if they were current observations.
