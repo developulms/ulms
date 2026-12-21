@@ -308,3 +308,59 @@ This addendum records a fresh GitHub recheck after the earlier follow-up entries
 - The European Student Card Initiative and Erasmus Without Paper provide an important European higher-education mobility integration target: institution-controlled student mobility systems exchange records through a secure network, while the European Student Card supports student-status verification. Treat EWP/ESC as opt-in institution-level adapters with explicit consent, purpose, data minimisation and partner authorization: https://erasmus-plus.ec.europa.eu/european-student-card-initiative and https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp.
 - GDPR remains the core EU personal-data processing framework; map controller/processor roles, lawful purposes, data-subject rights, retention, access controls, processor agreements and cross-border transfer requirements to each institutional tenant and integration: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/.
 - ISO 21001:2025 is the current second edition for educational-organization management systems. Use it as a process/governance requirements reference for institutional quality, learner focus, continual improvement and evidence management, not as a claim of ULMS certification: https://www.iso.org/standard/21001.
+
+
+## 15. Global research refresh — 21 December 2026
+
+This refresh incorporates current official standards and platform documentation. It is a design and compliance research baseline, not evidence that ULMS is certified or that every adapter has shipped.
+
+### Higher-education interoperability and credentials
+
+- **Edu-API** is the primary 1EdTech higher-education enterprise-data interoperability target for organizations, courses, enrollments and outcomes across SIS/LMS/campus applications. Define canonical ULMS resource mappings, OAuth/OIDC trust, tenant/organization scoping, version negotiation and conformance fixtures.
+- **LTI 1.3 / LTI Advantage** is the secure launch and learning-tool integration target. Implement issuer/client registration, OIDC login initiation, signed JWT validation, OAuth2 service tokens, deployment/context/role mapping, Assignment and Grade Services, Names and Roles Provisioning, deep linking and privacy controls. Never trust launch claims without signature, audience, issuer, deployment and nonce validation.
+- **QTI** for item/test/result exchange; **CASE** for competency and standards frameworks; **Common Cartridge** for learning package portability; **Caliper** for event semantics; **Open Badges 3.0** and **Comprehensive Learner Record** for portable achievement/credential evidence.
+- 1EdTech explicitly distinguishes publishing a specification from certification: ULMS must not claim conformance until it has completed the applicable 1EdTech certification process. Sources: https://standards.1edtech.org/, https://www.1edtech.org/standards/edu-api, https://standards.1edtech.org/lti/, https://www.1edtech.org/specifications, https://www.imsglobal.org/spec/ob/v3p0.
+
+### European higher-education integration and regulation
+
+- **Erasmus Without Paper (EWP)** is an institution-to-institution network for secure digital exchange of Erasmus mobility data. Treat EWP as an opt-in institutional adapter with partner discovery/registration, API authentication, mobility agreement and nomination workflows, idempotent message processing, audit, retry/reconciliation and data minimisation. EWP participation is an institution-level integration, not an individual user sign-up. Source: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp.
+- **GDPR** controls personal-data processing: document controller/processor roles, purpose and lawful basis, minimisation, retention, access and correction rights, processor agreements, security and transfer safeguards. Apply these requirements to tenant data, analytics, identity, learning records, AI features and external providers. Source: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/.
+- **EU AI Act** timing must be tracked against the current amended implementation timeline, not a stale generic summary. The European Commission reports that the AI Omnibus entered into force 27 July 2026; transparency provisions and applicable enforcement milestones start 2 August 2026, while certain high-risk Annex III system rules are scheduled for 2 December 2027 and high-risk AI embedded in regulated products for 2 August 2028. ULMS must inventory each AI use case and intended purpose, determine whether it is an education high-risk use, retain human oversight and transparency, and obtain specialist legal review before deployment. Source: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai and https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act.
+- **ISO 21001:2025** can inform educational-organization management, learner focus, evidence and continual-improvement processes; it is not a substitute for institution-specific accreditation or a claim of ULMS certification. Source: https://www.iso.org/standard/21001.
+
+### Accessibility and application security
+
+- **WCAG 2.2** is the W3C-recommended target for new and updated ULMS experiences. Include keyboard operation, visible/focused controls, focus not obscured, target size, accessible authentication, error identification, labels/instructions, status announcements, reflow, contrast and screen-reader testing. Accessibility acceptance must cover real role-based workflows, not only component snapshots. Source: https://www.w3.org/TR/WCAG22/.
+- **OWASP ASVS 5.0.0** (stable release, 30 May 2025) should become a traceable verification baseline for web/API controls. Map relevant requirements to authentication, session, authorization, input/output validation, file handling, cryptography, API security, logging and configuration. Use risk-appropriate verification levels and retain evidence; passing a scanner alone is not ASVS verification. Source: https://asvs.owasp.org/.
+- Threat model cross-tenant access, tenant-switch cache leakage, object-level authorization, webhook replay, privilege escalation, file upload abuse, secrets exposure, session fixation, event poisoning, SSRF, unsafe AI tool use and supply-chain compromise. Require negative tests at HTTP and worker boundaries.
+
+### Learning-platform and frontend architecture benchmarks
+
+- Open edX's current architecture documents stable APIs between platform components and a mix of core platform services, independently deployed applications and React micro-frontends. Its accepted OEP-65 frontend-composability decision is a useful reference for independently composed frontend capability boundaries. Use the pattern to keep ULMS workspaces independently maintainable while preserving one ULMS shell, design system, authorization model and NestJS/Fastify API contracts; do not copy its Django/Python backend or assume its licensing permits source reuse. Sources: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html, https://docs.openedx.org/en/latest/developers/concepts/platform_overview.html, https://docs.openedx.org/projects/openedx-proposals/en/latest/architectural-decisions/oep-0065-arch-frontend-composability.html.
+- Compare Canvas, Moodle and other LMS products at the workflow level: course design, learner navigation, assessments, grading, discussion, analytics, integrations, plugin lifecycle, localization, accessibility and administration. Keep ULMS-owned domain semantics and a provider-neutral adapter boundary. Do not equate feature parity or a familiar screen with an operational implementation.
+
+### MongoDB, reliability and observability
+
+- MongoDB multi-document transactions provide ACID semantics for operations spanning multiple documents/collections, while single-document writes are atomic. Use transactions where business invariants cross documents; prefer schema design and bounded aggregates where transactions are unnecessary.
+- Retryable writes require replica-set or sharded topology. Transaction commit/abort retries are distinct from writes inside a transaction, which are not individually retryable. Add idempotency keys, unique constraints, explicit transaction retry handling and transactional outbox/inbox processing; never assume retryWrites alone makes a business operation exactly-once. Sources: https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/core/retryable-writes/.
+- **OpenTelemetry** should standardize correlated traces, metrics and logs across API, workers, integrations and UI-facing services. MAD indicators need source attribution, measurement windows, freshness, sample sufficiency and clear unknown states; never render missing telemetry as healthy or manufacture operational values. Source: https://opentelemetry.io/docs/concepts/signals/.
+
+### PWA, offline and device engineering
+
+- Keep the installable PWA shell separate from offline business-data readiness. Service-worker cache must exclude authenticated API responses unless a deliberately designed, encrypted, user/tenant-partitioned offline store exists.
+- IndexedDB records need tenant/user/device ownership, schema version, expiry, encryption/key lifecycle, mutation IDs, idempotent replay, conflict state and revocation behavior. Offline support must not cache privileged or sensitive records by default.
+- Background Sync is an enhancement, not a guaranteed cross-browser execution mechanism. Provide foreground retry, connectivity state, durable outbox and explicit pending/conflict UI. Test browser termination, quota pressure, stale sessions, tenant switching, revoked devices and repeated delivery.
+
+### Implementation implications and prioritised research backlog
+
+1. Build an interoperability adapter registry with versioned provider contracts and certification/conformance evidence.
+2. Finish role-specific frontend vertical slices against real tenant-scoped APIs, with WCAG 2.2 acceptance.
+3. Map ASVS controls to API, UI, worker, integration and infrastructure tests.
+4. Implement GDPR data inventory, retention, subject-rights workflows and processor/provider registers.
+5. Establish AI inventory, risk classification, transparency, human oversight and model/provider governance before AI features are enabled.
+6. Make MongoDB replica-set tests, transaction retry/idempotency and outbox/inbox acceptance mandatory for business-critical writes.
+7. Make MAD consume OpenTelemetry-backed measurements with freshness and unknown states.
+8. Complete offline-device lifecycle and data protection separately from PWA shell installability.
+9. Preserve a license/source register for every third-party dependency and copied file; verify exact versions, transitive licenses, notices and security advisories.
+
+Research links and standards are subject to change. Recheck the official specification and applicable legal text when implementing each adapter or control.
