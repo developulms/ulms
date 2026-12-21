@@ -108,7 +108,7 @@ export class PlatformAuthorizationPolicyService {
         await this.appendAudit({
           actorId, tenantId: policy.tenantId, outcome: authorized ? "SUCCESS" : "DENIED",
           action: "platform.authorization-policy.approval.request",
-          resourceId: policy.tenantId + ":" + policy.id, requestId: input.requestId
+          resourceId: policy.id, requestId: input.requestId
         }, now, session);
       });
     } catch (cause) {
@@ -186,7 +186,7 @@ export class PlatformAuthorizationPolicyService {
           await this.appendAudit({
             actorId, tenantId: policy.tenantId, outcome: "DENIED",
             action: "platform.authorization-policy.apply",
-            resourceId: policy.tenantId + ":" + policy.id, requestId: input.requestId
+            resourceId: policy.id, requestId: input.requestId
           }, now, session);
           return { authorized: false, changed: false };
         }
@@ -197,7 +197,7 @@ export class PlatformAuthorizationPolicyService {
           await this.appendAudit({
             actorId, tenantId: policy.tenantId, outcome: "DENIED",
             action: "platform.authorization-policy.apply",
-            resourceId: policy.tenantId + ":" + policy.id, requestId: input.requestId
+            resourceId: policy.id, requestId: input.requestId
           }, now, session);
           return { authorized: true, changed: false };
         }
@@ -206,7 +206,7 @@ export class PlatformAuthorizationPolicyService {
           await this.appendAudit({
             actorId, tenantId: policy.tenantId, outcome: "DENIED",
             action: "platform.authorization-policy.apply",
-            resourceId: policy.tenantId + ":" + policy.id, requestId: input.requestId
+            resourceId: policy.id, requestId: input.requestId
           }, now, session);
           return { authorized: true, changed: false };
         }
@@ -220,7 +220,7 @@ export class PlatformAuthorizationPolicyService {
         await this.appendAudit({
           actorId, tenantId: policy.tenantId, outcome: "SUCCESS",
           action: "platform.authorization-policy.apply",
-          resourceId: policy.tenantId + ":" + policy.id, requestId: input.requestId
+          resourceId: policy.id, requestId: input.requestId
         }, now, session);
         return { authorized: true, version, changed: true };
       });
