@@ -408,6 +408,6 @@ A reusable raw-body HMAC-SHA256 verification policy now authenticates signed web
 The new lifecycle policy defines bounded invitations, subject-only unexpired acceptance, suspension/reactivation, terminal deactivation, reason requirements and optimistic version checks. IAM-006 is **In progress**; identity linking, invitation delivery, transactional persistence/audit, authorization, downstream session revocation and browser acceptance remain open.
 
 
-## IAM-002 privileged MFA route enforcement increment — 2026-12-21
+## IAM-002 MFA assurance and privileged step-up increment — 2026-12-21
 
-The global guard now enforces trusted OIDC MFA evidence through route metadata on current privileged MAC grant, hosting, demo-data and audit operations. IAM-002 is **In progress**; provider-managed enrollment/recovery, full route inventory and live identity-provider browser acceptance remain outstanding.
+The existing trusted OIDC resolver preserves signed ACR/AMR/auth_time context and the platform-admin step-up policy checks explicit MFA method semantics and freshness. Privileged MAC services perform step-up together with grant/scope authorization and transactionally audit success and denial. IAM-002 remains **In progress**; provider-managed factor lifecycle, complete sensitive-route inventory and live IdP/browser acceptance remain open.
