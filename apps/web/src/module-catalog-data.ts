@@ -836,8 +836,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OFF-002",
       "INT-003"
     ],
-    "status": "Planned",
-    "acceptance": "Queued changes synchronize reliably with retry and observability."
+    "status": "In progress",
+    "acceptance": "Tenant/user-scoped IndexedDB queue with idempotency, atomic worker leases, lease-owner-checked settlement, bounded payloads and credential rejection; supports accepted, retry, blocked-auth and explicit-conflict states with capped exponential backoff. Concrete authenticated API handlers, background scheduling, conflict UI, retention/quota controls, audit/telemetry and browser/replica-set acceptance remain outstanding."
   },
   {
     "id": "OFF-004",
