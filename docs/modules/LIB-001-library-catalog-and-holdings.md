@@ -14,10 +14,9 @@ The API foundation provides tenant-owned catalog records for books, journals, th
 
 - Physical holdings/copy inventory, barcode/asset identity and location/shelf management.
 - Digital-resource entitlement/licence validation and provider links.
-- Browser E2E, tenant-switch/error-path verification and WCAG 2.2 acceptance for the newly mounted library workspace.
 - Update, withdraw, archive and full catalog metadata lifecycle.
 - Fine-grained permission provisioning and audited administrative workflows.
-- Replica-set HTTP tenant-negative tests, concurrent uniqueness tests, browser E2E and WCAG 2.2 acceptance.
+- Replica-set HTTP tenant-negative tests, concurrent uniqueness tests, browser E2E, tenant-switch/error-path verification and WCAG 2.2 acceptance for the mounted workspace.
 - Integration with circulation, holds, reservations, fines and student/staff identity.
 
 LIB-001 is **In progress**, not accepted. The API and responsive catalog workspace are a foundation, not complete catalog-and-holdings management.
