@@ -88,6 +88,12 @@ test("every catalogue workstream resolves to a reachable, configured application
   }
 });
 
+test("LIB-001 resolves to its dedicated authenticated tenant-scoped catalogue workspace", () => {
+  assert.equal(getModuleWorkspaceRoute("Library services", "LIB-001"), "library");
+  assert.match(app, /import LibraryWorkspace from "\.\/LibraryWorkspace"/);
+  assert.match(app, /view==="library"\?<LibraryWorkspace key=\{activeTenant\|\|"no-active-tenant"\} request=\{request\}\/>/);
+});
+
 test("planned domain workspaces explicitly avoid fabricated records and simulated transactions", () => {
   assert.match(domain, /No sample records are shown/);
   assert.match(domain, /no business transaction is simulated/);
