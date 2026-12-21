@@ -37,15 +37,19 @@ function canonicalUtc(value: unknown): value is string {
 }
 
 function normalizePolicy(value: unknown, now: Date): AuthorizationPolicy {
-  if (!isPlainRecord(value) || Reflect.ownKeys(value).some(key =>
-    typeof key !== "string" || !POLICY_KEYS.has(key) ||
-    !Object.getOwnPropertyDescriptor(value, key)?.enumerable ||
-    !Object.prototype.hasOwnProperty.call(Object.getOwnPropertyDescriptor(value, key) ?? {}, "value")
-  ) || Object.keys(value).length !== POLICY_KEYS.size) {
+  if (!isPlainRecord(value)) {
+    throw new BadRequestException("The authorization policy must be a plain object.");
+  }
+  const keys = Object.keys(value);
+  if (keys.length !== POLICY_KEYS.size || keys.some(key => !POLICY_KEYS.has(key))) {
     throw new BadRequestException("The authorization policy must contain exactly the supported fields.");
   }
   const policy = value as unknown as AuthorizationPolicy;
-  if (!IDENTIFIER.test(policy.tenantId) || !IDENTIFIER.test(policy.id) ||
+  if (typeof policy.tenantId !== "string" || typeof policy.id !== "string" ||
+      typeof policy.effect !== "string" || typeof policy.action !== "string" ||
+      typeof policy.resourceType !== "string" || typeof policy.status !== "string" ||
+      typeof policy.validFrom !== "string" || typeof policy.validUntil !== "string" ||
+      !IDENTIFIER.test(policy.tenantId) || !IDENTIFIER.test(policy.id) ||
       !ACTION.test(policy.action) || policy.action.length > 128 ||
       !ACTION.test(policy.resourceType) || policy.resourceType.length > 128 ||
       !["ALLOW", "DENY"].includes(policy.effect) ||
