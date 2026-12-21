@@ -48,7 +48,7 @@ test("classifies warning, critical and over-capacity observations", () => {
 
 test("does not claim healthy for stale telemetry or insufficient samples", () => {
   assert.equal(evaluateResourceUtilization({
-    ...base, observation: { ...base.observation, observedAt: "2026-12-21T11:40:00.000Z" }
+    ...base, observation: { ...base.observation, windowStart: "2026-12-21T11:20:00.000Z", windowEnd: "2026-12-21T11:30:00.000Z", observedAt: "2026-12-21T11:40:00.000Z" }
   }, now).reason, "TELEMETRY_STALE");
   assert.equal(evaluateResourceUtilization({
     ...base, observation: { ...base.observation, sampleCount: 2 }
