@@ -4,14 +4,14 @@
 **Repository audited:** `developulms/ulms`, default branch `main`  
 **Main tree commit:** `598d1c4d089117738a3ec466473f852ba545d093`  
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
-**Companion tree commit:** `16d6dba6ae90d0d537cb3d09232cfef28f3f92e9`
+**Companion tree commit:** `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`
 
 ## Current repository refresh — 2026-12-21 (post-PR #825)
 
 This is the latest verified checkpoint and supersedes earlier snapshots below. Older inventories and PR counts are retained as historical records, not current state.
 
 - **Development main:** `598d1c4d089117738a3ec466473f852ba545d093`.
-- **Recovered repository main:** `16d6dba6ae90d0d537cb3d09232cfef28f3f92e9`.
+- **Recovered repository main:** `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`.
 - **Canonical programme:** 91 atomic modules across 16 workstreams; **39 In progress, 52 Planned, 0 fully implemented and accepted, 0 verified**.
 - **In-progress IDs:** PLT-001–PLT-006; IAM-001–IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAD-002; INT-001, INT-002, INT-003; DEV-001; OFF-002; OPS-002, OPS-003, OPS-004; ANA-002. The exact canonical rows are the source of truth.
 - **Open PR inventory:** 62 open PRs, all 62 drafts at this observation; no ready PRs. A draft branch is not a merged implementation.
