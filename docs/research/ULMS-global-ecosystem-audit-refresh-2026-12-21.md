@@ -10,7 +10,7 @@ This is an additive evidence and research refresh. It does not replace the canon
 
 ## 1. Corrected programme status and source-of-truth discrepancies
 
-The current development repository catalogue at `docs/modules/catalog.md` declares **91 atomic modules: 40 In progress, 51 Planned, 0 fully implemented and verified**. The module catalog is the current row-level status source for that repository.
+The current development repository catalogue header declares **91 atomic modules: 40 In progress, 51 Planned**, but a direct count of its 91 module rows on main yields **39 In progress, 52 Planned, 0 fully implemented and verified**. The frontend mirror independently marks IAM-001 In progress while the documentation catalogue marks it Planned. Therefore the row-level mainline baseline is 39/52, with a known IAM-001/header/mirror inconsistency. The separate branch `feat/mac-004-provider-infrastructure-governance` proposes to reconcile IAM-001 against existing OIDC/session evidence and start MAC-004; its projected 41/50 count is not mainline until that PR merges.
 
 The existing global audit document at `docs/research/ULMS-global-ecosystem-research-and-implementation-audit-2026-12-20.md` still states **39 In progress / 52 Planned** in its 2026-12-21 refresh section. That is an internal one-module discrepancy and must be reconciled against the catalogue and `apps/web/src/module-catalog-data.ts` before the audit document is treated as the current count.
 
