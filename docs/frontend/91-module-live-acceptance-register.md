@@ -5,7 +5,7 @@
 ## Baseline
 
 - Catalogue entries: **91**; unique IDs: **91**.
-- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **52 In progress**, **39 Planned**.
+- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **55 In progress**, **36 Planned**.
 - Modules verified by this register: **0**. No module is promoted to verified.
 - A workspace route is a navigation destination only. It does not prove a dedicated domain UI, API contract, authorization, tenant isolation, audit/outbox behavior, persistence, end-to-end tests or live deployment.
 
@@ -36,7 +36,7 @@
 | ACA-007 | Academic progression and standing | Academic administration | academicAdmin | ACA-006, REC-004 | In progress | Not verified |
 | ACA-008 | Timetable and room scheduling | Academic administration | academicAdmin | ACA-005, PPL-004 | In progress | Not verified |
 | LRN-001 | Course learning workspace | Learning operations | learning | ACA-005, IAM-003 | Planned | Not verified |
-| LRN-002 | Learning content management | Learning operations | learning | LRN-001 | Planned | Not verified |
+| LRN-002 | Learning content management | Learning operations | learning | LRN-001 | In progress | Not verified — metadata/lifecycle policy only; API, persistence, object storage, audience authorization and workspace remain open |
 | LRN-003 | Learning activities and resources | Learning operations | learning | LRN-001 | In progress | Not verified |
 | LRN-004 | Assignment creation and submission | Learning operations | learning | LRN-001, LRN-002 | Planned | Not verified |
 | LRN-005 | Assessment and examination management | Learning operations | learning | ACA-005, LRN-001 | In progress | Not verified |
@@ -79,7 +79,7 @@
 | MAD-002 | Tenant activity and onboarding visibility | Master Admin Dashboard | mad | PLT-002, INT-003 | In progress | Not verified |
 | MAD-003 | Service performance and reliability metrics | Master Admin Dashboard | mad | OPS-002 | In progress | Not verified |
 | MAD-004 | Resource utilization and capacity view | Master Admin Dashboard | mad | OPS-002, OPS-003 | In progress | Not verified |
-| MAD-005 | Financial metrics and operational alerts | Master Admin Dashboard | mad | FIN-007, OPS-002 | Planned | Not verified |
+| MAD-005 | Financial metrics and operational alerts | Master Admin Dashboard | mad | FIN-007, OPS-002 | In progress | Not verified — aggregate metric policy only; ingestion, durable aggregation, dashboard and alert lifecycle remain open |
 | INT-001 | Provider adapter framework | Integration and orchestration | integrations | PLT-003 | In progress | Not verified |
 | INT-002 | Webhook intake and verification | Integration and orchestration | integrations | INT-001 | In progress | Not verified |
 | INT-003 | Durable event and transactional outbox | Integration and orchestration | integrations | PLT-001 | In progress | Not verified |
@@ -92,7 +92,7 @@
 | OFF-001 | Progressive Web App shell and installability | Offline and device capabilities | devices | PLT-003 | In progress | Not verified |
 | OFF-002 | IndexedDB local persistence | Offline and device capabilities | devices | OFF-001, IAM-001 | In progress | Not verified |
 | OFF-003 | Durable offline synchronization engine | Offline and device capabilities | devices | OFF-002, INT-003 | Planned | Not verified |
-| OFF-004 | Synchronization conflict resolution | Offline and device capabilities | devices | OFF-003 | Planned | Not verified |
+| OFF-004 | Synchronization conflict resolution | Offline and device capabilities | devices | OFF-003 | In progress | Not verified — deterministic decision policy only; OFF-003 replay, durable conflict records and user resolution remain open |
 | OFF-005 | ULMS Device SDK and device registration | Offline and device capabilities | devices | IAM-005, OFF-001 | Planned | Not verified |
 | OPS-001 | Background worker and job orchestration | Operations and reliability | platformOperations | INT-003 | Planned | Not verified |
 | OPS-002 | Centralized logs, metrics and traces | Operations and reliability | platformOperations | PLT-003 | In progress | Not verified |
@@ -138,7 +138,7 @@ The older `DOCS/ULMS-Module-Delivery-Register.md` in `helloinnovators4/ulms` rec
 
 ## Catalogue reconciliation — 21 December 2026
 
-The baseline and all 91 per-module roadmap labels above have been reconciled against the canonical development catalogue `docs/modules/catalog.md` on 2026-12-21. The authoritative current split is **52 In progress / 39 Planned**. All 91 live-acceptance values remain **Not verified**; this update changes roadmap traceability only and does not promote any module to accepted or complete. Older dated snapshots elsewhere in this register remain historical and must not be used as current totals.
+The baseline and all 91 per-module roadmap labels above have been reconciled against the canonical development catalogue `docs/modules/catalog.md` on 2026-12-21. The authoritative current split is **55 In progress / 36 Planned**. All 91 live-acceptance values remain **Not verified**; this update changes roadmap traceability only and does not promote any module to accepted or complete. Older dated snapshots elsewhere in this register remain historical and must not be used as current totals.
 
 
 ## LRN-003 policy increment — 21 December 2026
