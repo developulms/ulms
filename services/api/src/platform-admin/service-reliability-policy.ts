@@ -1,6 +1,4 @@
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const STATUSES = new Set(["healthy", "degraded", "unknown"]);
-
 export interface ServiceReliabilityObservation {
   readonly serviceId: string;
   readonly windowStart: string;
@@ -47,7 +45,7 @@ export function evaluateServiceReliability(input: ServiceReliabilityEvaluationIn
       !(now instanceof Date) || !Number.isFinite(now.getTime())) invalid();
   const observation = input.observation;
   const slo = input.slo;
-  if (!ID.test(String(observation.serviceId ?? "")) ||
+  if (typeof observation.serviceId !== "string" || !ID.test(observation.serviceId) ||
       !isTimestamp(observation.windowStart) || !isTimestamp(observation.windowEnd) ||
       !isTimestamp(observation.observedAt) ||
       !isBoundedInteger(observation.requestCount, 1, 1_000_000_000) ||
