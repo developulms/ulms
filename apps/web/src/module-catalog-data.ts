@@ -709,8 +709,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-007",
       "OPS-002"
     ],
-    "status": "Planned",
-    "acceptance": "Authorized operational and financial indicators surface actionable alerts."
+    "status": "In progress",
+    "acceptance": "Deterministic source-attributed aggregate-metric policy evaluates overdue receivables (integer minor units/currency), failed-payment ratios, pending refunds and reconciliation exceptions with warning/critical thresholds, freshness and sample-size safeguards; returns healthy/warning/critical/unknown. Authenticated tenant-scoped ingestion, currency-aware aggregation, durable trends, MAC-governed definitions, MAD dashboards, alert delivery/acknowledgement, audit/outbox and replica-set/browser/load acceptance remain outstanding."
   },
   {
     "id": "INT-001",
