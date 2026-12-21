@@ -32,7 +32,7 @@ function isTimestamp(value: unknown): value is string {
   try { return new Date(value).toISOString() === value; } catch { return false; }
 }
 function isBoundedInteger(value: unknown, min: number, max: number): value is number {
-  return Number.isSafeInteger(value) && (value as number) >= min && (value as number) <= max;
+  return typeof value === "number" && Number.isSafeInteger(value) && (value as number) >= min && (value as number) <= max;
 }
 function invalid(): never {
   throw new TypeError("Service reliability observation or SLO is invalid.");
