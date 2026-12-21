@@ -2,28 +2,28 @@
 
 **Research and audit date:** 2026-12-21  
 **Repository audited:** `developulms/ulms`, default branch `main`  
-**Main tree commit:** `9ccc083be3a9c9a37a44a4403d963b320ecb7ba1`  
+**Main tree commit:** `598d1c4d089117738a3ec466473f852ba545d093`  
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
-**Companion tree commit:** `16d6dba6ae90d0d537cb3d09232cfef28f3f92e9`
+**Companion tree commit:** `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`
 
 ## Current repository refresh — 2026-12-21 (post-PR #825)
 
 This is the latest verified checkpoint and supersedes earlier snapshots below. Older inventories and PR counts are retained as historical records, not current state.
 
-- **Development main:** `9ccc083be3a9c9a37a44a4403d963b320ecb7ba1`.
-- **Recovered repository main:** `16d6dba6ae90d0d537cb3d09232cfef28f3f92e9`.
-- **Canonical programme:** 91 atomic modules across 16 workstreams; **38 In progress, 53 Planned, 0 fully implemented and accepted, 0 verified**.
-- **In-progress IDs:** PLT-001–PLT-006; IAM-001–IAM-006 except IAM-007, plus IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAD-002; INT-001, INT-002, INT-003; DEV-001; OFF-002; OPS-002, OPS-003, OPS-004; ANA-002. The exact canonical rows are the source of truth.
-- **Open PR inventory:** 64 open PRs; 62 drafts and two ready audit/implementation PRs (#834 and #836) at this observation, before this refreshed-base PR was opened. A draft branch is not a merged implementation.
-- **Latest development tree:** 917 tracked files; 270 under `apps/web/src/`, 225 under `services/api/src/`, 148 under `services/api/test/`, 231 under `docs/`, 82 frontend files with workspace/console/dashboard naming and 58 numbered MongoDB migration files.
-- **Cross-repository path comparison:** 917 development files, 488 recovered files, 91 shared paths, 826 development-only paths, 397 recovered-only paths, 1,314 distinct paths. This is path-only evidence, not semantic parity.
+- **Development main:** `598d1c4d089117738a3ec466473f852ba545d093`.
+- **Recovered repository main:** `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`.
+- **Canonical programme:** 91 atomic modules across 16 workstreams; **39 In progress, 52 Planned, 0 fully implemented and accepted, 0 verified**.
+- **In-progress IDs:** PLT-001–PLT-006; IAM-001–IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAD-002; INT-001, INT-002, INT-003; DEV-001; OFF-002; OPS-002, OPS-003, OPS-004; ANA-002. The exact canonical rows are the source of truth.
+- **Open PR inventory:** 62 open PRs, all 62 drafts at this observation; no ready PRs. A draft branch is not a merged implementation.
+- **Latest development tree:** 919 tracked files; 270 under `apps/web/src/`, 226 under `services/api/src/`, 149 under `services/api/test/`, 233 under `docs/`, 82 frontend files with workspace/console/dashboard naming and 58 numbered MongoDB migration files.
+- **Cross-repository path comparison:** 919 development files, 488 recovered files, 91 shared paths, 828 development-only paths, 397 recovered-only paths, 1,316 distinct paths. This is path-only evidence, not semantic parity.
 - **PR #820:** merged research/audit/parity refresh (`8527de64f68ddac1a800f2da70911de82d880ede`).
 - **PR #821:** merged IAM-001 authentication/session lifecycle increment (`b97d2a663ccdc6001b58b0aeb5f9ecc8342f9f08`): browser OIDC PKCE, verified tenant membership discovery/selection, authenticated session lookup and transactional token revocation/audit. Refresh rotation, idle/absolute expiry, account-wide invalidation, recovery and production IdP provisioning remain open.
 - **PR #822:** merged INT-002 raw-body HMAC webhook verification foundation (`9b7b8b4fa5cc8935466013b774deced439570c70`): constant-time signature comparison, bounded timestamp freshness, strict header/envelope validation. HTTP receiver, trusted tenant secret resolution, durable idempotency and replica-set HTTP acceptance remain open.
 - **PR #823:** merged IAM-006 tenant-bound user lifecycle policy (`79152f9d94d61b90ef71992f4186cd73c91c48c2`): bounded invitations, subject-only acceptance, suspension/reactivation, terminal deactivation, reason and optimistic-version controls. Invitation tokens, identity linking, persistence, authorization, audit and browser journeys remain open.
-- **PR #824:** merged IAM-002 status/acceptance reconciliation (`9ccc083be3a9c9a37a44a4403d963b320ecb7ba1`): signed OIDC ACR/AMR/auth_time and service-level privileged step-up with audited denials are present; provider enrollment/recovery, complete route inventory and live IdP acceptance remain open.
+- **PR #824:** merged IAM-002 status/acceptance reconciliation (`598d1c4d089117738a3ec466473f852ba545d093`): signed OIDC ACR/AMR/auth_time and service-level privileged step-up with audited denials are present; provider enrollment/recovery, complete route inventory and live IdP acceptance remain open.
 - **PR #825:** merged European higher-education interoperability research (`425f0bb4fbf6804d6780aea52550624a4f15a47a`): ELM, EDC, Erasmus Without Paper and European Student Card/ESC-R adapters mapped to ULMS workstreams.
-- **PR #828:** merged OPS-004 backup/restore policy foundation (`9ccc083be3a9c9a37a44a4403d963b320ecb7ba1`): immutable checksum-backed manifest, encryption-key reference, retention, tenant/platform scope, two-person approval, RPO and maintenance-window policy. Storage provider, KMS, scheduling, restore execution, drills and measured RPO/RTO remain outstanding.
+- **PR #828:** merged OPS-004 backup/restore policy foundation (`598d1c4d089117738a3ec466473f852ba545d093`): immutable checksum-backed manifest, encryption-key reference, retention, tenant/platform scope, two-person approval, RPO and maintenance-window policy. Storage provider, KMS, scheduling, restore execution, drills and measured RPO/RTO remain outstanding.
 - **PR #700:** closed as superseded, not merged. Its stale route-guard proposal was not carried forward because it would bypass service-level audited denials and referenced configuration/secret controllers no longer present on current main.
 - **PRs #803–#819:** earlier catalogue, global research, OPS-002/OPS-003, INT-001, IAM-005/IAM-008 and parity increments remain merged; detailed commit history is retained in the earlier checkpoint below.
 
@@ -33,7 +33,7 @@ The strict acceptance gate remains unchanged: a policy helper, UI route, API sli
 
 ULMS is being developed as a university-wide, multi-tenant digital campus ecosystem, not only as a learning management system. Its scope includes academic administration, learning, student and staff services, records, finance, library, communications, platform governance, integrations, developer services, offline/device capabilities, operations and analytics.
 
-The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **38 modules In progress, 53 Planned, 0 fully accepted and 0 verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
+The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **39 modules In progress, 52 Planned, 0 fully accepted and 0 verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
 
 There are also many active draft pull requests with useful implementation increments not yet merged into `main`. These must be reviewed as separate evidence, not silently counted as main-branch implementation. This audit therefore distinguishes:
 1. merged code visible on the audited main branch;
@@ -162,8 +162,8 @@ Shared platform capabilities are cross-cutting and must not be hidden inside a s
 
 ### 4.1 Repository snapshot
 
-At development main `9ccc083be3a9c9a37a44a4403d963b320ecb7ba1` (2026-12-21):
-- **917 tracked files** in the recursive Git tree.
+At development main `598d1c4d089117738a3ec466473f852ba545d093` (2026-12-21):
+- **919 tracked files** in the recursive Git tree.
 - 270 files under `apps/web/src/`.
 - 224 files under `services/api/src/`.
 - 147 files under `services/api/test/`.
@@ -179,8 +179,8 @@ These are inventory counts only, not a production-completeness or quality score.
 
 The canonical module catalog, UI catalogue, module register and frontend traceability matrix agree on:
 - 91 atomic modules across 16 workstreams.
-- **38 In progress:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-002, INT-003, DEV-001, OFF-002, OPS-002, OPS-003, OPS-004 and ANA-002.
-- **53 Planned.**
+- **39 In progress:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-002, INT-003, DEV-001, OFF-002, OPS-002, OPS-003, OPS-004 and ANA-002.
+- **52 Planned.**
 - 0 fully implemented and accepted; 0 verified.
 
 “In progress” means a bounded, evidenced implementation slice exists or is actively being advanced. It does not mean that the whole module is accepted. The catalogue tests enforce 91 rows, 16 workstreams, 37/54 status split, dependency integrity and route coverage.
@@ -198,7 +198,8 @@ The main branch contains partial or substantial foundations across the ecosystem
 - **Library and communication:** catalogue/resource/circulation and communications workflow foundations; complete reservations/fines, digital entitlements, delivery providers and preference lifecycle remain open.
 - **MAC/MAD:** platform grant inventory, hosting access, demo-data inventory/approval/fixture APIs, platform audit read, MAD overview and service health/alert policy foundations. Full tenant/configuration/security/integration control plane and complete operational/financial dashboards remain open.
 - **Integrations and developer ecosystem:** INT-001 versioned provider adapter contract; INT-002 raw-body HMAC webhook verifier; transactional outbox/dispatcher; DEV-001 versioned API contract metadata; agent/tool/approval/worker foundations. Production provider registry/connectors, webhook intake/idempotency, gateway authorization, quotas, OpenAPI publication, SDKs and extension lifecycle remain open.
-- **Operations and analytics:** OPS-002 privacy-safe structured HTTP telemetry, OPS-003 deterministic alert policy, OPS-004 immutable backup/restore manifest and two-person restore eligibility policy, ANA-002 governed metric definition and finance reconciliation policy. Distributed metrics/collectors, durable alert state, notifications/escalation, backup/restore, incident response, query execution, lineage and full MAD integration remain open.
+- **Operations and analytics:** OPS-002 privacy-safe structured HTTP telemetry, OPS-003 deterministic alert policy, OPS-004 immutable backup/restore manifest and two-person restore eligibility policy, ANA-002 governed metric definition and finance reconciliation policy.
+- **Audit governance:** IAM-007 now has a versioned metadata-only event envelope, trusted actor/tenant fields, sensitive metadata rejection and a deterministic SHA-256 integrity digest. The digest is not a keyed tamper-proof chain; shared transactional writer, producer coverage, retention/legal hold, keyed/external anchoring and full audit search remain open. Distributed metrics/collectors, durable alert state, notifications/escalation, backup/restore, incident response, query execution, lineage and full MAD integration remain open.
 - **Offline/device and frontend:** responsive domain workspaces, role navigation, PWA shell/device components and OFF-002 tenant/user-scoped IndexedDB persistence for approved read-only content, with TTL and integrity revalidation. Browser E2E, quota/migration, cross-tab coordination, durable writes, synchronization and conflict resolution remain open. Tenant-partitioned durable replay, conflict resolution, device registration and complete frontend workflows remain open.
 
 All of the above are partial capabilities. A code path or screen is not proof of end-to-end module acceptance.
@@ -206,7 +207,7 @@ All of the above are partial capabilities. A code path or screen is not proof of
 
 ### 4.4 Known partial or unimplemented product areas
 
-The current catalogue marks **53 modules Planned**. They include IAM-007; ACA-008; LRN-001–LRN-004 and LRN-006; REC-001–REC-003 and REC-005; PPL-002–PPL-005; FIN-001–FIN-004 and FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004 and COM-005; MAC-001–MAC-005; MAD-001 and MAD-003–MAD-005; INT-004 and INT-005; DEV-002–DEV-004; OFF-001, OFF-003–OFF-005; OPS-001, OPS-005 and OPS-006; ANA-001, ANA-003 and ANA-004.
+The current catalogue marks **52 modules Planned**. They include ACA-008; LRN-001–LRN-004 and LRN-006; REC-001–REC-003 and REC-005; PPL-002–PPL-005; FIN-001–FIN-004 and FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004 and COM-005; MAC-001–MAC-005; MAD-001 and MAD-003–MAD-005; INT-004 and INT-005; DEV-002–DEV-004; OFF-001, OFF-003–OFF-005; OPS-001, OPS-005 and OPS-006; ANA-001, ANA-003 and ANA-004.
 
 These planned items include full timetable/room scheduling, course learning workspace/content/activities/submissions/gradebook, grade entry/review/publication/transcript, staff/faculty profiles and assignments, finance ledger/payments/receipts/refunds, library holdings/digital access/circulation/holds/fines, announcements and audience/template preferences, MAC tenant/configuration/security/integration/demo-data consoles, MAD health/performance/capacity/finance/alerts, payment/hosting orchestration, developer credentials/SDK/extensions, offline persistence/synchronization/conflict/device registration, worker orchestration/backup/deployment/disaster recovery, and institutional reporting/exports/search.
 
@@ -225,7 +226,7 @@ Both repositories remain evidence-bearing source repositories. The latest recurs
 | API test files | 147 (`services/api/test`) | Tests are largely co-located as `.spec.ts`; separate test directory count is 0 |
 | Documentation files | 230 (`docs/`) | 201 (`DOCS/`) |
 
-Path-level comparison: **91 shared paths**, of which **44 have identical Git blob hashes and 47 differ**; **826 development-only paths** and **397 recovered-only paths**. These figures compare paths and blob hashes only; they do not prove semantic, behavioral or security parity. Different directory conventions (`docs/` versus `DOCS/`) mean equivalent content may exist under different paths.
+Path-level comparison: **91 shared paths**, of which **44 have identical Git blob hashes and 47 differ**; **828 development-only paths** and **397 recovered-only paths**. These figures compare paths and blob hashes only; they do not prove semantic, behavioral or security parity. Different directory conventions (`docs/` versus `DOCS/`) mean equivalent content may exist under different paths.
 
 The original repository still contains valuable security, Gradebook, audit, replica-set acceptance and historical recovery evidence. The development repository contains the expanded 91-module catalogue, frontend workspaces, modular NestJS/Fastify API, MongoDB-native foundations and broader programme documentation. Neither tree is disposable.
 
@@ -452,9 +453,9 @@ These are research-derived acceptance requirements and design recommendations, n
 
 ## Live repository checkpoint — 2026-12-21 (post-PR #825)
 
-- Latest main snapshot: `9ccc083be3a9c9a37a44a4403d963b320ecb7ba1`; 917 files, 270 frontend source-tree files, 224 API source-tree files, 147 API test files and 230 documentation files.
-- Canonical module split: 91 total; 38 In progress; 53 Planned; 0 whole modules fully implemented and accepted; 0 verified. The exact IDs are enumerated in §4.2.
-- PRs #820–#825, #828 and #833 are merged; a subsequent main commit adds the IAM-007 security-audit acceptance record without changing its Planned status. The current top-of-document checkpoint records exact merge commits and the bounded implementation/acceptance gaps.
+- Latest main snapshot: `598d1c4d089117738a3ec466473f852ba545d093`; 919 files, 270 frontend source-tree files, 226 API source-tree files, 149 API test files and 233 documentation files.
+- Canonical module split: 91 total; 39 In progress; 52 Planned; 0 whole modules fully implemented and accepted; 0 verified. The exact IDs are enumerated in §4.2.
+- PRs #820–#825, #828, #833 and #839 are merged. IAM-007 is now In progress with a versioned audit-event envelope policy; shared transactional writer, full producer coverage, keyed/external tamper evidence and retention/legal hold remain outstanding. The current top-of-document checkpoint records exact merge commits and bounded acceptance gaps.
 - The open-PR queue at this observation is 62, all draft. The 2026-12-20 table in §11 is historical, not the current queue.
 
 
@@ -582,7 +583,7 @@ This is the current research supplement for the full ULMS ecosystem. The machine
 
 ### Current implementation register (canonical catalogue)
 
-**91 modules / 16 workstreams: 38 In progress, 53 Planned, 0 fully implemented and accepted, 0 verified.** "In progress" means work has begun or a foundation exists; it does not mean end-to-end operational. "Planned" means the canonical catalogue does not yet classify the module as in progress, even if a draft PR or isolated branch contains exploratory work. No programme-wide production readiness or standards certification is implied.
+**91 modules / 16 workstreams: 39 In progress, 52 Planned, 0 fully implemented and accepted, 0 verified.** "In progress" means work has begun or a foundation exists; it does not mean end-to-end operational. "Planned" means the canonical catalogue does not yet classify the module as in progress, even if a draft PR or isolated branch contains exploratory work. No programme-wide production readiness or standards certification is implied.
 
 | Workstream | Total | In progress | Planned |
 |---|---:|---:|---:|
@@ -606,7 +607,7 @@ This is the current research supplement for the full ULMS ecosystem. The machine
 
 **Current in-progress module IDs:** PLT-001–PLT-006; IAM-001–IAM-006 and IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAD-002; INT-001–INT-003; DEV-001; OPS-002, OPS-003; ANA-002.
 
-**Planned catalogue modules:** IAM-007; ACA-008; LRN-001–LRN-004 and LRN-006; REC-001–REC-003 and REC-005; PPL-002–PPL-005; FIN-001–FIN-004 and FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004, COM-005; MAC-001–MAC-005; MAD-001 and MAD-003–MAD-005; INT-004, INT-005; DEV-002–DEV-004; OFF-001, OFF-003–OFF-005; OPS-001, OPS-005 and OPS-006; ANA-001, ANA-003, ANA-004.
+**Planned catalogue modules:** ACA-008; LRN-001–LRN-004 and LRN-006; REC-001–REC-003 and REC-005; PPL-002–PPL-005; FIN-001–FIN-004 and FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004, COM-005; MAC-001–MAC-005; MAD-001 and MAD-003–MAD-005; INT-004, INT-005; DEV-002–DEV-004; OFF-001, OFF-003–OFF-005; OPS-001, OPS-005 and OPS-006; ANA-001, ANA-003, ANA-004.
 
 ### Implementation evidence and gaps
 
