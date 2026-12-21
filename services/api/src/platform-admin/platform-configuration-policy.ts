@@ -41,6 +41,7 @@ export function createPlatformConfigRevision(input:PlatformConfigRevisionInput,n
 }
 /** Returns a safe deployment intent. Secret material is never accepted or emitted. */
 export function evaluatePlatformConfigPublication(input:PlatformConfigRevisionInput,now:Date=new Date()){
+ if(input?.environment==="production"&&(!input.approverId||input.approverId===input.actorId||!input.approvedAt))return Object.freeze({allowed:false as const,reason:"APPROVAL_REQUIRED" as const});
  let revision;
  try{revision=createPlatformConfigRevision(input,now);}catch{return Object.freeze({allowed:false as const,reason:"INVALID_REVISION" as const});}
  if(revision.environment==="production"&&(!revision.approverId||revision.approverId===revision.actorId||!revision.approvedAt))
