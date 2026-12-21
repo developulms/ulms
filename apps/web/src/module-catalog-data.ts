@@ -761,8 +761,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-003",
       "IAM-005"
     ],
-    "status": "Planned",
-    "acceptance": "Provisioning actions are scoped, auditable, retry-safe and observable."
+    "status": "In progress",
+    "acceptance": "A provider-neutral hosting manifest validator and deterministic tenant-bound provisioning policy validate provider/version/status, supported regions/resources/capabilities, secret-reference-only credentials, artifact/config revisions, cost ceilings and idempotency; production plans require independent fresh approval, network isolation, backup/recovery objectives and demo-data exclusion. Remaining: persistent registry/plans, vault-backed provider adapters, idempotent infrastructure execution, actual quota/cost enforcement, rollback, RBAC/ABAC, audit/outbox, MAC/MAD integration and provider/replica-set/browser acceptance."
   },
   {
     "id": "DEV-001",
