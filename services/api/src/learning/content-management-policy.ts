@@ -1,7 +1,6 @@
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const MIME = /^(application\/pdf|application\/vnd\.openxmlformats-officedocument\.[a-z0-9.+-]+|application\/vnd\.oasis\.opendocument\.[a-z0-9.+-]+|text\/(plain|markdown|html)|image\/(png|jpeg|webp)|audio\/(mpeg|mp4|ogg)|video\/(mp4|webm))$/;
-const PERMISSIONS = new Set(["learning.content.create", "learning.content.edit", "learning.content.publish", "learning.content.archive"]);
 export type LearningContentType = "document" | "video" | "link" | "file";
 export type LearningContentStatus = "draft" | "published" | "archived";
 export type LearningContentAudience = "enrolled_learners" | "course_staff";
@@ -98,7 +97,10 @@ export function transitionLearningContent(
   reason?: string
 ): LearningContentDecision {
   if (!plain(current) || current.schemaVersion !== 1 || !ID.test(actorSubjectId) || !instant(now) ||
-      !Array.isArray(actorPermissions) || actorPermissions.some(p => typeof p !== "string" || !PERMISSIONS.has(p))) {
+      !Array.isArray(actorPermissions) || actorPermissions.some(p => typeof p !== "string" || p.trim() !== p || p.length < 1 || p.length > 128) ||
+      !ID.test(current.contentId) || !ID.test(current.courseOfferingId) || !ID.test(current.sourceRef) ||
+      !Number.isSafeInteger(current.version) || current.version < 1 || !instant(current.createdAt) ||
+      !["draft", "published", "archived"].includes(current.status)) {
     return { allowed: false, code: "INVALID_INPUT" };
   }
   if (action === "publish") {
