@@ -2,7 +2,7 @@ import { Document } from "mongodb";
 
 export type AnnouncementStatus = "DRAFT" | "SCHEDULED" | "PUBLISHED" | "WITHDRAWN";
 export type AnnouncementVisibility = "INTERNAL" | "PUBLIC";
-export type AnnouncementAudienceKind = "TENANT" | "ROLE" | "COHORT" | "USER";
+export type AnnouncementAudienceKind = "TENANT" | "ROLE" | "COHORT" | "USER" | "DEPARTMENT" | "CAMPUS";
 export interface AnnouncementAudienceScope {
   kind: AnnouncementAudienceKind;
   tenantId: string;
