@@ -2,7 +2,7 @@
 
 **Research and audit date:** 2026-12-21  
 **Repository audited:** `developulms/ulms`, default branch `main`  
-**Main tree commit:** `598d1c4d089117738a3ec466473f852ba545d093`  
+**Main tree commit:** `562790ed204d89c3876ae88c7211a2f5f514ad84`  
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
 **Companion tree commit:** `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`
 
@@ -717,7 +717,7 @@ The following is a domain-level interpretation of the current catalogue and repo
 **Status of this supplement:** research and programme register only. It does not itself implement the listed modules, certify any standard, or mark any capability production-ready.
 
 
-## Current authoritative checkpoint — 2026-12-21 after MAC-002 merge
+## Historical checkpoint — 2026-12-21 after MAC-002 merge (superseded by the MAC-004 checkpoint below)
 
 This checkpoint supersedes earlier catalogue counts and repository path totals above. Earlier snapshots are retained for audit history.
 
@@ -744,3 +744,22 @@ This note updates PR references without rewriting the historical catalogue/tree 
 - ACA-008 PR #843 was closed as superseded. The refreshed delivery is draft PR #846, based on the latest main and includes the dedicated timetable workspace, API, strict migration 0052, conflict engine, frontend contracts/tests, and direct MAC-003 navigation to the Authorization Policy workspace. Its exact-head CI is still running; ACA-008 remains Planned.
 - MAC-003 PR #844 remains draft. Its API, strict migration 0053 file, repository-boundary exception, and service/migration tests now pass CodeQL, typecheck, workspace build, all tests, API image build, dependency review and governance checks at the current PR head. Migration 0053 remains intentionally unregistered until migration 0052 lands; replica-set HTTP acceptance, runtime policy-evaluator integration, platform event delivery and full frontend accessibility/E2E remain open. MAC-003 remains Planned.
 - PR #845 merged the 40 In progress / 51 Planned programme refresh and two-repository path inventory checkpoint. No module status was promoted to complete.
+
+
+## Current authoritative checkpoint — 2026-12-21 after MAC-004 foundation merge
+
+This is the newest mainline checkpoint and supersedes the earlier 40/51 count above. The earlier section remains as a historical record of the state before MAC-004 was started.
+
+- **Development main:** `562790ed204d89c3876ae88c7211a2f5f514ad84` (PR #849 merged).
+- **Recovered repository main:** `8742782506cc53a8f9790db5608d60594a119759` (PR #307 is still a separate draft branch, not mainline).
+- **Development canonical programme:** 91 unique modules / 16 workstreams; **41 In progress, 50 Planned, 0 whole modules fully implemented and verified**.
+- The canonical module catalogue, `docs/modules/catalog.md`, `apps/web/src/module-catalog-data.ts`, frontend traceability matrix and catalogue integrity tests agree on the 41/50 split.
+- **New In-progress module: MAC-004 — Integration and infrastructure administration.** PR #849 adds immutable metadata-only provider registration policy, adapter ID/version and category validation, HTTPS endpoint restrictions, secret-reference-only configuration, explicit platform/tenant scope, bounded capabilities and independently approved lifecycle transitions. It includes focused tests and module acceptance documentation.
+- **MAC-004 remaining acceptance:** authenticated MAC workspace/API, dedicated permission provisioning, durable MongoDB provider registry/revisions, strict schema migration, runtime adapter registry and concrete connectors, credential rotation, egress/DNS protections, infrastructure/hosting orchestration, transactional audit/outbox, circuit breakers/quotas, MAD health projections, real replica-set/cross-tenant HTTP tests and browser/accessibility acceptance. The development PR is a policy foundation, not a production provider control plane.
+- **IAM-001** is In progress and remains a partial OIDC/session lifecycle foundation. Refresh-token rotation, idle/absolute expiry, account-wide invalidation, recovery and production IdP provisioning remain open.
+- Current In-progress IDs: PLT-001–PLT-006; IAM-001–IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAC-002, MAC-004; MAD-002; INT-001–INT-003; DEV-001; OFF-002; OPS-002–OPS-004; ANA-002.
+- Current Planned IDs: ACA-008; LRN-001–LRN-004, LRN-006; REC-001–REC-003, REC-005; PPL-002–PPL-005; FIN-001–FIN-004, FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004, COM-005; MAC-001, MAC-003, MAC-005; MAD-001, MAD-003–MAD-005; INT-004, INT-005; DEV-002–DEV-004; OFF-001, OFF-003–OFF-005; OPS-001, OPS-005, OPS-006; ANA-001, ANA-003, ANA-004.
+- The recovered repository has its own MAC-004 port in draft PR #307. That branch adds dedicated integration/infrastructure permissions, operation-to-target validation, high-impact approval requirements and an additive strict MongoDB schema migration. Its catalogue and frontend mirror are updated to 13 In progress / 78 Planned on the branch only; do not report those counts as recovered-main status until PR #307 passes CI and merges.
+- Both repositories retain independent code histories. Do not equate parallel module status or documentation synchronization with code parity.
+
+**Acceptance rule unchanged:** a module is not complete because a policy helper, API route, UI shell, migration file, documentation entry or green CI exists. End-to-end user journey, authorization, tenant isolation, durable persistence, audit/outbox, integration, recovery, accessibility, operational monitoring and documentation evidence must all pass.
