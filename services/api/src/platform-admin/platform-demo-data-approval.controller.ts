@@ -14,6 +14,7 @@ export class PlatformDemoDataApprovalController {
   @Get("approvals")
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
+  @RequireMfa()
   @ApiOperation({
     summary: "Read the pending independent demo-data approval queue",
     description: "Returns bounded approval metadata only to an authorized second administrator with recent signed MFA step-up and platform.action.approve. The requester cannot see their own request in this decision queue."
@@ -25,6 +26,7 @@ export class PlatformDemoDataApprovalController {
   @Post("approvals")
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
+  @RequireMfa()
   @ApiOperation({
     summary: "Request a second-person approval for a synthetic demo-data operation",
     description: "Requires trusted platform-admin identity, recent signed MFA step-up and platform.demo_data.manage. Requests remain pending until a different administrator with platform.action.approve decides them."
@@ -45,6 +47,7 @@ export class PlatformDemoDataApprovalController {
   @Get("approvals/:approvalId")
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
+  @RequireMfa()
   @ApiOperation({
     summary: "Read the requesting administrator's own approval status",
     description: "Returns status metadata only to the original requester with platform.demo_data.manage and recent signed MFA step-up. Dataset contents are never returned."
@@ -61,6 +64,7 @@ export class PlatformDemoDataApprovalController {
   @Post("approvals/:approvalId/decision")
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
+  @RequireMfa()
   @ApiOperation({
     summary: "Record an independent platform-admin approval decision",
     description: "Requires trusted platform-admin identity, recent signed MFA step-up and platform.action.approve. The requester cannot decide their own request; decisions are expiry-bound, single-use and transactionally audited."
@@ -81,6 +85,7 @@ export class PlatformDemoDataApprovalController {
   @Post("approvals/:approvalId/execute")
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
+  @RequireMfa()
   @ApiOperation({
     summary: "Execute an independently approved synthetic demo-data operation",
     description: "Requires a trusted platform administrator identity, recent signed MFA step-up and platform.demo_data.manage. Execution is transactional, single-use, and must be performed by an administrator other than the approver. New datasets are created disabled in TEST or SANDBOX only."
