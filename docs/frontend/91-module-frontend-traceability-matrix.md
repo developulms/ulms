@@ -97,7 +97,7 @@
 | OFF-003 | Durable offline synchronization engine | Offline and device capabilities | Planned | `devices` | OFF-002, INT-003 | Not verified |
 | OFF-004 | Synchronization conflict resolution | Offline and device capabilities | In progress | `devices` | OFF-003 | Not verified — conflict decision policy only; replay integration, persistence and user resolution remain open |
 | OFF-005 | ULMS Device SDK and device registration | Offline and device capabilities | Planned | `devices` | IAM-005, OFF-001 | Not verified |
-| OPS-001 | Background worker and job orchestration | Operations and reliability | Planned | `platformOperations` | INT-003 | Not verified |
+| OPS-001 | Background worker and job orchestration | Operations and reliability | In progress | `platformOperations` | INT-003 | Not verified — trusted tenant job-envelope policy validates tenant identity, bounded JSON payloads, idempotency identifiers and capped retry settings; durable persistence, worker runtime and replica-set acceptance remain outstanding |
 | OPS-002 | Centralized logs, metrics and traces | Operations and reliability | In progress | `platformOperations` | PLT-003 | Not verified |
 | OPS-003 | Health checks and alert management | Operations and reliability | In progress | `platformOperations` | OPS-002 | Not verified |
 | OPS-004 | Backup and restore operations | Operations and reliability | In progress | `platformOperations` | PLT-001 | Not verified |
