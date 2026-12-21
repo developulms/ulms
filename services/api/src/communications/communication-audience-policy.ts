@@ -3,8 +3,8 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const MAX = 1000;
 export interface CommunicationAudienceApproval { readonly approvalId: string; readonly approvedBy: string; }
 export interface CommunicationAudienceInclude {
-  readonly allActiveMembers?: boolean; readonly userIds?: readonly string[]; readonly roleIds?: readonly string[];
-  readonly cohortIds?: readonly string[]; readonly departmentIds?: readonly string[]; readonly campusIds?: readonly string[];
+  readonly allActiveMembers: boolean; readonly userIds: readonly string[]; readonly roleIds: readonly string[];
+  readonly cohortIds: readonly string[]; readonly departmentIds: readonly string[]; readonly campusIds: readonly string[];
 }
 export interface CommunicationAudience {
   readonly audienceId: string; readonly tenantId: string; readonly version: number; readonly createdBy: string;
