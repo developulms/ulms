@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-21):** 91 atomic modules; 43 In progress, 48 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-21):** 91 atomic modules; 44 In progress, 47 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -94,7 +94,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | DEV-004 | Developer ecosystem | Extension registry and lifecycle | DEV-001, DEV-003 | Planned | Extensions are registered, permission-scoped, versioned and governed. |
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | PLT-003 | Planned | Application shell supports installable responsive web experience. |
 | OFF-002 | Offline and device capabilities | IndexedDB local persistence | OFF-001, IAM-001 | In progress | IndexedDB cache partitions approved read-only course/catalogue/content/calendar data by tenant and user, enforces sensitive-field and size limits, bounded TTL, lifecycle cleanup and stored-entry integrity revalidation; browser E2E, quota/migration/cross-tab handling and durable sync/conflict resolution remain outstanding. |
-| OFF-003 | Offline and device capabilities | Durable offline synchronization engine | OFF-002, INT-003 | Planned | Queued changes synchronize reliably with retry and observability. |
+| OFF-003 | Offline and device capabilities | Durable offline synchronization engine | OFF-002, INT-003 | In progress | Tenant/user-scoped IndexedDB queue with idempotency, atomic worker leases, lease-owner-checked settlement, bounded payloads and credential rejection; supports accepted, retry, blocked-auth and explicit-conflict states with capped exponential backoff. Concrete authenticated API handlers, background scheduling, conflict UI, retention/quota controls, audit/telemetry and browser/replica-set acceptance remain outstanding. |
 | OFF-004 | Offline and device capabilities | Synchronization conflict resolution | OFF-003 | Planned | Conflicts follow explicit domain policies and preserve audit history. |
 | OFF-005 | Offline and device capabilities | ULMS Device SDK and device registration | IAM-005, OFF-001 | Planned | Supported devices register, authenticate and operate within device policy. |
 | OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Planned | Jobs are durable, retry-safe, observable and tenant-context aware. |
