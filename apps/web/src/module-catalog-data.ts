@@ -105,8 +105,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-003",
       "IAM-004"
     ],
-    "status": "Planned",
-    "acceptance": "Sensitive platform actions require elevated authorization, MFA and audit evidence."
+    "status": "In progress",
+    "acceptance": "Existing trusted platform-admin identity and signed MFA step-up foundations are extended with immutable, independently approved, tenant/platform-scoped privileged grants, explicit justification, bounded four-hour validity and deterministic actor/permission/scope/expiry evaluation. Durable request/approval/revocation lifecycle, approval quorum, grant APIs, break-glass, session binding, full audit lifecycle, MAD visibility and replica-set/end-to-end acceptance remain outstanding."
   },
   {
     "id": "IAM-006",

@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-21):** 91 atomic modules; 30 In progress, 61 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-21):** 91 atomic modules; 31 In progress, 60 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -26,7 +26,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | IAM-002 | Identity and access management | Multi-factor authentication | IAM-001 | Planned | MFA enrollment, challenge, recovery and privileged-user enforcement work. |
 | IAM-003 | Identity and access management | Role-based access control (RBAC) | IAM-001 | In progress | Role grants are least-privilege, scoped and enforced on APIs and UI actions. |
 | IAM-004 | Identity and access management | Attribute-based access control (ABAC) | IAM-001, PLT-001 | In progress | Policies evaluate trusted subject, resource, action and environment attributes. |
-| IAM-005 | Identity and access management | Privileged access management | IAM-002, IAM-003, IAM-004 | Planned | Sensitive platform actions require elevated authorization, MFA and audit evidence. |
+| IAM-005 | Identity and access management | Privileged access management | IAM-002, IAM-003, IAM-004 | In progress | Immutable, independently approved, scoped privileged grants with explicit justification, bounded four-hour validity and deterministic actor/permission/scope/expiry checks build on trusted platform-admin and signed MFA step-up foundations. Durable lifecycle, quorum, APIs, break-glass, session binding, full audit lifecycle, MAD and end-to-end acceptance remain outstanding. |
 | IAM-006 | Identity and access management | User lifecycle and identity provisioning | IAM-001, PLT-001 | Planned | Invitations, activation, suspension, deactivation and identity linking are controlled. |
 | IAM-007 | Identity and access management | Security and administrative audit trail | PLT-001 | Planned | Security-relevant actions are attributable, searchable and protected from silent alteration. |
 | IAM-008 | Identity and access management | Secret and credential management | PLT-001 | Planned | Secrets are injected from approved stores, rotated and excluded from logs/source control. |
