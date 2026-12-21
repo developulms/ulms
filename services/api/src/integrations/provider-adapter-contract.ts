@@ -16,7 +16,7 @@ function httpsEndpoint(value: unknown): value is string {
   try {
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password &&
-      !url.search && !url.hash && (url.href === value || url.href === \`\${value}/\`);
+      !url.search && !url.hash && (url.href === value || url.href === value + "/";
   } catch { return false; }
 }
 /** Immutable provider metadata only; this does not create a connector or grant network access. */
