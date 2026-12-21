@@ -2,9 +2,9 @@
 
 **Audit date:** 2026-12-21  
 **Primary repository:** `developulms/ulms`  
-**Audited main commit:** `8d5563140495a69942f2e9833b5664af3909e6bf`  
+**Audited main commit at initial snapshot:** `8d5563140495a69942f2e9833b5664af3909e6bf`  
 **Companion repository:** `helloinnovators4/ulms`  
-**Companion main commit:** `ee178c4bd5b4feafad166dc4e5326569582b4c55`  
+**Companion main commit at initial snapshot:** `ee178c4bd5b4feafad166dc4e5326569582b4c55`  
 **Canonical module register:** `docs/modules/catalog.md` on the primary repository.
 
 > This is a point-in-time repository and research audit, not a declaration of production readiness, standards certification, legal compliance, or complete module delivery.
@@ -12,13 +12,13 @@
 ## 1. Executive findings
 
 - The canonical programme contains **91 atomic modules across 16 workstreams**.
-- The current primary-repository catalogue classifies **44 In progress, 47 Planned, 0 fully implemented and accepted, and 0 verified complete**.
+- The initial snapshot classified 44 In progress / 47 Planned. Following the merged LRN-003 increment (PR #867), the corrected current catalogue classifies **45 In progress, 46 Planned, 0 fully implemented and accepted, and 0 verified complete**.
 - “In progress” means a partial implementation, policy, UI/API slice, test or other delivery has begun. It does not mean end-to-end operational.
 - The primary repository main tree contains **947 files**: 283 under `apps/web/`, 236 under `services/api/src/`, 156 under `services/api/test/`, 240 under `docs/`, and 59 migration-path files matching the audit's migration scan.
 - The companion repository main tree contains **495 files**: 105 under `apps/web/`, 168 under `apps/api/src/`, 77 under the recorded API test paths, 205 under `DOCS/`, and 57 migration-path files matching the same scan.
 - Current path-level comparison: 92 shared file paths, 855 primary-only paths, and 403 companion-only paths. This is path evidence only, not semantic equivalence; it is not a license to overwrite either repository.
 - At observation, the primary repository had 68 open pull requests, all drafts; the companion repository had 5 open pull requests, all drafts. Draft work is not merged work.
-- The latest primary main commit is `8d55631` (ACA-008 timetable workspace, tenant-scoped API and persistence). MAD-004 and MAC-005 have also been merged into primary main. The companion main commit is `ee178c4` (MAC-004 integration/infrastructure administration increment).
+- The latest primary main commit at the initial audit snapshot was `8d55631` (ACA-008 timetable workspace, tenant-scoped API and persistence); after the LRN-003 follow-up it is `dd119a4`. MAD-004 and MAC-005 have also been merged into primary main. The companion main commit is `ee178c4` (MAC-004 integration/infrastructure administration increment).
 - Current CI evidence is commit-specific. Green CI does not prove all modules, live IdP, production integrations, deployment, backup/restore or user journeys are accepted.
 
 ## 2. Canonical 91-module status
@@ -30,7 +30,7 @@
 | Platform and tenant foundations | 6 | 6 | 0 |
 | Identity and access management | 8 | 8 | 0 |
 | Academic administration | 8 | 7 | 1 |
-| Learning operations | 8 | 3 | 5 |
+| Learning operations | 8 | 4 | 4 |
 | Grades and academic records | 5 | 1 | 4 |
 | Student, staff and faculty | 5 | 1 | 4 |
 | Finance and payments | 7 | 2 | 5 |
@@ -43,14 +43,14 @@
 | Offline and device capabilities | 5 | 1 | 4 |
 | Operations and reliability | 6 | 3 | 3 |
 | Reporting, search and data insights | 4 | 1 | 3 |
-| **Total** | **91** | **44** | **47** |
+| **Total** | **91** | **45** | **46** |
 
 ### 2.2 In-progress module IDs
 
 - Platform: PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006.
 - Identity/security: IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-007, IAM-008.
 - Academic administration: ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007.
-- Learning: LRN-005, LRN-007, LRN-008.
+- Learning: LRN-003, LRN-005, LRN-007, LRN-008.
 - Grades/records: REC-004.
 - People: PPL-001.
 - Finance: FIN-005, FIN-007.
@@ -66,7 +66,7 @@
 ### 2.3 Planned module IDs
 
 - Academic administration: ACA-008.
-- Learning: LRN-001, LRN-002, LRN-003, LRN-004, LRN-006.
+- Learning: LRN-001, LRN-002, LRN-004, LRN-006.
 - Grades/records: REC-001, REC-002, REC-003, REC-005.
 - People: PPL-002, PPL-003, PPL-004, PPL-005.
 - Finance: FIN-001, FIN-002, FIN-003, FIN-004, FIN-006.
@@ -92,7 +92,7 @@ The 91-module frontend coverage matrix and Phase 122 catalogue guard provide tra
 
 ### 3.2 Backend and academic vertical slices
 
-The primary repository includes NestJS/Fastify API foundations and bounded slices for academic calendar/term lifecycle, organization hierarchy, curriculum/course catalogue, course offerings, admissions/enrolment, assessments/Gradebook, moderation, immutable result snapshots and released student results. Attendance and discussions have policy foundations and ongoing work. Timetable work is an active delivery branch, not yet a completed module.
+The primary repository includes NestJS/Fastify API foundations and bounded slices for academic calendar/term lifecycle, organization hierarchy, curriculum/course catalogue, course offerings, admissions/enrolment, assessments/Gradebook, moderation, immutable result snapshots and released student results. Attendance and discussions have policy foundations and ongoing work. ACA-008 has a merged timetable workspace, tenant-scoped API, MongoDB migration and conflict-validation slice; its full module acceptance remains open.
 
 ### 3.3 Identity, security and governance
 
@@ -372,3 +372,12 @@ Research links and standards are subject to change. Recheck the official specifi
 - Original repository reconciliation is in PR #311. All 91 module IDs were matched across its catalogue mirror, frontend traceability matrix and live-acceptance register. The initial CI run exposed two stale integrity-test expectations (13/78); both assertions were corrected to the canonical 44/47 split. Fresh CodeQL, repository governance, ULMS CI and dependency audit runs were queued on the corrected exact head. Do not claim the original PR passes until those runs complete.
 - The original repository's PR #310 remains a separate prior delivery checkpoint; PR #311 is the new catalogue/status-register reconciliation. Do not treat either documentation PR as code parity or a module implementation increment.
 - The canonical development catalogue remains the sole current status authority: 91 modules, 44 In progress, 47 Planned, 0 verified complete. Both repositories' 91 acceptance values remain Not verified.
+
+
+## 18. Post-audit reconciliation — 21 December 2026
+
+The primary repository has since merged PR #867 at commit `dd119a49f14b1fa101f07f360a8977fce2fcc83c`. This advances **LRN-003 — Learning activities and resources** from Planned to In progress with a tested pure policy foundation for draft validation, availability windows and fail-closed learner/staff completion transitions. It does not complete tenant-scoped activity APIs, MongoDB persistence/migrations/indexes, publication, a per-learner completion ledger, audit/outbox, integrated learner/instructor UI or live acceptance.
+
+The corrected primary catalogue now has **91 modules: 45 In progress, 46 Planned, 0 accepted and 0 verified complete**. The Learning operations workstream is now 4 In progress / 4 Planned. LRN-003 has been removed from the Planned list and added to the In-progress list. The frontend catalogue mirror, integrity tests, traceability matrix and acceptance register must reflect the same split; all 91 whole-module live-acceptance states remain Not verified.
+
+The initial audit sections above retain dated observations where useful; this amendment is the current status authority after PR #867. The companion repository remains a separate codebase at main commit `df7ea16f9cca66e66261ccd9d9f889bc95e98bef`; no parity or automatic cross-repository propagation is implied by the primary merge.
