@@ -108,3 +108,11 @@ test("notification creation requires a canonical UUID identifier and refresh cle
 test("notification inbox invalidates in-flight API responses when its workspace unmounts", () => {
   assert.match(workspace, /return \(\) => \{\s*requestEpoch\.current \+= 1;/);
 });
+
+
+test("communication preferences panel is mounted in the authenticated notification workspace", () => {
+  assert.match(workspace, /CommunicationPreferencesPanel request=\{request\}/);
+  assert.match(workspace, /\/notifications\/preferences\/me/);
+  assert.match(workspace, /isCommunicationPreferenceMatrix/);
+  assert.match(workspace, /Essential system notices remain in your secure in-app inbox/);
+});

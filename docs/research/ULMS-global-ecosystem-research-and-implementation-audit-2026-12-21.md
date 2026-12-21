@@ -12,7 +12,7 @@
 ## 1. Executive findings
 
 - The canonical programme contains **91 atomic modules across 16 workstreams**.
-- **Current `main` baseline:** 91 modules; **45 In progress / 46 Planned / 0 accepted / 0 verified complete** after LRN-003. **PR #869 branch proposal:** 91 modules; **47 In progress / 44 Planned / 0 accepted / 0 verified complete**, correcting the already-merged ACA-008 timetable and OFF-001 PWA slices in the catalogue mirrors. The PR-branch count is not yet the `main` count.
+- **Current `main` baseline after merged PRs #869 and #871:** 91 modules; **48 In progress / 43 Planned / 0 accepted / 0 verified complete**. The merged ACA-008 timetable and OFF-001 PWA corrections are reflected in main, as is the COM-004 localized-template policy slice. The COM-005 draft branch proposes a further correction to **49 In progress / 42 Planned**, but that branch count is not yet the main count.
 - “In progress” means a partial implementation, policy, UI/API slice, test or other delivery has begun. It does not mean end-to-end operational.
 - The primary repository file scan of **947 files** (283 under `apps/web/`, 236 under `services/api/src/`, 156 under `services/api/test/`, 240 under `docs/`, and 59 migration-path files) is an earlier audit snapshot, not a current tree-size claim.
 - The companion repository file scan of **495 files** (105 under `apps/web/`, 168 under `apps/api/src/`, 77 under recorded API test paths, 205 under `DOCS/`, and 57 migration-path files) is an earlier audit snapshot, not a current tree-size claim.
@@ -35,7 +35,7 @@
 | Student, staff and faculty | 5 | 1 | 4 |
 | Finance and payments | 7 | 2 | 5 |
 | Library services | 5 | 0 | 5 |
-| Communication and notices | 5 | 1 | 4 |
+| Communication and notices | 5 | 2 | 3 |
 | Master Admin Console | 5 | 3 | 2 |
 | Master Admin Dashboard | 5 | 3 | 2 |
 | Integration and orchestration | 5 | 3 | 2 |
@@ -54,7 +54,7 @@
 - Grades/records: REC-004.
 - People: PPL-001.
 - Finance: FIN-005, FIN-007.
-- Communications: COM-003.
+- Communications: COM-003, COM-004.
 - MAC: MAC-002, MAC-004, MAC-005.
 - MAD: MAD-002, MAD-003, MAD-004.
 - Integrations: INT-001, INT-002, INT-003.
@@ -71,7 +71,7 @@
 - People: PPL-002, PPL-003, PPL-004, PPL-005.
 - Finance: FIN-001, FIN-002, FIN-003, FIN-004, FIN-006.
 - Library: LIB-001, LIB-002, LIB-003, LIB-004, LIB-005.
-- Communications: COM-001, COM-002, COM-004, COM-005.
+- Communications: COM-001, COM-002, COM-005.
 - MAC: MAC-001, MAC-003.
 - MAD: MAD-001, MAD-005.
 - Integrations: INT-004, INT-005.
@@ -616,3 +616,13 @@ This addendum supersedes the live-head fields in section 23 where they have chan
 - This is a wording correction only. It does not add a new COM-005 capability or change module acceptance.
 
 As always, checks are commit-specific; a subsequent commit requires a fresh exact-head verification.
+
+
+## 24. COM-005 tenant-scoped preferences integration repair — 21 December 2026
+
+- Existing draft PR #868 contains a substantive COM-005 implementation: authenticated self-service read/update API, trusted tenant/subject identity, strict tenant-owned MongoDB collection and unique tenant/subject index, mandatory system in-app channel, optimistic concurrency, transaction-bound outbox event, migration/service tests and a responsive authenticated preferences panel.
+- Its exact recorded CI failure was isolated to one frontend test assertion: the existing notification workspace test expected the phrase "Email, SMS, push delivery", while the new panel update had changed that explanatory copy. Typecheck and build passed; 618 of 619 frontend tests passed. This is a wording/test-contract mismatch, not evidence that the API or MongoDB migration failed.
+- A clean branch, `feat/com-005-preferences-rebased-20261221`, was created from the post-PR-871 mainline. The implementation and tests were transplanted without rewriting the earlier draft. The notification workspace copy was repaired to state that preferences are saved but are not yet enforced by dispatch adapters.
+- The branch catalogue proposal now records 49 In progress / 42 Planned / 0 verified complete. Main remains 48 / 43 until the new PR is accepted and merged.
+- Remaining COM-005 acceptance: apply preferences in every notification dispatch adapter, verified recipient and provider consent handling, consent/version history, data export/erasure workflows, replica-set HTTP tenant-negative tests, browser/accessibility acceptance and deployed permission/outbox verification.
+- Do not close or discard PR #868 until the new branch's full test/security results are green and unique changes have been confirmed preserved.
