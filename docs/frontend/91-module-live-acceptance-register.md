@@ -138,7 +138,7 @@ The older `DOCS/ULMS-Module-Delivery-Register.md` in `helloinnovators4/ulms` rec
 
 ## Catalogue reconciliation — 21 December 2026
 
-The baseline and all 91 per-module roadmap labels above have been reconciled against the canonical development catalogue `docs/modules/catalog.md` on 2026-12-21. The authoritative current split is **47 In progress / 44 Planned**. All 91 live-acceptance values remain **Not verified**; this update changes roadmap traceability only and does not promote any module to accepted or complete. Older dated snapshots elsewhere in this register remain historical and must not be used as current totals.
+The baseline and all 91 per-module roadmap labels above have been reconciled against the canonical development catalogue `docs/modules/catalog.md` on 2026-12-21. The authoritative current split is **50 In progress / 41 Planned**. All 91 live-acceptance values remain **Not verified**; this update changes roadmap traceability only and does not promote any module to accepted or complete. Older dated snapshots elsewhere in this register remain historical and must not be used as current totals.
 
 
 ## LRN-003 policy increment — 21 December 2026
