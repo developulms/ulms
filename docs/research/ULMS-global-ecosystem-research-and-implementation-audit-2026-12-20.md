@@ -734,3 +734,13 @@ This checkpoint supersedes earlier catalogue counts and repository path totals a
 - Current planned IDs: ACA-008; LRN-001–LRN-004, LRN-006; REC-001–REC-003, REC-005; PPL-002–PPL-005; FIN-001–FIN-004, FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004, COM-005; MAC-001, MAC-003–MAC-005; MAD-001, MAD-003–MAD-005; INT-004, INT-005; DEV-002–DEV-004; OFF-001, OFF-003–OFF-005; OPS-001, OPS-005, OPS-006; ANA-001, ANA-003, ANA-004.
 
 No module is complete based on a catalogue label, policy helper, specification, isolated API, frontend shell or green CI alone. Keep each module In progress until its module-specific UI, API, persistence, authorization, audit/outbox, integration, replica-set, browser, accessibility, operational and documentation acceptance gates pass.
+
+
+## Delivery branch follow-up — 2026-12-21
+
+This note updates PR references without rewriting the historical catalogue/tree snapshot above.
+
+- Current development main after the merged audit refresh: `23194499fd0ac59b85029d17235b121f93e59913`. The current tree remains 922 development blob paths; recovered main remains at the recorded 488 paths; 91 shared paths, 44 identical shared blobs and 47 different shared blobs.
+- ACA-008 PR #843 was closed as superseded. The refreshed delivery is draft PR #846, based on the latest main and includes the dedicated timetable workspace, API, strict migration 0052, conflict engine, frontend contracts/tests, and direct MAC-003 navigation to the Authorization Policy workspace. Its exact-head CI is still running; ACA-008 remains Planned.
+- MAC-003 PR #844 remains draft. Its API, strict migration 0053 file, repository-boundary exception, and service/migration tests now pass CodeQL, typecheck, workspace build, all tests, API image build, dependency review and governance checks at the current PR head. Migration 0053 remains intentionally unregistered until migration 0052 lands; replica-set HTTP acceptance, runtime policy-evaluator integration, platform event delivery and full frontend accessibility/E2E remain open. MAC-003 remains Planned.
+- PR #845 merged the 40 In progress / 51 Planned programme refresh and two-repository path inventory checkpoint. No module status was promoted to complete.
