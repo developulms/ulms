@@ -114,5 +114,5 @@ test("communication preferences panel is mounted in the authenticated notificati
   assert.match(workspace, /CommunicationPreferencesPanel request=\{request\}/);
   assert.match(workspace, /\/notifications\/preferences\/me/);
   assert.match(workspace, /isCommunicationPreferenceMatrix/);
-  assert.match(workspace, /mandatory system in-app notices remain/);
+  assert.match(workspace, /Essential system notices remain in your secure in-app inbox/);
 });
