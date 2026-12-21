@@ -325,3 +325,10 @@ The synchronized baseline is **91 total; 62 In progress; 29 Planned; 0 fully imp
 - **LIB-002 digital-resource access policy:** PR #924 merged at `18873ab90235a241bef1cf0a32511b6ee1b3b58a` after ULMS CI, CodeQL, dependency review, repository governance and API container-image checks passed. It adds a deterministic policy for tenant-bound provider licence metadata, access windows, role/audience restrictions, allowed actions, concurrency ceilings and offline permission. It does not create a provider registry, persist licences, mint access sessions, proxy content or implement the complete digital-resource workspace.
 - **Acceptance boundary:** these changes do not certify DEV-004, INT-005 or LIB-002 as complete. Provider execution, durable lifecycle, permission provisioning, audit/outbox, tenant-negative HTTP tests, replica-set concurrency, browser E2E and accessible user journeys remain required as applicable.
 - **Canonical status:** 91 modules; 62 In progress; 29 Planned; 0 fully implemented and verified. Counts are verified across `docs/modules/catalog.md`, `docs/ULMS-91-Module-Catalog.md`, `apps/web/src/module-catalog-data.ts` and `docs/frontend/91-module-frontend-traceability-matrix.md`.
+
+
+## 12. OPS-001 job-envelope policy checkpoint — 22 December 2026
+
+A clean-mainline OPS-001 implementation increment adds trusted-tenant job envelope normalization, strict job type and idempotency identifiers, bounded JSON payload validation, prototype-key rejection, detached/deeply frozen payloads, and capped exponential retry calculation. The increment is policy-only: it does not persist or execute jobs, implement worker leases, rehydrate identity at execution, or provide dead-letter/outbox orchestration. Durable MongoDB lifecycle, allow-listed handler authorization, transactional scheduling, crash/retry/tenant-negative replica-set tests and MAC/MAD visibility remain outstanding.
+
+The canonical programme snapshot for this increment is 91 modules, 63 In progress, 28 Planned and 0 fully implemented/verified. OPS-001 remains In progress, not complete.
