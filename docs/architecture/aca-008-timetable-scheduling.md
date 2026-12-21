@@ -39,3 +39,8 @@ A follow-on implementation branch adds the first persisted timetable workflow:
 - Add operational telemetry and documentation for timetable event delivery and conflict rates.
 
 The follow-on is a draft implementation increment, not a module completion claim. Its PR is stacked on the conflict-engine PR so reviewers can assess the complete change in dependency order.
+
+
+### Persistence schema and index
+
+Migration `0052` creates `academic_timetables` with strict MongoDB JSON Schema validation, bounded slot/resource arrays, required tenant and lifecycle fields, and a tenant/update-time listing index. It fails closed if the prerequisite academic calendar collection is missing or if an existing timetable collection has a different validator. The migration is registered after migration `0051`; its registry order and schema behavior have a dedicated migration test.
