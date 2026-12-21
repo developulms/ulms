@@ -10,6 +10,7 @@ The initial policy foundation:
 - binds callback events to the exact tenant, provider adapter and attempt;
 - rejects unsupported transitions, post-expiry success and terminal-state reversal;
 - records provider event identifiers for deterministic duplicate handling;
+- allows provider references to be absent on non-success outcomes but requires a valid reference before success;
 - explicitly does not make network calls, reserve funds, post a ledger entry or claim settlement.
 
 ## Required next implementation
