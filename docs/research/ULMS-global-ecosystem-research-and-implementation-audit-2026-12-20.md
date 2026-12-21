@@ -21,9 +21,9 @@ This is the latest verified checkpoint and supersedes earlier snapshots below. O
 - **PR #821:** merged IAM-001 authentication/session lifecycle increment (`b97d2a663ccdc6001b58b0aeb5f9ecc8342f9f08`): browser OIDC PKCE, verified tenant membership discovery/selection, authenticated session lookup and transactional token revocation/audit. Refresh rotation, idle/absolute expiry, account-wide invalidation, recovery and production IdP provisioning remain open.
 - **PR #822:** merged INT-002 raw-body HMAC webhook verification foundation (`9b7b8b4fa5cc8935466013b774deced439570c70`): constant-time signature comparison, bounded timestamp freshness, strict header/envelope validation. HTTP receiver, trusted tenant secret resolution, durable idempotency and replica-set HTTP acceptance remain open.
 - **PR #823:** merged IAM-006 tenant-bound user lifecycle policy (`79152f9d94d61b90ef71992f4186cd73c91c48c2`): bounded invitations, subject-only acceptance, suspension/reactivation, terminal deactivation, reason and optimistic-version controls. Invitation tokens, identity linking, persistence, authorization, audit and browser journeys remain open.
-- **PR #824:** merged IAM-002 status/acceptance reconciliation (`4270f10bfe169af647076842337642727bac43c1`): signed OIDC ACR/AMR/auth_time and service-level privileged step-up with audited denials are present; provider enrollment/recovery, complete route inventory and live IdP acceptance remain open.
+- **PR #824:** merged IAM-002 status/acceptance reconciliation (`fba4246d85c89c680670239308c503103f23354c`): signed OIDC ACR/AMR/auth_time and service-level privileged step-up with audited denials are present; provider enrollment/recovery, complete route inventory and live IdP acceptance remain open.
 - **PR #825:** merged European higher-education interoperability research (`425f0bb4fbf6804d6780aea52550624a4f15a47a`): ELM, EDC, Erasmus Without Paper and European Student Card/ESC-R adapters mapped to ULMS workstreams.
-- **PR #828:** merged OPS-004 backup/restore policy foundation (`4270f10bfe169af647076842337642727bac43c1`): immutable checksum-backed manifest, encryption-key reference, retention, tenant/platform scope, two-person approval, RPO and maintenance-window policy. Storage provider, KMS, scheduling, restore execution, drills and measured RPO/RTO remain outstanding.
+- **PR #828:** merged OPS-004 backup/restore policy foundation (`5913e01be2179e6fd7626eb210fbff663b59395c`): immutable checksum-backed manifest, encryption-key reference, retention, tenant/platform scope, two-person approval, RPO and maintenance-window policy. Storage provider, KMS, scheduling, restore execution, drills and measured RPO/RTO remain outstanding.
 - **PR #700:** closed as superseded, not merged. Its stale route-guard proposal was not carried forward because it would bypass service-level audited denials and referenced configuration/secret controllers no longer present on current main.
 - **PRs #803–#819:** earlier catalogue, global research, OPS-002/OPS-003, INT-001, IAM-005/IAM-008 and parity increments remain merged; detailed commit history is retained in the earlier checkpoint below.
 
@@ -33,7 +33,7 @@ The strict acceptance gate remains unchanged: a policy helper, UI route, API sli
 
 ULMS is being developed as a university-wide, multi-tenant digital campus ecosystem, not only as a learning management system. Its scope includes academic administration, learning, student and staff services, records, finance, library, communications, platform governance, integrations, developer services, offline/device capabilities, operations and analytics.
 
-The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **39 modules In progress, 52 Planned, 0 fully accepted and 0 verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
+The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **40 modules In progress, 51 Planned, 0 fully accepted and 0 verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
 
 There are also many active draft pull requests with useful implementation increments not yet merged into `main`. These must be reviewed as separate evidence, not silently counted as main-branch implementation. This audit therefore distinguishes:
 1. merged code visible on the audited main branch;
@@ -453,7 +453,7 @@ These are research-derived acceptance requirements and design recommendations, n
 
 ## Live repository checkpoint — 2026-12-21 (post-PR #825)
 
-- Latest main snapshot: `4270f10bfe169af647076842337642727bac43c1`; 922 files, 270 frontend source-tree files, 226 API source-tree files, 149 API test files and 233 documentation files.
+- Latest main snapshot: `4270f10bfe169af647076842337642727bac43c1`; 922 files, 270 frontend source-tree files, 227 API source-tree files, 150 API test files and 234 documentation files.
 - Canonical module split: 91 total; 40 In progress; 51 Planned; 0 whole modules fully implemented and accepted; 0 verified. The exact IDs are enumerated in §4.2.
 - PRs #820–#825, #828, #833, #839 and #841 are merged. IAM-007 is now In progress with a versioned audit-event envelope policy; shared transactional writer, full producer coverage, keyed/external tamper evidence and retention/legal hold remain outstanding. The current top-of-document checkpoint records exact merge commits and bounded acceptance gaps.
 - The open-PR queue at this observation is 62, all draft. The 2026-12-20 table in §11 is historical, not the current queue.
@@ -583,7 +583,7 @@ This is the current research supplement for the full ULMS ecosystem. The machine
 
 ### Current implementation register (canonical catalogue)
 
-**91 modules / 16 workstreams: 39 In progress, 52 Planned, 0 fully implemented and accepted, 0 verified.** "In progress" means work has begun or a foundation exists; it does not mean end-to-end operational. "Planned" means the canonical catalogue does not yet classify the module as in progress, even if a draft PR or isolated branch contains exploratory work. No programme-wide production readiness or standards certification is implied.
+**91 modules / 16 workstreams: 40 In progress, 51 Planned, 0 fully implemented and accepted, 0 verified.** "In progress" means work has begun or a foundation exists; it does not mean end-to-end operational. "Planned" means the canonical catalogue does not yet classify the module as in progress, even if a draft PR or isolated branch contains exploratory work. No programme-wide production readiness or standards certification is implied.
 
 | Workstream | Total | In progress | Planned |
 |---|---:|---:|---:|
