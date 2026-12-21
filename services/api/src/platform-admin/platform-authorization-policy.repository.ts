@@ -53,7 +53,7 @@ export class PlatformAuthorizationPolicyRepository {
   async findExecutableApproval(approvalId: string, now: Date, session: ClientSession): Promise<Document | null> {
     return this.mongo.db.collection("platform_authorization_policy_approvals").findOne(
       { approvalId, status: "APPROVED", expiresAt: { $gt: now } },
-      { session, projection: { _id: 0, approvalId: 1, policy: 1, payloadHash: 1, requestedBy: 1, decidedBy: 1 } }
+      { session, projection: { _id: 0, approvalId: 1, policy: 1, payloadHash: 1, expectedVersion: 1, requestedBy: 1, decidedBy: 1 } }
     );
   }
 
