@@ -31,3 +31,13 @@ test("accepts department and campus audience scopes within the active tenant",()
  const result=validateAnnouncementListResponse({items:[{...row,audience:[{kind:"DEPARTMENT",tenantId,targetId:"SCIENCE"},{kind:"CAMPUS",tenantId,targetId:"NORTH"}]}],page},tenantId);
  assert.equal(result.items[0].audience.length,2);
 });
+
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+
+test("announcement workspace exposes tenant-safe audience scope selectors", async()=>{
+ const source=await readFile(fileURLToPath(new URL("./AnnouncementWorkspace.tsx",import.meta.url)),"utf8");
+ for(const kind of ["ROLE","COHORT","USER","DEPARTMENT","CAMPUS","TENANT"]) assert.ok(source.includes('value="'+kind+'"'),kind+" selector must be available");
+ assert.match(source,/kind:audienceKind,tenantId,targetId:targetId\.trim\(\)/);
+ assert.match(source,/audienceKind==="TENANT"\|\|visibility==="PUBLIC"/);
+});
