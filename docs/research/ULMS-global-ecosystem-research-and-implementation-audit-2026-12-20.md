@@ -6,27 +6,28 @@
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
 **Companion tree commit:** `b5d100f031a2a88eca2f6bf108a7c87e091813a9`
 
-## Current repository refresh — 2026-12-21 (post-PR #816)
+## Current repository refresh — 2026-12-21 (post-PR #819)
 
 This section supersedes earlier point-in-time refreshes below. Older inventories and PR counts are retained as historical snapshots, not current state.
 
-- **Current development main commit:** `39bb048d37a7229e56fa5fb963a3ab57c36b00a6` (PR #816, OPS-003 health-alert policy foundation).
-- **Current recovered-repository main commit:** `1f8aa14d93cb2479e5b7c7d2cade7a4aca2ba17e` (PR #299, current parity inventory refresh).
-- **Canonical programme:** 91 atomic modules across 16 product workstreams; **30 In progress, 61 Planned, 0 fully implemented and accepted, 0 verified**.
-- **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-003, DEV-001, OPS-002, OPS-003 and ANA-002.
-- **Open PR inventory at this observation:** 63 in `developulms/ulms`, all 63 are drafts. No open ready-to-merge PR was observed. Drafts are not merge candidates; branch count is not a completion count.
+- **Current development main commit:** `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3` (PR #819, IAM-008 secret reference governance foundation).
+- **Current recovered-repository main commit:** `51946f071973dfa5148fb392eba4d69138344cf1`.
+- **Canonical programme on main:** 91 atomic modules across 16 workstreams; **32 In progress, 59 Planned, 0 fully implemented and accepted, 0 verified**.
+- **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, IAM-005, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-003, DEV-001, OPS-002, OPS-003 and ANA-002.
+- **Open PR inventory at this observation:** 64 in `developulms/ulms`; 63 drafts and one ready documentation PR (#820). Branch count is not a completion count.
 - **PR #803:** merged as `b1b99eef41de1b1689278d78644cf9f8116e0683`; canonical catalogue/research status reconciliation.
-- **PR #804:** merged as `9cee0868c7786712d1997bcdd5ba366ac72f27d1f`; global standards research and implementation acceptance recommendations.
-- **PR #805:** merged as `d10109cfe19be2e38636290fb1ff28a702f27d1f`; OPS-002 privacy-safe structured HTTP telemetry. Distributed tracing/exporters, worker/MongoDB instrumentation, metrics, collector configuration, retention/access controls, alerting, MAD integration and live acceptance remain outstanding.
-- **PR #806:** merged as `cc204207b6b2f54969d5b373c795a8bf8e432f64`; post-OPS-002 global research and repository audit refresh.
-- **PR #811:** merged as `3c749c9847f65cec4b586551fc9070bc5a348626`; INT-001 immutable versioned provider adapter contract foundation. Runtime registry, concrete connectors, credential exchange/rotation, health/circuit breakers, MAC/MAD administration, provider conformance and replica-set/end-to-end acceptance remain outstanding.
-- **PR #812:** merged as `64840fecbb3036b43d4cb4556c392b4e7ee362b8`; full path-level parity inventory and audit refresh.
-- **PR #813:** merged as `447200ee10acf7fe63bdd1c417abb7c8a4af872c`; global audit and recursive repository tree comparison.
-- **PR #816:** merged as `39bb048d37a7229e56fa5fb963a3ab57c36b00a6`; OPS-003 deterministic health-alert policy foundation. Durable alert state, metrics collection, notifications/escalation, silencing, MAD integration and operational acceptance remain outstanding.
-- **Planned modules without a dedicated module-specific open PR title/branch:** IAM-001, IAM-005, IAM-006, IAM-007, IAM-008, FIN-004, MAC-003, MAC-004, MAD-003, MAD-004, MAD-005, INT-002, INT-004, INT-005, DEV-003, DEV-004, OFF-001, OFF-005, OPS-004, OPS-005 and OPS-006. This is branch/title coverage only, not a finding that no code exists. Broad PR #686 touches several of these, including FIN-004, INT-002, IAM-001, IAM-007 and OFF-001.
-- **PR #686 broad delivery branch:** draft, 87 changed files, 4,992 additions and 123 deletions; its base `6f0f0d785d6db58a945784a20b88f65e8d1ca6b2` is stale against current main. Review overlap and split/rebase deliberately; do not merge it blindly.
-- **Current repository tree comparison:** 896 development files, 488 recovered-repository files, 91 shared paths, 805 development-only paths and 397 recovered-only paths (1293 distinct paths). The full path manifest is preserved in both repositories. This is a path-only comparison, not semantic parity proof.
-- **Original-repository parity PRs #297, #298 and #299:** merged after their required governance, dependency, CodeQL, verification and replica-set checks passed.
+- **PR #804:** merged as `9cee0868c7786712d1997bcdd5ba366ac72f27d1f`; global standards research and acceptance recommendations.
+- **PR #805:** merged as `d10109cfe19be2e38636290fb1ff28a702f27d1f`; OPS-002 privacy-safe structured HTTP telemetry. Exporters, worker/MongoDB instrumentation, metrics, retention/access controls, alerting, MAD integration and live acceptance remain outstanding.
+- **PR #806:** merged as `cc204207b6b2f54969d5b373c795a8bf8e432f64`; post-OPS-002 research/audit refresh.
+- **PR #811:** merged as `3c749c9847f65cec4b586551fc9070bc5a348626`; INT-001 immutable versioned provider adapter contract. Runtime registry, concrete connectors, credential exchange/rotation, health/circuit breakers, MAC/MAD administration, provider conformance and replica-set acceptance remain outstanding.
+- **PR #812:** merged as `64840fecbb3036b43d4cb4556c392b4e7ee362b8`; recursive repository path inventory and parity refresh.
+- **PR #813:** merged as `447200ee10acf7fe63bdd1c417abb7c8a4af872c`; research and parity audit refresh.
+- **PR #816:** merged as `39bb048d37a7229e56fa5fb963a3ab57c36b00a6`; OPS-003 deterministic health-alert policy. Durable alert state, metrics collection, notifications/escalation, silencing, MAD integration and operational acceptance remain outstanding.
+- **PR #817:** merged as `eac64fea761f0edaa850407126138deb0b8a354c`; research and parity audit refresh after OPS-003.
+- **PR #818:** merged as `25100a371e7f2694b07cb28d72409c47234810b1`; IAM-005 privileged access policy foundation. Durable request/approval/revocation lifecycle, quorum, APIs, break-glass, session binding, full audit lifecycle, MAC/MAD visibility and replica-set/end-to-end acceptance remain outstanding.
+- **PR #819:** merged as `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3`; IAM-008 metadata-only secret reference governance with explicit scope, owner/consumer allowlist, lifecycle/version and bounded rotation policy. Vault integration, workload identity, automated rotation, revocation, key hierarchy, audit, MAC/MAD and provider acceptance remain outstanding.
+- **Repository tree comparison, recomputed from both recursive default-branch trees:** 902 development files, 488 recovered-repository files, 91 shared paths, 811 development-only paths, 397 recovered-only paths, 1,299 distinct paths. This is path-only evidence, not semantic or content parity. The three newly merged IAM-008 files are included in the updated development-only manifest.
+- **Original-repository parity PRs #297–#299:** merged; the latest observed original main commit is recorded above. Full cross-repository reconciliation remains incomplete despite the path manifest.
 
 The canonical 91-module register remains the source of truth. A module remains In progress or Planned until its full cross-layer acceptance evidence is met; a screen, policy helper, API slice, test subset, open PR or documentation artifact alone is insufficient.
 
@@ -34,7 +35,7 @@ The canonical 91-module register remains the source of truth. A module remains I
 
 ULMS is being developed as a university-wide, multi-tenant digital campus ecosystem, not only as a learning management system. Its scope includes academic administration, learning, student and staff services, records, finance, library, communications, platform governance, integrations, developer services, offline/device capabilities, operations and analytics.
 
-The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **12 modules In progress, 79 Planned, 0 Implemented and 0 Verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
+The current `developulms/ulms` repository has a substantial React frontend, NestJS/Fastify API, MongoDB-native migrations and domain services, security foundations, test suites and extensive documentation. However, the canonical 91-module catalogue on `main` records **32 modules In progress, 59 Planned, 0 fully accepted and 0 verified**. “In progress” includes partial domain slices and is not equivalent to production completion. The zero completed/verified counts are the honest programme-level result until every module's defined acceptance gates pass.
 
 There are also many active draft pull requests with useful implementation increments not yet merged into `main`. These must be reviewed as separate evidence, not silently counted as main-branch implementation. This audit therefore distinguishes:
 1. merged code visible on the audited main branch;
@@ -163,27 +164,27 @@ Shared platform capabilities are cross-cutting and must not be hidden inside a s
 
 ### 4.1 Repository snapshot
 
-At the refreshed main commit e1ebc8ec287965207f2e91b0dc9a51c0e09f97ef (2026-12-21):
-- 946 recursive Git tree entries, including 886 files.
-- 270 files under apps/web/src/.
-- 217 files under services/api/src/.
-- 139 files under services/api/test/.
-- 219 files under docs/.
-- 78 frontend files with workspace/console/dashboard naming.
-- 51 numbered MongoDB migrations.
-- Existing CI, CodeQL, dependency review, API container build and deployment workflow definitions remain present in .github/workflows/.
+At the latest audited main commit `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3` (2026-12-21):
+- 962 recursive Git tree entries, including **902 files**.
+- 270 files under `apps/web/src/`.
+- 222 files under `services/api/src/`.
+- 144 files under `services/api/test/`.
+- 225 files under `docs/`.
+- 82 frontend files with workspace/console/dashboard naming.
+- 58 numbered MongoDB migrations.
+- Existing CI, CodeQL, dependency review, API container build and deployment workflow definitions remain present in `.github/workflows/`.
 
 These are repository inventory counts, not a claim that every file is production-complete or every test has passed. Counts change as branches merge; the commit above is the reproducible snapshot reference.
 
 ### 4.2 Canonical programme status on main
 
-The canonical module catalog, mirrored 91-module catalogue, frontend catalogue data and traceability matrix now agree on:
+The canonical module catalog, mirrored 91-module catalogue, frontend catalogue data and traceability matrix agree on:
 - 91 atomic modules across 16 workstreams.
-- 27 In progress: PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-003, DEV-001 and ANA-002.
-- 64 Planned.
-- 0 fully implemented and verified under the strict whole-module acceptance gate.
+- **32 In progress:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, IAM-005, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-003, DEV-001, OPS-002, OPS-003 and ANA-002.
+- **59 Planned.**
+- 0 fully implemented and accepted; 0 verified under the strict whole-module acceptance gate.
 
-The 27 In progress labels identify evidence-backed partial implementations or active implementation tracks; they do not mean the modules are complete. The 64 Planned modules remain in the delivery backlog. The live catalogue test and integrity tests enforce the 91-module scope, 16 workstreams, 27/64 status split, dependency integrity and route coverage. Never promote a module to complete merely because a policy helper, API slice, screen or documentation artifact exists.
+The 32 In progress labels identify evidence-backed partial implementations or active implementation tracks; they do not mean the modules are complete. The 59 Planned modules remain in the delivery backlog. The live catalogue and integrity tests enforce the 91-module scope, 16 workstreams, 32/59 status split, dependency integrity and route coverage. Never promote a module to complete merely because a policy helper, API slice, screen or documentation artifact exists.
 
 ### 4.3 Evidence-backed main-branch capabilities
 
@@ -191,7 +192,10 @@ The main-branch evidence and implementation files show partial or substantial fo
 - Tenant request context, AsyncLocalStorage and tenant-scoped Mongo collection boundaries.
 - Authentication/session, OIDC credential resolution and token revocation components; production identity-provider configuration and end-to-end rollout still need verification.
 - RBAC guards and ABAC policy evaluator; complete route/domain coverage remains outstanding.
-- Platform admin grants, privileged step-up, platform audit read, demo-data inventory/approval/fixture APIs and MAD overview API.
+- Platform admin grants, privileged step-up, IAM-005 independently approved time-bounded privileged grant policy, platform audit read, demo-data inventory/approval/fixture APIs and MAD overview API.
+- IAM-008 metadata-only secret reference governance: canonical secret-store references, explicit owner/consumer allowlists, tenant/platform scope, lifecycle/version and bounded rotation schedule. Vault retrieval, workload identity and automated rotation remain outstanding.
+- INT-001 immutable versioned provider adapter contract with canonical HTTPS endpoints, secret references, capability declarations, tenant isolation, mutation idempotency and bounded retry policy; no production provider connectors or runtime registry are accepted yet.
+- OPS-002 privacy-safe structured HTTP telemetry and OPS-003 deterministic health-alert policy foundations; distributed collectors, metrics persistence, notifications/escalation and full MAD integration remain outstanding.
 - MongoDB migration runner, replica-set transaction foundations and transactional outbox/dispatcher.
 - Academic calendar and term lifecycle, policy/revision/cancellation/restore, term dependencies and academic organization hierarchy.
 - Curriculum, course catalogue, course offering, admissions and student enrollment API/workspace slices.
@@ -211,7 +215,7 @@ These are capabilities with bounded scope. Their presence does not establish end
 
 ### 4.4 Known partial or unimplemented product areas
 
-The catalogue marks 69 modules Planned. Important unclosed product areas include:
+The current catalogue marks 59 modules Planned. Important unclosed product areas include:
 - Full admissions-to-student provisioning and end-to-end student lifecycle.
 - Faculty/school/department administration beyond existing organization hierarchy.
 - Complete academic progression policy authoring, registrar standing/appeal workflows and audit; timetable and room scheduling.
@@ -467,11 +471,9 @@ These are research-derived acceptance requirements and design recommendations, n
 
 ## Live repository checkpoint — 2026-12-21 (post-policy merge refresh)
 
-- Main snapshot: e1ebc8ec287965207f2e91b0dc9a51c0e09f97ef; 946 tree entries / 886 files, 270 frontend source-tree files, 217 API source-tree files, 139 API test files and 219 documentation files.
-- Canonical module split: 91 total; 27 In progress; 64 Planned; 0 whole modules fully implemented and verified. The exact in-progress identifiers are enumerated in §4.2.
-- PR #772 global research audit, PR #785 course-discussion workspace, PR #786 attendance workspace/catalogue synchronization and PR #787 attendance correction edge-case tests are merged.
-- PR #793 (ACA-007 progression), #795 (FIN-007 reconciliation) and #799 (DEV-001, ANA-002 and FIN-005 policy foundations) merged after exact-head CI, CodeQL, dependency review, API container build and repository governance passed.
-- Older duplicate branches #734, #736, #739, #778, #794 and #796 were closed after their unique work was carried forward or already present on main. Their history is retained; no accepted work was discarded.
+- Main snapshot at the time of this refreshed audit: `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3`; 962 tree entries / 902 files, 270 frontend source-tree files, 222 API source-tree files, 144 API test files and 225 documentation files.
+- Canonical module split: 91 total; 32 In progress; 59 Planned; 0 whole modules fully implemented and accepted; 0 verified. The exact in-progress identifiers are enumerated in §4.2.
+- PR #803–#819 merged catalogue/research, telemetry, provider adapter, repository parity, health-alert, privileged-access and secret-reference increments; exact merge commits and remaining gaps are recorded in the current repository refresh at the top of this document.
 - The open-PR queue is dynamic. The 2026-12-20 inventory in §11 is a historical snapshot, not a current queue count.
 
 
