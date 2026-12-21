@@ -6,19 +6,21 @@
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
 **Companion tree commit:** `b5d100f031a2a88eca2f6bf108a7c87e091813a9`
 
-## Current repository refresh — 2026-12-21 (post-PR #805)
+## Current repository refresh — 2026-12-21 (post-PR #811)
 
 This refresh supersedes the earlier 2026-12-20 and post-PR #803 snapshots below; those inventories remain historical and are not presented as the current tree.
 
-- **Current development main commit:** `d10109cfe19be2e38636290fb1ff28a702f27d1f` (PR #805, OPS-002 privacy-safe structured HTTP telemetry).
+- **Current development main commit:** `3c749c9847f65cec4b586551fc9070bc5a348626` (PR #811, INT-001 provider adapter contract foundation).
 - **Companion repository latest observed commit:** `b5d100f031a2a88eca2f6bf108a7c87e091813a9` in `helloinnovators4/ulms`; repository reachability is known, but full tree parity has not yet been established.
 - **Canonical programme:** 91 atomic modules across 16 workstreams.
-- **Canonical source-record status (recounted from `apps/web/src/module-catalog-data.ts` at this main commit):** **28 In progress, 63 Planned, 0 fully implemented and accepted, 0 verified**.
-- **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-003, DEV-001, OPS-002 and ANA-002.
-- **Open pull requests observed after PR #805 merged:** 63. The open queue is draft-heavy; branch count is not a completion count. Stacked PRs must be reviewed by ancestry, exact head SHA and required checks before merge.
+- **Canonical source-record status (recounted from `apps/web/src/module-catalog-data.ts` at this main commit):** **29 In progress, 62 Planned, 0 fully implemented and accepted, 0 verified**.
+- **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-003, DEV-001, OPS-002, INT-001 and ANA-002.
+- **Open pull requests observed after PR #806 merged:** 63. The open queue is draft-heavy; branch count is not a completion count. Stacked PRs must be reviewed by ancestry, exact head SHA and required checks before merge.
 - **PR #803:** merged as `b1b99eef41de1b1689278d78644cf9f8116e0683`; its research/catalogue reconciliation passed required checks.
 - **PR #804:** merged as `9cee0868c7786712d1997bcdd5ba366ac72b5f98`; it added global standards research and implementation acceptance recommendations.
+- **PR #806:** merged as `cc204207b6b2f54969d5b373c795a8bf8e432f64`; this refreshes the global ecosystem research and repository audit to the post-OPS-002 checkpoint.
 - **PR #805:** merged as `d10109cfe19be2e38636290fb1ff28a702f27d1f`; OPS-002 now has privacy-safe structured HTTP request-completion telemetry, tests and global interceptor registration. Exact-head dependency review, repository governance, API container image, ULMS CI and CodeQL all passed. OPS-002 remains partial: distributed tracing/exporters, worker and MongoDB instrumentation, metrics, collector configuration, retention/access controls, alerting, MAD integration and live acceptance remain outstanding.
+- **PR #811:** merged as `3c749c9847f65cec4b586551fc9070bc5a348626`; INT-001 now has immutable versioned provider adapter contract validation, HTTPS endpoints, secret-store references, tenant-scoped isolation, mutation idempotency and bounded retry policy. Runtime registry, concrete connectors, credential lifecycle, health/circuit breakers, MAC/MAD administration and provider conformance remain outstanding.
 - **Current branch evidence:** the 63 open PRs include parallel work on attendance, announcements, student profiles, reporting, platform configuration, people, finance, library, offline synchronization, grade entry/review, transcripts, timetable, learning workspaces/content/activities/gradebook, MFA and demo-data governance. Most are drafts and several are stacked or overlapping; do not infer mergeability from their existence. Broad PR #686 still requires careful ancestry, overlap and exact-head review rather than blind merge.
 
 The 91-module register remains the source of truth. A module remains In progress or Planned until its full cross-layer acceptance evidence is met; a policy helper, API slice, screen, test subset or documentation artifact alone is insufficient.
