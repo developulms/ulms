@@ -2,7 +2,7 @@
 
 **Baseline:** Repository bootstrap, initial application/API scaffolds, browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, responsive domain workspace foundations, and PWA cached-shell/install/network readiness are committed. Product-domain implementation remains ahead. This roadmap is an evidence-based status snapshot as of 2026-12-11.
 
-**Current module accounting (2026-12-21):** 91 total; 35 In progress, 56 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
+**Current module accounting (2026-12-21):** 91 total; 36 In progress, 55 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
 ## Status definitions
 - Planned — specified, not started.
@@ -406,3 +406,8 @@ A reusable raw-body HMAC-SHA256 verification policy now authenticates signed web
 ## IAM-006 user lifecycle policy increment — 2026-12-21
 
 The new lifecycle policy defines bounded invitations, subject-only unexpired acceptance, suspension/reactivation, terminal deactivation, reason requirements and optimistic version checks. IAM-006 is **In progress**; identity linking, invitation delivery, transactional persistence/audit, authorization, downstream session revocation and browser acceptance remain open.
+
+
+## IAM-002 privileged MFA route enforcement increment — 2026-12-21
+
+The global guard now enforces trusted OIDC MFA evidence through route metadata on current privileged MAC grant, hosting, demo-data and audit operations. IAM-002 is **In progress**; provider-managed enrollment/recovery, full route inventory and live identity-provider browser acceptance remain outstanding.
