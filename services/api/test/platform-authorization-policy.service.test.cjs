@@ -52,7 +52,10 @@ function setup({ grant = true, currentVersion = 0 } = {}) {
     recordDecision: async (id, actorId, decision, at) => {
       if (!calls.approval || calls.approval.approvalId !== id ||
           calls.approval.status !== "PENDING" || calls.approval.requestedBy === actorId) return false;
-      Object.assign(calls.approval, { status: decision, decision, decidedBy: actorId, decidedAt: at });
+      calls.approval.status = decision;
+      calls.approval.decision = decision;
+      calls.approval.decidedBy = actorId;
+      calls.approval.decidedAt = at;
       return true;
     },
     findExecutableApproval: async id => calls.approval?.approvalId === id &&
