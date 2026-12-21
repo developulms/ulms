@@ -529,3 +529,45 @@ The detailed implementation map and acceptance requirements are saved in `docs/r
 ### AI governance and human agency — additional research
 
 EDUCAUSE's 2026 Teaching and Learning Horizon Report identifies assessment and instructional design as areas reshaped by AI. UNESCO guidance stresses human agency and accountability. ULMS AI features should therefore remain assistive and auditable: consequential grading, progression, admissions and student-risk decisions require authorized human review and appeal; AI-generated content/feedback needs provenance and disclosure; retrieval must be tenant-safe and data-minimizing; model, prompt, version and source evidence must be auditable. Research: https://library.educause.edu/resources/2026/5/2026-educause-horizon-report-teaching-and-learning-edition and https://www.unesco.org/en/articles/guidance-generative-ai-education-and-research.
+
+
+## Additional global research and parallel execution guidance — 2026-12-21
+
+This supplement extends the current-main audit and keeps the approved ULMS stack unchanged.
+
+### Research findings and adoption decisions
+
+- **Higher-education interoperability:** prioritize versioned 1EdTech Edu-API for higher-education enterprise data, LTI 1.3/LTI Advantage for secure learning-tool launches, QTI 3 for assessment exchange, Caliper for learning events, CASE for competency frameworks, Common Cartridge for course portability, and Open Badges 3.0/CLR for portable achievements. Offer OneRoster 1.2 as a partner adapter where needed, not as the higher-ed core model. Standards portal: https://standards.1edtech.org/ ; Edu-API: https://www.1edtech.org/standards/edu-api ; LTI: https://www.1edtech.org/standards/lti .
+- **Credentials:** W3C Verifiable Credentials Data Model 2.0 is a Recommendation; surfaced VC 2.1 is still a Working Draft. Production credential workflows must include issuer trust, proof validation, status/revocation, consent and selective disclosure. https://www.w3.org/TR/vc-data-model-2.0/ ; https://www.w3.org/TR/2026/WD-vc-data-model-2.1-20261129/ .
+- **Learning platform references:** Moodle, Sakai and Canvas provide workflow references for course sites, assessment, gradebooks and collaboration. Open edX documents a modular platform with independently deployed applications and React micro-frontends; reuse the architectural lessons without importing its Django backend. https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html .
+- **Library/repository references:** FOLIO informs modular library-services workflows; Koha informs cataloguing, circulation, acquisitions, MARC and offline circulation; DSpace informs institutional repositories, preservation and OAI-PMH/SWORD integration. https://docs.folio.org/docs/about-folio/ ; https://koha-community.org/about/ ; https://dspace.org/ .
+- **Security and governance:** map institutional risk ownership and controls to NIST CSF 2.0; map implementation checks to OWASP ASVS 5.0; apply NIST SP 800-207 zero-trust principles to people, devices, workers and integrations. https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20 ; https://asvs.owasp.org/ ; https://csrc.nist.gov/pubs/sp/800/207/final .
+- **Privacy and accessibility:** implement GDPR purpose limitation, minimisation, accuracy, storage limitation, integrity/confidentiality and accountability as domain-level requirements. WCAG 2.2 should be the frontend accessibility baseline, combining automation with manual keyboard, screen-reader and touch testing. https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en ; https://www.w3.org/TR/WCAG22/ .
+- **Operations and supply chain:** use OpenTelemetry for vendor-neutral correlated traces, metrics and logs across API, workers, outbox, integrations and MongoDB operations; it is an instrumentation/collection framework, not the backend itself. Adopt SLSA-style build provenance and artifact integrity controls. https://opentelemetry.io/docs/what-is-opentelemetry/ ; https://slsa.dev/ .
+
+### Parallel work package register
+
+| Work package | Delivery focus | Required acceptance evidence |
+|---|---|---|
+| Interoperability | Edu-API, LTI, QTI, Caliper, CASE, Common Cartridge, Open Badges/CLR and optional OneRoster | Versioned schemas, tenant/issuer trust, conformance fixtures, replay/idempotency and partner sandbox tests |
+| Academic lifecycle | Programme, course, offerings, admissions, enrollment, scheduling, attendance, assessment, results, transcript and progression | Full learner journey, race/rollback tests, immutable decision provenance and appeal/correction workflows |
+| Finance | Fee policy, ledger, provider-neutral payments, receipts, reconciliation, refunds and scholarship approvals | Balanced ledger invariants, idempotency, maker-checker controls, settlement and replica-set acceptance |
+| Library and research | Cataloguing, holdings, circulation, digital resources, institutional repository and research outputs | MARC/OAI-PMH/SWORD/ORCID/ROR adapters where relevant, rights/retention and tenant isolation |
+| People and services | Student/staff profiles, responsibilities, documents, facilities, support and communications | Role-scoped records, lifecycle ownership, consent/retention and complete UI/API workflows |
+| MAC/MAD | Tenant provisioning, configuration, policy, secrets, integrations, infrastructure, demo data, health, capacity, finance and alerts | Step-up + grants, immutable audit, transactional changes, telemetry and recovery tests |
+| Offline/device | Installability, IndexedDB partitioning, sync queue, conflict policy, device registration and revocation | Expiring authorization, replay safety, conflict review, tenant separation and browser/device tests |
+| Developer ecosystem | API gateway, SDKs, partner onboarding, webhooks, marketplace, billing and hosting orchestration | Versioned contracts, scopes/quotas, signed webhooks, credential rotation and provider conformance |
+| Operations/analytics | Workers, telemetry, SLOs, alerting, backup/restore, DR, reporting, search and governed AI | Measured SLOs, tested restore/DR, lineage, privacy-safe telemetry and human oversight |
+| Whole frontend | All 91 module workspaces within the approved modular/card/tab design | Real API, permission-aware states, loading/empty/error states, WCAG checks and browser E2E; route presence alone is not completion |
+
+### Execution guardrails
+
+1. Continue independent modules in parallel; serialize shared catalogue, migration registry, route resolver, auth and common UI changes to prevent merge races.
+2. Select work by dependency readiness and shared-platform leverage. Do not simulate workflows whose persistence, policy or APIs do not exist.
+3. Track specification, UI, API, persistence/migration, authorization, audit/outbox, integration, tests, live replica-set tests, browser E2E, operations and documentation independently.
+4. Keep a module In progress until all module-specific acceptance criteria pass. A green CI run proves only the checks actually executed on that exact commit.
+5. Reconcile open PRs against current main before merge; require exact-head typecheck, build, unit/integration tests, CodeQL, dependency review and repository governance. Never merge drafts or bypass failed checks.
+6. Continue recovered-repository parity as a distinct workstream: compare semantic source and history, preserve unique recovered work, resolve case-sensitive collisions and record keep/port/merge/defer disposition before deletion or replacement.
+7. Preserve MongoDB-native persistence, React/TypeScript/Vite/Tailwind, NestJS/Fastify, approved workspace design, MAC/MAD and synthetic-only non-production demo data.
+
+This research supplement does not certify any standard, mark any module complete, or claim production readiness.
