@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { isCalendarList, isTimetable, isTimetableList, formatTimetableTime as timeText, parseTimetableTime as parseTime, splitTimetableIds as splitIds } from "./timetable-workspace-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type CalendarTerm = { code: string; name: string; status: string };
@@ -22,33 +23,6 @@ const blankSlot = (): TimetableSlot => ({
   id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "slot-" + Math.random().toString(36).slice(2),
   dayOfWeek: 1, startMinute: 540, endMinute: 600, staffIds: [], cohortIds: []
 });
-const timeText = (minute: number) => String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
-const parseTime = (value: string) => {
-  const match = /^(\d{2}):(\d{2})$/.exec(value);
-  return match ? Number(match[1]) * 60 + Number(match[2]) : -1;
-};
-const splitIds = (value: string) => value.split(",").map(item => item.trim()).filter(Boolean);
-const errorText = (error: unknown) =>
-  error instanceof Error && error.message === "AUTH" ? "Your account is not authorized to manage academic timetables."
-  : error instanceof Error && error.message === "API" ? "The timetable service is unavailable. No sample or local records are displayed."
-  : error instanceof Error ? error.message : "The timetable operation could not be completed.";
-
-function isCalendarList(value: unknown): value is Calendar[] {
-  return Array.isArray(value) && value.every(item => Boolean(item) && typeof item === "object" &&
-    typeof (item as Calendar)._id === "string" && typeof (item as Calendar).name === "string" &&
-    typeof (item as Calendar).timezone === "string" && typeof (item as Calendar).status === "string" &&
-    Array.isArray((item as Calendar).terms));
-}
-function isTimetableList(value: unknown): value is Timetable[] {
-  return Array.isArray(value) && value.every(item => Boolean(item) && typeof item === "object" &&
-    typeof (item as Timetable)._id === "string" && typeof (item as Timetable).calendarId === "string" &&
-    typeof (item as Timetable).termCode === "string" && ["draft", "published"].includes((item as Timetable).status) &&
-    typeof (item as Timetable).updatedAt === "string" && Array.isArray((item as Timetable).slots));
-}
-function isTimetable(value: unknown): value is Timetable {
-  return isTimetableList([value]);
-}
-
 export default function AcademicTimetableWorkspace({ request }: { request: ApiRequest }) {
   const [calendars, setCalendars] = useState<Calendar[]>([]);
   const [timetables, setTimetables] = useState<Timetable[]>([]);
