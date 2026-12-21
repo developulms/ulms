@@ -70,7 +70,8 @@ test("records no request, identity, tenant or secret-bearing data", () => {
   ]);
 });
 
-test("marks server failures and explicit handler errors as error outcomes", () => {
+test("marks client and server failures as error outcomes", () => {
   assert.equal(createHttpTelemetryRecord({ statusCode: 503 }).outcome, "error");
+  assert.equal(createHttpTelemetryRecord({ statusCode: 404 }).outcome, "error");
   assert.equal(createHttpTelemetryRecord({ statusCode: 400, failed: true }).outcome, "error");
 });
