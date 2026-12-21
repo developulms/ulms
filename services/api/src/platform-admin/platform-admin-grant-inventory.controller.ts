@@ -14,6 +14,7 @@ export class PlatformAdminGrantInventoryController {
   @Get()
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
+  @RequireMfa()
   @ApiOperation({
     summary: "Read a bounded platform administrator grant inventory",
     description: "Requires a trusted identity, recent signed MFA step-up and an active platform.grant.manage grant. Every decision is transactionally audited."
