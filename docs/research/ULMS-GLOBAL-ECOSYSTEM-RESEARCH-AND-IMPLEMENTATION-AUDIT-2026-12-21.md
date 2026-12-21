@@ -7,7 +7,7 @@
 
 ## Executive status
 
-The canonical atomic catalogue contains **91 modules across 16 product workstreams**: 49 marked In progress, 42 marked Planned, and **0 fully implemented and verified** under the catalogue's acceptance rules. This is the catalogue status, not a claim that no code exists. The repositories contain substantial frontend, API, identity, MongoDB, academic, MAC/MAD, offline and operational foundations. Many modules have useful partial implementations, but end-to-end lifecycle integration and live acceptance remain outstanding.
+The canonical atomic catalogue contains **91 modules across 16 product workstreams**: 52 marked In progress, 39 marked Planned, and **0 fully implemented and verified** under the catalogue's acceptance rules. This is the catalogue status, not a claim that no code exists. The repositories contain substantial frontend, API, identity, MongoDB, academic, MAC/MAD, offline and operational foundations. Many modules have useful partial implementations, but end-to-end lifecycle integration and live acceptance remain outstanding.
 
 The repository README describes a 16-workstream programme and a substantial frontend/API baseline. The canonical catalogue itself states that screens, scaffolds, packages and workstreams are not product modules and that acceptance requires implementation, tests, tenant/security checks and documentation evidence.
 
@@ -20,7 +20,7 @@ The repository README describes a 16-workstream programme and a substantial fron
 
 The original repository's connected account currently reports pull-only access. Older parity documentation says both repositories were writable; that permission statement is stale and must be corrected. Do not claim cross-repository write synchronization until access is restored. Preserve original-only security, audit, MongoDB replica-set, CI and documentation evidence.
 
-The development repository has 50+ visible open draft PRs in the inspected first API page, including parallel work in library, people, finance, offline synchronization, learning, MAC/MAD, communication, reporting and academic domains. Examples: #878/#875 library catalogue, #876 staff profile policy, #874 research/catalogue reconciliation, #860 offline conflict policy, #858 learning content, #857 MAD financial metrics, #844 MAC security policy. These are open drafts, not merged delivery or acceptance. PR chains with non-main bases require dependency and merge-order review.
+The development repository has active parallel PRs across library, people, learning, finance, offline synchronization and MAC/MAD. Recent merged slices: #875 LIB-001 tenant-scoped catalogue API/migration, #880 PPL-002 staff-profile policy foundation and #883 INT-004 payment orchestration policy. Active follow-on/parallel drafts include #886 LIB-001 tenant-safe workspace, #858 LRN-002 content, #860 OFF-004 conflict policy, #857 MAD-005 financial metrics and #844 MAC-003 security-policy API. Superseded drafts #876, #877 and #878 have been closed. Open PRs remain partial delivery, not module acceptance.
 
 ## Canonical 16-workstream programme
 
@@ -31,18 +31,18 @@ The development repository has 50+ visible open draft PRs in the inspected first
 | Academic administration | 8 | 8 | 0 | Calendar/terms, hierarchy, curriculum, catalogue, offerings, admissions/enrollment, progression, timetable; finish downstream term dependencies, admission-to-student handoff, capacity/waitlists, authoritative scheduling registries and browser/replica-set lifecycle tests. |
 | Learning operations | 8 | 4 | 4 | Course learning, content, activities, assignments/submissions, attendance, gradebook, discussions; connect learner/instructor workspaces to durable APIs, persistence, lifecycle, moderation and offline-safe acceptance. |
 | Grades and academic records | 5 | 1 | 4 | Grade entry/review/publication, released results and transcripts; complete moderation, authorized release, transcript history, immutable provenance and registrar workflows. |
-| Student, staff and faculty | 5 | 1 | 4 | Student/staff profiles, responsibilities, assignments/availability, documents/credentials; complete identity linkage, lifecycle APIs, effective dating, document security and dedicated workspaces. |
+| Student, staff and faculty | 5 | 2 | 3 | Student/staff profiles, responsibilities, assignments/availability, documents/credentials; complete identity linkage, lifecycle APIs, effective dating, document security and dedicated workspaces. |
 | Finance and payments | 7 | 2 | 5 | Fee schedules, ledgers, payment processing, receipts, scholarships/waivers, refunds and reconciliation; implement authoritative ledger persistence, balanced postings, provider orchestration, approval, refunds and reconciliation integration. |
-| Library services | 5 | 0 | 5 | Catalogue/holdings, digital resources, circulation, reservations, fines; current open drafts indicate work has started, but catalogue status and end-to-end evidence need reconciliation. |
+| Library services | 5 | 1 | 4 | Catalogue/holdings, digital resources, circulation, reservations, fines; current open drafts indicate work has started, but catalogue status and end-to-end evidence need reconciliation. |
 | Communication and notices | 5 | 3 | 2 | Announcements, audience segmentation, notifications, templates and preferences; complete delivery providers, audience authorization, retry/idempotency and user delivery state. |
 | Master Admin Console (MAC) | 5 | 3 | 2 | Tenant administration, platform configuration, security policies, integration/infrastructure administration, demo-data governance; complete privileged approval and audited lifecycle, real provider sync and tenant onboarding. |
 | Master Admin Dashboard (MAD) | 5 | 3 | 2 | Platform health, tenant activity, service performance, resource capacity, financial metrics/alerts; connect authoritative telemetry and governed metrics to dashboards, alerts and operational workflows. |
-| Integration and orchestration | 5 | 3 | 2 | Provider adapters, webhook verification, transactional outbox, payment orchestration, hosting orchestration; deliver runtime connectors, durable idempotency/replay, credential lifecycle and provider acceptance. |
+| Integration and orchestration | 5 | 4 | 1 | Provider adapters, webhook verification, transactional outbox, payment orchestration, hosting orchestration; deliver runtime connectors, durable idempotency/replay, credential lifecycle and provider acceptance. |
 | Developer ecosystem | 4 | 1 | 3 | API gateway/contracts, API credentials/quotas, SDKs, extension registry; implement gateway enforcement, typed SDKs, revocation/rate limits and extension sandbox/governance. |
 | Offline and device capabilities | 5 | 2 | 3 | PWA, IndexedDB, durable synchronization, conflict resolution, device SDK; finish durable replay, per-domain conflict policies, cross-tab recovery, device trust and offline E2E matrix. |
 | Operations and reliability | 6 | 3 | 3 | Workers, telemetry, health/alerts, backup/restore, deployment configuration, incident/DR; complete durable scheduling, metrics/traces, restore drills, measured RPO/RTO and Vercel deployment verification. |
 | Reporting, search and data insights | 4 | 1 | 3 | Institutional reporting, analytics, secure exports, cross-domain search; build query execution/lineage, privacy suppression, scheduled delivery and permission-aware search. |
-| **Total** | **91** | **49** | **42** | **0 fully implemented and verified** |
+| **Total** | **91** | **52** | **39** | **0 fully implemented and verified** |
 
 ## What is actually implemented (repository evidence; partial unless stated)
 
@@ -155,3 +155,10 @@ A module is complete only when all applicable conditions are evidenced:
 - MDN PWA offline guide: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation
 - WCAG 2.2: https://www.w3.org/TR/WCAG22/
 - GDPR: https://gdpr-info.eu/
+
+
+## Evening checkpoint — 2026-12-21
+
+The mainline catalogue was refreshed after three verified merges: PR #875 (LIB-001 tenant-scoped catalogue API and migration 0054), PR #880 (PPL-002 bounded staff/faculty profile proposal and independent-approval policy), and PR #883 (INT-004 immutable payment intent/state-transition policy). The canonical status is now **91 modules / 16 workstreams / 52 In progress / 39 Planned / 0 fully implemented and verified**. These policy and vertical slices remain partial; the 91-module live-acceptance register still requires evidence for each module.
+
+The library frontend contract, tenant-switch/session-expiry data clearing and workspace acceptance tests are being re-applied on current main in PR #886. Its earlier stale-base attempts were closed after their changes were transferred; exact-head CI is pending. The remaining planned work continues in parallel through learning content (#858), offline conflict handling (#860), MAD financial metrics (#857) and MAC security policy (#844). PR #844 requires migration-sequence reconciliation because main already uses migrations 0053 and 0054.
