@@ -6,20 +6,22 @@
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
 **Companion tree commit:** `b5d100f031a2a88eca2f6bf108a7c87e091813a9`
 
-## Current repository refresh — 2026-12-21 (post-PR #803)
+## Current repository refresh — 2026-12-21 (post-PR #805)
 
-This refresh supersedes the older main-branch inventory and module-status figures retained below as historical audit snapshots.
+This refresh supersedes the earlier 2026-12-20 and post-PR #803 snapshots below; those inventories remain historical and are not presented as the current tree.
 
-- **Current development main commit:** `b1b99eef41de1b1689278d78644cf9f8116e0683` (PR #803 research/catalogue reconciliation).
-- **Companion repository latest observed commit:** `b5d100f031a2a88eca2f6bf108a7c87e091813a9` in `helloinnovators4/ulms` (2026-12-20 19:47 UTC). Both repositories remain reachable and writable, but this timestamp difference is not a full tree-parity test.
+- **Current development main commit:** `d10109cfe19be2e38636290fb1ff28a702f27d1f` (PR #805, OPS-002 privacy-safe structured HTTP telemetry).
+- **Companion repository latest observed commit:** `b5d100f031a2a88eca2f6bf108a7c87e091813a9` in `helloinnovators4/ulms`; repository reachability is known, but full tree parity has not yet been established.
 - **Canonical programme:** 91 atomic modules across 16 workstreams.
-- **Canonical source-record status (directly recounted from `apps/web/src/module-catalog-data.ts`):** **27 In progress, 64 Planned, 0 fully implemented and accepted, 0 verified**.
-- **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-003, DEV-001 and ANA-002.
-- **Open pull requests observed after PR #803 merged:** 63; all 63 were drafts at the latest query. This is a queue count, not a completion count. Stacked PRs can depend on other branches and must be reviewed by ancestry, exact head SHA and checks.
-- **PR #803:** merged as commit `b1b99eef41de1b1689278d78644cf9f8116e0683`; exact-head ULMS CI, CodeQL, dependency review and repository governance all passed.
-- **LRN-007 attendance:** main contains the deterministic attendance recording/correction policy foundation, tests and module acceptance document. Tenant-scoped session/roster APIs, transactional persistence, audit/outbox, full correction/reporting workflows, offline replay and end-to-end workspace acceptance remain outstanding.
+- **Canonical source-record status (recounted from `apps/web/src/module-catalog-data.ts` at this main commit):** **28 In progress, 63 Planned, 0 fully implemented and accepted, 0 verified**.
+- **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-003, DEV-001, OPS-002 and ANA-002.
+- **Open pull requests observed after PR #805 merged:** 63. The open queue is draft-heavy; branch count is not a completion count. Stacked PRs must be reviewed by ancestry, exact head SHA and required checks before merge.
+- **PR #803:** merged as `b1b99eef41de1b1689278d78644cf9f8116e0683`; its research/catalogue reconciliation passed required checks.
+- **PR #804:** merged as `9cee0868c7786712d1997bcdd5ba366ac72b5f98`; it added global standards research and implementation acceptance recommendations.
+- **PR #805:** merged as `d10109cfe19be2e38636290fb1ff28a702f27d1f`; OPS-002 now has privacy-safe structured HTTP request-completion telemetry, tests and global interceptor registration. Exact-head dependency review, repository governance, API container image, ULMS CI and CodeQL all passed. OPS-002 remains partial: distributed tracing/exporters, worker and MongoDB instrumentation, metrics, collector configuration, retention/access controls, alerting, MAD integration and live acceptance remain outstanding.
+- **Current branch evidence:** the 63 open PRs include parallel work on attendance, announcements, student profiles, reporting, platform configuration, people, finance, library, offline synchronization, grade entry/review, transcripts, timetable, learning workspaces/content/activities/gradebook, MFA and demo-data governance. Most are drafts and several are stacked or overlapping; do not infer mergeability from their existence. Broad PR #686 still requires careful ancestry, overlap and exact-head review rather than blind merge.
 
-The previously reported source-file and migration counts are tied to their explicitly identified historical tree snapshots; they have not been independently recounted at this latest commit and must not be presented as current. Earlier 12/79, 20/71 and 24/67 statements remain historical only. The canonical 91-row catalogue in `apps/web/src/module-catalog-data.ts` is the row-level source of truth; `docs/modules/catalog.md` is synchronized to 27/64 as of this refresh.
+The 91-module register remains the source of truth. A module remains In progress or Planned until its full cross-layer acceptance evidence is met; a policy helper, API slice, screen, test subset or documentation artifact alone is insufficient.
 
 ## 1. Executive conclusion
 
