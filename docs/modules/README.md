@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 44 in progress, 47 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 45 in progress, 46 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Initial workstreams
 
@@ -52,7 +52,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | Transactional outbox and durable events | In progress | Transaction-bound writer, atomic lease repository, retry/dead-letter dispatcher and collection migration committed; transport and worker scheduling pending |
 | Offline durable synchronization | Planned | PWA configuration only |
 
-Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-21): 91 total; 44 in progress; 0 fully implemented; 0 verified; 47 planned; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
+Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-21): 91 total; 45 in progress; 0 fully implemented; 0 verified; 46 planned; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
 
 
 ## Academic calendar revision-history delivery (2026-12-10)
@@ -127,3 +127,8 @@ A deterministic source-attributed capacity evaluation policy validates resource 
 ## MAC-005 lifecycle implementation reconciliation — 2026-12-21
 
 MAC-005 is now classified **In progress** based on the existing protected demo-data lifecycle implementation: synthetic TEST/SANDBOX fixture validation, two-person approval, separately executed state transitions, metadata-only inventory and transactional integrity-audited execution. See [MAC-005 acceptance record](MAC-005-demo-data-lifecycle.md). Browser journeys, complete consumer isolation, production-path exclusion, retention/monitoring and exact-head replica-set acceptance remain open.
+
+
+## OFF-004 conflict policy foundation — 2026-12-21
+
+OFF-004 is classified **In progress** for a deterministic, version-aware conflict-decision policy. It permits automatic decisions only for unchanged server versions or disjoint fields in explicitly low-risk draft/preference resources. Grades, transcripts, financial ledgers, identity, enrollment, attendance and assessments always require manual review; timestamps and last-write-wins are not used. See [OFF-004 acceptance record](OFF-004-synchronization-conflict-resolution.md). Durable OFF-003 integration, persistence/audit, user resolution UI and end-to-end acceptance remain open.
