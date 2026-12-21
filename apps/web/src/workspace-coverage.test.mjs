@@ -239,3 +239,9 @@ test("developer, analytics and finance workspaces expose their new policy founda
     assert.ok(reporting.includes(phrase), "analytics workspace missing metric governance: " + phrase);
   }
 });
+
+test("LIB-001 resolves to its dedicated authenticated tenant-scoped catalogue workspace", () => {
+  assert.equal(getModuleWorkspaceRoute("Library services", "LIB-001"), "library");
+  assert.match(app, /import LibraryWorkspace from "\\.\/LibraryWorkspace"/);
+  assert.match(app, /view==="library"\\?<LibraryWorkspace key=\\{activeTenant\\|\\|"no-active-tenant"\\} request=\\{request\\}\\/>/);
+});
