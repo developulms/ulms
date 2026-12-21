@@ -254,7 +254,7 @@ This audit supersedes the older primary-repository status summaries for the 2026
 This addendum records verified changes after the earlier snapshot in this document.
 
 - Primary main is now `8d5563140495a69942f2e9833b5664af3909e6bf`. ACA-008 PR #846 was merged after its six exact-head checks completed successfully. It adds a responsive timetable workspace, tenant-scoped timetable create/list/read/update/publish API, strict MongoDB migration 0052, deterministic room/staff/cohort conflict detection, tests and module routing.
-- ACA-008 remains **Planned** in the canonical 91-module catalogue because its acceptance gaps remain: authoritative room/staff/cohort registry validation, deeper academic-term dependencies, replica-set HTTP tenant-negative and collision-race tests, full browser E2E and WCAG 2.2 acceptance. A merged vertical slice is not the same as whole-module acceptance.
+- ACA-008 was previously **Planned** in the canonical 91-module catalogue despite PR #846 already being merged; this stale label is corrected to **In progress** in the current synchronized catalogue because its acceptance gaps remain: authoritative room/staff/cohort registry validation, deeper academic-term dependencies, replica-set HTTP tenant-negative and collision-race tests, full browser E2E and WCAG 2.2 acceptance. A merged vertical slice is not the same as whole-module acceptance.
 - MAC-005 demo-data lifecycle evidence was merged immediately before ACA-008; the catalogue now records 44 In progress / 47 Planned. Production demo-data seeding remains prohibited; only isolated non-production synthetic data is permitted.
 - OFF-005 device registration has a new draft PR #861. It adds a deterministic pending-enrollment, independent-approval, suspension/reactivation/revocation policy with optimistic version checks, tests and explicit integration/security gaps. Its checks were queued at the time of this checkpoint; it is not merged and OFF-005 remains Planned.
 - Current primary tree scan: 947 blobs, 283 under `apps/web/`, 236 under `services/api/src/`, 156 under `services/api/test/`, 240 under `docs/`, and 59 migration files. Current path comparison: 92 shared, 855 primary-only, 403 companion-only. Path counts are not semantic parity.
@@ -378,7 +378,7 @@ Research links and standards are subject to change. Recheck the official specifi
 
 The primary repository has since merged PR #867 at commit `dd119a49f14b1fa101f07f360a8977fce2fcc83c`. This advances **LRN-003 — Learning activities and resources** from Planned to In progress with a tested pure policy foundation for draft validation, availability windows and fail-closed learner/staff completion transitions. It does not complete tenant-scoped activity APIs, MongoDB persistence/migrations/indexes, publication, a per-learner completion ledger, audit/outbox, integrated learner/instructor UI or live acceptance.
 
-The corrected primary catalogue now has **91 modules: 45 In progress, 46 Planned, 0 accepted and 0 verified complete**. The Learning operations workstream is now 4 In progress / 4 Planned. LRN-003 has been removed from the Planned list and added to the In-progress list. The frontend catalogue mirror, integrity tests, traceability matrix and acceptance register must reflect the same split; all 91 whole-module live-acceptance states remain Not verified.
+The primary catalogue now has **91 modules: 46 In progress, 45 Planned, 0 accepted and 0 verified complete** after the ACA-008 merge was reconciled. The Learning operations workstream is now 4 In progress / 4 Planned. LRN-003 has been removed from the Planned list and added to the In-progress list. The frontend catalogue mirror, integrity tests, traceability matrix and acceptance register must reflect the same split; all 91 whole-module live-acceptance states remain Not verified.
 
 The initial audit sections above retain dated observations where useful; this amendment is the current status authority after PR #867. The companion repository remains a separate codebase at main commit `df7ea16f9cca66e66261ccd9d9f889bc95e98bef`; no parity or automatic cross-repository propagation is implied by the primary merge.
 
@@ -392,7 +392,7 @@ This recheck was performed against the connected GitHub repositories and current
 - Primary repository: `developulms/ulms`, default branch `main`.
 - Main commit observed: `16c6f41e1439e2e7719f29219d43573886a9624e` (2026-12-21 13:51:43 UTC; commit message: `docs: reconcile 91-module status after LRN-003 merge`).
 - Canonical catalogue: 91 distinct atomic module rows, independently counted from `docs/modules/catalog.md`.
-- Current mainline split: **45 In progress / 46 Planned / 0 accepted / 0 verified complete**.
+- Current mainline split: **46 In progress / 45 Planned / 0 accepted / 0 verified complete**.
 - The 91-module frontend catalogue and live-acceptance register remain evidence-gated. No module is promoted to complete merely because it has a policy foundation, open PR, UI shell, isolated test or merged increment.
 - Main commit checks observed: Required governance documents, workspace install/typecheck/build, and TypeScript/JavaScript analysis all completed successfully. These checks do not establish production acceptance.
 
@@ -403,7 +403,7 @@ This recheck was performed against the connected GitHub repositories and current
 - PR #860 advances OFF-004 conflict policy; its policy foundation is not a durable synchronization engine or completed conflict-resolution workflow.
 - PR #858 advances LRN-002 content metadata/lifecycle policy; persistence, object storage, malware scanning, audience authorization and the workspace remain outstanding.
 - PR #857 advances MAD-005 financial metric evaluation; live source ingestion, persisted trends, dashboard visualization and alert delivery remain outstanding.
-- PR #856 (MAC-005) and PR #867 (LRN-003) are merged. Their contributions remain partial module foundations and do not change the zero-verified count.
+- PR #846 (ACA-008 timetable workspace/API/persistence), PR #856 (MAC-005) and PR #867 (LRN-003) are merged. ACA-008 is now correctly classified In progress; its registry, term-dependency, replica-set race, cross-tenant and accessible browser acceptance gaps remain open. Their contributions remain partial module foundations and do not change the zero-verified count.
 - Draft PRs remain drafts where integration or acceptance is incomplete. Do not merge a stale or conflicting branch simply because one earlier workflow run passed.
 
 ### 19.3 Companion repository and parity control
@@ -438,3 +438,8 @@ The following primary references were rechecked:
 6. Treat green CI as code-level evidence only. Production readiness still requires real IdP, replica-set and tenant-negative HTTP tests, browser accessibility journeys, worker recovery, backup/restore and deployment signoff.
 
 This recheck is a documentation update only. It does not claim that code was merged, that production acceptance was performed, or that the two repositories are synchronized.
+
+
+### 19.6 ACA-008 catalogue-to-code reconciliation
+
+PR #846 merged the timetable workspace, tenant-scoped API, migration 0052 and deterministic conflict engine at `8d5563140495a69942f2e9833b5664af3909e6bf`. The previous Planned label was stale. The synchronized canonical catalogue, frontend traceability, live-acceptance register and coverage matrix now classify ACA-008 as **In progress**, with all whole-module acceptance still **Not verified**. The resulting 91-module split is **46 In progress / 45 Planned / 0 verified complete**. The remaining gaps are authoritative room/staff/cohort registry validation, academic-term dependency integration, history/cancellation lifecycle, timezone/DST exceptions, replica-set race and cross-tenant HTTP tests, permission fixtures and accessible browser E2E.
