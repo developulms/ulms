@@ -2,7 +2,7 @@
 
 **Baseline:** Repository bootstrap, initial application/API scaffolds, browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, responsive domain workspace foundations, and PWA cached-shell/install/network readiness are committed. Product-domain implementation remains ahead. This roadmap is an evidence-based status snapshot as of 2026-12-11.
 
-**Current module accounting (2026-12-21):** 91 total; 34 In progress, 57 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
+**Current module accounting (2026-12-21):** 91 total; 35 In progress, 56 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
 ## Status definitions
 - Planned — specified, not started.
@@ -401,3 +401,8 @@ Browser OIDC Authorization Code + PKCE, authenticated membership discovery and t
 ## INT-002 webhook intake verification increment — 2026-12-21
 
 A reusable raw-body HMAC-SHA256 verification policy now authenticates signed webhook envelopes with constant-time comparison, bounded timestamp freshness, duplicate-header rejection and strict event-envelope validation. INT-002 is **In progress**. HTTP intake mounting, trusted tenant secret resolution, durable event-ID idempotency, replay monitoring, key rotation and replica-set HTTP acceptance remain open.
+
+
+## IAM-006 user lifecycle policy increment — 2026-12-21
+
+The new lifecycle policy defines bounded invitations, subject-only unexpired acceptance, suspension/reactivation, terminal deactivation, reason requirements and optimistic version checks. IAM-006 is **In progress**; identity linking, invitation delivery, transactional persistence/audit, authorization, downstream session revocation and browser acceptance remain open.

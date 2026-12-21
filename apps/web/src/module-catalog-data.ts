@@ -116,8 +116,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-001",
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Invitations, activation, suspension, deactivation and identity linking are controlled."
+    "status": "In progress",
+    "acceptance": "A tenant-bound lifecycle policy creates bounded invitations, allows only the invited subject to accept before expiry, supports suspension/reactivation and terminal deactivation, and rejects stale versions; invitation token issuance, identity linking, persistence, authorization, audit and end-to-end provisioning remain outstanding."
   },
   {
     "id": "IAM-007",
