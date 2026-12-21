@@ -9,7 +9,13 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 55 in progress, 36 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
-## Recent parallel policy foundations (2026-12-21)\n\n- [LRN-002 — Learning content management](LRN-002-learning-content-management.md): immutable versioned metadata and permissioned draft/publish/archive policy; durable API, object storage and audience enforcement remain open.\n- [OFF-004 — Synchronization conflict resolution](OFF-004-synchronization-conflict-resolution.md): deterministic version-aware decisions; durable replay, user resolution and transactional audit remain open.\n- [MAD-005 — Financial metrics and operational alerts](MAD-005-financial-metrics-operational-alerts.md): source-attributed aggregate metric evaluation; live ingestion, durable history, dashboards and alert delivery remain open.\n\n## Initial workstreams
+## Recent parallel policy foundations (2026-12-21)
+
+- [LRN-002 — Learning content management](LRN-002-learning-content-management.md): immutable versioned metadata and permissioned draft/publish/archive policy; durable API, object storage and audience enforcement remain open.
+- [OFF-004 — Synchronization conflict resolution](OFF-004-synchronization-conflict-resolution.md): deterministic version-aware decisions; durable replay, user resolution and transactional audit remain open.
+- [MAD-005 — Financial metrics and operational alerts](MAD-005-financial-metrics-operational-alerts.md): source-attributed aggregate metric evaluation; live ingestion, durable history, dashboards and alert delivery remain open.
+
+## Initial workstreams
 
 | ID | Workstream | Status |
 |---|---|---|
