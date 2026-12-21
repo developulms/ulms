@@ -14,6 +14,7 @@ export class PlatformDemoDataFixtureTemplateController {
   @Get("fixtures/standard")
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
+  @RequireMfa()
   @ApiOperation({
     summary: "Return an audited standard synthetic demo-data template",
     description: "Requires a trusted platform administrator identity, signed recent MFA step-up and active platform.demo_data.manage grant. Returns an in-memory template only; it does not persist or activate demo data."
