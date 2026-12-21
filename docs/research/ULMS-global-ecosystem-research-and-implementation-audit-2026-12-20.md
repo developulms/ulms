@@ -2,7 +2,7 @@
 
 **Research and audit date:** 2026-12-21  
 **Repository audited:** `developulms/ulms`, default branch `main`  
-**Main tree commit:** `5913e01be2179e6fd7626eb210fbff663b59395c`  
+**Main tree commit:** `0c4bdc35b6011b2038cfb341ace8799dd07b0b4d`  
 **Companion repository audited:** `helloinnovators4/ulms`, default branch `main`  
 **Companion tree commit:** `16d6dba6ae90d0d537cb3d09232cfef28f3f92e9`
 
@@ -10,20 +10,20 @@
 
 This is the latest verified checkpoint and supersedes earlier snapshots below. Older inventories and PR counts are retained as historical records, not current state.
 
-- **Development main:** `5913e01be2179e6fd7626eb210fbff663b59395c`.
+- **Development main:** `0c4bdc35b6011b2038cfb341ace8799dd07b0b4d`.
 - **Recovered repository main:** `16d6dba6ae90d0d537cb3d09232cfef28f3f92e9`.
 - **Canonical programme:** 91 atomic modules across 16 workstreams; **37 In progress, 54 Planned, 0 fully implemented and accepted, 0 verified**.
 - **In-progress IDs:** PLT-001–PLT-006; IAM-001–IAM-006 except IAM-007, plus IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAD-002; INT-001, INT-002, INT-003; DEV-001; OPS-002, OPS-003, OPS-004; ANA-002. The exact canonical rows are the source of truth.
-- **Open PR inventory:** 64 open PRs; 63 drafts and one ready documentation PR (#826) at this observation. A draft branch is not a merged implementation.
-- **Latest development tree:** 915 tracked files; 270 under `apps/web/src/`, 225 under `services/api/src/`, 148 under `services/api/test/`, 231 under `docs/`, 82 frontend files with workspace/console/dashboard naming and 58 numbered MongoDB migration files.
-- **Cross-repository path comparison:** 915 development files, 488 recovered files, 91 shared paths, 824 development-only paths, 397 recovered-only paths, 1,312 distinct paths. This is path-only evidence, not semantic parity.
+- **Open PR inventory:** 65 open PRs; 62 drafts and three ready PRs (#831, #833 and #834) at this observation. A draft branch is not a merged implementation.
+- **Latest development tree:** 916 tracked files; 270 under `apps/web/src/`, 225 under `services/api/src/`, 148 under `services/api/test/`, 231 under `docs/`, 82 frontend files with workspace/console/dashboard naming and 58 numbered MongoDB migration files.
+- **Cross-repository path comparison:** 916 development files, 488 recovered files, 91 shared paths, 825 development-only paths, 397 recovered-only paths, 1,313 distinct paths. This is path-only evidence, not semantic parity.
 - **PR #820:** merged research/audit/parity refresh (`8527de64f68ddac1a800f2da70911de82d880ede`).
 - **PR #821:** merged IAM-001 authentication/session lifecycle increment (`b97d2a663ccdc6001b58b0aeb5f9ecc8342f9f08`): browser OIDC PKCE, verified tenant membership discovery/selection, authenticated session lookup and transactional token revocation/audit. Refresh rotation, idle/absolute expiry, account-wide invalidation, recovery and production IdP provisioning remain open.
 - **PR #822:** merged INT-002 raw-body HMAC webhook verification foundation (`9b7b8b4fa5cc8935466013b774deced439570c70`): constant-time signature comparison, bounded timestamp freshness, strict header/envelope validation. HTTP receiver, trusted tenant secret resolution, durable idempotency and replica-set HTTP acceptance remain open.
 - **PR #823:** merged IAM-006 tenant-bound user lifecycle policy (`79152f9d94d61b90ef71992f4186cd73c91c48c2`): bounded invitations, subject-only acceptance, suspension/reactivation, terminal deactivation, reason and optimistic-version controls. Invitation tokens, identity linking, persistence, authorization, audit and browser journeys remain open.
-- **PR #824:** merged IAM-002 status/acceptance reconciliation (`5913e01be2179e6fd7626eb210fbff663b59395c`): signed OIDC ACR/AMR/auth_time and service-level privileged step-up with audited denials are present; provider enrollment/recovery, complete route inventory and live IdP acceptance remain open.
+- **PR #824:** merged IAM-002 status/acceptance reconciliation (`0c4bdc35b6011b2038cfb341ace8799dd07b0b4d`): signed OIDC ACR/AMR/auth_time and service-level privileged step-up with audited denials are present; provider enrollment/recovery, complete route inventory and live IdP acceptance remain open.
 - **PR #825:** merged European higher-education interoperability research (`425f0bb4fbf6804d6780aea52550624a4f15a47a`): ELM, EDC, Erasmus Without Paper and European Student Card/ESC-R adapters mapped to ULMS workstreams.
-- **PR #828:** merged OPS-004 backup/restore policy foundation (`5913e01be2179e6fd7626eb210fbff663b59395c`): immutable checksum-backed manifest, encryption-key reference, retention, tenant/platform scope, two-person approval, RPO and maintenance-window policy. Storage provider, KMS, scheduling, restore execution, drills and measured RPO/RTO remain outstanding.
+- **PR #828:** merged OPS-004 backup/restore policy foundation (`0c4bdc35b6011b2038cfb341ace8799dd07b0b4d`): immutable checksum-backed manifest, encryption-key reference, retention, tenant/platform scope, two-person approval, RPO and maintenance-window policy. Storage provider, KMS, scheduling, restore execution, drills and measured RPO/RTO remain outstanding.
 - **PR #700:** closed as superseded, not merged. Its stale route-guard proposal was not carried forward because it would bypass service-level audited denials and referenced configuration/secret controllers no longer present on current main.
 - **PRs #803–#819:** earlier catalogue, global research, OPS-002/OPS-003, INT-001, IAM-005/IAM-008 and parity increments remain merged; detailed commit history is retained in the earlier checkpoint below.
 
@@ -162,8 +162,8 @@ Shared platform capabilities are cross-cutting and must not be hidden inside a s
 
 ### 4.1 Repository snapshot
 
-At development main `5913e01be2179e6fd7626eb210fbff663b59395c` (2026-12-21):
-- **915 tracked files** in the recursive Git tree.
+At development main `0c4bdc35b6011b2038cfb341ace8799dd07b0b4d` (2026-12-21):
+- **916 tracked files** in the recursive Git tree.
 - 270 files under `apps/web/src/`.
 - 224 files under `services/api/src/`.
 - 147 files under `services/api/test/`.
@@ -225,7 +225,7 @@ Both repositories remain evidence-bearing source repositories. The latest recurs
 | API test files | 147 (`services/api/test`) | Tests are largely co-located as `.spec.ts`; separate test directory count is 0 |
 | Documentation files | 230 (`docs/`) | 201 (`DOCS/`) |
 
-Path-level comparison: **91 shared paths**, of which **44 have identical Git blob hashes and 47 differ**; **824 development-only paths** and **397 recovered-only paths**. These figures compare paths and blob hashes only; they do not prove semantic, behavioral or security parity. Different directory conventions (`docs/` versus `DOCS/`) mean equivalent content may exist under different paths.
+Path-level comparison: **91 shared paths**, of which **44 have identical Git blob hashes and 47 differ**; **825 development-only paths** and **397 recovered-only paths**. These figures compare paths and blob hashes only; they do not prove semantic, behavioral or security parity. Different directory conventions (`docs/` versus `DOCS/`) mean equivalent content may exist under different paths.
 
 The original repository still contains valuable security, Gradebook, audit, replica-set acceptance and historical recovery evidence. The development repository contains the expanded 91-module catalogue, frontend workspaces, modular NestJS/Fastify API, MongoDB-native foundations and broader programme documentation. Neither tree is disposable.
 
@@ -452,9 +452,9 @@ These are research-derived acceptance requirements and design recommendations, n
 
 ## Live repository checkpoint — 2026-12-21 (post-PR #825)
 
-- Latest main snapshot: `5913e01be2179e6fd7626eb210fbff663b59395c`; 915 files, 270 frontend source-tree files, 224 API source-tree files, 147 API test files and 230 documentation files.
+- Latest main snapshot: `0c4bdc35b6011b2038cfb341ace8799dd07b0b4d`; 916 files, 270 frontend source-tree files, 224 API source-tree files, 147 API test files and 230 documentation files.
 - Canonical module split: 91 total; 37 In progress; 54 Planned; 0 whole modules fully implemented and accepted; 0 verified. The exact IDs are enumerated in §4.2.
-- PRs #820–#825 and #828 are merged. The current top-of-document checkpoint records exact merge commits and the bounded implementation/acceptance gaps.
+- PRs #820–#825 and #828 are merged; a subsequent main commit adds the IAM-007 security-audit acceptance record without changing its Planned status. The current top-of-document checkpoint records exact merge commits and the bounded implementation/acceptance gaps.
 - The open-PR queue at this observation is 62, all draft. The 2026-12-20 table in §11 is historical, not the current queue.
 
 
