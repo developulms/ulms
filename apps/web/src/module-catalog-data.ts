@@ -72,8 +72,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-001"
     ],
-    "status": "Planned",
-    "acceptance": "MFA enrollment, challenge, recovery and privileged-user enforcement work."
+    "status": "In progress",
+    "acceptance": "Privileged MAC services evaluate signed OIDC ACR/AMR/auth_time against explicit MFA method and freshness policy and transactionally audit step-up decisions; provider enrollment/challenge/recovery, complete sensitive-route inventory and live IdP/browser acceptance remain outstanding."
   },
   {
     "id": "IAM-003",

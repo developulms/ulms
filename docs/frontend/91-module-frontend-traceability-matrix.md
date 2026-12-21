@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **35 In progress / 56 Planned**
+- Roadmap labels: **36 In progress / 55 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -23,7 +23,7 @@
 | PLT-005 | Institutional organization hierarchy | Platform and tenant foundations | In progress | `tenant` | — | Not verified |
 | PLT-006 | Localization and regional settings | Platform and tenant foundations | In progress | `tenant` | — | Not verified |
 | IAM-001 | Authentication and session lifecycle | Identity and access management | In progress | `identityAccess` | — | Not verified |
-| IAM-002 | Multi-factor authentication | Identity and access management | Planned | `identityAccess` | IAM-001 | Not verified |
+| IAM-002 | Multi-factor authentication | Identity and access management | In progress | `identityAccess` | IAM-001 | Not verified — service-level signed OIDC step-up and audited denial policy exists; factor lifecycle and full route coverage remain open |
 | IAM-003 | Role-based access control (RBAC) | Identity and access management | In progress | `identityAccess` | IAM-001 | Not verified |
 | IAM-004 | Attribute-based access control (ABAC) | Identity and access management | In progress | `identityAccess` | IAM-001, PLT-001 | Not verified |
 | IAM-005 | Privileged access management | Identity and access management | In progress | `identityAccess` | IAM-002, IAM-003, IAM-004 | Not verified |
