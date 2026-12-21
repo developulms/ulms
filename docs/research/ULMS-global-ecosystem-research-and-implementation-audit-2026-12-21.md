@@ -2,23 +2,25 @@
 
 **Audit date:** 2026-12-21  
 **Primary repository:** `developulms/ulms`  
-**Audited main commit:** `6167b12445486fe850ee95fa54ebce9ff78a9077`  
+**Audited main commit before OFF-004 increment:** `235d9811f375fd85e60b6dacd374929108b81fa2`  
 **Companion repository:** `helloinnovators4/ulms`  
 **Companion main commit:** `ee178c4bd5b4feafad166dc4e5326569582b4c55`  
 **Canonical module register:** `docs/modules/catalog.md` on the primary repository.
 
 > This is a point-in-time repository and research audit, not a declaration of production readiness, standards certification, legal compliance, or complete module delivery.
 
+> Status note: the 45/46 split and OFF-004 row below describe this PR branch. The authoritative main branch remains 44/47 until this PR is merged; the branch does not claim whole-module completion.
+
 ## 1. Executive findings
 
 - The canonical programme contains **91 atomic modules across 16 workstreams**.
-- The current primary-repository catalogue classifies **44 In progress, 47 Planned, 0 fully implemented and accepted, and 0 verified complete**.
+- The primary mainline before this OFF-004 increment classified **44 In progress / 47 Planned**. This branch adds the OFF-004 conflict-policy foundation and proposes **45 In progress / 46 Planned**, with 0 fully implemented and accepted and 0 verified complete.
 - “In progress” means a partial implementation, policy, UI/API slice, test or other delivery has begun. It does not mean end-to-end operational.
-- The primary repository main tree contains **932 files**: 270 under `apps/web/src/`, 230 under `services/api/src/`, 153 under `services/api/test/`, 238 under `docs/`, and 58 migration-path files matching the audit's migration scan.
+- The primary repository main tree contains **933 files**: 270 under `apps/web/src/`, 230 under `services/api/src/`, 153 under `services/api/test/`, 239 under `docs/`, and 58 migration-path files matching the audit's migration scan.
 - The companion repository main tree contains **493 files**: 98 under `apps/web/src/`, 168 under `services/api/src/`, 77 under `services/api/test/`, 203 under `docs/`, and 57 migration-path files matching the same scan.
-- Current path-level comparison: 92 shared file paths, 840 primary-only paths, and 401 companion-only paths. This is path evidence only, not semantic equivalence; it is not a license to overwrite either repository.
+- Current path-level comparison: 92 shared file paths, 841 primary-only paths, and 401 companion-only paths. This is path evidence only, not semantic equivalence; it is not a license to overwrite either repository.
 - At observation, the primary repository had 67 open pull requests, all drafts; the companion repository had 7 open pull requests (6 drafts and 1 ready for review). Draft work is not merged work.
-- The latest primary main commit is `6167b12` (MAD-004 resource-utilization policy foundation and global research audit). The companion main commit is `ee178c4` (MAC-004 integration/infrastructure administration increment).
+- The latest primary main commit is `235d981` (MAC-005 lifecycle status and research audit reconciliation). The companion main commit is `ee178c4` (MAC-004 integration/infrastructure administration increment).
 - Current CI evidence is commit-specific. Green CI does not prove all modules, live IdP, production integrations, deployment, backup/restore or user journeys are accepted.
 
 ## 2. Canonical 91-module status
@@ -40,7 +42,7 @@
 | Master Admin Dashboard | 5 | 3 | 2 |
 | Integration and orchestration | 5 | 3 | 2 |
 | Developer ecosystem | 4 | 1 | 3 |
-| Offline and device capabilities | 5 | 1 | 4 |
+| Offline and device capabilities | 5 | 2 | 3 |
 | Operations and reliability | 6 | 3 | 3 |
 | Reporting, search and data insights | 4 | 1 | 3 |
 | **Total** | **91** | **44** | **47** |
@@ -59,7 +61,7 @@
 - MAD: MAD-002, MAD-003, MAD-004.
 - Integrations: INT-001, INT-002, INT-003.
 - Developer ecosystem: DEV-001.
-- Offline/device: OFF-002.
+- Offline/device: OFF-002, OFF-004.
 - Operations: OPS-002, OPS-003, OPS-004.
 - Analytics: ANA-002.
 
@@ -76,7 +78,7 @@
 - MAD: MAD-001, MAD-005.
 - Integrations: INT-004, INT-005.
 - Developer ecosystem: DEV-002, DEV-003, DEV-004.
-- Offline/device: OFF-001, OFF-003, OFF-004, OFF-005.
+- Offline/device: OFF-001, OFF-003, OFF-005.
 - Operations: OPS-001, OPS-005, OPS-006.
 - Analytics: ANA-001, ANA-003, ANA-004.
 
@@ -116,7 +118,7 @@ MAD includes tenant activity/onboarding visibility, service reliability SLI/SLO 
 
 ### 3.7 Offline, devices and operations
 
-PWA shell and device workspace foundations exist. IndexedDB partitioning, durable queues and deterministic conflict-policy work are underway. Full authenticated offline data lifecycle, safe replay/idempotency, device registration/trust, local bridge/SDK, sync recovery and operational telemetry remain open. Generic last-write-wins must not be used for grades, transcripts, financial ledgers or identity data.
+PWA shell and device workspace foundations exist. IndexedDB partitioning and durable queues remain in progress. This branch adds a deterministic OFF-004 conflict-decision policy: version-aware local apply, narrowly permitted disjoint-field merge for low-risk drafts/preferences, and manual review for grades, transcripts, financial ledgers, identity, enrollment, attendance and assessments. Full OFF-003 integration, persisted/audited conflicts, user resolution UI, safe replay/idempotency, device registration/trust, sync recovery and operational telemetry remain open. Generic last-write-wins must not be used for grades, transcripts, financial ledgers or identity data.
 
 ## 4. Two-repository reconciliation
 
