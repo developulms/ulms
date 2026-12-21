@@ -719,8 +719,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-003"
     ],
-    "status": "Planned",
-    "acceptance": "External providers are integrated through versioned, replaceable adapter contracts."
+    "status": "In progress",
+    "acceptance": "Immutable versioned provider adapter contract foundation validates canonical HTTPS endpoints, secret-store references, declared capabilities, tenant-scoped isolation, mutation idempotency and bounded retry policy; runtime registry, concrete connectors, credential exchange/rotation, health/circuit breakers, MAC/MAD integration and provider conformance acceptance remain outstanding."
   },
   {
     "id": "INT-002",

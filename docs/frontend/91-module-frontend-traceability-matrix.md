@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **28 In progress / 63 Planned**
+- Roadmap labels: **29 In progress / 62 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -83,7 +83,7 @@
 | MAD-003 | Service performance and reliability metrics | Master Admin Dashboard | Planned | `mad` | OPS-002 | Not verified |
 | MAD-004 | Resource utilization and capacity view | Master Admin Dashboard | Planned | `mad` | OPS-002, OPS-003 | Not verified |
 | MAD-005 | Financial metrics and operational alerts | Master Admin Dashboard | Planned | `mad` | FIN-007, OPS-002 | Not verified |
-| INT-001 | Provider adapter framework | Integration and orchestration | Planned | `integrations` | PLT-003 | Not verified |
+| INT-001 | Provider adapter framework | Integration and orchestration | In progress | `integrations` | PLT-003 | Not verified |
 | INT-002 | Webhook intake and verification | Integration and orchestration | Planned | `integrations` | INT-001 | Not verified |
 | INT-003 | Durable event and transactional outbox | Integration and orchestration | In progress | `integrations` | PLT-001 | Not verified |
 | INT-004 | Payment orchestration | Integration and orchestration | Planned | `integrations` | INT-001, INT-002 | Not verified |
