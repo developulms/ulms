@@ -44,7 +44,8 @@ test("does not claim healthy when telemetry is stale or sample size is insuffici
   assert.equal(evaluateServiceReliability({ ...base, minimumSamples: 2000 }, now).reason, "INSUFFICIENT_SAMPLE_SIZE");
 });
 
-test("rejects observations whose request outcomes do not reconcile", () => {
+test("rejects invalid service identifiers and observations whose request outcomes do not reconcile", () => {
+  assert.throws(() => evaluateServiceReliability({ ...base, observation: { ...base.observation, serviceId: 123 } }, now), TypeError);
   assert.throws(() => evaluateServiceReliability({
     ...base, observation: { ...base.observation, failedRequests: 2 }
   }, now), TypeError);
