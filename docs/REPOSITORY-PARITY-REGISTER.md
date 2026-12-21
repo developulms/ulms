@@ -1165,3 +1165,22 @@ The original repository's open-issue search returned no open issues at this insp
 - Original parity-register documentation commit checks completed successfully: verify and three-member MongoDB replica-set jobs in run 50589247165; dependency audit run 50589247116; repository governance run 50589247167; and CodeQL run 50589247241.
 - These workflow results verify the named commits and checks only. They do not establish live deployment acceptance or complete any catalogue module by themselves. The programme target remains all 91 atomic modules across 16 workstreams; current roadmap labels (12 In progress / 79 Planned) are backlog classifications, not the desired final state. A module remains incomplete until its module-specific implementation, authenticated lifecycle, tenant/security controls, persistence, audit, failure handling, tests and live acceptance evidence pass.
 - Both repositories must continue to be updated and reconciled without erasing architecture-specific contracts or claiming byte-identical implementations where their service layers differ.
+
+
+## Verified tree comparison — 2026-12-21
+
+A recursive path-level comparison was performed against both default-branch trees:
+
+| Measure | developulms/ulms | helloinnovators4/ulms |
+|---|---:|---:|
+| Tree commit | `3c749c9847f65cec4b586551fc9070bc5a348626` | `df560417916b60b24c06162f2b08260a95153312` |
+| Files | 889 | 488 |
+
+- Identical file paths: **91**
+- Development-only paths: **798**
+- Recovered-only paths: **397**
+- Distinct paths across both repositories: **1286**
+
+The full deterministic path manifest is recorded in [the tree path inventory](engineering/repository-tree-path-inventory-2026-12-21.md). This is a path-only comparison: matching names do not prove matching contents, and differing names do not prove missing functionality. In particular, uppercase `DOCS/` and lowercase `docs/` require semantic document mapping. The 397 recovered-only paths are preserved as reconciliation candidates; none should be deleted or ignored merely because a path is absent from the development tree. The 798 development-only paths are likewise not evidence that the recovered repository has no equivalent capability.
+
+**Parity remains incomplete:** shared-path content hashes, renamed-document mapping, code/API equivalence, workflow/toolchain compatibility, and cross-repository test/acceptance parity still require file-level review.
