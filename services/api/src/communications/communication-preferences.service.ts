@@ -30,6 +30,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
+function assertPlainDataRecord(value: unknown, message: string): asserts value is Record<string, unknown> {
+  if (!isRecord(value)) throw new BadRequestException(message);
+  const keys = Reflect.ownKeys(value);
+  if (keys.some(key => typeof key !== "string")) throw new BadRequestException(message);
+  for (const key of keys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new BadRequestException(message);
+    }
+  }
+}
 function canonicalInstant(value: unknown): Date {
   if (typeof value !== "string") throw new BadRequestException("expectedUpdatedAt is required when preferences already exist.");
   const date = new Date(value);
@@ -39,8 +50,12 @@ function canonicalInstant(value: unknown): Date {
   return date;
 }
 function validatePatch(value: unknown): CommunicationPreferenceInput {
-  if (!isRecord(value) || Object.keys(value).some(key => !["academic", "finance", "service", "system"].includes(key))) {
+  assertPlainDataRecord(value, "Communication preference categories are invalid.");
+  if (Object.keys(value).some(key => !["academic", "finance", "service", "system"].includes(key))) {
     throw new BadRequestException("Communication preference categories are invalid.");
+  }
+  for (const category of Object.keys(value)) {
+    assertPlainDataRecord(value[category], "Communication preference category values must be plain data objects.");
   }
   try {
     // The policy helper validates all category/channel keys and boolean values.
@@ -87,7 +102,8 @@ export class CommunicationPreferencesService {
       "communications.preference.update",
       { requiredPermissions: ["communications.preference.update"] }
     );
-    if (!isRecord(input) || Object.keys(input).some(key => !["preferences", "expectedUpdatedAt"].includes(key)) ||
+    assertPlainDataRecord(input, "A communication preference update object is required.");
+    if (Object.keys(input).some(key => !["preferences", "expectedUpdatedAt"].includes(key)) ||
         !Object.prototype.hasOwnProperty.call(input, "preferences")) {
       throw new BadRequestException("A communication preference update object is required.");
     }
