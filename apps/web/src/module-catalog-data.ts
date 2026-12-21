@@ -73,7 +73,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-001"
     ],
     "status": "In progress",
-    "acceptance": "Trusted OIDC MFA evidence is enforced by fail-closed route metadata on privileged MAC grant, hosting, demo-data and audit operations; provider enrollment/challenge/recovery, complete sensitive-route inventory and live IdP/browser acceptance remain outstanding."
+    "acceptance": "Privileged MAC services evaluate signed OIDC ACR/AMR/auth_time against explicit MFA method and freshness policy and transactionally audit step-up decisions; provider enrollment/challenge/recovery, complete sensitive-route inventory and live IdP/browser acceptance remain outstanding."
   },
   {
     "id": "IAM-003",
