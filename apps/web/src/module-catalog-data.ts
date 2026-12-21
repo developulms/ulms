@@ -877,8 +877,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PLT-003"
     ],
-    "status": "Planned",
-    "acceptance": "Services emit correlated, privacy-safe operational telemetry."
+    "status": "In progress",
+    "acceptance": "Global HTTP telemetry emits bounded, correlated, privacy-safe structured completion events; distributed traces, metrics, collectors, alerting and operational acceptance remain outstanding."
   },
   {
     "id": "OPS-003",
