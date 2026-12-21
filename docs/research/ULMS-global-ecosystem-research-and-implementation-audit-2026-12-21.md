@@ -392,7 +392,7 @@ This recheck was performed against the connected GitHub repositories and current
 - Primary repository: `developulms/ulms`, default branch `main`.
 - Main commit observed: `16c6f41e1439e2e7719f29219d43573886a9624e` (2026-12-21 13:51:43 UTC; commit message: `docs: reconcile 91-module status after LRN-003 merge`).
 - Canonical catalogue: 91 distinct atomic module rows, independently counted from `docs/modules/catalog.md`.
-- Current mainline split: **46 In progress / 45 Planned / 0 accepted / 0 verified complete**.
+- Current mainline split: **47 In progress / 44 Planned / 0 accepted / 0 verified complete**.
 - The 91-module frontend catalogue and live-acceptance register remain evidence-gated. No module is promoted to complete merely because it has a policy foundation, open PR, UI shell, isolated test or merged increment.
 - Main commit checks observed: Required governance documents, workspace install/typecheck/build, and TypeScript/JavaScript analysis all completed successfully. These checks do not establish production acceptance.
 
@@ -442,4 +442,9 @@ This recheck is a documentation update only. It does not claim that code was mer
 
 ### 19.6 ACA-008 catalogue-to-code reconciliation
 
-PR #846 merged the timetable workspace, tenant-scoped API, migration 0052 and deterministic conflict engine at `8d5563140495a69942f2e9833b5664af3909e6bf`. The previous Planned label was stale. The synchronized canonical catalogue, frontend traceability, live-acceptance register and coverage matrix now classify ACA-008 as **In progress**, with all whole-module acceptance still **Not verified**. The resulting 91-module split is **46 In progress / 45 Planned / 0 verified complete**. The remaining gaps are authoritative room/staff/cohort registry validation, academic-term dependency integration, history/cancellation lifecycle, timezone/DST exceptions, replica-set race and cross-tenant HTTP tests, permission fixtures and accessible browser E2E.
+PR #846 merged the timetable workspace, tenant-scoped API, migration 0052 and deterministic conflict engine at `8d5563140495a69942f2e9833b5664af3909e6bf`. The previous Planned label was stale. The synchronized canonical catalogue, frontend traceability, live-acceptance register and coverage matrix now classify ACA-008 as **In progress**, with all whole-module acceptance still **Not verified**. The resulting 91-module split after ACA-008 is **46 In progress / 45 Planned / 0 verified complete**. The remaining gaps are authoritative room/staff/cohort registry validation, academic-term dependency integration, history/cancellation lifecycle, timezone/DST exceptions, replica-set race and cross-tenant HTTP tests, permission fixtures and accessible browser E2E.
+
+
+### 19.7 OFF-001 PWA catalogue-to-code reconciliation
+
+The primary repository already merged PR #424 at `2300873968769ccffd57483826171e75963e452e`, delivering the standalone installable PWA shell, manifest, service worker, application asset precache, API cache boundary, native install lifecycle and update/offline-ready prompts. The previous Planned label was stale. The synchronized canonical catalogue, frontend traceability, live-acceptance register and coverage matrix now classify OFF-001 as **In progress**. The resulting programme count is **47 In progress / 44 Planned / 0 accepted / 0 verified complete**. Browser/device installability, offline-startup E2E, service-worker upgrade/rollback recovery and accessible install/update states remain acceptance gates; OFF-002 and OFF-003 remain separate.
