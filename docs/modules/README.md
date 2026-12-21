@@ -61,7 +61,7 @@ Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](cata
 - The API now captures immutable tenant-scoped revisions transactionally for create, metadata update, term update, publish, activate, complete, archive and reopen. Migration 0009 establishes strict validation and indexes; the history endpoint is bounded and tenant-authorized.
 - The responsive frontend exposes revision history with pagination and clears its state on sign-out and institution changes. Replica-set integration tests cover cross-tenant access denial, lifecycle snapshots, pagination boundaries and outbox rollback.
 - The atomic module remains **in progress**. This feature delivery does not satisfy institutional date rules, term cancellation/rollback, restore-from-history, timetable/enrolment integration or the full ACA-001 acceptance criteria.
-- Historical note: the 7-in-progress / 84-planned figure reflects an earlier snapshot and is superseded by the canonical catalog's current 2026-12-12 count of 11 in progress and 80 planned. The catalog header and row-level statuses are authoritative.
+- Historical note: older 7/84 and 11/80 figures are point-in-time snapshots and are superseded by the canonical catalog's current 2026-12-21 count of 28 in progress and 63 planned. The catalog header and row-level statuses are authoritative.
 
 
 ## Workspace crosswalk
