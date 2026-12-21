@@ -1169,18 +1169,17 @@ The original repository's open-issue search returned no open issues at this insp
 
 ## Verified tree comparison — 2026-12-21
 
-A recursive path-level comparison was performed against both default-branch trees:
+Recursive path comparison at development main `447200ee10acf7fe63bdd1c417abb7c8a4af872c` and recovered main `1f8aa14d93cb2479e5b7c7d2cade7a4aca2ba17e`:
 
 | Measure | developulms/ulms | helloinnovators4/ulms |
 |---|---:|---:|
-| Tree commit | `3c749c9847f65cec4b586551fc9070bc5a348626` | `df560417916b60b24c06162f2b08260a95153312` |
-| Files | 889 | 488 |
+| Files | 893 | 488 |
 
-- Identical file paths: **91**
-- Development-only paths: **798**
+- Identical paths: **91**
+- Development-only paths: **802**
 - Recovered-only paths: **397**
-- Distinct paths across both repositories: **1286**
+- Distinct paths: **1,290**
 
-The full deterministic path manifest is recorded in [the tree path inventory](engineering/repository-tree-path-inventory-2026-12-21.md). This is a path-only comparison: matching names do not prove matching contents, and differing names do not prove missing functionality. In particular, uppercase `DOCS/` and lowercase `docs/` require semantic document mapping. The 397 recovered-only paths are preserved as reconciliation candidates; none should be deleted or ignored merely because a path is absent from the development tree. The 798 development-only paths are likewise not evidence that the recovered repository has no equivalent capability.
+The full manifest is in [the tree path inventory](engineering/repository-tree-path-inventory-2026-12-21.md). This is a path-only comparison. Matching paths do not prove content parity; different paths do not prove missing functionality. Uppercase `DOCS/` and lowercase `docs/` require semantic mapping. No unique path should be deleted or ignored without file-level review.
 
-**Parity remains incomplete:** shared-path content hashes, renamed-document mapping, code/API equivalence, workflow/toolchain compatibility, and cross-repository test/acceptance parity still require file-level review.
+**Parity remains incomplete:** shared-path content hashes, renamed-document mapping, code/API equivalence, workflow/toolchain compatibility, and cross-repository test/acceptance parity still require review.
