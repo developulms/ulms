@@ -243,8 +243,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "LRN-001"
     ],
-    "status": "Planned",
-    "acceptance": "Versioned learning materials support access rules and lifecycle management."
+    "status": "In progress",
+    "acceptance": "Immutable versioned learning-content metadata and draft/publish/archive policy with safe HTTPS links, MIME/size/SHA-256 constraints, learner/staff audience metadata and permissioned transitions. Remaining: authenticated tenant API, persistence/migration/indexes, object-store scanning and byte verification, current enrolment/staff authorization, workspace, audit/outbox and replica-set/browser/WCAG acceptance."
   },
   {
     "id": "LRN-003",
@@ -709,8 +709,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-007",
       "OPS-002"
     ],
-    "status": "Planned",
-    "acceptance": "Authorized operational and financial indicators surface actionable alerts."
+    "status": "In progress",
+    "acceptance": "Source-attributed aggregate financial metric evaluation with currency/unit validation, freshness and sample-size safeguards, explicit healthy/warning/critical/unknown states and immutable results. Remaining: authenticated metric ingestion, currency-aware aggregation, durable history, MAC-governed thresholds, MAD dashboards, alert lifecycle/delivery, audit/outbox and replica-set/browser/load acceptance."
   },
   {
     "id": "INT-001",
@@ -846,8 +846,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "OFF-003"
     ],
-    "status": "Planned",
-    "acceptance": "Conflicts follow explicit domain policies and preserve audit history."
+    "status": "In progress",
+    "acceptance": "Deterministic version-aware conflict policy permits local apply only on unchanged server version and low-risk disjoint merges only; protected academic, financial and identity domains require manual review. Remaining: OFF-003 replay integration, durable conflict records, user resolution workspace, transactional revalidation/audit and multi-worker replica-set/browser/WCAG/load acceptance."
   },
   {
     "id": "OFF-005",
