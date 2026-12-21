@@ -1,7 +1,7 @@
 export type ModuleWorkspaceRoute =
   | "tenant" | "identityAccess" | "academicAdmin" | "learning" | "records"
   | "students" | "finance" | "library" | "communications" | "mac" | "mad"
-  | "integrations" | "developer" | "devices" | "platformOperations" | "reporting";
+  | "integrations" | "developer" | "devices" | "platformOperations" | "reporting" | "timetable";
 
-export function getModuleWorkspaceRoute(workstream: string): ModuleWorkspaceRoute | undefined;
+export function getModuleWorkspaceRoute(workstream: string, moduleId?: string): ModuleWorkspaceRoute | undefined;
 export function getSupportedModuleWorkstreams(): string[];

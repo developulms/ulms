@@ -3,6 +3,8 @@ import { MongoModule } from "../database/mongo.module";
 import { TenantContextModule } from "../tenancy/tenant-context.module";
 import { OutboxModule } from "../events/outbox.module";
 import { AcademicCalendarController } from "./academic-calendar.controller";
+import { TimetableController } from "./timetable.controller";
+import { TimetableService } from "./timetable.service";
 import { AcademicCalendarService } from "./academic-calendar.service";
 import { AcademicCalendarPolicyController } from "./policies/academic-calendar-policy.controller";
 import { AcademicCalendarPolicyService } from "./policies/academic-calendar-policy.service";
@@ -21,6 +23,7 @@ import { AcademicCurriculumService } from "./curriculum.service";
   imports: [MongoModule, TenantContextModule, OutboxModule],
   controllers: [
     AcademicCalendarController,
+    TimetableController,
     AcademicCourseController,
     AcademicCourseOfferingController,
     AcademicCurriculumController,
@@ -31,6 +34,7 @@ import { AcademicCurriculumService } from "./curriculum.service";
   ],
   providers: [
     AcademicCalendarService,
+    TimetableService,
     CourseOfferingService,
     AcademicCurriculumService,
     AcademicCalendarPolicyService,
@@ -38,6 +42,6 @@ import { AcademicCurriculumService } from "./curriculum.service";
     GradebookService,
     InstitutionalResourceService
   ],
-  exports: [CourseOfferingService, AcademicCalendarService, AcademicCurriculumService, GradebookService, InstitutionalResourceService]
+  exports: [CourseOfferingService, AcademicCalendarService, AcademicCurriculumService, GradebookService, InstitutionalResourceService, TimetableService]
 })
 export class AcademicModule {}
