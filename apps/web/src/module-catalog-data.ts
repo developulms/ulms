@@ -621,8 +621,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-003",
       "IAM-005"
     ],
-    "status": "Planned",
-    "acceptance": "Platform configuration changes are validated, permissioned, versioned and synchronized to approved Vercel deployment environments with verification and audit."
+    "status": "In progress",
+    "acceptance": "A metadata-only configuration revision policy validates platform/tenant scope, versioned Vercel targets, safe public values, IAM-008 secret references and independent production approval; MAC UI, transactional revision store, Vercel sync, drift detection, rollback and post-deploy verification remain outstanding."
   },
   {
     "id": "MAC-003",

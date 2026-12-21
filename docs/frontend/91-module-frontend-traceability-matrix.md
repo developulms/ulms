@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **39 In progress / 52 Planned**
+- Roadmap labels: **40 In progress / 51 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -74,7 +74,7 @@
 | COM-004 | Communication templates | Communication and notices | Planned | `communications` | COM-001 | Not verified |
 | COM-005 | User communication preferences | Communication and notices | Planned | `communications` | IAM-001 | Not verified |
 | MAC-001 | Tenant administration console | Master Admin Console | Planned | `mac` | PLT-002, IAM-005 | Not verified |
-| MAC-002 | Platform configuration console | Master Admin Console | Planned | `mac` | PLT-003, IAM-005 | Not verified |
+| MAC-002 | Platform configuration console | Master Admin Console | In progress | `mac` | PLT-003, IAM-005 | Not verified — metadata-only config revision policy with secret-reference and independent production approval; MAC UI/Vercel sync remains open |
 | MAC-003 | Security policy administration | Master Admin Console | Planned | `mac` | IAM-003, IAM-004, IAM-005 | Not verified |
 | MAC-004 | Integration and infrastructure administration | Master Admin Console | Planned | `mac` | INT-001, IAM-005 | Not verified |
 | MAC-005 | Demo-data lifecycle management | Master Admin Console | Planned | `mac` | PLT-001, IAM-005 | Not verified |
