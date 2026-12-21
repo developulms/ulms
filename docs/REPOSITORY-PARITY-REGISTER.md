@@ -1169,16 +1169,16 @@ The original repository's open-issue search returned no open issues at this insp
 
 ## Verified tree comparison — 2026-12-21
 
-Recursive path comparison at development main `447200ee10acf7fe63bdd1c417abb7c8a4af872c` and recovered main `1f8aa14d93cb2479e5b7c7d2cade7a4aca2ba17e`:
+Recursive path comparison at development main `39bb048d37a7229e56fa5fb963a3ab57c36b00a6` and recovered main `1f8aa14d93cb2479e5b7c7d2cade7a4aca2ba17e`:
 
 | Measure | developulms/ulms | helloinnovators4/ulms |
 |---|---:|---:|
-| Files | 893 | 488 |
+| Files | 896 | 488 |
 
 - Identical paths: **91**
-- Development-only paths: **802**
+- Development-only paths: **805**
 - Recovered-only paths: **397**
-- Distinct paths: **1,290**
+- Distinct paths: **1293**
 
 The full manifest is in [the tree path inventory](engineering/repository-tree-path-inventory-2026-12-21.md). This is a path-only comparison. Matching paths do not prove content parity; different paths do not prove missing functionality. Uppercase `DOCS/` and lowercase `docs/` require semantic mapping. No unique path should be deleted or ignored without file-level review.
 
