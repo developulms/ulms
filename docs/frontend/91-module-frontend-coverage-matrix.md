@@ -230,7 +230,7 @@ No screen may show fabricated institutional records, pretend to complete a trans
 
 | Module ID | Module | Roadmap status |
 |---|---|---|
-| OFF-001 | Progressive Web App shell and installability | Planned |
+| OFF-001 | Progressive Web App shell and installability | In progress |
 | OFF-002 | IndexedDB local persistence | Planned |
 | OFF-003 | Durable offline synchronization engine | Planned |
 | OFF-004 | Synchronization conflict resolution | Planned |
@@ -762,3 +762,8 @@ This reconciliation does not change module acceptance: all 91 live-acceptance st
 ## ACA-008 timetable delivery — PR #846
 
 The tenant-scoped timetable workspace, API, MongoDB migration 0052, transaction/outbox writes, optimistic-concurrency updates and deterministic weekly room/staff/cohort conflict detection are merged at `8d5563140495a69942f2e9833b5664af3909e6bf`. ACA-008 is therefore **In progress**, not Planned. It remains **Not verified** until authoritative resource-registry validation, term-dependency integration, replica-set race and cross-tenant HTTP tests, permission fixtures, timezone/DST/date-specific handling, and complete accessible browser journeys pass. The workspace route and merged vertical slice do not establish whole-module acceptance.
+
+
+## OFF-001 PWA shell and installability evidence — PR #424
+
+The production Vite PWA configuration emits the standalone ULMS manifest, service worker and install icons; precaches the application shell while excluding API navigation fallback/data caching; exposes accessible offline-ready/update prompts; and handles native browser installation confirmation. PR #424 merged at `2300873968769ccffd57483826171e75963e452e`. OFF-001 is **In progress**, not accepted: supported-browser/device installability, offline-startup E2E, service-worker upgrade/rollback recovery and accessibility across install/update states remain to be verified. OFF-002 cache and OFF-003 durable synchronization are separate modules.
