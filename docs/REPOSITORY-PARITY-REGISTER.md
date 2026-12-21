@@ -1,18 +1,20 @@
 # Repository parity register
 
-**Baseline observed:** 2026-12-19  
+**Baseline observed:** 2026-12-21 (permissions rechecked)  
 **Canonical product:** one ULMS ecosystem, represented in two GitHub repositories.
 
 ## Repositories
 
 | Repository | Default branch | Observed repository size | Access |
 |---|---|---:|---|
-| `helloinnovators4/ulms` | `main` | 4,136 KB | Admin / push |
-| `developulms/ulms` | `main` | 7,881 KB | Admin / push |
+| `helloinnovators4/ulms` | `main` | 4,136 KB (historical snapshot) | Pull / read-only |
+| `developulms/ulms` | `main` | 7,881 KB (historical snapshot) | Admin / maintain / push |
 
-Both repositories are reachable and writable through the connected GitHub accounts. This register records an inspection snapshot; it does not assert that the repositories are currently byte-for-byte synchronized.
+Both repositories are reachable. The live connected account for `developulms` has write access; the live connected account for `helloinnovators4` currently has pull-only access. The original repository therefore cannot be updated through the currently connected original account. Repository sizes above are historical values, not remeasured in this permission check. This register does not assert byte-for-byte synchronization.
 
 ## Verified differences requiring reconciliation
+
+0. **Access correction (2026-12-21):** the prior permission row incorrectly described both repositories as writable. Current connected-account permissions show `developulms/ulms` admin/maintain/push and `helloinnovators4/ulms` pull-only. Restore authorized write access to the original repository before scheduling mirrored commits; until then, preserve its evidence and record development-repository changes without claiming cross-repository synchronization.
 
 1. The original repository README describes a bounded Gradebook/security foundation and explicitly warns that the application is not production-ready. It uses `DOCS/` and records a 32-module delivery register plus 38 workspace destinations.
 2. The development repository README describes the broader 91-module atomic catalogue, 16-workstream execution direction, and frontend coverage through Phase 122. It uses `docs/`.
