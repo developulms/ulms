@@ -17,6 +17,12 @@ This is a pure policy evaluator, not a production device registry or a cryptogra
 
 The browser Device Workspace and OFF-002 scoped cache remain separate capabilities. Device enrollment does not authorize caching restricted academic records, offline mutations, synchronization replay or privileged operations.
 
+## Added proof-of-possession increment
+
+A new pure policy helper issues short-lived, identity-bound challenges and verifies Ed25519 signatures over the complete challenge binding (challenge ID, tenant, subject, device, nonce, issue time and expiry). It rejects malformed/expired challenges, cross-tenant/subject/device replay attempts, malformed signatures and unsupported public-key algorithms. Unit coverage exercises successful proof, binding mismatch, expiry, tampering and unsupported keys.
+
+The verifier intentionally does not persist or consume challenges. Production integration must atomically consume each challenge exactly once with device registration, tenant/device uniqueness, immutable audit and transactional outbox events. The challenge issuer must receive tenant and subject identifiers from trusted server-side identity, never request-body authority. Public keys must be verified and rotated through the platform's credential lifecycle.
+
 ## Remaining acceptance
 
 - Device registry collection, strict MongoDB validator, tenant/device uniqueness and version index.
@@ -27,4 +33,4 @@ The browser Device Workspace and OFF-002 scoped cache remain separate capabiliti
 - Replica-set transaction, cross-tenant negative, replay, key-rotation and concurrent-revocation tests.
 - Retention, lost-device response, telemetry and operational runbooks.
 
-OFF-005 remains Planned until the full module acceptance criteria pass. This increment alone does not promote its catalogue status.
+OFF-005 remains Planned until the full module acceptance criteria pass. The proof-of-possession verifier is an additional security increment, not a production registry or a completed module.
