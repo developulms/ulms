@@ -35,6 +35,7 @@ test("migration 0053 creates strict policy and independent approval collections"
   assert.ok(policy.options.validator.$jsonSchema.required.includes("version"));
   const approval = created.find(item => item.name === "platform_authorization_policy_approvals");
   assert.ok(approval.options.validator.$jsonSchema.required.includes("payloadHash"));
+  assert.ok(approval.options.validator.$jsonSchema.required.includes("expectedVersion"));
   assert.equal(approval.options.validator.$jsonSchema.properties.policy.additionalProperties, false);
   assert.equal(indexes.length, 4);
   assert.ok(indexes.some(item => item.options.name === "uq_platform_authorization_policy_tenant_id"));
