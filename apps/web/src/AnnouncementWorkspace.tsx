@@ -3,7 +3,7 @@ import { validateAnnouncementListResponse } from "./announcement-workspace-contr
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type Status = "DRAFT" | "SCHEDULED" | "PUBLISHED" | "WITHDRAWN";
-type Announcement = { id:string; tenantId:string; title:string; body:string; visibility:"INTERNAL"|"PUBLIC"; audience:{kind:"TENANT"|"ROLE"|"COHORT"|"USER";tenantId:string;targetId?:string}[]; status:Status; version:number; createdBy:string; createdAt:string; updatedAt:string; publishAt:string|null; publishedAt:string|null; withdrawnAt:string|null };
+type Announcement = { id:string; tenantId:string; title:string; body:string; visibility:"INTERNAL"|"PUBLIC"; audience:{kind:"TENANT"|"ROLE"|"COHORT"|"USER"|"DEPARTMENT"|"CAMPUS";tenantId:string;targetId?:string}[]; status:Status; version:number; createdBy:string; createdAt:string; updatedAt:string; publishAt:string|null; publishedAt:string|null; withdrawnAt:string|null };
 type Props = { request:ApiRequest; tenantId:string };
 const statusOptions:Status[]=["DRAFT","SCHEDULED","PUBLISHED","WITHDRAWN"];
 
@@ -14,7 +14,7 @@ export default function AnnouncementWorkspace({request,tenantId}:Props) {
  const [error,setError]=useState("");
  const [title,setTitle]=useState(""),[body,setBody]=useState("");
  const [visibility,setVisibility]=useState<"INTERNAL"|"PUBLIC">("INTERNAL");
- const [audienceKind,setAudienceKind]=useState<"TENANT"|"ROLE">("ROLE");
+ const [audienceKind,setAudienceKind]=useState<"TENANT"|"ROLE"|"COHORT"|"USER"|"DEPARTMENT"|"CAMPUS">("ROLE");
  const [targetId,setTargetId]=useState("STUDENT"),[publishAt,setPublishAt]=useState("");
  const [saving,setSaving]=useState(false);
  const refresh=useCallback(async()=>{
@@ -35,7 +35,7 @@ export default function AnnouncementWorkspace({request,tenantId}:Props) {
   event.preventDefault();setSaving(true);setError("");
   const audience=audienceKind==="TENANT"||visibility==="PUBLIC"
    ?[{kind:"TENANT",tenantId}]
-   :[{kind:"ROLE",tenantId,targetId:targetId.trim()}];
+   :[{kind:audienceKind,tenantId,targetId:targetId.trim()}];
   try{
    await request("/announcements",{method:"POST",body:JSON.stringify({title,body,visibility,audience,publishAt:publishAt?new Date(publishAt).toISOString():null})});
    setTitle("");setBody("");setPublishAt("");setVisibility("INTERNAL");setAudienceKind("ROLE");setTargetId("STUDENT");
@@ -67,12 +67,12 @@ export default function AnnouncementWorkspace({request,tenantId}:Props) {
    <div className="form-grid">
     <label>Title<input required minLength={1} maxLength={180} value={title} onChange={event=>setTitle(event.target.value)} /></label>
     <label>Visibility<select value={visibility} onChange={event=>{setVisibility(event.target.value as "INTERNAL"|"PUBLIC");if(event.target.value==="PUBLIC")setAudienceKind("TENANT");}}><option value="INTERNAL">Internal</option><option value="PUBLIC">Public</option></select></label>
-    <label>Audience scope<select value={audienceKind} disabled={visibility==="PUBLIC"} onChange={event=>setAudienceKind(event.target.value as "TENANT"|"ROLE")}><option value="ROLE">Role</option><option value="TENANT">Entire institution</option></select></label>
-    {audienceKind==="ROLE"&&visibility!=="PUBLIC"&&<label>Role identifier<input required maxLength={128} value={targetId} onChange={event=>setTargetId(event.target.value)} /></label>}
+    <label>Audience scope<select value={audienceKind} disabled={visibility==="PUBLIC"} onChange={event=>setAudienceKind(event.target.value as "TENANT"|"ROLE"|"COHORT"|"USER"|"DEPARTMENT"|"CAMPUS")}><option value="ROLE">Role</option><option value="COHORT">Cohort</option><option value="USER">Individual user</option><option value="DEPARTMENT">Department</option><option value="CAMPUS">Campus</option><option value="TENANT">Entire institution</option></select></label>
+    {audienceKind!=="TENANT"&&visibility!=="PUBLIC"&&<label>{audienceKind.charAt(0)+audienceKind.slice(1).toLowerCase()} identifier<input required maxLength={128} value={targetId} onChange={event=>setTargetId(event.target.value)} /></label>}
     <label>Schedule publication (optional)<input type="datetime-local" value={publishAt} onChange={event=>setPublishAt(event.target.value)} /></label>
     <label className="announcement-body-field">Message<textarea required minLength={1} maxLength={20000} rows={5} value={body} onChange={event=>setBody(event.target.value)} /></label>
    </div>
-   <div className="form-actions"><button className="btn primary" type="submit" disabled={saving||!title.trim()||!body.trim()||(audienceKind==="ROLE"&&!targetId.trim())}>{saving?"Saving…":"Save announcement"}</button></div>
+   <div className="form-actions"><button className="btn primary" type="submit" disabled={saving||!title.trim()||!body.trim()||(audienceKind!=="TENANT"&&!targetId.trim())}>{saving?"Saving…":"Save announcement"}</button></div>
    <p className="inline-note">Scheduled items are stored with their publication time. Automatic scheduled publication and recipient delivery are not yet enabled.</p>
   </form>
  </section>;
