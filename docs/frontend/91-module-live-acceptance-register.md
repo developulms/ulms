@@ -5,7 +5,7 @@
 ## Baseline
 
 - Catalogue entries: **91**; unique IDs: **91**.
-- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **44 In progress**, **47 Planned**.
+- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **45 In progress**, **46 Planned**.
 - Modules verified by this register: **0**. No module is promoted to verified.
 - A workspace route is a navigation destination only. It does not prove a dedicated domain UI, API contract, authorization, tenant isolation, audit/outbox behavior, persistence, end-to-end tests or live deployment.
 
@@ -37,7 +37,7 @@
 | ACA-008 | Timetable and room scheduling | Academic administration | academicAdmin | ACA-005, PPL-004 | Planned | Not verified |
 | LRN-001 | Course learning workspace | Learning operations | learning | ACA-005, IAM-003 | Planned | Not verified |
 | LRN-002 | Learning content management | Learning operations | learning | LRN-001 | Planned | Not verified |
-| LRN-003 | Learning activities and resources | Learning operations | learning | LRN-001 | Planned | Not verified |
+| LRN-003 | Learning activities and resources | Learning operations | learning | LRN-001 | In progress | Not verified |
 | LRN-004 | Assignment creation and submission | Learning operations | learning | LRN-001, LRN-002 | Planned | Not verified |
 | LRN-005 | Assessment and examination management | Learning operations | learning | ACA-005, LRN-001 | In progress | Not verified |
 | LRN-006 | Learning gradebook | Learning operations | learning | LRN-004, LRN-005 | Planned | Not verified |
@@ -139,3 +139,8 @@ The older `DOCS/ULMS-Module-Delivery-Register.md` in `helloinnovators4/ulms` rec
 ## Catalogue reconciliation — 21 December 2026
 
 The baseline and all 91 per-module roadmap labels above have been reconciled against the canonical development catalogue `docs/modules/catalog.md` on 2026-12-21. The authoritative current split is **44 In progress / 47 Planned**. All 91 live-acceptance values remain **Not verified**; this update changes roadmap traceability only and does not promote any module to accepted or complete. Older dated snapshots elsewhere in this register remain historical and must not be used as current totals.
+
+
+## LRN-003 policy increment — 21 December 2026
+
+A pure learning-activity policy foundation has been added in the development repository. It validates draft activity metadata and availability windows, and evaluates learner/staff completion transitions fail-closed. It does not persist activities, publish them, create per-learner completion records, or provide an integrated workspace. Therefore LRN-003 is **In progress**, not complete; live acceptance remains **Not verified**.
