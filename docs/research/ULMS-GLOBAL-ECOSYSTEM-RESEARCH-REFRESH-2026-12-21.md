@@ -84,13 +84,14 @@ References:
 
 ## 6. Repository audit correction after recent merges
 
-The current development repository mainline now includes:
-- PR #879: global ecosystem research audit and repository parity correction.
-- PR #875: LIB-001 tenant-scoped catalogue API/service/migration foundation and initial workspace slice.
-- PR #880: PPL-002 staff/faculty profile policy foundation and catalogue/traceability synchronization.
-- PR #883: INT-004 payment intent/callback policy foundation and catalogue/traceability synchronization.
+The development repository mainline also includes the subsequent verified delivery and reconciliation changes:
+- PR #900: corrected the ecosystem research/audit baseline and catalogue status reporting.
+- PR #901: corrected repository-access documentation after write access to the recovered repository was verified.
+- PR #902: expanded the global ecosystem research refresh and recorded the post-reconciliation delivery checkpoint.
+- PR #903: added the OFF-005 Ed25519 device proof-of-possession challenge/verifier foundation, with unit tests and explicit production-integration boundaries.
+- Recovered repository PR #313: reconciled the canonical 91-module catalogue, frontend catalogue data, traceability matrix and integrity tests.
 
-The current canonical programme baseline is **91 modules / 16 workstreams / 52 In progress / 39 Planned / 0 verified complete**. The status count describes roadmap work state; all 91 modules still require their own live-acceptance evidence. In particular, LIB-001, PPL-002 and INT-004 are partial foundations, not accepted modules.
+The current canonical programme baseline is **91 modules / 16 workstreams / 55 In progress / 36 Planned / 0 fully implemented and verified** (21 December 2026). This supersedes the earlier 52/39 snapshot above. Status describes roadmap work state; it does not imply production readiness. The OFF-005 proof verifier, LIB-001, PPL-002 and INT-004 increments remain partial foundations, not accepted modules.
 
 ## 7. Priority workstream consequences
 
