@@ -19,6 +19,11 @@ const days = [
   { value: 3, label: "Wednesday" }, { value: 4, label: "Thursday" },
   { value: 5, label: "Friday" }, { value: 6, label: "Saturday" }, { value: 7, label: "Sunday" }
 ];
+const errorText = (error: unknown) =>
+  error instanceof Error && error.message === "AUTH" ? "Your account is not authorized to manage academic timetables."
+  : error instanceof Error && error.message === "API" ? "The timetable service is unavailable. No sample or local records are displayed."
+  : error instanceof Error ? error.message : "The timetable operation could not be completed.";
+
 const blankSlot = (): TimetableSlot => ({
   id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "slot-" + Math.random().toString(36).slice(2),
   dayOfWeek: 1, startMinute: 540, endMinute: 600, staffIds: [], cohortIds: []
