@@ -1,7 +1,7 @@
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const ADAPTER_ID = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+){0,7}$/;
-const SEMVER = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/;
-const SECRET_REF = /^secret:\\/\\/[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const SECRET_REF = /^secret:\/\/[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 const CAPABILITY = /^[a-z][a-z0-9]*(?:[._:-][a-z0-9]+){0,7}$/;
 const CATEGORIES = new Set(["identity", "learning", "assessment", "payments", "messaging", "hosting", "storage", "analytics", "student-information", "other"]);
 const AUTH_MODES = new Set(["oauth2-client-credentials", "oauth2-authorization-code", "signed-webhook", "api-key-reference", "mutual-tls"]);
