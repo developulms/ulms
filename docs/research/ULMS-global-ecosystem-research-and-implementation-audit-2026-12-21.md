@@ -398,7 +398,7 @@ This recheck was performed against the connected GitHub repositories and current
 
 ### 19.2 Active delivery branches and exact-head evidence
 
-- Development repository search returned 68 open pull requests in the observed result set (68 draft; 0 non-draft).
+- Development repository open-pull-request endpoint returned **69 open pull requests** (69 draft; 0 non-draft) at this recheck. All remain draft; none is eligible for the standing non-draft merge rule. The count is a point-in-time snapshot and must be refreshed before later merge decisions.
 - PR #868, COM-005 communication preferences, is open and draft, with GitHub reporting mergeable=true. Its observed head is `803f6bc4c21d88b46a0424d990c58f79046b4ab3`. All five workflow runs completed successfully: ULMS continuous integration, repository governance, dependency review, CodeQL and API container-image build. This is a tested persistence/API increment, not a complete COM-005 module; responsive preference UI, real channel dispatch, consent/version history and broader acceptance remain outstanding.
 - PR #860 advances OFF-004 conflict policy; its policy foundation is not a durable synchronization engine or completed conflict-resolution workflow.
 - PR #858 advances LRN-002 content metadata/lifecycle policy; persistence, object storage, malware scanning, audience authorization and the workspace remain outstanding.
