@@ -825,8 +825,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OFF-001",
       "IAM-001"
     ],
-    "status": "Planned",
-    "acceptance": "Only approved data is cached locally with tenant/user isolation."
+    "status": "In progress",
+    "acceptance": "IndexedDB cache partitions approved read-only course/catalogue/content/calendar data by tenant and user, enforces sensitive-field and size limits, bounded TTL, lifecycle cleanup and stored-entry integrity revalidation; browser E2E, quota/migration/cross-tab handling and durable sync/conflict resolution remain outstanding."
   },
   {
     "id": "OFF-003",
