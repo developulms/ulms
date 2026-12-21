@@ -598,3 +598,21 @@ This section records a targeted review of active planned-module delivery branche
 3. Treat green CI as commit-scoped verification, not whole-module acceptance.
 4. Prioritize a safe COM-004 rebase and integration plan, while parallel streams continue on their own dependency-safe branches.
 5. The next functional acceptance increments must connect template policy to tenant-scoped persistence, authorization, immutable versioning, audit/outbox and preference/audience-aware delivery; a composer preview alone is not operational template management.
+
+
+## 24. Follow-up exact-head verification — 21 December 2026
+
+This addendum supersedes the live-head fields in section 23 where they have changed; section 23 remains a dated historical snapshot.
+
+### PR #869 current recheck before this addendum
+- Branch: `docs/live-ecosystem-recheck-2026-12-21`; current head at recheck: `e4c4206357131979928f472480f0dccf90faf8c0`.
+- Base: `main` at `16c6f41e1439e2e7719f29219d43573886a9624e`; compare reports 28 commits ahead and 0 behind.
+- GitHub reports the PR open, draft and mergeable.
+- Exact-head workflow state at this recheck: Repository governance, Dependency review and CodeQL succeeded; ULMS continuous integration was still in progress. Do not describe the current head as 4/4 passed until that run completes successfully.
+
+### COM-005 follow-up correction
+- PR #868 branch `feat/com-005-persisted-communication-preferences` received a small frontend copy correction at commit `49a9f70840fd515ef93144c48a958b9c629fe411`: removed duplicated wording in the notification-delivery disclaimer.
+- The PR remains open, draft and mergeable. No workflow runs or combined status were returned for this new head at the time of this recheck; exact-head CI remains pending.
+- This is a wording correction only. It does not add a new COM-005 capability or change module acceptance.
+
+As always, checks are commit-specific; a subsequent commit requires a fresh exact-head verification.
