@@ -66,6 +66,15 @@ test("requires explicit bounded content and unique audience scopes", async () =>
   await assert.rejects(f.service.create({ ...base, body: "x".repeat(20001) }), /title or body/);
 });
 
+test("accepts tenant-scoped department and campus audience selectors", async () => {
+  const f = fixture();
+  const result = await f.service.create({ ...base, audience: [
+    { kind: "DEPARTMENT", tenantId: "tenant-a", targetId: "SCIENCE" },
+    { kind: "CAMPUS", tenantId: "tenant-a", targetId: "NORTH" }
+  ] });
+  assert.deepEqual(result.audience.map(scope => scope.kind), ["DEPARTMENT", "CAMPUS"]);
+  await assert.rejects(f.service.create({ ...base, audience: [{ kind: "DEPARTMENT", tenantId: "tenant-b", targetId: "SCIENCE" }] }), /outside the active tenant/);
+});
 test("creates scheduled announcements only with a valid ISO timestamp", async () => {
   const f = fixture();
   const scheduled = await f.service.create({ ...base, publishAt: "2026-12-21T08:00:00.000Z" });
