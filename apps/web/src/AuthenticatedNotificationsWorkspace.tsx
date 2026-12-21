@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { isNotificationCursorCycle, mergeNotificationPage } from "./notification-pagination.mjs";
+import { COMMUNICATION_PREFERENCE_CATEGORIES, COMMUNICATION_PREFERENCE_CHANNELS, defaultCommunicationPreferenceMatrix, isCommunicationPreferenceMatrix } from "./communication-preferences-contract.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 type NotificationItem = {
@@ -51,6 +52,86 @@ function isInbox(value: unknown): value is InboxResponse {
       isIsoTimestamp(row.createdAt) &&
       (row.readAt === null || isIsoTimestamp(row.readAt));
   });
+}
+
+
+type PreferenceMatrix = ReturnType<typeof defaultCommunicationPreferenceMatrix>;
+function isPreferenceResponse(value: unknown): value is { preferences: PreferenceMatrix; updatedAt: string | null; schemaVersion: 1 } {
+  if (!value || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  return record.schemaVersion === 1 && (record.updatedAt === null || isIsoTimestamp(record.updatedAt)) &&
+    isCommunicationPreferenceMatrix(record.preferences);
+}
+function CommunicationPreferencesPanel({ request }: { request: ApiRequest }) {
+  const [matrix, setMatrix] = useState<PreferenceMatrix>(() => defaultCommunicationPreferenceMatrix());
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const epoch = useRef(0);
+  const refresh = useCallback(async () => {
+    const current = ++epoch.current;
+    setState("loading"); setSaving(false); setMessage("");
+    try {
+      const result: unknown = await request("/notifications/preferences/me");
+      if (current !== epoch.current) return;
+      if (!isPreferenceResponse(result)) throw new Error("The communication preference response failed validation.");
+      setMatrix(result.preferences); setUpdatedAt(result.updatedAt); setState("ready");
+    } catch (error) {
+      if (current !== epoch.current) return;
+      setMatrix(defaultCommunicationPreferenceMatrix()); setUpdatedAt(null);
+      setMessage(error instanceof Error ? error.message : "Communication preferences are unavailable.");
+      setState("unavailable");
+    }
+  }, [request]);
+  useEffect(() => {
+    void refresh();
+    const expired = () => {
+      epoch.current += 1; setSaving(false); setMatrix(defaultCommunicationPreferenceMatrix());
+      setUpdatedAt(null); setMessage("Your session has expired. Sign in again to manage communication preferences.");
+      setState("unavailable");
+    };
+    window.addEventListener("ulms:session-expired", expired);
+    return () => { epoch.current += 1; window.removeEventListener("ulms:session-expired", expired); };
+  }, [refresh]);
+  const change = async (category: keyof PreferenceMatrix, channel: "inApp" | "email" | "push", enabled: boolean) => {
+    if (saving || (category === "system" && channel === "inApp")) return;
+    const current = epoch.current;
+    setSaving(true); setMessage("");
+    try {
+      const result: unknown = await request("/notifications/preferences/me", {
+        method: "PUT", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ preferences: { [category]: { [channel]: enabled } },
+          ...(updatedAt ? { expectedUpdatedAt: updatedAt } : {}) })
+      });
+      if (current !== epoch.current) return;
+      if (!isPreferenceResponse(result)) throw new Error("The updated communication preference response failed validation.");
+      setMatrix(result.preferences); setUpdatedAt(result.updatedAt); setMessage("Preference saved.");
+    } catch (error) {
+      if (current === epoch.current) setMessage(error instanceof Error ? error.message : "The preference could not be saved.");
+    } finally {
+      if (current === epoch.current) setSaving(false);
+    }
+  };
+  return <section className="panel" aria-labelledby="communication-preferences-heading">
+    <div className="panel-head"><div><h2 id="communication-preferences-heading">Communication preferences</h2><p>Choose optional delivery channels by message category. Essential system notices remain in your secure in-app inbox.</p></div></div>
+    {state === "loading" && <p role="status">Loading your preferences…</p>}
+    {state === "unavailable" && <p className="alert" role="alert">{message} Preferences were not changed locally.</p>}
+    {state === "ready" && <div className="table-scroll"><table>
+      <thead><tr><th scope="col">Category</th>{COMMUNICATION_PREFERENCE_CHANNELS.map(channel => <th scope="col" key={channel}>{channel === "inApp" ? "In-app" : channel === "email" ? "Email" : "Push"}</th>)}</tr></thead>
+      <tbody>{COMMUNICATION_PREFERENCE_CATEGORIES.map(category => <tr key={category}>
+        <th scope="row">{category === "academic" ? "Academic" : category === "finance" ? "Finance" : category === "service" ? "Service" : "System"}</th>
+        {COMMUNICATION_PREFERENCE_CHANNELS.map(channel => <td key={channel}>
+          <label><input type="checkbox" checked={matrix[category][channel]} disabled={saving || (category === "system" && channel === "inApp")}
+            onChange={event => void change(category, channel, event.target.checked)} />
+            <span className="sr-only">{category} {channel} notifications</span>
+          </label>
+        </td>)}
+      </tr>)}</tbody>
+    </table></div>}
+    {state === "ready" && <div className="panel-actions"><button type="button" className="btn secondary" onClick={() => void refresh()} disabled={saving}>Refresh preferences</button></div>}
+    {message && state === "ready" && <p className="muted" role="status">{message}</p>}
+  </section>;
 }
 
 export default function AuthenticatedNotificationsWorkspace({ request }: { request: ApiRequest }) {
@@ -222,7 +303,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       setRecipientSubjectId("");
       setTitle("");
       setBody("");
-      setSendMessage("Notification saved to the recipient's in-app inbox. External delivery is not implied.");
+      setSendMessage("Notification saved to the recipient's in-app inbox. undefined");
     } catch (error) {
       if (epoch !== requestEpoch.current) return;
       setSendMessage(error instanceof Error ? error.message : "The notification could not be created.");
@@ -264,7 +345,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
         <div className="panel-actions"><button className="btn primary" type="submit" disabled={sending}>{sending ? "Saving…" : "Send notification"}</button></div>
       </form>
       {sendMessage && <p className="alert" role="status">{sendMessage}</p>}
-      <p className="muted">This first slice persists in-app inbox messages. Email, SMS, push delivery, user preferences, receipts, retries and dead-letter recovery are separate integrations and are not represented as active here.</p>
+      <p className="muted">This first slice persists in-app inbox messages. Email, SMS, push delivery, email/push dispatch, receipts, retries and dead-letter recovery remain separate integrations and are not represented as active here.</p>
     </section>
   </div>;
 }
