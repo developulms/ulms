@@ -26,7 +26,7 @@ function principal(subjectId, authTime = Math.floor(Date.now() / 1000)) {
   };
 }
 
-function setup({ grant = true } = {}) {
+function setup({ grant = true, currentVersion = 0 } = {}) {
   const calls = { grants: [], audits: [], approval: null, applied: null, executed: 0 };
   const mongo = { withTransaction: async callback => callback({ inTransaction: () => true }) };
   const audit = {
@@ -41,6 +41,7 @@ function setup({ grant = true } = {}) {
     }
   };
   const approvals = {
+    findPolicyVersion: async () => currentVersion,
     insertApproval: async approval => { calls.approval = approval; },
     findDecidableApproval: async (id, actorId) => {
       if (!calls.approval || calls.approval.approvalId !== id ||
@@ -57,9 +58,10 @@ function setup({ grant = true } = {}) {
     findExecutableApproval: async id => calls.approval?.approvalId === id &&
       calls.approval.status === "APPROVED" && calls.approval.expiresAt > new Date()
       ? calls.approval : null,
-    applyPolicy: async (value, actorId) => {
-      calls.applied = { value, actorId };
-      return 1;
+    applyPolicy: async (value, expectedVersion, actorId) => {
+      if (expectedVersion !== currentVersion) return null;
+      calls.applied = { value, expectedVersion, actorId };
+      return expectedVersion + 1;
     },
     markExecuted: async (id, approverId) => {
       if (!calls.approval || calls.approval.approvalId !== id ||
@@ -91,6 +93,7 @@ test("policy change requires independent approval and exact-payload application"
   assert.equal(requested.status, "PENDING");
   assert.equal(calls.approval.requestedBy, "requester");
   assert.equal(calls.approval.payloadHash.length, 64);
+  assert.equal(calls.approval.expectedVersion, 0);
   assert.equal(calls.audits.at(-1).action, "platform.authorization-policy.approval.request");
 
   const decision = await service.decide({
@@ -108,6 +111,7 @@ test("policy change requires independent approval and exact-payload application"
   });
   assert.deepEqual(applied, { approvalId: requested.approvalId, status: "APPLIED", version: 1 });
   assert.equal(calls.applied.actorId, "requester");
+  assert.equal(calls.applied.expectedVersion, 0);
   assert.equal(calls.executed, 1);
   assert.equal(calls.audits.at(-1).action, "platform.authorization-policy.apply");
 }));
@@ -154,4 +158,19 @@ test("invalid policy fields and unsupported keys are rejected", () => withPolicy
     principal: principal("requester"),
     policy: { ...policy, validUntil: new Date(now - 1000).toISOString() }
   }), error => error.status === 400);
+}));
+
+test("approved changes fail when the policy version changed after the request", () => withPolicyEnvironment(async () => {
+  const { service, calls } = setup({ currentVersion: 0 });
+  const requested = await service.requestApproval({ principal: principal("requester"), policy });
+  await service.decide({ principal: principal("approver"), approvalId: requested.approvalId, decision: "APPROVED" });
+  const staleSetup = setup({ currentVersion: 1 });
+  staleSetup.calls.approval = calls.approval;
+  await assert.rejects(staleSetup.service.apply({
+    principal: principal("requester"),
+    approvalId: requested.approvalId,
+    policy
+  }), error => error.status === 409);
+  assert.equal(staleSetup.calls.applied, null);
+  assert.equal(staleSetup.calls.executed, 0);
 }));
