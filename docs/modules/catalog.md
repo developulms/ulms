@@ -1,4 +1,4 @@
-| INT-001 | Integration and orchestration | Provider adapter framework | PLT-003 | In progress | Immutable versioned adapter contract validates HTTPS endpoints, secret references, capabilities, tenant isolation, mutation idempotency and bounded retry policy; runtime registry, concrete connectors, credential lifecycle, health/circuit breakers, MAC/MAD and provider conformance remain outstanding. |# ULMS atomic module catalog
+# ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
 **Current status (2026-12-21):** 91 atomic modules; 29 In progress, 62 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
@@ -83,7 +83,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | MAD-003 | Master Admin Dashboard | Service performance and reliability metrics | OPS-002 | Planned | Latency, errors and availability are measured with defined thresholds. |
 | MAD-004 | Master Admin Dashboard | Resource utilization and capacity view | OPS-002, OPS-003 | Planned | Resource consumption and capacity trends are traceable to source metrics. |
 | MAD-005 | Master Admin Dashboard | Financial metrics and operational alerts | FIN-007, OPS-002 | Planned | Authorized operational and financial indicators surface actionable alerts. |
-| INT-001 | Integration and orchestration | Provider adapter framework | PLT-003 | Planned | External providers are integrated through versioned, replaceable adapter contracts. |
+| INT-001 | Integration and orchestration | Provider adapter framework | PLT-003 | In progress | Immutable versioned adapter contract validates HTTPS endpoints, secret references, capabilities, tenant isolation, mutation idempotency and bounded retry policy; runtime registry, concrete connectors, credential lifecycle, health/circuit breakers, MAC/MAD and provider conformance remain outstanding. |
 | INT-002 | Integration and orchestration | Webhook intake and verification | INT-001 | Planned | Inbound webhooks are authenticated, validated, deduplicated and replay-safe. |
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | PLT-001 | In progress | Committed business changes publish durable events with idempotent consumers. |
 | INT-004 | Integration and orchestration | Payment orchestration | INT-001, INT-002 | Planned | Payment workflows handle initiation, callbacks, retries, reconciliation and failures. |
