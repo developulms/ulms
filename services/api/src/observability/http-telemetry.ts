@@ -1,4 +1,4 @@
-import { Injectable, type CallHandler, type ExecutionContext, type NestInterceptor } from "@nestjs/common";
+import { HttpException, Injectable, type CallHandler, type ExecutionContext, type NestInterceptor } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { finalize, tap } from "rxjs/operators";
 
@@ -102,9 +102,13 @@ export class HttpTelemetryInterceptor implements NestInterceptor {
     const response = http.getResponse<TelemetryResponse>();
     const startedAt = process.hrtime.bigint();
     let failed = false;
+    let errorStatusCode: number | undefined;
 
     return next.handle().pipe(
-      tap({ error: () => { failed = true; } }),
+      tap({ error: (error: unknown) => {
+        failed = true;
+        if (error instanceof HttpException) errorStatusCode = error.getStatus();
+      } }),
       finalize(() => {
         const elapsedMs = Number((process.hrtime.bigint() - startedAt) / 1_000_000n);
         const record = createHttpTelemetryRecord({
@@ -112,7 +116,7 @@ export class HttpTelemetryInterceptor implements NestInterceptor {
           traceparent: request.headers?.traceparent,
           method: request.method,
           routeTemplate: request.routeOptions?.url ?? request.routerPath,
-          statusCode: response.statusCode,
+          statusCode: errorStatusCode ?? response.statusCode,
           durationMs: elapsedMs,
           failed
         });
