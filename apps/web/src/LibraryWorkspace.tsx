@@ -29,7 +29,7 @@ export default function LibraryWorkspace({ request }: { request: ApiRequest }) {
   const [accessionNumber, setAccessionNumber] = useState("");
   const [title, setTitle] = useState("");
   const [creators, setCreators] = useState("");
-  const [newMaterialType, setNewMaterialType] = useState("book");
+  const [newMaterialType, setNewMaterialType] = useState<typeof LIBRARY_MATERIAL_TYPES[number]>("book");
   const [isbn, setIsbn] = useState("");
   const [subjects, setSubjects] = useState("");
   const [publicationYear, setPublicationYear] = useState("");
