@@ -533,3 +533,159 @@ References: https://www.mongodb.com/docs/manual/core/transactions/ and https://w
 | High | AI governance | Human review for consequential decisions, tenant-safe retrieval, source provenance, disclosure and audit |
 
 These recommendations extend the acceptance checklist; they do not change the approved ULMS product architecture or imply that any unaccepted module is complete.
+## Whole-ecosystem research and delivery audit — 2026-12-21
+
+This is the current research supplement for the full ULMS ecosystem. The machine-readable 91-module catalogue in `apps/web/src/module-catalog-data.ts` remains the source of truth for module IDs, names, dependencies, workstreams, status labels and acceptance descriptions.
+
+### Current implementation register (canonical catalogue)
+
+**91 modules / 16 workstreams: 37 In progress, 54 Planned, 0 fully implemented and accepted, 0 verified.** "In progress" means work has begun or a foundation exists; it does not mean end-to-end operational. "Planned" means the canonical catalogue does not yet classify the module as in progress, even if a draft PR or isolated branch contains exploratory work. No programme-wide production readiness or standards certification is implied.
+
+| Workstream | Total | In progress | Planned |
+|---|---:|---:|---:|
+| Platform and tenant foundations | 6 | 6 | 0 |
+| Identity and access management | 8 | 7 | 1 |
+| Academic administration | 8 | 7 | 1 |
+| Learning operations | 8 | 3 | 5 |
+| Grades and academic records | 5 | 1 | 4 |
+| Student, staff and faculty | 5 | 1 | 4 |
+| Finance and payments | 7 | 2 | 5 |
+| Library services | 5 | 0 | 5 |
+| Communication and notices | 5 | 1 | 4 |
+| Master Admin Console (MAC) | 5 | 0 | 5 |
+| Master Admin Dashboard (MAD) | 5 | 1 | 4 |
+| Integration and orchestration | 5 | 3 | 2 |
+| Developer ecosystem | 4 | 1 | 3 |
+| Offline and device capabilities | 5 | 0 | 5 |
+| Operations and reliability | 6 | 3 | 3 |
+| Reporting, search and data insights | 4 | 1 | 3 |
+| **Total** | **91** | **37** | **54** |
+
+**Current in-progress module IDs:** PLT-001–PLT-006; IAM-001–IAM-006 and IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAD-002; INT-001–INT-003; DEV-001; OPS-002–OPS-004; ANA-002.
+
+**Planned catalogue modules:** IAM-007; ACA-008; LRN-001–LRN-004 and LRN-006; REC-001–REC-003 and REC-005; PPL-002–PPL-005; FIN-001–FIN-004 and FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004, COM-005; MAC-001–MAC-005; MAD-001 and MAD-003–MAD-005; INT-004, INT-005; DEV-002–DEV-004; OFF-001–OFF-005; OPS-001, OPS-005 and OPS-006; ANA-001, ANA-003, ANA-004.
+
+### Implementation evidence and gaps
+
+The following is a domain-level interpretation of the current catalogue and repository records. The module-specific acceptance text and linked implementation/tests remain authoritative; this section is not a claim that every sub-capability below is complete.
+
+- **Platform/tenant:** tenant-context, tenant lifecycle, versioned configuration, feature-policy, institutional hierarchy and regional-setting foundations are in progress. Complete trusted context propagation through API, workers and integrations; lifecycle provisioning saga; transactional configuration promotion; MAC/Vercel sync; policy cache consistency; full hierarchy lifecycle; cross-domain localization and replica-set acceptance remain gaps.
+- **Identity/security:** OIDC/PKCE session foundation, signed MFA step-up policy, RBAC/ABAC, privileged-access policy, user lifecycle and metadata-only secret-reference governance are in progress. Complete refresh rotation/expiry/recovery, MFA enrollment/challenge/recovery, all-route authorization inventory, durable privileged grant lifecycle/quorum/break-glass/session binding, provisioning and IdP lifecycle, audit evidence and vault/workload identity/automated secret rotation.
+- **Academic administration:** academic calendar, faculty/school/department, curriculum, course catalog, class/cohort/section, admissions/enrollment and progression work are in progress. Complete full student lifecycle, timetable/room allocation, rules and approvals, capacity/conflict management, event/audit integration and end-to-end browser/replica-set journeys.
+- **Learning:** assessment/examination, attendance and collaboration have active foundations. Course workspace, versioned content, activities/resources, assignment submission and gradebook need end-to-end delivery and alignment with records/grade workflows.
+- **Records:** academic record management is in progress; grade entry, independent review/approval, publication and transcript modules remain planned in the catalogue. Preserve immutable grade attribution, independent approval, controlled publication, transcript snapshots, correction/appeal and verifiable credential export.
+- **People:** student profile is in progress. Staff/faculty profiles, effective-dated responsibilities, assignments/availability and document/credential lifecycle remain planned. Complete consent, retention, access segmentation, identity linking and academic/HR lifecycle.
+- **Finance:** scholarship/waiver and reconciliation/reporting have active foundations. Fee schedules, balanced student ledger, payment orchestration, receipts, refunds and adjustment workflows remain planned. Require idempotent provider callbacks, immutable journal/reconciliation evidence, approval controls, settlement and tested reversals.
+- **Library:** the five library modules are planned in the canonical catalogue. Draft branches and PRs exist for catalogue/holdings, digital resources, circulation/loans, reservations/holds and fine assessment; treat these as draft work until merged and accepted. Integrate MARC/metadata, circulation rules, rights, patron privacy, fines and finance safely.
+- **Communications:** notification orchestration is in progress; announcement publishing, audience segmentation, templates and preferences remain planned in the catalogue. Draft implementation work exists for announcement lifecycle/workspace and localized templates; connect consent/preferences, delivery retries, suppression, audit and channel-provider adapters.
+- **MAC/MAD:** MAC's five catalogue modules are planned; MAD tenant activity/onboarding visibility is in progress while health, performance, capacity and finance/alerts remain planned. Treat MAC and MAD as first-class ecosystem control plane and operational observability surfaces, not static admin pages. Require step-up, scoped grants, immutable audit, synthetic-only demo data, real service telemetry and operational actions with rollback.
+- **Integration/developer:** provider adapters, webhook verification and transactional outbox foundations are in progress. Payment and hosting orchestration remain planned. Developer gateway/contracts are in progress; API credentials/scopes/quotas, SDKs and extension registry remain planned. Complete signed webhook intake, replay protection, durable delivery, provider health/rotation, quotas, contract tests and partner onboarding.
+- **Offline/devices:** all five catalogue modules remain planned even though exploratory branches exist for tenant-partitioned IndexedDB, durable sync and conflict policies. Complete installable PWA, secure local partitioning, revocable device identity, offline authorization expiry, idempotent sync, deterministic conflict review and browser/device tests.
+- **Operations:** telemetry and health/alert policy foundations are in progress. Durable job orchestration, backup/restore, deployment/environment management and disaster recovery remain planned. Complete worker leases/retries/dead-letter handling, end-to-end traces/metrics/logs, alert persistence/escalation, tested backups/restores and DR objectives.
+- **Analytics/search:** analytics foundations are in progress; institutional reporting, secure export/scheduled delivery and cross-domain search remain planned. Implement row/record-level authorization, privacy-safe aggregates, lineage, retention, export expiry and audit.
+
+### Global research: standards, open-source references and architecture decisions
+
+#### 1. Higher-education data exchange and learning interoperability
+
+- **1EdTech Edu-API** is the preferred higher-education enterprise data exchange target for organization, course, enrollment and outcomes data between SIS, LMS and campus applications. Implement as a versioned adapter with explicit data ownership, mapping and conformance fixtures: https://www.1edtech.org/standards/edu-api and https://standards.1edtech.org/
+- **LTI 1.3 / LTI Advantage** is the secure external learning-tool launch and service integration pattern. Implement OIDC login initiation, issuer/audience checks, signed JWT validation, key rotation, deployment registration, scoped services, AGS grade posting and NRPS membership only where required: https://www.1edtech.org/standards/lti
+- **QTI 3** supports exchange of assessment items, tests and results; preserve accessibility semantics and item/test versioning: https://www.imsglobal.org/spec/qti/v3p0/impl/
+- **Caliper Analytics** provides standardized learning activity event exchange; use a privacy-aware event profile and avoid sending unnecessary learner-identifying attributes: https://standards.1edtech.org/
+- **CASE** provides competency and academic-standard framework exchange; use it to map outcomes, curriculum and assessment alignment: https://standards.1edtech.org/
+- **Common Cartridge** supports course content packaging and portability. **Open Badges 3.0** and **Comprehensive Learner Record (CLR)** support portable achievements and learner records: https://standards.1edtech.org/ and https://www.imsglobal.org/spec/ob/v3p0
+- **OneRoster** is primarily a K–12 roster/gradebook exchange standard. Keep it as an optional partner adapter, not the core higher-education institutional data model. 1EdTech distinguishes it from Edu-API: https://standards.1edtech.org/
+- 1EdTech standards are freely available, but claiming formal conformance requires following the applicable certification process; do not describe ULMS as certified without certification evidence: https://www.1edtech.org/specifications
+
+#### 2. Digital identity and verifiable credentials
+
+- Use **W3C Verifiable Credentials Data Model 2.0** as the stable recommendation baseline for credential architecture; treat later working drafts as experimental until finalized: https://www.w3.org/TR/vc-data-model-2.0/
+- Credential issuance and verification require trusted issuer registries, proof verification, credential status/revocation, holder consent, selective disclosure, expiry and auditable key rotation.
+- Open Badges 3.0 and CLR should be adapter profiles over the ULMS credential domain, not separate incompatible credential stores.
+
+#### 3. Open-source higher-education and learning platforms
+
+- **Moodle** is a mature open-source learning platform and workflow reference for course activities, assessment, gradebook and plugins. Its repository declares GPL-3.0; review copyleft obligations and exact dependency licences before copying or linking code: https://github.com/moodle/moodle
+- **Open edX** provides course authoring and learner-facing LMS capabilities, extensibility through plugins/XBlocks/APIs and modular frontend lessons. Use its architecture as a reference without replacing ULMS's React/Vite and NestJS/Fastify stack: https://openedx.org/ and https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- **Sakai** is an open-source higher-education platform with course, assessment, collaboration and LTI integration patterns. Its repository identifies Educational Community License 2.0; review terms before reuse: https://www.sakailms.org/ and https://github.com/sakaiproject/sakai
+- **Canvas LMS** can be evaluated as an API/workflow reference, but confirm the exact repository and licence for the component/version considered before reuse.
+- Decision: ULMS remains its own modular ecosystem; compare behavior, workflows, accessibility and interoperability, not product screenshots alone. No wholesale LMS replacement or blind code copying.
+
+#### 4. Library, research and institutional repository ecosystem
+
+- **FOLIO** is a cloud-native modular Library Services Platform with selectable applications for print/electronic resource management. Use it as the reference for independently extensible library workflows: https://docs.folio.org/docs/about-folio/
+- **Koha** is a mature integrated library system covering cataloguing, circulation, acquisitions, serials and patron management; use its MARC and library workflow practices as a reference: https://www.koha-community.org/ and https://wwws.loc.gov/marc/marcsysvend.html
+- **DSpace** is an institutional repository reference with REST, OAI-PMH and SWORD interfaces, useful for durable scholarly asset and repository integrations: https://dspace.org/ and https://github.com/DSpace/DSpace
+- ULMS library/research domains should keep metadata, holdings, licensing, circulation, digital objects, preservation, identifiers, access rights and finance linked through explicit domain contracts.
+
+#### 5. Security, privacy, accessibility and governance
+
+- **NIST Cybersecurity Framework 2.0**: map institutional governance, risk ownership, protection, detection, response and recovery to measurable control owners and evidence: https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20
+- **OWASP ASVS 5.0**: turn security requirements into traceable application/API verification, particularly authentication, authorization, session management, validation, file handling, cryptography and logging: https://asvs.owasp.org/
+- **NIST SP 800-207 Zero Trust**: authorize each request using verified subject, device, resource and policy context; network location and client-supplied tenant identifiers are not trust anchors: https://csrc.nist.gov/pubs/sp/800/207/final
+- **GDPR**: implement lawfulness/transparency, purpose limitation, data minimisation, accuracy, storage limitation, integrity/confidentiality and accountability as data-domain controls, including retention, export, correction, erasure and legal hold: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- **WCAG 2.2**: use as the frontend accessibility baseline for keyboard/focus, target size, reflow, authentication, accessible errors and mobile interaction; automated scans must be supplemented by manual keyboard and assistive-technology testing: https://www.w3.org/TR/WCAG22/
+- **Software supply chain**: require pinned dependencies, provenance, controlled build identities, signed artifacts and vulnerability review; use SLSA as a maturity framework: https://slsa.dev/
+
+#### 6. Observability, operations and reliability
+
+- **OpenTelemetry** is a vendor-neutral framework/toolkit for generating, exporting and collecting traces, metrics and logs; it is not itself a storage or dashboard backend. Instrument browser/API, workers, outbox, integrations and MongoDB operations with trace context and privacy-safe attributes: https://opentelemetry.io/docs/what-is-opentelemetry/
+- Establish service-level indicators/objectives for API availability/latency, queue age, event delivery, sync backlog, payment reconciliation, backup recovery and tenant provisioning.
+- MAD should present sourced, timestamped operational metrics and alert lifecycle state; never substitute hardcoded demo values for operational telemetry.
+- Backup/restore and disaster recovery require recurring restore drills and measured recovery time/point objectives, not only backup job success.
+
+### Global architecture decisions for ULMS
+
+1. Preserve React + TypeScript + Vite + Tailwind for the responsive web/PWA frontend and NestJS + Fastify + TypeScript for backend APIs/workers.
+2. Preserve MongoDB-native persistence, replica-set transactions, tenant-scoped access, versioned migrations, controlled indexes and transactional outbox/inbox.
+3. Treat tenant identity as trusted server-side context propagated into API, background workers, event handlers, integrations, exports and offline sync. Never trust a client-supplied tenant ID alone.
+4. Use modular monolith/domain boundaries and provider adapters where they reduce operational coupling; do not introduce microservices merely to imitate reference platforms.
+5. Keep MAC as the governed platform control plane and MAD as its operational visibility plane, sharing policy, identity, audit and telemetry foundations.
+6. Keep the 91-module programme traceable to real route, API, schema, permission, test, audit/event and operational evidence.
+7. Keep synthetic demo data isolated to non-production environments, controllable through MAC and never automatically seeded into production.
+8. Preserve offline-first capabilities only where data classification, local encryption, device revocation, tenant partitioning and conflict semantics are explicit.
+
+### Parallel execution plan
+
+| Priority lane | Modules/work packages | Parallel work allowed | Blocking dependencies / acceptance |
+|---|---|---|---|
+| A — security and tenant foundation | PLT-001–006, IAM-001–008 | Policy tests, session lifecycle, audit and secret governance can progress concurrently | Trusted tenant context, signed identity, transactional audit/outbox, negative cross-tenant tests |
+| B — academic lifecycle | ACA-001–008, PPL-001–005 | Profiles, academic calendar, curriculum, course catalog and hierarchy can progress concurrently | Identity, hierarchy, term rules, enrollment and progression acceptance |
+| C — learning and records | LRN-001–008, REC-001–005 | Course content, activities, attendance, assessment, grade workflow and transcript foundations can progress in parallel with clear contracts | Course/section membership, RBAC/ABAC, grade provenance, independent review and publication |
+| D — finance | FIN-001–007, INT-004 | Fee policy, ledger and reconciliation rules can be specified/tested in parallel | Balanced ledger, idempotent payment events, provider contract and approval policy |
+| E — library/research | LIB-001–005 | Catalog, digital resources and circulation foundations can be developed concurrently against shared catalog/holding contracts | Patron identity, MARC metadata, loan rules, finance integration and rights |
+| F — communications | COM-001–005 | Templates, audience segmentation and preferences can be prepared in parallel | Consent, tenant audience resolution, durable delivery and provider adapter |
+| G — MAC/MAD | MAC-001–005, MAD-001–005 | Console panels and dashboard read models can progress alongside shared platform APIs | Step-up grants, policy/audit, real telemetry and guarded operations |
+| H — integration/developer | INT-001–005, DEV-001–004 | Provider adapters, SDK contracts and extension lifecycle can progress independently after API contracts stabilize | Credential scopes, signature verification, retries, replay protection and compatibility tests |
+| I — offline/device | OFF-001–005 | PWA shell, local persistence, sync and conflict UI can proceed in staged parallel branches | Identity/session lifecycle, durable outbox, device revocation and offline threat model |
+| J — operations/analytics | OPS-001–006, ANA-001–004 | Worker, telemetry, backup, reporting and search work can proceed concurrently | Trusted context, privacy policy, lineage, SLOs and restore evidence |
+| K — whole-project frontend | Every module workspace | Independent workspace implementation and tests can proceed in parallel | Approved card/tab design, real API integration, permission states, WCAG and E2E |
+
+### Repository execution and change-control rules
+
+- Maintain both repositories as one product but separate Git histories. Reconcile semantic source, migrations, tests, CI and documentation; a path-only comparison is not code parity.
+- Keep original-only security/gradebook/replica-set acceptance work until its value and compatibility are reviewed. Resolve `DOCS/` versus `docs/`, Node/pnpm and lockfile differences deliberately.
+- Current open-PR inventory contains numerous draft module branches. Draft PRs are evidence of work in progress, not accepted functionality. Do not duplicate their scope; consolidate branch chains, fix dependency ordering and promote only after exact-head checks.
+- Shared files (module catalogue, migration registry, route resolver, auth and common UI) require serialized integration to avoid conflicts; independent domain branches can continue in parallel.
+- Require exact-head lint, typecheck, build, unit/integration tests, security/dependency checks, MongoDB replica-set tests where applicable, browser E2E, documentation checks and acceptance review.
+- Do not merge drafts, bypass failed checks, label incomplete work complete, or claim production readiness without live deployment and operational evidence.
+
+**Status of this supplement:** research and programme register only. It does not itself implement the listed modules, certify any standard, or mark any capability production-ready.
+
+
+## Current authoritative refresh — 2026-12-21 (post-PR #828)
+
+This section supersedes earlier catalogue counts and repository tree totals in this document. Historical snapshots remain intact for traceability.
+
+- Development repository main: `5913e01be2179e6fd7626eb210fbff663b59395c`.
+- Recovered repository main: `16d6dba6ae90d0d537cb3d09232cfef28f3f92e9`.
+- Current canonical module catalogue: **91 modules across 16 workstreams; 37 In progress, 54 Planned, 0 fully accepted, 0 verified**.
+- OPS-004 (backup and restore operations) moved into In progress after PR #828 merged. Its current foundation is a governed backup/restore policy; backup execution, storage/KMS integration, scheduling, restoration drills and measured recovery objectives remain outstanding.
+- Current recursive Git tree comparison: 915 development files, 488 recovered files, 91 shared paths, 824 development-only paths, 397 recovered-only paths, 44 identical shared blobs and 47 shared paths with different blobs (1,312 distinct paths). This remains path-level evidence, not semantic parity.
+- Current open PR inventory at the scan before PR #830: 64 open PRs, predominantly draft module work. PR #830 was subsequently opened as a stacked ACA-008 timetable API increment. Draft PRs and isolated branches are evidence of work, not accepted functionality.
+
+**Current in-progress IDs:** PLT-001–PLT-006; IAM-001–IAM-006 and IAM-008; ACA-001–ACA-007; LRN-005, LRN-007, LRN-008; REC-004; PPL-001; FIN-005, FIN-007; COM-003; MAD-002; INT-001–INT-003; DEV-001; OPS-002–OPS-004; ANA-002.
+
+**Current planned IDs:** IAM-007; ACA-008; LRN-001–LRN-004 and LRN-006; REC-001–REC-003 and REC-005; PPL-002–PPL-005; FIN-001–FIN-004 and FIN-006; LIB-001–LIB-005; COM-001, COM-002, COM-004, COM-005; MAC-001–MAC-005; MAD-001 and MAD-003–MAD-005; INT-004, INT-005; DEV-002–DEV-004; OFF-001–OFF-005; OPS-001, OPS-005, OPS-006; ANA-001, ANA-003, ANA-004.
+
+No module is complete based on a policy helper, specification, isolated API, frontend shell or green CI alone. Keep each module in progress until its module-specific UI, API, persistence, authorization, audit/outbox, integration, replica-set, browser, accessibility, operations and documentation acceptance gates pass.
