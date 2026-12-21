@@ -1,6 +1,6 @@
 const STATUSES = new Set(["DRAFT", "SCHEDULED", "PUBLISHED", "WITHDRAWN"]);
 const VISIBILITIES = new Set(["INTERNAL", "PUBLIC"]);
-const AUDIENCE_KINDS = new Set(["TENANT", "ROLE", "COHORT", "USER"]);
+const AUDIENCE_KINDS = new Set(["TENANT", "ROLE", "COHORT", "USER", "DEPARTMENT", "CAMPUS"]);
 function record(value) { return typeof value === "object" && value !== null && !Array.isArray(value); }
 function iso(value, field) {
   if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) throw new TypeError("Announcement " + field + " is invalid.");
