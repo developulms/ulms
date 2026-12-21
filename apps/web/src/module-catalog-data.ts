@@ -62,8 +62,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "workstream": "Identity and access management",
     "name": "Authentication and session lifecycle",
     "dependencies": [],
-    "status": "Planned",
-    "acceptance": "Secure login, logout, session expiry, revocation and recovery are tested."
+    "status": "In progress",
+    "acceptance": "Browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, authenticated session lookup and audited access-token logout/revocation are implemented; refresh-token rotation, idle/absolute session expiry, account-wide session invalidation, recovery and production IdP provisioning remain outstanding."
   },
   {
     "id": "IAM-002",
