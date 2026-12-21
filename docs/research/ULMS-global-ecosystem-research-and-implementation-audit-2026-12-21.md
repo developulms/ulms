@@ -12,13 +12,13 @@
 ## 1. Executive findings
 
 - The canonical programme contains **91 atomic modules across 16 workstreams**.
-- The initial snapshot classified 44 In progress / 47 Planned. Following the merged LRN-003 increment (PR #867), the corrected current catalogue classifies **45 In progress, 46 Planned, 0 fully implemented and accepted, and 0 verified complete**.
+- **Current `main` baseline:** 91 modules; **45 In progress / 46 Planned / 0 accepted / 0 verified complete** after LRN-003. **PR #869 branch proposal:** 91 modules; **47 In progress / 44 Planned / 0 accepted / 0 verified complete**, correcting the already-merged ACA-008 timetable and OFF-001 PWA slices in the catalogue mirrors. The PR-branch count is not yet the `main` count.
 - “In progress” means a partial implementation, policy, UI/API slice, test or other delivery has begun. It does not mean end-to-end operational.
-- The primary repository main tree contains **947 files**: 283 under `apps/web/`, 236 under `services/api/src/`, 156 under `services/api/test/`, 240 under `docs/`, and 59 migration-path files matching the audit's migration scan.
-- The companion repository main tree contains **495 files**: 105 under `apps/web/`, 168 under `apps/api/src/`, 77 under the recorded API test paths, 205 under `DOCS/`, and 57 migration-path files matching the same scan.
-- Current path-level comparison: 92 shared file paths, 855 primary-only paths, and 403 companion-only paths. This is path evidence only, not semantic equivalence; it is not a license to overwrite either repository.
-- At observation, the primary repository had 68 open pull requests, all drafts; the companion repository had 5 open pull requests, all drafts. Draft work is not merged work.
-- The latest primary main commit at the initial audit snapshot was `8d55631` (ACA-008 timetable workspace, tenant-scoped API and persistence); after the LRN-003 follow-up it is `dd119a4`. MAD-004 and MAC-005 have also been merged into primary main. The companion main commit is `ee178c4` (MAC-004 integration/infrastructure administration increment).
+- The primary repository file scan of **947 files** (283 under `apps/web/`, 236 under `services/api/src/`, 156 under `services/api/test/`, 240 under `docs/`, and 59 migration-path files) is an earlier audit snapshot, not a current tree-size claim.
+- The companion repository file scan of **495 files** (105 under `apps/web/`, 168 under `apps/api/src/`, 77 under recorded API test paths, 205 under `DOCS/`, and 57 migration-path files) is an earlier audit snapshot, not a current tree-size claim.
+- Latest recorded main-tree path comparison: **104 shared paths, 917 primary-only paths and 416 companion-only paths**. These are path counts only, not semantic equivalence; neither repository may be overwritten on this basis.
+- Latest recorded open-PR snapshot: **69 open / 69 draft / 0 ready** in the primary repository and **5 open drafts** in the companion repository. Draft work is not merged work.
+- Latest recorded repository heads for this recheck: primary `developulms/ulms` `main` at `16c6f41e1439e2e7719f29219d43573886a9624e`; companion `helloinnovators4/ulms` `main` at `df7ea16f9cca66e66261ccd9d9f889bc95e98bef`. PR #869 is based on the primary main commit and proposes the catalogue correction described above.
 - Current CI evidence is commit-specific. Green CI does not prove all modules, live IdP, production integrations, deployment, backup/restore or user journeys are accepted.
 
 ## 2. Canonical 91-module status
@@ -203,9 +203,9 @@ For every module, complete the vertical slice: workspace/UI, authenticated API, 
 
 ## 8. Prioritized blockers and risks
 
-1. **Catalogue drift:** README and older research snapshots report 40/51 and 39/52 while the current canonical catalogue reports 44/47. Synchronize all summaries to the catalogue.
+1. **Catalogue drift:** README and older research snapshots retain historical splits. Use the actual branch being reported: primary `main` is **45/46**, while PR #869 proposes **47/44** after reconciling ACA-008 and OFF-001. Synchronize summaries only with the branch they describe.
 2. **PR accumulation:** the primary repository has many open drafts; prioritize consolidation, superseded-branch closure and exact-head CI rather than opening duplicate slices.
-3. **Two-repository divergence:** only 92 paths are shared in the current path comparison. Semantic and security parity require subsystem-level review.
+3. **Two-repository divergence:** the latest path comparison records 104 shared paths, 917 primary-only and 416 companion-only. Semantic and security parity still require subsystem-level review.
 4. **Frontend/backend mismatch:** a visible workspace may not have a production API. Keep capability states honest.
 5. **Security completeness:** session lifecycle, route authorization, secret vault, audit writer and async tenant context remain high-risk integration gates.
 6. **Production readiness:** no claim of live production acceptance without verified deployment, real identity provider, database topology, monitoring, restore drill and complete user journeys.
@@ -392,7 +392,7 @@ This recheck was performed against the connected GitHub repositories and current
 - Primary repository: `developulms/ulms`, default branch `main`.
 - Main commit observed: `16c6f41e1439e2e7719f29219d43573886a9624e` (2026-12-21 13:51:43 UTC; commit message: `docs: reconcile 91-module status after LRN-003 merge`).
 - Canonical catalogue: 91 distinct atomic module rows, independently counted from `docs/modules/catalog.md`.
-- Current mainline split: **47 In progress / 44 Planned / 0 accepted / 0 verified complete**.
+- Current primary `main` split at this snapshot: **45 In progress / 46 Planned / 0 accepted / 0 verified complete**. PR #869 proposes a synchronized **47 / 44** catalogue correction but is not merged.
 - The 91-module frontend catalogue and live-acceptance register remain evidence-gated. No module is promoted to complete merely because it has a policy foundation, open PR, UI shell, isolated test or merged increment.
 - Main commit checks observed: Required governance documents, workspace install/typecheck/build, and TypeScript/JavaScript analysis all completed successfully. These checks do not establish production acceptance.
 
@@ -534,7 +534,7 @@ Both repositories are reachable through their separately authorized GitHub conne
 3. Keep developulms/ulms as the active development target for the current 91-module programme and whole-project frontend work, subject to explicit reconciliation.
 4. For each companion-only artifact, classify it as unique requirement/evidence to migrate; superseded historical record to preserve; duplicate to cross-link; or obsolete/conflicting content requiring domain decision.
 5. For source files with matching paths, compare blob contents and commit ancestry before choosing a canonical implementation. Shared paths do not guarantee identical content.
-6. Reconcile module status against merged code and acceptance evidence, not the companion's historic 44/47 snapshot or the primary's newer 46/45 snapshot.
+6. Reconcile module status against merged code and acceptance evidence, not the companion's historic 44/47 snapshot. The primary `main` baseline is 45/46; PR #869 proposes 47/44 and remains unmerged.
 7. Keep both visual documentation collections distinct: master ULMS Visual Architecture and 91 Modules Programme visuals, including MAC, MAD and PWA/offline/device diagrams.
 
 ### 21.3 Current blocker
