@@ -729,8 +729,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "INT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Inbound webhooks are authenticated, validated, deduplicated and replay-safe."
+    "status": "In progress",
+    "acceptance": "A reusable verifier authenticates exact raw-body HMAC, bounded timestamp, header uniqueness and stable event envelope; HTTP intake, tenant secret resolution, durable idempotency, replay monitoring and replica-set acceptance remain outstanding."
   },
   {
     "id": "INT-003",

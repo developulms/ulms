@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 33 in progress, 58 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 34 in progress, 57 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Initial workstreams
 
@@ -52,7 +52,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | Transactional outbox and durable events | In progress | Transaction-bound writer, atomic lease repository, retry/dead-letter dispatcher and collection migration committed; transport and worker scheduling pending |
 | Offline durable synchronization | Planned | PWA configuration only |
 
-Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-21): 91 total; 33 in progress; 0 fully implemented; 0 verified; 58 planned; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
+Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-21): 91 total; 34 in progress; 0 fully implemented; 0 verified; 57 planned; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
 
 
 ## Academic calendar revision-history delivery (2026-12-10)
@@ -61,7 +61,7 @@ Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](cata
 - The API now captures immutable tenant-scoped revisions transactionally for create, metadata update, term update, publish, activate, complete, archive and reopen. Migration 0009 establishes strict validation and indexes; the history endpoint is bounded and tenant-authorized.
 - The responsive frontend exposes revision history with pagination and clears its state on sign-out and institution changes. Replica-set integration tests cover cross-tenant access denial, lifecycle snapshots, pagination boundaries and outbox rollback.
 - The atomic module remains **in progress**. This feature delivery does not satisfy institutional date rules, term cancellation/rollback, restore-from-history, timetable/enrolment integration or the full ACA-001 acceptance criteria.
-- Historical note: older 7/84 and 11/80 figures are point-in-time snapshots and are superseded by the canonical catalog's current 2026-12-21 count of 33 in progress and 58 planned. The catalog header and row-level statuses are authoritative.
+- Historical note: older 7/84 and 11/80 figures are point-in-time snapshots and are superseded by the canonical catalog's current 2026-12-21 count of 34 in progress and 57 planned. The catalog header and row-level statuses are authoritative.
 
 
 ## Workspace crosswalk
@@ -82,3 +82,8 @@ See [the proposed 91-module to workspace crosswalk](repository-workspace-crosswa
 - The API revokes the current OIDC access token with a durable MongoDB record and a transactionally written platform audit event; replica-set integration coverage verifies logout, membership response and rejection of subsequent use of the revoked token.
 - A focused service test now verifies that logout refuses credentials without a valid token ID/expiry and writes a subject-bound revocation for a valid current session.
 - IAM-001 remains **In progress**. Refresh-token rotation, idle/absolute session expiry, account-wide session invalidation, recovery, production IdP provisioning and browser end-to-end acceptance remain outstanding.
+
+
+## INT-002 webhook intake verification increment — 2026-12-21
+
+A reusable raw-body HMAC-SHA256 verifier is implemented with constant-time signature comparison, bounded timestamp freshness, duplicate-header rejection, bounded payload size, signed header/body identity matching and strict stable-envelope validation. Tests cover tampering, stale timestamps, duplicate headers, mismatched identities and malformed envelopes. INT-002 is **In progress** only: no HTTP intake controller, tenant secret resolver, durable idempotency receipt, replay-monitoring pipeline or replica-set HTTP acceptance is claimed.

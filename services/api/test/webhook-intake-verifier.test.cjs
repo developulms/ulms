@@ -1,0 +1,12 @@
+const test=require("node:test"),assert=require("node:assert/strict"),{createHmac}=require("node:crypto");
+const {verifyWebhookIntake}=require("../dist/integrations/webhook-intake-verifier");
+const secret="a-long-test-secret-with-at-least-32-bytes";
+const event={_id:"evt-20261221-001",tenantId:"university-a",eventType:"academic.course.created",schemaVersion:1,aggregateType:"course",aggregateId:"course-123",payload:{courseId:"course-123",name:"Physics"},occurredAt:"2026-12-21T10:00:00.000Z"};
+function signedInput(overrides={}){const now=1798000000,rawBody=Buffer.from(JSON.stringify(event)),timestamp=String(now),signature=createHmac("sha256",secret).update(timestamp+".").update(rawBody).digest("hex");return{rawBody,secret,nowEpochSeconds:now,headers:{eventId:event._id,eventType:event.eventType,timestamp,signature:"sha256="+signature},...overrides};}
+test("verifies exact raw body and signed tenant event",()=>{const v=verifyWebhookIntake(signedInput());assert.equal(v._id,event._id);assert.equal(v.tenantId,event.tenantId);assert.deepEqual(v.payload,event.payload);assert(Object.isFrozen(v));assert(Object.isFrozen(v.payload));});
+test("rejects raw-body tampering",()=>{const i=signedInput();i.rawBody=Buffer.from(i.rawBody.toString()+" ");assert.throws(()=>verifyWebhookIntake(i),/authentication failed/);});
+test("rejects stale timestamps",()=>assert.throws(()=>verifyWebhookIntake(signedInput({nowEpochSeconds:1798000400})),/authentication failed/));
+test("rejects duplicate authentication headers",()=>{const i=signedInput();i.headers={...i.headers,signature:[i.headers.signature,i.headers.signature]};assert.throws(()=>verifyWebhookIntake(i),/authentication failed/);});
+test("rejects event identity mismatch",()=>{const i=signedInput();i.headers={...i.headers,eventId:"other"};assert.throws(()=>verifyWebhookIntake(i),/authentication failed/);});
+test("rejects unexpected authenticated fields",()=>{const i=signedInput(),p=JSON.parse(i.rawBody.toString());p.internalLeaseOwner="no";i.rawBody=Buffer.from(JSON.stringify(p));i.headers={...i.headers,signature:"sha256="+createHmac("sha256",secret).update(i.headers.timestamp+".").update(i.rawBody).digest("hex")};assert.throws(()=>verifyWebhookIntake(i),/authentication failed/);});
+test("rejects invalid secrets and oversized payloads",()=>{assert.throws(()=>verifyWebhookIntake(signedInput({secret:"short"})),/authentication failed/);assert.throws(()=>verifyWebhookIntake(signedInput({rawBody:Buffer.alloc(300*1024+1)})),/authentication failed/);});
