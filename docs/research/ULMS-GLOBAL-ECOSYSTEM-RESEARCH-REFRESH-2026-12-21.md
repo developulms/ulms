@@ -170,3 +170,70 @@ References: https://github.com/frappe/education, https://docs.frappe.io/educatio
 | Reuse | Prefer standards and bounded adapters over copying entire application subsystems; audit each candidate's license and security posture |
 
 No platform reviewed here removes the need for ULMS's own multi-tenant controls, MongoDB-native transaction model, institutional governance, MAC/MAD, offline synchronization or complete 91-module scope.
+
+## 9. Global ecosystem research refresh — 22 December 2026
+
+This dated refresh adds current primary-source checks and translates them into ULMS delivery constraints. It does not certify ULMS against any standard or imply that an adapter is implemented.
+
+### 9.1 Higher-education interoperability and credentials
+
+The 1EdTech standards portal currently groups the relevant standards as follows:
+- **Edu-API:** higher-education enterprise data exchange, including organizations, courses, enrollments and outcomes.
+- **LTI 1.3 / LTI Advantage:** secure tool launch and exchange of user/course context, assignments and grades.
+- **OneRoster:** K–12 roster, gradebook and class data exchange; use only where partner context requires it, not as the primary university enterprise model.
+- **QTI:** assessment item, test and result interchange.
+- **Caliper Analytics:** standardized learning activity event data.
+- **Open Badges and Comprehensive Learner Record:** portable learner achievement and credential records; Open Badges 3.0 reached final release on 29 June 2026.
+- **CASE and Common Cartridge:** competency framework and learning-content interchange.
+
+ULMS implementation consequence: create independently versioned adapters and conformance fixtures under INT/DEV; keep institutional identity, enrolment and academic record ownership inside the tenant's ULMS domain. Do not claim conformance until the relevant certification process is completed.
+
+Primary sources: https://standards.1edtech.org/ ; https://www.1edtech.org/standards/lti ; https://www.imsglobal.org/spec/ob/v3p0
+
+### 9.2 European mobility and student identity
+
+Erasmus Without Paper connects each higher-education institution's existing mobility-management system to the EWP network. Mobility exchanges include institutional agreements, student nomination, three-party learning agreements, arrival/departure confirmations, change approvals and transcripts of records. The European Student Card Initiative describes its next programme phase as ESCI+ for 2028–2034.
+
+ULMS implementation consequence: mobility should be a governed institutional integration linked to student lifecycle, academic calendar, course equivalency, learning agreements and transcript services. Partner approval and exchanged data must be auditable; EWP should not become an alternative source of truth for local academic records.
+
+Primary sources: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp/how-it-works ; https://erasmus-plus.ec.europa.eu/european-student-card-initiative
+
+### 9.3 AI Act and accessibility baseline
+
+The European Commission's current AI Act overview states that high-risk AI system obligations apply from 2 December 2027, including risk assessment/mitigation, dataset quality, logging, technical documentation, deployer information, human oversight, robustness, cybersecurity and accuracy. Transparency obligations are described as applying from August 2026. Education use cases must be classified by their actual intended purpose and risk category; not every educational AI feature is automatically high-risk.
+
+EN 301 549 v4.1.1 was published in September 2026 and updates the web-content benchmark to WCAG 2.2. The Commission's harmonisation page still identifies v3.2.1 as the currently harmonised version for the Web Accessibility Directive until a new reference is published in the Official Journal.
+
+ULMS implementation consequence: MAC should govern AI inventory, risk classification, approval, model/provider provenance and prohibited use cases; MAD should expose usage, incidents and drift. Human review, explanation, traceability and appeal must be designed into consequential workflows. Build toward WCAG 2.2 while separately tracking the legally harmonised EN 301 549 reference and applicable national/EAA requirements.
+
+Primary sources: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai ; https://accessible-eu-centre.ec.europa.eu/content-corner/news/european-accessibility-standard-en-301-549-has-been-updated-2026-09-07_en ; https://digital-strategy.ec.europa.eu/en/policies/web-accessibility-directive-standards-and-harmonisation
+
+### 9.4 Multi-tenant security and MongoDB reliability
+
+OWASP's Multi-Tenant Application Security Cheat Sheet highlights cross-tenant leakage, tenant impersonation/context injection, broken isolation across database/cache/storage/compute, noisy-neighbour abuse, privilege escalation and incomplete tenant onboarding/offboarding. Tenant context must be established from trusted identity and enforced consistently across every access path.
+
+MongoDB's current Node.js driver guidance states that multi-document transactions are ACID, the convenient transaction API retries certain transient errors, and parallel operations inside one transaction are not supported. The core API requires explicit retry handling for TransientTransactionError and UnknownTransactionCommitResult. Retryable writes require a replica set or sharded deployment and do not make writes inside a transaction individually retryable.
+
+ULMS implementation consequence: use single-document atomicity where appropriate; use replica-set transactions only for multi-document business invariants. Never parallelize operations inside a session transaction. Make outbox dispatch and external side effects idempotent, and test primary step-down, retry and unknown commit outcomes in acceptance suites.
+
+Primary sources: https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html ; https://www.mongodb.com/docs/drivers/node/current/crud/transactions/ ; https://www.mongodb.com/docs/manual/core/retryable-writes/
+
+### 9.5 Open-source platform architecture comparison
+
+- **Open edX:** a modular monolith supported by independently deployed applications and React micro-frontends; its frontend platform centralizes authenticated API, analytics, logging, internationalization and application initialization. ULMS should keep equivalent shared services in its approved shell and split deployment only when ownership and release cadence justify it.
+- **Moodle:** its developer API guidance separates low-level data access from component APIs that enforce validation and permissions, with external/web-service APIs covered by tests. ULMS extensions should use explicit contracts, capability checks, lifecycle/versioning and testable APIs rather than direct core mutation.
+- **Sakai:** supports course design, assessment/feedback, messaging/discussion, configurable roles and permissions, LTI and deeper campus APIs. Validate full faculty journeys, not isolated screens.
+- **Frappe Education:** covers student/teacher records, admissions, programmes/courses, attendance, fees, scheduling and student self-service; ERPNext supplies broader accounting. Frappe Learning is a separate LMS application. ULMS should retain bounded academic/finance domains rather than importing a foreign data model wholesale.
+
+Primary sources: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html ; https://github.com/openedx/frontend-platform ; https://docs.moodle.org/dev/API ; https://www.sakailms.org/sakai-lms-features/ ; https://docs.frappe.io/education/introduction ; https://docs.frappe.io/learning/introduction
+
+### 9.6 ULMS execution implications
+
+1. Prioritize standards adapters and test fixtures for Edu-API, LTI 1.3, QTI, Caliper, Open Badges/CLR and EWP; avoid claiming certification without conformance evidence.
+2. Add credential provenance, consent, selective disclosure and retention controls to identity, records, transcript and mobility workflows.
+3. Keep AI risk inventory/approval and human-oversight controls in MAC/MAD before enabling consequential educational decisions.
+4. Adopt WCAG 2.2 as the engineering target and keep legal harmonisation tracking explicit.
+5. Enforce tenant identity through APIs, background workers, object storage, caches, exports, webhooks and extension execution.
+6. Use MongoDB replica-set tests for multi-document invariants, explicit transaction retry semantics and transactional outbox/inbox delivery.
+7. Continue the approved React/TypeScript workspace shell with shared auth, tenant context, localization, telemetry, offline durability and accessible reusable components.
+8. Treat all research as architecture/backlog input. Do not change the 91-module scope or mark a module complete without implementation, security, integration, browser and documentation evidence.
