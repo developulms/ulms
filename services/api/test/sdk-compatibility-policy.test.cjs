@@ -54,6 +54,12 @@ test("accepts supported runtime and API major and rejects incompatible consumers
   assert.equal(evaluateSdkCompatibility(manifest, { ...request, runtime: "react-native" }).reasons.includes("runtime_unsupported"), true);
 });
 
+test("revalidates supplied manifests and rejects use before publication", () => {
+  const manifest = createSdkReleaseManifest(valid);
+  assert.throws(() => evaluateSdkCompatibility({ ...manifest, runtimes: [{ name: "browser", minVersion: "1.0.0" }], untrusted: true }, request), TypeError);
+  assert.equal(evaluateSdkCompatibility(manifest, { ...request, asOf: "2026-10-01T00:00:00Z" }).reasons.includes("release_not_yet_published"), true);
+});
+
 test("requires explicit opt-in for preview channels", () => {
   const manifest = createSdkReleaseManifest({ ...valid, channel: "preview" });
   assert.equal(evaluateSdkCompatibility(manifest, request).compatible, false);
