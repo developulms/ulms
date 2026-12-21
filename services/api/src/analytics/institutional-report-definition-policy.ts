@@ -45,7 +45,7 @@ export function createInstitutionalReportDefinition(input: unknown) {
   }
   if (!boundedText(input.sourceRef, 200) ||
       !/^[A-Za-z0-9][A-Za-z0-9._:/#-]*$/.test(input.sourceRef) ||
-      /^[a-z][a-z0-9+.-]*:\/\//i.test(input.sourceRef)) {
+      input.sourceRef.includes("://")) {
     throw new TypeError("Report source reference is invalid.");
   }
   if (!Array.isArray(input.requiredPermissions) || input.requiredPermissions.length < 1 ||
