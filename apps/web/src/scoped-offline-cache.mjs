@@ -26,6 +26,26 @@ function recordKey(scope, kind, recordId) {
   return [scope, kind, recordId].map(encodeURIComponent).join("|");
 }
 
+function isValidStoredEntry(entry, timestamp) {
+  if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
+      !Number.isSafeInteger(timestamp) ||
+      !validScopeId(entry.tenantId) || !validScopeId(entry.subjectId) ||
+      !ALLOWED_KINDS.has(entry.kind) || !validScopeId(entry.recordId) ||
+      !Number.isSafeInteger(entry.createdAt) || entry.createdAt > timestamp ||
+      !Number.isSafeInteger(entry.expiresAt) || entry.expiresAt <= timestamp ||
+      entry.expiresAt <= entry.createdAt || entry.expiresAt - entry.createdAt > MAX_TTL_MS) {
+    return false;
+  }
+  try {
+    const expectedScope = scopeKey(entry.tenantId, entry.subjectId);
+    return entry.scope === expectedScope &&
+      entry.key === recordKey(expectedScope, entry.kind, entry.recordId) &&
+      (assertSafePayload(entry.payload), true);
+  } catch {
+    return false;
+  }
+}
+
 function assertSafePayload(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new TypeError("OFFLINE_PAYLOAD_INVALID");
@@ -68,18 +88,15 @@ export function createScopedOfflineCache({ storage, now = () => Date.now() }) {
       const scope = scopeKey(tenantId, subjectId);
       const key = recordKey(scope, kind, recordId);
       const entry = await storage.get(key);
-      if (!entry || entry.scope !== scope || entry.tenantId !== tenantId || entry.subjectId !== subjectId ||
-          entry.kind !== kind || entry.recordId !== recordId) return null;
-      if (!Number.isSafeInteger(entry.expiresAt) || entry.expiresAt <= now()) {
+      if (!entry) return null;
+      const timestamp = now();
+      if (!isValidStoredEntry(entry, timestamp) || entry.scope !== scope ||
+          entry.tenantId !== tenantId || entry.subjectId !== subjectId ||
+          entry.kind !== kind || entry.recordId !== recordId || entry.key !== key) {
         await storage.delete(key);
         return null;
       }
-      try {
-        return assertSafePayload(entry.payload);
-      } catch {
-        await storage.delete(key);
-        return null;
-      }
+      return assertSafePayload(entry.payload);
     },
 
     async clearScope({ tenantId, subjectId }) {
@@ -91,8 +108,8 @@ export function createScopedOfflineCache({ storage, now = () => Date.now() }) {
       const entries = await storage.listAll();
       let removed = 0;
       for (const entry of entries) {
-        if (!Number.isSafeInteger(entry.expiresAt) || entry.expiresAt <= timestamp) {
-          await storage.delete(entry.key);
+        if (!isValidStoredEntry(entry, timestamp)) {
+          if (entry && typeof entry.key === "string") await storage.delete(entry.key);
           removed += 1;
         }
       }
