@@ -1167,19 +1167,27 @@ The original repository's open-issue search returned no open issues at this insp
 - Both repositories must continue to be updated and reconciled without erasing architecture-specific contracts or claiming byte-identical implementations where their service layers differ.
 
 
-## Verified tree comparison — 2026-12-21
+## Verified tree comparison — 2026-12-21 (refreshed after PR #818)
 
 Recursive path comparison at development main `39bb048d37a7229e56fa5fb963a3ab57c36b00a6` and recovered main `1f8aa14d93cb2479e5b7c7d2cade7a4aca2ba17e`:
 
 | Measure | developulms/ulms | helloinnovators4/ulms |
 |---|---:|---:|
-| Files | 896 | 488 |
+| Files | 899 | 488 |
 
 - Identical paths: **91**
-- Development-only paths: **805**
+- Development-only paths: **808**
 - Recovered-only paths: **397**
-- Distinct paths: **1293**
+- Distinct paths: **1296**
 
 The full manifest is in [the tree path inventory](engineering/repository-tree-path-inventory-2026-12-21.md). This is a path-only comparison. Matching paths do not prove content parity; different paths do not prove missing functionality. Uppercase `DOCS/` and lowercase `docs/` require semantic mapping. No unique path should be deleted or ignored without file-level review.
 
 **Parity remains incomplete:** shared-path content hashes, renamed-document mapping, code/API equivalence, workflow/toolchain compatibility, and cross-repository test/acceptance parity still require review.
+
+
+### Follow-up observation — 2026-12-21 after PR #818
+
+- Development main: `25100a371e7f2694b07cb28d72409c47234810b1`; recovered main: `a5cd805025f1735bccd48c6c3723c15a9b83702d`.
+- Recomputed recursive tree counts: 899 development files, 488 recovered files, 91 shared paths, 808 development-only paths, 397 recovered-only paths and 1,296 distinct paths.
+- The IAM-005 implementation added three development-only paths: `docs/modules/IAM-005-privileged-access-management.md`, `services/api/src/platform-admin/privileged-access-policy.ts`, and `services/api/test/privileged-access-policy.test.cjs`.
+- This is path-level comparison only. Semantic equivalence, source parity, runtime behavior and production acceptance still require separate review.
