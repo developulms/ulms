@@ -381,3 +381,60 @@ The primary repository has since merged PR #867 at commit `dd119a49f14b1fa101f07
 The corrected primary catalogue now has **91 modules: 45 In progress, 46 Planned, 0 accepted and 0 verified complete**. The Learning operations workstream is now 4 In progress / 4 Planned. LRN-003 has been removed from the Planned list and added to the In-progress list. The frontend catalogue mirror, integrity tests, traceability matrix and acceptance register must reflect the same split; all 91 whole-module live-acceptance states remain Not verified.
 
 The initial audit sections above retain dated observations where useful; this amendment is the current status authority after PR #867. The companion repository remains a separate codebase at main commit `df7ea16f9cca66e66261ccd9d9f889bc95e98bef`; no parity or automatic cross-repository propagation is implied by the primary merge.
+
+
+## 19. Live ecosystem and repository recheck — 21 December 2026, 18:08 UTC+03:00
+
+This recheck was performed against the connected GitHub repositories and current authoritative external standards. It supersedes any earlier live-state statement where the underlying repository has since advanced.
+
+### 19.1 Primary repository and canonical module status
+
+- Primary repository: `developulms/ulms`, default branch `main`.
+- Main commit observed: `16c6f41e1439e2e7719f29219d43573886a9624e` (2026-12-21 13:51:43 UTC; commit message: `docs: reconcile 91-module status after LRN-003 merge`).
+- Canonical catalogue: 91 distinct atomic module rows, independently counted from `docs/modules/catalog.md`.
+- Current mainline split: **45 In progress / 46 Planned / 0 accepted / 0 verified complete**.
+- The 91-module frontend catalogue and live-acceptance register remain evidence-gated. No module is promoted to complete merely because it has a policy foundation, open PR, UI shell, isolated test or merged increment.
+- Main commit checks observed: Required governance documents, workspace install/typecheck/build, and TypeScript/JavaScript analysis all completed successfully. These checks do not establish production acceptance.
+
+### 19.2 Active delivery branches and exact-head evidence
+
+- Development repository search returned 68 open pull requests in the observed result set (68 draft; 0 non-draft).
+- PR #868, COM-005 communication preferences, is open and draft, with GitHub reporting mergeable=true. Its observed head is `803f6bc4c21d88b46a0424d990c58f79046b4ab3`. All five workflow runs completed successfully: ULMS continuous integration, repository governance, dependency review, CodeQL and API container-image build. This is a tested persistence/API increment, not a complete COM-005 module; responsive preference UI, real channel dispatch, consent/version history and broader acceptance remain outstanding.
+- PR #860 advances OFF-004 conflict policy; its policy foundation is not a durable synchronization engine or completed conflict-resolution workflow.
+- PR #858 advances LRN-002 content metadata/lifecycle policy; persistence, object storage, malware scanning, audience authorization and the workspace remain outstanding.
+- PR #857 advances MAD-005 financial metric evaluation; live source ingestion, persisted trends, dashboard visualization and alert delivery remain outstanding.
+- PR #856 (MAC-005) and PR #867 (LRN-003) are merged. Their contributions remain partial module foundations and do not change the zero-verified count.
+- Draft PRs remain drafts where integration or acceptance is incomplete. Do not merge a stale or conflicting branch simply because one earlier workflow run passed.
+
+### 19.3 Companion repository and parity control
+
+- Companion repository: `helloinnovators4/ulms`, default branch `main`, observed main commit `df7ea16f9cca66e66261ccd9d9f889bc95e98bef`.
+- The two repositories remain structurally and semantically divergent. Their path conventions differ (`docs/` versus `DOCS/`), as do their package/workspace layouts, frontend and backend trees, migration histories and test organization.
+- Companion PR #310 (delivery checkpoint) is still open/draft and is based on an earlier main SHA. Reconcile its base and refresh its contents before any merge decision.
+- Preserve both repositories' unique security, Gradebook, MAC/MAD, academic, frontend and acceptance evidence. Never overwrite one repository wholesale or equate matching paths with equivalent behavior.
+
+### 19.4 Global standards refresh and actionable implications
+
+The following primary references were rechecked:
+
+- 1EdTech standards catalogue: https://standards.1edtech.org/ — use Edu-API, LTI, OneRoster, QTI, Caliper, Open Badges and CLR as versioned adapter/contract candidates; claim conformance only after the relevant certification process.
+- LTI 1.3: https://www.1edtech.org/standards/lti — use OAuth 2.0/OIDC-based secure tool launch and grade/service exchange for external learning tools.
+- OneRoster 1.2: https://standards.1edtech.org/oneroster/specifications/standards/v1p2 — use for compatible roster, course, membership and grade exchange where the institutional context fits.
+- QTI 3.0: https://www.imsglobal.org/spec/qti/v3p0/impl — use for portable assessment item/test interchange and accessibility-aware assessment workflows.
+- WCAG 2.2 Recommendation: https://www.w3.org/TR/WCAG22/ — apply keyboard, focus, target-size, authentication, reflow, labels, status and assistive-technology checks to complete role-based journeys.
+- OWASP ASVS 5.0.0: https://asvs.owasp.org/ — map relevant security requirements to API, UI, worker, file, integration and infrastructure verification; a scanner result alone is not ASVS verification.
+- European Commission GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en — map purpose, minimization, transparency and storage limitation to data inventory, retention, export and subject-rights workflows.
+- MongoDB transactions: https://www.mongodb.com/docs/manual/core/transactions/; schema validation: https://www.mongodb.com/docs/manual/core/schema-validation/; change streams: https://www.mongodb.com/docs/manual/changestreams/ — apply transactions only where cross-document invariants require them, strict validators for established schemas, and change streams for durable event consumers with idempotency and recovery.
+- OpenTelemetry signals: https://opentelemetry.io/docs/concepts/signals/ — standardize traces, metrics and logs; MAD must display source, window, freshness and unknown states instead of inventing healthy values.
+- Open edX architecture: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html — benchmark stable service contracts and composable frontends without copying its backend or weakening the ULMS unified shell and authorization model.
+
+### 19.5 Next execution controls
+
+1. Keep the 91-module catalogue as the only module-count authority and reconcile every status mirror on the same commit.
+2. Advance all 16 workstreams in parallel, prioritizing shared identity/tenant/MongoDB/outbox dependencies while continuing independent frontend and domain vertical slices.
+3. For each module, track policy, persistence, authenticated API, authorization, audit/outbox, UI, integration, tests, documentation and live acceptance separately.
+4. Rebase stacked branches and resolve shared migration/catalogue conflicts before exact-head CI; keep PRs draft until their stated integration and acceptance boundaries are satisfied.
+5. Continue targeted original/development repository reconciliation. Preserve distinct package managers, paths, source history, unique tests and security controls.
+6. Treat green CI as code-level evidence only. Production readiness still requires real IdP, replica-set and tenant-negative HTTP tests, browser accessibility journeys, worker recovery, backup/restore and deployment signoff.
+
+This recheck is a documentation update only. It does not claim that code was merged, that production acceptance was performed, or that the two repositories are synchronized.
