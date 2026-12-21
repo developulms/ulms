@@ -793,8 +793,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "DEV-001"
     ],
-    "status": "Planned",
-    "acceptance": "Supported SDKs expose stable typed contracts and compatibility guidance."
+    "status": "In progress",
+    "acceptance": "An immutable SDK release-manifest validator checks package identity, semantic version, release channel, API major support, runtime ranges, SRI metadata and lifecycle chronology; a consumer compatibility evaluator enforces prerelease opt-in and deprecation support windows. Artifact publication/signing, byte-level SRI verification, dependency resolution, installation, live registry and full consumer acceptance remain outstanding."
   },
   {
     "id": "DEV-004",
