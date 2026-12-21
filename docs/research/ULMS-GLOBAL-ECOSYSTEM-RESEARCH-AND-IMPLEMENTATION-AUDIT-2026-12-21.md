@@ -29,20 +29,20 @@ The development repository has 50+ visible open draft PRs in the inspected first
 | Platform and tenant foundations | 6 | 6 | 0 | Tenant lifecycle/provisioning, configuration registry, feature flags, organization hierarchy, localization; complete provisioning saga, versioned config promotion, audited MAC/Vercel sync, full replica-set and cross-tenant acceptance. |
 | Identity and access management | 8 | 8 | 0 | OIDC/session lifecycle, MFA, RBAC, ABAC, privileged access, user provisioning, audit, secrets; complete IdP enrollment/recovery, refresh/expiry/revocation, policy lifecycle, privileged grant lifecycle, vault rotation and route-wide acceptance. |
 | Academic administration | 8 | 8 | 0 | Calendar/terms, hierarchy, curriculum, catalogue, offerings, admissions/enrollment, progression, timetable; finish downstream term dependencies, admission-to-student handoff, capacity/waitlists, authoritative scheduling registries and browser/replica-set lifecycle tests. |
-| Learning operations | 8 | 4 | 4 | Course learning, content, activities, assignments/submissions, attendance, gradebook, discussions; connect learner/instructor workspaces to durable APIs, persistence, lifecycle, moderation and offline-safe acceptance. |
+| Learning operations | 8 | 5 | 3 | Course learning, content, activities, assignments/submissions, attendance, gradebook, discussions; connect learner/instructor workspaces to durable APIs, persistence, lifecycle, moderation and offline-safe acceptance. |
 | Grades and academic records | 5 | 1 | 4 | Grade entry/review/publication, released results and transcripts; complete moderation, authorized release, transcript history, immutable provenance and registrar workflows. |
 | Student, staff and faculty | 5 | 2 | 3 | Student/staff profiles, responsibilities, assignments/availability, documents/credentials; complete identity linkage, lifecycle APIs, effective dating, document security and dedicated workspaces. |
 | Finance and payments | 7 | 2 | 5 | Fee schedules, ledgers, payment processing, receipts, scholarships/waivers, refunds and reconciliation; implement authoritative ledger persistence, balanced postings, provider orchestration, approval, refunds and reconciliation integration. |
 | Library services | 5 | 1 | 4 | LIB-001 catalogue API/service/migration and initial workspace slice merged; holdings/copies, digital entitlements, circulation, reservations, fines and end-to-end acceptance remain open. |
 | Communication and notices | 5 | 3 | 2 | Announcements, audience segmentation, notifications, templates and preferences; complete delivery providers, audience authorization, retry/idempotency and user delivery state. |
 | Master Admin Console (MAC) | 5 | 3 | 2 | Tenant administration, platform configuration, security policies, integration/infrastructure administration, demo-data governance; complete privileged approval and audited lifecycle, real provider sync and tenant onboarding. |
-| Master Admin Dashboard (MAD) | 5 | 3 | 2 | Platform health, tenant activity, service performance, resource capacity, financial metrics/alerts; connect authoritative telemetry and governed metrics to dashboards, alerts and operational workflows. |
+| Master Admin Dashboard (MAD) | 5 | 4 | 1 | Platform health, tenant activity, service performance, resource capacity, financial metrics/alerts; connect authoritative telemetry and governed metrics to dashboards, alerts and operational workflows. |
 | Integration and orchestration | 5 | 4 | 1 | Provider adapters, webhook verification, transactional outbox, payment orchestration, hosting orchestration; deliver runtime connectors, durable idempotency/replay, credential lifecycle and provider acceptance. |
 | Developer ecosystem | 4 | 1 | 3 | API gateway/contracts, API credentials/quotas, SDKs, extension registry; implement gateway enforcement, typed SDKs, revocation/rate limits and extension sandbox/governance. |
-| Offline and device capabilities | 5 | 2 | 3 | PWA, IndexedDB, durable synchronization, conflict resolution, device SDK; finish durable replay, per-domain conflict policies, cross-tab recovery, device trust and offline E2E matrix. |
+| Offline and device capabilities | 5 | 3 | 2 | PWA, IndexedDB, durable synchronization, conflict resolution, device SDK; finish durable replay, per-domain conflict policies, cross-tab recovery, device trust and offline E2E matrix. |
 | Operations and reliability | 6 | 3 | 3 | Workers, telemetry, health/alerts, backup/restore, deployment configuration, incident/DR; complete durable scheduling, metrics/traces, restore drills, measured RPO/RTO and Vercel deployment verification. |
 | Reporting, search and data insights | 4 | 1 | 3 | Institutional reporting, analytics, secure exports, cross-domain search; build query execution/lineage, privacy suppression, scheduled delivery and permission-aware search. |
-| **Total** | **91** | **52** | **39** | **0 fully implemented and verified** |
+| **Total** | **91** | **55** | **36** | **0 fully implemented and verified** |
 
 ## What is actually implemented (repository evidence; partial unless stated)
 
@@ -119,6 +119,19 @@ Run parallel work only where dependencies and file ownership permit; serialize s
 **Track D — whole-project frontend:** canonical 91-module route matrix; responsive role-based workspaces; functional CRUD/lifecycle actions; real API integration; loading/empty/error/unauthorized states; keyboard/WCAG 2.2; PWA/offline states; end-to-end journeys.
 
 **Track E — ecosystem quality:** API/contract conformance, migration and index review, cross-tenant negative tests, replica-set concurrency/failover, audit/outbox atomicity, backup/restore drills, telemetry/alerts, security/dependency scans and deployment verification.
+
+## Additional global research backlog
+
+Continue focused standards and regulatory research before implementing these cross-cutting capabilities:
+
+- **European higher-education mobility and data exchange:** Erasmus Without Paper (EWP) and the European Student Card ecosystem; map institutional identity, learning agreements, mobility records and exchange workflows to adapter contracts rather than hard-coding external schemas into core domain models.
+- **Digital identity and trust services:** monitor the European Digital Identity Wallet and eIDAS 2.0 implementation; evaluate wallet-based identity attributes and verifiable credentials only behind explicit trust, consent, issuer and revocation policies.
+- **AI governance:** assess the EU AI Act by ULMS use case and role; distinguish administrative automation from high-risk educational decisions, preserve human oversight, traceability, contestability and impact assessment, and do not infer compliance from a technical feature.
+- **Privacy engineering:** operationalize GDPR data-subject workflows, lawful-purpose records, minimization, retention, access/export/deletion, processor controls and cross-border transfer review.
+- **Financial and payment operations:** review applicable PSD2/PSD3/PSR, strong customer authentication, provider webhook verification, chargeback/refund handling, settlement evidence and ledger controls with qualified legal/compliance review before enabling regulated flows.
+- **Operational assurance:** map ISO 27001/27017/27018 and SOC 2 control families as evidence frameworks where relevant; do not claim certification without an independent audit.
+- **Accessibility and procurement:** retain WCAG 2.2 AA as the engineering target and review EN 301 549 and public-sector procurement requirements for each deployment jurisdiction.
+- **Data portability and semantic interoperability:** maintain versioned mappings for Edu-API, OneRoster, LTI, QTI, Caliper, CASE, CLR, Open Badges, EWP and library exchange formats; test round-trip fidelity and explicit loss reporting.
 
 ## Per-module definition of done
 
