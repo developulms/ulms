@@ -111,6 +111,7 @@ export function createSdkReleaseManifest(input: unknown) {
 /** Evaluates whether a consumer runtime can use a declared SDK release. */
 export function evaluateSdkCompatibility(manifest: unknown, request: unknown) {
   if (!record(manifest) || manifest.schemaVersion !== 1) throw new TypeError("A validated SDK release manifest is required.");
+  const safeManifest = createSdkReleaseManifest(Object.fromEntries(Object.entries(manifest).filter(([key]) => key !== "schemaVersion")));
   if (!record(request) || !exactKeys(request, ["runtime", "runtimeVersion", "apiMajorVersion", "asOf", "allowPrerelease"])) {
     throw new TypeError("Compatibility request contains unsupported fields.");
   }
@@ -122,11 +123,12 @@ export function evaluateSdkCompatibility(manifest: unknown, request: unknown) {
     throw new TypeError("Compatibility request is malformed.");
   }
   const reasons: string[] = [];
-  if (manifest.status === "retired") reasons.push("release_retired");
-  if (manifest.status === "deprecated" && Date.parse(request.asOf) > Date.parse(manifest.supportUntil)) reasons.push("support_period_ended");
-  if (manifest.channel !== "stable" && request.allowPrerelease !== true) reasons.push("prerelease_not_allowed");
-  if (!manifest.apiMajorVersions.includes(request.apiMajorVersion)) reasons.push("api_major_unsupported");
-  const runtime = manifest.runtimes.find((entry: Record<string, string>) => entry.name === request.runtime);
+  if (Date.parse(request.asOf) < Date.parse(safeManifest.publishedAt)) reasons.push("release_not_yet_published");
+  if (safeManifest.status === "retired") reasons.push("release_retired");
+  if (safeManifest.status === "deprecated" && Date.parse(request.asOf) > Date.parse(safeManifest.supportUntil)) reasons.push("support_period_ended");
+  if (safeManifest.channel !== "stable" && request.allowPrerelease !== true) reasons.push("prerelease_not_allowed");
+  if (!safeManifest.apiMajorVersions.includes(request.apiMajorVersion)) reasons.push("api_major_unsupported");
+  const runtime = safeManifest.runtimes.find((entry: Record<string, string>) => entry.name === request.runtime);
   if (!runtime) reasons.push("runtime_unsupported");
   else {
     if (compare(request.runtimeVersion, runtime.minVersion) < 0) reasons.push("runtime_below_minimum");
@@ -134,8 +136,8 @@ export function evaluateSdkCompatibility(manifest: unknown, request: unknown) {
   }
   return Object.freeze({
     compatible: reasons.length === 0,
-    packageName: manifest.packageName,
-    sdkVersion: manifest.version,
+    packageName: safeManifest.packageName,
+    sdkVersion: safeManifest.version,
     reasons: Object.freeze(reasons)
   });
 }
