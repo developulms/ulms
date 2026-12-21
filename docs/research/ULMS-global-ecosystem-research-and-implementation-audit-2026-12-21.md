@@ -540,3 +540,32 @@ Both repositories are reachable through their separately authorized GitHub conne
 ### 21.3 Current blocker
 
 The exact path comparison proves repository reconciliation is not complete. A semantic file-by-file inventory, source-ID/requirement mapping, implementation provenance review and safe migration PRs are still required. No claim is made that the 416 companion-only paths have been migrated or that the 917 primary-only paths have been backported.
+
+
+## 22. Parallel module delivery stack recheck — 21 December 2026
+
+This section records a targeted review of active planned-module delivery branches. It supplements the 91-module programme and does not change whole-module acceptance.
+
+### Communications workstream
+
+- **COM-001** has three distinct draft slices:
+  - PR #759: frontend command/response contract and validation.
+  - PR #761: tenant-scoped announcement lifecycle API, MongoDB migration, transactional outbox and conditional replica-set HTTP coverage. Its recorded head still had CodeQL and ULMS CI in progress and the API image pending; scheduled publication worker, audience resolution/fan-out, permission provisioning and full integration remain open.
+  - PR #766: authenticated notice workspace, stacked on #761; it explicitly does not claim that scheduled publication or recipient delivery is operational.
+- **COM-002** has two overlapping draft approaches (#688 and #691). #688 introduces tenant-owned role-based segments and estimated membership counts. #691 introduces explicit role/cohort/user selectors for draft notices. These branches must be reconciled into one canonical audience model; do not merge both migration 0057 implementations independently. Recipient membership resolution, consent/preferences enforcement and dispatch-time exclusion tests remain mandatory.
+- **COM-004** PR #720 starts localized templates with pure policy validation, BCP 47 locale normalization, declared/required placeholder checks, bounded scalar plain-text rendering, a local-only composer and focused tests. It does not yet persist templates, provide immutable version history, approval APIs, RBAC/ABAC, audit/outbox or delivery integration.
+- **COM-005** is already an in-progress tenant preference foundation; COM-003 is the in-app inbox/outbox foundation. COM-001/002/003/004/005 must be integrated so audience rules, consent/preferences, localization, delivery receipts and idempotent retries are enforced together.
+
+### Other parallel slices observed
+
+- **LIB-001/LIB-002:** catalog workspace and digital-resource work are active draft streams. Physical holdings/copy inventory, provider entitlement verification, licensed-resource access and browser/replica-set acceptance remain open.
+- **OFF-004:** two draft branches represent overlapping deterministic synchronization conflict-policy work. Consolidate before accepting either as canonical. Never apply generic last-write-wins to grades, transcripts, financial ledgers or identity data.
+- **Learning, finance, people, analytics, platform and operations:** the wider 91-module backlog already contains concurrent draft work. Reconcile dependencies, migration numbers, catalogue changes and acceptance records before stacking or merging.
+
+### Required merge discipline
+
+1. Treat the canonical catalogue on the target branch as the status authority; do not count draft branch catalogue edits as mainline changes.
+2. Before merging stacked PRs, inspect base/head ancestry, overlapping file paths, migration identifiers, route registrations, permission names and duplicate catalogue assertions.
+3. Run exact-head CI after the final rebase and integration; earlier green checks do not transfer to a changed head.
+4. Keep each module In Progress until tenant isolation, authorization, persistence, audit/outbox, negative tests, frontend E2E and accessibility acceptance are evidenced.
+5. Close or supersede duplicate drafts only after their unique changes have been preserved in the canonical branch.
