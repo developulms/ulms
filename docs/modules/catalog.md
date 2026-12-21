@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-22):** 91 atomic modules; 59 In progress, 32 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-22):** 91 atomic modules; 60 In progress, 31 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -53,7 +53,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | REC-005 | Grades and academic records | Academic transcript management | REC-004 | Planned | Official transcripts are generated from verified records with integrity controls. |
 | PPL-001 | Student, staff and faculty | Student profile management | IAM-006, PLT-001 | In progress | Tenant-scoped student profile API resolves self-service identity through active membership and identity links, supports registrar operations, optimistic versions, idempotent writes and transactional outbox; authenticated student workspace uses a shared tenant-bound response contract. Permission catalogue/grant provisioning, exact-head replica-set HTTP and browser acceptance remain outstanding. |
 | PPL-002 | Student, staff and faculty | Staff and faculty profiles | IAM-006, PLT-001 | In progress | Strict immutable staff-profile proposal and independent approval-evidence policy with bounded identifiers/names, effective-dated affiliations and sensitive-field rejection. Remaining: authenticated tenant-scoped API, person/organization reference resolution, permissions, MongoDB validation/indexes/migration, transactional outbox, lifecycle service, dedicated workspace, replica-set HTTP tenant-negative tests, browser and WCAG acceptance. |
-| PPL-003 | Student, staff and faculty | Academic responsibilities | PPL-002, ACA-002 | Planned | Teaching, supervision and academic responsibilities have effective dates and ownership. |
+| PPL-003 | Student, staff and faculty | Academic responsibilities | PPL-002, ACA-002 | In progress | A pure policy validates effective-dated staff responsibility assignments using inclusive date-only ranges, open-ended assignments, stable responsibility keys and exact overlap detection for the same staff member, organizational unit and responsibility. Remaining: trusted tenant binding, staff/unit reference validation, versioned MongoDB persistence with concurrent overlap protection, authenticated RBAC/ABAC APIs, approvals, audit/outbox, Faculty workspace integration and replica-set/browser acceptance. |
 | PPL-004 | Student, staff and faculty | Staff assignments and availability | PPL-002 | Planned | Work assignments and availability are recorded with conflict validation. |
 | PPL-005 | Student, staff and faculty | People documents and credentials | PPL-001, PPL-002 | Planned | Documents have access controls, metadata, retention and audit history. |
 | FIN-001 | Finance and payments | Fee structure and pricing rules | ACA-003, PLT-006 | Planned | Fee schedules are versioned by program, cohort, term and applicable conditions. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 59 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, ACA-008, LRN-002, LRN-003, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, PPL-002, FIN-005, FIN-007, LIB-001, COM-003, COM-004, COM-005, MAC-002, MAC-004, MAC-005, MAD-002, MAD-003, MAD-004, MAD-005, INT-001, INT-002, INT-003, INT-004, DEV-001, OFF-001, OFF-002, OFF-004, OPS-002, OPS-003, OPS-004, OPS-005, OPS-006, ANA-002, DEV-003, ANA-001).
-- Planned modules: 32.
+- In-progress modules: 60 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, ACA-008, LRN-002, LRN-003, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, PPL-002, FIN-005, FIN-007, LIB-001, COM-003, COM-004, COM-005, MAC-002, MAC-004, MAC-005, MAD-002, MAD-003, MAD-004, MAD-005, INT-001, INT-002, INT-003, INT-004, DEV-001, OFF-001, OFF-002, OFF-004, OPS-002, OPS-003, OPS-004, OPS-005, OPS-006, ANA-002, DEV-003, ANA-001, PPL-003).
+- Planned modules: 31.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
