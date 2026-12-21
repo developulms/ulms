@@ -71,7 +71,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | COM-001 | Communication and notices | Notice and announcement publishing | IAM-003 | Planned | Authorized publishers create, schedule, update and withdraw notices. |
 | COM-002 | Communication and notices | Audience targeting and segmentation | PLT-001, IAM-004 | Planned | Messages reach only intended tenants, roles, cohorts and users. |
 | COM-003 | Communication and notices | Notification delivery orchestration | COM-001, INT-001 | In progress | Tenant-scoped in-app inbox, authorization, read state, pagination and transactional outbox persistence are implemented; external channel delivery, retries/receipts and user preferences remain open. |
-| COM-004 | Communication and notices | Communication templates | COM-001 | Planned | Approved templates support localization, variables and version history. |
+| COM-004 | Communication and notices | Communication templates | COM-001 | In progress | Policy validates stable identifiers, canonical BCP 47 locales, positive versions, declared/required placeholders and bounded scalar plain-text rendering; tenant-scoped persistence, immutable publication lifecycle, authorization, audit/outbox, delivery integration and full acceptance remain open. |
 | COM-005 | Communication and notices | User communication preferences | IAM-001 | Planned | Users can manage permitted channels and notification categories. |
 | MAC-001 | Master Admin Console | Tenant administration console | PLT-002, IAM-005 | Planned | Privileged operators provision and manage tenants with auditable controls. |
 | MAC-002 | Master Admin Console | Platform configuration console | PLT-003, IAM-005 | In progress | A metadata-only configuration revision policy validates platform/tenant scope, versioned Vercel targets, safe public values, IAM-008 secret references and independent production approval; MAC UI, transactional revision store, Vercel sync, drift detection, rollback and post-deploy verification remain outstanding. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 42 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAC-002, MAC-004, MAD-002, MAD-003, INT-001, INT-002, INT-003, DEV-001, OFF-002, OPS-002, OPS-003, OPS-004, ANA-002).
-- Planned modules: 51.
+- In-progress modules: 46 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-003, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, COM-004, MAC-002, MAC-004, MAC-005, MAD-002, MAD-003, MAD-004, INT-001, INT-002, INT-003, DEV-001, OFF-002, OPS-002, OPS-003, OPS-004, ANA-002).
+- Planned modules: 45.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
