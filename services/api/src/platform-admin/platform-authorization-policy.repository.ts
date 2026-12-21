@@ -23,6 +23,13 @@ export interface PlatformAuthorizationPolicyRecord extends Document {
 export class PlatformAuthorizationPolicyRepository {
   constructor(private readonly mongo: MongoService) {}
 
+  async findPolicyVersion(tenantId: string, policyId: string, session: ClientSession): Promise<number> {
+    const current = await this.mongo.db.collection("platform_authorization_policies").findOne(
+      { tenantId, id: policyId }, { session, projection: { version: 1 } }
+    );
+    return typeof current?.version === "number" && Number.isSafeInteger(current.version) ? current.version : 0;
+  }
+
   async insertApproval(approval: Document, session: ClientSession): Promise<void> {
     await this.mongo.db.collection("platform_authorization_policy_approvals").insertOne(approval, { session });
   }
@@ -53,15 +60,29 @@ export class PlatformAuthorizationPolicyRepository {
   async applyPolicy(policy: {
     tenantId: string; id: string; effect: "ALLOW" | "DENY"; action: string;
     resourceType: string; status: "ACTIVE" | "DISABLED"; validFrom: Date; validUntil: Date;
-  }, actorId: string, now: Date, session: ClientSession): Promise<number> {
+  }, expectedVersion: number, actorId: string, now: Date, session: ClientSession): Promise<number | null> {
     const collection = this.mongo.db.collection<PlatformAuthorizationPolicyRecord>("platform_authorization_policies");
     const current = await collection.findOne(
       { tenantId: policy.tenantId, id: policy.id },
       { session, projection: { version: 1 } }
     );
-    const version = (typeof current?.version === "number" && Number.isSafeInteger(current.version) ? current.version : 0) + 1;
-    await collection.updateOne(
-      { tenantId: policy.tenantId, id: policy.id },
+    const currentVersion = typeof current?.version === "number" && Number.isSafeInteger(current.version) ? current.version : 0;
+    if (currentVersion !== expectedVersion) return null;
+    const version = expectedVersion + 1;
+    if (!current) {
+      await collection.insertOne({
+        _id: policy.tenantId + ":" + policy.id,
+        ...policy,
+        version,
+        createdAt: now,
+        createdBy: actorId,
+        updatedAt: now,
+        updatedBy: actorId
+      }, { session });
+      return version;
+    }
+    const result = await collection.updateOne(
+      { tenantId: policy.tenantId, id: policy.id, version: expectedVersion },
       {
         $set: {
           effect: policy.effect,
@@ -70,21 +91,14 @@ export class PlatformAuthorizationPolicyRepository {
           status: policy.status,
           validFrom: policy.validFrom,
           validUntil: policy.validUntil,
-          version,
           updatedAt: now,
           updatedBy: actorId
         },
-        $setOnInsert: {
-          _id: policy.tenantId + ":" + policy.id,
-          tenantId: policy.tenantId,
-          id: policy.id,
-          createdAt: now,
-          createdBy: actorId
-        }
+        $inc: { version: 1 }
       },
-      { upsert: true, session }
+      { session }
     );
-    return version;
+    return result.modifiedCount === 1 ? version : null;
   }
 
   async markExecuted(approvalId: string, approverId: string, now: Date, session: ClientSession): Promise<boolean> {
