@@ -15,7 +15,7 @@ This refresh supersedes the earlier 2026-12-20 and post-PR #803 snapshots below;
 - **Canonical programme:** 91 atomic modules across 16 workstreams.
 - **Canonical source-record status (recounted from `apps/web/src/module-catalog-data.ts` at this main commit):** **29 In progress, 62 Planned, 0 fully implemented and accepted, 0 verified**.
 - **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-003, DEV-001, OPS-002, INT-001 and ANA-002.
-- **Open pull requests observed after PR #806 merged:** 63. The open queue is draft-heavy; branch count is not a completion count. Stacked PRs must be reviewed by ancestry, exact head SHA and required checks before merge.
+- **Open pull requests observed after PR #811 merged:** 64 (63 drafts and 1 ready non-draft documentation PR #812). The open queue is draft-heavy; branch count is not a completion count. Stacked PRs must be reviewed by ancestry, exact head SHA and required checks before merge.
 - **PR #803:** merged as `b1b99eef41de1b1689278d78644cf9f8116e0683`; its research/catalogue reconciliation passed required checks.
 - **PR #804:** merged as `9cee0868c7786712d1997bcdd5ba366ac72b5f98`; it added global standards research and implementation acceptance recommendations.
 - **PR #806:** merged as `cc204207b6b2f54969d5b373c795a8bf8e432f64`; this refreshes the global ecosystem research and repository audit to the post-OPS-002 checkpoint.
