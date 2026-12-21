@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 40 in progress, 51 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 43 in progress, 48 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Initial workstreams
 
@@ -52,7 +52,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 | Transactional outbox and durable events | In progress | Transaction-bound writer, atomic lease repository, retry/dead-letter dispatcher and collection migration committed; transport and worker scheduling pending |
 | Offline durable synchronization | Planned | PWA configuration only |
 
-Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-21): 91 total; 40 in progress; 0 fully implemented; 0 verified; 51 planned; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
+Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](catalog.md). Current catalog counts (2026-12-21): 91 total; 43 in progress; 0 fully implemented; 0 verified; 48 planned; 91 remaining including in-progress. Expand the catalog through documented scope revisions as additional requirements are confirmed.
 
 
 ## Academic calendar revision-history delivery (2026-12-10)
@@ -61,7 +61,7 @@ Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](cata
 - The API now captures immutable tenant-scoped revisions transactionally for create, metadata update, term update, publish, activate, complete, archive and reopen. Migration 0009 establishes strict validation and indexes; the history endpoint is bounded and tenant-authorized.
 - The responsive frontend exposes revision history with pagination and clears its state on sign-out and institution changes. Replica-set integration tests cover cross-tenant access denial, lifecycle snapshots, pagination boundaries and outbox rollback.
 - The atomic module remains **in progress**. This feature delivery does not satisfy institutional date rules, term cancellation/rollback, restore-from-history, timetable/enrolment integration or the full ACA-001 acceptance criteria.
-- Historical note: older 7/84 and 11/80 figures are point-in-time snapshots and are superseded by the canonical catalog's current 2026-12-21 count of 34 in progress and 57 planned. The catalog header and row-level statuses are authoritative.
+- Historical note: older 7/84 and 11/80 figures are point-in-time snapshots and are superseded by the canonical catalog's current 2026-12-21 count of 34 in progress and 57 planned. The catalog header and row-level statuses are authoritative; the current 43/48 split supersedes this historical 34/57 snapshot.
 
 
 ## Workspace crosswalk
@@ -117,3 +117,8 @@ A versioned metadata-only audit envelope now validates trusted actor/tenant attr
 ## MAC-002 platform configuration policy increment — 2026-12-21
 
 A metadata-only revision policy now validates platform/tenant scope, versioned Vercel targets, bounded public values, IAM-008 secret references and independent production approval. MAC-002 is **In progress** only: the MAC configuration workspace, transactional revision store, Vercel sync, drift detection, rollback and post-deploy verification remain outstanding.
+
+
+## MAD-004 resource utilization and capacity policy increment — 2026-12-21
+
+A deterministic source-attributed capacity evaluation policy validates resource type/unit, capacity, usage, canonical observation windows and sample size; it returns healthy/warning/critical/unknown with headroom and freshness safeguards. MAD-004 is **In progress** only: telemetry ingestion, durable trends, governed resource inventory/threshold registry, MAD workspace, alerts, audit/outbox and replica-set/browser/load acceptance remain outstanding. See [MAD-004 implementation and acceptance record](MAD-004-resource-utilization-capacity.md).
