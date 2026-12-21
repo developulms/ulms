@@ -12,7 +12,7 @@ const validator = { $jsonSchema: { bsonType: "object", additionalProperties: fal
     createdAt: { bsonType: "date" }, updatedAt: { bsonType: "date" }, publishAt: { bsonType: ["date", "null"] },
     publishedAt: { bsonType: ["date", "null"] }, withdrawnAt: { bsonType: ["date", "null"] },
     audience: { bsonType: "array", minItems: 1, maxItems: 100, items: { bsonType: "object", additionalProperties: false,
-      required: ["kind", "tenantId"], properties: { kind: { enum: ["TENANT", "ROLE", "COHORT", "USER"] },
+      required: ["kind", "tenantId"], properties: { kind: { enum: ["TENANT", "ROLE", "COHORT", "USER", "DEPARTMENT", "CAMPUS"] },
         tenantId: { bsonType: "string", minLength: 2, maxLength: 128 }, targetId: { bsonType: "string", minLength: 1, maxLength: 128 } } } }
   }
 } };
