@@ -1,5 +1,5 @@
 const IDENTIFIER = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+){0,7}$/;
-const FIELD = /^[a-zA-Z][a-zA-Z0-9_]*(?:\\.[a-zA-Z][a-zA-Z0-9_]*){0,3}$/;
+const FIELD = /^[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*){0,3}$/;
 const LIFECYCLE = new Set(["draft", "active", "retired"]);
 const VISIBILITY = new Set(["tenant_private", "platform_aggregate_only"]);
 const COLUMN_TYPES = new Set(["string", "number", "boolean", "date", "enum"]);
@@ -12,7 +12,7 @@ function plain(value: unknown): value is Record<string, any> {
 }
 function boundedText(value: unknown, max: number): value is string {
   return typeof value === "string" && value.trim().length > 0 &&
-    value.trim().length <= max && !/[\\u0000-\\u001f\\u007f]/.test(value);
+    value.trim().length <= max && !/[\u0000-\u001f\u007f]/.test(value);
 }
 function safeField(value: unknown): value is string {
   return boundedText(value, 160) && FIELD.test(value) && !SENSITIVE_FIELD.test(value);
@@ -36,7 +36,7 @@ export function createInstitutionalReportDefinition(input: unknown) {
   if (!boundedText(input.reportId, 80) || !IDENTIFIER.test(input.reportId)) {
     throw new TypeError("Report ID is invalid.");
   }
-  if (!boundedText(input.version, 32) || !/^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/.test(input.version)) {
+  if (!boundedText(input.version, 32) || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(input.version)) {
     throw new TypeError("Report version must use semantic versioning.");
   }
   if (!boundedText(input.title, 120) || !boundedText(input.description, 1000) ||
@@ -45,7 +45,7 @@ export function createInstitutionalReportDefinition(input: unknown) {
   }
   if (!boundedText(input.sourceRef, 200) ||
       !/^[A-Za-z0-9][A-Za-z0-9._:/#-]*$/.test(input.sourceRef) ||
-      /^[a-z][a-z0-9+.-]*:\\/\\//i.test(input.sourceRef)) {
+      /^[a-z][a-z0-9+.-]*:\/\//i.test(input.sourceRef)) {
     throw new TypeError("Report source reference is invalid.");
   }
   if (!Array.isArray(input.requiredPermissions) || input.requiredPermissions.length < 1 ||
