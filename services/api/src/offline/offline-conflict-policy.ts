@@ -61,6 +61,7 @@ export function evaluateOfflineConflict(input: OfflineConflictEvaluationInput) {
 
   const localFields = validateFields(input.localChangedFields);
   const serverFields = validateFields(input.serverChangedFields);
+  if (localFields.length === 0) invalid();
   const common = {
     schemaVersion: 1 as const,
     tenantId: input.tenantId,
@@ -76,6 +77,15 @@ export function evaluateOfflineConflict(input: OfflineConflictEvaluationInput) {
       ...common,
       decision: "APPLY_LOCAL" as const,
       reason: "SERVER_VERSION_UNCHANGED",
+      conflictingFields: Object.freeze([] as string[])
+    });
+  }
+
+  if (serverFields.length === 0) {
+    return Object.freeze({
+      ...common,
+      decision: "MANUAL_REVIEW" as const,
+      reason: "SERVER_CHANGE_SET_UNAVAILABLE",
       conflictingFields: Object.freeze([] as string[])
     });
   }
