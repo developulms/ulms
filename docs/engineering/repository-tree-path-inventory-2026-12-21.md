@@ -1326,3 +1326,12 @@ This is a deterministic recursive Git tree path comparison. It compares path nam
 - `eslint.config.mjs`
 - `scripts/check-doc-register.mjs`
 - `tsconfig.base.json`
+
+
+## Current recursive tree refresh — 2026-12-21 (post-PR #828)
+
+- Development main: `5913e01be2179e6fd7626eb210fbff663b59395c` — **915 tracked blob paths**.
+- Recovered main: `16d6dba6ae90d0d537cb3d09232cfef28f3f92e9` — **488 tracked blob paths**.
+- Shared paths: **91**; identical shared blobs: **44**; different shared blobs: **47**.
+- Development-only paths: **824**; recovered-only paths: **397**; distinct union: **1,312**.
+- Both recursive Git trees were returned without truncation. This is a path/blob comparison only; it does not establish semantic or runtime equivalence and is not authorization to delete or overwrite files.
