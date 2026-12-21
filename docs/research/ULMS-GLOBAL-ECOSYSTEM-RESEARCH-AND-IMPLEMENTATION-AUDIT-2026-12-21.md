@@ -181,3 +181,90 @@ Exact-head workflow observations for current delivery branches:
 - PR #844 MAC-003 security policy API foundation: five observed workflows passed at head `ea19260c4e4e7dbf15e4de8b25c291c3d9652f43`. It remains draft and reports `mergeable: false`; migration 0053 registration after migration 0052, replica-set HTTP acceptance, runtime evaluator enforcement, platform outbox events and complete accessible workspace acceptance remain outstanding.
 
 Green CI is necessary but does not by itself satisfy module acceptance. Keep these changes in their dependency order and preserve the 91-module scope. No module is promoted to complete by this checkpoint.
+
+
+## Global ecosystem research refresh — 2026-12-21
+
+This refresh records the current primary-source findings and their direct ULMS engineering consequences. Standards are integration targets; ULMS must not claim conformance or certification merely because an adapter or data model exists.
+
+### 1. Higher-education and learning interoperability
+
+- **1EdTech Edu-API:** use for higher-education organizations, courses, enrollments and outcomes exchange between SIS, LMS and campus applications.
+- **LTI 1.3 / LTI Advantage:** secure remote-tool launch and service integration. Keep issuer, client, deployment, key rotation, audience, nonce/state, and scoped service authorization explicit.
+- **QTI 3.x:** assessment item/test exchange; preserve accessibility semantics and response-processing fidelity.
+- **Caliper Analytics:** versioned event vocabulary and analytics exchange. Use ULMS's durable event/outbox path rather than emitting non-durable browser events as institutional evidence.
+- **CASE, Open Badges 3.0 and CLR:** competency frameworks and portable achievement records. Model issuer, subject, evidence, status/revocation, signature/verification and provenance.
+- **Common Cartridge:** course content package exchange; validate package manifests, links, media, rights and accessibility before import.
+- **OneRoster:** keep as an optional K–12 adapter, not the canonical higher-education data model.
+
+Primary sources: 1EdTech standards portal, LTI, QTI and Open Badges specifications.
+
+### 2. European higher-education identity and mobility
+
+- **Erasmus Without Paper (EWP):** provides an exchange network for higher-education institutions to manage mobility information online. Implement a versioned EWP adapter and institutional agreement workflows; do not make EWP schemas the internal academic model.
+- **European Student Card (ESC) / ESC Router:** enables participating institutions to integrate student-card features and validate student status. Treat ESCN/ESI as externally governed identifiers and minimize disclosure.
+- **EUDI Wallet / eIDAS 2.0 and European Digital Credentials:** design a trust adapter for issuer, credential format, verification, status/revocation, consent and evidence. Wallet support must remain optional and must not silently replace institutional identity or local authorization.
+
+Primary sources: European Commission Erasmus+ EWP and ESCI pages; European Commission digital identity policy; Europass digital credentials.
+
+### 3. EU AI Act and education workflows
+
+The Commission's current implementation timeline reflects the 2026 AI Omnibus changes: transparency rules apply from August 2026; high-risk requirements for systems in areas including education apply from 2 December 2027. Classification is based on intended purpose and the applicable legal provisions, not on the generic label "AI".
+
+For ULMS, perform a documented use-case classification before enabling AI for admission/access decisions, educational assessment, learner evaluation or other consequential workflows. Where applicable, implement provider/deployer role allocation, risk management, data governance, technical documentation, logging, user information, human oversight, accuracy/robustness/security, contestability and appeal. Keep AI assistance separate from final academic decisions unless the institution's lawful governance explicitly authorizes otherwise.
+
+Primary sources: Regulation (EU) 2024/1689, Annex III; European Commission AI Act implementation timeline.
+
+### 4. Accessibility and European procurement
+
+WCAG 2.2 AA remains the product engineering target for all ULMS workspaces, components, PWA journeys and generated documents. EN 301 549 v4.1.1 was published in 2026 and updates its technical content to WCAG 2.2. The Commission's harmonisation page still identifies v3.2.1 as the latest version harmonised for the Web Accessibility Directive at the time of this refresh; publication of a newer technical edition alone does not establish that it has been cited in the Official Journal. Track the harmonisation notice separately from engineering adoption.
+
+Acceptance must cover keyboard operation, focus visibility/order, target size, accessible authentication, error identification, screen-reader semantics, reflow/zoom, contrast, captions, document accessibility and assistive-technology testing. Do not equate automated axe scans with full WCAG/EN conformance.
+
+### 5. Multi-tenant security
+
+OWASP's multi-tenant guidance reinforces the following platform invariants:
+- derive tenant context from verified identity and authorized membership, never from untrusted request fields;
+- enforce tenant scope in repository/service queries, object storage, caches, queues, search, exports and background workers;
+- treat platform-wide and cross-tenant operations as explicit privileged identities with narrow scopes;
+- apply tenant-aware quotas to shared queues and resource bottlenecks, not only HTTP request counts;
+- bind credentials to explicit tenant/environment/scope, rotate and revoke them, and never log secrets;
+- test cross-tenant denial, tenant offboarding, backup restoration and residual-data retention;
+- preserve tenant attribution in security/audit events while keeping audit access separately authorized.
+
+### 6. MongoDB reliability and transactional design
+
+- Multi-document transactions are supported on replica sets and sharded clusters; they are not a substitute for thoughtful aggregate/document design.
+- Set transaction-level read/write concerns intentionally. Do not set per-operation write concern inside a transaction.
+- For durable production commits, evaluate majority write concern and appropriate read concern against the service's latency/durability requirements.
+- Retryable writes require replica-set or sharded topology and supported driver semantics; writes inside a multi-document transaction are not individually retryable. Retry transaction commits according to driver guidance and make application operations idempotent.
+- Test primary stepdown, transient transaction errors, duplicate delivery, rollback, idempotency, and outbox/inbox atomicity on a real replica set.
+
+### 7. Research-to-implementation traceability
+
+| Research area | ULMS domains affected | Engineering artefacts and acceptance |
+|---|---|---|
+| Edu-API / LTI / QTI / Caliper / CASE / CLR / Open Badges | ACA, LRN, REC, ANA, INT, DEV | Versioned adapters, mapping registry, conformance fixtures, round-trip and loss-report tests |
+| EWP / ESC / EUDI / digital credentials | IAM, PPL, ACA, REC, INT | Trust registry, consent, issuer validation, status/revocation, institutional mobility workflows |
+| AI Act | AI gateway, admissions, assessment, grades, progression, reporting | Use-case inventory, classification memo, human oversight, traceability, appeal and governance controls |
+| WCAG 2.2 / EN 301 549 | All frontend workspaces, PWA, documents | Component and journey accessibility tests, manual assistive-tech checks, jurisdictional standards register |
+| OWASP multi-tenancy | PLT, IAM, MAC, MAD, all tenant data domains | Tenant context enforcement, negative-path isolation tests, worker/cache/search/storage partition checks |
+| MongoDB transactions/reliability | All persisted domains, outbox, migration and worker services | Replica-set integration, majority durability policy, idempotency, failover/rollback and recovery tests |
+
+### Primary research references checked on 2026-12-21
+
+- 1EdTech Standards Portal: https://standards.1edtech.org/
+- 1EdTech LTI 1.3: https://www.1edtech.org/standards/lti
+- QTI 3.0 implementation guide: https://www.imsglobal.org/spec/qti/v3p0/impl
+- Open Badges 3.0: https://www.imsglobal.org/spec/ob/v3p0
+- Erasmus Without Paper: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp
+- European Student Card: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/card/how-it-works
+- EU AI Act, Regulation (EU) 2024/1689: https://eur-lex.europa.eu/eli/reg/2024/1689
+- European Commission AI Act timeline: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
+- WCAG 2.2: https://www.w3.org/TR/WCAG22/
+- EN 301 549 v4.1.1: https://www.etsi.org/deliver/etsi_en/301500_301599/301549/04.01.01_60/
+- European Commission Web Accessibility Directive standards: https://digital-strategy.ec.europa.eu/en/policies/web-accessibility-directive-standards-and-harmonisation
+- OWASP Multi-Tenant Security Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
+- MongoDB Transactions: https://www.mongodb.com/docs/manual/core/transactions/
+- MongoDB Retryable Writes: https://www.mongodb.com/docs/manual/core/retryable-writes/
+- MongoDB Replica Set Rollbacks: https://www.mongodb.com/docs/manual/core/replica-set-rollbacks/
