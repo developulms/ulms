@@ -130,7 +130,7 @@ test("academic administration workspace exposes progression policy and human-rev
 
 test("attendance workspace exposes scoped capture, correction and offline governance requirements", () => {
   const attendance = domain.split("timetableAttendance:")[1]?.split("\n")[0] ?? "";
-  for (const requirement of ["present, late, absent or excused", "correction with a reason", "tenant", "optimistic concurrency", "idempotent", "re-authorized during synchronization", "no attendance transaction is simulated"]) {
+  for (const requirement of ["authoritative enrolled roster", "present, late, absent or excused", "correction with a reason", "immutable audit evidence", "tenant", "optimistic concurrency", "idempotent", "re-authorized during synchronization", "no attendance transaction is simulated"]) {
     assert.ok(attendance.includes(requirement), "attendance workspace is missing requirement: " + requirement);
   }
 });
