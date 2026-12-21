@@ -750,3 +750,10 @@ Readiness is explicit: Learning, student assignment/submission/feedback and rele
 **Additional merged frontend lifecycle reliability slice:** PR #537, squash merge `adde66f59c1c0a2e50df70e2f05afeda3b79c605`, corrects shared authenticated API response handling. HTTP 401 expires the local session, clears active tenant context and authenticated workspace state, and prompts fresh sign-in. HTTP 403 remains an authorization denial and does not destroy a valid session. Regression tests cover the classifier and application cleanup. Exact-head ULMS CI, CodeQL, Dependency Review and Repository Governance passed before merge.
 
 This improves a cross-cutting frontend lifecycle but does not change the 91-module roadmap labels or constitute live identity-provider acceptance. Module completion still requires each module's dedicated API-backed workflow and all lifecycle gates in this matrix.
+
+
+## Current catalogue reconciliation — 21 December 2026
+
+The executive status and several older embedded roadmap snapshots in this coverage matrix predate the current canonical catalogue. For current reporting, use `docs/modules/catalog.md` and `docs/frontend/91-module-frontend-traceability-matrix.md`: **91 modules; 44 In progress; 47 Planned; 0 verified complete** as of 2026-12-21. The older 12/79, 43/48 and 40/51 references above are historical checkpoints and are superseded for current counts. The detailed implementation notes remain useful as dated evidence but do not override the canonical row-level catalogue.
+
+This reconciliation does not change module acceptance: all 91 live-acceptance states remain Not verified. Do not infer completion from routes, frontend reliability fixes, policy foundations or merged partial vertical slices.
