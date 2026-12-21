@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **45 In progress / 46 Planned**
+- Roadmap labels: **47 In progress / 44 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -37,7 +37,7 @@
 | ACA-005 | Class, cohort and section management | Academic administration | In progress | `academicAdmin` | ACA-004 | Not verified |
 | ACA-006 | Student admission and enrollment | Academic administration | In progress | `academicAdmin` | IAM-006, ACA-001, ACA-005 | Not verified |
 | ACA-007 | Academic progression and standing | Academic administration | In progress | `academicAdmin` | ACA-006, REC-004 | Not verified |
-| ACA-008 | Timetable and room scheduling | Academic administration | Planned | `academicAdmin` | ACA-005, PPL-004 | Not verified |
+| ACA-008 | Timetable and room scheduling | Academic administration | In progress | `academicAdmin` | ACA-005, PPL-004 | Not verified |
 | LRN-001 | Course learning workspace | Learning operations | Planned | `learning` | ACA-005, IAM-003 | Not verified |
 | LRN-002 | Learning content management | Learning operations | Planned | `learning` | LRN-001 | Not verified |
 | LRN-003 | Learning activities and resources | Learning operations | In progress | `learning` | LRN-001 | Not verified |
@@ -92,7 +92,7 @@
 | DEV-002 | API credentials, scopes and quotas | Developer ecosystem | Planned | `developer` | IAM-005, DEV-001 | Not verified |
 | DEV-003 | ULMS SDK distribution and compatibility | Developer ecosystem | Planned | `developer` | DEV-001 | Not verified |
 | DEV-004 | Extension registry and lifecycle | Developer ecosystem | Planned | `developer` | DEV-001, DEV-003 | Not verified |
-| OFF-001 | Progressive Web App shell and installability | Offline and device capabilities | Planned | `devices` | PLT-003 | Not verified |
+| OFF-001 | Progressive Web App shell and installability | Offline and device capabilities | In progress | `devices` | PLT-003 | Not verified |
 | OFF-002 | IndexedDB local persistence | Offline and device capabilities | In progress | `devices` | OFF-001, IAM-001 | Not verified — approved read-only IndexedDB cache with tenant/user partitioning, TTL and sensitive-field validation; browser E2E and sync/conflict workflows remain open |
 | OFF-003 | Durable offline synchronization engine | Offline and device capabilities | Planned | `devices` | OFF-002, INT-003 | Not verified |
 | OFF-004 | Synchronization conflict resolution | Offline and device capabilities | Planned | `devices` | OFF-003 | Not verified |

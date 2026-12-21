@@ -12,13 +12,13 @@
 ## 1. Executive findings
 
 - The canonical programme contains **91 atomic modules across 16 workstreams**.
-- The initial snapshot classified 44 In progress / 47 Planned. Following the merged LRN-003 increment (PR #867), the corrected current catalogue classifies **45 In progress, 46 Planned, 0 fully implemented and accepted, and 0 verified complete**.
+- **Current `main` baseline:** 91 modules; **45 In progress / 46 Planned / 0 accepted / 0 verified complete** after LRN-003. **PR #869 branch proposal:** 91 modules; **47 In progress / 44 Planned / 0 accepted / 0 verified complete**, correcting the already-merged ACA-008 timetable and OFF-001 PWA slices in the catalogue mirrors. The PR-branch count is not yet the `main` count.
 - “In progress” means a partial implementation, policy, UI/API slice, test or other delivery has begun. It does not mean end-to-end operational.
-- The primary repository main tree contains **947 files**: 283 under `apps/web/`, 236 under `services/api/src/`, 156 under `services/api/test/`, 240 under `docs/`, and 59 migration-path files matching the audit's migration scan.
-- The companion repository main tree contains **495 files**: 105 under `apps/web/`, 168 under `apps/api/src/`, 77 under the recorded API test paths, 205 under `DOCS/`, and 57 migration-path files matching the same scan.
-- Current path-level comparison: 92 shared file paths, 855 primary-only paths, and 403 companion-only paths. This is path evidence only, not semantic equivalence; it is not a license to overwrite either repository.
-- At observation, the primary repository had 68 open pull requests, all drafts; the companion repository had 5 open pull requests, all drafts. Draft work is not merged work.
-- The latest primary main commit at the initial audit snapshot was `8d55631` (ACA-008 timetable workspace, tenant-scoped API and persistence); after the LRN-003 follow-up it is `dd119a4`. MAD-004 and MAC-005 have also been merged into primary main. The companion main commit is `ee178c4` (MAC-004 integration/infrastructure administration increment).
+- The primary repository file scan of **947 files** (283 under `apps/web/`, 236 under `services/api/src/`, 156 under `services/api/test/`, 240 under `docs/`, and 59 migration-path files) is an earlier audit snapshot, not a current tree-size claim.
+- The companion repository file scan of **495 files** (105 under `apps/web/`, 168 under `apps/api/src/`, 77 under recorded API test paths, 205 under `DOCS/`, and 57 migration-path files) is an earlier audit snapshot, not a current tree-size claim.
+- Latest recorded main-tree path comparison: **104 shared paths, 917 primary-only paths and 416 companion-only paths**. These are path counts only, not semantic equivalence; neither repository may be overwritten on this basis.
+- Latest recorded open-PR snapshot: **69 open / 69 draft / 0 ready** in the primary repository and **5 open drafts** in the companion repository. Draft work is not merged work.
+- Latest recorded repository heads for this recheck: primary `developulms/ulms` `main` at `16c6f41e1439e2e7719f29219d43573886a9624e`; companion `helloinnovators4/ulms` `main` at `df7ea16f9cca66e66261ccd9d9f889bc95e98bef`. PR #869 is based on the primary main commit and proposes the catalogue correction described above.
 - Current CI evidence is commit-specific. Green CI does not prove all modules, live IdP, production integrations, deployment, backup/restore or user journeys are accepted.
 
 ## 2. Canonical 91-module status
@@ -203,9 +203,9 @@ For every module, complete the vertical slice: workspace/UI, authenticated API, 
 
 ## 8. Prioritized blockers and risks
 
-1. **Catalogue drift:** README and older research snapshots report 40/51 and 39/52 while the current canonical catalogue reports 44/47. Synchronize all summaries to the catalogue.
+1. **Catalogue drift:** README and older research snapshots retain historical splits. Use the actual branch being reported: primary `main` is **45/46**, while PR #869 proposes **47/44** after reconciling ACA-008 and OFF-001. Synchronize summaries only with the branch they describe.
 2. **PR accumulation:** the primary repository has many open drafts; prioritize consolidation, superseded-branch closure and exact-head CI rather than opening duplicate slices.
-3. **Two-repository divergence:** only 92 paths are shared in the current path comparison. Semantic and security parity require subsystem-level review.
+3. **Two-repository divergence:** the latest path comparison records 104 shared paths, 917 primary-only and 416 companion-only. Semantic and security parity still require subsystem-level review.
 4. **Frontend/backend mismatch:** a visible workspace may not have a production API. Keep capability states honest.
 5. **Security completeness:** session lifecycle, route authorization, secret vault, audit writer and async tenant context remain high-risk integration gates.
 6. **Production readiness:** no claim of live production acceptance without verified deployment, real identity provider, database topology, monitoring, restore drill and complete user journeys.
@@ -254,7 +254,7 @@ This audit supersedes the older primary-repository status summaries for the 2026
 This addendum records verified changes after the earlier snapshot in this document.
 
 - Primary main is now `8d5563140495a69942f2e9833b5664af3909e6bf`. ACA-008 PR #846 was merged after its six exact-head checks completed successfully. It adds a responsive timetable workspace, tenant-scoped timetable create/list/read/update/publish API, strict MongoDB migration 0052, deterministic room/staff/cohort conflict detection, tests and module routing.
-- ACA-008 remains **Planned** in the canonical 91-module catalogue because its acceptance gaps remain: authoritative room/staff/cohort registry validation, deeper academic-term dependencies, replica-set HTTP tenant-negative and collision-race tests, full browser E2E and WCAG 2.2 acceptance. A merged vertical slice is not the same as whole-module acceptance.
+- ACA-008 was previously **Planned** in the canonical 91-module catalogue despite PR #846 already being merged; this stale label is corrected to **In progress** in the current synchronized catalogue because its acceptance gaps remain: authoritative room/staff/cohort registry validation, deeper academic-term dependencies, replica-set HTTP tenant-negative and collision-race tests, full browser E2E and WCAG 2.2 acceptance. A merged vertical slice is not the same as whole-module acceptance.
 - MAC-005 demo-data lifecycle evidence was merged immediately before ACA-008; the catalogue now records 44 In progress / 47 Planned. Production demo-data seeding remains prohibited; only isolated non-production synthetic data is permitted.
 - OFF-005 device registration has a new draft PR #861. It adds a deterministic pending-enrollment, independent-approval, suspension/reactivation/revocation policy with optimistic version checks, tests and explicit integration/security gaps. Its checks were queued at the time of this checkpoint; it is not merged and OFF-005 remains Planned.
 - Current primary tree scan: 947 blobs, 283 under `apps/web/`, 236 under `services/api/src/`, 156 under `services/api/test/`, 240 under `docs/`, and 59 migration files. Current path comparison: 92 shared, 855 primary-only, 403 companion-only. Path counts are not semantic parity.
@@ -378,6 +378,241 @@ Research links and standards are subject to change. Recheck the official specifi
 
 The primary repository has since merged PR #867 at commit `dd119a49f14b1fa101f07f360a8977fce2fcc83c`. This advances **LRN-003 — Learning activities and resources** from Planned to In progress with a tested pure policy foundation for draft validation, availability windows and fail-closed learner/staff completion transitions. It does not complete tenant-scoped activity APIs, MongoDB persistence/migrations/indexes, publication, a per-learner completion ledger, audit/outbox, integrated learner/instructor UI or live acceptance.
 
-The corrected primary catalogue now has **91 modules: 45 In progress, 46 Planned, 0 accepted and 0 verified complete**. The Learning operations workstream is now 4 In progress / 4 Planned. LRN-003 has been removed from the Planned list and added to the In-progress list. The frontend catalogue mirror, integrity tests, traceability matrix and acceptance register must reflect the same split; all 91 whole-module live-acceptance states remain Not verified.
+The corrected primary catalogue now has **91 modules: 45 In progress, 46 Planned, 0 accepted and 0 verified complete** after the LRN-003 merge and before the subsequent ACA-008 catalogue reconciliation. The Learning operations workstream is now 4 In progress / 4 Planned. LRN-003 has been removed from the Planned list and added to the In-progress list. The frontend catalogue mirror, integrity tests, traceability matrix and acceptance register must reflect the same split; all 91 whole-module live-acceptance states remain Not verified.
 
 The initial audit sections above retain dated observations where useful; this amendment is the current status authority after PR #867. The companion repository remains a separate codebase at main commit `df7ea16f9cca66e66261ccd9d9f889bc95e98bef`; no parity or automatic cross-repository propagation is implied by the primary merge.
+
+
+## 19. Live ecosystem and repository recheck — 21 December 2026, 18:08 UTC+03:00
+
+This recheck was performed against the connected GitHub repositories and current authoritative external standards. It supersedes any earlier live-state statement where the underlying repository has since advanced.
+
+### 19.1 Primary repository and canonical module status
+
+- Primary repository: `developulms/ulms`, default branch `main`.
+- Main commit observed: `16c6f41e1439e2e7719f29219d43573886a9624e` (2026-12-21 13:51:43 UTC; commit message: `docs: reconcile 91-module status after LRN-003 merge`).
+- Canonical catalogue: 91 distinct atomic module rows, independently counted from `docs/modules/catalog.md`.
+- Current primary `main` split at this snapshot: **45 In progress / 46 Planned / 0 accepted / 0 verified complete**. PR #869 proposes a synchronized **47 / 44** catalogue correction but is not merged.
+- The 91-module frontend catalogue and live-acceptance register remain evidence-gated. No module is promoted to complete merely because it has a policy foundation, open PR, UI shell, isolated test or merged increment.
+- Main commit checks observed: Required governance documents, workspace install/typecheck/build, and TypeScript/JavaScript analysis all completed successfully. These checks do not establish production acceptance.
+
+### 19.2 Active delivery branches and exact-head evidence
+
+- Development repository open-pull-request endpoint returned **69 open pull requests** (69 draft; 0 non-draft) at this recheck. All remain draft; none is eligible for the standing non-draft merge rule. The count is a point-in-time snapshot and must be refreshed before later merge decisions.
+- PR #868, COM-005 communication preferences, is open and draft, with GitHub reporting mergeable=true. Its observed head is `803f6bc4c21d88b46a0424d990c58f79046b4ab3`. All five workflow runs completed successfully: ULMS continuous integration, repository governance, dependency review, CodeQL and API container-image build. This is a tested persistence/API increment, not a complete COM-005 module; responsive preference UI, real channel dispatch, consent/version history and broader acceptance remain outstanding.
+- PR #860 advances OFF-004 conflict policy; its policy foundation is not a durable synchronization engine or completed conflict-resolution workflow.
+- PR #858 advances LRN-002 content metadata/lifecycle policy; persistence, object storage, malware scanning, audience authorization and the workspace remain outstanding.
+- PR #857 advances MAD-005 financial metric evaluation; live source ingestion, persisted trends, dashboard visualization and alert delivery remain outstanding.
+- PR #846 (ACA-008 timetable workspace/API/persistence), PR #856 (MAC-005) and PR #867 (LRN-003) are merged. ACA-008 is now correctly classified In progress; its registry, term-dependency, replica-set race, cross-tenant and accessible browser acceptance gaps remain open. Their contributions remain partial module foundations and do not change the zero-verified count.
+- Draft PRs remain drafts where integration or acceptance is incomplete. Do not merge a stale or conflicting branch simply because one earlier workflow run passed.
+
+### 19.3 Companion repository and parity control
+
+- Companion repository: `helloinnovators4/ulms`, default branch `main`, observed main commit `df7ea16f9cca66e66261ccd9d9f889bc95e98bef`.
+- The two repositories remain structurally and semantically divergent. Their path conventions differ (`docs/` versus `DOCS/`), as do their package/workspace layouts, frontend and backend trees, migration histories and test organization.
+- Companion PR #310 (delivery checkpoint) is still open/draft and is based on an earlier main SHA. Reconcile its base and refresh its contents before any merge decision.
+- Preserve both repositories' unique security, Gradebook, MAC/MAD, academic, frontend and acceptance evidence. Never overwrite one repository wholesale or equate matching paths with equivalent behavior.
+
+### 19.4 Global standards refresh and actionable implications
+
+The following primary references were rechecked:
+
+- 1EdTech standards catalogue: https://standards.1edtech.org/ — use Edu-API, LTI, OneRoster, QTI, Caliper, Open Badges and CLR as versioned adapter/contract candidates; claim conformance only after the relevant certification process.
+- LTI 1.3: https://www.1edtech.org/standards/lti — use OAuth 2.0/OIDC-based secure tool launch and grade/service exchange for external learning tools.
+- OneRoster 1.2: https://standards.1edtech.org/oneroster/specifications/standards/v1p2 — use for compatible roster, course, membership and grade exchange where the institutional context fits.
+- QTI 3.0: https://www.imsglobal.org/spec/qti/v3p0/impl — use for portable assessment item/test interchange and accessibility-aware assessment workflows.
+- WCAG 2.2 Recommendation: https://www.w3.org/TR/WCAG22/ — apply keyboard, focus, target-size, authentication, reflow, labels, status and assistive-technology checks to complete role-based journeys.
+- OWASP ASVS 5.0.0: https://asvs.owasp.org/ — map relevant security requirements to API, UI, worker, file, integration and infrastructure verification; a scanner result alone is not ASVS verification.
+- European Commission GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en — map purpose, minimization, transparency and storage limitation to data inventory, retention, export and subject-rights workflows.
+- MongoDB transactions: https://www.mongodb.com/docs/manual/core/transactions/; schema validation: https://www.mongodb.com/docs/manual/core/schema-validation/; change streams: https://www.mongodb.com/docs/manual/changestreams/ — apply transactions only where cross-document invariants require them, strict validators for established schemas, and change streams for durable event consumers with idempotency and recovery.
+- OpenTelemetry signals: https://opentelemetry.io/docs/concepts/signals/ — standardize traces, metrics and logs; MAD must display source, window, freshness and unknown states instead of inventing healthy values.
+- Open edX architecture: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html — benchmark stable service contracts and composable frontends without copying its backend or weakening the ULMS unified shell and authorization model.
+
+### 19.5 Next execution controls
+
+1. Keep the 91-module catalogue as the only module-count authority and reconcile every status mirror on the same commit.
+2. Advance all 16 workstreams in parallel, prioritizing shared identity/tenant/MongoDB/outbox dependencies while continuing independent frontend and domain vertical slices.
+3. For each module, track policy, persistence, authenticated API, authorization, audit/outbox, UI, integration, tests, documentation and live acceptance separately.
+4. Rebase stacked branches and resolve shared migration/catalogue conflicts before exact-head CI; keep PRs draft until their stated integration and acceptance boundaries are satisfied.
+5. Continue targeted original/development repository reconciliation. Preserve distinct package managers, paths, source history, unique tests and security controls.
+6. Treat green CI as code-level evidence only. Production readiness still requires real IdP, replica-set and tenant-negative HTTP tests, browser accessibility journeys, worker recovery, backup/restore and deployment signoff.
+
+This recheck is a documentation update only. It does not claim that code was merged, that production acceptance was performed, or that the two repositories are synchronized.
+
+
+### 19.6 ACA-008 catalogue-to-code reconciliation
+
+PR #846 merged the timetable workspace, tenant-scoped API, migration 0052 and deterministic conflict engine at `8d5563140495a69942f2e9833b5664af3909e6bf`. The previous Planned label was stale. The synchronized canonical catalogue, frontend traceability, live-acceptance register and coverage matrix now classify ACA-008 as **In progress**, with all whole-module acceptance still **Not verified**. The resulting 91-module split after ACA-008 is **46 In progress / 45 Planned / 0 verified complete**. The remaining gaps are authoritative room/staff/cohort registry validation, academic-term dependency integration, history/cancellation lifecycle, timezone/DST exceptions, replica-set race and cross-tenant HTTP tests, permission fixtures and accessible browser E2E.
+
+
+### 19.7 OFF-001 PWA catalogue-to-code reconciliation
+
+The primary repository already merged PR #424 at `2300873968769ccffd57483826171e75963e452e`, delivering the standalone installable PWA shell, manifest, service worker, application asset precache, API cache boundary, native install lifecycle and update/offline-ready prompts. The previous Planned label was stale. The synchronized canonical catalogue, frontend traceability, live-acceptance register and coverage matrix now classify OFF-001 as **In progress**. The resulting programme count is **47 In progress / 44 Planned / 0 accepted / 0 verified complete**. Browser/device installability, offline-startup E2E, service-worker upgrade/rollback recovery and accessible install/update states remain acceptance gates; OFF-002 and OFF-003 remain separate.
+
+
+## 20. Global standards refresh — 2026-12-21
+
+This refresh distinguishes ratified standards from drafts and from implementation claims. ULMS must implement only the relevant profiles and record conformance evidence; listing a standard here does not mean ULMS is certified or compliant.
+
+### 20.1 Higher-education interoperability
+
+- **1EdTech Edu-API** is the higher-education academic-enterprise exchange standard for organizations, courses, enrolments and outcomes across SIS, LMS and campus applications. Prioritize this for ULMS-to-ULMS and external SIS integration.
+- **LTI 1.3 and LTI Advantage** remain the secure learning-tool launch and service integration baseline. Plan Assignment and Grade Services, Names and Role Provisioning Services, and Deep Linking as separately testable capabilities.
+- **OneRoster 1.2** is valuable for roster and gradebook interchange, but 1EdTech describes it primarily as a K–12 standard; do not make it the sole higher-education integration model.
+- **QTI 3.0** is the assessment interchange target for item banks, tests, results and accessible assessment delivery.
+- **CASE 1.1** supports exchange and alignment of competencies, learning outcomes, frameworks, rubrics and criteria.
+- **Caliper Analytics 1.2** should inform a versioned learning-event vocabulary and analytics ingestion contract.
+- **Common Cartridge 1.4** is listed by 1EdTech as Candidate Final; treat it as an interoperability candidate pending final status and partner requirements, not as a finalized conformance commitment.
+- **Comprehensive Learner Record / Open Badges** and W3C Verifiable Credentials provide a path for portable learner achievements and credentials. W3C Verifiable Credentials Data Model 2.0 is a Recommendation (15 May 2025); the 2.1 work visible in the December 2026 W3C reports is a Working Draft, not a Recommendation. Keep VC 2.0 as the stable baseline and isolate version upgrades behind credential adapters.
+
+### 20.2 Security and trust
+
+- Use **OWASP ASVS 5.0.0** (stable, published 30 May 2025) as a requirement-level application security verification catalogue. Map applicable requirements to APIs, frontend, integrations, platform administration and evidence.
+- Apply **NIST SP 800-207 Zero Trust** concepts: no implicit trust from network location; authenticate and authorize subjects and workloads; continuously evaluate context and protect each service boundary.
+- Keep OIDC/OAuth authorization code with PKCE, short-lived access, refresh-token rotation/reuse detection, workload identities, least privilege, secret rotation, immutable audit evidence and explicit tenant context as testable controls.
+- Add supply-chain controls: pinned dependencies, lockfile integrity, SBOM, provenance/attestations, signed releases where feasible, dependency review and vulnerability response SLAs.
+
+### 20.3 EU privacy, accessibility and governance
+
+- GDPR applies to organizations established in the EU and to relevant processing of people in the EU. Map the seven principles—lawfulness/fairness/transparency, purpose limitation, data minimisation, accuracy, storage limitation, integrity/confidentiality and accountability—to product requirements and operational evidence.
+- Provide data-subject workflows: access/export, rectification, erasure where legally applicable, restriction, portability, objection, retention and legal holds. Academic-record retention and erasure must be governed by lawful basis and jurisdiction-specific retention rules, not a universal delete button.
+- Use **WCAG 2.2** as the frontend accessibility target. Add keyboard-only journeys, focus visibility/order, target size, labels, error identification, screen-reader announcements, contrast and zoom/reflow to workspace acceptance.
+- Regulatory applicability must be assessed per institution, country, legal role and service. Do not claim NIS2 or any other regulatory compliance from generic security controls alone.
+
+### 20.4 MongoDB production reliability
+
+- MongoDB multi-document transactions require a replica set or sharded deployment; standalone MongoDB is not an acceptable production acceptance environment for transactional workflows.
+- Validate replica-set behaviour with majority write concern, journaling, failover/retry semantics, transaction duration/size limits, idempotency, duplicate delivery and outbox recovery.
+- Explicitly create and test indexes; design tenant-prefixed unique constraints and query predicates; use schema validation where appropriate; test migration rollback/forward compatibility and backup/restore.
+- Keep transactional outbox writes in the same transaction as domain changes; delivery remains at-least-once, so consumers must be idempotent and maintain deduplication state.
+
+### 20.5 Architecture decisions and implementation implications
+
+1. Build a versioned **Edu-API/LTI integration gateway** with provider adapters, tenant-scoped credentials, allow-listed redirects, signed launch validation, replay protection, rate limits and audit.
+2. Build an **academic data exchange layer** with canonical ULMS identifiers, mapping registries, versioned schemas, reconciliation reports, retry/dead-letter handling and import/export previews.
+3. Build a **portable credentials service** with issuer/holder/verifier roles, credential status/revocation, privacy-minimised presentations, key lifecycle and audit; keep cryptographic formats pluggable.
+4. Build a **learning event pipeline** that normalizes Caliper-compatible events, enforces tenant boundaries, supports consent/purpose controls and exposes governed analytics to MAD.
+5. Turn GDPR, WCAG 2.2 and ASVS into traceable acceptance requirements in the 91-module register; do not use generic checklists as a substitute for module-level tests.
+6. Extend MongoDB acceptance to replica-set failover, concurrency, tenant-crossing negatives, majority durability, outbox recovery and tested restore procedures.
+
+### 20.6 Primary sources checked
+
+- 1EdTech standards portal: https://standards.1edtech.org/
+- LTI and LTI Advantage: https://www.1edtech.org/standards/lti
+- 1EdTech specifications catalogue: https://www.1edtech.org/specifications
+- QTI 3.0 implementation guide: https://www.imsglobal.org/spec/qti/v3p0/impl/
+- CASE 1.1 implementation guide: https://www.imsglobal.org/spec/CASE/v1p1/impl/
+- OWASP ASVS 5.0: https://asvs.owasp.org/
+- NIST Zero Trust Architecture: https://csrc.nist.gov/pubs/sp/800/207/final
+- WCAG 2.2: https://www.w3.org/TR/wcag/
+- European Commission GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-and-business-organisations/principles-gdpr_en
+- W3C Verifiable Credentials 2.0: https://www.w3.org/TR/vc-data-model/
+- W3C VC 2.0 Recommendation announcement: https://www.w3.org/news/2025/the-verifiable-credentials-2-0-family-of-specifications-is-now-a-w3c-recommendation/
+- MongoDB transaction production considerations: https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
+- MongoDB production development checklist: https://www.mongodb.com/docs/manual/administration/production-checklist-development/
+
+Research source status checked on 2026-12-21. Standards version/status must be rechecked before a conformance claim or procurement commitment.
+
+
+## 21. Live dual-repository path reconciliation — 2026-12-21
+
+Both repositories are reachable through their separately authorized GitHub connections. The recovered repository is no longer a 404. Neither repository may be treated as a disposable mirror.
+
+### 21.1 Main-branch snapshot
+
+- helloinnovators4/ulms main: df7ea16f9cca66e66261ccd9d9f889bc95e98bef, 520 tree entries, last pushed 2026-12-21T15:24:05Z. Its latest commit synchronizes original 91-module status registers (#311).
+- developulms/ulms main: 16c6f41e1439e2e7719f29219d43573886a9624e, 1,021 tree entries. Its latest main commit reconciles 91-module status after LRN-003.
+- Exact path comparison at these main snapshots: 104 shared paths, 416 companion-only paths, 917 primary-only paths. These are repository tree path counts, not code-equivalence or feature-completion counts.
+- The companion repository has 486 paths under the sampled application/source/docs path prefixes; the primary repository has 806 under the same prefixes. These counts include different layouts and are not directly comparable as functional module totals.
+- The companion repository's uppercase DOCS/ contains original phase and requirement evidence, including implementation phases 01–98, gradebook/replica-set hardening records, MAC/MAD, offline synchronization contracts, visual architecture, workstream execution records and source traceability artefacts. Preserve and disposition these deliberately.
+- The primary repository has a substantially larger current modular frontend/API/docs tree, including later phase records, expanded frontend workspaces, module catalogue tests, timetable and newer operational slices.
+
+### 21.2 Safe reconciliation rules
+
+1. Do not copy entire repositories or overwrite either main branch based on file counts.
+2. Keep helloinnovators4/ulms as the recovered source of historical requirement, phase and original visual evidence until each artifact has a recorded disposition.
+3. Keep developulms/ulms as the active development target for the current 91-module programme and whole-project frontend work, subject to explicit reconciliation.
+4. For each companion-only artifact, classify it as unique requirement/evidence to migrate; superseded historical record to preserve; duplicate to cross-link; or obsolete/conflicting content requiring domain decision.
+5. For source files with matching paths, compare blob contents and commit ancestry before choosing a canonical implementation. Shared paths do not guarantee identical content.
+6. Reconcile module status against merged code and acceptance evidence, not the companion's historic 44/47 snapshot. The primary `main` baseline is 45/46; PR #869 proposes 47/44 and remains unmerged.
+7. Keep both visual documentation collections distinct: master ULMS Visual Architecture and 91 Modules Programme visuals, including MAC, MAD and PWA/offline/device diagrams.
+
+### 21.3 Current blocker
+
+The exact path comparison proves repository reconciliation is not complete. A semantic file-by-file inventory, source-ID/requirement mapping, implementation provenance review and safe migration PRs are still required. No claim is made that the 416 companion-only paths have been migrated or that the 917 primary-only paths have been backported.
+
+
+## 22. Parallel module delivery stack recheck — 21 December 2026
+
+This section records a targeted review of active planned-module delivery branches. It supplements the 91-module programme and does not change whole-module acceptance.
+
+### Communications workstream
+
+- **COM-001** has three distinct draft slices:
+  - PR #759: frontend command/response contract and validation.
+  - PR #761: tenant-scoped announcement lifecycle API, MongoDB migration, transactional outbox and conditional replica-set HTTP coverage. Its recorded head still had CodeQL and ULMS CI in progress and the API image pending; scheduled publication worker, audience resolution/fan-out, permission provisioning and full integration remain open.
+  - PR #766: authenticated notice workspace, stacked on #761; it explicitly does not claim that scheduled publication or recipient delivery is operational.
+- **COM-002** has two overlapping draft approaches (#688 and #691). #688 introduces tenant-owned role-based segments and estimated membership counts. #691 introduces explicit role/cohort/user selectors for draft notices. These branches must be reconciled into one canonical audience model; do not merge both migration 0057 implementations independently. Recipient membership resolution, consent/preferences enforcement and dispatch-time exclusion tests remain mandatory.
+- **COM-004** PR #720 starts localized templates with pure policy validation, BCP 47 locale normalization, declared/required placeholder checks, bounded scalar plain-text rendering, a local-only composer and focused tests. It does not yet persist templates, provide immutable version history, approval APIs, RBAC/ABAC, audit/outbox or delivery integration.
+- **COM-005** is already an in-progress tenant preference foundation; COM-003 is the in-app inbox/outbox foundation. COM-001/002/003/004/005 must be integrated so audience rules, consent/preferences, localization, delivery receipts and idempotent retries are enforced together.
+
+### Other parallel slices observed
+
+- **LIB-001/LIB-002:** catalog workspace and digital-resource work are active draft streams. Physical holdings/copy inventory, provider entitlement verification, licensed-resource access and browser/replica-set acceptance remain open.
+- **OFF-004:** two draft branches represent overlapping deterministic synchronization conflict-policy work. Consolidate before accepting either as canonical. Never apply generic last-write-wins to grades, transcripts, financial ledgers or identity data.
+- **Learning, finance, people, analytics, platform and operations:** the wider 91-module backlog already contains concurrent draft work. Reconcile dependencies, migration numbers, catalogue changes and acceptance records before stacking or merging.
+
+### Required merge discipline
+
+1. Treat the canonical catalogue on the target branch as the status authority; do not count draft branch catalogue edits as mainline changes.
+2. Before merging stacked PRs, inspect base/head ancestry, overlapping file paths, migration identifiers, route registrations, permission names and duplicate catalogue assertions.
+3. Run exact-head CI after the final rebase and integration; earlier green checks do not transfer to a changed head.
+4. Keep each module In Progress until tenant isolation, authorization, persistence, audit/outbox, negative tests, frontend E2E and accessibility acceptance are evidenced.
+5. Close or supersede duplicate drafts only after their unique changes have been preserved in the canonical branch.
+
+
+
+## 23. Exact-head PR and parallel delivery gate recheck — 21 December 2026
+
+### PR #869 — catalogue and ecosystem research reconciliation
+
+- Current head: `c8a42cb9fd91dd629bdc5d68378c32e01d822530`.
+- Current base: `main` at `16c6f41e1439e2e7719f29219d43573886a9624e`.
+- GitHub reports the PR open, draft, mergeable and clean.
+- Exact-head pull-request workflow runs were rechecked for this SHA: ULMS continuous integration, CodeQL, Dependency review and Repository governance all completed successfully.
+- The PR contains 10 changed files, including canonical frontend catalogue data, catalogue integrity tests, module catalog mirrors, frontend coverage/traceability records and this research audit.
+- It corrects ACA-008 and OFF-001 to In progress with explicit partial-scope and remaining-acceptance descriptions. The branch total is 47 In progress / 44 Planned. The primary main branch remains unchanged at 45 / 46 until this PR is accepted and merged.
+- Despite green exact-head checks and a clean mergeability state, this PR is still marked draft. It has not been merged and must not be reported as a mainline change.
+
+### COM-004 — implementation branch integration blocker
+
+- PR #720 is an open draft with 18 commits, 13 changed files and a current branch head of `c89f36b31590181c9ad466d8f296d0a5047c59d6`.
+- GitHub currently reports `mergeable: false` and `mergeable_state: dirty`. The branch therefore cannot be treated as merge-ready; its code must be rebased/reconciled against the current mainline and exact-head checks rerun.
+- The recorded slice includes localized-template validation/rendering policy, focused tests and a local-only communications composer. It remains partial: no tenant-scoped persistence, immutable version storage, approval/publication APIs, RBAC/ABAC, audit/outbox, or end-to-end integration with COM-001/002/003/005.
+- Do not close this draft or discard its unique work. First preserve its changes, reconcile overlapping frontend/API/catalogue edits and migration/route registrations against current main, then validate the resulting branch.
+
+### Delivery control
+
+1. Keep the 91-module mainline catalogue as the status authority until a reviewed PR is merged.
+2. Keep draft PR evidence separate from merged implementation evidence.
+3. Treat green CI as commit-scoped verification, not whole-module acceptance.
+4. Prioritize a safe COM-004 rebase and integration plan, while parallel streams continue on their own dependency-safe branches.
+5. The next functional acceptance increments must connect template policy to tenant-scoped persistence, authorization, immutable versioning, audit/outbox and preference/audience-aware delivery; a composer preview alone is not operational template management.
+
+
+## 24. Follow-up exact-head verification — 21 December 2026
+
+This addendum supersedes the live-head fields in section 23 where they have changed; section 23 remains a dated historical snapshot.
+
+### PR #869 current recheck before this addendum
+- Branch: `docs/live-ecosystem-recheck-2026-12-21`; current head at recheck: `e4c4206357131979928f472480f0dccf90faf8c0`.
+- Base: `main` at `16c6f41e1439e2e7719f29219d43573886a9624e`; compare reports 28 commits ahead and 0 behind.
+- GitHub reports the PR open, draft and mergeable.
+- Exact-head workflow state at this recheck: Repository governance, Dependency review and CodeQL succeeded; ULMS continuous integration was still in progress. Do not describe the current head as 4/4 passed until that run completes successfully.
+
+### COM-005 follow-up correction
+- PR #868 branch `feat/com-005-persisted-communication-preferences` received a small frontend copy correction at commit `49a9f70840fd515ef93144c48a958b9c629fe411`: removed duplicated wording in the notification-delivery disclaimer.
+- The PR remains open, draft and mergeable. No workflow runs or combined status were returned for this new head at the time of this recheck; exact-head CI remains pending.
+- This is a wording correction only. It does not add a new COM-005 capability or change module acceptance.
+
+As always, checks are commit-specific; a subsequent commit requires a fresh exact-head verification.
