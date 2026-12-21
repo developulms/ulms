@@ -1,6 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHttpTelemetryRecord } = require("../dist/observability/http-telemetry");
+const { readFile } = require("node:fs/promises");
+const path = require("node:path");
 
 test("creates a bounded structured HTTP event with a validated W3C trace identifier", () => {
   const record = createHttpTelemetryRecord({
@@ -74,4 +76,11 @@ test("marks client and server failures as error outcomes", () => {
   assert.equal(createHttpTelemetryRecord({ statusCode: 503 }).outcome, "error");
   assert.equal(createHttpTelemetryRecord({ statusCode: 404 }).outcome, "error");
   assert.equal(createHttpTelemetryRecord({ statusCode: 400, failed: true }).outcome, "error");
+});
+
+
+test("the Nest application registers telemetry as a global HTTP interceptor", async () => {
+  const appModule = await readFile(path.join(__dirname, "../src/app.module.ts"), "utf8");
+  assert.match(appModule, /provide:\s*APP_INTERCEPTOR/);
+  assert.match(appModule, /useClass:\s*HttpTelemetryInterceptor/);
 });
