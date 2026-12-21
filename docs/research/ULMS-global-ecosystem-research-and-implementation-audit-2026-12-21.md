@@ -12,7 +12,7 @@
 ## 1. Executive findings
 
 - The canonical programme contains **91 atomic modules across 16 workstreams**.
-- The initial snapshot classified 44 In progress / 47 Planned. Following the merged LRN-003 increment (PR #867), the corrected current catalogue classifies **45 In progress, 46 Planned, 0 fully implemented and accepted, and 0 verified complete**.
+- The initial snapshot classified 44 In progress / 47 Planned. Following the merged LRN-003 increment (PR #867), the corrected current catalogue classifies **46 In progress, 45 Planned, 0 fully implemented and accepted, and 0 verified complete**.
 - “In progress” means a partial implementation, policy, UI/API slice, test or other delivery has begun. It does not mean end-to-end operational.
 - The primary repository main tree contains **947 files**: 283 under `apps/web/`, 236 under `services/api/src/`, 156 under `services/api/test/`, 240 under `docs/`, and 59 migration-path files matching the audit's migration scan.
 - The companion repository main tree contains **495 files**: 105 under `apps/web/`, 168 under `apps/api/src/`, 77 under the recorded API test paths, 205 under `DOCS/`, and 57 migration-path files matching the same scan.
@@ -35,7 +35,7 @@
 | Student, staff and faculty | 5 | 1 | 4 |
 | Finance and payments | 7 | 2 | 5 |
 | Library services | 5 | 0 | 5 |
-| Communication and notices | 5 | 1 | 4 |
+| Communication and notices | 5 | 2 | 3 |
 | Master Admin Console | 5 | 3 | 2 |
 | Master Admin Dashboard | 5 | 3 | 2 |
 | Integration and orchestration | 5 | 3 | 2 |
@@ -54,7 +54,7 @@
 - Grades/records: REC-004.
 - People: PPL-001.
 - Finance: FIN-005, FIN-007.
-- Communications: COM-003.
+- Communications: COM-003, COM-005.
 - MAC: MAC-002, MAC-004, MAC-005.
 - MAD: MAD-002, MAD-003, MAD-004.
 - Integrations: INT-001, INT-002, INT-003.
@@ -71,7 +71,7 @@
 - People: PPL-002, PPL-003, PPL-004, PPL-005.
 - Finance: FIN-001, FIN-002, FIN-003, FIN-004, FIN-006.
 - Library: LIB-001, LIB-002, LIB-003, LIB-004, LIB-005.
-- Communications: COM-001, COM-002, COM-004, COM-005.
+- Communications: COM-001, COM-002, COM-004.
 - MAC: MAC-001, MAC-003.
 - MAD: MAD-001, MAD-005.
 - Integrations: INT-004, INT-005.
@@ -381,3 +381,10 @@ The primary repository has since merged PR #867 at commit `dd119a49f14b1fa101f07
 The corrected primary catalogue now has **91 modules: 45 In progress, 46 Planned, 0 accepted and 0 verified complete**. The Learning operations workstream is now 4 In progress / 4 Planned. LRN-003 has been removed from the Planned list and added to the In-progress list. The frontend catalogue mirror, integrity tests, traceability matrix and acceptance register must reflect the same split; all 91 whole-module live-acceptance states remain Not verified.
 
 The initial audit sections above retain dated observations where useful; this amendment is the current status authority after PR #867. The companion repository remains a separate codebase at main commit `df7ea16f9cca66e66261ccd9d9f889bc95e98bef`; no parity or automatic cross-repository propagation is implied by the primary merge.
+
+
+## 19. COM-005 implementation increment — 21 December 2026
+
+COM-005 (User communication preferences) has been advanced from Planned to In progress on branch `feat/com-005-persisted-communication-preferences`. The increment adds authenticated self-service read/update routes, trusted tenant/subject scoping, strict MongoDB preference storage and unique tenant/subject index (migration 0053), partial preference updates with immutable system in-app delivery, optimistic concurrency and transactional outbox metadata. Automated service and migration tests are included.
+
+The responsive preference workspace, integration of preferences into all notification dispatch adapters, consent/version history, deployed replica-set HTTP tenant-negative tests and browser acceptance remain outstanding. The pull request is not yet merged, so this proposed status is branch-level until review and merge. If merged, the programme status becomes **91 total / 46 In progress / 45 Planned / 0 accepted / 0 verified complete**; the current mainline remains **45 In progress / 46 Planned** until that occurs.
