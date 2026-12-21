@@ -1187,7 +1187,7 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 
 ### Follow-up observation — 2026-12-21 after PR #818
 
-- Development main: `25100a371e7f2694b07cb28d72409c47234810b1`; recovered main: `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`.
+- Development main: `25100a371e7f2694b07cb28d72409c47234810b1`; recovered main: `8742782506cc53a8f9790db5608d60594a119759`.
 - Recomputed recursive tree counts: 899 development files, 488 recovered files, 91 shared paths, 808 development-only paths, 397 recovered-only paths and 1,296 distinct paths.
 - The IAM-005 implementation added three development-only paths: `docs/modules/IAM-005-privileged-access-management.md`, `services/api/src/platform-admin/privileged-access-policy.ts`, and `services/api/test/privileged-access-policy.test.cjs`.
 - This is path-level comparison only. Semantic equivalence, source parity, runtime behavior and production acceptance still require separate review.
@@ -1195,7 +1195,7 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 
 ### Follow-up observation — 2026-12-21 after PR #819
 
-- Development main: `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3`; recovered main: `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`.
+- Development main: `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3`; recovered main: `8742782506cc53a8f9790db5608d60594a119759`.
 - Recomputed recursive tree counts: 902 development files, 488 recovered files, 91 shared paths, 811 development-only paths, 397 recovered-only paths and 1,299 distinct paths.
 - IAM-008 added three development-only paths: `docs/modules/IAM-008-secret-and-credential-management.md`, `services/api/src/platform-admin/secret-reference-policy.ts`, and `services/api/test/secret-reference-policy.test.cjs`.
 - This remains path-level evidence only. Semantic equivalence, source parity, runtime behavior and production acceptance require separate review.
@@ -1203,16 +1203,16 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 
 ## Current cross-repository checkpoint — 2026-12-21 (post-PR #825)
 
-- Development main: `598d1c4d089117738a3ec466473f852ba545d093`; recovered main: `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`.
-- Recursive tracked-file counts: 919 development, 488 recovered; 91 identical paths, 828 development-only paths, 397 recovered-only paths and 1,316 distinct paths.
-- Canonical programme: 91 modules, 39 In progress, 52 Planned, 0 accepted and 0 verified.
+- Development main: `4270f10bfe169af647076842337642727bac43c1`; recovered main: `8742782506cc53a8f9790db5608d60594a119759`.
+- Recursive tracked-file counts: 922 development, 488 recovered; 91 identical paths, 831 development-only paths, 397 recovered-only paths and 1,319 distinct paths.
+- Canonical programme: 91 modules, 40 In progress, 51 Planned, 0 accepted and 0 verified.
 - PRs #821–#825 added IAM-001 session lifecycle, INT-002 webhook verification, IAM-006 lifecycle policy, IAM-002 step-up acceptance documentation and European interoperability research. These new paths are listed in the path-level manifest.
 - The comparison is path-only. It does not prove semantic, behavioral or security parity; old-only material must be dispositioned through the reconciliation register before any deletion or replacement.
 
 
 ## Current cross-repository checkpoint — 2026-12-21 (post-OPS-004)
 
-- Development main: `598d1c4d089117738a3ec466473f852ba545d093`; recovered main: `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`.
+- Development main: `4270f10bfe169af647076842337642727bac43c1`; recovered main: `8742782506cc53a8f9790db5608d60594a119759`.
 - Recursive tracked-file counts: 915 development, 488 recovered; 91 shared paths, 824 development-only paths, 397 recovered-only paths and 1,312 distinct paths.
 - Canonical programme: 91 modules, 37 In progress, 54 Planned, 0 accepted and 0 verified.
 - PR #828 adds the OPS-004 backup/restore policy foundation; its storage, KMS, scheduler, restore execution and drill requirements remain open.
@@ -1221,7 +1221,7 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 
 ## Current cross-repository checkpoint — 2026-12-21 (post-IAM-007 audit record)
 
-- Development main: `598d1c4d089117738a3ec466473f852ba545d093`; recovered main: `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`.
+- Development main: `4270f10bfe169af647076842337642727bac43c1`; recovered main: `8742782506cc53a8f9790db5608d60594a119759`.
 - Recursive tracked-file counts: 916 development, 488 recovered; 91 shared paths, 825 development-only paths, 397 recovered-only paths and 1,313 distinct paths.
 - Canonical programme remains 91 modules, 37 In progress, 54 Planned, 0 accepted and 0 verified. IAM-007 has a new acceptance record but remains Planned until implementation evidence exists.
 - The current open queue at this observation is 65 PRs (62 drafts, 3 ready); ready PRs include the current audit refresh and OFF-002 cache hardening.
@@ -1229,7 +1229,7 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 
 ## Current cross-repository checkpoint — 2026-12-21 (post-OFF-002)
 
-- Development main: `598d1c4d089117738a3ec466473f852ba545d093`; recovered main: `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`.
+- Development main: `4270f10bfe169af647076842337642727bac43c1`; recovered main: `8742782506cc53a8f9790db5608d60594a119759`.
 - Recursive tracked-file counts: 917 development, 488 recovered; 91 shared paths, 826 development-only paths, 397 recovered-only paths and 1,314 distinct paths.
 - Canonical programme: 91 modules, 38 In progress, 53 Planned, 0 accepted and 0 verified.
 - PR #833 adds OFF-002 IndexedDB cache hardening; the cache remains read-only and browser E2E, quota/migration, cross-tab and durable sync/conflict work remain open.
@@ -1237,7 +1237,15 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 
 ## Current cross-repository checkpoint — 2026-12-21 (post-IAM-007)
 
-- Development main: `598d1c4d089117738a3ec466473f852ba545d093`; recovered main snapshot: `6f76a2c41564bff5e755f0b0fb1cdced1a372f9b`.
+- Development main: `4270f10bfe169af647076842337642727bac43c1`; recovered main snapshot: `8742782506cc53a8f9790db5608d60594a119759`.
 - Recursive tracked-file counts: 919 development, 488 recovered; 91 shared paths, 828 development-only paths, 397 recovered-only paths and 1,316 distinct paths.
 - Canonical programme: 91 modules, 39 In progress, 52 Planned, 0 accepted and 0 verified.
 - PR #839 adds IAM-007 metadata-only audit envelope policy; shared transactional writer, complete producer coverage and keyed/external tamper evidence remain open.
+
+
+## Current cross-repository checkpoint — 2026-12-21 (post-MAC-002)
+
+- Development main: `4270f10bfe169af647076842337642727bac43c1`; recovered main snapshot: `8742782506cc53a8f9790db5608d60594a119759`.
+- Recursive tracked-file counts: 922 development, 488 recovered; 91 shared paths, 831 development-only paths, 397 recovered-only paths and 1,319 distinct paths.
+- Canonical programme: 91 modules, 40 In progress, 51 Planned, 0 accepted and 0 verified.
+- PR #841 adds MAC-002 configuration revision policy; automatic Vercel sync, transactional storage, drift/rollback and deployment verification remain outstanding.
