@@ -599,8 +599,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-001"
     ],
-    "status": "Planned",
-    "acceptance": "Users can manage permitted channels and notification categories."
+    "status": "In progress",
+    "acceptance": "Authenticated self-service preference API with tenant-scoped strict MongoDB storage, unique tenant/subject key, immutable channel matrix, mandatory system in-app delivery, optimistic concurrency and transactional outbox metadata. Remaining: responsive preference workspace, notification dispatch integration, consent/version history and replica-set/browser acceptance."
   },
   {
     "id": "MAC-001",
