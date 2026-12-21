@@ -303,7 +303,7 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       setRecipientSubjectId("");
       setTitle("");
       setBody("");
-      setSendMessage("Notification saved to the recipient's in-app inbox. undefined");
+      setSendMessage("Notification saved to the recipient's in-app inbox. External delivery is not implied.");
     } catch (error) {
       if (epoch !== requestEpoch.current) return;
       setSendMessage(error instanceof Error ? error.message : "The notification could not be created.");
