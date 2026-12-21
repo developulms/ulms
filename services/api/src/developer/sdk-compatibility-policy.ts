@@ -125,7 +125,7 @@ export function evaluateSdkCompatibility(manifest: unknown, request: unknown) {
   const reasons: string[] = [];
   if (Date.parse(request.asOf) < Date.parse(safeManifest.publishedAt)) reasons.push("release_not_yet_published");
   if (safeManifest.status === "retired") reasons.push("release_retired");
-  if (safeManifest.status === "deprecated" && Date.parse(request.asOf) > Date.parse(safeManifest.supportUntil)) reasons.push("support_period_ended");
+  if (safeManifest.status === "deprecated" && typeof safeManifest.supportUntil === "string" && Date.parse(request.asOf) > Date.parse(safeManifest.supportUntil)) reasons.push("support_period_ended");
   if (safeManifest.channel !== "stable" && request.allowPrerelease !== true) reasons.push("prerelease_not_allowed");
   if (!safeManifest.apiMajorVersions.includes(request.apiMajorVersion)) reasons.push("api_major_unsupported");
   const runtime = safeManifest.runtimes.find((entry: Record<string, string>) => entry.name === request.runtime);
