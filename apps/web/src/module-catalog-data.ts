@@ -698,8 +698,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OPS-002",
       "OPS-003"
     ],
-    "status": "Planned",
-    "acceptance": "Resource consumption and capacity trends are traceable to source metrics."
+    "status": "In progress",
+    "acceptance": "Deterministic source-attributed capacity policy validates resource type/unit, capacity, usage, canonical observation windows and sample size; returns healthy/warning/critical/unknown with headroom and freshness safeguards. Telemetry ingestion, durable trends, governed inventory/threshold registry, MAD workspace, alerts, audit/outbox and replica-set/browser/load acceptance remain outstanding."
   },
   {
     "id": "MAD-005",
