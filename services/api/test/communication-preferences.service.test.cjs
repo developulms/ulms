@@ -59,7 +59,7 @@ test("creates a tenant-owned preference record and transactional audit event", a
 test("updates an existing record only with exact expectedUpdatedAt", async () => {
   const current = {
     _id: "preference-a", tenantId: "tenant-a", subjectId: "subject-a", schemaVersion: 1,
-    preferences: defaults, updatedAt: new Date("2026-12-21T09:00:00.000Z"), updatedBy: "subject-a"
+    preferences: { ...defaults, finance: { ...defaults.finance, email: false } }, updatedAt: new Date("2026-12-21T09:00:00.000Z"), updatedBy: "subject-a"
   };
   const { service, calls } = harness({ current });
   const result = await service.updateMine({
