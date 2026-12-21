@@ -11,7 +11,7 @@
 This section supersedes earlier point-in-time refreshes below. Older inventories and PR counts are retained as historical snapshots, not current state.
 
 - **Current development main commit:** `d2a28f2377034f59d1ec2e4e17b34b5b05d5deb3` (PR #819, IAM-008 secret reference governance foundation).
-- **Current recovered-repository main commit:** `a5cd805025f1735bccd48c6c3723c15a9b83702d`.
+- **Current recovered-repository main commit:** `51946f071973dfa5148fb392eba4d69138344cf1`.
 - **Canonical programme on main:** 91 atomic modules across 16 workstreams; **32 In progress, 59 Planned, 0 fully implemented and accepted, 0 verified**.
 - **In-progress module IDs:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-003, IAM-004, IAM-005, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-003, DEV-001, OPS-002, OPS-003 and ANA-002.
 - **Open PR inventory at this observation:** 64 in `developulms/ulms`; 63 drafts and one ready documentation PR (#820). Branch count is not a completion count.
