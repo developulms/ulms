@@ -846,8 +846,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "OFF-003"
     ],
-    "status": "Planned",
-    "acceptance": "Conflicts follow explicit domain policies and preserve audit history."
+    "status": "In progress",
+    "acceptance": "Deterministic version-aware conflict policy validates tenant/resource/mutation identity and field change sets; applies only when server version is unchanged; permits disjoint-field merge decisions only for low-risk drafts/preferences; requires manual review for overlapping changes and protected grades, transcripts, financial ledgers, identity, enrollment, attendance and assessments. No timestamp-based or last-write-wins resolution. Durable OFF-003 integration, persisted/audited conflict lifecycle, user review UI, commit-time revalidation and browser/replica-set/load acceptance remain open."
   },
   {
     "id": "OFF-005",
