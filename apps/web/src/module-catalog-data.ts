@@ -253,8 +253,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "LRN-001"
     ],
-    "status": "Planned",
-    "acceptance": "Activities expose defined instructions, availability and completion states."
+    "status": "In progress",
+    "acceptance": "Learning activity lifecycle and completion policy foundation: strict activity-type, text, UTC availability-window and completion-mode validation; fail-closed student/staff scope and availability checks; monotonic, idempotent completion transitions. Remaining: tenant-scoped activity/resource APIs, MongoDB persistence/indexes/migrations, activity publication lifecycle, per-learner completion ledger, audit/outbox, dedicated responsive learner/instructor workspace, API/replica-set/browser acceptance."
   },
   {
     "id": "LRN-004",
