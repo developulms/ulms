@@ -1,8 +1,8 @@
 # ULMS repository path-level parity inventory
 
 **Observed:** 2026-12-21 (post-PR #812)  
-**Development repository:** `developulms/ulms`, main `64840fecbb3036b43d4cb4556c392b4e7ee362b8`  
-**Recovered repository:** `helloinnovators4/ulms`, main `6277f75dfa119ed8bbef3f765bbd2c8d7dfe0fd1`
+**Development repository:** `developulms/ulms`, main `447200ee10acf7fe63bdd1c417abb7c8a4af872c`  
+**Recovered repository:** `helloinnovators4/ulms`, main `1f8aa14d93cb2479e5b7c7d2cade7a4aca2ba17e`
 
 ## Scope and limitations
 

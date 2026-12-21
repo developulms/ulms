@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-21):** 91 atomic modules; 29 In progress, 62 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-21):** 91 atomic modules; 30 In progress, 61 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -99,7 +99,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | OFF-005 | Offline and device capabilities | ULMS Device SDK and device registration | IAM-005, OFF-001 | Planned | Supported devices register, authenticate and operate within device policy. |
 | OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Planned | Jobs are durable, retry-safe, observable and tenant-context aware. |
 | OPS-002 | Operations and reliability | Centralized logs, metrics and traces | PLT-003 | In progress | Global HTTP telemetry emits bounded, correlated, privacy-safe structured completion events; distributed traces, metrics, collectors, alerting and operational acceptance remain outstanding. |
-| OPS-003 | Operations and reliability | Health checks and alert management | OPS-002 | Planned | Readiness/liveness and actionable alerts reflect actual dependencies. |
+| OPS-003 | Operations and reliability | Health checks and alert management | OPS-002 | In progress | Liveness is dependency-independent; readiness checks MongoDB/authentication configuration. Immutable alert rules validate approved signals, thresholds, severity and duration, with deterministic pending/firing/resolved evaluation and stable fingerprints. Durable state, metrics, notifications, silencing, MAD integration and operational acceptance remain outstanding. |
 | OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Planned | Backups are protected and restore procedures are regularly tested. |
 | OPS-005 | Operations and reliability | Deployment and environment configuration | PLT-003 | Planned | Environment configuration is reproducible, secret references are externally managed, and approved versioned changes synchronize to Vercel Development, Preview and Production with deployment verification and rollback. |
 | OPS-006 | Operations and reliability | Incident response and disaster recovery | OPS-002, OPS-004 | Planned | Incident roles, recovery objectives and tested restoration procedures exist. |

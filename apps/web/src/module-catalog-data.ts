@@ -887,8 +887,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "OPS-002"
     ],
-    "status": "Planned",
-    "acceptance": "Readiness/liveness and actionable alerts reflect actual dependencies."
+    "status": "In progress",
+    "acceptance": "API liveness remains dependency-independent; readiness checks actual MongoDB and authentication configuration. A deterministic immutable alert-policy foundation validates approved dependency/API/worker/outbox metrics, severity, thresholds and duration, evaluates pending/firing/resolved state with stable fingerprints, and rejects tenant/user labels; durable alert state, metrics collection, notifications/escalation, silencing, MAD integration and operational acceptance remain outstanding."
   },
   {
     "id": "OPS-004",
