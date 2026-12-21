@@ -111,7 +111,7 @@ This is a deterministic recursive Git tree path comparison. It compares path nam
 - `pnpm-lock.yaml`
 - `pnpm-workspace.yaml`
 
-## Development-only paths (805)
+## Development-only paths (811)
 
 - `.dockerignore`
 - `.github/CODEOWNERS`
