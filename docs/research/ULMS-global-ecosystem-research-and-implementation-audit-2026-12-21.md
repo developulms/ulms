@@ -261,3 +261,12 @@ This addendum records verified changes after the earlier snapshot in this docume
 - Current open PR snapshot: 68 primary PRs, all drafts; 5 companion PRs, all drafts. The backlog includes duplicate and superseded branches and requires consolidation, exact-head verification and careful subsystem reconciliation.
 
 The repository remains a development programme, not a production-accepted university platform. Keep the 91-module acceptance ledger authoritative and do not infer completion from merged PRs, code volume, catalogue labels or green CI alone.
+
+
+## 13. Follow-up delivery checkpoint — 2026-12-21 (later session)
+
+- Companion PR #309 was merged as a documentation-only repository checkpoint. Companion main is now `7f1c8866c2fe06ac0176454081ef52cac1d68d74`. This preserves the companion repository's separate implementation history and records primary delivery status; it does not establish semantic parity.
+- OFF-005 PR #861 passed all six exact-head checks (CodeQL, dependency review, TypeScript/JavaScript analysis, production API image, workspace install/typecheck/build, and required governance documents). It was marked ready and squash-merged as `ecf830029c96193bdd1b235131d8ee7a768fc7e7`. This merges the device-registration policy increment only. OFF-005 remains **Planned** pending persistent registry, challenge proof-of-possession, authorization integration, immutable audit/outbox, device UI/SDK, replica-set tests and browser acceptance.
+- LRN-001 PR #862 passed all six exact-head checks (the same six gates), was marked ready and squash-merged as `34db7c07b5431777a8380ad4b8c2918a4b6bc00f`. It adds the fail-closed course-workspace capability policy, focused tests and acceptance documentation. LRN-001 remains **Planned** pending integration with trusted identity, authoritative course/offering/enrollment/instructor records, API enforcement, responsive learner/instructor UI, replica-set tenant-negative tests, browser E2E and WCAG 2.2 acceptance.
+- These merges are implementation increments, not module completion. The canonical catalogue remains 91 total / 44 In progress / 47 Planned / 0 verified complete / 0 accepted unless a separately reviewed catalogue update establishes otherwise.
+- Do not report the six checks as proof of end-to-end business acceptance. They validate the branch's configured CI gates only.
