@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **52 In progress / 39 Planned**
+- Roadmap labels: **55 In progress / 36 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -39,7 +39,7 @@
 | ACA-007 | Academic progression and standing | Academic administration | In progress | `academicAdmin` | ACA-006, REC-004 | Not verified |
 | ACA-008 | Timetable and room scheduling | Academic administration | In progress | `academicAdmin` | ACA-005, PPL-004 | Not verified |
 | LRN-001 | Course learning workspace | Learning operations | Planned | `learning` | ACA-005, IAM-003 | Not verified |
-| LRN-002 | Learning content management | Learning operations | Planned | `learning` | LRN-001 | Not verified |
+| LRN-002 | Learning content management | Learning operations | In progress | `learning` | LRN-001 | Not verified — policy foundation only; API, persistence, object storage/scanning, audience authorization and workspace remain open |
 | LRN-003 | Learning activities and resources | Learning operations | In progress | `learning` | LRN-001 | Not verified |
 | LRN-004 | Assignment creation and submission | Learning operations | Planned | `learning` | LRN-001, LRN-002 | Not verified |
 | LRN-005 | Assessment and examination management | Learning operations | In progress | `learning` | ACA-005, LRN-001 | Not verified |
@@ -82,7 +82,7 @@
 | MAD-002 | Tenant activity and onboarding visibility | Master Admin Dashboard | In progress | `mad` | PLT-002, INT-003 | Not verified |
 | MAD-003 | Service performance and reliability metrics | Master Admin Dashboard | In progress | `mad` | OPS-002 | Not verified — deterministic SLI/SLO policy only; telemetry ingestion, durable rollups, SLO registry, charts/alerts and end-to-end acceptance remain open |
 | MAD-004 | Resource utilization and capacity view | Master Admin Dashboard | In progress | `mad` | OPS-002, OPS-003 | Not verified |
-| MAD-005 | Financial metrics and operational alerts | Master Admin Dashboard | Planned | `mad` | FIN-007, OPS-002 | Not verified |
+| MAD-005 | Financial metrics and operational alerts | Master Admin Dashboard | In progress | `mad` | FIN-007, OPS-002 | Not verified — aggregate policy only; ingestion, durable aggregation, dashboards and alerts remain open |
 | INT-001 | Provider adapter framework | Integration and orchestration | In progress | `integrations` | PLT-003 | Not verified |
 | INT-002 | Webhook intake and verification | Integration and orchestration | In progress | `integrations` | INT-001 | Not verified |
 | INT-003 | Durable event and transactional outbox | Integration and orchestration | In progress | `integrations` | PLT-001 | Not verified |
@@ -95,7 +95,7 @@
 | OFF-001 | Progressive Web App shell and installability | Offline and device capabilities | In progress | `devices` | PLT-003 | Not verified |
 | OFF-002 | IndexedDB local persistence | Offline and device capabilities | In progress | `devices` | OFF-001, IAM-001 | Not verified — approved read-only IndexedDB cache with tenant/user partitioning, TTL and sensitive-field validation; browser E2E and sync/conflict workflows remain open |
 | OFF-003 | Durable offline synchronization engine | Offline and device capabilities | Planned | `devices` | OFF-002, INT-003 | Not verified |
-| OFF-004 | Synchronization conflict resolution | Offline and device capabilities | Planned | `devices` | OFF-003 | Not verified |
+| OFF-004 | Synchronization conflict resolution | Offline and device capabilities | In progress | `devices` | OFF-003 | Not verified — conflict decision policy only; replay integration, persistence and user resolution remain open |
 | OFF-005 | ULMS Device SDK and device registration | Offline and device capabilities | Planned | `devices` | IAM-005, OFF-001 | Not verified |
 | OPS-001 | Background worker and job orchestration | Operations and reliability | Planned | `platformOperations` | INT-003 | Not verified |
 | OPS-002 | Centralized logs, metrics and traces | Operations and reliability | In progress | `platformOperations` | PLT-003 | Not verified |
