@@ -21,7 +21,8 @@ The existing console requires a verified platform-admin OIDC session, recent MFA
 
 - `PlatformAuthorizationPolicyController` is mounted under `/platform/mac/authorization-policies` and is explicitly exempt from tenant-context middleware because it is a platform control-plane API.
 - `PlatformAuthorizationPolicyService` derives actor identity from the trusted authenticated principal; validates exact allowlisted policy fields; requires recent signed MFA; requires `platform.policy.manage` to request/apply and `platform.action.approve` to decide.
-- Approval requests expire after 15 minutes and store a SHA-256 digest of the normalized, exact policy payload.
+- Approval requests expire after 15 minutes and store a SHA-256 digest of the normalized, exact policy payload plus the policy version observed when the request was made.
+- Application uses an expected-version precondition and rejects stale approvals instead of overwriting a policy changed after the request.
 - The requester cannot approve their own request. The applying administrator must differ from the approver.
 - Application verifies the approved payload digest, writes a versioned tenant-scoped policy, consumes the approval exactly once, and appends the audit event in the same MongoDB replica-set transaction.
 - Audit events use the versioned metadata-only envelope policy and do not include the full policy body.
