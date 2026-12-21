@@ -7,7 +7,7 @@
 
 ## Executive status
 
-The canonical atomic catalogue contains **91 modules across 16 product workstreams**: 49 marked In progress, 42 marked Planned, and **0 fully implemented and verified** under the catalogue's acceptance rules. This is the catalogue status, not a claim that no code exists. The repositories contain substantial frontend, API, identity, MongoDB, academic, MAC/MAD, offline and operational foundations. Many modules have useful partial implementations, but end-to-end lifecycle integration and live acceptance remain outstanding.
+The canonical atomic catalogue contains **91 modules across 16 product workstreams**: 52 marked In progress, 39 marked Planned, and **0 fully implemented and verified** under the catalogue's acceptance rules. This is the catalogue status, not a claim that no code exists. The repositories contain substantial frontend, API, identity, MongoDB, academic, MAC/MAD, offline and operational foundations. Many modules have useful partial implementations, but end-to-end lifecycle integration and live acceptance remain outstanding.
 
 The repository README describes a 16-workstream programme and a substantial frontend/API baseline. The canonical catalogue itself states that screens, scaffolds, packages and workstreams are not product modules and that acceptance requires implementation, tests, tenant/security checks and documentation evidence.
 
@@ -20,7 +20,7 @@ The repository README describes a 16-workstream programme and a substantial fron
 
 The original repository's connected account currently reports pull-only access. Older parity documentation says both repositories were writable; that permission statement is stale and must be corrected. Do not claim cross-repository write synchronization until access is restored. Preserve original-only security, audit, MongoDB replica-set, CI and documentation evidence.
 
-The development repository has 50+ visible open draft PRs in the inspected first API page, including parallel work in library, people, finance, offline synchronization, learning, MAC/MAD, communication, reporting and academic domains. Examples: #878/#875 library catalogue, #876 staff profile policy, #874 research/catalogue reconciliation, #860 offline conflict policy, #858 learning content, #857 MAD financial metrics, #844 MAC security policy. These are open drafts, not merged delivery or acceptance. PR chains with non-main bases require dependency and merge-order review.
+The development repository has 50+ visible open draft PRs in the inspected first API page, including parallel work in library, people, finance, offline synchronization, learning, MAC/MAD, communication, reporting and academic domains. Examples of current parallel streams include #886 library workspace, #860 offline conflict policy, #858 learning content, #857 MAD financial metrics, #844 MAC security policy, #699 digital library resources, #762 student profiles and #758 tenant lifecycle. PR #875 (LIB-001 API), #880 (PPL-002 policy) and #883 (INT-004 policy) are merged; #878 was closed as superseded. These open drafts remain unaccepted. These are open drafts, not merged delivery or acceptance. PR chains with non-main bases require dependency and merge-order review.
 
 ## Canonical 16-workstream programme
 
@@ -69,8 +69,8 @@ The development repository has 50+ visible open draft PRs in the inspected first
 
 ### Finance, communication, people and library
 - FIN-007 read-only reconciliation matching foundation with split-settlement handling and currency totals; FIN-005 scholarship/waiver proposal metadata and approval evidence.
-- Communication inbox/preferences and announcement foundations; people profile work in progress.
-- Library API and catalogue workspace drafts are open (#875, #878). They are not merged or accepted.
+- Communication inbox/preferences and announcement foundations; PPL-002 staff/faculty profile policy foundation merged in #880, with its authenticated tenant API, persistence and dedicated workspace still outstanding.
+- LIB-001 tenant-scoped catalogue API/service/migration and initial workspace slice merged in #875; hardened tenant-safe catalogue workspace merged in #886. Holdings, circulation, licensing, reservations, permissions provisioning and full end-to-end acceptance remain open.
 
 ### MAC and MAD
 - MAC platform-admin grants, privileged controls, platform audit and demo-data inventory/approval foundations.
@@ -97,7 +97,7 @@ The research baseline should guide interoperability and avoid reinventing mature
 
 ## Material audit findings and corrections required
 
-1. **Status reconciliation (updated after mainline merges):** PR #875 merged the LIB-001 tenant-scoped catalogue API/service/migration and initial workspace slice; PR #880 merged the PPL-002 staff/faculty profile policy foundation; PR #883 merged the INT-004 payment intent/callback policy foundation. The canonical catalogue now records 91 modules, 16 workstreams, 52 In progress, 39 Planned and 0 verified complete. These three modules remain partial and not accepted; PR #878 was closed as a superseded duplicate of the merged LIB-001 slice. Keep all other planned-module status changes evidence-gated.
+1. **Status reconciliation (updated after mainline merges):** PR #875 merged the LIB-001 tenant-scoped catalogue API/service/migration and initial workspace slice; PR #880 merged the PPL-002 staff/faculty profile policy foundation; PR #883 merged the INT-004 payment intent/callback policy foundation. PR #890 subsequently fixed provider-reference handling for non-success outcomes and passed all five exact-head CI/security/governance checks before merge. The canonical catalogue now records 91 modules, 16 workstreams, 52 In progress, 39 Planned and 0 verified complete. These three modules remain partial and not accepted; PR #878 was closed as a superseded duplicate; #886 subsequently merged the hardened workspace. Keep all other planned-module status changes evidence-gated.
 2. **Permission mismatch:** Existing parity documentation says both repos are writable, but live connected-account permissions show the original repository as pull-only. Correct the parity register and restore authorized write access before claiming mirror commits.
 3. **Frontend parity:** The two app shells and workspace catalogs differ. Build one canonical mapping of 91 module IDs to route/workspace IDs, roles, API contracts and acceptance tests; do not copy one shell wholesale.
 4. **PR dependency chains:** Many PRs are drafts and some target other feature branches rather than main. Review dependency graphs, rebase/merge order, stale branches, duplicate attempts and CI before marking any work integrated.
