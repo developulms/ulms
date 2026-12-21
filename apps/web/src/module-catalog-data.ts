@@ -394,8 +394,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-002",
       "ACA-002"
     ],
-    "status": "Planned",
-    "acceptance": "Teaching, supervision and academic responsibilities have effective dates and ownership."
+    "status": "In progress",
+    "acceptance": "A pure policy validates effective-dated staff responsibility assignments using inclusive date-only ranges, open-ended assignments, stable responsibility keys and exact overlap detection for the same staff member, organizational unit and responsibility. Remaining: trusted tenant binding, staff/unit reference validation, versioned MongoDB persistence with concurrent overlap protection, authenticated RBAC/ABAC APIs, approvals, audit/outbox, Faculty workspace integration and replica-set/browser acceptance."
   },
   {
     "id": "PPL-004",
