@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-21):** 91 atomic modules; 36 In progress, 55 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-21):** 91 atomic modules; 37 In progress, 54 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -100,7 +100,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | OPS-001 | Operations and reliability | Background worker and job orchestration | INT-003 | Planned | Jobs are durable, retry-safe, observable and tenant-context aware. |
 | OPS-002 | Operations and reliability | Centralized logs, metrics and traces | PLT-003 | In progress | Global HTTP telemetry emits bounded, correlated, privacy-safe structured completion events; distributed traces, metrics, collectors, alerting and operational acceptance remain outstanding. |
 | OPS-003 | Operations and reliability | Health checks and alert management | OPS-002 | In progress | Liveness is dependency-independent; readiness checks MongoDB/authentication configuration. Immutable alert rules validate approved signals, thresholds, severity and duration, with deterministic pending/firing/resolved evaluation and stable fingerprints. Durable state, metrics, notifications, silencing, MAD integration and operational acceptance remain outstanding. |
-| OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | Planned | Backups are protected and restore procedures are regularly tested. |
+| OPS-004 | Operations and reliability | Backup and restore operations | PLT-001 | In progress | A policy validates immutable checksum-backed backup manifests, secret-store encryption references, retention chronology, tenant/platform restore scope, two-person approval, RPO and maintenance windows; storage, scheduling, KMS, restore execution, drills and measured RPO/RTO remain outstanding. |
 | OPS-005 | Operations and reliability | Deployment and environment configuration | PLT-003 | Planned | Environment configuration is reproducible, secret references are externally managed, and approved versioned changes synchronize to Vercel Development, Preview and Production with deployment verification and rollback. |
 | OPS-006 | Operations and reliability | Incident response and disaster recovery | OPS-002, OPS-004 | Planned | Incident roles, recovery objectives and tested restoration procedures exist. |
 | ANA-001 | Reporting, search and data insights | Institutional reporting framework | PLT-001, IAM-004 | Planned | Reports enforce tenant and role scope and expose documented definitions. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 36 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-002, INT-003, DEV-001, OPS-002, OPS-003, ANA-002).
-- Planned modules: 55.
+- In-progress modules: 37 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-002, INT-003, DEV-001, OPS-002, OPS-003, OPS-004, ANA-002).
+- Planned modules: 54.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
