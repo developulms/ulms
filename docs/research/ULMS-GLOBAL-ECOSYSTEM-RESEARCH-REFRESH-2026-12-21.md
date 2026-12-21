@@ -263,6 +263,7 @@ Primary sources: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_ap
 
 ### Merged implementation evidence
 
+- **COM-002 audience targeting and segmentation** — PR #926 merged at `10966cf9bd389949c4ced187334fae4d0ac372d2`. It adds immutable tenant-bound user/role/cohort/department/campus selectors, active-membership checks, explicit exclusions and independent approval for tenant-wide targeting. Persistence, trusted membership resolution, authenticated APIs, announcement delivery integration, audit/outbox and production acceptance remain outstanding; COM-002 is In progress, not complete.
 - **OPS-005 deployment/environment policy** — PR #911 merged at `321a6465c79130e8a2cbaf83277fcf7ab281166d`. The metadata-only policy checks independent author/approver/deployer identities, fresh approval, secret-reference-only sensitive variables, same-artifact promotion, rollback artifact availability and production demo-data exclusion. It does not configure a vault, execute a Vercel deployment or persist a production approval workflow.
 - **OPS-006 disaster-recovery readiness** — PR #905 merged at `6e3f85477d41f05e5f8e098d80fd0076551c8983`. It validates bounded recovery-plan metadata and evidence declarations; it is not incident management, failover or recovery orchestration.
 - **DEV-003 SDK release compatibility policy** — PR #908 merged after its corrected exact-head checks passed. It validates immutable release metadata and declared consumer compatibility. It does not publish/sign packages, verify downloaded bytes, resolve dependency trees, install packages or provide a live registry.
@@ -316,7 +317,7 @@ As of 22 December 2026, the primary `docs/modules/catalog.md`, `apps/web/src/mod
 
 The implementation evidence for PR #917 (DEV-004 extension registry lifecycle policy) and PR #921 (INT-005 provider-neutral hosting orchestration policy) is now reflected in the canonical 91-module catalogue and frontend traceability records. Both are **In progress**, not complete: their merged increments are deterministic metadata/policy foundations and still require persistence, trusted execution, governance, security, integration, browser and replica-set acceptance. PPL-003 and DEV-003 remain In progress; this reconciliation does not demote or overwrite those modules.
 
-The synchronized baseline is **91 total; 62 In progress; 29 Planned; 0 fully implemented and verified**. Counts are recomputed from module rows; the 91-module scope is unchanged.
+The synchronized baseline is **91 total; 63 In progress; 28 Planned; 0 fully implemented and verified**. Counts are recomputed from module rows; the 91-module scope is unchanged.
 
 
 ## 11. Post-reconciliation implementation checkpoint — 22 December 2026
