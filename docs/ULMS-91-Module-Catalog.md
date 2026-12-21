@@ -1,7 +1,7 @@
-# ULMS atomic module catalog
+| INT-001 | Integration and orchestration | Provider adapter framework | PLT-003 | In progress | Immutable versioned adapter contract validates HTTPS endpoints, secret references, capabilities, tenant isolation, mutation idempotency and bounded retry policy; runtime registry, concrete connectors, credential lifecycle, health/circuit breakers, MAC/MAD and provider conformance remain outstanding. |# ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-21):** 91 atomic modules; 28 In progress, 63 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-21):** 91 atomic modules; 29 In progress, 62 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
