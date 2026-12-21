@@ -24,7 +24,7 @@
 
 ## Semantics
 
-This policy evaluates a single already-aggregated observation. It does not collect telemetry, calculate trends, forecast capacity or infer missing values. Units must match the declared resource type. A stale or low-sample observation is unknown, never healthy. Threshold values in tests are examples and are not production defaults.
+This policy evaluates a single already-aggregated observation. It does not collect telemetry, calculate trends, forecast capacity or infer missing values. The pure evaluator is not yet wired into the authenticated MAD overview service or a public API, so no dashboard currently displays these policy results. Units must match the declared resource type. A stale or low-sample observation is unknown, never healthy. Threshold values in tests are examples and are not production defaults.
 
 ## Acceptance gate
 
