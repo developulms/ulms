@@ -180,7 +180,7 @@ These are inventory counts only, not a production-completeness or quality score.
 The canonical module catalog, UI catalogue, module register and frontend traceability matrix agree on:
 - 91 atomic modules across 16 workstreams.
 - **37 In progress:** PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, FIN-005, FIN-007, COM-003, MAD-002, INT-001, INT-002, INT-003, DEV-001, OPS-002, OPS-003, OPS-004 and ANA-002.
-- **55 Planned.**
+- **54 Planned.**
 - 0 fully implemented and accepted; 0 verified.
 
 “In progress” means a bounded, evidenced implementation slice exists or is actively being advanced. It does not mean that the whole module is accepted. The catalogue tests enforce 91 rows, 16 workstreams, 37/54 status split, dependency integrity and route coverage.
