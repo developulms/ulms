@@ -1,7 +1,6 @@
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const AFFILIATION_TYPES = new Set(["faculty", "school", "department", "research_unit", "administrative_unit"]);
-const PROFILE_STATUSES = new Set(["draft", "active", "suspended", "ended"]);
 
 function plain(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -87,8 +86,7 @@ export function normalizeStaffProfileProposal(input: unknown) {
       ...(entry.effectiveTo === undefined ? {} : { effectiveTo: entry.effectiveTo })
     });
   });
-  const status = input.status ?? "draft";
-  if (!PROFILE_STATUSES.has(status) || status !== "draft") {
+  if (input.status !== undefined && input.status !== "draft") {
     throw new TypeError("New staff profile proposals must begin in draft status.");
   }
   return Object.freeze({
