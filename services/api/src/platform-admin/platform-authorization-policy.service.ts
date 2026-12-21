@@ -10,6 +10,7 @@ import { createAuditEventEnvelope } from "./platform-audit-event-policy";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{1,127}$/;
+const ACTOR_IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const ACTION = /^[a-z][a-z0-9]*(?:[._:-][a-z0-9]+)*$/;
 const POLICY_KEYS = new Set(["tenantId", "id", "effect", "action", "resourceType", "status", "validFrom", "validUntil"]);
 
@@ -94,11 +95,13 @@ export class PlatformAuthorizationPolicyService {
       await this.mongo.withTransaction(async (session) => {
         authorized = stepUp && await this.audit.hasGrant(actorId, "platform.policy.manage", now, session);
         if (authorized) {
+          const expectedVersion = await this.policies.findPolicyVersion(policy.tenantId, policy.id, session);
           await this.policies.insertApproval({
             _id: approvalId,
             approvalId,
             policy,
             payloadHash,
+            expectedVersion,
             requestedBy: actorId,
             requestedAt: now,
             expiresAt: new Date(now.getTime() + 15 * 60 * 1000),
@@ -214,7 +217,15 @@ export class PlatformAuthorizationPolicyService {
           ...policy,
           validFrom: new Date(policy.validFrom),
           validUntil: new Date(policy.validUntil)
-        }, actorId, now, session);
+        }, approval.expectedVersion, actorId, now, session);
+        if (version === null) {
+          await this.appendAudit({
+            actorId, tenantId: policy.tenantId, outcome: "DENIED",
+            action: "platform.authorization-policy.apply",
+            resourceId: policy.id, requestId: input.requestId
+          }, now, session);
+          return { authorized: true, changed: false };
+        }
         const marked = await this.policies.markExecuted(input.approvalId, approval.decidedBy, now, session);
         if (!marked) throw new ConflictException("The approved policy change was already consumed or expired.");
         await this.appendAudit({
@@ -236,8 +247,8 @@ export class PlatformAuthorizationPolicyService {
 
   private requireActor(principal: UlmsAuthenticatedPrincipal | undefined): string {
     const actorId = principal?.subjectId;
-    if (typeof actorId !== "string" || !actorId.trim() || actorId.length > 256) {
-      throw new ForbiddenException("A verified platform administrator identity is required.");
+    if (typeof actorId !== "string" || !ACTOR_IDENTIFIER.test(actorId)) {
+      throw new ForbiddenException("A verified, bounded platform administrator identity is required.");
     }
     return actorId;
   }
