@@ -323,3 +323,11 @@ PR #917 merged at `ad7e7c0081c4b2ba54d0838f35cfede62e6d3399` after exact-head UL
 This is not a registry or runtime. Artifact signatures and SBOMs are not verified; no extension is downloaded, scanned, installed or executed. Persistent registry, trusted publisher lifecycle, RBAC/ABAC grants, sandbox/network isolation, audit/outbox, MAC lifecycle UX, rollback and replica-set/browser acceptance remain outstanding.
 
 The canonical programme snapshot in this branch is 91 modules, 59 In progress, 32 Planned and 0 fully implemented/verified. DEV-004 is in progress, not complete.
+
+### 9.11 INT-005 hosting and infrastructure orchestration foundation — 22 December 2026
+
+PR #921 merged at `124c465d508e80797e3c7333bedbb9dadef63312` after exact-head typecheck, workspace build, full tests, CodeQL, dependency review, API container image and repository governance passed. It adds a provider-neutral manifest validator and tenant-bound hosting-plan policy for provider capabilities, supported regions/resources, credential references, artifact/configuration identity, cost budgets and idempotency. Production plans additionally require independent fresh approval, network isolation, backup/recovery objectives and demo-data exclusion.
+
+This policy does not call providers, resolve secrets, provision resources, persist plans, meter actual spend or perform rollback. Persistent provider registry, vault-backed adapters, idempotent execution, quota/cost enforcement, audit/outbox, MAC/MAD integration and live provider/replica-set/browser acceptance remain outstanding.
+
+The catalogue snapshot in this branch is 91 modules, 60 In Progress, 31 Planned and 0 fully implemented/verified. INT-005 is in progress, not complete.
