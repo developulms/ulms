@@ -237,3 +237,24 @@ Primary sources: https://docs.openedx.org/en/latest/developers/references/develo
 6. Use MongoDB replica-set tests for multi-document invariants, explicit transaction retry semantics and transactional outbox/inbox delivery.
 7. Continue the approved React/TypeScript workspace shell with shared auth, tenant context, localization, telemetry, offline durability and accessible reusable components.
 8. Treat all research as architecture/backlog input. Do not change the 91-module scope or mark a module complete without implementation, security, integration, browser and documentation evidence.
+
+### 9.7 European Digital Identity, learning credentials and offline runtime
+
+The European Digital Identity Wallet programme includes storage and selective sharing of digital documents such as university diplomas, with the EU Digital Identity Wallet Architecture and Reference Framework specifying interoperable exchanges. The European Digital Credentials for Learning infrastructure supports authentic, tamper-evident credentials in JSON-LD aligned with W3C Verifiable Credentials v1.1 and the European Learning Model; supported claims include degrees, diplomas, micro-credentials, certificates and examination results. The European Student Card Router supports institutional card issuance and real-time validation of student status; participating institutions must be authorized and manage API access under its institutional governance.
+
+ULMS implementation consequence:
+- Design credential issuance and verification as standards adapters attached to REC-005 transcripts, PPL student identity and institutional mobility—not as a replacement for the authoritative ULMS record.
+- Support selective disclosure, issuer/subject binding, status/revocation checks, provenance, consent and retention; never expose an entire credential wallet when a verifier needs only a bounded claim.
+- Model ESC/EWP connectivity as institution-controlled integration with authorized representatives, API credentials, expiry and audit.
+
+Primary sources: https://commission.europa.eu/topics/digital-economy-and-society/european-digital-identity_en ; https://digital-strategy.ec.europa.eu/en/policies/eudi-wallet-implementation ; https://europass.europa.eu/uk/information-developers ; https://erasmus-plus.ec.europa.eu/european-student-card-initiative/card/how-it-works
+
+Service-worker lifecycle research confirms that browsers may stop and restart service workers, and that in-memory state does not persist across those restarts. Background Sync can be retried, and a handler may restart from the beginning if interrupted. Durable work therefore belongs in persistent storage such as IndexedDB; each replay must be idempotent and safe to resume, with explicit server acknowledgement and conflict state.
+
+ULMS implementation consequence:
+- Never use service-worker memory as the offline command queue or as proof that a command completed.
+- Persist queue identity, tenant/user partition, payload version, idempotency key, retry state and conflict status in IndexedDB.
+- Make server-side replay idempotent, re-authorize against current membership/policy, and report committed status only after server acknowledgement.
+- Treat browser background sync as a best-effort trigger, not a guaranteed scheduler; expose manual retry and reconciliation in the workspace.
+
+Primary sources: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation ; https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerGlobalScope ; https://web.dev/learn/pwa/service-workers
