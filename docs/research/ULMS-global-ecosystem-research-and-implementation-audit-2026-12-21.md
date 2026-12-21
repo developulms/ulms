@@ -364,3 +364,11 @@ This refresh incorporates current official standards and platform documentation.
 9. Preserve a license/source register for every third-party dependency and copied file; verify exact versions, transitive licenses, notices and security advisories.
 
 Research links and standards are subject to change. Recheck the official specification and applicable legal text when implementing each adapter or control.
+
+
+## 16. Cross-repository status-register verification — 21 December 2026
+
+- Development repository documentation reconciliation is in PR #863. Its latest exact-head run has Dependency Review and Repository Governance completed successfully; ULMS CI and CodeQL were still in progress at the time of this check.
+- Original repository reconciliation is in PR #311. All 91 module IDs were matched across its catalogue mirror, frontend traceability matrix and live-acceptance register. The initial CI run exposed two stale integrity-test expectations (13/78); both assertions were corrected to the canonical 44/47 split. Fresh CodeQL, repository governance, ULMS CI and dependency audit runs were queued on the corrected exact head. Do not claim the original PR passes until those runs complete.
+- The original repository's PR #310 remains a separate prior delivery checkpoint; PR #311 is the new catalogue/status-register reconciliation. Do not treat either documentation PR as code parity or a module implementation increment.
+- The canonical development catalogue remains the sole current status authority: 91 modules, 44 In progress, 47 Planned, 0 verified complete. Both repositories' 91 acceptance values remain Not verified.
