@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-21):** 91 atomic modules; 49 In progress, 42 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-21):** 91 atomic modules; 50 In progress, 41 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -86,7 +86,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | INT-001 | Integration and orchestration | Provider adapter framework | PLT-003 | In progress | Immutable versioned adapter contract validates HTTPS endpoints, secret references, capabilities, tenant isolation, mutation idempotency and bounded retry policy; runtime registry, concrete connectors, credential lifecycle, health/circuit breakers, MAC/MAD and provider conformance remain outstanding. |
 | INT-002 | Integration and orchestration | Webhook intake and verification | INT-001 | In progress | A reusable verifier authenticates exact raw-body HMAC, bounded timestamp, header uniqueness and stable event envelope; HTTP intake, tenant secret resolution, durable idempotency, replay monitoring and replica-set acceptance remain outstanding. |
 | INT-003 | Integration and orchestration | Durable event and transactional outbox | PLT-001 | In progress | Committed business changes publish durable events with idempotent consumers. |
-| INT-004 | Integration and orchestration | Payment orchestration | INT-001, INT-002 | Planned | Payment workflows handle initiation, callbacks, retries, reconciliation and failures. |
+| INT-004 | Integration and orchestration | Payment orchestration | INT-001, INT-002 | In progress | Pure policy creates immutable tenant/provider-bound payment intents and enforces pending/terminal callback transitions, UUID idempotency, duplicate event handling and expiry; no provider call or ledger posting. Remaining: MongoDB persistence/unique indexes, INT-001 adapter execution, INT-002 verified callback integration, transactional outbox, authenticated API, retry/reconciliation workers, replica-set race/tenant-negative tests, frontend and production acceptance. |
 | INT-005 | Integration and orchestration | Hosting and infrastructure orchestration | PLT-003, IAM-005 | Planned | Provisioning actions are scoped, auditable, retry-safe and observable. |
 | DEV-001 | Developer ecosystem | Developer API gateway and contracts | IAM-003, INT-001 | In progress | Versioned APIs expose documented, authorized and rate-controlled contracts. |
 | DEV-002 | Developer ecosystem | API credentials, scopes and quotas | IAM-005, DEV-001 | Planned | Credentials are scoped, revocable, rotated and usage-limited. |
