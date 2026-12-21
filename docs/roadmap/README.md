@@ -2,7 +2,7 @@
 
 **Baseline:** Repository bootstrap, initial application/API scaffolds, browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, responsive domain workspace foundations, and PWA cached-shell/install/network readiness are committed. Product-domain implementation remains ahead. This roadmap is an evidence-based status snapshot as of 2026-12-11.
 
-**Current module accounting (2026-12-21):** 91 total; 32 In progress, 59 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
+**Current module accounting (2026-12-21):** 91 total; 33 In progress, 58 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
 ## Status definitions
 - Planned — specified, not started.
@@ -391,3 +391,8 @@ The recovered public `helloinnovators4/ulms` repository was re-inspected recursi
 **Open-source acceleration decision:** keep ULMS's React/TypeScript/Vite/Tailwind and NestJS/Fastify/MongoDB foundations. Reuse headless libraries selectively only after exact-version, peer dependency, license, security, accessibility, bundle and tenant/session isolation review. Open edX and Frappe Education remain workflow/architecture references, not frameworks to import wholesale. Research register: `docs/research/open-source-source-register.md`.
 
 **Module accounting:** 91 total; 7 In progress, 84 Planned, 0 fully implemented, 0 verified at the last verified baseline. These Gradebook increments do not complete the Gradebook module or change the 91-module completion counts. Do not equate navigation, a single workflow, or a backend endpoint with module completion.
+
+
+## IAM-001 session lifecycle increment — 2026-12-21
+
+Browser OIDC Authorization Code + PKCE, authenticated membership discovery and tenant selection, authenticated session lookup, and audited access-token logout/revocation are present. The revocation record and audit event are written transactionally and the replica-set integration suite verifies that a revoked token cannot authenticate subsequent requests. IAM-001 is now **In progress**, not complete: refresh-token rotation, idle/absolute expiry, account-wide session invalidation, recovery, production identity-provider provisioning and browser end-to-end acceptance remain open.
