@@ -36,7 +36,7 @@ export type PaymentAttempt = Readonly<{
 }>;
 export type VerifiedPaymentProviderEvent = Readonly<{
   eventId: string; tenantId: string; providerAdapterId: string;
-  attemptId: string; providerReference: string;
+  attemptId: string; providerReference?: string;
   eventType: "pending" | "succeeded" | "failed" | "cancelled" | "expired";
   occurredAt: string; verificationReference: string;
 }>;
@@ -72,7 +72,7 @@ export function applyVerifiedPaymentProviderEvent(attempt: PaymentAttempt, input
   const allowed = new Set(["eventId", "tenantId", "providerAdapterId", "attemptId", "providerReference", "eventType", "occurredAt", "verificationReference"]);
   if (Object.keys(input).some(key => !allowed.has(key))) throw new TypeError("Provider event contains unsupported fields.");
   for (const field of ["eventId", "tenantId", "providerAdapterId", "attemptId", "verificationReference"] as const) assertId(input[field], field);
-  if (input.providerReference !== "") assertId(input.providerReference, "providerReference");
+  if (input.providerReference !== undefined && input.providerReference !== "") assertId(input.providerReference, "providerReference");
   if (!UUID.test(input.eventId)) throw new TypeError("Provider event identifier must be a UUID.");
   if (input.tenantId !== attempt.tenantId || input.providerAdapterId !== attempt.providerAdapterId || input.attemptId !== attempt.attemptId) {
     throw new TypeError("Provider event does not belong to this tenant, adapter and payment attempt.");
