@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-22):** 91 atomic modules; 58 In progress, 33 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current status (2026-12-22):** 91 atomic modules; 59 In progress, 32 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -91,7 +91,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | DEV-001 | Developer ecosystem | Developer API gateway and contracts | IAM-003, INT-001 | In progress | Versioned APIs expose documented, authorized and rate-controlled contracts. |
 | DEV-002 | Developer ecosystem | API credentials, scopes and quotas | IAM-005, DEV-001 | Planned | Credentials are scoped, revocable, rotated and usage-limited. |
 | DEV-003 | Developer ecosystem | ULMS SDK distribution and compatibility | DEV-001 | Planned | Supported SDKs expose stable typed contracts and compatibility guidance. |
-| DEV-004 | Developer ecosystem | Extension registry and lifecycle | DEV-001, DEV-003 | Planned | Extensions are registered, permission-scoped, versioned and governed. |
+| DEV-004 | Developer ecosystem | Extension registry and lifecycle | DEV-001, DEV-003 | In progress | A deterministic immutable extension-manifest validator and fail-closed activation policy enforce platform/tenant scope, independent fresh approval, API/runtime compatibility, prerelease opt-in, explicit allowlisted capabilities, artifact digest and provenance references, and bounded resource declarations. Remaining: persistent registry, trusted publisher onboarding, signature/SBOM verification, scanning, credential scopes, RBAC/ABAC, sandbox execution, network isolation, audit/outbox, MAC lifecycle UX, rollback and replica-set/browser acceptance. |
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | PLT-003 | In progress | Vite PWA manifest and service worker provide a standalone installable ULMS shell, precached application assets, API navigation-fallback exclusion, install/update/ offline-ready prompts, native browser install lifecycle and verified production build artifacts (PR #424, merge 2300873968769ccffd57483826171e75963e452e). Remaining: supported-browser/device installability and offline-startup E2E matrix, service-worker upgrade/rollback recovery, and accessibility verification across install/update states. Protected academic-data caching and durable synchronization belong to OFF-002/OFF-003 and are not claimed here. OFF-001 remains in progress, not whole-module accepted. |
 | OFF-002 | Offline and device capabilities | IndexedDB local persistence | OFF-001, IAM-001 | In progress | IndexedDB cache partitions approved read-only course/catalogue/content/calendar data by tenant and user, enforces sensitive-field and size limits, bounded TTL, lifecycle cleanup and stored-entry integrity revalidation; browser E2E, quota/migration/cross-tab handling and durable sync/conflict resolution remain outstanding. |
 | OFF-003 | Offline and device capabilities | Durable offline synchronization engine | OFF-002, INT-003 | Planned | Queued changes synchronize reliably with retry and observability. |
@@ -111,8 +111,8 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 ## Catalog totals
 - Product-domain groupings: 16 (the separate repository-foundation workstream is tracked in the roadmap and is not a product module).
 - Atomic modules in catalog v0.1.0: 91.
-- In-progress modules: 58 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, ACA-008, LRN-002, LRN-003, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, PPL-002, FIN-005, FIN-007, LIB-001, COM-003, COM-004, COM-005, MAC-002, MAC-004, MAC-005, MAD-002, MAD-003, MAD-004, MAD-005, INT-001, INT-002, INT-003, INT-004, DEV-001, OFF-001, OFF-002, OFF-004, OPS-002, OPS-003, OPS-004, OPS-005, OPS-006, ANA-001, ANA-002).
-- Planned modules: 33.
+- In-progress modules: 59 (PLT-001, PLT-002, PLT-003, PLT-004, PLT-005, PLT-006, IAM-001, IAM-002, IAM-003, IAM-004, IAM-005, IAM-006, IAM-007, IAM-008, ACA-001, ACA-002, ACA-003, ACA-004, ACA-005, ACA-006, ACA-007, ACA-008, LRN-002, LRN-003, LRN-005, LRN-007, LRN-008, REC-004, PPL-001, PPL-002, FIN-005, FIN-007, LIB-001, COM-003, COM-004, COM-005, MAC-002, MAC-004, MAC-005, MAD-002, MAD-003, MAD-004, MAD-005, INT-001, INT-002, INT-003, INT-004, DEV-001, DEV-004, OFF-001, OFF-002, OFF-004, OPS-002, OPS-003, OPS-004, OPS-005, OPS-006, ANA-001, ANA-002).
+- Planned modules: 32.
 - Implemented modules: 0.
 - Verified modules: 0.
 - Remaining modules not yet implemented/verified: 91.
