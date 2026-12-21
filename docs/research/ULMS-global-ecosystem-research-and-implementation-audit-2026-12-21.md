@@ -512,3 +512,31 @@ This refresh distinguishes ratified standards from drafts and from implementatio
 - MongoDB production development checklist: https://www.mongodb.com/docs/manual/administration/production-checklist-development/
 
 Research source status checked on 2026-12-21. Standards version/status must be rechecked before a conformance claim or procurement commitment.
+
+
+## 21. Live dual-repository path reconciliation — 2026-12-21
+
+Both repositories are reachable through their separately authorized GitHub connections. The recovered repository is no longer a 404. Neither repository may be treated as a disposable mirror.
+
+### 21.1 Main-branch snapshot
+
+- helloinnovators4/ulms main: df7ea16f9cca66e66261ccd9d9f889bc95e98bef, 520 tree entries, last pushed 2026-12-21T15:24:05Z. Its latest commit synchronizes original 91-module status registers (#311).
+- developulms/ulms main: 16c6f41e1439e2e7719f29219d43573886a9624e, 1,021 tree entries. Its latest main commit reconciles 91-module status after LRN-003.
+- Exact path comparison at these main snapshots: 104 shared paths, 416 companion-only paths, 917 primary-only paths. These are repository tree path counts, not code-equivalence or feature-completion counts.
+- The companion repository has 486 paths under the sampled application/source/docs path prefixes; the primary repository has 806 under the same prefixes. These counts include different layouts and are not directly comparable as functional module totals.
+- The companion repository's uppercase DOCS/ contains original phase and requirement evidence, including implementation phases 01–98, gradebook/replica-set hardening records, MAC/MAD, offline synchronization contracts, visual architecture, workstream execution records and source traceability artefacts. Preserve and disposition these deliberately.
+- The primary repository has a substantially larger current modular frontend/API/docs tree, including later phase records, expanded frontend workspaces, module catalogue tests, timetable and newer operational slices.
+
+### 21.2 Safe reconciliation rules
+
+1. Do not copy entire repositories or overwrite either main branch based on file counts.
+2. Keep helloinnovators4/ulms as the recovered source of historical requirement, phase and original visual evidence until each artifact has a recorded disposition.
+3. Keep developulms/ulms as the active development target for the current 91-module programme and whole-project frontend work, subject to explicit reconciliation.
+4. For each companion-only artifact, classify it as unique requirement/evidence to migrate; superseded historical record to preserve; duplicate to cross-link; or obsolete/conflicting content requiring domain decision.
+5. For source files with matching paths, compare blob contents and commit ancestry before choosing a canonical implementation. Shared paths do not guarantee identical content.
+6. Reconcile module status against merged code and acceptance evidence, not the companion's historic 44/47 snapshot or the primary's newer 46/45 snapshot.
+7. Keep both visual documentation collections distinct: master ULMS Visual Architecture and 91 Modules Programme visuals, including MAC, MAD and PWA/offline/device diagrams.
+
+### 21.3 Current blocker
+
+The exact path comparison proves repository reconciliation is not complete. A semantic file-by-file inventory, source-ID/requirement mapping, implementation provenance review and safe migration PRs are still required. No claim is made that the 416 companion-only paths have been migrated or that the 917 primary-only paths have been backported.
