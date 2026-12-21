@@ -4,7 +4,7 @@
 **Development repository:** `developulms/ulms`, default branch `main`  
 **Audited development main commit:** `421701bc0c433a20ba3568c33c61591ec1681ec3`  
 **Recovered repository:** `helloinnovators4/ulms`, default branch `main`  
-**Audited recovered main commit:** `CURRENT_RECOVERED_MAIN_SHA_PENDING_REFRESH`
+**Audited recovered main commit:** `8742782506cc53a8f9790db5608d60594a119759`
 
 This is an additive evidence and research refresh. It does not replace the canonical module catalogue, merge either repository, or claim production acceptance.
 
