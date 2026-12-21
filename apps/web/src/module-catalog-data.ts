@@ -383,8 +383,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-006",
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Staff/faculty records, affiliations and status are maintained securely."
+    "status": "In progress",
+    "acceptance": "Strict immutable draft profile and independent approval-evidence policy with bounded staff identifiers/names, effective-dated affiliations and sensitive-field rejection. Authenticated tenant-scoped API, reference resolution, permissions, persistence, lifecycle, dedicated workspace and end-to-end acceptance remain open."
   },
   {
     "id": "PPL-003",
