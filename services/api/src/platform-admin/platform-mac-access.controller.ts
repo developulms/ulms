@@ -14,6 +14,7 @@ export class PlatformMacAccessController {
   @Get("hosting")
   @Header("Cache-Control", "no-store, private")
   @Header("Pragma", "no-cache")
+  @RequireMfa()
   @ApiOperation({
     summary: "Verify access to the privileged Cloud and Hosting workspace",
     description: "Requires a trusted identity, signed recent MFA step-up and an active platform.hosting.manage grant. Every decision is transactionally audited."
