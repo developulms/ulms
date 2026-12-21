@@ -72,8 +72,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-001"
     ],
-    "status": "Planned",
-    "acceptance": "MFA enrollment, challenge, recovery and privileged-user enforcement work."
+    "status": "In progress",
+    "acceptance": "Trusted OIDC MFA evidence is enforced by fail-closed route metadata on privileged MAC grant, hosting, demo-data and audit operations; provider enrollment/challenge/recovery, complete sensitive-route inventory and live IdP/browser acceptance remain outstanding."
   },
   {
     "id": "IAM-003",
