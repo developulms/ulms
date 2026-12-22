@@ -405,7 +405,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-002"
     ],
     "status": "In progress",
-    "acceptance": "Deterministic staff assignment policy validates tenant/staff/role/actor scope, canonical UTC intervals, full availability-window containment, unavailable-period exclusion and non-overlap with active assignments using half-open intervals; authenticated reference resolution, MongoDB persistence/concurrency protection, audit/outbox, calendar/timetable integration, staff workspace and replica-set/browser acceptance remain outstanding."
+    "acceptance": "UTC staff scheduling policy enforces trusted tenant/staff/role/actor scope, availability containment, unavailable-window exclusion and active booking conflicts; complementary effective-dated assignment policy validates trusted-tenant employment intervals, IANA timezone, sorted non-overlapping weekly availability and deterministic effective-date conflicts. Persistence, authorization, concurrency-safe booking, audit/outbox, calendar/timetable integration, staff workspace and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "PPL-005",
