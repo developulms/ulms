@@ -58,6 +58,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
       if (sequence !== courseSpaceLoadSequence.current) return;
       if (!isLearningCourseSpaceList(result)) throw new Error("The learning API returned an invalid course-space list.");
       setCourseSpaces(result.items);
+      setSelectedCourseOfferingId(current => result.items.some(item => item.courseOfferingId === current) ? current : "");
       setCourseSpacesState("ready");
     } catch (error) {
       if (sequence !== courseSpaceLoadSequence.current) return;
