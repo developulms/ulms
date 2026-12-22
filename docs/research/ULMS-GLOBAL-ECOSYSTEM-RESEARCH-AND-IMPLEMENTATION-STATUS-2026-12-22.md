@@ -228,7 +228,7 @@ These six status changes describe partial implementation, not completed modules.
 
 ## Later 22 December checkpoint — consolidated delivery branch
 
-This addendum supersedes earlier same-day proposed-branch counts in this document. The canonical `main` branch remains at 66 In progress / 25 Planned until the open consolidated PR #939 is merged. The PR #939 integration branch now carries 74 In progress / 17 Planned across the same 91 unique module IDs. This branch count includes eight partial increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. None is fully accepted.
+At that earlier same-day checkpoint, before PR #940 merged, main was still 66 In progress / 25 Planned and the PR #939 integration branch carried 74 In progress / 17 Planned across the same 91 unique module IDs. This branch count includes eight partial increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. None is fully accepted.
 
 FIN-001 now has a deterministic fee-schedule policy and focused tests in `services/api/src/finance/fee-schedule-policy.ts` and `services/api/test/fee-schedule-policy.test.cjs`. Its implementation remains partial: tenant reference resolution, persistence, schedule overlap/concurrency controls, authenticated API, transactional audit/outbox, Finance workspace, billing integration, replica-set and browser acceptance remain outstanding.
 
