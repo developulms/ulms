@@ -34,3 +34,19 @@ export function isDashboardOverview(value) {
     d.hidden + d.visible === d.total &&
     d.test + d.sandbox === d.total;
 }
+
+function plainRecord(value) {
+  return !!value && typeof value === "object" && !Array.isArray(value) &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+}
+function exactKeys(value, keys) {
+  return Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
+}
+export function isHealthLiveness(value) {
+  return plainRecord(value) && exactKeys(value, ["status", "service"]) &&
+    value.status === "ok" && value.service === "ulms-api";
+}
+export function isHealthReadiness(value) {
+  return plainRecord(value) && exactKeys(value, ["status", "database", "authentication"]) &&
+    value.status === "ready" && value.database === "connected" && value.authentication === "configured";
+}
