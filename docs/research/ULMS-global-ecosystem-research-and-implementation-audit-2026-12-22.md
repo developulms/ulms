@@ -674,3 +674,10 @@ This is deliberately a narrow first increment, not a platform-wide health system
 - **Canonical catalogue:** 91 modules / 16 workstreams / **88 In progress / 3 Planned / 0 fully accepted / 0 verified complete**. The remaining Planned modules are DEV-002, ANA-003 and ANA-004.
 - **PR #976 — MAD-001:** merged at `6b29dcc5894bc422a1ac73126a89b136f1c9ec46`. The authenticated MAD workspace now polls the public API liveness and readiness endpoints with no-store requests, no bearer token forwarding, strict response contracts and stale-response guards. It reports only the API instance reached by the dashboard; it does not establish fleet-wide, worker, queue/outbox, provider, infrastructure, SLI/SLO history, capacity or incident health. The exact-head CI, CodeQL, dependency review and repository-governance workflows passed. MAD-001 remains partial and unaccepted.
 - **Companion repository:** the latest inspected 91-row catalogue remains 75 In progress / 16 Planned; code and acceptance parity are not implied by the primary merge.
+
+
+## MAD-001 aggregate health policy follow-up — 22 December 2026
+
+Branch `feat/mad-001-aggregate-health-policy-current-mainline-20261222` is based on the post-PR #976 mainline (88 In progress / 3 Planned). It adds a pure aggregate health snapshot policy and tests to complement the serving-API liveness/readiness UI already merged by PR #976. The policy validates 1–100 unique component observations, bounded identifiers/labels/source references, canonical UTC timestamps, optional P95/error/availability metrics, freshness, worst-case status and reconciled counts. Stale snapshots and component observations become unknown. It rejects tenant/user identifiers, credential fields, URLs, arbitrary fields, accessor properties and malformed metrics.
+
+This branch does not change module counts, add live probes, collect telemetry, persist health history, provide fleet-wide aggregation or implement alert delivery. Exact-head CI and security checks are pending. MAD-001 remains In progress and unaccepted.
