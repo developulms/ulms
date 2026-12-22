@@ -93,7 +93,7 @@ export function buildCrossDomainSearchPlan(input: unknown, trustedSearchContext:
   const page = source.page === undefined ? 1 : positiveInteger(source.page, "page", 1, 100);
   const pageSize = source.pageSize === undefined ? 20 : positiveInteger(source.pageSize, "pageSize", 1, 50);
   const offset = (page - 1) * pageSize;
-  if (offset > 5000) bad("Search offset exceeds the bounded result window.");
+  if (offset > 4000) bad("Search offset exceeds the bounded result window.");
 
   const sort = source.sort === undefined ? "relevance" : source.sort;
   if (typeof sort !== "string" || !SORTS.has(sort)) bad("Search sort is unsupported.");
