@@ -187,6 +187,7 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
     byteLimit: context.maxBytes,
     visibility: report.visibility,
     minimumCohortSize: report.minimumCohortSize,
+    requiresApproval,
     approvalStatus,
     canQueue: approvalStatus !== "pending",
     reauthorizeAtExecution: true as const,
@@ -204,18 +205,19 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
 /** Re-evaluates persisted export metadata against current tenant/report/permission state. */
 export function evaluateSecureExportExecution(plan: unknown, trustedExecutionContext: unknown, now = new Date()) {
   const source = strictRecord(plan,
-    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "schedule", "rowLimit", "byteLimit", "visibility", "minimumCohortSize", "approvalStatus", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"],
-    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "rowLimit", "byteLimit", "visibility", "minimumCohortSize", "approvalStatus", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"], "Export plan");
+    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "schedule", "rowLimit", "byteLimit", "visibility", "minimumCohortSize", "requiresApproval", "approvalStatus", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"],
+    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "rowLimit", "byteLimit", "visibility", "minimumCohortSize", "requiresApproval", "approvalStatus", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"], "Export plan");
   const context = strictRecord(trustedExecutionContext,
     ["tenantId", "requesterSubjectId", "reportId", "reportVersion", "reportActive", "requesterActive", "permissionGranted", "recipientReferences", "approvalStillValid", "cohortSize"],
     ["tenantId", "requesterSubjectId", "reportId", "reportVersion", "reportActive", "requesterActive", "permissionGranted", "recipientReferences", "approvalStillValid"], "Trusted execution context");
   const recipients = referenceArray(source.recipientReferences, "plan recipients", 1, 20);
   const currentRecipients = referenceArray(context.recipientReferences, "current recipients", 1, 20);
   const approvalStatus = source.approvalStatus;
-  const approvalValid = approvalStatus === "not_required" || (approvalStatus === "approved" && context.approvalStillValid === true);
+  const requiresApproval = source.requiresApproval === true;
+  const approvalValid = requiresApproval ? approvalStatus === "approved" && context.approvalStillValid === true : approvalStatus === "not_required";
   const aggregateValid = source.visibility !== "platform_aggregate_only" ||
     (Number.isSafeInteger(context.cohortSize) && (context.cohortSize as number) >= (source.minimumCohortSize as number));
-  const flagsValid = source.canQueue === (approvalStatus !== "pending") && source.reauthorizeAtExecution === true &&
+  const flagsValid = typeof source.requiresApproval === "boolean" && source.canQueue === (approvalStatus !== "pending") && source.reauthorizeAtExecution === true &&
     source.reauthorizeRecipientsAtDelivery === true && source.encryptArtifactAtRest === true && source.requireIntegrityDigest === true &&
     source.privateArtifactOnly === true && source.publicUrlForbidden === true && source.auditWithoutReportRows === true;
   const valid = source.schemaVersion === 1 && IDENTIFIER.test(String(source.tenantId)) &&
@@ -223,7 +225,9 @@ export function evaluateSecureExportExecution(plan: unknown, trustedExecutionCon
     typeof source.reportVersion === "string" && SEMVER.test(source.reportVersion) &&
     typeof source.format === "string" && FORMATS.has(source.format) &&
     typeof source.purpose === "string" && source.purpose.trim().length >= 10 && source.purpose.length <= 240 &&
-    Number.isSafeInteger(source.retentionDays) && Number.isSafeInteger(source.rowLimit) && Number.isSafeInteger(source.byteLimit) &&
+    Number.isSafeInteger(source.retentionDays) && (source.retentionDays as number) >= 1 && (source.retentionDays as number) <= 90 &&
+    Number.isSafeInteger(source.rowLimit) && (source.rowLimit as number) >= 1 && (source.rowLimit as number) <= 10000 &&
+    Number.isSafeInteger(source.byteLimit) && (source.byteLimit as number) >= 1024 && (source.byteLimit as number) <= 100 * 1024 * 1024 &&
     (approvalStatus === "not_required" || approvalStatus === "approved") && approvalValid && aggregateValid && flagsValid &&
     source.formulaInjectionProtectionRequired === (source.format === "csv" || source.format === "xlsx") &&
     source.macrosAndActiveContentForbidden === (source.format === "xlsx" || source.format === "pdf") &&
