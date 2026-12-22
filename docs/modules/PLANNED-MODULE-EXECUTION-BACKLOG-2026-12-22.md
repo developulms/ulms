@@ -1,8 +1,8 @@
-# Planned-module execution backlog — 2026-12-22
+# Partial-module execution backlog — 2026-12-22
 
 **Current status:** No modules are labelled Planned on primary mainline after PR #993 and PR #997 moved ANA-004 and ANA-003 into In progress with partial policy foundations. This file is retained as a forward execution backlog for unfinished modules and acceptance work, not as a claim that the programme is complete.
 
-**Mainline:** 91 modules / 16 workstreams / 91 In progress / 0 Planned / 0 fully accepted / 0 verified complete at `3c0d3e202bc1119cc73ded118ba6941b08d1d758`.
+**Mainline code baseline:** 91 modules / 16 workstreams / 91 In progress / 0 Planned / 0 fully accepted / 0 verified complete after PR #997 at `3c0d3e202bc1119cc73ded118ba6941b08d1d758`. Documentation status reconciliation merged in PR #1003 at `aee5a5a5b605ad035c87afb52b67b2b3e3006d5e`.
 
 ## Newly activated partial analytics modules
 
