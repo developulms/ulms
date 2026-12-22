@@ -227,3 +227,8 @@ Repository evidence:
 - Companion repository: https://github.com/helloinnovators4/ulms
 
 This audit is a dated snapshot. Recompute the catalogue from row-level source data and refresh repository heads, PR states, workflow results and parity evidence before future status claims.
+
+
+## PR overlap review — 2026-12-22 follow-up
+
+A direct changed-file and patch comparison confirms that PR #936 and PR #937 both change the same eight paths: structured module catalogue data, catalogue integrity tests, frontend traceability, COM-001 module specification, canonical catalogue, 22-Dec research status, announcement policy source and announcement policy tests. Their patches are **not identical**. PR #936 changes 15 files and supplies a broader 172-line announcement policy plus 99 lines of focused tests while carrying six other module increments. PR #937 changes 8 files and supplies a shorter 38-line policy and 8-line test file; its catalogue and research changes do not match PR #936's 73/18 proposal. This is a substantive branch reconciliation, not a harmless duplicate PR. Preserve both sets of useful work, select one canonical COM-001 implementation, rebase/reconcile the seven-module increment, and rerun exact-head checks before merging either.
