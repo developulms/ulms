@@ -35,6 +35,7 @@ test("rejects unregistered metrics, service IDs, environments and unit mismatche
   assert.throws(() => createPrivacySafeMetricSample(sample({ serviceId: "student-123" }), now));
   assert.throws(() => createPrivacySafeMetricSample(sample({ environment: "personal-laptop" }), now));
   assert.throws(() => createPrivacySafeMetricSample(sample({ unit: "seconds" }), now));
+  assert.throws(() => createPrivacySafeMetricSample(sample({ metricName: "ulms.worker.queue.lag_ms", unit: "milliseconds", dimensions: { queue: "default" } }), now));
 });
 
 test("rejects tenant, subject, personal and secret-bearing fields", () => {
@@ -71,7 +72,7 @@ test("rejects malformed or accessor-backed objects without invoking getters", ()
 });
 
 test("validates a homogeneous duplicate-free batch", () => {
-  const result = validatePrivacySafeMetricBatch([sample(), sample({ sampleId: "metric_sample00002", metricName: "ulms.worker.queue.lag_ms", unit: "milliseconds", value: 20, serviceId: "ulms-worker", dimensions: { queue: "default" } })], now);
+  const result = validatePrivacySafeMetricBatch([sample(), sample({ sampleId: "metric_sample00002", metricName: "ulms.http.server.error_rate_bps", unit: "basis_points", value: 120, dimensions: { routeGroup: "academic" } })], now);
   assert.equal(result.sampleCount, 2);
   assert.equal(result.serviceId, "ulms-api");
   assert.equal(Object.isFrozen(result.samples), true);
