@@ -51,7 +51,7 @@ function credits(value, field) {
 }
 
 function timestamp(value, field) {
-  const datePart = typeof value === "string" ? value.slice(0, 10) : "";\n  const calendarDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(datePart) ? new Date(datePart + "T00:00:00.000Z") : null;\n  if (typeof value !== "string" || !TIMESTAMP.test(value) || !calendarDate || calendarDate.toISOString().slice(0, 10) !== datePart || !Number.isFinite(Date.parse(value))) {
+  const datePart = typeof value === "string" ? value.slice(0, 10) : "";\n  const calendarDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(datePart) ? new Date(datePart + "T00:00:00.000Z") : null;\n  if (typeof value !== "string" || !TIMESTAMP.test(value) || !calendarDate || !Number.isFinite(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== datePart || !Number.isFinite(Date.parse(value))) {
     invalid(field, "must be a valid ISO-8601 timestamp with an explicit timezone.");
   }
   return new Date(value).toISOString();
