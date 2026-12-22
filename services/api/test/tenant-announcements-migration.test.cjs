@@ -1,13 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { tenantAnnouncementsMigration } = require("../dist/database/migrations/0052-tenant-announcements");
+const { tenantAnnouncementsMigration } = require("../dist/database/migrations/0055-tenant-announcements");
 const { ULMS_MIGRATIONS } = require("../dist/database/migrations/registry");
 
 const strictOutbox = { options: { validator: { $jsonSchema: { bsonType: "object" } }, validationLevel: "strict", validationAction: "error" } };
 
 test("migration 0052 is registered after tenant notifications migration", () => {
   const previous = ULMS_MIGRATIONS.findIndex(item => item.version === "0051");
-  const current = ULMS_MIGRATIONS.findIndex(item => item.version === "0052");
+  const current = ULMS_MIGRATIONS.findIndex(item => item.version === "0055");
   assert.ok(previous >= 0);
   assert.equal(current, previous + 1);
   assert.equal(ULMS_MIGRATIONS[current].checksum, tenantAnnouncementsMigration.checksum);
