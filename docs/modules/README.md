@@ -212,3 +212,5 @@ PR #1010 also merged a pure linked FIN-002 compensating-reversal policy with exa
 
 - [COM-001 — Announcement API lifecycle](../communications/com-001-announcement-api-lifecycle.md): tenant-scoped draft/scheduled/publish/withdraw API, strict migration 0056, optimistic lifecycle versioning and transactional outbox events; current-mainline proposal PR #1019.
 - [COM-001 — Announcement workspace](../communications/com-001-announcement-workspace.md): authenticated communications workspace for tenant announcement authoring, filtering and lifecycle actions; scheduled publication and recipient delivery remain incomplete.
+
+- [PPL-003 — Academic responsibilities](../architecture/ppl-003-effective-dated-responsibilities.md): current mainline contains immutable effective-dated staff responsibility normalization and deterministic inclusive-overlap detection. Policy-only foundation; tenant persistence, authenticated APIs, approvals, audit/outbox and Faculty workspace remain open.
