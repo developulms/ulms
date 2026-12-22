@@ -14,7 +14,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 - [LIB-005 — Library fines and charges](LIB-005-library-fines-and-charges.md): deterministic tenant-bound overdue/lost/damage assessment policy; durable assessment, FIN-002 posting, API, worker, workspace and replica-set/browser acceptance remain open.
 
 - [MAC-003 — Security policy administration](MAC-003-security-policy-administration.md): privileged version-bound policy-change authorization with independent approvals and phishing-resistant MFA; durable registry, enforcement propagation, transactional audit/outbox and MAC workspace remain open.
-- [LRN-001 — Course learning workspace](LRN-001-course-learning-workspace.md): existing fail-closed course capability policy plus a proposed authenticated student course-space API and responsive course-card/assignment-filtering slice; instructor workspace, course content, replica-set and browser acceptance remain open.
+- [LRN-001 — Course learning workspace](LRN-001-course-learning-workspace.md): existing fail-closed course capability policy plus an authenticated student course-space API and responsive course-card/assignment-filtering slice merged in PR #967; instructor workspace, course content, replica-set and browser acceptance remain open.
 
 - [LRN-002 — Learning content management](LRN-002-learning-content-management.md): immutable versioned metadata and permissioned draft/publish/archive policy; durable API, object storage and audience enforcement remain open.
 - [OFF-004 — Synchronization conflict resolution](OFF-004-synchronization-conflict-resolution.md): deterministic version-aware decisions; durable replay, user resolution and transactional audit remain open.
