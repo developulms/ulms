@@ -143,7 +143,8 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 ## Planned-module execution
 
 - [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 16 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
-- [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the detailed module specification and first policy increment. It is now In progress; persistence, APIs, audit/outbox, Finance workspace and end-to-end acceptance remain open.\n- [PPL-004 staff assignments and availability](PPL-004-staff-assignments-availability.md) now has a trusted-tenant effective-dated assignment policy and timezone-aware weekly availability validation; persistence, authorization, approvals, audit/outbox and workspace integration remain open.
+- [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the detailed module specification and first policy increment. It is now In progress; persistence, APIs, audit/outbox, Finance workspace and end-to-end acceptance remain open.
+- [PPL-004 staff assignments and availability](PPL-004-staff-assignments-availability.md) now has a trusted-tenant effective-dated assignment policy and timezone-aware weekly availability validation; persistence, authorization, approvals, audit/outbox and workspace integration remain open.
 
 
 ## Parallel module batch — 2026-12-22
@@ -156,6 +157,7 @@ The reconciled delivery branch starts partial implementation work for nine modul
 - REC-001 — grade entry.
 - REC-002 — grade review and approval.
 - REC-003 — results publication.
-- FIN-001 — fee structure and pricing rules; integer minor-unit fee schedule policy and independent versioned publication.\n- PPL-004 — staff assignments and availability; trusted-tenant effective-dated assignments and IANA-timezone weekly availability policy.
+- FIN-001 — fee structure and pricing rules; integer minor-unit fee schedule policy and independent versioned publication.
+- PPL-004 — staff assignments and availability; trusted-tenant effective-dated assignments and IANA-timezone weekly availability policy.
 
 All nine remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. Development main records 74 In progress / 17 Planned after PR #940 merged. This PPL-004 branch proposes 75 In progress / 16 Planned; PPL-004 remains partial until tenant reference resolution, persistence, RBAC/ABAC, audit/outbox, Faculty/timetable workspace and acceptance pass.
