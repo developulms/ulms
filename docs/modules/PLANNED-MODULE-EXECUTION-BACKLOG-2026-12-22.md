@@ -1,21 +1,21 @@
 # Planned-module execution backlog — 2026-12-22
 
 **Source:** canonical docs/modules/catalog.md on development main after PR #970 merged.  
-**Scope:** all 4 modules remaining Planned on the current mainline after PR #970 merged LIB-005. LRN-001, MAC-003 and LIB-005 are active partial modules, not accepted.  
-**Mainline status:** 91 modules / 16 workstreams / 87 In progress / 4 Planned / 0 fully accepted / 0 verified complete after PR #970 merged at `b28e95a0f5e02e57dc13c3d0992685e16d244dd7`.
+**Scope:** all 4 modules remaining Planned on the current mainline after LRN-001, MAC-003 and LIB-005 merged; PR #973 proposes moving DEV-002 into active work, but it remains Planned on main until merged.  
+**Mainline status:** mainline records 87 In progress / 4 Planned after PR #970; PR #973 proposes 88/3 after DEV-002.
 
 ## Complete planned inventory
 
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
 | MAD-001 — Platform and service health overview | Master Admin Dashboard | OPS-002, OPS-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+| DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | Complete the proposed metadata policy with secure secret issuance, durable registry, atomic quotas, gateway enforcement, audit/outbox and acceptance evidence. |
 | ANA-003 — Secure export and scheduled report delivery | Reporting, search and data insights | ANA-001, COM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | ANA-004 — Cross-domain search and discovery | Reporting, search and data insights | IAM-004, PLT-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 
 ## Parallel delivery lanes
 
-1. **Learning and records:** finish the active assignment, Gradebook and result publication increments; continue the remaining LRN-001 content, authoring, resource, activity and instructor workflows against the merged PR #967 course-space foundation and complete remaining transcript/records dependencies after prerequisites. Keep assignment, Gradebook, moderation, result release and transcript issuance as separate audited workflows.
+1. **Learning and records:** finish the active assignment, Gradebook and result publication increments; finish LRN-001's remaining course-content, activity, progress and interoperability scope after the merged student course-space slice, and complete remaining transcript/records dependencies after prerequisites. Keep assignment, Gradebook, moderation, result release and transcript issuance as separate audited workflows.
 2. **Finance:** fee schedule, student ledger, payments, settlement, receipts and refunds form a governed chain. Use integer minor units with explicit ISO currency, immutable ledger entries, idempotent provider events and independent approval for adjustments/refunds.
 3. **People and library:** staff/student identity and ownership foundations precede profile/document workflows; digital licensing remains separate from physical circulation and holdings.
 4. **Communications:** announcement publishing must integrate with existing audience, template and delivery policy; communication preferences and consent gate each channel.
@@ -34,9 +34,9 @@
 
 ## Immediate execution order
 
-1. Keep the four remaining Planned modules visible: MAD-001, DEV-002, ANA-003 and ANA-004.
-2. Continue the highest-value dependency-ready work in parallel: MAD-001 after OPS-002/OPS-003, DEV-002 after IAM-005/DEV-001, and analytics after the relevant metrics, communications and IAM foundations.
-3. Continue partial active modules (including LRN-001, MAC-003, LIB-005, finance, records, people and offline) in parallel without duplicating already-merged slices.
-4. Each increment should include API, UI, persistence/migration, tests and acceptance documentation where warranted.
-5. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists; run exact-head checks in both repositories independently.
+1. Keep PR #973's DEV-002 increment isolated from already-merged LIB-005 and LRN-001 work; verify exact-head CI/security/governance before merge.
+2. Keep existing module streams moving while starting the highest-value independent planned work in dependency-ready lanes.
+3. Select one module per dependency-ready lane; each implementation increment should include API, UI, migration, tests and acceptance documentation where warranted.
+4. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists.
+5. Run exact-head checks in both repositories independently and retain companion-repository architecture-specific evidence.
 
