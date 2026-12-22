@@ -316,4 +316,4 @@ Additional primary sources:
 
 ### Current consolidated PR status
 
-PR #939 latest checked head: `f1c632cf7a66a1cf39c5c267b679b105d09fcf1e`. Exact-head workflows are queued/running at this audit checkpoint; dependency review has passed, while CI, CodeQL, API container and governance are not yet all complete. Do not merge until all required checks on this exact head pass.
+PR #939 latest checked head: `6ee810527a613b1a0418e29b30745c62d7d1469b`. The latest exact-head workflows have been queued on the current head; their results are pending. Do not merge until dependency review, CI, CodeQL, API container and repository governance all pass on this exact commit. Do not merge until all required checks on this exact head pass.
