@@ -56,12 +56,41 @@ export function createApiCredentialRecord(input:unknown,trustedTenantId:unknown,
  return Object.freeze({tenantId:resolvedTenantId,credentialId,ownerId,keyPrefix:source.keyPrefix,credentialHash:source.credentialHash,environment:source.environment as ApiCredentialEnvironment,scopes:Object.freeze([...source.scopes]),quota:Object.freeze({requests,windowSeconds}),idempotencyKey:source.idempotencyKey,issuedAt,expiresAt,status:"active",version:1,createdBy:actor.actorId,createdAt:issuedAt});
 }
 
+function validatedCredentialRecord(value:unknown):ApiCredentialRecord {
+ const r=strictRecord(value,["tenantId","credentialId","ownerId","keyPrefix","credentialHash","environment","scopes","quota","idempotencyKey","issuedAt","expiresAt","status","version","createdBy","createdAt","revokedAt","revokedBy","revocationReason"],
+  ["tenantId","credentialId","ownerId","keyPrefix","credentialHash","environment","scopes","quota","idempotencyKey","issuedAt","expiresAt","status","version","createdBy","createdAt"],"credential record");
+ if(r.tenantId!==null)identifier(r.tenantId,"credential.tenantId");
+ identifier(r.credentialId,"credential.credentialId");identifier(r.ownerId,"credential.ownerId");identifier(r.createdBy,"credential.createdBy");
+ if(typeof r.environment!=="string"||!ENVIRONMENTS.has(r.environment))fail("Stored credential environment is invalid.");
+ if(typeof r.keyPrefix!=="string"||!PREFIX.test(r.keyPrefix)||((r.environment==="production")!==(r.keyPrefix.startsWith("ulms_live_"))))fail("Stored credential prefix and environment do not match.");
+ if(typeof r.credentialHash!=="string"||!HASH.test(r.credentialHash))fail("Stored credential digest is invalid.");
+ if(!Array.isArray(r.scopes)||r.scopes.length<1||r.scopes.length>30||r.scopes.some(x=>typeof x!=="string"||!SCOPE.test(x))||new Set(r.scopes).size!==r.scopes.length)fail("Stored credential scopes are invalid.");
+ const quota=strictRecord(r.quota,["requests","windowSeconds"],["requests","windowSeconds"],"credential quota");
+ positive(quota.requests,"quota.requests",1,100000);positive(quota.windowSeconds,"quota.windowSeconds",1,86400);
+ if(typeof r.idempotencyKey!=="string"||!IDEMPOTENCY.test(r.idempotencyKey))fail("Stored credential idempotency key is invalid.");
+ const issuedAt=instant(r.issuedAt,"credential.issuedAt"),expiresAt=instant(r.expiresAt,"credential.expiresAt");
+ const lifetime=Date.parse(expiresAt)-Date.parse(issuedAt);if(lifetime<=0||lifetime>366*86400000)fail("Stored credential lifetime is invalid.");
+ instant(r.createdAt,"credential.createdAt");positive(r.version,"credential.version",1,Number.MAX_SAFE_INTEGER);
+ if(r.status!=="active"&&r.status!=="revoked")fail("Stored credential status is invalid.");
+ const hasRevocation=["revokedAt","revokedBy","revocationReason"].some(k=>Object.prototype.hasOwnProperty.call(r,k));
+ if(r.status==="active"&&hasRevocation)fail("Active credential cannot contain revocation metadata.");
+ if(r.status==="revoked"){
+  if(!Object.prototype.hasOwnProperty.call(r,"revokedAt")||!Object.prototype.hasOwnProperty.call(r,"revokedBy")||!Object.prototype.hasOwnProperty.call(r,"revocationReason"))fail("Revoked credential requires complete revocation metadata.");
+  const revokedAt=instant(r.revokedAt,"credential.revokedAt");if(Date.parse(revokedAt)<Date.parse(issuedAt))fail("Credential revocation cannot predate issuance.");
+  identifier(r.revokedBy,"credential.revokedBy");
+  if(typeof r.revocationReason!=="string"||r.revocationReason.trim()!==r.revocationReason||r.revocationReason.length<10||r.revocationReason.length>500)fail("Stored credential revocation reason is invalid.");
+ }
+ return value as ApiCredentialRecord;
+}
+
 /** Evaluates one request against trusted route context and a quota snapshot; storage must atomically reserve quota before execution. */
 export function evaluateApiCredentialUse(recordValue:unknown,trustedRequestContext:unknown,presentedCredentialHash:unknown,usageSnapshot:unknown):ApiCredentialDecision{
- const r=strictRecord(recordValue,["tenantId","credentialId","ownerId","keyPrefix","credentialHash","environment","scopes","quota","idempotencyKey","issuedAt","expiresAt","status","version","createdBy","createdAt","revokedAt","revokedBy","revocationReason"],
-  ["tenantId","credentialId","ownerId","keyPrefix","credentialHash","environment","scopes","quota","idempotencyKey","issuedAt","expiresAt","status","version","createdBy","createdAt"],"credential record");
+ const r=validatedCredentialRecord(recordValue);
  const context=strictRecord(trustedRequestContext,["tenantId","environment","requestedScope","platformAccess","now"],["tenantId","environment","requestedScope","platformAccess","now"],"trusted request context");
  const now=instant(context.now,"request.now"),requestedScope=typeof context.requestedScope==="string"&&SCOPE.test(context.requestedScope)?context.requestedScope:fail("Requested scope is invalid.");
+ if(context.tenantId!==null)identifier(context.tenantId,"request.tenantId");
+ if(typeof context.environment!=="string"||!ENVIRONMENTS.has(context.environment))fail("Request environment is invalid.");
+ if(typeof context.platformAccess!=="boolean")fail("Trusted platform-access flag must be boolean.");
  if(typeof r.credentialHash!=="string"||!HASH.test(r.credentialHash)||typeof presentedCredentialHash!=="string"||!HASH.test(presentedCredentialHash))return Object.freeze({allowed:false,reason:"invalid_credential",remaining:0,windowResetsAt:null});
  const a=Buffer.from(r.credentialHash,"hex"),b=Buffer.from(presentedCredentialHash,"hex");
  if(a.length!==b.length||!timingSafeEqual(a,b))return Object.freeze({allowed:false,reason:"invalid_credential",remaining:0,windowResetsAt:null});
@@ -78,8 +107,13 @@ export function evaluateApiCredentialUse(recordValue:unknown,trustedRequestConte
  const usage=strictRecord(usageSnapshot,["windowStartedAt","requestsUsed"],["windowStartedAt","requestsUsed"],"quota usage");
  const windowStartedAt=instant(usage.windowStartedAt,"usage.windowStartedAt"),requestsUsed=positive(usage.requestsUsed,"usage.requestsUsed",0,Number.MAX_SAFE_INTEGER);
  if(Date.parse(windowStartedAt)>Date.parse(now))throw new ConflictException("Quota window begins after the trusted request time.");
- const resetAt=new Date(Date.parse(windowStartedAt)+windowSeconds*1000).toISOString();
- const used=Date.parse(now)-Date.parse(windowStartedAt)>=windowSeconds*1000?0:requestsUsed;
+ const windowMs=windowSeconds*1000,elapsed=Date.parse(now)-Date.parse(windowStartedAt);
+ const windowIndex=Math.floor(elapsed/windowMs);
+ if(!Number.isSafeInteger(windowIndex))throw new ConflictException("Quota window index is outside the supported range.");
+ const resetDate=new Date(Date.parse(windowStartedAt)+(windowIndex+1)*windowMs);
+ if(!Number.isFinite(resetDate.getTime()))throw new ConflictException("Quota reset time is outside the supported date range.");
+ const resetAt=resetDate.toISOString();
+ const used=windowIndex===0?requestsUsed:0;
  if(used>=limit)return Object.freeze({allowed:false,reason:"quota_exceeded",remaining:0,windowResetsAt:resetAt});
  return Object.freeze({allowed:true,reason:"allowed",remaining:limit-used-1,windowResetsAt:resetAt});
 }
@@ -87,14 +121,14 @@ export function evaluateApiCredentialUse(recordValue:unknown,trustedRequestConte
 /** Revokes a credential with optimistic versioning and an attributable reason. */
 export function revokeApiCredential(currentValue:unknown,trustedTenantId:unknown,trustedActorContext:unknown,input:unknown):ApiCredentialRecord{
  const actor=trustedActor(trustedActorContext,"developer.api_credential.revoke");
- const current=strictRecord(currentValue,["tenantId","credentialId","ownerId","keyPrefix","credentialHash","environment","scopes","quota","idempotencyKey","issuedAt","expiresAt","status","version","createdBy","createdAt","revokedAt","revokedBy","revocationReason"],
-  ["tenantId","credentialId","ownerId","keyPrefix","credentialHash","environment","scopes","quota","idempotencyKey","issuedAt","expiresAt","status","version","createdBy","createdAt"],"current credential");
+ const current=validatedCredentialRecord(currentValue);
  const tenantId=trustedTenantId===null?null:identifier(trustedTenantId,"trustedTenantId");
  if(current.tenantId!==tenantId||(tenantId===null&&actor.scope!=="platform")||(tenantId!==null&&actor.scope!=="tenant"))throw new ForbiddenException("Credential revocation is outside the trusted scope.");
  if(current.status!=="active")throw new ConflictException("Only active credentials can be revoked.");
  const source=strictRecord(input,["expectedVersion","revokedAt","reason"],["expectedVersion","revokedAt","reason"],"credential revocation");
  const expected=positive(source.expectedVersion,"expectedVersion",1,Number.MAX_SAFE_INTEGER);
  if(expected!==current.version)throw new ConflictException("Credential version is stale.");
+ if(expected===Number.MAX_SAFE_INTEGER)throw new ConflictException("Credential version cannot be incremented safely.");
  const revokedAt=instant(source.revokedAt,"revokedAt");
  if(typeof source.reason!=="string"||source.reason.trim()!==source.reason||source.reason.length<10||source.reason.length>500)fail("Revocation reason must be 10–500 characters of trimmed text.");
  return Object.freeze({...current,status:"revoked",version:expected+1,revokedAt,revokedBy:actor.actorId,revocationReason:source.reason}) as ApiCredentialRecord;
