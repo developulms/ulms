@@ -317,3 +317,12 @@ Additional primary sources:
 ### Current consolidated PR status
 
 PR #939 latest checked head: `6ee810527a613b1a0418e29b30745c62d7d1469b`. The latest exact-head workflows have been queued on the current head; their results are pending. Do not merge until dependency review, CI, CodeQL, API container and repository governance all pass on this exact commit. Do not merge until all required checks on this exact head pass.
+
+
+## REC-005 parallel delivery increment — 22 December 2026
+
+A separate branch starts REC-005 Academic transcript management from current development main. The new policy takes trusted tenant identity separately from client payload, strictly validates transcript and finalized-result records, normalizes timezone-aware timestamps, enforces bounded credit precision, rejects duplicate source results and duplicate course-offering attempts, deterministically sorts records, freezes the snapshot and verifies a canonical SHA-256 integrity checksum with constant-time comparison.
+
+This checksum is not a digital signature or proof of issuer identity. The branch does not yet read authorized released results, persist immutable revisions, sign official transcripts, implement revocation/reissue, append audit/outbox records, render official documents or provide the student/registrar workspace. Replica-set and browser acceptance remain outstanding.
+
+Development main remains 74 In progress / 17 Planned. The REC-005 branch proposes 75 In progress / 16 Planned after this ninth partial increment; no module is declared fully accepted.
