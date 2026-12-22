@@ -43,7 +43,7 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
 | Developer ecosystem | 4 | 3 | 1 |
-| Offline and device capabilities | 5 | 5 | 0 |
+| Offline and device capabilities | 5 | 4 | 1 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
 
