@@ -1,9 +1,7 @@
 const ENVIRONMENTS = new Set(["development", "test", "staging", "production"]);
 const SERVICES = new Set(["ulms-api", "ulms-worker", "ulms-mongodb", "ulms-outbox", "ulms-provider-adapter"]);
-const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const OPAQUE_SOURCE = /^src_[A-Za-z0-9_-]{8,120}$/;
 const SAMPLE_ID = /^metric_[A-Za-z0-9_-]{8,120}$/;
-const CONTROL = /[\u0000-\u001f\u007f]/;
 
 const REGISTRY = Object.freeze({
   "ulms.http.server.request.count": Object.freeze({ unit: "count", services: new Set(["ulms-api"]), min: 0, max: 1_000_000_000_000, dimensions: Object.freeze(["method", "statusClass", "routeGroup"]) }),
