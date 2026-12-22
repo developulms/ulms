@@ -1,8 +1,8 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #958 merged.  
+**Source:** canonical docs/modules/catalog.md on development main after PR #963 merged.  
 **Scope:** all 6 modules currently marked Planned on this branch.  
-**Mainline status:** mainline records 83 In progress / 8 Planned after PR #961; this branch proposes 84/7 after LIB-004 begins.
+**Mainline status:** mainline records 84 In progress / 7 Planned after PR #963; this branch proposes 85/6 after MAC-003 begins.
 
 ## Complete planned inventory
 
