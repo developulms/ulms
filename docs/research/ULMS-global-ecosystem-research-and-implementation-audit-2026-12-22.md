@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Current mainline baseline:** 78d089429e028764f051a5e2fc062025288697e3 (PR #952 merge); **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
+**Current mainline baseline:** 10cb1bb9847c45ebab0583322443ec57c6d61212 (PR #953 merge); **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -11,7 +11,7 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951 and PR #952. Current mainline is **79 In progress / 12 Planned / 0 fully accepted / 0 verified complete**. OFF-003 is proposed on this branch at **80 In progress / 11 Planned** and is not mainline until merged. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005 and PR #952 added FIN-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952 and PR #953. Current mainline is **80 In progress / 11 Planned / 0 fully accepted / 0 verified complete**. PR #953 merged OFF-003 at `10cb1bb9847c45ebab0583322443ec57c6d61212`; its exact-head CI, CodeQL, dependency review, API container and repository governance workflows all passed. This branch proposes FIN-006 at **81 In progress / 10 Planned**; it is not mainline until merged and verified. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005 and PR #952 added FIN-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
@@ -445,7 +445,7 @@ This policy does not itself call providers or perform cryptography. Provider-spe
 ## OFF-003 durable offline synchronization — 22 December 2026
 
 **Branch:** `feat/off-003-offline-sync-mainline-20261222`.  
-**Proposed status:** 80 In progress / 11 Planned. Mainline remains 79/12 until this PR is merged.
+**Merged:** PR #953 at `10cb1bb9847c45ebab0583322443ec57c6d61212`. **Mainline status after merge:** 80 In progress / 11 Planned.
 
 The branch adds a pure tenant/device-bound offline mutation-envelope policy and focused tests. Only public course content, internal preferences and draft workspaces are eligible; classification is derived by policy rather than supplied by the client. The policy bounds payload size and expiry, validates schema/version/sequence/digest/idempotency metadata, and records accepted/conflict/rejected sync outcomes bound to the exact operation. Conflicts are explicit and never silently resolved by last-write-wins.
 
@@ -460,3 +460,31 @@ IndexedDB persistence, encrypted local storage/device keys, Service Worker/backg
 The branch adds a pure tenant/device-bound offline mutation-envelope policy and focused tests. Only public course content, internal preferences and draft workspaces are eligible; classification is derived by policy rather than supplied by the client. The policy bounds payload size and expiry, validates schema/version/sequence/digest/idempotency metadata, and records accepted/conflict/rejected sync outcomes bound to the exact operation. Conflicts are explicit and never silently resolved by last-write-wins.
 
 IndexedDB persistence, encrypted local storage/device keys, Service Worker/background sync, durable server inbox/outbox, server-side payload canonicalization/digest recomputation, conflict UI, SDK integration and real-browser/replica-set acceptance remain outstanding. Sensitive official grades, attendance, transcripts, finance, identity and personnel records are excluded from generic offline storage.
+
+
+## FIN-006 refunds and financial adjustments — 22 December 2026
+
+**Branch:** `feat/fin-006-refund-governance-policy-20261222`.  
+**Proposed status:** 81 In progress / 10 Planned. Mainline remains 80/11 until this PR is merged and verified.
+
+The new pure policy binds refund requests to trusted captured payment and matching original FIN-002 ledger credit evidence. It reserves amounts across requested, approved, submitted and settled requests to prevent over-refunds; requires independent maker-checker review; and accepts terminal provider outcomes only when trusted-adapter verification matches provider, merchant account, payment/refund references, event, amount and currency.
+
+This policy does not provide durable refund reservations, authenticated APIs, provider refund creation/webhook cryptography, MongoDB persistence, transactional compensating ledger + audit + outbox posting, receipts, notification, Finance/MAC workspaces, or replica-set/browser acceptance. Concurrency safety must be implemented in the persistence/service transaction layer.
+
+## Global research reference refresh
+
+The implementation research continues to use primary standards and vendor documentation:
+
+- 1EdTech standards portal — Edu-API, LTI, QTI, CASE, Caliper, CLR and Open Badges: https://standards.1edtech.org/ . Edu-API addresses higher-education enterprise data exchange; LTI 1.3 provides secure tool launch and service integration; QTI 3.0 enables portable assessment content and results. ULMS must implement versioned adapters and conformance tests rather than claiming conformance from schema similarity alone.
+- LTI 1.3 Advantage implementation guide: https://standards.1edtech.org/lti/guides/implementation_guide/implementation-guide . Keep platform/tool registration, issuer/audience checks, signed launches, service scopes and assignment/grade exchange tenant-bound.
+- QTI 3.0 implementation and best practices: https://www.imsglobal.org/spec/qti/v3p0/impl/ . Assessment content portability must preserve accessibility metadata and item/test/result semantics.
+- WCAG 2.2 W3C Recommendation: https://www.w3.org/TR/wcag/ . Treat accessibility as a cross-cutting acceptance gate for every responsive role workspace and flow, not a one-off shell review.
+- MongoDB transactions and production considerations: https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/core/transactions-production-consideration/ . Use replica-set transactions for multi-document atomicity, keep transactions bounded and make retry/write-concern behavior explicit.
+- MongoDB change streams: https://www.mongodb.com/docs/manual/changestreams/ . Use durable resume-token handling and replay-safe consumers; change streams complement rather than replace the transactional outbox.
+- OAuth 2.0 Security Best Current Practice RFC 9700: https://www.rfc-editor.org/rfc/rfc9700.html . Apply modern authorization-code, redirect, token, PKCE and credential-handling safeguards.
+- NIST Cybersecurity Framework 2.0: https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20 . Map platform risks and evidence to Govern, Identify, Protect, Detect, Respond and Recover.
+- GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en . Implement purpose limitation, minimisation, accuracy, retention and accountability in data workflows.
+- EU AI Act implementation timeline: https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act . Maintain an AI-use-case inventory and re-check applicability dates and amendments before deploying AI features.
+- OpenTelemetry semantic conventions: https://opentelemetry.io/docs/specs/semconv/ . Standardize traces, metrics and logs across APIs, workers, event handlers, databases and infrastructure to support MAD.
+
+These sources are engineering references. They do not constitute ULMS legal advice, certification, security attestation or standards-conformance evidence.
