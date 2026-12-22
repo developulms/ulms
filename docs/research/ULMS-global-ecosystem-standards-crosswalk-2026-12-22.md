@@ -19,6 +19,16 @@ The most relevant ecosystem patterns are:
 7. **Platform architecture:** Open edX's documented APIs, independently deployed applications and micro-frontends, alongside Moodle's plugin-oriented extension model, reinforce stable extension points and domain-owned interfaces instead of core forks.
 8. **Data and operations:** MongoDB replica sets for production redundancy and multi-document transactions, schema validation for persistence contracts, change streams for durable event consumers, and OpenTelemetry for vendor-neutral traces, metrics and logs.
 
+## Research refresh — current standards and regulatory checkpoints (22 December 2026)
+
+This refresh records version and timeline details that materially affect the ULMS design baseline:
+
+- **1EdTech CLR/Open Badges:** the standards portal identifies CLR 2.0 and its errata as final, with a public-draft proposal for Open Badges 3.1 / CLR 2.1. Pin production adapters to released specifications; treat draft transfer APIs as exploratory, not stable contracts. <https://standards.1edtech.org/clr/> <https://www.1edtech.org/standards/open-badges>
+- **European Digital Identity Wallet:** the current published Architecture and Reference Framework is available as version 2.8.0. Its ecosystem distinguishes the user/wallet, PID and attestation providers, and relying parties. ULMS should keep credential issuer, holder, verifier, consent and provenance roles explicit; the wallet is not a substitute for ULMS tenant membership or authorization. <https://eudi.dev/2.8.0/architecture-and-reference-framework-main/>
+- **EU AI Act:** the Commission's current timeline reflects the 2026 AI Omnibus changes. The Act's general application and relevant transparency obligations begin 2 August 2026; high-risk use cases in Annex III, including relevant education/employment contexts, are scheduled from 2 December 2027; high-risk AI embedded in Annex I regulated products is scheduled from 2 August 2028. ULMS must classify each AI use case by its actual intended purpose and Annex coverage rather than treating every AI feature as the same risk category. <https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai>
+- **Accessibility:** WCAG 2.2 remains the W3C Recommendation baseline and was approved as ISO/IEC 40500:2025. Keep automated checks, keyboard/screen-reader review, target-size and focus testing in module acceptance; a design-system token or automated scan alone is not conformance evidence. <https://www.w3.org/TR/wcag/> <https://www.w3.org/press-releases/2025/wcag22-iso-pas/>
+- **MongoDB production topology:** replica-set transactions and change streams are available for replica sets; transaction operations must use primary read preference and remain on the same replica-set member. Change-stream consumers still require durable checkpoints/resume handling and idempotent processing. <https://www.mongodb.com/docs/manual/replication/> <https://www.mongodb.com/docs/manual/changestreams/>
+
 ## Standards and architecture crosswalk
 
 | ULMS domain | Global reference | ULMS application and design consequence |
