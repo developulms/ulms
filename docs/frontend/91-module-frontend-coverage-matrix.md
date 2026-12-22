@@ -767,3 +767,8 @@ The tenant-scoped timetable workspace, API, MongoDB migration 0052, transaction/
 ## OFF-001 PWA shell and installability evidence — PR #424
 
 The production Vite PWA configuration emits the standalone ULMS manifest, service worker and install icons; precaches the application shell while excluding API navigation fallback/data caching; exposes accessible offline-ready/update prompts; and handles native browser installation confirmation. PR #424 merged at `2300873968769ccffd57483826171e75963e452e`. OFF-001 is **In progress**, not accepted: supported-browser/device installability, offline-startup E2E, service-worker upgrade/rollback recovery and accessibility across install/update states remain to be verified. OFF-002 cache and OFF-003 durable synchronization are separate modules.
+
+
+### PPL-001 — Student profile management
+
+A tenant-bound StudentProfileWorkspace is mounted in the student portal, backed by the proposed StudentProfileController/Service and strict tenant-scoped persistence migration 0055. Status: partial vertical slice; exact-head CI and security checks pending; consent, field-level privacy, full lifecycle, replica-set and browser acceptance remain outstanding.

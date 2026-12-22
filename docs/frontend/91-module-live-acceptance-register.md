@@ -149,3 +149,6 @@ A pure learning-activity policy foundation has been added in the development rep
 ## Canonical status reconciliation — 22 December 2026
 
 All 91 per-module roadmap labels in this register have been synchronized to the canonical `developulms/ulms` catalogue: **66 In progress / 25 Planned**. FIN-004 and OFF-005 moved to In progress after policy/security foundation increments were accepted into main; neither is whole-module complete. All 91 live-acceptance states remain **Not verified**. This update changes roadmap traceability only; it does not assert source-code parity, production readiness or module acceptance. Historical dated snapshots above remain historical.
+
+
+| PPL-001 | Student profile management | Student portal profile workspace + tenant-scoped API/migration 0055 | Partial | Exact-head CI/security, permission provisioning, privacy/consent controls, full lifecycle and replica-set/browser acceptance pending |

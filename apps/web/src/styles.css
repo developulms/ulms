@@ -393,3 +393,12 @@
 .workspace-tab-close:hover{background:#e9eef5;color:#263d5a}
 .workspace-tab [role=tab]:focus-visible,.workspace-tab-close:focus-visible{outline:2px solid #527eae;outline-offset:-2px}
 @media(max-width:640px){.workspace-tab>[role=tab]{max-width:11rem;padding:.65rem .7rem;font-size:.8rem}}
+
+
+/* Tenant-scoped student profile summary */
+.student-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.student-profile-grid>div{min-width:0;padding:11px;border:1px solid var(--border,#d9e0e8);border-radius:9px;background:var(--surface,#fff)}
+.student-profile-grid dt{margin:0 0 5px;color:var(--muted,#667085);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.student-profile-grid dd{margin:0;overflow-wrap:anywhere;color:var(--text,#182230);font-size:13px;font-weight:600}
+@media(max-width:700px){.student-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.student-profile-grid{grid-template-columns:minmax(0,1fr)}}

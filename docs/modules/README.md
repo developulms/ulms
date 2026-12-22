@@ -9,7 +9,9 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Primary mainline is now 91 In progress / 0 Planned after PR #993 merged ANA-004's search policy foundation and PR #997 merged ANA-003's secure-export policy foundation. ANA-004 remains partial: search backend/indexing, outbox worker, IAM-004 adapter, API/UI and operational acceptance are open. PR #997 merged ANA-003's secure-export request/approval/reauthorization policy; the module remains partial and unaccepted. PR #967 LRN-001, PR #968 MAC-003, PR #970 LIB-005, PR #976 MAD-001 and PR #982 DEV-002 are partial increments, not full-module acceptance. PR #989 adds MAD-001 policy validation; PR #986 hardens DEV-002 registered-scope and input validation; neither makes a whole module complete. ANA-004 and ANA-003 are merged partial policy increments; search backend/indexing and export jobs/artifacts/delivery/API/UI/operational acceptance remain open. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
-## Recent parallel policy foundations (2026-12-21–22)
+## Recent parallel policy foundations and vertical slices (2026-12-21–22)
+
+- **PPL-001 — Student profile management:** current rebased branch adds a tenant-scoped profile API, migration 0055, optimistic/idempotent writes with transactional outbox events, active-tenant student self-service workspace, and service/migration/HTTP/frontend contract tests. It is not yet merged or accepted; exact-head CI and replica-set/browser checks are required. See [PPL-001 specification](../people/ppl-001-student-profile-api.md).
 
 - **PR #1001 — OPS-003 / MAD-001:** hardens alert-rule and metric-sample input validation against symbol keys, non-enumerable fields and accessor-backed getters; tests prove getters are not invoked. It does not add telemetry collection, durable alert state, notifications or incident management.
 
@@ -204,3 +206,5 @@ PR #1010 also merged a pure linked FIN-002 compensating-reversal policy with exa
 
 - **PR #1009** synchronized the PPL-004 and FIN-002 specifications. It did not add runtime code; their policy foundations remain those previously merged in PRs #945, #948 and #964.
 - **PR #1010** proposes a FIN-002 linked compensating-reversal policy. It is not merged; exact-head checks must pass before merge. The proposal does not supply transactional persistence or one-time reversal enforcement.
+
+- [PPL-001 — Student profile management](../people/ppl-001-student-profile-api.md): tenant-scoped student profile API, migration 0055, service/HTTP tests and student-portal workspace (partial; acceptance pending).
