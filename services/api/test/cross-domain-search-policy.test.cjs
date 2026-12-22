@@ -63,7 +63,8 @@ test("enforces query length, pagination and bounded sort/filter fields", () => {
   assert.throws(() => buildCrossDomainSearchPlan({ query: " " }, context(), now), BadRequestException);
   assert.throws(() => buildCrossDomainSearchPlan({ query: "x" }, context(), now), BadRequestException);
   assert.throws(() => buildCrossDomainSearchPlan({ query: "course", page: 101 }, context(), now), BadRequestException);
-  assert.equal(buildCrossDomainSearchPlan({ query: "course", page: 100, pageSize: 50 }, context(), now).offset, 4950);
+  assert.equal(buildCrossDomainSearchPlan({ query: "course", page: 81, pageSize: 50 }, context(), now).offset, 4000);
+  assert.throws(() => buildCrossDomainSearchPlan({ query: "course", page: 82, pageSize: 50 }, context(), now), BadRequestException);
   assert.throws(() => buildCrossDomainSearchPlan({ query: "course", pageSize: 51 }, context(), now), BadRequestException);
   assert.throws(() => buildCrossDomainSearchPlan({ query: "course", sort: "script_score" }, context(), now), BadRequestException);
   assert.throws(() => buildCrossDomainSearchPlan({ query: "course", filters: { tenantId: "tenant-b" } }, context(), now), BadRequestException);
