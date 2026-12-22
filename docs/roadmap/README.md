@@ -437,3 +437,8 @@ The API now validates versioned platform/tenant configuration revisions, Vercel 
 ## OPS-003 alert-policy strict-input hardening — 2026-12-22
 
 PR #1001 hardened health-alert rule and sample parsing against symbol keys, non-enumerable fields and accessor-backed properties, with adversarial tests proving getters are not invoked. OPS-003 remains In progress; telemetry collection, durable alert state, routing, escalation, acknowledgement, recovery history and incident workflows remain outstanding. MAD-001 remains partial and unaccepted.
+
+
+## FIN-002/PPL-004 documentation checkpoint — 2026-12-22
+
+PR #1009 synchronized the module specs and register for FIN-002 and PPL-004. Their existing policy foundations remain partial. PR #1010 proposes a linked compensating reversal policy for FIN-002 and remains unmerged pending exact-head checks. Mainline remains 91 In progress / 0 Planned / 0 accepted / 0 verified.
