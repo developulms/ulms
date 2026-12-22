@@ -130,7 +130,7 @@ function validatePersistedSchedule(value: unknown, now: Date): boolean {
   if (value === null) return true;
   try {
     const source = strictRecord(value, ["frequency", "timeUtc", "startsAt", "endsAt"], ["frequency", "timeUtc", "startsAt", "endsAt"], "Persisted schedule");
-    if (typeof source.frequency !== "string" || !FREQUENCIES.has(source.frequency) || typeof source.timeUtc !== "string" || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(source.timeUtc)) return false;
+    if (typeof source.frequency !== "string" || !FREQUENCIES.has(source.frequency) || typeof source.timeUtc !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(source.timeUtc)) return false;
     const startsAt = canonicalInstant(source.startsAt, "schedule startsAt", now);
     const endsAt = canonicalInstant(source.endsAt, "schedule endsAt", now);
     const span = Date.parse(endsAt) - Date.parse(startsAt);
