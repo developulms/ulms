@@ -108,12 +108,29 @@ export function normalizeAnnouncementDraft(input: unknown): AnnouncementPublicat
   });
 }
 
+function normalizeExistingApproval(value: unknown, createdBy: string): AnnouncementApproval | undefined {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) {
+    throw new BadRequestException("Persisted announcement approval is invalid.");
+  }
+  const allowed = new Set(["approvalId", "approvedBy", "approvedAt"]);
+  if (Object.keys(value).some(key => !allowed.has(key))) {
+    throw new BadRequestException("Persisted announcement approval contains unsupported fields.");
+  }
+  const approvalId = identifier(value.approvalId, "approvalId");
+  const approvedBy = identifier(value.approvedBy, "approvedBy");
+  const approvedAt = timestamp(value.approvedAt, "approvedAt");
+  if (approvedBy === createdBy) {
+    throw new BadRequestException("Persisted announcement approval must be independent of its creator.");
+  }
+  return Object.freeze({ approvalId, approvedBy, approvedAt });
+}
+
 /** Deterministic lifecycle policy. The caller must enforce tenant scope, RBAC/ABAC, audience ownership, audit and outbox persistence. */
 export function evaluateAnnouncementTransition(
   current: AnnouncementPublication,
   input: AnnouncementTransitionInput
 ): AnnouncementTransitionResult {
-  const deny = (code: string): AnnouncementTransitionResult => ({ allowed: false, code, announcement: current });
   if (!isRecord(current) || !isRecord(input)) {
     throw new BadRequestException("Announcement transition context is invalid.");
   }
@@ -127,6 +144,18 @@ export function evaluateAnnouncementTransition(
       Object.keys(input).some(key => !allowedInputKeys.has(key))) {
     throw new BadRequestException("Announcement transition context is invalid.");
   }
+  const approval = normalizeExistingApproval(current.approval, current.createdBy);
+  if ((current.status === "scheduled" || current.status === "published") && !approval) {
+    throw new BadRequestException("Scheduled or published announcements require valid independent approval evidence.");
+  }
+  if ((current.status === "draft" || current.status === "pendingApproval") && approval) {
+    throw new BadRequestException("Unapproved announcement states cannot contain approval evidence.");
+  }
+  if (current.status === "scheduled" && !current.scheduledAt) {
+    throw new BadRequestException("Scheduled announcements require a publication timestamp.");
+  }
+  const safeCurrent = Object.freeze({ ...current, ...(approval ? { approval } : {}) });
+  const deny = (code: string): AnnouncementTransitionResult => ({ allowed: false, code, announcement: safeCurrent });
   if (!ID.test(input.actorId) || input.actorId.trim() !== input.actorId ||
       typeof input.expectedVersion !== "number" || !Number.isSafeInteger(input.expectedVersion) ||
       input.expectedVersion < 1 || !timestamp(input.at, "at") ||
@@ -138,7 +167,7 @@ export function evaluateAnnouncementTransition(
   const next = (changes: Partial<AnnouncementPublication>, code: string): AnnouncementTransitionResult => ({
     allowed: true,
     code,
-    announcement: Object.freeze({ ...current, ...changes, version: current.version + 1 })
+    announcement: Object.freeze({ ...safeCurrent, ...changes, version: current.version + 1 })
   });
 
   if (input.action === "submit") {
