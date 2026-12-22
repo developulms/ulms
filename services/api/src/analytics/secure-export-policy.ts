@@ -204,6 +204,7 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
     containsConfidentialColumns: report.classifications.includes("confidential"),
     minimumCohortSize: report.minimumCohortSize,
     requiresApproval,
+    requiresIndependentApproval: requiresApproval,
     approvalStatus,
     approvalReference,
     canQueue: approvalStatus !== "pending",
@@ -222,7 +223,7 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
 /** Re-evaluates persisted export metadata against current tenant/report/permission state. */
 export function evaluateSecureExportExecution(plan: unknown, trustedExecutionContext: unknown, now = new Date()) {
   const source = strictRecord(plan,
-    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "schedule", "rowLimit", "byteLimit", "visibility", "containsConfidentialColumns", "minimumCohortSize", "requiresApproval", "approvalStatus", "approvalReference", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"],
+    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "schedule", "rowLimit", "byteLimit", "visibility", "containsConfidentialColumns", "minimumCohortSize", "requiresApproval", "requiresIndependentApproval", "approvalStatus", "approvalReference", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"],
     ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "schedule", "rowLimit", "byteLimit", "visibility", "containsConfidentialColumns", "minimumCohortSize", "requiresApproval", "approvalStatus", "approvalReference", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"], "Export plan");
   const context = strictRecord(trustedExecutionContext,
     ["tenantId", "requesterSubjectId", "reportId", "reportVersion", "reportActive", "requesterActive", "permissionGranted", "recipientReferences", "approvalStillValid", "approvalReference", "cohortSize"],
@@ -231,12 +232,12 @@ export function evaluateSecureExportExecution(plan: unknown, trustedExecutionCon
   const currentRecipients = referenceArray(context.recipientReferences, "current recipients", 1, 20);
   const approvalStatus = source.approvalStatus;
   const requiresApproval = source.requiresApproval === true;
-  const confidentialityValid = typeof source.containsConfidentialColumns === "boolean" && requiresApproval === (source.containsConfidentialColumns || source.visibility === "platform_aggregate_only");
+  const confidentialityValid = typeof source.containsConfidentialColumns === "boolean" && typeof source.requiresIndependentApproval === "boolean" && requiresApproval === source.requiresIndependentApproval && requiresApproval === (source.containsConfidentialColumns || source.visibility === "platform_aggregate_only");
   const scheduleValid = validatePersistedSchedule(source.schedule, now);
   const approvalValid = requiresApproval ? approvalStatus === "approved" && context.approvalStillValid === true && typeof source.approvalReference === "string" && OPAQUE_REFERENCE.test(source.approvalReference) && source.approvalReference === context.approvalReference : approvalStatus === "not_required" && source.approvalReference === null;
   const aggregateValid = source.visibility !== "platform_aggregate_only" ||
     (Number.isSafeInteger(context.cohortSize) && (context.cohortSize as number) >= (source.minimumCohortSize as number));
-  const flagsValid = typeof source.requiresApproval === "boolean" && source.canQueue === (approvalStatus !== "pending") && source.reauthorizeAtExecution === true &&
+  const flagsValid = typeof source.requiresApproval === "boolean" && source.requiresIndependentApproval === source.requiresApproval && source.canQueue === (approvalStatus !== "pending") && source.reauthorizeAtExecution === true &&
     source.reauthorizeRecipientsAtDelivery === true && source.encryptArtifactAtRest === true && source.requireIntegrityDigest === true &&
     source.privateArtifactOnly === true && source.publicUrlForbidden === true && source.auditWithoutReportRows === true;
   const valid = source.schemaVersion === 1 && IDENTIFIER.test(String(source.tenantId)) &&
