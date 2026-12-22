@@ -205,6 +205,7 @@ PR #1010 also merged a pure linked FIN-002 compensating-reversal policy with exa
 ## Post-PR #1009 module register checkpoint
 
 - **PR #1009** synchronized the PPL-004 and FIN-002 specifications. It did not add runtime code; their policy foundations remain those previously merged in PRs #945, #948 and #964.
-- **PR #1010** proposes a FIN-002 linked compensating-reversal policy. It is not merged; exact-head checks must pass before merge. The proposal does not supply transactional persistence or one-time reversal enforcement.
+- **PR #1010** merged the FIN-002 linked compensating-reversal policy with exact-head CI, CodeQL, dependency review, API container build and governance passing. Durable posted-state and one-time reversal enforcement at the persistence boundary remain outstanding.
 
-- [PPL-001 — Student profile management](../people/ppl-001-student-profile-api.md): tenant-scoped student profile API, migration 0055, service/HTTP tests and student-portal workspace (partial; acceptance pending).
+- [PPL-001 — Student profile management](../architecture/ppl-001-student-profile-api.md): tenant-scoped student profile API, migration 0055, service/HTTP and student-portal workspace merged in PR #1012; exact-head CI, CodeQL, dependency review, API image and governance passed. The vertical slice is partial; privacy/consent lifecycle and full browser/production acceptance remain open.
+- [PPL-002 — Staff and faculty profiles](../architecture/ppl-002-staff-faculty-profiles.md): immutable profile normalization, employment lifecycle/date and affiliation validation, privacy-conscious directory projection. Rebased policy foundation proposed in PR #1013; no persistence/API/workspace acceptance claimed.
