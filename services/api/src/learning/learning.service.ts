@@ -7,8 +7,8 @@ import { AuthorizationService } from "../authorization/authorization.service";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { CreateLearningAssignmentInput, LearningAssignmentDocument, LearningCourseSpace, LearningSubmissionDocument, ReviewLearningSubmissionInput, SubmitLearningAssignmentInput } from "./learning.types";
-import { AcademicCourseDocument, AcademicCourseOfferingDocument } from "../academic/course-offering.types";
+import type { CreateLearningAssignmentInput, LearningAssignmentDocument, LearningCourseSpace, LearningSubmissionDocument, ReviewLearningSubmissionInput, SubmitLearningAssignmentInput } from "./learning.types";
+import type { AcademicCourseDocument, AcademicCourseOfferingDocument } from "../academic/course-offering.types";
 
 interface Resource extends TenantOwnedDocument { _id:string; resourceType:string; resourceId:string; status:string; parentResourceId?:string; studentResourceId?:string; }
 interface IdentityLink extends TenantOwnedDocument { subjectId:string; studentResourceId:string; status:string; linkedAt:Date; linkedBy:string; }
