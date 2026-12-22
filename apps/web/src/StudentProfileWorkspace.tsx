@@ -67,7 +67,7 @@ export default function StudentProfileWorkspace({ request }: { request: ApiReque
     if (!profile || !draft) return;
     const expectedTenantId = getActiveTenantId();
     if (!expectedTenantId || expectedTenantId !== profile.tenantId) {
-      setError("The active institution changed. Reload the profile before saving.");
+      setError("The active institution changed. Reload before saving.");
       return;
     }
     setSaving(true);
