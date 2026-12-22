@@ -97,3 +97,40 @@ test("fails closed for corrupt persisted lifecycle state and unsupported transit
     at: "2026-12-22T10:00:00.000Z", tenantId: "untrusted-tenant"
   }), BadRequestException);
 });
+
+
+test("rejects malformed or self-approved persisted approval evidence", () => {
+  const value = draft({ scheduledAt: "2027-01-05T09:00:00.000Z" });
+  const submitted = transition(value, "submit").announcement;
+  const scheduled = transition(submitted, "approve", {
+    actorId: "registrar-2", approvalId: "approval-3"
+  }).announcement;
+  assert.throws(() => transition({
+    ...scheduled,
+    approval: { approvalId: "approval-3", approvedBy: "registrar-2" }
+  }, "publish"), BadRequestException);
+  assert.throws(() => transition({
+    ...scheduled,
+    approval: { ...scheduled.approval, approvedBy: "publisher-1" }
+  }, "publish"), BadRequestException);
+  assert.throws(() => transition({
+    ...scheduled,
+    approval: undefined
+  }, "publish"), BadRequestException);
+});
+
+test("copies and freezes validated persisted approval evidence in denied snapshots", () => {
+  const value = draft({ scheduledAt: "2027-01-05T09:00:00.000Z" });
+  const submitted = transition(value, "submit").announcement;
+  const scheduled = transition(submitted, "approve", {
+    actorId: "registrar-2", approvalId: "approval-4"
+  }).announcement;
+  const mutableApproval = { ...scheduled.approval };
+  const result = transition({ ...scheduled, approval: mutableApproval }, "publish", {
+    actorId: "worker-1", at: "2027-01-05T08:59:59.999Z"
+  });
+  assert.equal(result.code, "ANNOUNCEMENT_NOT_DUE");
+  assert.equal(Object.isFrozen(result.announcement.approval), true);
+  mutableApproval.approvedBy = "attacker";
+  assert.equal(result.announcement.approval.approvedBy, "registrar-2");
+});
