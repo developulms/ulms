@@ -55,17 +55,19 @@ function canonicalInstant(value: unknown, field: string, now: Date): string {
 }
 function trustedContext(value: unknown) {
   const source = strictRecord(value,
-    ["tenantId", "subjectId", "permittedReportIds", "allowedFormats", "allowedRecipientReferences", "maxRows", "maxBytes", "maxRecipients", "maxRetentionDays", "schedulingEnabled", "maxScheduleDays", "approval"],
-    ["tenantId", "subjectId", "permittedReportIds", "allowedFormats", "allowedRecipientReferences", "maxRows", "maxBytes", "maxRecipients", "maxRetentionDays", "schedulingEnabled", "maxScheduleDays"],
+    ["tenantId", "subjectId", "permittedReportIds", "grantedPermissions", "allowedFormats", "allowedRecipientReferences", "maxRows", "maxBytes", "maxRecipients", "maxRetentionDays", "schedulingEnabled", "maxScheduleDays", "approval"],
+    ["tenantId", "subjectId", "permittedReportIds", "grantedPermissions", "allowedFormats", "allowedRecipientReferences", "maxRows", "maxBytes", "maxRecipients", "maxRetentionDays", "schedulingEnabled", "maxScheduleDays"],
     "Trusted export context");
   const tenantId = identifier(source.tenantId, "tenantId");
   const subjectId = identifier(source.subjectId, "subjectId");
   const permittedReportIds = Array.isArray(source.permittedReportIds) ? source.permittedReportIds.map((x, i) => identifier(x, "permittedReportIds[" + i + "]")) : fail("Trusted report permissions must be an array.");
+  const grantedPermissions = Array.isArray(source.grantedPermissions) ? source.grantedPermissions : fail("Trusted report permissions must be an array.");
+  if (grantedPermissions.length < 1 || grantedPermissions.length > 100 || grantedPermissions.some(x => typeof x !== "string" || !/^[a-z][a-z0-9]*(?:[._:-][a-z0-9]+){0,7}$/.test(x)) || new Set(grantedPermissions).size !== grantedPermissions.length) fail("Trusted report permissions are invalid.");
   const allowedFormats = Array.isArray(source.allowedFormats) ? source.allowedFormats : fail("Trusted export formats must be an array.");
   if (!allowedFormats.length || allowedFormats.length > 3 || allowedFormats.some(x => typeof x !== "string" || !FORMATS.has(x)) || new Set(allowedFormats).size !== allowedFormats.length) fail("Trusted export formats are invalid.");
   const allowedRecipientReferences = referenceArray(source.allowedRecipientReferences, "trusted recipients", 1, 100);
   return {
-    tenantId, subjectId, permittedReportIds, allowedFormats: allowedFormats as string[], allowedRecipientReferences,
+    tenantId, subjectId, permittedReportIds, grantedPermissions: grantedPermissions as string[], allowedFormats: allowedFormats as string[], allowedRecipientReferences,
     maxRows: positiveInteger(source.maxRows, "maxRows", 1, 10000),
     maxBytes: positiveInteger(source.maxBytes, "maxBytes", 1024, 100 * 1024 * 1024),
     maxRecipients: positiveInteger(source.maxRecipients, "maxRecipients", 1, 20),
@@ -114,7 +116,7 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
   const context = trustedContext(trustedExportContext);
   const report = reportSnapshot(reportDefinition);
   if (report.tenantId !== context.tenantId) fail("Report definition crossed the trusted tenant boundary.");
-  if (!context.permittedReportIds.includes(report.reportId)) fail("Requester is not authorized to export this report.");
+  if (!context.permittedReportIds.includes(report.reportId) || report.requiredPermissions.some(permission => !context.grantedPermissions.includes(permission))) fail("Requester is not authorized to export this report.");
   const request = strictRecord(input, ["format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "schedule"],
     ["format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey"], "Export request");
   if (typeof request.format !== "string" || !FORMATS.has(request.format) || !context.allowedFormats.includes(request.format)) fail("Export format is not permitted.");
@@ -179,7 +181,8 @@ export function evaluateSecureExportExecution(plan: unknown, trustedExecutionCon
   const context = strictRecord(trustedExecutionContext,
     ["tenantId", "requesterSubjectId", "reportId", "reportVersion", "reportActive", "requesterActive", "permissionGranted", "recipientReferences", "approvalStillValid"],
     ["tenantId", "requesterSubjectId", "reportId", "reportVersion", "reportActive", "requesterActive", "permissionGranted", "recipientReferences", "approvalStillValid"], "Trusted execution context");
-  const valid = source.tenantId === context.tenantId &&
+  const approvalValid = source.approvalStatus === "not_required" || (source.approvalStatus === "approved" && context.approvalStillValid === true);
+  const valid = source.schemaVersion === 1 && ["not_required", "approved"].includes(String(source.approvalStatus)) && approvalValid && source.tenantId === context.tenantId &&
     source.requesterSubjectId === context.requesterSubjectId &&
     source.reportId === context.reportId &&
     source.reportVersion === context.reportVersion &&
@@ -188,7 +191,7 @@ export function evaluateSecureExportExecution(plan: unknown, trustedExecutionCon
     Array.isArray(source.recipientReferences) && Array.isArray(context.recipientReferences) &&
     source.recipientReferences.length === context.recipientReferences.length &&
     source.recipientReferences.every((reference, index) => reference === context.recipientReferences[index]) &&
-    (source.approvalStatus !== "pending" || context.approvalStillValid === true);
+    true;
   return Object.freeze({
     allowed: valid,
     reason: valid ? "current_authorization_valid" as const : "authorization_or_snapshot_changed" as const,
