@@ -173,3 +173,9 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 - **MAC-001:** active branch with privileged two-person tenant-command authorization; not merged at this checkpoint.
 
 All these increments remain partial and unaccepted. Whole-module acceptance remains evidence-gated; green CI and a policy helper do not establish production completeness.
+
+
+## Planned analytics module design specifications
+
+- [ANA-003 — Secure export and scheduled report delivery](ANA-003-secure-export-and-scheduled-report-delivery.md): authorization-at-execution, tenant-bound recipients, encrypted artifacts, idempotent scheduling, retention/deletion and audit/outbox acceptance.
+- [ANA-004 — Cross-domain search and discovery](ANA-004-cross-domain-search-and-discovery.md): permission-aware tenant pre-filtering, index projection lifecycle, revocation/deletion tombstones, semantic-search safeguards and cross-tenant acceptance.
