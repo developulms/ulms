@@ -136,7 +136,7 @@ export function applyVerifiedPaymentEvent(current: PaymentIntent, input: unknown
     captured:[], failed:[], cancelled:[], voided:[]
   };
   if (!transitions[current.status].includes(event.eventType as PaymentEventType)) fail("Payment event is not allowed from the current status.");
-  const nextStatus:PaymentStatus=event.eventType;
+  const nextStatus:PaymentStatus=event.eventType as PaymentStatus;
   const normalized:VerifiedPaymentEvent=Object.freeze({
     providerEventId,providerPaymentRef,eventType:event.eventType as PaymentEventType,
     amountMinor:current.amountMinor,currency:current.currency,occurredAt,receivedAt,
