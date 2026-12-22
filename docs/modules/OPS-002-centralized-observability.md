@@ -15,6 +15,19 @@ The record is created through a strict field allowlist. It deliberately excludes
 - The interceptor does not record database queries, outbound calls, queue spans, business events or custom metrics.
 - Log transport failures, sampling, trace/span propagation, service resource attributes, metric aggregation and alerting remain operational acceptance work.
 
+## Additional privacy-safe metric sample policy increment
+
+A pure policy in `services/api/src/observability/privacy-safe-metric-policy.ts` validates bounded platform metric samples before a future ingestion adapter persists or exports them:
+
+- Uses a fixed metric registry with exact units, numeric ranges and registered producer-service identity.
+- Restricts environments, service IDs, metric names and dimensions to finite allowlists; rejects arbitrary/high-cardinality labels.
+- Rejects tenant, subject, learner, staff, email, URL, credential and arbitrary fields through strict object-shape validation.
+- Requires opaque source references, canonical UTC observation windows, recent timestamps and bounded windows.
+- Validates homogeneous batches of at most 500 samples, rejecting duplicates, mixed services/environments, sparse arrays and accessor-backed values without invoking getters.
+- Returns immutable metadata-only sample projections; no raw request, business payload or identity data is accepted.
+
+This is a validation boundary only. It does not instrument the runtime, receive telemetry, persist samples, export OTLP, aggregate time series, create alerts or populate MAD dashboards.
+
 ## Acceptance still outstanding
 
 1. OpenTelemetry SDK/provider and standards-compliant trace/span propagation across HTTP, MongoDB, workers and outbound integrations.
