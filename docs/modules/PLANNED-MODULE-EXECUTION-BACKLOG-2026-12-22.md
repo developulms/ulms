@@ -1,7 +1,7 @@
 # Planned-module execution backlog — 2026-12-22
 
 **Source:** canonical docs/modules/catalog.md on development main after PR #958 merged.  
-**Scope:** all 7 modules currently marked Planned on this branch.  
+**Scope:** all 6 modules currently marked Planned on this branch.  
 **Mainline status:** mainline records 83 In progress / 8 Planned after PR #961; this branch proposes 84/7 after LIB-004 begins.
 
 ## Complete planned inventory
@@ -10,7 +10,6 @@
 |---|---|---|---|
 | LRN-001 — Course learning workspace | Learning operations | ACA-005, IAM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | LIB-005 — Library fines and charges | Library services | LIB-003, FIN-002 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| MAC-003 — Security policy administration | Master Admin Console | IAM-003, IAM-004, IAM-005 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | MAD-001 — Platform and service health overview | Master Admin Dashboard | OPS-002, OPS-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | ANA-003 — Secure export and scheduled report delivery | Reporting, search and data insights | ANA-001, COM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
