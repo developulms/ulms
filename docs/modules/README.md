@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current delivery-branch status (2026-12-22): 75 in progress, 16 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current delivery-branch status (2026-12-22): 76 in progress, 15 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
@@ -15,6 +15,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 - [OFF-004 — Synchronization conflict resolution](OFF-004-synchronization-conflict-resolution.md): deterministic version-aware decisions; durable replay, user resolution and transactional audit remain open.
 - [MAD-005 — Financial metrics and operational alerts](MAD-005-financial-metrics-operational-alerts.md): source-attributed aggregate metric evaluation; live ingestion, durable history, dashboards and alert delivery remain open.
 - [FIN-002 — Student billing and account ledger](FIN-002-student-billing-and-account-ledger.md): append-only integer-minor-unit ledger policy, duplicate-key checks, immutable balance calculation and one-time compensating reversals; durable tenant-scoped persistence and authenticated workflows remain open.
+- [PPL-004 — Staff assignments and availability](PPL-004-staff-assignments-and-availability.md): immutable UTC scheduling policy with availability containment, unavailable-window exclusion and active-assignment conflict checks; persistence and concurrency-safe scheduling remain open.
 
 ## Canonical product workstreams
 
@@ -27,7 +28,7 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Academic administration | 8 | 8 | 0 |
 | Learning operations | 8 | 7 | 1 |
 | Grades and academic records | 5 | 4 | 1 |
-| Student, staff and faculty | 5 | 3 | 2 |
+| Student, staff and faculty | 5 | 4 | 1 |
 | Finance and payments | 7 | 5 | 2 |
 | Library services | 5 | 2 | 3 |
 | Communication and notices | 5 | 5 | 0 |
