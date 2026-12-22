@@ -459,8 +459,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "FIN-003"
     ],
-    "status": "Planned",
-    "acceptance": "Receipts are issued only for verified transactions and are auditable."
+    "status": "In progress",
+    "acceptance": "A pure policy creates immutable tenant/invoice/attempt-bound receipts only from successful settlement evidence with provider event and verification provenance. Remaining: trusted callback and settlement integration, tenant-scoped receipt persistence, unique indexes, atomic audit/outbox, authenticated issuance/retrieval, ledger reconciliation and replica-set/browser acceptance."
   },
   {
     "id": "FIN-005",
@@ -857,8 +857,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-005",
       "OFF-001"
     ],
-    "status": "Planned",
-    "acceptance": "Supported devices register, authenticate and operate within device policy."
+    "status": "In progress",
+    "acceptance": "Pure policies support pending tenant/subject-bound device registration, independent approve/suspend/reactivate/revoke transitions with optimistic versions, and Ed25519 proof-of-possession challenges. Remaining: trusted challenge persistence and one-time consumption, device registry/key lifecycle, authenticated APIs, device-bound sessions, MAC/MAD inventory, SDK interfaces and replica-set/browser acceptance."
   },
   {
     "id": "OPS-001",
