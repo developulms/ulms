@@ -592,3 +592,18 @@ This branch begins the previously Planned LRN-001 Course learning workspace in p
 - **Extensibility:** Open edX's documented extension points illustrate the open-closed principle: stable core contracts with separately governed extensions. ULMS should keep domain APIs/events stable and place vendor integrations at versioned adapter boundaries. Source: https://docs.openedx.org/projects/edx-platform/en/latest/concepts/extension_points.html .
 
 These are engineering research inputs, not certification or legal-compliance claims.
+
+
+## Additional parallel MAC-003 delivery — security policy administration
+
+The original MAC-003 PR #965 was based before PR #964 and became one commit behind main; it has no exact-head checks and is not merge-ready. Its security policy implementation, tests and acceptance documents have been ported onto the LRN-001 proposal branch as a stacked delivery branch:
+
+`feat/mac-003-security-policy-governance-stacked-lrn001-20261222`.
+
+The stacked branch carries the LRN-001 proposal (85/6) plus MAC-003, proposing **86 In progress / 5 Planned**. This count is proposal-only and depends on the LRN-001 parent PR being merged first; mainline remains **84/7**.
+
+MAC-003 adds a pure privileged command policy for RBAC, ABAC, MFA, session, tenant-isolation and API-access policy create/update/retire. It requires platform-scoped `security.policy.manage`, fresh phishing-resistant MFA, separate `security.policy.approve` authority, independent approval(s), one approver for restrictive/neutral changes and two for weakening changes, exact policy/scope/action/version/revision/payload-digest binding, reason, idempotency, 15-minute command expiry and execution-time version/digest recheck. The policy does not itself persist or enforce security policy.
+
+Outstanding MAC-003 work: cryptographic verification of IAM grant/session/MFA evidence, immutable policy registry and revision indexes, durable approval/quorum persistence, idempotent command execution, transactional policy/approval/audit/outbox writes, simulation/diff, staged rollout/rollback, propagation to APIs/workers/tenants, MAC administration workspace, replica-set concurrency/replay tests, browser E2E and WCAG 2.2 acceptance.
+
+The stacked branch synchronizes the 91-row canonical catalogue, frontend catalogue and integrity tests, traceability matrix, root/module/roadmap documentation, planned-module backlog and research audit to 86/5. MAC-003 remains In progress and unaccepted. Do not merge the stale PR #965 independently of the refreshed stacked branch.
