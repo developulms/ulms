@@ -43,7 +43,7 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
 | Developer ecosystem | 4 | 3 | 1 |
-| Offline and device capabilities | 5 | 4 | 1 |
+| Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
 
@@ -317,7 +317,7 @@ Additional primary sources:
 
 ### Current consolidated delivery status
 
-PRs #940, #945, #948, #949, #950, #951 and #952 are merged. Current mainline is 79 In progress / 12 Planned, with 0 fully accepted or verified modules. The canonical catalogue and its mirror are byte-identical. FIN-002, REC-005, PPL-005 and FIN-003 are partial policy foundations, not complete end-to-end workflows. OFF-003 is active on a separate branch and proposes 80/11 until merged.
+PRs #940, #945, #948, #949, #950, #951, #952 and #953 are merged. Current mainline is 80 In progress / 11 Planned, with 0 fully accepted or verified modules. The canonical catalogue and its mirror are byte-identical. FIN-002, REC-005, PPL-005 and FIN-003 are partial policy foundations, not complete end-to-end workflows. OFF-003 is active on a separate branch and proposes 80/11 until merged.
 
 
 ## 12.22 late checkpoint — FIN-002 and refreshed global research
@@ -445,7 +445,7 @@ This policy does not itself call providers or perform cryptography. Provider-spe
 ## OFF-003 durable offline synchronization — 22 December 2026
 
 **Branch:** `feat/off-003-offline-sync-mainline-20261222`.  
-**Proposed status:** 80 In progress / 11 Planned. Mainline remains 79/12 until this PR is merged.
+**Merged in PR #953** at `10cb1bb9847c45ebab0583322443ec57c6d61212`; mainline now records 80 In progress / 11 Planned.
 
 The branch adds a pure tenant/device-bound offline mutation-envelope policy and focused tests. Only public course content, internal preferences and draft workspaces are eligible; classification is derived by policy rather than supplied by the client. The policy bounds payload size and expiry, validates schema/version/sequence/digest/idempotency metadata, and records accepted/conflict/rejected sync outcomes bound to the exact operation. Conflicts are explicit and never silently resolved by last-write-wins.
 
