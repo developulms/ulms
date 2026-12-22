@@ -76,6 +76,7 @@ test("schedules future publication and rejects early publishing", () => {
 test("enforces optimistic versions and terminal withdrawal with audit reason", () => {
   const value = draft();
   assert.equal(transition(value, "submit", { expectedVersion: 0 }).code, "ANNOUNCEMENT_VERSION_CONFLICT");
+  assert.throws(() => transition(value, "submit", { expectedVersion: -1 }), BadRequestException);
   assert.throws(() => transition(value, "withdraw", { reason: "short" }), BadRequestException);
   const withdrawn = transition(value, "withdraw", { reason: "Superseded by corrected notice" });
   assert.equal(withdrawn.announcement.status, "withdrawn");
