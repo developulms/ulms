@@ -2,7 +2,7 @@
 
 **Source:** canonical docs/modules/catalog.md on development main after PR #970 merged.  
 **Scope:** all 4 modules remaining Planned on the current mainline after PR #970 merged LIB-005. LRN-001, MAC-003 and LIB-005 are active partial modules, not accepted.  
-**Mainline status:** 91 modules / 16 workstreams / 87 In progress / 4 Planned / 0 fully accepted / 0 verified complete after PR #970 merged at `b28e95a0f5e02e57dc13c3d0992685e16d244dd7`.
+**Mainline status:** 91 modules / 16 workstreams / 87 In progress / 4 Planned / 0 fully accepted / 0 verified complete after PR #970 merged at `b28e95a0f5e02e57dc13c3d0992685e16d244dd7`. The active MAD-001 proposal branch moves the proposal catalogue to 88/3; this does not change the mainline inventory until merged.
 
 ## Complete planned inventory
 
