@@ -87,3 +87,13 @@ test("prevents non-creators submitting another publisher's draft", () => {
   const value = draft();
   assert.equal(transition(value, "submit", { actorId: "other-publisher" }).code, "ANNOUNCEMENT_SUBMITTER_MISMATCH");
 });
+
+test("fails closed for corrupt persisted lifecycle state and unsupported transition fields", () => {
+  const value = draft();
+  assert.throws(() => transition({ ...value, version: 0 }, "submit"), BadRequestException);
+  assert.throws(() => transition({ ...value, status: "invented" }, "submit"), BadRequestException);
+  assert.throws(() => evaluateAnnouncementTransition(value, {
+    action: "submit", actorId: "publisher-1", expectedVersion: 1,
+    at: "2026-12-22T10:00:00.000Z", tenantId: "untrusted-tenant"
+  }), BadRequestException);
+});
