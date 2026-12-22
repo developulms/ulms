@@ -361,7 +361,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "REC-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Official transcripts are generated from verified records with integrity controls."
   },
   {
