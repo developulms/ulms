@@ -2,9 +2,9 @@
 
 **Module ID:** FIN-001  
 **Workstream:** Finance and payments  
-**Current catalogue status:** Planned  
+**Current catalogue status:** In progress — deterministic policy and lifecycle foundation implemented; authenticated persistence and complete workflow remain outstanding  
 **Dependencies:** ACA-003 (programme/curriculum), PLT-006 (regional settings)  
-**Document status:** acceptance and implementation specification; no code or module status promotion is implied.
+**Document status:** implementation and acceptance specification; see `services/api/src/finance/fee-schedule-policy.ts` and `services/api/test/fee-schedule-policy.test.cjs` for the first policy increment.
 
 ## Purpose
 
@@ -20,7 +20,7 @@ Provide a governed, tenant-scoped fee schedule and pricing-rule capability for u
 - Support institution-defined exemptions/waiver eligibility references without silently applying awards; actual award decisions belong to FIN-005.
 - Provide registrar/finance workspaces for schedule authoring, review, comparison, publication history and read-only price previews.
 
-## Explicit non-goals
+## Implemented foundation (2026-12-22)\n\n- Strict tenant, programme, cohort and term identifiers.\n- ISO 4217-shaped uppercase currency code and calendar-valid effective dates.\n- Immutable fee lines with unique codes, bounded descriptions and due offsets.\n- Integer minor-unit amounts, overflow-safe totals and explicit refundability.\n- Draft → published → retired lifecycle with optimistic versions and independent publication.\n- Focused negative and lifecycle regression tests.\n\nThis increment does not yet resolve references against tenant repositories, persist schedules, prevent overlapping active schedules under concurrency, expose APIs, write audit/outbox records or provide the Finance workspace.\n\n## Explicit non-goals
 
 - No payment collection, provider callbacks or settlement (FIN-003/INT-002/INT-004).
 - No student account ledger or balance posting (FIN-002).
