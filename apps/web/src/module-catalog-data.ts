@@ -666,8 +666,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OPS-002",
       "OPS-003"
     ],
-    "status": "Planned",
-    "acceptance": "Dashboard presents authoritative health state and operational status."
+    "status": "In progress",
+    "acceptance": "MAD platform health snapshot policy validates bounded component checks, unique service identifiers, canonical UTC timestamps, opaque source references and optional P95/error/availability metrics; stale snapshots/components become unknown and worst-case status/counts are immutable. Live telemetry ingestion, authoritative dependency probes, authenticated platform access/audit, alerting, historical trends and dashboard UI remain outstanding."
   },
   {
     "id": "MAD-002",
