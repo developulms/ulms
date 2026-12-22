@@ -486,3 +486,20 @@ The merged pure policy creates tenant-scoped loans only from trusted member elig
 The new pure policy binds refund requests to trusted captured payment and matching original FIN-002 ledger credit evidence. It reserves amounts across requested, approved, submitted and settled requests to prevent over-refunds; requires independent maker-checker review; binds provider refund references before settlement; and accepts terminal provider outcomes only when trusted-adapter verification matches provider, merchant account, payment/refund references, event, amount and currency.
 
 This policy does not provide durable refund reservations, authenticated APIs, provider refund creation/webhook cryptography, MongoDB persistence, transactional compensating ledger + audit + outbox posting, receipts, notification, Finance/MAC workspaces, or replica-set/browser acceptance. Concurrency safety must be implemented in the persistence/service transaction layer.
+
+
+## LIB-004 reservations and holds — 22 December 2026
+
+**Branch:** `feat/lib-004-reservations-holds-policy-20261222`.  
+**Proposed status:** 83 In progress / 8 Planned. Mainline remains 81/10 after PR #955 until FIN-006 and LIB-004 are merged.
+
+The new pure policy creates trusted tenant/member/actor-bound hold requests from eligibility and item holdability evidence, enforces per-member active-hold limits and duplicate/idempotency checks, computes a deterministic FIFO position, assigns an available copy only to the oldest unexpired queued hold, records a pickup window, links fulfilment to the exact LIB-003 loan, and supports versioned cancellation and expiry. It does not provide durable queue sequence, concurrent copy reservation, transactional coordination with LIB-003, APIs, notifications, librarian/member workspaces, audit/outbox or replica-set/browser acceptance.
+
+## Library interoperability research additions
+
+- NISO Circulation Interchange Protocol (NCIP, ANSI/NISO Z39.83-1:2012 v2.02): https://www.niso.org/standards-committees/ncip and https://www.ncip.info/about-ncip.html . Use adapters for circulation, self-service and interlibrary-loan/resource-sharing exchanges; keep local ULMS domain records authoritative and map external patron/item/transaction identifiers explicitly.
+- NISO Standard Interchange Protocol (SIP): https://www.niso.org/standards-committees/sip . Treat self-service kiosks and RFID readers as device integrations with authenticated, replay-safe command boundaries rather than direct database clients.
+- ISO 28560-1:2023: https://www.iso.org/standard/85148.html . Use the standard library RFID data model for item identity, circulation, acquisition, interlibrary loan, inventory, privacy and vendor interoperability.
+- ISO 28560-2:2023: https://www.iso.org/standard/85149.html and ISO 28560-3:2024: https://www.iso.org/standard/89939.html . Keep encoding strategy behind device/provider adapters; do not couple the circulation domain to a single tag encoding or hardware vendor.
+
+For ULMS, these standards inform LIB-001 holdings/item identity, LIB-003 checkout/return, LIB-004 holds and resource sharing, and integration/device workstreams. They do not replace tenant isolation, eligibility, authorization, privacy, audit, concurrency controls or module-specific acceptance.
