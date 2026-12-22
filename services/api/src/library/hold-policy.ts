@@ -58,9 +58,9 @@ export function createLibraryHold(input:unknown,trustedTenantId:unknown,trustedA
   let memberActive=0,queuePosition=1;
   const ids=new Set<string>(),keys=new Set<string>();
   for(const value of existingHolds){
-    const h=strictRecord(value,["tenantId","holdId","memberId","itemId","idempotencyKey","placedAt","status"],["tenantId","holdId","memberId","itemId","idempotencyKey","placedAt","status"],"existing hold");
+    const h=strictRecord(value,["tenantId","holdId","memberId","itemId","idempotencyKey","placedAt","expiresAt","status"],["tenantId","holdId","memberId","itemId","idempotencyKey","placedAt","expiresAt","status"],"existing hold");
     if(h.tenantId!==tenantId)fail("Existing hold query must be tenant-scoped.");
-    const id=identifier(h.holdId,"existing holdId"),key=typeof h.idempotencyKey==="string"&&IDEMPOTENCY.test(h.idempotencyKey)?h.idempotencyKey:fail("existing idempotencyKey is invalid.");identifier(h.memberId,"existing memberId");identifier(h.itemId,"existing itemId");timestamp(h.placedAt,"existing placedAt");
+    const id=identifier(h.holdId,"existing holdId"),key=typeof h.idempotencyKey==="string"&&IDEMPOTENCY.test(h.idempotencyKey)?h.idempotencyKey:fail("existing idempotencyKey is invalid.");identifier(h.memberId,"existing memberId");identifier(h.itemId,"existing itemId");timestamp(h.placedAt,"existing placedAt");const priorExpiresAt=timestamp(h.expiresAt,"existing expiresAt");
     if(ids.has(id)||keys.has(key))fail("Existing holds contain duplicate identifiers or idempotency keys.");
     ids.add(id);keys.add(key);
     if(id===holdId||key===source.idempotencyKey)fail("Duplicate hold ID or idempotency key.");
@@ -68,7 +68,7 @@ export function createLibraryHold(input:unknown,trustedTenantId:unknown,trustedA
     if(h.status==="queued"||h.status==="ready"){
       if(h.memberId===memberId&&h.itemId===itemId)throw new ConflictException("Member already has an active hold for this item.");
       if(h.memberId===memberId)memberActive++;
-      if(h.itemId===itemId&&h.status==="queued")queuePosition++;
+      if(h.itemId===itemId&&h.status==="queued"&&priorExpiresAt>placedAt)queuePosition++;
     }
   }
   if(memberActive>=p.maxActiveHoldsPerMember)throw new ConflictException("Member has reached the active hold limit.");
