@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **81 In progress / 10 Planned**
+- Roadmap labels: **82 In progress / 9 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -61,7 +61,7 @@
 | FIN-003 | Payment processing | Finance and payments | In progress | `finance` | FIN-002, INT-001, INT-004 | Not verified — trusted provider-event policy; provider adapters, durable idempotency, ledger/audit/outbox transaction, reconciliation and payment workspace remain outstanding |
 | FIN-004 | Receipts and payment confirmations | Finance and payments | In progress | `finance` | FIN-003 | Not verified |
 | FIN-005 | Scholarships, sponsorships and waivers | Finance and payments | In progress | `finance` | FIN-002, IAM-004 | Not verified |
-| FIN-006 | Refunds and financial adjustments | Finance and payments | Planned | `finance` | FIN-002, FIN-003 | Not verified |
+| FIN-006 | Refunds and financial adjustments | Finance and payments | In progress | `finance` | FIN-002, FIN-003 | Not verified — captured-payment/ledger-bound request, maker-checker review and verified provider outcome; durable reservation, transactional posting, API/workspace and replica-set/browser acceptance remain outstanding |
 | FIN-007 | Finance reconciliation and reporting | Finance and payments | In progress | `finance` | FIN-002, FIN-003, FIN-006 | Not verified |
 | LIB-001 | Library catalog and holdings | Library services | In progress | `library` | PLT-001 | Not verified — tenant-scoped catalog API and authenticated responsive search/create workspace; holdings, digital entitlements, replica-set HTTP negative tests, browser E2E and WCAG 2.2 remain open |
 | LIB-002 | Digital library resources | Library services | In progress | `library` | LIB-001, IAM-003 | Not verified — A deterministic tenant-bound digital-resource license policy validates resource ownership, license status/window, permitted view/download/offline actions, audience roles and concurrency limits with focused unit tests. Persistent license registry, trusted entitlement resolution, atomic session leases, secure content delivery, MAC/MAD, offline enforcement and provider/browser/replica-set acceptance remain open. |
