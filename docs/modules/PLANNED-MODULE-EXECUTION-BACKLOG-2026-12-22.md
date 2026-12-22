@@ -1,14 +1,13 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #958 merged.  
-**Scope:** all 7 modules currently marked Planned on this branch.  
-**Mainline status:** mainline records 83 In progress / 8 Planned after PR #961; this branch proposes 84/7 after LIB-004 begins.
+**Source:** canonical docs/modules/catalog.md on development main after PR #964 merged.  
+**Scope:** all 6 modules remaining Planned on the current mainline after LRN-001 moves into active work on the proposal branch.  
+**Mainline status:** mainline records 84 In progress / 7 Planned after PR #964; this branch proposes 85/6 after the LRN-001 course-space slice.
 
 ## Complete planned inventory
 
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
-| LRN-001 — Course learning workspace | Learning operations | ACA-005, IAM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | LIB-005 — Library fines and charges | Library services | LIB-003, FIN-002 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | MAC-003 — Security policy administration | Master Admin Console | IAM-003, IAM-004, IAM-005 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | MAD-001 — Platform and service health overview | Master Admin Dashboard | OPS-002, OPS-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
@@ -18,7 +17,7 @@
 
 ## Parallel delivery lanes
 
-1. **Learning and records:** finish the active assignment, Gradebook and result publication increments; prioritize LRN-001 and remaining transcript/records dependencies after prerequisites. Keep assignment, Gradebook, moderation, result release and transcript issuance as separate audited workflows.
+1. **Learning and records:** finish the active assignment, Gradebook and result publication increments; continue LRN-001 course-space API/UI integration on the active proposal branch and complete remaining transcript/records dependencies after prerequisites. Keep assignment, Gradebook, moderation, result release and transcript issuance as separate audited workflows.
 2. **Finance:** fee schedule, student ledger, payments, settlement, receipts and refunds form a governed chain. Use integer minor units with explicit ISO currency, immutable ledger entries, idempotent provider events and independent approval for adjustments/refunds.
 3. **People and library:** staff/student identity and ownership foundations precede profile/document workflows; digital licensing remains separate from physical circulation and holdings.
 4. **Communications:** announcement publishing must integrate with existing audience, template and delivery policy; communication preferences and consent gate each channel.

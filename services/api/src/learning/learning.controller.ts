@@ -9,6 +9,11 @@ import { CreateLearningAssignmentInput, ReviewLearningSubmissionInput, SubmitLea
 export class LearningController {
   constructor(private readonly learning: LearningService) {}
 
+  @Get("courses/me")
+  @RequireAccess({ permissions: ["learning.assignment.self.read"] })
+  @ApiOperation({ summary: "List course spaces for the authenticated student's active enrolments" })
+  listMyCourseSpaces() { return this.learning.listMyCourseSpaces(); }
+
   @Get("assignments/me")
   @RequireAccess({ permissions: ["learning.assignment.self.read"] })
   @ApiOperation({ summary: "List assignments for the authenticated student's active course enrolments" })
