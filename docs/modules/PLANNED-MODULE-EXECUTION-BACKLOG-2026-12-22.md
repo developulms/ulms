@@ -1,7 +1,7 @@
 # Planned-module execution backlog — 2026-12-22
 
 **Source:** canonical docs/modules/catalog.md on development main after PR #989 merged.  
-**Scope:** the 2 modules remaining Planned on mainline after PR #982 merged DEV-002, PR #989 merged the MAD-001 aggregate health policy and PR #986 hardened DEV-002. ANA-003 and ANA-004 remain Planned; LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
+**Scope:** the 2 modules remaining Planned on mainline after PR #982 merged DEV-002, PR #989 merged the MAD-001 aggregate health policy and PR #986 hardened DEV-002. ANA-003 and ANA-004 remain Planned on mainline; open PR #993 proposes the ANA-004 policy slice and stacked PR #994 proposes the ANA-003 export policy slice (neither is merged). LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
 **Mainline status:** 91 modules / 16 workstreams / 89 In progress / 2 Planned / 0 fully accepted / 0 verified complete after PR #989 merged at `0a9b7c33962aa29c273af46eed070fa94a8db0db`.
 
 ## Complete planned inventory
@@ -34,7 +34,7 @@
 ## Immediate execution order
 
 1. Keep the three remaining Planned modules visible on mainline: DEV-002, ANA-003 and ANA-004. This proposal branch moves DEV-002 to In progress (89/2); mainline remains 88/3 until merge. MAD-001 is In progress on mainline through PR #976; continue cluster-wide telemetry, worker/provider health, durable alert history and acceptance work.
-2. Continue partial-module completion across DEV-002, MAD-001 and ANA-004; implement ANA-003 secure export after its metric, communications and IAM foundations.
+2. Continue partial-module completion across DEV-002 and MAD-001; review the stacked ANA-004 and ANA-003 policy proposals, then continue their backend, outbox, service, UI and acceptance work after merge.
 3. Continue partial active modules (including LRN-001, MAC-003, LIB-005, finance, records, people and offline) in parallel without duplicating already-merged slices.
 4. Each increment should include API, UI, persistence/migration, tests and acceptance documentation where warranted.
 5. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists; run exact-head checks in both repositories independently.
