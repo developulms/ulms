@@ -7,9 +7,11 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 87 in progress, 4 planned after PR #970 merged LIB-005. PR #967 LRN-001, PR #968 MAC-003 and PR #970 LIB-005 are partial increments, not full-module acceptance. The active `feat/mad-001-platform-health-overview-20261222` proposal moves MAD-001 to In progress on its branch (88/3); mainline remains 87/4 until merge. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 88 in progress, 3 planned after PR #976 merged the MAD-001 serving-API health snapshot. PR #967 LRN-001, PR #968 MAC-003, PR #970 LIB-005 and PR #976 MAD-001 are partial increments, not full-module acceptance. The active DEV-002 proposal branch moves DEV-002 to In progress and proposes 89/2; mainline remains 88/3 until merge. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
+
+- [DEV-002 — API credentials, scopes and quotas](DEV-002-api-credentials-scopes-and-quotas.md): proposal adds tenant/platform-bound credential metadata, trusted registered-scope checks, constant-time digest comparison, quota-snapshot evaluation and optimistic revocation; durable registry, IAM-005 approval, atomic quota reservation, gateway enforcement and developer portal remain open.
 
 - [MAD-001 — Platform and service health overview](MAD-001-platform-health-overview.md): proposal adds strict no-store liveness/readiness checks for the serving API instance to the authenticated MAD workspace; cluster-wide telemetry, worker/provider health, SLI/SLO history and incident workflows remain open.
 
@@ -37,14 +39,14 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Platform and tenant foundations | 6 | 6 | 0 |
 | Identity and access management | 8 | 8 | 0 |
 | Academic administration | 8 | 8 | 0 |
-| Learning operations | 8 | 7 | 1 |
+| Learning operations | 8 | 8 | 0 |
 | Grades and academic records | 5 | 5 | 0 |
 | Student, staff and faculty | 5 | 5 | 0 |
 | Finance and payments | 7 | 7 | 0 |
 | Library services | 5 | 5 | 0 |
 | Communication and notices | 5 | 5 | 0 |
 | Master Admin Console | 5 | 5 | 0 |
-| Master Admin Dashboard | 5 | 4 | 1 |
+| Master Admin Dashboard | 5 | 5 | 0 |
 | Integration and orchestration | 5 | 5 | 0 |
 | Developer ecosystem | 4 | 3 | 1 |
 | Offline and device capabilities | 5 | 5 | 0 |
