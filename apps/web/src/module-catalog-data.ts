@@ -361,8 +361,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "REC-004"
     ],
-    "status": "Planned",
-    "acceptance": "Official transcripts are generated from verified records with integrity controls."
+    "status": "In progress",
+    "acceptance": "Deterministic immutable transcript snapshots bind trusted tenant/student context, validate finalized result records and timezone-aware timestamps, sort canonical records and verify SHA-256 integrity checksums; authorized source-result reads, transactional revision persistence, issuer signing, revocation/reissue, audit/outbox, official rendering, workspace and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "PPL-001",
@@ -404,8 +404,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PPL-002"
     ],
-    "status": "Planned",
-    "acceptance": "Work assignments and availability are recorded with conflict validation."
+    "status": "In progress",
+    "acceptance": "Trusted-tenant effective-dated staff assignments validate staff/organization identifiers, inclusive date conflicts, IANA timezone and bounded weekly availability slots; transactional persistence, tenant reference resolution, RBAC/ABAC, approval, audit/outbox, Faculty/timetable workspace and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "PPL-005",
@@ -437,8 +437,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-001",
       "PPL-001"
     ],
-    "status": "Planned",
-    "acceptance": "Charges and balances reconcile to student accounts with traceable adjustments."
+    "status": "In progress",
+    "acceptance": "Tenant-bound immutable balanced single-currency journals use strict payload validation and overflow-safe integer minor-unit totals; transactional persistence, idempotency reservation, student billing lifecycle, audit/outbox, Finance workspace and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "FIN-003",
