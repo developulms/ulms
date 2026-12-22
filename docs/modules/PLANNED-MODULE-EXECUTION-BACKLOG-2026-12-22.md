@@ -22,7 +22,13 @@
 6. **Developer and offline:** API contract precedes developer gateway and SDK delivery; offline conflict handling and device trust must precede safe replay for sensitive workflows.
 7. **Analytics:** governed metric definitions precede query execution, dashboards and exports; require row-level authorization, cohort suppression, query budgets, lineage and controlled downloads.
 
-## Parallel analytics proposals\n\n- **ANA-004 / PR #993 (merged):** query and index policy foundation only; search backend, durable indexing, IAM-004 adapter, API/UI, hydration and operational acceptance remain open.\n- **ANA-003 / PR #998 (open):** export request/approval/reauthorization policy foundation only; job persistence, transactional outbox, worker, encrypted artifacts, COM-003 delivery, API/UI and operational acceptance remain open.\n- Mainline remains 90/1 until PR #998 is independently reviewed and merged. PR #993 is already merged; PR #998 is based directly on the current mainline and must pass all exact-head checks.\n\n## Cross-lane sequencing constraints
+## Parallel analytics proposals
+
+- **ANA-004 / PR #993 (merged):** query and index policy foundation only; search backend, durable indexing, IAM-004 adapter, API/UI, hydration and operational acceptance remain open.
+- **ANA-003 / PR #998 (open):** export request/approval/reauthorization policy foundation only; job persistence, transactional outbox, worker, encrypted artifacts, COM-003 delivery, API/UI and operational acceptance remain open.
+- Mainline remains 90/1 until PR #998 is independently reviewed and merged. PR #993 is already merged; PR #998 is based directly on the current mainline and must pass all exact-head checks.
+
+## Cross-lane sequencing constraints
 
 - Define and version API contracts before implementing UI/API consumers; do not let screens invent domain data contracts.
 - Reuse trusted tenant context, permission checks, MongoDB repositories, migration runner, transactional audit/outbox and idempotency primitives.
