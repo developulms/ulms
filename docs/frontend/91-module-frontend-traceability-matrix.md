@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **87 In progress / 4 Planned**
+- Roadmap labels: **88 In progress / 3 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -78,7 +78,7 @@
 | MAC-003 | Security policy administration | Master Admin Console | In progress | `mac` | IAM-003, IAM-004, IAM-005 | Not verified — privileged version-bound security policy command authorization is a partial policy foundation; durable registry, approval persistence, propagation, MAC workspace and replica-set/browser acceptance remain open |
 | MAC-004 | Integration and infrastructure administration | Master Admin Console | In progress | `mac` | INT-001, IAM-005 | Not verified |
 | MAC-005 | Demo-data lifecycle management | Master Admin Console | In progress | `mac` | PLT-001, IAM-005 | Not verified |
-| MAD-001 | Platform and service health overview | Master Admin Dashboard | Planned | `mad` | OPS-002, OPS-003 | Not verified |
+| MAD-001 | Platform and service health overview | Master Admin Dashboard | In progress | `mad` | OPS-002, OPS-003 | Not verified — live liveness/readiness checks for the serving API instance are now rendered with strict payload validation; cluster-wide telemetry, worker/provider status, SLI/SLO history and alerts remain open |
 | MAD-002 | Tenant activity and onboarding visibility | Master Admin Dashboard | In progress | `mad` | PLT-002, INT-003 | Not verified |
 | MAD-003 | Service performance and reliability metrics | Master Admin Dashboard | In progress | `mad` | OPS-002 | Not verified — deterministic SLI/SLO policy only; telemetry ingestion, durable rollups, SLO registry, charts/alerts and end-to-end acceptance remain open |
 | MAD-004 | Resource utilization and capacity view | Master Admin Dashboard | In progress | `mad` | OPS-002, OPS-003 | Not verified |
