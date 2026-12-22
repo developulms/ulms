@@ -79,8 +79,8 @@ export class LearningService {
       const student=await this.student(s);
       this.auth.assertCurrentAllowed(
         {type:"student",id:student.resourceId,tenantId:c.tenantId,attributes:{status:student.status}},
-        "learning.course.self.read",
-        {requiredPermissions:["learning.course.self.read"],conditions:[{path:"resource.attributes.status",operator:"equals",value:"active"}]}
+        "learning.assignment.self.read",
+        {requiredPermissions:["learning.assignment.self.read"],conditions:[{path:"resource.attributes.status",operator:"equals",value:"active"}]}
       );
       const enrollments=await this.resources.find({resourceType:"enrollment",studentResourceId:student.resourceId,status:"active"},s).limit(200).toArray();
       const enrolledOfferingIds=[...new Set(enrollments
