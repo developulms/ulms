@@ -424,3 +424,15 @@ This refresh uses current primary sources and distinguishes standards availabili
 ## REC-005 branch status — 22 December 2026
 
 PR #950 adds the transcript snapshot policy foundation and synchronized 91-module/frontend records. Its proposed 77/14 split is branch-only until exact-head CI and merge. The mainline baseline at this checkpoint remains 76/15. Whole-module accepted and verified count remains zero.
+
+
+## Additional parallel module increment — PPL-005 People documents and credentials
+
+**Branch:** `feat/ppl-005-document-governance-20261222`, stacked on REC-005 PR #950.  
+**Proposed delivery status after both increments:** 78 In progress / 13 Planned. Mainline remains 76/15 until PR #950 and the dependent PPL-005 branch are merged.
+
+PPL-005 adds a pure tenant-bound metadata/lifecycle policy in `services/api/src/people/person-document-policy.ts` with focused CommonJS regression tests. Metadata records an opaque storage reference, allowlisted media type, bounded size, SHA-256 checksum, issue/expiry dates, classification, access-policy label, retention-policy reference, uploader, creation time and reason. Client tenant fields and unknown/accessor-backed properties are rejected. New metadata starts quarantined; release requires a clean scan assertion and a reviewer distinct from the uploader; revocation is attributable and terminal.
+
+The increment does **not** implement encrypted object storage, signed upload/download URLs, malware scanning, DLP, authenticated access control, MongoDB persistence/indexes, retention enforcement, audit/outbox, issuer-signed credential verification, student/staff workspaces or replica-set/browser acceptance. SHA-256 is only an integrity checksum. Credential authenticity remains a separate issuer-trust and signature requirement.
+
+The branch updates the 91-module catalogue and mirror, frontend catalogue data/tests, traceability, module register, roadmap workstream totals and the planned backlog generated from the remaining 13 Planned rows. It is intentionally stacked on PR #950; merge REC-005 first, then validate the PPL-005 branch against the new mainline.
