@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-21): 55 in progress, 36 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-22): 64 in progress, 27 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21)
 
@@ -67,7 +67,7 @@ Atomic module decomposition baseline v0.1.0 is now recorded in [catalog.md](cata
 - The API now captures immutable tenant-scoped revisions transactionally for create, metadata update, term update, publish, activate, complete, archive and reopen. Migration 0009 establishes strict validation and indexes; the history endpoint is bounded and tenant-authorized.
 - The responsive frontend exposes revision history with pagination and clears its state on sign-out and institution changes. Replica-set integration tests cover cross-tenant access denial, lifecycle snapshots, pagination boundaries and outbox rollback.
 - The atomic module remains **in progress**. This feature delivery does not satisfy institutional date rules, term cancellation/rollback, restore-from-history, timetable/enrolment integration or the full ACA-001 acceptance criteria.
-- Historical note: older 7/84 and 11/80 figures are point-in-time snapshots and are superseded by the canonical catalog's current 2026-12-21 count of 34 in progress and 57 planned. The catalog header and row-level statuses are authoritative; the current 43/48 split supersedes this historical 34/57 snapshot.
+- Historical note: older 7/84 and 11/80 figures are point-in-time snapshots and are superseded by the canonical catalog's current 2026-12-22 count of 34 in progress and 57 planned. The catalog header and row-level statuses are authoritative; the current 43/48 split supersedes this historical 34/57 snapshot.
 
 
 ## Workspace crosswalk
