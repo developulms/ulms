@@ -675,3 +675,8 @@ PR #976 merged MAD-001's first serving-API health-view increment at `6b29dcc5894
 A refreshed DEV-002 branch, `feat/dev-002-api-credentials-20261222-r2`, carries the earlier policy foundation onto the post-PR #976 mainline. It adds a trusted registered-scope set to credential creation and request evaluation, fails closed when stored scopes are no longer registered, and rejects revocation timestamps that predate issuance. It proposes **89 In progress / 2 Planned**. The credential policy remains metadata/evaluation/revocation only: no durable registry, secret generation or reveal, IAM-005 approval workflow, atomic quota reservation, gateway enforcement, audit/outbox or developer portal is implemented. The earlier PR #975 branch is stale relative to PR #976 and will be superseded by a fresh PR after exact-head checks.
 
 The three Planned modules on current mainline are DEV-002, ANA-003 and ANA-004. The two Planned modules on the refreshed proposal branch are ANA-003 and ANA-004. Catalogue status is recalculated from row-level IDs; do not add proposal counts across branches.
+
+
+## Global standards crosswalk
+
+The detailed 91-module standards and architecture mapping is maintained in [ULMS global ecosystem standards and architecture crosswalk](ULMS-global-ecosystem-standards-crosswalk-2026-12-22.md). It maps higher-education interoperability, European mobility and credentials, identity, finance, library, accessibility, privacy/AI, MongoDB, OpenTelemetry, LMS architecture and operational acceptance to ULMS workstreams. It is design research, not a conformance or production-readiness claim.
