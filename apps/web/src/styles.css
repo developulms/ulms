@@ -402,3 +402,19 @@
 .student-profile-grid dd{margin:0;overflow-wrap:anywhere;color:var(--text,#182230);font-size:13px;font-weight:600}
 @media(max-width:700px){.student-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.student-profile-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+.announcement-workspace{display:grid;gap:14px;min-width:0}
+.announcement-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.announcement-toolbar h2{margin:0;color:#29394f;font-size:13px}
+.announcement-toolbar p{margin:5px 0 0;color:#8995a5;font-size:9px}
+.announcement-filters{display:flex;align-items:end;gap:9px}
+.announcement-filters label{display:grid;gap:5px;color:#5a687c;font-size:9px;font-weight:700}
+.announcement-filters select{min-width:150px;height:34px;padding:0 8px;border:1px solid #dfe5ed;border-radius:6px;background:#fff;color:#314158;font:inherit}
+.announcement-create{margin:0}
+.announcement-body-field{grid-column:1/-1}
+.announcement-body-field textarea{width:100%;min-height:110px;padding:9px;border:1px solid #dfe5ed;border-radius:6px;color:#314158;background:#fff;font:inherit;resize:vertical}
+.announcement-workspace .table-panel{margin:0}
+.announcement-workspace td{vertical-align:top}
+.announcement-workspace td small{max-width:380px;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:680px){.announcement-toolbar{align-items:stretch;flex-direction:column}.announcement-filters{align-items:stretch;flex-wrap:wrap}.announcement-filters label{flex:1}.announcement-filters select{width:100%}.announcement-body-field{grid-column:auto}}
