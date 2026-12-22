@@ -20,14 +20,18 @@
 Permission catalogue/grant provisioning remains a separate authorization rollout task; route guards fail closed when grants are absent.
 
 ## Validation
-Service tests cover validation, idempotent replay, stale versions, active-student requirements and self-profile identity resolution. Migration tests cover registration, strict schema/index creation, the strict outbox prerequisite and fail-closed schema drift. A replica-set HTTP acceptance test now covers permission denial, tenant isolation, registrar create/update, student self-read and self-update, and transactional outbox events. These tests are committed; the exact-head CI and replica-set job results determine whether they have executed successfully. Do not treat skipped tests as acceptance.
+Service tests cover validation, idempotent replay, stale versions, active-student requirements and self-profile identity resolution. Migration tests cover registration, strict schema/index creation, the strict outbox prerequisite and fail-closed schema drift. A replica-set HTTP acceptance test now covers permission denial, tenant isolation, registrar create/update, student self-read and self-update, and transactional outbox events. PR #1012 merged this vertical slice. Exact-head CI completed the API build/typecheck and full test suite with 1,180 passing tests, 0 failures and 0 skipped tests; the workflow started a three-member MongoDB replica set and the student-profile HTTP acceptance test passed. CodeQL, dependency review, API container build and repository governance also passed.
+
+## Mainline merge and verification (2026-12-22)
+
+PR [#1012](https://github.com/developulms/ulms/pull/1012) merged at `c4052927e234fe9818e7568a44bdf0e10ff88030`. The exact-head workflow included a three-member MongoDB replica set; all 1,180 API tests passed with no failures or skips, including the student-profile HTTP acceptance test. CodeQL, dependency review, API container build and governance passed. Browser end-to-end testing and operational/privacy lifecycle work remain outstanding.
 
 ## Mainline rebase note (2026-12-22)
 
-The PPL-001 vertical slice was rebased onto current mainline. The prior branch's migration 0053 conflicted with the already-merged communication-preferences migration. The rebased profile migration is 0055, registered after 0054 library catalog. The authenticated student portal now mounts the profile workspace. The module remains partial pending permission-catalogue/grant provisioning, replica-set HTTP acceptance, browser E2E and privacy/records-lifecycle work.
+The PPL-001 vertical slice was rebased onto current mainline. The prior branch's migration 0055 conflicted with the already-merged communication-preferences migration. The rebased profile migration is 0055, registered after 0054 library catalog. The authenticated student portal now mounts the profile workspace. The module remains partial pending permission-catalogue/grant provisioning, replica-set HTTP acceptance, browser E2E and privacy/records-lifecycle work.
 
 ## Remaining operational work
 - Add the four permissions to the canonical authorization catalogue and tenant grant lifecycle.
-- Execute API build, typecheck, unit/migration suites and MongoDB replica-set HTTP integration tests on the exact branch head.
+- Add the four permissions to the canonical authorization catalogue and tenant grant lifecycle.
 - Verify tenant-switch, permission-denied and optimistic-conflict UI behavior in browser E2E tests.
-- Confirm migration 0055 against a disposable replica set before release.
+- Add browser E2E for tenant-switch, permission-denied and optimistic-conflict flows; verify field-level privacy, consent/legal basis, retention and full records lifecycle before production acceptance.
