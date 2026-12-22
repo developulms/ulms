@@ -1,8 +1,8 @@
 # Planned-module execution backlog — 2026-12-22
 
 **Source:** canonical docs/modules/catalog.md on PR #939's proposed integration branch.  
-**Scope:** all 18 modules currently marked Planned on this branch.  
-**Mainline distinction:** main remains 66 In progress / 25 Planned until PR #939 is merged; this branch proposes 73 In progress / 18 Planned.  
+**Scope:** all 17 modules currently marked Planned on this branch.  
+**Mainline distinction:** main remains 66 In progress / 25 Planned until PR #939 is merged; this branch proposes 74 In progress / 17 Planned.  
 **Rule:** this is a sequencing aid, not a status promotion. A module remains Planned until implementation work actually begins and is reflected consistently in the catalogue, frontend traceability, acceptance notes and tests.
 
 ## Complete planned inventory
@@ -13,7 +13,7 @@
 | REC-005 — Academic transcript management | Grades and academic records | REC-004 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | PPL-004 — Staff assignments and availability | Student, staff and faculty | PPL-002 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | PPL-005 — People documents and credentials | Student, staff and faculty | PPL-001, PPL-002 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| FIN-001 — Fee structure and pricing rules | Finance and payments | ACA-003, PLT-006 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+
 | FIN-002 — Student billing and account ledger | Finance and payments | FIN-001, PPL-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | FIN-003 — Payment processing | Finance and payments | FIN-002, INT-001, INT-004 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | FIN-006 — Refunds and financial adjustments | Finance and payments | FIN-002, FIN-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
