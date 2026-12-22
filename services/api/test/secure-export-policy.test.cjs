@@ -12,6 +12,7 @@ const baseContext = (overrides = {}) => ({
   tenantId: "tenant-a",
   subjectId: "subject-1",
   permittedReportIds: ["enrolment-summary"],
+  grantedPermissions: ["academic.report.read"],
   allowedFormats: ["csv", "xlsx", "pdf"],
   allowedRecipientReferences: [recipientA, recipientB],
   maxRows: 1000,
@@ -62,6 +63,7 @@ test("creates an immutable bounded export plan without recipient addresses or re
 test("rejects cross-tenant reports, unauthorized report IDs and unsupported formats", () => {
   assert.throws(() => createSecureExportRequestPlan(request(), baseContext(), report({ tenantId: "tenant-b" }), now));
   assert.throws(() => createSecureExportRequestPlan(request(), baseContext({ permittedReportIds: [] }), report(), now));
+  assert.throws(() => createSecureExportRequestPlan(request(), baseContext({ grantedPermissions: [] }), report(), now));
   assert.throws(() => createSecureExportRequestPlan(request({ format: "html" }), baseContext(), report(), now));
   assert.throws(() => createSecureExportRequestPlan(request({ format: "pdf" }), baseContext({ allowedFormats: ["csv"] }), report(), now));
 });
@@ -78,6 +80,8 @@ test("requires independent current approval for confidential and platform aggreg
   const pending = createSecureExportRequestPlan(request(), baseContext(), confidential, now);
   assert.equal(pending.approvalStatus, "pending");
   assert.equal(pending.canQueue, false);
+  const pendingExecution = evaluateSecureExportExecution(pending, { tenantId: "tenant-a", requesterSubjectId: "subject-1", reportId: "enrolment-summary", reportVersion: "1.2.0", reportActive: true, requesterActive: true, permissionGranted: true, recipientReferences: [recipientA], approvalStillValid: true }, now);
+  assert.equal(pendingExecution.allowed, false);
   const approvedContext = baseContext({ approval: {
     status: "approved",
     tenantId: "tenant-a",
