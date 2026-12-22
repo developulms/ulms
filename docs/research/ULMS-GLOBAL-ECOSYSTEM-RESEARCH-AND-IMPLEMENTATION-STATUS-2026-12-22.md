@@ -23,7 +23,7 @@ The development repository's canonical 91-module register currently contains 16 
 - 25 modules: Planned
 - 0 modules: fully implemented and verified
 
-A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The recovered repository currently records 57 In progress / 34 Planned / 0 verified complete. That divergence is a reconciliation item, not permission to promote statuses without matching implementation evidence.
+A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The recovered repository is being reconciled to the current canonical 66 In progress / 25 Planned / 0 verified complete; its catalogue and frontend mirrors remain separate acceptance artifacts. That divergence is a reconciliation item, not permission to promote statuses without matching implementation evidence.
 
 Two eligible, non-draft PRs were merged after all observed exact-head required checks succeeded:
 - PR #927, OPS-001 tenant-bound job envelope/retry policy foundation; squash merge commit ef762fd5868b7056a60ee18d37424c04a1b34768.
