@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current delivery-branch status (2026-12-22): 76 in progress, 15 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 76 in progress, 15 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
@@ -160,4 +160,4 @@ The reconciled delivery branch starts partial implementation work for eight modu
 - REC-003 — results publication.
 - FIN-001 — fee structure and pricing rules; integer minor-unit fee schedule policy and independent versioned publication.
 
-All eight remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. Development main records 75 In progress / 16 Planned after PR #945 merged. All nine recent increments remain partial and unaccepted; their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes.
+All eight remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. Development main records 76 In progress / 15 Planned after PR #948 merged. All ten recent increments remain partial and unaccepted; their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes.
