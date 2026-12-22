@@ -164,3 +164,15 @@ PR status and branch content must be rechecked immediately before any merge. PR 
 - **Accessibility:** WCAG 2.2 AA remains an end-to-end target, requiring manual keyboard, screen-reader, focus, reflow and mobile checks in addition to automated scans. Source: https://www.w3.org/TR/WCAG22/
 
 This refresh updates execution coordination only. It does not change module scope or promote any module from Planned/In progress to verified complete.
+
+
+## Live status delta — 2026-12-22 (after FIN-004 policy merge)
+
+The canonical module register now contains **91 modules: 66 In progress, 25 Planned, 0 fully implemented and verified**. This supersedes the earlier 64/27 snapshot above.
+
+- **FIN-004 — Receipts and payment confirmations:** the verified-receipt policy, tests and acceptance-boundary document are now merged on main (PR #932). It is an initial implementation increment only; persistence, trusted settlement integration, authenticated API, transactional audit/outbox, replica-set and browser acceptance remain outstanding. FIN-004 moves from Planned to In progress.
+- **OFF-005 — Device SDK and device registration:** main already contains a pending enrollment/lifecycle policy and Ed25519 proof-of-possession challenge/verifier with tests. These are policy/security foundations, not a production registry. Trusted one-time challenge consumption, persistence, authenticated API, device-bound sessions, SDK interfaces, MAC/MAD inventory and full acceptance remain outstanding. OFF-005 moves from Planned to In progress.
+
+The remaining **25 Planned IDs** are: LRN-001, LRN-004, LRN-006, REC-001, REC-002, REC-003, REC-005, PPL-004, PPL-005, FIN-001, FIN-002, FIN-003, FIN-006, LIB-002, LIB-003, LIB-004, LIB-005, COM-001, MAC-001, MAC-003, MAD-001, DEV-002, OFF-003, ANA-003, ANA-004.
+
+All 91 modules remain unverified and none is production-accepted. The row-level canonical catalogue, structured frontend data, traceability matrix and integrity tests must be updated together. Historical snapshots above remain historical; this delta is the latest status authority.
