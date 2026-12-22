@@ -73,7 +73,7 @@ export function normalizeFeeSchedule(input: unknown): FeeSchedule {
     throw new BadRequestException("A new fee schedule must start at version 1.");
   }
   if (typeof input.currency !== "string" || !CURRENCY.test(input.currency)) {
-    throw new BadRequestException("Currency must be an uppercase ISO 4217 code.");
+    throw new BadRequestException("Currency must be a three-letter uppercase code; verify ISO 4217 membership against the tenant regional-currency registry.");
   }
   const effectiveFrom = dateOnly(input.effectiveFrom, "effectiveFrom");
   const effectiveTo = input.effectiveTo === undefined || input.effectiveTo === null ? null : dateOnly(input.effectiveTo, "effectiveTo");
