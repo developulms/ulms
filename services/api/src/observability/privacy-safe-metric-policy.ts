@@ -4,8 +4,8 @@ const OPAQUE_SOURCE = /^src_[A-Za-z0-9_-]{8,120}$/;
 const SAMPLE_ID = /^metric_[A-Za-z0-9_-]{8,120}$/;
 
 const REGISTRY = Object.freeze({
-  "ulms.http.server.request.count": Object.freeze({ unit: "count", services: new Set(["ulms-api"]), min: 0, max: 1_000_000_000_000, dimensions: Object.freeze(["method", "statusClass", "routeGroup"]) }),
-  "ulms.http.server.error_rate_bps": Object.freeze({ unit: "basis_points", services: new Set(["ulms-api"]), min: 0, max: 10_000, dimensions: Object.freeze(["routeGroup"]) }),
+  "ulms.http.server.request.count": Object.freeze({ unit: "count", integer: true, services: new Set(["ulms-api"]), min: 0, max: 1_000_000_000_000, dimensions: Object.freeze(["method", "statusClass", "routeGroup"]) }),
+  "ulms.http.server.error_rate_bps": Object.freeze({ unit: "basis_points", integer: true, services: new Set(["ulms-api"]), min: 0, max: 10_000, dimensions: Object.freeze(["routeGroup"]) }),
   "ulms.http.server.duration_p95_ms": Object.freeze({ unit: "milliseconds", services: new Set(["ulms-api"]), min: 0, max: 600_000, dimensions: Object.freeze(["routeGroup"]) }),
   "ulms.worker.queue.lag_ms": Object.freeze({ unit: "milliseconds", services: new Set(["ulms-worker"]), min: 0, max: 604_800_000, dimensions: Object.freeze(["queue"]) }),
   "ulms.outbox.pending.count": Object.freeze({ unit: "count", services: new Set(["ulms-outbox"]), min: 0, max: 1_000_000_000, dimensions: Object.freeze(["eventType"]) }),
@@ -73,7 +73,7 @@ export function createPrivacySafeMetricSample(input: unknown, now = new Date()) 
   const definition = REGISTRY[source.metricName as keyof typeof REGISTRY];
   if (source.unit !== definition.unit) fail("Metric unit does not match the registered metric definition.");
   if (!definition.services.has(source.serviceId as string)) fail("Metric service does not match the registered producer.");
-  if (typeof source.value !== "number" || !Number.isFinite(source.value) || source.value < definition.min || source.value > definition.max) fail("Metric value is outside the registered range.");
+  if (typeof source.value !== "number" || !Number.isFinite(source.value) || source.value < definition.min || source.value > definition.max || (definition.integer === true && !Number.isSafeInteger(source.value))) fail("Metric value is outside the registered range or precision.");
   const observedAt = canonicalInstant(source.observedAt, "observedAt", now);
   const windowStart = canonicalInstant(source.windowStart, "windowStart", now);
   const windowEnd = canonicalInstant(source.windowEnd, "windowEnd", now);
