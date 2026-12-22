@@ -147,3 +147,8 @@ Update the two copies together when the canonical catalogue or route map changes
 - API module is registered in the current NestJS application; migration 0055 follows existing migration 0054 without rewriting migration history.
 - Service, HTTP integration, migration and frontend contract/workspace tests are included in the proposed increment.
 - This is not a claim of full student-record lifecycle acceptance or GDPR compliance; privacy controls, consent/legal basis, field-level authorization, retention and operational evidence remain required.
+
+
+## PPL-001 — Student profile workspace mainline verification (22 December 2026)
+
+PR #1012 merged the student profile workspace and API vertical slice. Exact-head CI passed API typecheck/build and 1,180 tests with zero failures and zero skips, including the three-member MongoDB replica-set HTTP acceptance test. The browser workspace contract tests passed in the same suite. Full browser E2E, field-level privacy/consent lifecycle, authorization catalogue/grant provisioning and production operations remain outstanding; do not mark the module complete.
