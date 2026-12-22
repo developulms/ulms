@@ -783,8 +783,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-005",
       "DEV-001"
     ],
-    "status": "Planned",
-    "acceptance": "Credentials are scoped, revocable, rotated and usage-limited."
+    "status": "In progress",
+    "acceptance": "Trusted-actor tenant/platform credential policy validates immutable metadata, environment-matched non-secret key prefixes, SHA-256 digest-only storage, explicit scopes, API environment, bounded quota/expiry and idempotency; request evaluation uses constant-time digest comparison, trusted tenant/platform context, environment, scope, validity and quota-window snapshots, with optimistic revocation. Cryptographic secret issuance, durable registry/migrations, atomic quota reservation, gateway integration, transactional audit/outbox, secret delivery and developer portal UI remain outstanding."
   },
   {
     "id": "DEV-003",
