@@ -233,8 +233,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-005",
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Authorized learners and instructors access the correct course workspace."
+    "status": "In progress",
+    "acceptance": "Student course-space API resolves the authenticated student's active tenant membership and exactly-one active identity link, filters active enrolments, and returns tenant-matched academic course offerings/course records in a bounded transaction. LearningWorkspace renders strictly validated course cards and filters student assignments by offering. Service and contract tests cover permission denial, foreign-tenant enrolments, missing/mismatched records, deduplication and empty results. Remaining: instructor-facing course home, learning content/materials, lessons/resources, attendance, discussions, assessment, gradebook integration, file delivery, timetable/calendar, progress tracking, messaging, LTI, browser E2E and replica-set acceptance."
   },
   {
     "id": "LRN-002",
