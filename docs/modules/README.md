@@ -7,11 +7,12 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 87 in progress, 4 planned after PR #970 merged LIB-005. PR #967 LRN-001, PR #968 MAC-003 and PR #970 LIB-005 are partial increments, not full-module acceptance. The active `feat/mad-001-platform-health-overview-20261222` proposal moves MAD-001 to In progress on its branch (88/3); mainline remains 87/4 until merge. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 88 in progress, 3 planned after PR #976 merged the first MAD-001 serving-API liveness/readiness slice. PR #967 LRN-001, PR #968 MAC-003, PR #970 LIB-005 and PR #976 MAD-001 are partial increments, not full-module acceptance. PR #975 proposes DEV-002 at 89/2 on its feature branch; mainline remains 88/3 until merge. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
-- [MAD-001 — Platform and service health overview](MAD-001-platform-health-overview.md): proposal adds strict no-store liveness/readiness checks for the serving API instance to the authenticated MAD workspace; cluster-wide telemetry, worker/provider health, SLI/SLO history and incident workflows remain open.
+- [MAD-001 — Platform and service health overview](MAD-001-platform-service-health-overview.md): PR #976 merged strict no-store liveness/readiness checks for the serving API instance into the authenticated MAD workspace; cluster-wide telemetry, worker/provider health, SLI/SLO history and incident workflows remain open.
+- [DEV-002 — API credentials, scopes and quotas](DEV-002-api-credentials-scopes-and-quotas.md): PR #975 proposes digest-only tenant/platform credential metadata, request evaluation and reasoned revocation; secret issuance, durable registry, atomic quotas and gateway integration remain open.
 
 - [LIB-005 — Library fines and charges](LIB-005-library-fines-and-charges.md): deterministic tenant-bound overdue/lost/damage assessment policy; durable assessment, FIN-002 posting, API, worker, workspace and replica-set/browser acceptance remain open.
 
@@ -155,7 +156,7 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 
 ## Planned-module execution
 
-- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 11 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
+- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 3 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
 - [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the detailed module specification and first policy increment. It is now In progress; persistence, APIs, audit/outbox, Finance workspace and end-to-end acceptance remain open.
 
 
