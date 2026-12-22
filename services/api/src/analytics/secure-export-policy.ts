@@ -113,6 +113,8 @@ function reportSnapshot(value: unknown) {
     if (item.classification !== "public" && item.classification !== "internal" && item.classification !== "confidential") fail("Report column classification is invalid.");
     classifications.push(item.classification as string);
   }
+  const minimumCohortSize = positiveInteger(source.minimumCohortSize, "minimumCohortSize", 1, 100000);
+  if (source.visibility === "platform_aggregate_only" && minimumCohortSize < 10) fail("Platform aggregate exports require a cohort threshold of at least 10.");
   const requiredPermissions = strictStringArray(source.requiredPermissions, "requiredPermissions", 1, 20, PERMISSION);
   return {
     tenantId: identifier(source.tenantId, "report tenantId"),
@@ -120,7 +122,7 @@ function reportSnapshot(value: unknown) {
     version,
     maxRows: positiveInteger(source.maxRows, "report maxRows", 1, 10000),
     visibility: source.visibility,
-    minimumCohortSize: positiveInteger(source.minimumCohortSize, "minimumCohortSize", 1, 100000),
+    minimumCohortSize,
     classifications,
     requiredPermissions
   };
@@ -199,6 +201,7 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
     rowLimit: Math.min(report.maxRows, context.maxRows),
     byteLimit: context.maxBytes,
     visibility: report.visibility,
+    containsConfidentialColumns: report.classifications.includes("confidential"),
     minimumCohortSize: report.minimumCohortSize,
     requiresApproval,
     approvalStatus,
