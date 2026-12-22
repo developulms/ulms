@@ -93,7 +93,7 @@ function validatedCredentialRecord(value:unknown):ApiCredentialRecord {
 export function evaluateApiCredentialUse(recordValue:unknown,trustedRequestContext:unknown,presentedCredentialHash:unknown,usageSnapshot:unknown,registeredScopes:unknown):ApiCredentialDecision{
  const allowedScopes=registeredScopeSet(registeredScopes);
  const r=validatedCredentialRecord(recordValue);
- if(r.scopes.some(scope=>!allowedScopes.has(scope)))fail("Stored credential contains a scope no longer present in the trusted API scope registry.");
+ if(r.scopes.some(scope=>!allowedScopes.has(scope)))return Object.freeze({allowed:false,reason:"scope_denied",remaining:0,windowResetsAt:null});
  const context=strictRecord(trustedRequestContext,["tenantId","environment","requestedScope","platformAccess","now"],["tenantId","environment","requestedScope","platformAccess","now"],"trusted request context");
  const now=instant(context.now,"request.now"),requestedScope=typeof context.requestedScope==="string"&&SCOPE.test(context.requestedScope)?context.requestedScope:fail("Requested scope is invalid.");
  if(context.tenantId!==null)identifier(context.tenantId,"request.tenantId");
