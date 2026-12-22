@@ -146,7 +146,10 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 - [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the detailed module specification and first policy increment. It is now In progress; persistence, APIs, audit/outbox, Finance workspace and end-to-end acceptance remain open.
 
 
-- [REC-005 academic transcript management](REC-005-academic-transcript-management.md) now has a tenant-bound immutable snapshot policy; authorized source results, transactional revisions, issuer signing, revocation/reissue, audit/outbox and official rendering remain open.\n\n## Parallel module batch — 2026-12-22
+
+## Parallel module batch — 2026-12-22
+
+- [REC-005 academic transcript management](REC-005-academic-transcript-management.md) now has a tenant-bound immutable snapshot policy; authorized source results, transactional revisions, issuer signing, revocation/reissue, audit/outbox and official rendering remain open.
 
 The reconciled delivery branch starts partial implementation work for nine modules (eight earlier partial increments plus REC-005):
 - COM-001 — announcement publication policy, with persisted independent-approval validation and immutable approval snapshots.
@@ -156,6 +159,7 @@ The reconciled delivery branch starts partial implementation work for nine modul
 - REC-001 — grade entry.
 - REC-002 — grade review and approval.
 - REC-003 — results publication.
-- FIN-001 — fee structure and pricing rules; integer minor-unit fee schedule policy and independent versioned publication.\n- REC-005 — academic transcript management; trusted-tenant immutable snapshots, canonical ordering and SHA-256 integrity verification.
+- FIN-001 — fee structure and pricing rules; integer minor-unit fee schedule policy and independent versioned publication.
+- REC-005 — academic transcript management; trusted-tenant immutable snapshots, canonical ordering and SHA-256 integrity verification.
 
 All nine remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. Development main records 74 In progress / 17 Planned after PR #940 merged. This REC-005 branch proposes 75 In progress / 16 Planned; REC-005 remains partial until authorized result sourcing, transactional revisions, issuer signing, audit/outbox, official rendering and acceptance pass.
