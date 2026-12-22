@@ -31,9 +31,10 @@ test("announcement collection is created with strict schema and tenant-oriented 
     "_id", "tenantId", "title", "body", "visibility", "audience", "status", "version",
     "createdBy", "createdAt", "updatedAt", "publishAt", "publishedAt", "withdrawnAt"
   ]);
-  assert.equal(indexes.length, 2);
+  assert.equal(indexes.length, 3);
   assert.equal(indexes[0].options.name, "ix_tenant_announcement_status");
   assert.equal(indexes[1].options.name, "ix_tenant_announcement_author");
+  assert.equal(indexes[2].options.name, "ix_tenant_announcement_due");
 });
 
 test("announcement migration requires strict transactional outbox foundation", async () => {
