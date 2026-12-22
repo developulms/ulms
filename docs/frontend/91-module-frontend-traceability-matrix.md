@@ -168,3 +168,18 @@ PR #1012 merged the student profile workspace and API vertical slice at merge co
 - API exposes tenant-scoped listing, draft/scheduled creation and version-checked publish/withdraw lifecycle operations.
 - Migration 0056 follows current mainline migrations 0052 academic timetables, 0053 communication preferences, 0054 library catalog and 0055 student profiles; migration registry and HTTP/migration tests use 0056.
 - This is a partial increment. Automatic scheduled publication, provider delivery, verified audience membership/role/department/cohort resolution, full approval controls and complete browser/replica-set acceptance remain outstanding.
+
+
+## PPL-001 student profile workspace — merged 2026-12-23
+
+- PR #1012 merged as `c4052927e234fe981e7568a44bdf0e10ff88030`.
+- StudentProfileWorkspace is mounted in the student portal and calls the tenant-scoped profile API through the shared authenticated request client.
+- API writes use trusted tenant context, optimistic version checks, request replay protection and transactional outbox events; migration 0055 is registered after mainline migration 0054.
+- Exact-head CI, CodeQL, Dependency Review, API container build and repository governance passed.
+- Acceptance remains Not verified: permission provisioning, field-level privacy/consent/legal basis, complete student lifecycle, browser accessibility/E2E and production deployment evidence remain open.
+
+## COM-001 frontend/API contract gap — audited 2026-12-23
+
+- AnnouncementWorkspace exists and is mounted; migration 0056 and the deterministic independent-approval publication policy also exist.
+- No production announcement controller/service was found in the current registered API modules. The workspace's direct publish and reasonless withdrawal controls do not match the policy's submit/independent-approve and reasoned-withdraw requirements.
+- Treat the component as a UI foundation only. The next implementation must add the API/service, audience verification, approval and audit/outbox transaction, schedule worker/delivery handoff, and align the UI before the workflow can be accepted.
