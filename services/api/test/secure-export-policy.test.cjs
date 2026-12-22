@@ -53,6 +53,7 @@ const executionContext = (overrides = {}) => ({
   permissionGranted: true,
   recipientReferences: [recipientA],
   approvalStillValid: true,
+  approvalReference: null,
   ...overrides
 });
 
