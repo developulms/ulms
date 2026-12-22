@@ -481,8 +481,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-002",
       "FIN-003"
     ],
-    "status": "Planned",
-    "acceptance": "Refunds/adjustments require authorization, reason codes and ledger consistency."
+    "status": "In progress",
+    "acceptance": "Refund request policy binds a request to a captured tenant-owned payment and matching original FIN-002 ledger credit; reserves requested/approved/submitted/settled amounts to prevent over-refund; enforces maker-checker separation and accepts provider outcomes only with matching trusted-adapter verification. Durable reservations, transactional ledger/audit/outbox, provider refund adapters, APIs, workspaces and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "FIN-007",
