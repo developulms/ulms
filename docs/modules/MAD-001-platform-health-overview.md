@@ -1,6 +1,6 @@
 # MAD-001 — Platform and service health overview
 
-**Status:** In progress on proposal branch — live readiness checks for the serving API instance only. Mainline remains Planned until this proposal merges.
+**Status:** In progress on mainline after PR #976 — live liveness/readiness checks for the serving API instance only.
 
 ## Implemented increment
 
@@ -12,6 +12,8 @@
 - Sequence checks prevent stale requests from a previous refresh/session replacing the current state.
 
 ## Scope and interpretation
+
+The serving-instance checks are merged in PR #976. The aggregate snapshot policy proposed in a separate follow-up is not yet mainline; when merged, it will validate multi-component status and freshness but will still not collect telemetry or probe services.
 
 This is a live readiness snapshot for the API instance serving the dashboard. It does not establish health of every API replica, background worker, queue, outbox, payment/library provider, hosting service or infrastructure dependency. It is not historical uptime, an SLI/SLO calculation, capacity forecast or incident management system. A successful response is not a production-readiness claim.
 
