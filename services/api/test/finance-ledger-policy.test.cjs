@@ -99,3 +99,41 @@ test("rejects oversized memos and totals that exceed safe integer range", () => 
   };
   assert.throws(() => createBalancedLedgerEntry(overflow, tenantId), /safe integer range/);
 });
+
+
+const { createLedgerReversal } = require("../dist/finance/ledger-policy");
+
+test("creates an immutable linked compensating entry with every posting side reversed", () => {
+  const original = createBalancedLedgerEntry(balanced(), tenantId);
+  const reversal = createLedgerReversal(
+    original,
+    tenantId,
+    { originalEntryId: "journal-2026-000001", idempotencyKey: "reversal-2026-000001", reason: "Approved correction" }
+  );
+  assert.equal(reversal.originalEntryId, "journal-2026-000001");
+  assert.equal(reversal.reason, "Approved correction");
+  assert.deepEqual(reversal.entry.postings.map(({ accountId, side, amountMinor, currency }) => ({ accountId, side, amountMinor, currency })), [
+    { accountId: "student-receivable", side: "credit", amountMinor: 12500, currency: "EUR" },
+    { accountId: "tuition-income", side: "debit", amountMinor: 12500, currency: "EUR" }
+  ]);
+  assert.equal(reversal.entry.debitTotalMinor, original.creditTotalMinor);
+  assert.equal(reversal.entry.creditTotalMinor, original.debitTotalMinor);
+  assert.equal(Object.isFrozen(reversal), true);
+  assert.equal(Object.isFrozen(reversal.entry), true);
+});
+
+test("rejects cross-tenant, malformed, duplicate-key and unreasoned reversals", () => {
+  const original = createBalancedLedgerEntry(balanced(), tenantId);
+  assert.throws(() => createLedgerReversal({ ...original, tenantId: "tenant-other" }, tenantId, {
+    originalEntryId: "journal-2026-000001", idempotencyKey: "reversal-2026-000001", reason: "Approved correction"
+  }), /different tenant/);
+  assert.throws(() => createLedgerReversal(original, tenantId, {
+    originalEntryId: "journal-2026-000001", idempotencyKey: original.idempotencyKey, reason: "Approved correction"
+  }), /distinct valid reversal/);
+  assert.throws(() => createLedgerReversal(original, tenantId, {
+    originalEntryId: "journal-2026-000001", idempotencyKey: "reversal-2026-000001", reason: "short"
+  }), /reason/);
+  assert.throws(() => createLedgerReversal(original, tenantId, {
+    originalEntryId: "journal-2026-000001", idempotencyKey: "reversal-2026-000001", reason: "Approved correction", amount: 1
+  }), /unsupported fields/);
+});
