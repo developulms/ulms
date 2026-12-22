@@ -182,3 +182,20 @@ Primary source references:
 5. Reconcile original-only implementation evidence file by file; do not overwrite or claim write synchronization to the read-only original repository.
 
 **Status rule:** no module is promoted to fully implemented or verified by this follow-up. The canonical total remains 91 / 64 / 27 / 0.
+
+
+## Repository parity correction — live recursive comparison
+
+A fresh recursive comparison of both current `main` trees supersedes the earlier parity snapshot:
+
+| Measure | developulms/ulms | helloinnovators4/ulms |
+|---|---:|---:|
+| Recursive paths | 1,103 | 522 |
+| Shared exact paths | 105 | 105 |
+| Repository-only paths | 998 | 417 |
+
+These are path-name intersections only. They do not prove content equivalence for shared paths or indicate which unique files should be ported. The original-only inventory includes a substantial legacy `DOCS/` archive, phase records, architecture and security documentation; the primary-only inventory includes current workspace code, frontend tests, current docs and repository governance. Preserve both sets pending semantic/content comparison and disposition.
+
+**Access correction:** the authenticated GitHub API repository response for `helloinnovators4/ulms` currently reports admin/push permissions for its connected account. This supersedes the earlier read-only statement in the prior checkpoint. No write was made to the original repository in this audit; the writable primary delivery target remains `developulms/ulms` until a deliberate mirror/reconciliation change is separately reviewed.
+
+**Do not interpret 105 shared paths as parity.** Next parity work must compare blob contents for shared paths, classify renamed equivalents, and map each original-only implementation/document to a current primary path or an explicit retained/archive/deferred disposition.
