@@ -1,30 +1,29 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #989 merged.  
-**Scope:** the 1 module remaining Planned on mainline after PR #993 merged the ANA-004 query/index policy foundation. ANA-003 remains Planned; ANA-004, LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
-**Mainline status:** 91 modules / 16 workstreams / 90 In progress / 1 Planned / 0 fully accepted / 0 verified complete after PR #993 merged at `1c35f3d76940603c34ce9ef8d1aa744fef47e8fe`.
+**Current status:** No modules are labelled Planned on primary mainline after PR #993 and PR #997 moved ANA-004 and ANA-003 into In progress with partial policy foundations. This file is retained as a forward execution backlog for unfinished modules and acceptance work, not as a claim that the programme is complete.
 
-## Complete planned inventory
+**Mainline:** 91 modules / 16 workstreams / 91 In progress / 0 Planned / 0 fully accepted / 0 verified complete at `3c0d3e202bc1119cc73ded118ba6941b08d1d758`.
 
-| Module | Workstream | Dependencies | Delivery focus |
+## Newly activated partial analytics modules
+
+| Module | Dependencies | Merged foundation | Remaining delivery focus |
 |---|---|---|---|
-
-| [ANA-003 — Secure export and scheduled report delivery](ANA-003-secure-export-and-scheduled-report-delivery.md) | Reporting, search and data insights | ANA-001, COM-003 | Implement authorization-at-execution, tenant-bound recipients, encrypted bounded artifacts, idempotent scheduling, retention/deletion and audit/outbox. |
-| [ANA-004 — Cross-domain search and discovery](ANA-004-cross-domain-search-and-discovery.md) | Reporting, search and data insights | IAM-004, PLT-001 | Implement permission-aware tenant pre-filtering, safe index projections, revocation/deletion tombstones, bounded queries and cross-tenant acceptance. |
+| ANA-003 — Secure export and scheduled report delivery | ANA-001, COM-003 | PR #997 merged trusted report/tenant/permission binding, bounded format/purpose/recipient/retention/schedule/idempotency policy, independent approval for confidential/aggregate exports and execution-time reauthorization. | Durable export jobs, MongoDB migrations/indexes, transactional outbox, worker execution, record-level report adapter, managed encryption/KMS, private artifact storage/digest, download grants, COM-003 delivery, retention/deletion/legal hold, API, React workspace and replica-set/browser/security acceptance. |
+| ANA-004 — Cross-domain search and discovery | IAM-004, PLT-001 | PR #993 merged bounded tenant/IAM-bound query plans, safe index projections, classification/resource restrictions, source-version ordering and candidate reauthorization requirements. | Search backend/index mapping, durable ingestion/outbox consumer, tombstones/rebuilds, IAM-004 query and hydration adapter, permission pre-filtering, ranking/facets/autocomplete, API, React workspace, telemetry, freshness SLO and replica-set/browser/security acceptance. |
 
 ## Parallel delivery lanes
 
-1. **Learning and records:** finish the active assignment, Gradebook and result publication increments; continue the remaining LRN-001 content, authoring, resource, activity and instructor workflows against the merged PR #967 course-space foundation and complete remaining transcript/records dependencies after prerequisites. Keep assignment, Gradebook, moderation, result release and transcript issuance as separate audited workflows.
+1. **Learning and records:** finish active assignments, Gradebook and result-publication increments; continue student course-space content, authoring, resources, activities and instructor workflows after the merged PR #967 foundation. Keep assignment, Gradebook, moderation, result release, transcript and credential issuance as distinct audited workflows.
 2. **Finance:** fee schedule, student ledger, payments, settlement, receipts and refunds form a governed chain. Use integer minor units with explicit ISO currency, immutable ledger entries, idempotent provider events and independent approval for adjustments/refunds.
 3. **People and library:** staff/student identity and ownership foundations precede profile/document workflows; digital licensing remains separate from physical circulation and holdings.
-4. **Communications:** announcement publishing must integrate with existing audience, template and delivery policy; communication preferences and consent gate each channel.
+4. **Communications:** announcement publishing integrates with audience, template and delivery policy; communication preferences and consent gate each channel.
 5. **Platform governance:** MAC and MAD depend on IAM and OPS foundations. Separate control-plane commands from dashboard read models; require independent approval and metadata-only audit.
-6. **Developer and offline:** API contract precedes developer gateway and SDK delivery; offline conflict handling and device trust must precede safe replay for sensitive workflows.
-7. **Analytics:** governed metric definitions precede query execution, dashboards and exports; require row-level authorization, cohort suppression, query budgets, lineage and controlled downloads.
+6. **Developer and offline:** API contracts precede developer gateway and SDK delivery; offline conflict handling and device trust precede safe replay for sensitive workflows.
+7. **Analytics:** governed metric definitions precede query execution, dashboards, exports and search; require row-level authorization, cohort suppression, query budgets, lineage, controlled downloads and revocation/deletion freshness.
 
 ## Cross-lane sequencing constraints
 
-- Define and version API contracts before implementing UI/API consumers; do not let screens invent domain data contracts.
+- Define and version API contracts before implementing UI/API consumers; screens must not invent domain data contracts.
 - Reuse trusted tenant context, permission checks, MongoDB repositories, migration runner, transactional audit/outbox and idempotency primitives.
 - Keep high-risk state changes server-authoritative and auditable. Client state is never settlement, approval, grade-release or identity proof.
 - Use replica-set integration tests for transaction, rollback, concurrency, duplicate/replay and cross-tenant cases. Add browser E2E and WCAG 2.2 tests for real operator/learner workflows.
@@ -33,9 +32,8 @@
 
 ## Immediate execution order
 
-1. Keep the three remaining Planned modules visible on mainline: DEV-002, ANA-003 and ANA-004. This proposal branch moves DEV-002 to In progress (89/2); mainline remains 88/3 until merge. MAD-001 is In progress on mainline through PR #976; continue cluster-wide telemetry, worker/provider health, durable alert history and acceptance work.
-2. Continue partial-module completion across DEV-002 and MAD-001 in parallel with ANA-003/ANA-004 service work; preserve dependency gates for ANA-001, COM-003, IAM-004 and PLT-001.
-3. Continue partial active modules (including LRN-001, MAC-003, LIB-005, finance, records, people and offline) in parallel without duplicating already-merged slices.
-4. Each increment should include API, UI, persistence/migration, tests and acceptance documentation where warranted.
-5. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists; run exact-head checks in both repositories independently.
-
+1. Continue full vertical implementation and acceptance of ANA-003 and ANA-004 in parallel with the other active modules; their merged policy foundations do not complete the services.
+2. Continue DEV-002 secret lifecycle, durable registry, IAM-005 grant/approval, atomic quotas, gateway enforcement and developer portal.
+3. Continue MAD-001 telemetry ingestion, fleet/worker/provider health, historical SLI/SLO, durable alert lifecycle, capacity and incident workflows.
+4. Continue LRN-001, MAC-003, LIB-005, finance, records, people and offline partial workflows without duplicating already-merged increments.
+5. Each increment should include API, UI, persistence/migration, tests and acceptance documentation where warranted. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists; run exact-head checks in both repositories independently.

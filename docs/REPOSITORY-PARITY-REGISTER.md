@@ -1266,3 +1266,13 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 ## Companion documentation merge confirmation — PR #338 (22 December 2026)
 
 Companion PR #338 merged at `f8e3e356d23d7c2e1b428e4aeaa3ee34973547f7` after exact-head ULMS CI, CodeQL, dependency audit and repository governance all passed. It mirrors the whole-ecosystem standards crosswalk and updates the companion README, global research audit and parity register to the post-PR #986/#988/#989 primary checkpoint. The companion's local catalogue remains **75 In Progress / 16 Planned**; this is documentation parity only, not a source-code port or runtime parity claim.
+
+
+## Primary mainline checkpoint — after PR #997 (22 December 2026)
+
+| Repository | Mainline head | Catalogue status | Evidence |
+|---|---|---:|---|
+| `developulms/ulms` | `3c0d3e202bc1119cc73ded118ba6941b08d1d758` | 91 In progress / 0 Planned / 0 fully accepted / 0 verified | PR #993 ANA-004 and PR #997 ANA-003 merged after all five exact-head workflows passed; both are partial policy foundations only. |
+| `helloinnovators4/ulms` | independent mainline | 75 In progress / 16 Planned / 0 fully accepted / 0 verified | PR #338/#339 documentation parity only; no primary source-code port or catalogue status copy. |
+
+No whole module is accepted or verified complete. ANA-003 still needs durable jobs, outbox, worker, encrypted artifact storage, COM-003 delivery, API/UI and operational acceptance. ANA-004 still needs a search backend, durable indexing, IAM-004 adapter, source hydration, API/UI and operational acceptance. Preserve the companion's independent catalogue and architecture-specific evidence.
