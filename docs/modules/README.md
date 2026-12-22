@@ -195,9 +195,9 @@ These are partial implementation increments, not whole-module acceptance.
 ## People and finance module policy foundations
 
 - [PPL-004 — Staff assignments and availability](PPL-004-staff-assignments-availability.md): the merged policy validates trusted-tenant effective-dated staff assignments, IANA timezone and recurring weekly availability, rejects overlapping weekly slots, and reports bounded assignment conflicts. Persistence, approval, authorized API/workspace integration, calendar/DST exceptions and replica-set/browser acceptance remain open.
-- [FIN-002 — Student billing and account ledger](FIN-002-student-account-ledger.md): the merged balanced-journal policy validates tenant-bound single-currency double-entry postings using safe integer minor units, idempotency-key shape and immutable normalized records. Durable unique idempotency, chart-of-account reference resolution, MongoDB transactional journal/outbox, reversals, finance APIs/workspaces and reconciliation acceptance remain open.
+- [FIN-002 — Student billing and account ledger](FIN-002-student-account-ledger.md): the merged balanced-journal policy validates tenant-bound single-currency double-entry postings using safe integer minor units, idempotency-key shape and immutable normalized records. Durable unique idempotency, chart-of-account reference resolution, MongoDB transactional journal/outbox, posted-state and duplicate-reversal enforcement, transactional persistence, finance APIs/workspaces and reconciliation acceptance remain open.
 
-These are partial policy foundations; no production staff scheduling or financial ledger is claimed.
+PR #1010 also merged a pure linked FIN-002 compensating-reversal policy with exact-head CI, CodeQL, dependency review, API container build and repository governance passing. It does not enforce posted-state or one-time reversal at the persistence boundary. These remain partial policy foundations; no production staff scheduling or financial ledger is claimed.
 
 
 ## Post-PR #1009 module register checkpoint
