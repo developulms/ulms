@@ -190,3 +190,11 @@ All these increments remain partial and unaccepted. Whole-module acceptance rema
 - **OPS-003 — Health checks and alert management:** PR #1001 merged strict health-alert input validation; PR #1006 records the post-merge research checkpoint. Durable alert lifecycle, deduplication, notification routing, acknowledgement/silence/escalation/recovery history and incident workflows remain open.
 
 These are partial implementation increments, not whole-module acceptance.
+
+
+## People and finance module policy foundations
+
+- [PPL-004 — Staff assignments and availability](PPL-004-staff-assignments-availability.md): the merged policy validates trusted-tenant effective-dated staff assignments, IANA timezone and recurring weekly availability, rejects overlapping weekly slots, and reports bounded assignment conflicts. Persistence, approval, authorized API/workspace integration, calendar/DST exceptions and replica-set/browser acceptance remain open.
+- [FIN-002 — Student billing and account ledger](FIN-002-student-account-ledger.md): the merged balanced-journal policy validates tenant-bound single-currency double-entry postings using safe integer minor units, idempotency-key shape and immutable normalized records. Durable unique idempotency, chart-of-account reference resolution, MongoDB transactional journal/outbox, reversals, finance APIs/workspaces and reconciliation acceptance remain open.
+
+These are partial policy foundations; no production staff scheduling or financial ledger is claimed.
