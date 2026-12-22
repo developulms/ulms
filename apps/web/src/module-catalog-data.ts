@@ -404,8 +404,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PPL-002"
     ],
-    "status": "Planned",
-    "acceptance": "Work assignments and availability are recorded with conflict validation."
+    "status": "In progress",
+    "acceptance": "Trusted-tenant effective-dated staff assignments validate staff/organization identifiers, inclusive date conflicts, IANA timezone and bounded weekly availability slots; transactional persistence, tenant reference resolution, RBAC/ABAC, approval, audit/outbox, Faculty/timetable workspace and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "PPL-005",
