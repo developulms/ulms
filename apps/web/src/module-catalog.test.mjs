@@ -20,8 +20,8 @@ test("the canonical catalogue contains 91 unique atomic modules", () => {
 });
 
 test("module statuses match the current 89-in-progress and 2-planned baseline", () => {
-  assert.equal(modules.filter(module => module.status === "In progress").length, 89);
-  assert.equal(modules.filter(module => module.status === "Planned").length, 2);
+  assert.equal(modules.filter(module => module.status === "In progress").length, 90);
+  assert.equal(modules.filter(module => module.status === "Planned").length, 1);
   assert.ok(modules.every(module => ["In progress", "Planned"].includes(module.status)));
 });
 
@@ -112,4 +112,12 @@ test("MAD-001 starts only the API liveness/readiness slice on this branch", () =
   assert.equal(module.status, "In progress");
   assert.deepEqual(module.dependencies, ["OPS-002", "OPS-003"]);
   assert.match(module.acceptance, /serving API instance/);
+});
+
+test("ANA-004 begins with tenant-safe query and index policy only", () => {
+  const module = modules.find(item => item.id === "ANA-004");
+  assert.ok(module);
+  assert.equal(module.status, "In progress");
+  assert.deepEqual(module.dependencies, ["IAM-004", "PLT-001"]);
+  assert.match(module.acceptance, /source reauthorization/);
 });
