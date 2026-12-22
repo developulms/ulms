@@ -115,7 +115,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 - Planned modules: 2 (ANA-003, ANA-004).
 - Whole modules fully implemented and verified: 0.
 - Whole modules production-accepted: 0.
-- Interpretation: the 89 In progress labels identify partial or active delivery, not complete modules. The 2 Planned labels identify modules without an active implementation increment in this proposal branch. A draft PR, policy helper, screen, scaffold, migration, isolated test or green CI run does not by itself change a module to complete.
+- Interpretation: the 89 In progress labels identify partial or active delivery, not complete modules. The 2 Planned labels identify modules without an active implementation increment on mainline. A draft PR, policy helper, screen, scaffold, migration, isolated test or green CI run does not by itself change a module to complete.
 - The canonical row statuses above are the status authority. The frontend catalogue mirror and this roll-up must be updated together whenever module status changes.
 
 ## Current foundation evidence
