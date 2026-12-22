@@ -73,7 +73,7 @@ export function createPrivacySafeMetricSample(input: unknown, now = new Date()) 
   const definition = REGISTRY[source.metricName as keyof typeof REGISTRY];
   if (source.unit !== definition.unit) fail("Metric unit does not match the registered metric definition.");
   if (!definition.services.has(source.serviceId as string)) fail("Metric service does not match the registered producer.");
-  if (typeof source.value !== "number" || !Number.isFinite(source.value) || source.value < definition.min || source.value > definition.max || (definition.integer === true && !Number.isSafeInteger(source.value))) fail("Metric value is outside the registered range or precision.");
+  if (typeof source.value !== "number" || !Number.isFinite(source.value) || source.value < definition.min || source.value > definition.max || ("integer" in definition && definition.integer === true && !Number.isSafeInteger(source.value))) fail("Metric value is outside the registered range or precision.");
   const observedAt = canonicalInstant(source.observedAt, "observedAt", now);
   const windowStart = canonicalInstant(source.windowStart, "windowStart", now);
   const windowEnd = canonicalInstant(source.windowEnd, "windowEnd", now);
