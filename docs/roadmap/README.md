@@ -33,7 +33,7 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Developer ecosystem | 4 | 4 | 0 |
 | Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
-| Reporting, search and data insights | 4 | 2 | 2 |
+| Reporting, search and data insights | 4 | 4 | 0 |
 
 ## Cross-cutting foundation status
 
@@ -447,3 +447,8 @@ PR #1009 synchronized the module specs and register for FIN-002 and PPL-004. The
 ## 2026-12-22 post-PR #1010 update
 
 PR #1010 merged FIN-002 linked compensating reversal policy at `ca23926dfee6f46698c787c6d4f8a80d528a4c43`; exact-head CI, CodeQL, dependency review, API container build and governance passed. The module remains partial. Durable transaction integration and replica-set acceptance remain open. PR #1011 reconciled the research audit.
+
+
+## PPL-001 student profile vertical slice — 2026-12-22 (proposed PR #1012)
+
+The current-mainline rebased increment mounts the tenant-scoped StudentProfileController/Service and student portal workspace, adds strict migration 0055 after the already-used 0053/0054 sequence, and includes service, HTTP, migration and frontend contract/workspace tests. This remains a partial vertical slice pending exact-head CI/security, field-level privacy/consent, permission provisioning, lifecycle completeness and browser/replica-set acceptance. Do not count the module as accepted.
