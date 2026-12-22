@@ -77,7 +77,7 @@ export function createPlatformHealthSnapshot(input: PlatformHealthSnapshotInput,
     const checkedAt = component.checkedAt; const sourceReference = component.sourceReference;
     if (typeof componentId !== "string" || !ID.test(componentId) || seen.has(componentId) ||
         typeof serviceName !== "string" || !LABEL.test(serviceName) ||
-        !["healthy", "degraded", "unavailable", "unknown"].includes(String(status)) ||
+        (typeof status !== "string" || !["healthy", "degraded", "unavailable", "unknown"].includes(status)) ||
         !isInstant(checkedAt) || Date.parse(checkedAt) > generatedAtMs ||
         typeof sourceReference !== "string" || !ID.test(sourceReference)) invalid();
     seen.add(componentId);
