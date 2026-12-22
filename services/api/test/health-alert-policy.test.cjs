@@ -63,3 +63,41 @@ test("rejects mismatched, unsafe or temporally invalid metric samples", () => {
     breachStartedAt: "2026-12-21T04:21:00.000Z"
   }), TypeError);
 });
+
+test("rejects symbol, non-enumerable and accessor-backed rule properties without invoking getters", () => {
+  const symbolRule = { ...rule };
+  symbolRule[Symbol("tenant")] = "tenant-a";
+  assert.throws(() => defineHealthAlertRule(symbolRule), TypeError);
+
+  const hiddenRule = { ...rule };
+  Object.defineProperty(hiddenRule, "hidden", { value: "unexpected", enumerable: false });
+  assert.throws(() => defineHealthAlertRule(hiddenRule), TypeError);
+
+  let invoked = false;
+  const accessorRule = { ...rule };
+  Object.defineProperty(accessorRule, "threshold", {
+    enumerable: true,
+    get() { invoked = true; return 0.05; }
+  });
+  assert.throws(() => defineHealthAlertRule(accessorRule), TypeError);
+  assert.equal(invoked, false);
+});
+
+test("rejects symbol, non-enumerable and accessor-backed sample properties without invoking getters", () => {
+  const symbolSample = { ...sample };
+  symbolSample[Symbol("subject")] = "subject-1";
+  assert.throws(() => evaluateHealthAlert(rule, symbolSample), TypeError);
+
+  const hiddenSample = { ...sample };
+  Object.defineProperty(hiddenSample, "hidden", { value: "unexpected", enumerable: false });
+  assert.throws(() => evaluateHealthAlert(rule, hiddenSample), TypeError);
+
+  let invoked = false;
+  const accessorSample = { ...sample };
+  Object.defineProperty(accessorSample, "value", {
+    enumerable: true,
+    get() { invoked = true; return 0.08; }
+  });
+  assert.throws(() => evaluateHealthAlert(rule, accessorSample), TypeError);
+  assert.equal(invoked, false);
+});
