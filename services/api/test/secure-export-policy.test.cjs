@@ -106,7 +106,7 @@ test("requires independent current approval for confidential and platform aggreg
   const approved = createSecureExportRequestPlan(request(), approvedContext, confidential, now);
   assert.equal(approved.approvalStatus, "approved");
   assert.equal(approved.canQueue, true);
-  assert.equal(evaluateSecureExportExecution(approved, executionContext(), now).allowed, true);
+  assert.equal(evaluateSecureExportExecution(approved, executionContext({ approvalReference: "ref_approval00001" }), now).allowed, true);\n  assert.equal(evaluateSecureExportExecution(approved, executionContext({ approvalReference: "ref_otherapproval0001" }), now).allowed, false);
   const aggregate = createSecureExportRequestPlan(request(), baseContext(), report({ visibility: "platform_aggregate_only", minimumCohortSize: 10 }), now);
   assert.equal(aggregate.canQueue, false);
   assert.equal(evaluateSecureExportExecution(aggregate, executionContext({ cohortSize: 5 }), now).allowed, false);
