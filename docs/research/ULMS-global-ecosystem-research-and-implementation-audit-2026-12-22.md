@@ -638,3 +638,36 @@ Additional official research references:
 - Erasmus Without Paper and European Student Identifier: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp ; https://erasmus-plus.ec.europa.eu/european-student-card-initiative/card/european-student-identifier
 - OAuth 2.0 Security Best Current Practice: https://www.rfc-editor.org/rfc/rfc9700.html
 - MongoDB transactions, replica-set operations, change streams and schema validation: https://www.mongodb.com/docs/manual/core/transactions/ ; https://www.mongodb.com/docs/manual/replication/ ; https://www.mongodb.com/docs/manual/changestreams/ ; https://www.mongodb.com/docs/manual/core/schema-validation/
+
+
+## 7. Research refresh and parallel proposal — 22 December 2026
+
+### Global ecosystem findings reaffirmed against current primary sources
+
+- **Higher-education interoperability:** 1EdTech's standards portal identifies Edu-API as the higher-education exchange standard for organizations, courses, enrollments and outcomes; LTI 1.3/LTI Advantage for secure learning-tool launch and grade exchange; QTI for assessment exchange; Caliper for learning activity analytics; CASE for competencies and standards; and CLR/Open Badges for portable learner achievements. Edu-API v1.0 is listed as Final. OneRoster remains principally the K–12 roster/gradebook exchange rather than a replacement for Edu-API.
+- **European mobility:** Erasmus Without Paper connects higher-education mobility systems to exchange student mobility data securely online. ULMS should model agreements, nominations, learning agreements, changes, mobility status and transcript exchange behind versioned provider adapters.
+- **Privacy:** the European Commission's GDPR principles page lists lawfulness/fairness/transparency, purpose limitation, data minimisation, accuracy, storage limitation, integrity/confidentiality and accountability. Implement these as data inventory, purpose/legal-basis, retention, access, export/deletion and incident-response controls rather than treating a privacy notice as sufficient.
+- **AI in education:** the EU AI Act consolidated text and Commission/AI Act Service Desk guidance distinguish specific Annex III intended uses from general educational AI. Admission/access decisions, evaluation of learning outcomes, level placement and certain test-proctoring/cheating-monitoring uses can be high-risk; classification depends on intended purpose and the applicable Article 6 conditions. A non-high-risk exception is not a blanket exemption, and profiling remains high-risk. ULMS should keep AI advisory by default and require documented classification, human oversight, traceability, contestability and legal review before decision-affecting deployment.
+- **Accessibility and education quality:** WCAG 2.2 is a W3C Recommendation and should be the web/PWA accessibility target, with automated checks plus keyboard, screen-reader, zoom/reflow and mobile testing. ISO 21001:2025 is the current second edition for educational-organization management systems; it informs quality and continual improvement but product features do not confer certification.
+- **Extensibility benchmarks:** Open edX documents stable APIs between its central platform and independently deployed applications/micro-frontends. Canvas documents OAuth2 developer keys and API scopes, REST resources and an OpenAPI 3.0 specification path. ULMS should adopt explicit extension boundaries, scoped credentials, versioned APIs, compatibility/deprecation policy and audited lifecycle management rather than copying another LMS's UI or internal architecture.
+- **MongoDB engineering:** MongoDB documents multi-document ACID transactions on replica sets and sharded clusters, with guarantees conditioned by read/write concern. Transactions should protect cross-document invariants; single-document atomicity, schema validation, tenant-scoped unique indexes, idempotent outbox consumers and measured failover/restore remain essential.
+
+Primary references:
+- 1EdTech standards portal: https://standards.1edtech.org/
+- Edu-API v1.0: https://standards.1edtech.org/edu-api/
+- LTI 1.3: https://www.1edtech.org/standards/lti
+- Erasmus Without Paper: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp
+- GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- EU AI Act consolidated text: https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng
+- AI Act education guidance: https://ai-act-service-desk.ec.europa.eu/en/education-and-vocational-training
+- WCAG 2.2: https://www.w3.org/TR/WCAG22/
+- ISO 21001:2025: https://www.iso.org/standard/21001
+- Open edX architecture: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- Canvas API and OpenAPI: https://canvas.instructure.com/doc/api/index.html
+- MongoDB transactions: https://www.mongodb.com/docs/manual/core/transactions/
+
+### PR #970 and DEV-002 proposal status
+
+PR #970 merged LIB-005 at `b28e95a0f5e02e57dc13c3d0992685e16d244dd7`; all five exact-head workflows passed. Primary mainline remains **91 modules / 16 workstreams / 87 In progress / 4 Planned / 0 fully accepted / 0 verified complete**.
+
+The separate branch `feat/dev-002-api-credentials-scopes-quotas-20261222` adds a deterministic DEV-002 policy foundation and proposes **88 In progress / 3 Planned**. It validates immutable tenant-bound credential metadata, SHA-256 digest-only token storage, explicit scopes, API-version constraints, expiry, lifecycle, fixed-window quota decisions and rotation continuity. It does not issue or authenticate bearer tokens, persist credentials, atomically consume quota, expose lifecycle APIs, integrate audit/outbox/secrets or deliver the developer portal. The proposal is not part of mainline until reviewed and exact-head checks pass.
