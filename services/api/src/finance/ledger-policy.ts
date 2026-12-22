@@ -160,7 +160,7 @@ export function createLedgerReversal(
   const tenantId = identifier(trustedTenantId, "trustedTenantId");
   const original = strictRecord(
     originalInput,
-    ["tenantId", "idempotencyKey", "postings"],
+    ["tenantId", "idempotencyKey", "postings", "currency", "debitTotalMinor", "creditTotalMinor"],
     ["tenantId", "idempotencyKey", "postings"],
     "original ledger entry"
   );
@@ -169,6 +169,11 @@ export function createLedgerReversal(
     { idempotencyKey: original.idempotencyKey, postings: original.postings },
     tenantId
   );
+  if ((original.currency !== undefined && original.currency !== validatedOriginal.currency) ||
+      (original.debitTotalMinor !== undefined && original.debitTotalMinor !== validatedOriginal.debitTotalMinor) ||
+      (original.creditTotalMinor !== undefined && original.creditTotalMinor !== validatedOriginal.creditTotalMinor)) {
+    fail("Original ledger entry totals or currency do not match its postings.");
+  }
   const request = strictRecord(
     reversalInput,
     ["originalEntryId", "idempotencyKey", "reason"],
