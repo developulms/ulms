@@ -21,7 +21,7 @@ function strictRecord(value:unknown,allowed:readonly string[],required:readonly 
  if(typeof value!=="object"||value===null||Array.isArray(value))fail(field+" must be a plain object.");
  const proto=Object.getPrototypeOf(value);if(proto!==Object.prototype&&proto!==null)fail(field+" must be a plain object.");
  const keys=Reflect.ownKeys(value);if(keys.some(k=>typeof k!=="string"||!allowed.includes(k)))fail(field+" contains unsupported fields.");
- for(const key of keys){const d=Object.getOwnPropertyDescriptor(value,key);if(!d||!("value" in d))fail(field+" cannot contain accessor properties.");}
+ for(const key of keys){const d=Object.getOwnPropertyDescriptor(value,key);if(!d||d.enumerable!==true||!("value" in d))fail(field+" must contain only enumerable data properties.");}
  for(const key of required)if(!Object.prototype.hasOwnProperty.call(value,key))fail(field+"."+key+" is required.");
  return value as Record<string,unknown>;
 }
@@ -29,9 +29,22 @@ function identifier(v:unknown,field:string):string{if(typeof v!=="string"||!ID.t
 function instant(v:unknown,field:string):string{if(typeof v!=="string"||v.length>40)fail(field+" must be a canonical UTC ISO timestamp.");const d=new Date(v);if(!Number.isFinite(d.getTime())||d.toISOString()!==v)fail(field+" must be a canonical UTC ISO timestamp.");return v;}
 function positive(v:unknown,field:string,min:number,max:number):number{if(typeof v!=="number"||!Number.isSafeInteger(v)||v<min||v>max)fail(field+" must be a safe integer between "+min+" and "+max+".");return v;}
 function trustedActor(value:unknown,permission:string){const a=strictRecord(value,["actorId","permission","scope"],["actorId","permission","scope"],"trusted actor");if(a.permission!==permission||(a.scope!=="platform"&&a.scope!=="tenant"))throw new ForbiddenException("Trusted actor lacks the required developer credential permission.");return {actorId:identifier(a.actorId,"actorId"),scope:a.scope};}
+function strictStringArray(value:unknown,field:string,min:number,max:number,pattern:RegExp):string[]{
+ if(!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype||value.length<min||value.length>max)fail(field+" must be a bounded array.");
+ const keys=Reflect.ownKeys(value);if(keys.length!==value.length+1||!keys.includes("length"))fail(field+" must be dense and contain no extra properties.");
+ const values:string[]=[];
+ for(let index=0;index<value.length;index++){
+  const descriptor=Object.getOwnPropertyDescriptor(value,String(index));
+  if(!descriptor||descriptor.enumerable!==true||!("value" in descriptor))fail(field+" cannot contain holes or accessor properties.");
+  const item=descriptor.value;
+  if(typeof item!=="string"||!pattern.test(item))fail(field+" contains an invalid value.");
+  values.push(item);
+ }
+ if(new Set(values).size!==values.length)fail(field+" must not contain duplicates.");
+ return values;
+}
 function registeredScopeSet(value:unknown):Set<string>{
- if(!Array.isArray(value)||value.length<1||value.length>200||value.some(x=>typeof x!=="string"||!SCOPE.test(x))||new Set(value).size!==value.length)fail("A trusted, unique API scope registry is required.");
- return new Set(value as string[]);
+ return new Set(strictStringArray(value,"trusted API scope registry",1,200,SCOPE));
 }
 function assertScope(value:unknown,tenantId:string|null,actorScope:string){
  const s=strictRecord(value,["kind","tenantId"],["kind","tenantId"],"credential scope");
@@ -52,14 +65,14 @@ export function createApiCredentialRecord(input:unknown,trustedTenantId:unknown,
  if(typeof source.environment!=="string"||!ENVIRONMENTS.has(source.environment))fail("Credential environment is invalid.");
  if(typeof source.keyPrefix!=="string"||!PREFIX.test(source.keyPrefix)||((source.environment==="production")!==(source.keyPrefix.startsWith("ulms_live_"))))fail("Credential prefix must be a non-secret environment-matched prefix.");
  if(typeof source.credentialHash!=="string"||!HASH.test(source.credentialHash))fail("Credential hash must be a lowercase SHA-256 digest.");
- if(!Array.isArray(source.scopes)||source.scopes.length<1||source.scopes.length>30||source.scopes.some(s=>typeof s!=="string"||!SCOPE.test(s))||new Set(source.scopes).size!==source.scopes.length)fail("One to thirty unique explicit credential scopes are required.");
- if(source.scopes.some(scope=>!allowedScopes.has(scope as string)))fail("Credential scopes must be selected from the trusted API scope registry.");
+ const scopes=strictStringArray(source.scopes,"credential scopes",1,30,SCOPE);
+ if(scopes.some(scope=>!allowedScopes.has(scope)))fail("Credential scopes must be selected from the trusted API scope registry.");
  const quota=strictRecord(source.quota,["requests","windowSeconds"],["requests","windowSeconds"],"quota");
  const requests=positive(quota.requests,"quota.requests",1,100000),windowSeconds=positive(quota.windowSeconds,"quota.windowSeconds",1,86400);
  if(typeof source.idempotencyKey!=="string"||!IDEMPOTENCY.test(source.idempotencyKey))fail("A valid credential idempotency key is required.");
  const issuedAt=instant(source.issuedAt,"issuedAt"),expiresAt=instant(source.expiresAt,"expiresAt");
  const lifetime=Date.parse(expiresAt)-Date.parse(issuedAt);if(lifetime<=0||lifetime>366*86400000)fail("Credential lifetime must be positive and no longer than 366 days.");
- return Object.freeze({tenantId:resolvedTenantId,credentialId,ownerId,keyPrefix:source.keyPrefix,credentialHash:source.credentialHash,environment:source.environment as ApiCredentialEnvironment,scopes:Object.freeze([...source.scopes]),quota:Object.freeze({requests,windowSeconds}),idempotencyKey:source.idempotencyKey,issuedAt,expiresAt,status:"active",version:1,createdBy:actor.actorId,createdAt:issuedAt});
+ return Object.freeze({tenantId:resolvedTenantId,credentialId,ownerId,keyPrefix:source.keyPrefix,credentialHash:source.credentialHash,environment:source.environment as ApiCredentialEnvironment,scopes:Object.freeze(scopes),quota:Object.freeze({requests,windowSeconds}),idempotencyKey:source.idempotencyKey,issuedAt,expiresAt,status:"active",version:1,createdBy:actor.actorId,createdAt:issuedAt});
 }
 
 function validatedCredentialRecord(value:unknown):ApiCredentialRecord {
@@ -70,9 +83,9 @@ function validatedCredentialRecord(value:unknown):ApiCredentialRecord {
  if(typeof r.environment!=="string"||!ENVIRONMENTS.has(r.environment))fail("Stored credential environment is invalid.");
  if(typeof r.keyPrefix!=="string"||!PREFIX.test(r.keyPrefix)||((r.environment==="production")!==(r.keyPrefix.startsWith("ulms_live_"))))fail("Stored credential prefix and environment do not match.");
  if(typeof r.credentialHash!=="string"||!HASH.test(r.credentialHash))fail("Stored credential digest is invalid.");
- if(!Array.isArray(r.scopes)||r.scopes.length<1||r.scopes.length>30||r.scopes.some(x=>typeof x!=="string"||!SCOPE.test(x))||new Set(r.scopes).size!==r.scopes.length)fail("Stored credential scopes are invalid.");
+ const scopes=strictStringArray(r.scopes,"stored credential scopes",1,30,SCOPE);
  const quota=strictRecord(r.quota,["requests","windowSeconds"],["requests","windowSeconds"],"credential quota");
- positive(quota.requests,"quota.requests",1,100000);positive(quota.windowSeconds,"quota.windowSeconds",1,86400);
+ const quotaRequests=positive(quota.requests,"quota.requests",1,100000),quotaWindowSeconds=positive(quota.windowSeconds,"quota.windowSeconds",1,86400);
  if(typeof r.idempotencyKey!=="string"||!IDEMPOTENCY.test(r.idempotencyKey))fail("Stored credential idempotency key is invalid.");
  const issuedAt=instant(r.issuedAt,"credential.issuedAt"),expiresAt=instant(r.expiresAt,"credential.expiresAt");
  const lifetime=Date.parse(expiresAt)-Date.parse(issuedAt);if(lifetime<=0||lifetime>366*86400000)fail("Stored credential lifetime is invalid.");
@@ -86,7 +99,7 @@ function validatedCredentialRecord(value:unknown):ApiCredentialRecord {
   identifier(r.revokedBy,"credential.revokedBy");
   if(typeof r.revocationReason!=="string"||r.revocationReason.trim()!==r.revocationReason||r.revocationReason.length<10||r.revocationReason.length>500)fail("Stored credential revocation reason is invalid.");
  }
- return value as ApiCredentialRecord;
+ return Object.freeze({...r,scopes:Object.freeze(scopes),quota:Object.freeze({requests:quotaRequests,windowSeconds:quotaWindowSeconds})}) as ApiCredentialRecord;
 }
 
 /** Evaluates one request against trusted route context and a quota snapshot; storage must atomically reserve quota before execution. */
