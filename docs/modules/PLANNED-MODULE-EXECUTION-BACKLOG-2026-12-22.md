@@ -1,6 +1,6 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #967 merged.  
+**Source:** canonical docs/modules/catalog.md on development main after PR #968 merged.  
 **Scope:** all 6 modules remaining Planned on the current mainline after LRN-001 moves into active work on the proposal branch.  
 **Mainline status:** mainline records 84 In progress / 7 Planned after PR #964; this branch proposes 85/6 after the LRN-001 course-space slice.
 
