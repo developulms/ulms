@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Current mainline baseline:** 78d089429e028764f051a5e2fc062025288697e3 (PR #952 merge); **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
+**Current mainline baseline:** 10cb1bb9847c45ebab0583322443ec57c6d61212 (PR #953 merge); **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -11,7 +11,7 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951 and PR #952. Current mainline is **79 In progress / 12 Planned / 0 fully accepted / 0 verified complete**. OFF-003 is proposed on this branch at **80 In progress / 11 Planned** and is not mainline until merged. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005 and PR #952 added FIN-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952 and PR #953. Current mainline is **80 In progress / 11 Planned / 0 fully accepted / 0 verified complete**. LIB-003 is proposed on this branch at **81 In progress / 10 Planned** and is not mainline until merged. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005 and PR #952 added FIN-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
@@ -460,3 +460,13 @@ IndexedDB persistence, encrypted local storage/device keys, Service Worker/backg
 The branch adds a pure tenant/device-bound offline mutation-envelope policy and focused tests. Only public course content, internal preferences and draft workspaces are eligible; classification is derived by policy rather than supplied by the client. The policy bounds payload size and expiry, validates schema/version/sequence/digest/idempotency metadata, and records accepted/conflict/rejected sync outcomes bound to the exact operation. Conflicts are explicit and never silently resolved by last-write-wins.
 
 IndexedDB persistence, encrypted local storage/device keys, Service Worker/background sync, durable server inbox/outbox, server-side payload canonicalization/digest recomputation, conflict UI, SDK integration and real-browser/replica-set acceptance remain outstanding. Sensitive official grades, attendance, transcripts, finance, identity and personnel records are excluded from generic offline storage.
+
+
+## LIB-003 circulation and loan management — 22 December 2026
+
+**Branch:** `feat/lib-003-circulation-mainline-20261222`, based on current mainline after OFF-003 PR #953.  
+**Proposed programme status:** 81 In progress / 10 Planned. Mainline remains 80/11 until this PR merges.
+
+The branch adds a pure tenant-bound checkout/renewal/return/lost-item policy. Checkout requires trusted membership eligibility, copy availability and tenant loan policy; renewals require current eligibility, no pending hold, a fresh optimistic version and bounded due-date extension. Return/lost transitions are attributable, versioned and terminal. The policy does not create fines or post financial entries.
+
+MongoDB loan/copy persistence, one-active-loan concurrency indexes, holds/reservations, overdue/fines and FIN-002 posting, notifications, librarian/student workspaces, transactional audit/outbox, replica-set and browser/accessibility acceptance remain outstanding.
