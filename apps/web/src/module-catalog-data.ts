@@ -437,8 +437,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-001",
       "PPL-001"
     ],
-    "status": "Planned",
-    "acceptance": "Charges and balances reconcile to student accounts with traceable adjustments."
+    "status": "In progress",
+    "acceptance": "Tenant-bound immutable balanced single-currency journals use strict payload validation and overflow-safe integer minor-unit totals; transactional persistence, idempotency reservation, student billing lifecycle, audit/outbox, Finance workspace and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "FIN-003",
