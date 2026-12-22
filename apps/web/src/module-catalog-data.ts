@@ -536,8 +536,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-001",
       "LIB-003"
     ],
-    "status": "Planned",
-    "acceptance": "Eligible users can place, queue and cancel holds consistently."
+    "status": "In progress",
+    "acceptance": "Trusted tenant/member/actor policy creates FIFO hold requests from verified eligibility and holdable-item policy, enforces active-hold limits/idempotency and queue expiry; assigns available copies only to the oldest queued hold, binds a pickup deadline, links fulfilment to the exact LIB-003 loan, and supports terminal versioned cancellation/expiry. Durable queue sequencing, copy/loan transactions, APIs, audit/outbox, notices, workspaces and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "LIB-005",
