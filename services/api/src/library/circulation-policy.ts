@@ -55,7 +55,7 @@ export function checkoutLibraryLoan(input:unknown,trustedTenantId:unknown,eligib
   const reason=typeof source.reason==="string"&&source.reason.trim()===source.reason&&source.reason.length>0&&source.reason.length<=500?source.reason:fail("Checkout reason is required and limited to 500 characters.");
   const loanId=identifier(source.loanId,"loanId"),checkedOutBy=identifier(source.checkedOutBy,"checkedOutBy");
   const first=event(loanId+":1","checked_out",checkedOutBy,checkedOutAt,reason,1);
-  return Object.freeze({tenantId,loanId,memberId,itemCopyId,policyId:p.policyId,idempotencyKey:source.idempotencyKey,checkedOutAt,dueAt,checkedOutBy,maxRenewals:p.maxRenewals,renewalCount:0,state:"active",version:1,events:Object.freeze([first])});
+  return Object.freeze({tenantId,loanId,memberId,itemCopyId,policyId:p.policyId,idempotencyKey:source.idempotencyKey,checkedOutAt,dueAt,checkedOutBy,maxRenewals:p.maxRenewals,renewalCount:0,state:"active",version:1,events:Object.freeze([first])}) as LibraryLoan;
 }
 
 /** Renewals require current eligibility, no pending hold and a fresh optimistic version. */
@@ -75,7 +75,7 @@ export function renewLibraryLoan(current:LibraryLoan,trustedTenantId:unknown,inp
   if(newDueAt<=current.dueAt||Date.parse(newDueAt)-Date.parse(renewedAt)>p.maxLoanDays*86400000)fail("newDueAt must extend the due date and remain within maxLoanDays.");
   const renewedBy=identifier(source.renewedBy,"renewedBy"),reason=typeof source.reason==="string"&&source.reason.trim()===source.reason&&source.reason.length>0&&source.reason.length<=500?source.reason:fail("Renewal reason is required.");
   const version=current.version+1;
-  return Object.freeze({...current,dueAt:newDueAt,renewalCount:current.renewalCount+1,version,events:Object.freeze([...current.events,event(current.loanId+":"+version,"renewed",renewedBy,renewedAt,reason,version)])});
+  return Object.freeze({...current,dueAt:newDueAt,renewalCount:current.renewalCount+1,version,events:Object.freeze([...current.events,event(current.loanId+":"+version,"renewed",renewedBy,renewedAt,reason,version)])}) as LibraryLoan;
 }
 
 /** Return is an attributable terminal state transition; any fine/fee calculation is a separate workflow. */
