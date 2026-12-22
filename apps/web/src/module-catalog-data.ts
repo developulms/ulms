@@ -547,8 +547,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-003",
       "FIN-002"
     ],
-    "status": "Planned",
-    "acceptance": "Overdue charges follow policy and reconcile to financial accounts."
+    "status": "In progress",
+    "acceptance": "Deterministic tenant-bound assessment policy derives overdue charges from authoritative LIB-003 loan events, applies UTC elapsed-day/grace/daily-rate/cap rules, and adds lost-item replacement or trusted post-return damage charges. Validates tenant, loan, member, copy, policy version/effectivity, terminal-event version, ISO currency shape, integer minor units, idempotency and safe arithmetic. Durable policy registry, currency resolution, APIs, persistence, FIN-002 journal posting, audit/outbox, scheduled assessment, waivers/disputes, workspaces, replica-set and browser acceptance remain outstanding."
   },
   {
     "id": "COM-001",

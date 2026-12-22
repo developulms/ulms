@@ -608,3 +608,12 @@ The companion repository's documentation parity PR #333 merged at `a7822a1e5bc67
 PR #968 merged MAC-003 privileged security policy administration at `50eac33621e1434a22269b26f20298f1d0eb9877`. All five exact-head PR workflows passed. The canonical primary mainline now records **91 modules / 16 workstreams / 86 In progress / 5 Planned / 0 fully accepted / 0 verified complete**. MAC-003 is a partial command-authorization policy foundation; it does not yet include durable policy registry, persisted approvals/quorum, transactional audit/outbox, enforcement propagation, simulation/rollback, complete MAC workspace or replica-set/browser acceptance.
 
 PR #967 previously merged LRN-001's partial student course-space API/UI increment. Both LRN-001 and MAC-003 remain In progress and unaccepted until their complete module acceptance gates are met.
+
+
+## Additional parallel LIB-005 delivery — library fines and charges
+
+The current primary mainline remains **86 In progress / 5 Planned** after PR #968. This branch, `feat/lib-005-fines-and-charges-20261222`, begins LIB-005 and proposes **87 In progress / 4 Planned**; this is branch-only until exact-head checks and merge.
+
+The increment adds a pure tenant-bound fine/charge assessment policy. It derives overdue charges from authoritative LIB-003 loan events, applies UTC elapsed-day/grace/daily-rate/cap rules, and adds replacement charges for lost items or damage fees only from trusted post-return item inspection evidence. It validates tenant/loan/member/copy binding, policy version/effectivity, terminal-event version, currency shape, integer minor units, idempotency and safe arithmetic. Focused tests cover overdue, grace, cap, no-charge, returned/lost cutoff, damage evidence and fail-closed invalid cases.
+
+The policy does not persist assessments, issue invoices, debit accounts, or post FIN-002 journal entries. Remaining work includes the tenant policy registry and currency lookup, authenticated APIs, durable idempotency, transactional assessment + FIN-002 journal + audit/outbox, scheduled overdue assessment, waivers/disputes, librarian/member workspace, replica-set race/rollback tests, browser E2E and WCAG 2.2 acceptance. LIB-005 remains partial and unaccepted.
