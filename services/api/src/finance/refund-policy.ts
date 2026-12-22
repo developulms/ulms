@@ -1,0 +1,146 @@
+import { BadRequestException } from "@nestjs/common";
+
+const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
+const IDEMPOTENCY = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
+const CURRENCY = /^[A-Z]{3}$/;
+const REASONS = new Set(["duplicate_payment","service_not_delivered","withdrawal","billing_error","other"]);
+const RESERVED = new Set(["requested","approved","submitted","settled"]);
+const VERIFICATION_METHODS = new Set(["webhook-signature","signed-payload","provider-api-readback"]);
+
+export type RefundStatus = "requested" | "approved" | "rejected" | "submitted" | "settled" | "failed" | "cancelled";
+export type RefundReasonCode = "duplicate_payment" | "service_not_delivered" | "withdrawal" | "billing_error" | "other";
+export interface RefundRequest {
+  readonly tenantId: string; readonly refundId: string; readonly paymentIntentId: string;
+  readonly studentAccountId: string; readonly providerId: string; readonly providerAccountRef: string;
+  readonly providerPaymentRef: string; readonly amountMinor: number; readonly currency: string;
+  readonly reasonCode: RefundReasonCode; readonly reason: string; readonly idempotencyKey: string;
+  readonly requestedBy: string; readonly requestedAt: string; readonly status: RefundStatus;
+  readonly reviewedBy?: string; readonly reviewedAt?: string; readonly reviewReason?: string;
+  readonly providerRefundRef?: string; readonly providerEventId?: string; readonly verificationId?: string;
+  readonly verificationMethod?: string; readonly settledAt?: string;
+}
+function fail(message: string): never { throw new BadRequestException(message); }
+function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) fail(field + " must be a plain object.");
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
+  const keys = Reflect.ownKeys(value);
+  if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) fail(field + " contains unsupported fields.");
+  for (const key of keys) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !("value" in descriptor)) fail(field + " cannot contain accessor properties.");
+  }
+  for (const key of required) if (!Object.prototype.hasOwnProperty.call(value, key)) fail(field + "." + key + " is required.");
+  return value as Record<string, unknown>;
+}
+function identifier(value: unknown, field: string): string {
+  if (typeof value !== "string" || !IDENTIFIER.test(value) || value.trim() !== value) fail(field + " must be a valid identifier.");
+  return value;
+}
+function amount(value: unknown, field = "amountMinor"): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) fail(field + " must be a positive safe integer.");
+  return value;
+}
+function timestamp(value: unknown, field: string): string {
+  if (typeof value !== "string" || value.length > 40) fail(field + " must be a canonical UTC ISO timestamp.");
+  const parsed = new Date(value);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== value) fail(field + " must be a canonical UTC ISO timestamp.");
+  return value;
+}
+function boundedReason(value: unknown, field: string): string {
+  if (typeof value !== "string" || value.trim() !== value || value.length < 1 || value.length > 500) fail(field + " must be non-empty trimmed text of at most 500 characters.");
+  return value;
+}
+function paymentEvidence(payment: unknown, tenantId: string, ledgerEntry: unknown): Record<string, unknown> {
+  const p = strictRecord(payment,
+    ["tenantId","intentId","studentAccountId","providerId","providerAccountRef","providerPaymentRef","amountMinor","currency","status","events"],
+    ["tenantId","intentId","studentAccountId","providerId","providerAccountRef","providerPaymentRef","amountMinor","currency","status","events"],"captured payment");
+  if (p.tenantId !== tenantId || p.status !== "captured") fail("Refund requires a captured payment in the trusted tenant.");
+  identifier(p.intentId,"payment.intentId"); identifier(p.studentAccountId,"payment.studentAccountId");
+  identifier(p.providerId,"payment.providerId"); identifier(p.providerAccountRef,"payment.providerAccountRef");
+  identifier(p.providerPaymentRef,"payment.providerPaymentRef"); amount(p.amountMinor,"payment.amountMinor");
+  if (typeof p.currency !== "string" || !CURRENCY.test(p.currency)) fail("Payment currency must be resolved through PLT-006.");
+  if (!Array.isArray(p.events) || !p.events.some(event => typeof event === "object" && event !== null && (event as Record<string, unknown>).eventType === "captured")) fail("Refund requires a verified captured payment event.");
+  const entry = strictRecord(ledgerEntry,
+    ["tenantId","accountId","currency","direction","amountMinor","sourceType","sourceId"],
+    ["tenantId","accountId","currency","direction","amountMinor","sourceType","sourceId"],"original payment ledger entry");
+  if (entry.tenantId !== tenantId || entry.accountId !== p.studentAccountId || entry.currency !== p.currency ||
+      entry.direction !== "credit" || entry.sourceType !== "payment" || entry.sourceId !== p.intentId ||
+      entry.amountMinor !== p.amountMinor) fail("Original payment ledger evidence does not match the captured payment.");
+  return p;
+}
+
+/** Pure refund policy. Payment and ledger records and prior reservations must come from trusted tenant-scoped repositories. */
+export function createRefundRequest(input: unknown, trustedTenantId: unknown, trustedActorId: unknown,
+  capturedPayment: unknown, originalPaymentLedgerEntry: unknown, priorRefunds: readonly unknown[] = []): RefundRequest {
+  const tenantId=identifier(trustedTenantId,"trustedTenantId"), actorId=identifier(trustedActorId,"trustedActorId");
+  const payment=paymentEvidence(capturedPayment,tenantId,originalPaymentLedgerEntry);
+  const source=strictRecord(input,
+    ["refundId","amountMinor","currency","reasonCode","reason","idempotencyKey","requestedAt"],
+    ["refundId","amountMinor","currency","reasonCode","reason","idempotencyKey","requestedAt"],"refund request");
+  const refundId=identifier(source.refundId,"refundId"), amountMinor=amount(source.amountMinor);
+  if (source.currency!==payment.currency) fail("Refund currency must match the captured payment.");
+  if (typeof source.reasonCode!=="string" || !REASONS.has(source.reasonCode)) fail("Refund reasonCode is unsupported.");
+  const reason=boundedReason(source.reason,"reason");
+  if (typeof source.idempotencyKey!=="string" || !IDEMPOTENCY.test(source.idempotencyKey)) fail("A valid refund idempotency key is required.");
+  const requestedAt=timestamp(source.requestedAt,"requestedAt");
+  if (!Array.isArray(priorRefunds)) fail("priorRefunds must be a trusted array.");
+  let reserved=0;
+  const seenIds=new Set<string>(), seenKeys=new Set<string>();
+  for (const item of priorRefunds) {
+    const prior=strictRecord(item,["tenantId","refundId","paymentIntentId","studentAccountId","currency","amountMinor","idempotencyKey","status"],
+      ["tenantId","refundId","paymentIntentId","studentAccountId","currency","amountMinor","idempotencyKey","status"],"prior refund");
+    if (prior.tenantId!==tenantId || prior.paymentIntentId!==payment.intentId || prior.studentAccountId!==payment.studentAccountId || prior.currency!==payment.currency) fail("Prior refund reservation is outside the captured payment scope.");
+    const priorId=identifier(prior.refundId,"priorRefund.refundId"), priorKey=identifier(prior.idempotencyKey,"priorRefund.idempotencyKey");
+    if (seenIds.has(priorId) || seenKeys.has(priorKey)) fail("Prior refund records contain duplicate identifiers or idempotency keys.");
+    seenIds.add(priorId); seenKeys.add(priorKey);
+    if (priorId===refundId || priorKey===source.idempotencyKey) fail("Duplicate refund ID or idempotency key.");
+    if (!["requested","approved","submitted","settled","rejected","failed","cancelled"].includes(String(prior.status))) fail("Prior refund status is unsupported.");
+    const priorAmount=amount(prior.amountMinor,"priorRefund.amountMinor");
+    if (RESERVED.has(String(prior.status))) {
+      reserved+=priorAmount;
+      if (!Number.isSafeInteger(reserved)) fail("Reserved refund amount exceeds the safe integer range.");
+    }
+  }
+  if (amountMinor>payment.amountMinor-reserved) fail("Refund amount exceeds the remaining refundable captured payment balance.");
+  return Object.freeze({
+    tenantId,refundId,paymentIntentId:payment.intentId,studentAccountId:payment.studentAccountId,
+    providerId:payment.providerId,providerAccountRef:payment.providerAccountRef,providerPaymentRef:payment.providerPaymentRef,
+    amountMinor,currency:payment.currency,reasonCode:source.reasonCode as RefundReasonCode,reason,
+    idempotencyKey:source.idempotencyKey,requestedBy:actorId,requestedAt,status:"requested"
+  });
+}
+
+/** Enforces maker-checker separation. This policy records a decision; authorization must be checked by the service layer. */
+export function reviewRefundRequest(current: RefundRequest, trustedTenantId: unknown, trustedReviewerId: unknown, input: unknown): RefundRequest {
+  const tenantId=identifier(trustedTenantId,"trustedTenantId"), reviewerId=identifier(trustedReviewerId,"trustedReviewerId");
+  if (current.tenantId!==tenantId) fail("Refund request is outside the trusted tenant scope.");
+  if (current.status!=="requested") fail("Only requested refunds can be reviewed.");
+  if (reviewerId===current.requestedBy) fail("Refund requester cannot approve or reject their own request.");
+  const source=strictRecord(input,["decision","reviewedAt","reason"],["decision","reviewedAt","reason"],"refund review");
+  if (source.decision!=="approved" && source.decision!=="rejected") fail("Refund decision must be approved or rejected.");
+  return Object.freeze({...current,status:source.decision,reviewedBy:reviewerId,reviewedAt:timestamp(source.reviewedAt,"reviewedAt"),reviewReason:boundedReason(source.reason,"review reason")});
+}
+
+/** Applies a provider refund outcome only with matching trusted-adapter verification evidence. No cryptography is performed here. */
+export function applyVerifiedRefundEvent(current: RefundRequest, input: unknown, trustedTenantId: unknown, verification: unknown): RefundRequest {
+  const tenantId=identifier(trustedTenantId,"trustedTenantId");
+  if (current.tenantId!==tenantId) fail("Refund request is outside the trusted tenant scope.");
+  if (current.status!=="approved" && current.status!=="submitted") fail("Only approved or submitted refunds can receive a provider outcome.");
+  const event=strictRecord(input,["providerRefundRef","providerEventId","providerPaymentRef","eventType","amountMinor","currency","occurredAt","receivedAt"],
+    ["providerRefundRef","providerEventId","providerPaymentRef","eventType","amountMinor","currency","occurredAt","receivedAt"],"provider refund event");
+  const proof=strictRecord(verification,["outcome","providerId","providerAccountRef","providerRefundRef","providerEventId","providerPaymentRef","verificationId","method","verifiedAt"],
+    ["outcome","providerId","providerAccountRef","providerRefundRef","providerEventId","providerPaymentRef","verificationId","method","verifiedAt"],"provider refund verification");
+  if (proof.outcome!=="verified" || proof.providerId!==current.providerId || proof.providerAccountRef!==current.providerAccountRef ||
+      proof.providerRefundRef!==event.providerRefundRef || proof.providerEventId!==event.providerEventId ||
+      proof.providerPaymentRef!==current.providerPaymentRef || event.providerPaymentRef!==current.providerPaymentRef) fail("Refund verification evidence does not match the trusted payment/provider scope.");
+  if (typeof proof.method!=="string" || !VERIFICATION_METHODS.has(proof.method)) fail("Refund verification method is unsupported.");
+  if (event.eventType!=="succeeded" && event.eventType!=="failed") fail("Provider refund event type is unsupported.");
+  if (amount(event.amountMinor)!==current.amountMinor || event.currency!==current.currency) fail("Verified refund amount and currency must exactly match the approved request.");
+  const occurredAt=timestamp(event.occurredAt,"occurredAt"),receivedAt=timestamp(event.receivedAt,"receivedAt"),verifiedAt=timestamp(proof.verifiedAt,"verifiedAt");
+  if (occurredAt>receivedAt || verifiedAt>receivedAt) fail("Refund event and verification timestamps cannot follow receipt time.");
+  return Object.freeze({...current,status:event.eventType==="succeeded"?"settled":"failed",
+    providerRefundRef:identifier(event.providerRefundRef,"providerRefundRef"),
+    providerEventId:identifier(event.providerEventId,"providerEventId"),
+    verificationId:identifier(proof.verificationId,"verificationId"),verificationMethod:proof.method,settledAt:receivedAt});
+}
