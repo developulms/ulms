@@ -317,3 +317,12 @@ Additional primary sources:
 ### Current consolidated PR status
 
 PR #939 latest checked head: `6ee810527a613b1a0418e29b30745c62d7d1469b`. The latest exact-head workflows have been queued on the current head; their results are pending. Do not merge until dependency review, CI, CodeQL, API container and repository governance all pass on this exact commit. Do not merge until all required checks on this exact head pass.
+
+
+## PPL-004 parallel delivery increment — 22 December 2026
+
+A current-main-based branch starts PPL-004 Staff assignments and availability. The policy injects trusted tenant identity separately from client payload, rejects unknown/accessor-backed fields, validates staff and organization identifiers, effective dates and IANA timezones, normalizes weekly availability by ISO weekday and half-open minute intervals, rejects overlaps while allowing adjacent slots, and detects inclusive effective-date conflicts without choosing winners or mutating assignments.
+
+This is a policy foundation only. Tenant reference resolution, MongoDB persistence/migrations/indexes, optimistic concurrency, RBAC/ABAC, approval, audit/outbox, Faculty/Staff and timetable workspaces, replica-set and browser acceptance remain outstanding.
+
+Development main remains 74 In progress / 17 Planned. The PPL-004 branch proposes 75 In progress / 16 Planned after this ninth partial increment. No module is declared fully accepted.
