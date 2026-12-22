@@ -1,14 +1,11 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md  
-**Scope:** all 18 modules currently marked Planned in this reconciled branch.  
+**Source:** canonical docs/modules/catalog.md on PR #939's proposed integration branch.  
+**Scope:** all 18 modules currently marked Planned on this branch.  
+**Mainline distinction:** main remains 66 In progress / 25 Planned until PR #939 is merged; this branch proposes 73 In progress / 18 Planned.  
 **Rule:** this is a sequencing aid, not a status promotion. A module remains Planned until implementation work actually begins and is reflected consistently in the catalogue, frontend traceability, acceptance notes and tests.
 
-## Parallel module increments now in progress
-
-The reconciled batch activates seven modules from the earlier planned set: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002 and REC-003. Each remains partial until its full acceptance gates pass.
-
-## Remaining planned inventory
+## Complete planned inventory
 
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
@@ -33,18 +30,18 @@ The reconciled batch activates seven modules from the earlier planned set: COM-0
 
 ## Parallel delivery lanes
 
-1. **Learning and records:** LRN-001 → LRN-004 → LRN-006 → REC-001 → REC-002 → REC-003 → REC-005. LRN-004, LRN-006 and REC-001–003 now have partial foundations; continue them while developing the planned LRN-001 course workspace and REC-005 official transcript lifecycle. Keep assignment, Gradebook, grade moderation, result release and transcript issuance as separate audited workflows.
-2. **Finance:** FIN-001 → FIN-002 → FIN-003 → FIN-006, with FIN-004/FIN-007 settlement and reconciliation dependencies. Model money as integer minor units with explicit ISO currency, immutable ledger entries, idempotent provider events and independent approval for adjustments/refunds.
-3. **People and library:** PPL-004/PPL-005 follow staff/student identity and ownership foundations; LIB-002 now has a partial digital-resource foundation, while LIB-003–005 remain planned. Keep digital licensing separate from physical circulation and protect personal documents with purpose/retention/access rules.
-4. **Communications:** COM-001 now has a policy foundation; integrate it with COM-002 audience resolution, COM-003 delivery orchestration, COM-004 templates and COM-005 preference/consent controls. Avoid duplicate announcement policy branches.
-5. **Platform governance:** MAC-001/MAC-003 and MAD-001/MAD-005 depend on IAM-005 and OPS telemetry foundations. Separate control-plane commands from dashboard read models; require independent approval and metadata-only audit.
-6. **Developer and offline:** DEV-002 follows DEV-001 contract foundations; OFF-003 follows OFF-002 cache foundations, and OFF-004 conflict handling must precede safe replay for sensitive workflows. OFF-005 device trust must not be bypassed by local offline state.
-7. **Analytics:** ANA-003/ANA-004 build on governed metric definitions and bounded export policy; require row-level authorization, cohort suppression, query budgets, lineage and controlled file download.
+1. **Learning and records:** finish the active assignment, Gradebook and result publication increments; prioritize LRN-001 and remaining transcript/records dependencies after prerequisites. Keep assignment, Gradebook, moderation, result release and transcript issuance as separate audited workflows.
+2. **Finance:** fee schedule, student ledger, payments, settlement, receipts and refunds form a governed chain. Use integer minor units with explicit ISO currency, immutable ledger entries, idempotent provider events and independent approval for adjustments/refunds.
+3. **People and library:** staff/student identity and ownership foundations precede profile/document workflows; digital licensing remains separate from physical circulation and holdings.
+4. **Communications:** announcement publishing must integrate with existing audience, template and delivery policy; communication preferences and consent gate each channel.
+5. **Platform governance:** MAC and MAD depend on IAM and OPS foundations. Separate control-plane commands from dashboard read models; require independent approval and metadata-only audit.
+6. **Developer and offline:** API contract precedes developer gateway and SDK delivery; offline conflict handling and device trust must precede safe replay for sensitive workflows.
+7. **Analytics:** governed metric definitions precede query execution, dashboards and exports; require row-level authorization, cohort suppression, query budgets, lineage and controlled downloads.
 
 ## Cross-lane sequencing constraints
 
-- Do not let a UI workspace invent a data contract. Define and version the API contract first, then implement the API and UI against the same schema.
-- Reuse shared trusted tenant context, permission checks, MongoDB repositories, migration runner, transactional audit/outbox and idempotency primitives. Do not create module-local security shortcuts.
+- Define and version API contracts before implementing UI/API consumers; do not let screens invent domain data contracts.
+- Reuse trusted tenant context, permission checks, MongoDB repositories, migration runner, transactional audit/outbox and idempotency primitives.
 - Keep high-risk state changes server-authoritative and auditable. Client state is never settlement, approval, grade-release or identity proof.
 - Use replica-set integration tests for transaction, rollback, concurrency, duplicate/replay and cross-tenant cases. Add browser E2E and WCAG 2.2 tests for real operator/learner workflows.
 - Do not use last-write-wins for grades, transcripts, financial ledgers, identity or institutional approvals.
@@ -52,9 +49,9 @@ The reconciled batch activates seven modules from the earlier planned set: COM-0
 
 ## Immediate execution order
 
-1. Reconcile PR #936 and PR #937 into one branch; PR #939 is intended to be the single current integration candidate.
-2. Keep the existing active module streams moving while beginning the highest-value independent planned work in the lanes above.
-3. Select one module at a time per dependency-ready lane; create a focused implementation branch with API, UI, migration, tests and acceptance documentation where the module warrants them.
-4. Update the canonical row and both frontend/catalogue mirrors only when actual implementation evidence exists.
-5. Run exact-head checks in both repositories independently and retain the companion repository's architecture-specific evidence.
+1. Reconcile PR #936 and PR #937 against the consolidated PR #939; do not merge overlapping branches independently.
+2. Keep existing module streams moving while starting the highest-value independent planned work in dependency-ready lanes.
+3. Select one module per dependency-ready lane; each implementation increment should include API, UI, migration, tests and acceptance documentation where warranted.
+4. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists.
+5. Run exact-head checks in both repositories independently and retain companion-repository architecture-specific evidence.
 
