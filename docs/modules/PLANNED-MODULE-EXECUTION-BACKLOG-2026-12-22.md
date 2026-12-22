@@ -1,19 +1,20 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #976 merged.  
-**Scope:** all 3 modules remaining Planned on the current mainline after PR #976 merged the MAD-001 serving-API health snapshot. This branch proposes moving DEV-002 into In progress, leaving 2 Planned on the proposal branch. LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
-**Mainline status:** 91 modules / 16 workstreams / 88 In progress / 3 Planned / 0 fully accepted / 0 verified complete after PR #976 merged at `6b29dcc5894bc422a1ac73126a89b136f1c9ec46`.
+**Source:** canonical docs/modules/catalog.md on development main after PR #982 merged.  
+**Scope:** the 2 modules remaining Planned on current mainline after PR #982 merged the DEV-002 tenant/platform credential policy foundation. LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
+**Mainline status:** 91 modules / 16 workstreams / 89 In progress / 2 Planned / 0 fully accepted / 0 verified complete after PR #982 merged at `e079f0e6d9a6dc845cc19642a70efc1c9d47e43e`.
 
 ## Complete planned inventory
 
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
 
-| DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | Proposal adds digest-only metadata/evaluation/revocation policy; finish secure secret issuance, durable registry, atomic quotas, gateway enforcement, audit/outbox and module-specific acceptance evidence. |
 | ANA-003 — Secure export and scheduled report delivery | Reporting, search and data insights | ANA-001, COM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | ANA-004 — Cross-domain search and discovery | Reporting, search and data insights | IAM-004, PLT-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 
 ## Parallel delivery lanes
+
+- **Developer API credentials (DEV-002):** PR #982 merged the trusted-actor tenant/platform digest-only credential policy. Continue with registered-scope allowlisting, secure token issuance/one-time delivery, durable registry, atomic quotas, DEV-001 gateway enforcement, audit/outbox, KMS/pepper lifecycle and portal UI.
 
 1. **Learning and records:** finish the active assignment, Gradebook and result publication increments; continue the remaining LRN-001 content, authoring, resource, activity and instructor workflows against the merged PR #967 course-space foundation and complete remaining transcript/records dependencies after prerequisites. Keep assignment, Gradebook, moderation, result release and transcript issuance as separate audited workflows.
 2. **Finance:** fee schedule, student ledger, payments, settlement, receipts and refunds form a governed chain. Use integer minor units with explicit ISO currency, immutable ledger entries, idempotent provider events and independent approval for adjustments/refunds.
