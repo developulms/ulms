@@ -1,6 +1,6 @@
 # MAD-001 — Platform and service health overview
 
-**Status:** In progress on mainline after PR #976; this branch adds a pure aggregate health-snapshot policy and focused tests.
+**Status:** In progress on mainline after PR #976 and PR #989 — serving-API liveness/readiness checks plus aggregate health-snapshot policy; complete telemetry and dashboard acceptance remain open.
 
 ## Implemented increment
 
@@ -22,7 +22,7 @@
 
 ## Scope and interpretation
 
-The serving-instance checks are merged in PR #976. The aggregate snapshot policy in this branch validates multi-component status and freshness but still does not collect telemetry or probe services.
+The serving-instance checks are merged in PR #976. The aggregate snapshot policy merged by PR #989 validates multi-component status and freshness but still does not collect telemetry or probe services.
 
 This is a live readiness snapshot for the API instance serving the dashboard. It does not establish health of every API replica, background worker, queue, outbox, payment/library provider, hosting service or infrastructure dependency. It is not historical uptime, an SLI/SLO calculation, capacity forecast or incident management system. A successful response is not a production-readiness claim.
 
