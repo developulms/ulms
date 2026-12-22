@@ -441,3 +441,13 @@ The metadata policy and acceptance boundaries are described in `docs/modules/PPL
 The branch adds `services/api/src/finance/payment-event-policy.ts` and focused tests. It creates trusted-tenant pending payment intents, binds provider payment references once, and applies provider events only with separate verification evidence supplied by a trusted provider adapter. It checks provider/merchant/event/payment reference alignment, exact amount and currency, canonical event timestamps, duplicate provider event IDs and monotonic state transitions. Browser/client success claims are rejected; event history is append-only and immutable.
 
 This policy does not itself call providers or perform cryptography. Provider-specific API clients, webhook signature verification/key rotation, durable unique indexes and idempotency, transactional FIN-002 ledger/audit/outbox posting, reconciliation, receipts, refunds/disputes, student/Finance workspaces and replica-set/browser acceptance remain outstanding. A trusted adapter's `verified` evidence must never be accepted from an unauthenticated public client.
+
+
+## OFF-003 durable offline synchronization — parallel planned-module increment
+
+**Branch:** `feat/off-003-offline-sync-policy-20261222`, stacked on FIN-003 PR #952.  
+**Proposed programme status:** 80 In progress / 11 Planned. Mainline remains 78/13 until the stacked FIN-003 and OFF-003 changes are merged.
+
+The branch adds `services/api/src/offline/offline-sync-policy.ts` with focused regression tests. Mutation envelopes are bound to trusted tenant and registered-device context plus an enabled, expiring device policy. Only public course content, internal preferences and draft workspaces are eligible; classification is derived by policy, not accepted from the client. Payload size, digest, schema/version, local sequence, idempotency and expiry are validated. Server outcomes are bound to the exact operation and distinguish acknowledgement, conflict and rejection. Conflicts are explicit and never silently resolved by last-write-wins.
+
+This is a policy-only increment. IndexedDB persistence, encrypted local storage/device keys, Service Worker/background sync, durable server inbox/outbox, server-side payload canonicalization/digest recomputation, conflict UI, SDK integration and real-browser/replica-set acceptance remain outstanding. Sensitive official grades, attendance, transcripts, finance, identity and personnel records are deliberately excluded from generic offline storage.
