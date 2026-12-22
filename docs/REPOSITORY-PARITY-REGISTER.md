@@ -1261,3 +1261,8 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 - PR #976 and PR #989 remain partial MAD-001 increments; fleet-wide telemetry, worker/provider health, historical SLOs and alert lifecycle remain open.
 - PR #988's ANA-003/ANA-004 specifications do not change either repository's implementation status.
 - The whole-ecosystem standards crosswalk is present in primary `docs/research/`; it is not yet a companion source-code or standards-adapter implementation.
+
+
+## Companion documentation merge confirmation — PR #338 (22 December 2026)
+
+Companion PR #338 merged at `f8e3e356d23d7c2e1b428e4aeaa3ee34973547f7` after exact-head ULMS CI, CodeQL, dependency audit and repository governance all passed. It mirrors the whole-ecosystem standards crosswalk and updates the companion README, global research audit and parity register to the post-PR #986/#988/#989 primary checkpoint. The companion's local catalogue remains **75 In Progress / 16 Planned**; this is documentation parity only, not a source-code port or runtime parity claim.
