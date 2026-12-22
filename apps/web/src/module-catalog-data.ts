@@ -784,7 +784,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "DEV-001"
     ],
     "status": "In progress",
-    "acceptance": "Tenant/platform-scoped API credential metadata policy validates one-way SHA-256 digest and non-secret environment-bound prefix, explicit unique scopes, bounded quota, idempotency and expiry; request evaluation uses constant-time digest comparison and checks trusted tenant/platform context, environment, scope, status, validity and quota snapshot; optimistic revocation is attributable and reasoned. Durable registry, KMS/secret generation and one-time delivery, IAM-005 grant/approval integration, atomic distributed quota reservation, gateway middleware, rotation/cache invalidation, usage analytics, audit/outbox and replica-set/browser acceptance remain outstanding."
+    "acceptance": "Tenant/platform-scoped API credential metadata policy validates one-way SHA-256 digest and non-secret environment-bound prefix, explicit unique scopes selected from a trusted server-owned DEV-001 registry, bounded quota, idempotency and expiry; request evaluation rechecks the current registry and fails closed on removed scopes, uses constant-time digest comparison, and checks trusted tenant/platform context, environment, scope, status, validity and quota snapshot; optimistic revocation is attributable, reasoned and cannot predate issuance. Durable registry, KMS/secret generation and one-time delivery, IAM-005 grant/approval integration, atomic distributed quota reservation, gateway middleware, rotation/cache invalidation, usage analytics, audit/outbox and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "DEV-003",
