@@ -23,7 +23,7 @@ The development repository's canonical 91-module register currently contains 16 
 - 25 modules: Planned
 - 0 modules: fully implemented and verified
 
-A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The recovered repository is being reconciled to the current canonical 67 In progress / 24 Planned / 0 verified complete; its catalogue and frontend mirrors remain separate acceptance artifacts. That divergence is a reconciliation item, not permission to promote statuses without matching implementation evidence.
+A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The recovered repository is being reconciled to the current canonical 73 In progress / 18 Planned / 0 verified complete; its catalogue and frontend mirrors remain separate acceptance artifacts. That divergence is a reconciliation item, not permission to promote statuses without matching implementation evidence.
 
 Two eligible, non-draft PRs were merged after all observed exact-head required checks succeeded:
 - PR #927, OPS-001 tenant-bound job envelope/retry policy foundation; squash merge commit ef762fd5868b7056a60ee18d37424c04a1b34768.
@@ -174,7 +174,7 @@ This refresh uses repository tree/catalogue evidence and official documentation.
 
 ## 8. Live status and research delta — 22 December 2026
 
-- The canonical 91-module register now reads **67 In progress / 24 Planned / 0 fully implemented and verified**. FIN-004 (PR #932), OFF-005 (existing enrollment and Ed25519 proof-of-possession foundations) and COM-001 (announcement lifecycle policy increment) are in progress only; none is complete.
+- The canonical 91-module register now reads **73 In progress / 18 Planned / 0 fully implemented and verified**. FIN-004 (PR #932), OFF-005 (existing enrollment and Ed25519 proof-of-possession foundations) and COM-001 (announcement lifecycle policy increment) are in progress only; none is complete.
 - A 1EdTech Europe announcement dated 18 December 2026 proposes two European profile working groups: an Edu-API profile aligned with the European Learning Model and a Digital Credentials profile aligning Open Badges 3.0 and CLR 2.0 with the European Learning Model and EUDI/Europass wallets. Both are expected to begin in January 2027 and operate during the first half of 2027. ULMS should keep adapter contracts versioned and monitor these profiles rather than hard-code unfinalized European extensions. Source: https://1edtech.eu/news/edu-api-european-profile/
 - 1EdTech's Standards Portal identifies Edu-API v1.0 as a final specification and describes standardized higher-education exchange; certification remains a separate process. Sources: https://standards.1edtech.org/edu-api/ and https://www.1edtech.org/specifications
 - OWASP ASVS 5.0.0 is the stable application-security verification baseline published 30 May 2025; use it as testable requirements, not as an OWASP certification claim. Source: https://asvs.owasp.org/
@@ -188,7 +188,7 @@ The structural counts are live tree measurements, not completion metrics. Origin
 
 COM-001 Notice and announcement publishing moves from Planned to In progress after adding a deterministic tenant-bound publication lifecycle policy and tests. The policy enforces creator submission, independent approval, optional future scheduling, due-time publication, optimistic version checks and terminal withdrawal with an audit reason. It does not provide persisted announcements, authenticated authoring, bulk dispatch or delivery providers. Those remain explicit production acceptance requirements in the COM-001 module record.
 
-The canonical 91-module roll-up is now **67 In progress / 24 Planned / 0 fully implemented and verified**. This is a planning status update only; it is not an increase in fully accepted modules.
+The canonical 91-module roll-up is now **73 In progress / 18 Planned / 0 fully implemented and verified**. This is a planning status update only; it is not an increase in fully accepted modules.
 
 
 ## 10. Additional standards and implementation research — 22 December 2026
@@ -211,3 +211,16 @@ These are architectural inputs. Each adoption still requires license, security, 
 1EdTech Europe has also announced a Digital Credentials European Profile working group, alongside the Edu-API profile group. Its proposed scope includes aligning Open Badges 3.0 and Comprehensive Learner Record 2.0 with the European Learning Model, micro-credential needs, and EUDI/Europass wallet infrastructure. Both groups are planned to start in January 2027 and focus their initial work in the first half of 2027. ULMS should track the work as versioned adapter profiles and defer profile-specific required fields until specifications and certification guides are final. Sources: https://1edtech.eu/news/edu-api-european-profile/ and https://1edtech.eu/news/digital-credentials-european-profile/.
 
 The Commission's EUDI page distinguishes the legal requirement to provide wallets by the end of 2026 from the practical roll-out, which it currently says will continue throughout 2027. ULMS should implement a wallet-provider adapter and trust/credential verification boundary without assuming every learner or institution will already have a usable wallet. Source: https://digital-strategy.ec.europa.eu/en/policies/eudi-regulation.
+
+
+## 11. Additional existing implementation increments reconciled — 22 December 2026
+
+The mainline source and tests already contain partial implementation increments for six further modules, now reflected in the branch's synchronized catalogue and frontend traceability mirrors:
+- **LIB-002:** digital-resource license policy validates tenant/resource binding, license state and time window, action/audience entitlement, concurrency and explicit offline rights. Registry, secure delivery and operational integrations remain open.
+- **LRN-004:** tenant-scoped assignment lifecycle API and LearningWorkspace support draft creation, publish/close, student submission/resubmission and instructor review/return with deadline and concurrency controls. Full course workspace, file/rubric integrations and end-to-end acceptance remain open.
+- **LRN-006:** Gradebook workspace/API support assessment registers, rosters, draft scores, moderation, grading schemes, result snapshots and release lifecycle. Full acceptance remains open.
+- **REC-001:** authenticated draft score entry/revision, active enrollment roster checks, identity-link separation and optimistic concurrency are present.
+- **REC-002:** independent assessment moderation, return/reopen lifecycle and immutable reasoned history are present.
+- **REC-003:** integrity-protected result snapshots and idempotent release/supersede/revoke events, plus student released-results history/export, are present.
+
+These six status changes describe partial implementation, not completed modules. LRN-001 remains Planned: the existing access evaluator is a foundation, but a full course workspace read API, course content/navigation and connected learner/instructor UI remain outstanding. The new canonical split in this branch is **73 In progress / 18 Planned / 0 fully implemented and verified**.
