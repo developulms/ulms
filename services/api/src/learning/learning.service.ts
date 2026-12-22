@@ -103,7 +103,7 @@ export class LearningService {
           courseOfferingId:offering._id,courseId:course._id,courseCode:course.code,courseTitle:course.title,
           courseDescription:course.description??null,courseCredits:course.credits,courseStatus:course.status,
           offeringCode:offering.code,offeringTitle:offering.title,academicTermId:offering.academicTermId,
-          organizationId:offering.organizationId,offeringStatus:offering.status
+          organizationId:offering.organizationId,offeringStatus:offering.status as LearningCourseSpace["offeringStatus"]
         };
       });
       return {items,limit:200};
