@@ -93,7 +93,7 @@ test("requires independent current approval for confidential and platform aggreg
   const pending = createSecureExportRequestPlan(request(), baseContext(), confidential, now);
   assert.equal(pending.approvalStatus, "pending");
   assert.equal(pending.canQueue, false);
-  assert.equal(pending.requiresIndependentApproval, true);
+  assert.equal(pending.requiresApproval, true);
   assert.equal(evaluateSecureExportExecution(pending, executionContext(), now).allowed, false);
   const approvedContext = baseContext({ approval: {
     status: "approved",
