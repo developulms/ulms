@@ -40,3 +40,23 @@ test("rejects revocation timestamps that predate credential issuance",()=>{
   expectedVersion:1,revokedAt:"2026-12-21T23:59:59.000Z",reason:"Application owner requested revocation"
  }),BadRequestException);
 });
+
+test("rejects sparse, accessor-backed and extended scope arrays without executing getters",()=>{
+ const sparse=[];sparse.length=1;
+ assert.throws(()=>createApiCredentialRecord(input({scopes:sparse}),tenant,actor(),registeredScopes),BadRequestException);
+ let invoked=false;const accessor=[];Object.defineProperty(accessor,"0",{enumerable:true,get(){invoked=true;return "courses:read";}});accessor.length=1;
+ assert.throws(()=>createApiCredentialRecord(input({scopes:accessor}),tenant,actor(),registeredScopes),BadRequestException);
+ assert.equal(invoked,false);
+ const extra=["courses:read","grades:read"];extra.note="unexpected";
+ assert.throws(()=>createApiCredentialRecord(input({scopes:extra}),tenant,actor(),registeredScopes),BadRequestException);
+ const registry=[];Object.defineProperty(registry,"0",{enumerable:true,get(){invoked=true;return "courses:read";}});registry.length=1;
+ assert.throws(()=>createApiCredentialRecord(input(),tenant,actor(),registry),BadRequestException);
+ assert.equal(invoked,false);
+});
+test("rejects non-enumerable record fields and freezes validated stored snapshots",()=>{
+ const nonEnumerable={...input()};Object.defineProperty(nonEnumerable,"ownerId",{value:"application-001",enumerable:false});
+ assert.throws(()=>createApiCredentialRecord(nonEnumerable,tenant,actor(),registeredScopes),BadRequestException);
+ const credential=record();
+ const accessorScopes=[...credential.scopes];Object.defineProperty(accessorScopes,"0",{enumerable:true,get(){throw new Error("must not execute");}});
+ assert.throws(()=>evaluateApiCredentialUse({...credential,scopes:accessorScopes},context(),hash,usage(),registeredScopes),BadRequestException);
+});
