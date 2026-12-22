@@ -1,6 +1,6 @@
 # ANA-004 — Cross-domain search and discovery
 
-**Status:** Planned. This document defines the security and indexing boundary; it does not claim an implemented search service.
+**Status:** In progress on this proposal branch; not merged or accepted. A pure tenant/authorization-bound query and index-projection policy with source-version ordering is implemented and tested; no search engine, ingestion worker, API endpoint or frontend is yet wired.
 
 ## Purpose and dependency boundary
 
@@ -67,11 +67,27 @@ Do not index passwords, secrets, authentication tokens, raw payment data, unrest
 8. Browser tests cover search, facets, empty states, denied results, stale-index recovery and accessible keyboard navigation.
 9. WCAG 2.2 checks cover result lists, filters, autocomplete and status feedback.
 
-## Implementation sequence
+## Implemented first policy slice
+
+- Builds bounded literal search plans from trusted tenant and IAM context; caller-supplied tenant/subject IDs are rejected.
+- Restricts resource types and classifications to server-supplied trusted context and caps query length, pagination, filters and date windows.
+- Requires tenant filtering and authorization pre-filtering before ranking, disallows unfiltered fallback and requires source-record reauthorization during result hydration.
+- Creates immutable minimal tenant-bound index projections with safe title/summary/keyword fields, classification, source version and opaque permission reference; extra or sensitive fields are rejected.
+- Rejects cross-tenant candidates and requires source authorization before a result is opened.
+- Applies source-version ordering so stale and duplicate events cannot overwrite a newer projection.
+- Regression tests cover tenant/resource escalation, unsafe filters, sparse/accessor arrays, restricted classifications, invalid permission references, stale events and candidate reauthorization.
+
+## Not yet implemented
+
+- No Atlas Search/OpenSearch/Elasticsearch index, index mapping, vector store, ingestion worker, outbox consumer, API route, UI, autocomplete, facets, ranking, source hydration or IAM-004 service integration exists in this increment.
+- No durable event replay, tombstone propagation, ACL-change/deletion freshness objective, search telemetry, per-tenant quotas, load testing or browser accessibility acceptance exists.
+- The policy's trusted context and registered resource types must be populated by server-side IAM-004 and PLT-001 services; the pure policy is not itself an authorization service.
+
+## Architecture reference\n\nSee [ANA-004 search/discovery architecture](../architecture/ana-004-search-discovery.md) for the trust model, production topology, non-goals and acceptance gates.\n\n## Implementation sequence
 
 1. Finalize IAM-004 policy hooks and PLT-001 tenant/resource identity and lifecycle events.
 2. Define per-domain index projections and classification/field allowlists.
-3. Add pure query-policy and index-projection validators with negative tests.
+3. Add pure query-policy and index-projection validators with negative tests. The first policy slice is now implemented in `services/api/src/analytics/cross-domain-search-policy.ts`.
 4. Select lexical/faceted/semantic engine based on deployment and data-governance requirements; require tenant pre-filter support.
 5. Add durable event consumers, tombstones, replay and tenant-scoped rebuild tooling.
 6. Add policy-enforced search API and result hydration/re-authorization.

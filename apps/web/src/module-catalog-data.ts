@@ -962,7 +962,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-004",
       "PLT-001"
     ],
-    "status": "Planned",
-    "acceptance": "Search results respect tenant boundaries and record-level permissions."
+    "status": "In progress",
+    "acceptance": "Policy foundation builds bounded literal query plans from trusted tenant/IAM context, validates tenant-bound safe index projections, restricts resource/classification scope, enforces source-version ordering and requires source reauthorization. Search backend, ingestion worker, API/UI, IAM-004 adapter and durable synchronization remain outstanding."
   }
 ];
