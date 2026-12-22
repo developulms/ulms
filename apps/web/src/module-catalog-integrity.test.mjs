@@ -82,8 +82,8 @@ test("the frontend traceability matrix mirrors every canonical module and regist
     assert.deepEqual(matrixDependencies, canonicalDependencies, id + " dependencies");
     assert.ok(acceptance.startsWith("Not verified"), id + " acceptance must remain evidence-gated");
   }
-  assert.equal(matrixRows.filter(row => row[3] === "In progress").length, 87);
-  assert.equal(matrixRows.filter(row => row[3] === "Planned").length, 4);
+  assert.equal(matrixRows.filter(row => row[3] === "In progress").length, 88);
+  assert.equal(matrixRows.filter(row => row[3] === "Planned").length, 3);
 });
 
 test("catalogue roll-ups and frontend traceability summary stay synchronized with row status", () => {
@@ -92,8 +92,8 @@ test("catalogue roll-ups and frontend traceability summary stay synchronized wit
     ["catalogue mirror", catalogueMirror],
     ["frontend matrix", frontendMatrix]
   ]) {
-    assert.match(document, /87 In progress/ , label + " must report 88 in-progress modules");
-    assert.match(document, /4 Planned/ , label + " must report 3 planned modules");
+    assert.match(document, /88 In progress/ , label + " must report 88 in-progress modules");
+    assert.match(document, /3 Planned/ , label + " must report 3 planned modules");
   }
   const totals = canonicalSource.split("## Catalog totals")[1]?.split("## Current foundation evidence")[0] ?? "";
   assert.ok(totals.includes("In-progress modules: 88 ("), "canonical source must list all 88 in-progress module IDs");
