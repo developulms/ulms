@@ -33,8 +33,8 @@ test("the canonical ULMS catalogue contains 91 unique atomic modules", () => {
 
 test("the catalogue retains all 16 workstreams and the verified delivery split", () => {
   assert.equal(new Set(canonicalRows.map(row => row[1])).size, 16);
-  assert.equal(canonicalRows.filter(row => row[4] === "In progress").length, 88);
-  assert.equal(canonicalRows.filter(row => row[4] === "Planned").length, 3);
+  assert.equal(canonicalRows.filter(row => row[4] === "In progress").length, 89);
+  assert.equal(canonicalRows.filter(row => row[4] === "Planned").length, 2);
   assert.ok(canonicalRows.every(row => row[1] && row[2] && row[5]));
 });
 
@@ -92,11 +92,11 @@ test("catalogue roll-ups and frontend traceability summary stay synchronized wit
     ["catalogue mirror", catalogueMirror],
     ["frontend matrix", frontendMatrix]
   ]) {
-    assert.match(document, /88 In progress/ , label + " must report 88 in-progress modules");
-    assert.match(document, /3 Planned/ , label + " must report 3 planned modules");
+    assert.match(document, /89 In progress/ , label + " must report 88 in-progress modules");
+    assert.match(document, /2 Planned/ , label + " must report 3 planned modules");
   }
   const totals = canonicalSource.split("## Catalog totals")[1]?.split("## Current foundation evidence")[0] ?? "";
-  assert.ok(totals.includes("In-progress modules: 88 ("), "canonical source must list all 88 in-progress module IDs");
-  assert.ok(totals.includes("Planned modules: 3 ("), "canonical source must list all 3 planned module IDs");
+  assert.ok(totals.includes("In-progress modules: 89 ("), "canonical source must list all 89 in-progress module IDs");
+  assert.ok(totals.includes("Planned modules: 2 ("), "canonical source must list all 2 planned module IDs");
   assert.doesNotMatch(totals, /In-progress modules: 64|Planned modules: 27/);
 });
