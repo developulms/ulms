@@ -490,4 +490,48 @@ The merged pure privileged command policy requires platform-scoped tenant-manage
 
 ## FIN-006 current-mainline proposal
 
-The FIN-006 policy branch has been rebased onto the mainline containing PR #958. It proposes 83 In progress / 8 Planned; mainline remains 82/9 until the new FIN-006 PR is merged and verified. The policy scope remains captured-payment/ledger-bound refund requests, cumulative reservation checks, independent maker-checker review, provider reference binding and verified provider outcomes; durable reservations, transactional ledger/audit/outbox, provider adapters and Finance/MAC workspaces remain outstanding.
+PR #961 merged FIN-006 at `4cce20f494a83b86c80e4d9fdb878f36a822e5a1`, bringing mainline to 83 In progress / 8 Planned. This branch proposes LIB-004 at 84 In progress / 7 Planned; mainline remains 83/8 until the new LIB-004 PR is merged and verified. The policy scope remains captured-payment/ledger-bound refund requests, cumulative reservation checks, independent maker-checker review, provider reference binding and verified provider outcomes; durable reservations, transactional ledger/audit/outbox, provider adapters and Finance/MAC workspaces remain outstanding.
+
+
+## LIB-004 reservations and holds — 22 December 2026
+
+**Branch:** `feat/lib-004-reservations-after-fin006-merge-20261222`.  
+**Proposed status:** 84 In progress / 7 Planned. Mainline is 83/8 after PR #961 until LIB-004 merges.
+
+The pure policy creates trusted tenant/member/actor-bound hold requests from eligibility and item holdability evidence, enforces per-member active-hold limits and duplicate/idempotency checks, computes a deterministic FIFO position, assigns an available copy only to the oldest unexpired queued hold, records a pickup window, links fulfilment to the exact LIB-003 loan, and supports versioned cancellation and expiry. It does not provide durable queue sequence, concurrent copy reservation, transactional coordination with LIB-003, APIs, notifications, librarian/member workspaces, audit/outbox or replica-set/browser acceptance.
+
+## Library interoperability research additions
+
+- NISO Circulation Interchange Protocol (NCIP, ANSI/NISO Z39.83-1:2012 v2.02): https://www.niso.org/standards-committees/ncip and https://www.ncip.info/about-ncip.html . Use adapters for circulation, self-service and interlibrary-loan/resource-sharing exchanges; keep ULMS domain records authoritative and map external patron/item/transaction identifiers explicitly.
+- NISO Standard Interchange Protocol (SIP): https://www.niso.org/standards-committees/sip . Treat self-service kiosks and RFID readers as device integrations with authenticated, replay-safe command boundaries rather than direct database clients.
+- ISO 28560-1:2023: https://www.iso.org/standard/85148.html . Use the standard library RFID data model for item identity, circulation, acquisition, interlibrary loan, inventory, privacy and vendor interoperability.
+- ISO 28560-2:2023: https://www.iso.org/standard/85149.html and ISO 28560-3:2024: https://www.iso.org/standard/89939.html . Keep encoding strategy behind device/provider adapters; do not couple the circulation domain to a single tag encoding or hardware vendor.
+
+For ULMS, these standards inform LIB-001 holdings/item identity, LIB-003 checkout/return, LIB-004 holds and resource sharing, and integration/device workstreams. They do not replace tenant isolation, eligibility, authorization, privacy, audit, concurrency controls or module-specific acceptance.
+
+
+## Regulatory and interoperability source refresh — 22 December 2026
+
+The standards baseline should be checked against the live authoritative publications at each release. The following updates matter to current implementation planning:
+
+- **1EdTech Edu-API v1.0 is Final.** The standards portal also lists the Edu-API Gradebook Service v1.0 as Public Candidate Final. ULMS should use Edu-API for higher-education enterprise exchange contracts, and keep Gradebook interoperability behind a versioned adapter until the service reaches final status. A conformance claim requires the relevant 1EdTech certification process; using a similar schema is not certification. Sources: https://standards.1edtech.org/edu-api/ and https://www.1edtech.org/standards/edu-api.
+- **WCAG 2.2 is the current W3C Recommendation target** for responsive web/PWA accessibility. W3C reported WCAG 2.2 approval as ISO/IEC 40500:2025; the recommendation remains the source for success criteria and conformance testing. Sources: https://www.w3.org/TR/2023/REC-WCAG22-20231005/ and https://www.w3.org/press-releases/2025/wcag22-iso-pas/.
+- **EU AI Act dates have been amended.** The Commission's current AI Act Service Desk timeline reflects the 2026 Digital Omnibus: transparency rules and applicable enforcement began 2 August 2026; the amended Article 5 prohibitions and specified Article 50(2) transition apply from 2 December 2026; certain Annex III high-risk use cases are scheduled for 2 December 2027; Annex I high-risk systems embedded in regulated products are scheduled for 2 August 2028. ULMS must classify each education-related AI use case by intended purpose and re-check the amended law, applicable standards and national guidance before release. Sources: https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act and https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai.
+- **OAuth 2.0 security baseline:** RFC 9700 is the IETF Best Current Practice published in January 2025; use it to assess authorization flows, token handling, redirects, PKCE and deprecated modes. Source: https://www.rfc-editor.org/rfc/rfc9700.html.
+- **GDPR engineering baseline:** apply lawfulness/fairness/transparency, purpose limitation, minimisation, accuracy, storage limitation, integrity/confidentiality and accountability across the student/staff record lifecycle. Source: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en.
+- **MongoDB transaction constraints:** multi-document transactions require replica-set or sharded deployment; keep transactions bounded and account for production runtime and retry constraints. Change streams are for durable event observation and do not replace the transactional outbox. Sources: https://www.mongodb.com/docs/manual/core/transactions-production-consideration/ and https://www.mongodb.com/docs/manual/changestreams/.
+- **OpenTelemetry semantic conventions** provide common span/metric attribute names across HTTP, databases, messaging and runtime domains; standardize these for MAD telemetry and cross-service incident correlation. Source: https://opentelemetry.io/docs/specs/semconv/.
+- **Erasmus Without Paper** connects higher-education institutions' existing mobility systems through a secure online exchange network; ULMS should preserve institutional source-of-truth ownership and map EWP contracts through dedicated adapters. Source: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp.
+
+These updates are planning inputs only. They do not establish ULMS legal compliance, WCAG conformance, 1EdTech certification, OAuth certification or production readiness.
+
+
+## Cross-repository reconciliation checkpoint — 22 December 2026
+
+Both connected repositories are accessible, but their current contents are not at parity:
+
+- Primary active delivery repository: `developulms/ulms`, default branch `main`. Its canonical register is 91 modules and, after PR #961, mainline is 83 In progress / 8 Planned. Current PR #963 proposes LIB-004, 84/7.
+- Companion/recovered repository: `helloinnovators4/ulms`, default branch `main`. Its catalog file currently contains 91 rows at 75 In progress / 16 Planned (catalog content SHA `7eaed9379e5926bd41d437e6f3c9091bb4d44983`). Its README documents a different source layout, including `apps/api` and uppercase `DOCS/`, plus a distinct phase-based implementation history and extensive MongoDB/Gradebook acceptance work.
+- The repositories therefore differ in catalogue status and architecture layout. A blind file copy or force-sync would risk losing unique implementation and test evidence. Keep both intact while reconciling stable module IDs, dependency graphs, API/data contracts, frontend surfaces, security decisions, migrations, tests, and acceptance evidence.
+- The canonical 91-module register in `developulms/ulms` is the current programme-status source for the active delivery stream. The recovered repository's 32-module/phase snapshots are historical and must be mapped into the 91-module catalogue before status is changed.
+- No file-level parity claim is made. A full reconciliation requires an explicit path map and a module-by-module evidence matrix; the repositories must not be declared identical until that comparison is completed.

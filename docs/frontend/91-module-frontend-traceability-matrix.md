@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **83 In progress / 8 Planned**
+- Roadmap labels: **84 In progress / 7 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -66,7 +66,7 @@
 | LIB-001 | Library catalog and holdings | Library services | In progress | `library` | PLT-001 | Not verified — tenant-scoped catalog API and authenticated responsive search/create workspace; holdings, digital entitlements, replica-set HTTP negative tests, browser E2E and WCAG 2.2 remain open |
 | LIB-002 | Digital library resources | Library services | In progress | `library` | LIB-001, IAM-003 | Not verified — A deterministic tenant-bound digital-resource license policy validates resource ownership, license status/window, permitted view/download/offline actions, audience roles and concurrency limits with focused unit tests. Persistent license registry, trusted entitlement resolution, atomic session leases, secure content delivery, MAC/MAD, offline enforcement and provider/browser/replica-set acceptance remain open. |
 | LIB-003 | Circulation and loan management | Library services | In progress | `library` | LIB-001, PPL-001 | Not verified — trusted checkout/renewal/return/lost policy; persistence, inventory concurrency, holds, fines, notifications and librarian/student workspaces remain outstanding |
-| LIB-004 | Reservations and holds | Library services | Planned | `library` | LIB-001, LIB-003 | Not verified |
+| LIB-004 | Reservations and holds | Library services | In progress | `library` | LIB-001, LIB-003 | Not verified — trusted FIFO hold lifecycle, copy allocation and LIB-003 checkout linkage; durable queue, transaction, APIs, notices, workspace and replica-set/browser acceptance remain outstanding |
 | LIB-005 | Library fines and charges | Library services | Planned | `library` | LIB-003, FIN-002 | Not verified |
 | COM-001 | Notice and announcement publishing | Communication and notices | In progress | `communications` | IAM-003 | Not verified — deterministic lifecycle policy only; persistent drafts/approvals, authenticated authoring/review workspace, delivery integration and browser/replica-set acceptance remain open |
 | COM-002 | Audience targeting and segmentation | Communication and notices | In progress | `communications` | PLT-001, IAM-004 | Not verified — policy foundation only; persistence, API, delivery integration and browser/replica-set acceptance remain open |
