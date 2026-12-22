@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Current mainline baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90 (PR #950 merge); **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
+**Current mainline baseline:** 78d089429e028764f051a5e2fc062025288697e3 (PR #952 merge); **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -11,7 +11,7 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The mainline includes PR #940 (`745f3ece5420e552f8f616846118c844a119060c`), PR #945 (`27c77edfabba12091295ffe19be69a9cef9915f6`), PR #948 (`48d4a82a797c9678b7048e0915913bfcdfd65f33`) and PR #949 (documentation/status synchronization). The current mainline records **77 In progress / 14 Planned / 0 fully accepted / 0 verified complete** after PR #950 merged. PPL-005 is proposed on this branch at **78 In progress / 13 Planned** and is not mainline until merged. PR #945 added FIN-002's append-only student-ledger policy foundation; PR #948 added PPL-004's staff availability and assignment conflict policy. Both exact-head CI, CodeQL, dependency review, API container and repository-governance checks passed before merge. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The mainline includes PR #940 (`745f3ece5420e552f8f616846118c844a119060c`), PR #945 (`27c77edfabba12091295ffe19be69a9cef9915f6`), PR #948 (`48d4a82a797c9678b7048e0915913bfcdfd65f33`) and PR #949 (documentation/status synchronization). The current mainline records **79 In progress / 12 Planned / 0 fully accepted / 0 verified complete** after PR #952 merged. OFF-003 is proposed on this branch at **80 In progress / 11 Planned** and is not mainline until merged. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005; PR #951 added PPL-005; PR #952 added FIN-003. Each of PRs #950–#952 passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
@@ -34,19 +34,18 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Identity and access management | 8 | 8 | 0 |
 | Academic administration | 8 | 8 | 0 |
 | Learning operations | 8 | 7 | 1 |
-| Grades and academic records | 5 | 4 | 1 |
-| Student, staff and faculty | 5 | 3 | 2 |
-| Finance and payments | 7 | 3 | 4 |
+| Grades and academic records | 5 | 5 | 0 |
+| Student, staff and faculty | 5 | 5 | 0 |
+| Finance and payments | 7 | 6 | 1 |
 | Library services | 5 | 2 | 3 |
 | Communication and notices | 5 | 5 | 0 |
 | Master Admin Console | 5 | 3 | 2 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
 | Developer ecosystem | 4 | 3 | 1 |
-| Offline and device capabilities | 5 | 4 | 1 |
+| Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
-| **Total (main baseline)** | **91** | **66** | **25** |
 
 ### Counting and acceptance rules
 
@@ -436,7 +435,7 @@ The metadata policy and acceptance boundaries are described in `docs/modules/PPL
 ## FIN-003 payment processing — parallel planned-module increment
 
 **Branch:** `feat/fin-003-payment-events-20261222`.  
-**Proposed programme status:** 79 In progress / 12 Planned. Mainline remains 78/13 until this branch merges.
+**Merged in PR #952** at `78d089429e028764f051a5e2fc062025288697e3`; mainline now records 79 In progress / 12 Planned.
 
 The branch adds `services/api/src/finance/payment-event-policy.ts` and focused tests. It creates trusted-tenant pending payment intents, binds provider payment references once, and applies provider events only with separate verification evidence supplied by a trusted provider adapter. It checks provider/merchant/event/payment reference alignment, exact amount and currency, canonical event timestamps, duplicate provider event IDs and monotonic state transitions. Browser/client success claims are rejected; event history is append-only and immutable.
 
@@ -446,7 +445,7 @@ This policy does not itself call providers or perform cryptography. Provider-spe
 ## OFF-003 durable offline synchronization — parallel planned-module increment
 
 **Branch:** `feat/off-003-offline-sync-policy-20261222`, stacked on FIN-003 PR #952.  
-**Proposed programme status:** 80 In progress / 11 Planned. Mainline remains 78/13 until the stacked FIN-003 and OFF-003 changes are merged.
+**Proposed programme status:** 80 In progress / 11 Planned. FIN-003 is already merged in PR #952; mainline remains 79/12 until OFF-003 merges.
 
 The branch adds `services/api/src/offline/offline-sync-policy.ts` with focused regression tests. Mutation envelopes are bound to trusted tenant and registered-device context plus an enabled, expiring device policy. Only public course content, internal preferences and draft workspaces are eligible; classification is derived by policy, not accepted from the client. Payload size, digest, schema/version, local sequence, idempotency and expiry are validated. Server outcomes are bound to the exact operation and distinguish acknowledgement, conflict and rejection. Conflicts are explicit and never silently resolved by last-write-wins.
 
