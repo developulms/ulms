@@ -836,7 +836,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OFF-002",
       "INT-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Queued changes synchronize reliably with retry and observability."
   },
   {
