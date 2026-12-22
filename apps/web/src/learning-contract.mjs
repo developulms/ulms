@@ -14,3 +14,15 @@ export function isLearningAssignmentList(value){
 export function isLearningSubmissionList(value){
  return record(value)&&Array.isArray(value.items)&&value.items.length<=200&&value.items.every(isLearningSubmission)&&Number.isSafeInteger(value.limit)&&Number(value.limit)>0&&Number(value.limit)<=200;
 }
+
+export function isLearningCourseSpace(value){
+ return record(value)&&onlyKeys(value,["courseOfferingId","courseId","courseCode","courseTitle","courseDescription","courseCredits","courseStatus","offeringCode","offeringTitle","academicTermId","organizationId","offeringStatus"])&&
+  typeof value.courseOfferingId==="string"&&typeof value.courseId==="string"&&typeof value.courseCode==="string"&&typeof value.courseTitle==="string"&&
+  (value.courseDescription===null||typeof value.courseDescription==="string")&&typeof value.courseCredits==="number"&&Number.isFinite(value.courseCredits)&&value.courseCredits>=0&&
+  ["draft","active","archived"].includes(String(value.courseStatus))&&typeof value.offeringCode==="string"&&typeof value.offeringTitle==="string"&&
+  typeof value.academicTermId==="string"&&typeof value.organizationId==="string"&&["active","closed","completed"].includes(String(value.offeringStatus));
+}
+export function isLearningCourseSpaceList(value){
+ return record(value)&&onlyKeys(value,["items","limit"])&&Array.isArray(value.items)&&value.items.length<=200&&value.items.every(isLearningCourseSpace)&&
+  Number.isSafeInteger(value.limit)&&Number(value.limit)>0&&Number(value.limit)<=200;
+}
