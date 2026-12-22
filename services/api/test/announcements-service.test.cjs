@@ -70,7 +70,7 @@ test("creates scheduled announcements only with a valid ISO timestamp", async ()
   const f = fixture();
   const scheduled = await f.service.create({ ...base, publishAt: "2026-12-21T08:00:00.000Z" });
   assert.equal(scheduled.status, "SCHEDULED");
-  await assert.rejects(f.service.create({ ...base, publishAt: "tomorrow" }), /valid ISO timestamp/);
+  await assert.rejects(f.service.create({ ...base, publishAt: "tomorrow" }), /canonical UTC timestamp/);
 });
 
 test("publishes a draft with optimistic version and transactional event", async () => {
@@ -110,4 +110,30 @@ test("lists announcements with validated lifecycle filters and bounded paginatio
   await assert.rejects(f.service.list("UNKNOWN"), /status filter is invalid/);
   await assert.rejects(f.service.list(undefined, "0"), /page size/);
   await assert.rejects(f.service.list(undefined, "10", "10001"), /page offset/);
+});
+
+test("accepts department and campus audience scopes within the trusted tenant", async () => {
+  const f = fixture();
+  const department = await f.service.create({ ...base, audience: [{ kind: "DEPARTMENT", tenantId: "tenant-a", targetId: "SCI" }] });
+  const campus = await f.service.create({ ...base, audience: [{ kind: "CAMPUS", tenantId: "tenant-a", targetId: "NORTH" }] });
+  assert.equal(department.audience[0].kind, "DEPARTMENT");
+  assert.equal(campus.audience[0].kind, "CAMPUS");
+});
+
+test("rejects extra, symbol, accessor-backed and sparse announcement input without invoking getters", async () => {
+  const f = fixture();
+  await assert.rejects(f.service.create({ ...base, extra: "unexpected" }), /unsupported properties/);
+  const symbolInput = { ...base };
+  symbolInput[Symbol("tenant")] = "tenant-b";
+  await assert.rejects(f.service.create(symbolInput), /unsupported properties/);
+
+  let invoked = false;
+  const accessorInput = { ...base };
+  Object.defineProperty(accessorInput, "title", { enumerable: true, get() { invoked = true; return "unexpected"; } });
+  await assert.rejects(f.service.create(accessorInput), /enumerable data properties/);
+  assert.equal(invoked, false);
+
+  const sparseAudience = [];
+  sparseAudience.length = 1;
+  await assert.rejects(f.service.create({ ...base, audience: sparseAudience }), /dense/);
 });
