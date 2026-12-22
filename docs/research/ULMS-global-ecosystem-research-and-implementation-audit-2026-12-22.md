@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Main baseline:** 09c8894dab627571cbac280664341c82a1d54638 (after PR #938 research/catalogue documentation merge)  
+**Current mainline baseline:** 745f3ece5420e552f8f616846118c844a119060c (PR #940 merge); **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
