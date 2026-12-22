@@ -65,7 +65,7 @@
 | LIB-003 | Circulation and loan management | Library services | library | LIB-001, PPL-001 | Planned | Not verified |
 | LIB-004 | Reservations and holds | Library services | library | LIB-001, LIB-003 | Planned | Not verified |
 | LIB-005 | Library fines and charges | Library services | library | LIB-003, FIN-002 | Planned | Not verified |
-| COM-001 | Notice and announcement publishing | Communication and notices | communications | IAM-003 | Planned | Not verified |
+| COM-001 | Notice and announcement publishing | Communication and notices | communications | IAM-003 | In progress | Not verified — tenant-scoped API and authoring workspace partial; audience target validation, delivery, scheduler, full approval, browser/replica-set acceptance pending |
 | COM-002 | Audience targeting and segmentation | Communication and notices | communications | PLT-001, IAM-004 | In progress | Not verified |
 | COM-003 | Notification delivery orchestration | Communication and notices | communications | COM-001, INT-001 | In progress | Not verified |
 | COM-004 | Communication templates | Communication and notices | communications | COM-001 | In progress | Not verified — localized template policy and bounded plain-text rendering; persistence, lifecycle, authorization, audit/outbox and delivery integration remain open |
@@ -151,4 +151,8 @@ A pure learning-activity policy foundation has been added in the development rep
 All 91 per-module roadmap labels in this register have been synchronized to the canonical `developulms/ulms` catalogue: **66 In progress / 25 Planned**. FIN-004 and OFF-005 moved to In progress after policy/security foundation increments were accepted into main; neither is whole-module complete. All 91 live-acceptance states remain **Not verified**. This update changes roadmap traceability only; it does not assert source-code parity, production readiness or module acceptance. Historical dated snapshots above remain historical.
 
 
-| PPL-001 | Student profile management | Student portal profile workspace + tenant-scoped API/migration 0055 | Partial | Exact-head CI/security, permission provisioning, privacy/consent controls, full lifecycle and replica-set/browser acceptance pending |
+| PPL-001 | Student profile management | Student portal profile workspace + tenant-scoped API/migration 0055 | Partial (merged PR #1012; exact-head checks passed) | Field-level privacy/consent, permission provisioning, full lifecycle, browser E2E and production operations pending |
+
+
+| COM-001 | Notice and announcement publishing | AnnouncementWorkspace + tenant-scoped API/migration 0056 | Partial (proposed PR #1018) | Exact-head CI/security, authoritative audience membership validation, approval policy, scheduled worker, delivery providers and browser/replica-set acceptance pending |
+| PPL-002 | Staff and faculty profiles | Pure staff-profile policy foundation | Partial (proposed PR #1017) | Tenant persistence, API, authorization, org-unit reference checks, audit/outbox, identity provisioning and Faculty workspace pending |
