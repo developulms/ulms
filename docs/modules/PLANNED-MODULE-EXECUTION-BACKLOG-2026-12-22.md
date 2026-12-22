@@ -1,15 +1,14 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #976 merged.  
-**Scope:** all 3 modules remaining Planned on the current mainline after PR #976 merged the MAD-001 serving-API health snapshot. This branch proposes moving DEV-002 into In progress, leaving 2 Planned on the proposal branch. LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
-**Mainline status:** 91 modules / 16 workstreams / 88 In progress / 3 Planned / 0 fully accepted / 0 verified complete after PR #976 merged at `6b29dcc5894bc422a1ac73126a89b136f1c9ec46`.
+**Source:** canonical docs/modules/catalog.md on development main after PR #982 merged.  
+**Scope:** all 2 modules remaining Planned on the current mainline after PR #982 merged the partial DEV-002 credential policy foundation. LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
+**Mainline status:** 91 modules / 16 workstreams / 89 In progress / 2 Planned / 0 fully accepted / 0 verified complete after PR #982 merged at `e079f0e6d9a6dc845cc19642a70efc1c9d47e43e`.
 
 ## Complete planned inventory
 
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
 
-| DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | Proposal adds digest-only metadata/evaluation/revocation policy; finish secure secret issuance, durable registry, atomic quotas, gateway enforcement, audit/outbox and module-specific acceptance evidence. |
 | ANA-003 — Secure export and scheduled report delivery | Reporting, search and data insights | ANA-001, COM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | ANA-004 — Cross-domain search and discovery | Reporting, search and data insights | IAM-004, PLT-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 
@@ -40,3 +39,8 @@
 4. Each increment should include API, UI, persistence/migration, tests and acceptance documentation where warranted.
 5. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists; run exact-head checks in both repositories independently.
 
+
+
+## Active partial module follow-through — DEV-002 (merged PR #982)
+
+DEV-002 is no longer Planned on mainline, but it is not complete. Continue the module through secure secret generation and one-time delivery, KMS/secret-manager integration, durable registry and migrations, IAM-005 grant/approval evidence, atomic distributed quota reservation, gateway middleware, rotation/cache invalidation, usage analytics, transactional audit/outbox, developer portal UI and replica-set/browser acceptance.
