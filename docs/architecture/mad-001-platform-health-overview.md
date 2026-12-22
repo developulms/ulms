@@ -22,7 +22,7 @@ The probes report only the instance reached by the current API base URL. They do
 The readiness probe is public by existing API design; its response is limited to generic readiness state and does not include credentials, tenant IDs, database names, hostnames or internal error details. The dashboard renders only after the platform-admin overview is authorized.
 
 
-## Aggregate snapshot policy — current follow-up branch
+## Aggregate snapshot policy — merged by PR #989
 
 The platform health snapshot policy validates a bounded set of already-collected component observations. It accepts explicit component status, canonical UTC check time, opaque source reference and optional P95 latency/error-rate/availability metrics. It derives freshness relative to the snapshot generation time and configured staleness window; stale observations or stale snapshots become unknown. The aggregate status is the worst effective component status and includes reconciled component counts.
 
