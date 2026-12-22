@@ -19,11 +19,11 @@ Tree counts are structural measurements, not module-completion metrics. The repo
 
 The development repository's canonical 91-module register currently contains 16 workstreams and 91 atomic module IDs. Recounted from the module rows and mirrored frontend module data after the 22 December mainline merges:
 
-- 66 modules: In progress
-- 25 modules: Planned
+- 74 modules: In progress
+- 17 modules: Planned
 - 0 modules: fully implemented and verified
 
-A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The latest consolidated development branch proposes 74 In progress / 17 Planned; its mainline remains 66 In progress / 25 Planned until PR #940 is merged. The recovered repository's catalogue and frontend mirrors remain separate acceptance artifacts, and status synchronization must follow reviewed code evidence rather than precede it.
+A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The latest consolidated development branch proposes 74 In progress / 17 Planned; its mainline records 74 In progress / 17 Planned after PR #940 merged. The recovered repository's catalogue and frontend mirrors remain separate acceptance artifacts, and status synchronization must follow reviewed code evidence rather than precede it.
 
 Two eligible, non-draft PRs were merged after all observed exact-head required checks succeeded:
 - PR #927, OPS-001 tenant-bound job envelope/retry policy foundation; squash merge commit ef762fd5868b7056a60ee18d37424c04a1b34768.
@@ -237,7 +237,7 @@ The companion repository remains an independent reconciliation target. The older
 
 ## 12. Consolidated delivery and current exact-head checkpoint — 22 December 2026
 
-The current development mainline remains **91 modules / 66 In progress / 25 Planned / 0 fully implemented and verified**. PR #940 proposes **91 / 74 In progress / 17 Planned / 0 fully implemented and verified** after eight partial increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. These are catalogue labels only; all eight still require their documented remaining acceptance work.
+Development main now records **91 modules / 74 In progress / 17 Planned / 0 fully implemented and verified** after PR #940 merged. Its eight partial increments are COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. These are catalogue labels only; all eight still require their documented remaining acceptance work.
 
 The original repository mainline is independently accessible. Its architecture and implementation tree must be preserved; do not overwrite its apps/api and DOCS structures with the development repository's services/api and docs layout. Both repositories' live mainline catalogues currently report 66/25, while code and acceptance evidence remain repository-specific.
 
