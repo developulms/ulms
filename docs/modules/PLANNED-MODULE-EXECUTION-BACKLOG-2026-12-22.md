@@ -1,11 +1,14 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #955 merged.  
-**Scope:** all 9 modules currently marked Planned on this branch.  
-**Mainline status:** mainline records 81 In progress / 10 Planned after PR #955; this branch proposes 82/9 after MAC-001 begins.  | Module | Workstream | Dependencies | Delivery focus |
+**Source:** canonical docs/modules/catalog.md on development main after PR #958 merged.  
+**Scope:** all 8 modules currently marked Planned on this branch.  
+**Mainline status:** mainline records 82 In progress / 9 Planned after PR #958; this branch proposes 83/8 after FIN-006 begins.
+
+## Complete planned inventory
+
+| Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
 | LRN-001 — Course learning workspace | Learning operations | ACA-005, IAM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| FIN-006 — Refunds and financial adjustments | Finance and payments | FIN-002, FIN-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | LIB-004 — Reservations and holds | Library services | LIB-001, LIB-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | LIB-005 — Library fines and charges | Library services | LIB-003, FIN-002 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | MAC-003 — Security policy administration | Master Admin Console | IAM-003, IAM-004, IAM-005 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |

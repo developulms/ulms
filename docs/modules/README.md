@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 81 in progress, 10 planned after PR #955; this branch proposes 82 in progress, 9 planned with MAC-001. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 82 in progress, 9 planned after PR #958; this branch proposes 83 in progress, 8 planned with FIN-006. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
@@ -33,10 +33,10 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Learning operations | 8 | 7 | 1 |
 | Grades and academic records | 5 | 5 | 0 |
 | Student, staff and faculty | 5 | 5 | 0 |
-| Finance and payments | 7 | 6 | 1 |
+| Finance and payments | 7 | 7 | 0 |
 | Library services | 5 | 2 | 3 |
 | Communication and notices | 5 | 5 | 0 |
-| Master Admin Console | 5 | 3 | 2 |
+| Master Admin Console | 5 | 4 | 1 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
 | Developer ecosystem | 4 | 3 | 1 |

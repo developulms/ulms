@@ -480,3 +480,14 @@ MongoDB loan/copy persistence, one-active-loan concurrency indexes, holds/reserv
 The branch adds a pure privileged tenant-command authorization policy. It requires a platform-scoped tenant-management grant, fresh phishing-resistant MFA for both requester and independent approver, exact approval binding to target tenant/action/expected version, a documented reason, idempotency and a ten-minute command lifetime. Provisioning requires expectedVersion zero; existing tenant lifecycle commands require a positive version.
 
 This does not execute tenant lifecycle transitions or implement tenant registry APIs, IAM-005 grant/session lookup, approval workflow persistence/quorum, provisioning saga, MongoDB command/idempotency persistence, transactional audit/outbox, command worker, MAC tenant workspace, infrastructure/secret/Vercel orchestration or replica-set/browser acceptance. The service must re-check tenant version and active grants inside the execution transaction.
+
+
+## MAC-001 tenant administration console — 22 December 2026
+
+**Merged:** PR #958 at `5c0cfe85c660ad25343b2c78bac1e84df0f0b83a`. **Mainline status:** 82 In progress / 9 Planned.
+
+The merged pure privileged command policy requires platform-scoped tenant-management grant context, fresh phishing-resistant MFA for requester and independent approver, exact target tenant/action/version binding, reason, idempotency and short expiry. It authorizes an immutable command envelope; it does not execute tenant lifecycle transitions or complete MAC-001. IAM-005 grant/session lookup, signed OIDC assurance verification, approval persistence/quorum, tenant registry APIs, provisioning saga, MongoDB command/idempotency persistence, transactional audit/outbox, command worker, MAC workspace, infrastructure/secret/Vercel orchestration and replica-set/browser acceptance remain open.
+
+## FIN-006 current-mainline proposal
+
+The FIN-006 policy branch has been rebased onto the mainline containing PR #958. It proposes 83 In progress / 8 Planned; mainline remains 82/9 until the new FIN-006 PR is merged and verified. The policy scope remains captured-payment/ledger-bound refund requests, cumulative reservation checks, independent maker-checker review, provider reference binding and verified provider outcomes; durable reservations, transactional ledger/audit/outbox, provider adapters and Finance/MAC workspaces remain outstanding.
