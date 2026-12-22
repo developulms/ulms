@@ -30,7 +30,7 @@ test("fails closed for malformed stored credentials and untrusted request contex
 
 test("rejects unregistered scopes and credentials containing a scope removed from the trusted registry",()=>{
  assert.throws(()=>createApiCredentialRecord(input({scopes:["platform:root"]}),tenant,actor(),registeredScopes),BadRequestException);
- assert.throws(()=>evaluateApiCredentialUse(record(),context(),hash,usage(),["courses:read"]),BadRequestException);
+ assert.equal(evaluateApiCredentialUse(record(),context(),hash,usage(),["courses:read"]).reason,"scope_denied");
  const unknownRoute=evaluateApiCredentialUse(record(),context({requestedScope:"platform:root"}),hash,usage(),[...registeredScopes,"platform:root"]);
  assert.equal(unknownRoute.reason,"scope_denied");
 });
@@ -39,4 +39,26 @@ test("rejects revocation timestamps that predate credential issuance",()=>{
  assert.throws(()=>revokeApiCredential(credential,tenant,actor("developer.api_credential.revoke"),{
   expectedVersion:1,revokedAt:"2026-12-21T23:59:59.000Z",reason:"Application owner requested revocation"
  }),BadRequestException);
+});
+
+test("rejects sparse and accessor-backed scope arrays without executing getters",()=>{
+ const sparse=[];sparse.length=1;
+ assert.throws(()=>createApiCredentialRecord(input({scopes:sparse}),tenant,actor(),registeredScopes),BadRequestException);
+ let invoked=false;const accessor=[];
+ Object.defineProperty(accessor,"0",{enumerable:true,get(){invoked=true;return "courses:read";}});accessor.length=1;
+ assert.throws(()=>createApiCredentialRecord(input({scopes:accessor}),tenant,actor(),registeredScopes),BadRequestException);
+ assert.equal(invoked,false);
+ const nonEnumerable={...input()};
+ Object.defineProperty(nonEnumerable,"ownerId",{value:"application-001",enumerable:false});
+ assert.throws(()=>createApiCredentialRecord(nonEnumerable,tenant,actor(),registeredScopes),BadRequestException);
+ const symbolField={...input()};symbolField[Symbol("unexpected")]=true;
+ assert.throws(()=>createApiCredentialRecord(symbolField,tenant,actor(),registeredScopes),BadRequestException);
+});
+
+test("rejects sparse stored scopes and malformed registry snapshots",()=>{
+ const credential=record();
+ assert.throws(()=>evaluateApiCredentialUse({...credential,scopes:new Array(1)},context(),hash,usage(),registeredScopes),BadRequestException);
+ assert.throws(()=>evaluateApiCredentialUse(credential,context(),hash,usage(),[]),BadRequestException);
+ const sparseRegistry=[];sparseRegistry.length=1;
+ assert.throws(()=>evaluateApiCredentialUse(credential,context(),hash,usage(),sparseRegistry),BadRequestException);
 });
