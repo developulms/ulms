@@ -90,6 +90,8 @@ export function assignLibraryHold(current:LibraryHold,trustedTenantId:unknown,tr
   if(a.tenantId!==tenantId||a.itemId!==current.itemId||a.available!==true)throw new ConflictException("No available copy exists for this hold.");
   const assignedAt=timestamp(source.assignedAt,"assignedAt");if(assignedAt>current.expiresAt)throw new ConflictException("Hold request has expired.");
   if(!Array.isArray(queue)||queue.length>5000)fail("Trusted item queue is invalid or exceeds its bound.");
+  if(queue.some(h=>h.tenantId!==tenantId))fail("Trusted item queue must not contain records from another tenant.");
+  if(new Set(queue.map(h=>h.holdId)).size!==queue.length)fail("Trusted item queue contains duplicate hold IDs.");
   const itemQueue=queue.filter(h=>h.tenantId===tenantId&&h.itemId===current.itemId&&h.status==="queued"&&h.expiresAt>assignedAt).slice().sort((x,y)=>x.placedAt.localeCompare(y.placedAt)||x.holdId.localeCompare(y.holdId));
   if(!itemQueue.some(h=>h.holdId===current.holdId))fail("Current hold is missing from the active trusted item queue.");
   if(itemQueue[0].holdId!==current.holdId)throw new ConflictException("An earlier hold has priority for this item.");
