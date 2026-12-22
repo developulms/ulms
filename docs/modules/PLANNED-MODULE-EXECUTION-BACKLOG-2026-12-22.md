@@ -1,7 +1,7 @@
 # Planned-module execution backlog — 2026-12-22
 
 **Source:** canonical docs/modules/catalog.md on development main after PR #993 merged.  
-**Scope:** the 1 module remaining Planned on mainline after PR #993 merged the partial ANA-004 search policy. ANA-003 remains Planned; PR #997 proposes its first secure-export policy slice but is not merged. ANA-004 is now In progress and remains partial. LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
+**Scope:** the 1 module remaining Planned on mainline after PR #993 merged the partial ANA-004 search policy. ANA-003 remains Planned; PR #998 proposes its first secure-export policy slice but is not merged. ANA-004 is now In progress and remains partial. LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
 **Mainline status:** 91 modules / 16 workstreams / 90 In progress / 1 Planned / 0 fully accepted / 0 verified complete after PR #993 merged at `1c35f3d76940603c34ce9ef8d1aa744fef47e8fe`.
 
 ## Complete planned inventory
@@ -22,7 +22,7 @@
 6. **Developer and offline:** API contract precedes developer gateway and SDK delivery; offline conflict handling and device trust must precede safe replay for sensitive workflows.
 7. **Analytics:** governed metric definitions precede query execution, dashboards and exports; require row-level authorization, cohort suppression, query budgets, lineage and controlled downloads.
 
-## Parallel analytics proposals\n\n- **ANA-004 / PR #993 (merged):** query and index policy foundation only; search backend, durable indexing, IAM-004 adapter, API/UI, hydration and operational acceptance remain open.\n- **ANA-003 / PR #997 (open):** export request/approval/reauthorization policy foundation only; job persistence, transactional outbox, worker, encrypted artifacts, COM-003 delivery, API/UI and operational acceptance remain open.\n- Mainline remains 90/1 until PR #997 is independently reviewed and merged. PR #993 is already merged; PR #997 is based directly on the current mainline and must pass all exact-head checks.\n\n## Cross-lane sequencing constraints
+## Parallel analytics proposals\n\n- **ANA-004 / PR #993 (merged):** query and index policy foundation only; search backend, durable indexing, IAM-004 adapter, API/UI, hydration and operational acceptance remain open.\n- **ANA-003 / PR #998 (open):** export request/approval/reauthorization policy foundation only; job persistence, transactional outbox, worker, encrypted artifacts, COM-003 delivery, API/UI and operational acceptance remain open.\n- Mainline remains 90/1 until PR #998 is independently reviewed and merged. PR #993 is already merged; PR #998 is based directly on the current mainline and must pass all exact-head checks.\n\n## Cross-lane sequencing constraints
 
 - Define and version API contracts before implementing UI/API consumers; do not let screens invent domain data contracts.
 - Reuse trusted tenant context, permission checks, MongoDB repositories, migration runner, transactional audit/outbox and idempotency primitives.
@@ -34,7 +34,7 @@
 ## Immediate execution order
 
 1. Mainline retains one Planned module: ANA-003. ANA-004 is In progress after PR #993. DEV-002 is In progress after PR #982/#986, and MAD-001 is In progress after PR #976/#989. Continue durable credential lifecycle and cluster-wide telemetry, worker/provider health, historical SLI/SLO and incident workflows.
-2. Continue partial-module completion across DEV-002, MAD-001 and ANA-004 while reviewing PR #997's ANA-003 policy slice; continue the ANA-003 export job, outbox, worker, storage, delivery, service, UI and acceptance work in parallel.
+2. Continue partial-module completion across DEV-002, MAD-001 and ANA-004 while reviewing PR #998's ANA-003 policy slice; continue the ANA-003 export job, outbox, worker, storage, delivery, service, UI and acceptance work in parallel.
 3. Continue partial active modules (including LRN-001, MAC-003, LIB-005, finance, records, people and offline) in parallel without duplicating already-merged slices.
 4. Each increment should include API, UI, persistence/migration, tests and acceptance documentation where warranted.
 5. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists; run exact-head checks in both repositories independently.
