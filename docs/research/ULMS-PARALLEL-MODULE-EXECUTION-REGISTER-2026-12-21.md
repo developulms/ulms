@@ -101,7 +101,7 @@ The 27 Planned IDs at this checkpoint are:
 | Offline/device | OFF-003, OFF-005 |
 | Analytics/search | ANA-003, ANA-004 |
 
-Open draft PR coverage was observed for 24 of these 27 planned IDs. These are proposals, not merged implementation or acceptance:
+Open draft PR coverage was observed for 25 of these 27 planned IDs. These are proposals, not merged implementation or acceptance:
 
 | Module | Open draft PR(s) observed | Next action |
 |---|---|---|
