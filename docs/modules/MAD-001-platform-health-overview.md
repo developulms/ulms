@@ -26,6 +26,10 @@ The serving-instance checks are merged in PR #976. The aggregate snapshot policy
 
 This is a live readiness snapshot for the API instance serving the dashboard. It does not establish health of every API replica, background worker, queue, outbox, payment/library provider, hosting service or infrastructure dependency. It is not historical uptime, an SLI/SLO calculation, capacity forecast or incident management system. A successful response is not a production-readiness claim.
 
+## Parallel OPS-003 input-hardening increment
+
+The shared health-alert policy now rejects symbol keys, non-enumerable properties and accessor-backed fields on both rule and sample inputs, without invoking getters. This reduces ambiguity and prototype/input-shape attack surface. It does not add telemetry collection, alert persistence, notification delivery or incident lifecycle.
+
 ## Remaining acceptance work
 
 1. Complete OPS-002 telemetry ingestion/export with OpenTelemetry-compatible traces, metrics and privacy-safe aggregation.
