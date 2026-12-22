@@ -144,3 +144,17 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 
 - [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 25 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
 - [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the first detailed planned-module acceptance specification. It remains Planned until implementation work begins and the catalogue is updated with code/test evidence.
+
+
+## Parallel module batch — 2026-12-22
+
+The reconciled delivery branch starts partial implementation work for seven previously Planned modules:
+- COM-001 — announcement publication policy, with persisted independent-approval validation and immutable approval snapshots.
+- LIB-002 — digital library resources.
+- LRN-004 — assignment creation and submission.
+- LRN-006 — learning Gradebook.
+- REC-001 — grade entry.
+- REC-002 — grade review and approval.
+- REC-003 — results publication.
+
+All seven remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. The branch catalogue now records 73 In progress / 18 Planned; main remains 66/25 until the integration PR is merged and exact-head checks pass.
