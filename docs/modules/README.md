@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 79 in progress, 12 planned; this branch proposes 80 in progress, 11 planned with OFF-003; this branch proposes 79 in progress, 12 planned with FIN-003. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 79 in progress, 12 planned after PR #952; this branch proposes 80 in progress, 11 planned with OFF-003. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
@@ -17,6 +17,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 - [FIN-003 — Payment processing](FIN-003-payment-processing.md): trusted provider-event verification evidence and monotonic payment state transitions; provider adapters, durable idempotency, ledger/audit/outbox transaction, reconciliation and payment UX remain open.
 - [FIN-002 — Student billing and account ledger](FIN-002-student-billing-and-account-ledger.md): append-only integer-minor-unit ledger policy, duplicate-key checks, immutable balance calculation and one-time compensating reversals; durable tenant-scoped persistence and authenticated workflows remain open.
 - [REC-005 — Academic transcript management](REC-005-academic-transcript-management.md): tenant-bound deterministic immutable snapshots and canonical SHA-256 integrity checks; authorized issuance, persistence, signing, official rendering and student/registrar workflows remain open.
+- [OFF-003 — Durable offline synchronization engine](OFF-003-durable-offline-synchronization-engine.md): tenant/device-bound mutation envelopes and explicit conflict outcomes; IndexedDB queue, encryption, Service Worker sync, durable server inbox/outbox and device acceptance remain open.
 - [OFF-003 — Durable offline synchronization engine](OFF-003-durable-offline-synchronization-engine.md): tenant/device-bound mutation envelopes and explicit conflict outcomes; IndexedDB queue, encryption, Service Worker sync, durable server inbox/outbox and device acceptance remain open.
 - [PPL-005 — People documents and credentials](PPL-005-people-documents-and-credentials.md): tenant-bound metadata, quarantine, independent release and terminal revocation policy; encrypted storage, scanning, retention enforcement, issuer verification and user workflows remain open.
 - [PPL-004 — Staff assignments and availability](PPL-004-staff-assignments-and-availability.md): immutable UTC scheduling policy with availability containment, unavailable-window exclusion and active-assignment conflict checks; persistence and concurrency-safe scheduling remain open.
@@ -31,16 +32,16 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Identity and access management | 8 | 8 | 0 |
 | Academic administration | 8 | 8 | 0 |
 | Learning operations | 8 | 7 | 1 |
-| Grades and academic records | 5 | 4 | 1 |
-| Student, staff and faculty | 5 | 4 | 1 |
-| Finance and payments | 7 | 5 | 2 |
+| Grades and academic records | 5 | 5 | 0 |
+| Student, staff and faculty | 5 | 5 | 0 |
+| Finance and payments | 7 | 6 | 1 |
 | Library services | 5 | 2 | 3 |
 | Communication and notices | 5 | 5 | 0 |
 | Master Admin Console | 5 | 3 | 2 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
 | Developer ecosystem | 4 | 3 | 1 |
-| Offline and device capabilities | 5 | 4 | 1 |
+| Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
 
@@ -148,20 +149,18 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 
 ## Planned-module execution
 
-- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 17 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
+- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 11 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
 - [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the detailed module specification and first policy increment. It is now In progress; persistence, APIs, audit/outbox, Finance workspace and end-to-end acceptance remain open.
 
 
-## Parallel module batch — 2026-12-22
+## Parallel module delivery — 2026-12-22
 
-The reconciled delivery branch starts partial implementation work for eight modules (seven earlier partial increments plus FIN-001):
-- COM-001 — announcement publication policy, with persisted independent-approval validation and immutable approval snapshots.
-- LIB-002 — digital library resources.
-- LRN-004 — assignment creation and submission.
-- LRN-006 — learning Gradebook.
-- REC-001 — grade entry.
-- REC-002 — grade review and approval.
-- REC-003 — results publication.
-- FIN-001 — fee structure and pricing rules; integer minor-unit fee schedule policy and independent versioned publication.
+- **PR #940:** COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001 partial increments.
+- **PR #945:** FIN-002 append-only student-ledger policy foundation (initial CI exposed stale catalogue assertions; PR #948 corrected them).
+- **PR #948:** PPL-004 staff availability/assignment-conflict policy foundation.
+- **PR #950:** REC-005 deterministic transcript snapshot policy foundation.
+- **PR #951:** PPL-005 document metadata quarantine/release/revocation policy foundation.
+- **PR #952:** FIN-003 trusted provider payment-event policy foundation.
+- **OFF-003:** active branch with offline mutation-envelope and conflict-outcome policy; not merged at this checkpoint.
 
-All eight remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. Development main records 76 In progress / 15 Planned after PR #949; this branch proposes 77/14 with REC-005. All ten recent increments remain partial and unaccepted; their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes.
+All these increments remain partial and unaccepted. Whole-module acceptance remains evidence-gated; green CI and a policy helper do not establish production completeness.
