@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isDashboardOverview, type MadDashboardOverview } from "./mad-overview-contract.mjs";
+import { isDashboardOverview, isHealthLiveness, isHealthReadiness, type MadDashboardOverview } from "./mad-overview-contract.mjs";
 import { DashboardGrid, FeedbackPanel, MetricCard, PageHeader, SectionCard, StatusBadge, WorkspaceTabs } from './ui/Primitives';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
@@ -13,20 +13,38 @@ export interface MadOperationsOverviewProps {
 
 export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProps) {
   const [overview, setOverview] = useState<MadDashboardOverview | null>(null);
+  const [health, setHealth] = useState<{ liveness: "healthy" | "unknown"; readiness: "ready" | "unavailable" | "unknown"; checkedAt: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const requestSequence = useRef(0);
+
+  const refreshHealth = useCallback(async (sequence: number) => {
+    const request = (path: string) => fetch(API_BASE + path, { headers: { Accept: "application/json" }, credentials: "omit", cache: "no-store" }).catch(() => null);
+    const [liveResponse, readyResponse] = await Promise.all([request("/health/live"), request("/health/ready")]);
+    const [livePayload, readyPayload] = await Promise.all([
+      liveResponse?.ok ? liveResponse.json().catch(() => null) : Promise.resolve(null),
+      readyResponse?.ok ? readyResponse.json().catch(() => null) : Promise.resolve(null)
+    ]);
+    if (sequence !== requestSequence.current) return;
+    setHealth({
+      liveness: liveResponse?.ok && isHealthLiveness(livePayload) ? "healthy" : "unknown",
+      readiness: readyResponse?.status === 503 ? "unavailable" : readyResponse?.ok && isHealthReadiness(readyPayload) ? "ready" : "unknown",
+      checkedAt: new Date().toISOString()
+    });
+  }, []);
 
   const refresh = useCallback(async (preserveCurrent = false) => {
     const sequence = ++requestSequence.current;
     if (!accessToken) {
       setOverview(null);
+      setHealth(null);
       setError('Connect a verified platform administrator OIDC session to view operational metrics.');
       setBusy(false);
       return;
     }
     // Never leave aggregate metrics from a prior administrator session visible while a new session is being verified.
-    if (!preserveCurrent) setOverview(null);
+    if (!preserveCurrent) { setOverview(null); setHealth(null); }
+    void refreshHealth(sequence);
     setBusy(true);
     setError('');
     try {
@@ -56,7 +74,7 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
     } finally {
       if (sequence === requestSequence.current) setBusy(false);
     }
-  }, [accessToken]);
+  }, [accessToken, refreshHealth]);
 
   useEffect(() => {
     void refresh();
@@ -98,6 +116,14 @@ export function MadOperationsOverview({ accessToken }: MadOperationsOverviewProp
       {overview && (
         <>
           <p className="mac-muted mad-generated">Generated {new Date(overview.generatedAt).toLocaleString()}</p>
+          <SectionCard title="Core service health" description="Live liveness and readiness checks for the API instance serving this dashboard. Readiness covers MongoDB connectivity and trusted authentication-provider configuration.">
+            <DashboardGrid columns={3}>
+              <MetricCard label="API liveness" value={health?.liveness === "healthy" ? "Healthy" : "Unknown"} />
+              <MetricCard label="API readiness" value={health?.readiness === "ready" ? "Ready" : health?.readiness === "unavailable" ? "Unavailable" : "Unknown"} />
+              <MetricCard label="Last health check" value={health ? new Date(health.checkedAt).toLocaleTimeString() : "Not checked"} />
+            </DashboardGrid>
+            <p className="mac-footnote">This is a live check of the serving API instance, not cluster-wide or historical uptime. It does not yet report worker, queue, provider, infrastructure, SLI/SLO or incident health; those require the OPS-002/OPS-003 telemetry and alert integrations.</p>
+          </SectionCard>
           <SectionCard title="Tenant onboarding and lifecycle" description="Authoritative aggregate counts from the tenant registry. Activity-event count reflects only events recorded in the tenant activity projection.">
             <DashboardGrid columns={3}>
               <MetricCard label="Total tenants" value={overview.tenantActivity.totalTenants} />

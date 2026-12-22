@@ -666,8 +666,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OPS-002",
       "OPS-003"
     ],
-    "status": "Planned",
-    "acceptance": "Dashboard presents authoritative health state and operational status."
+    "status": "In progress",
+    "acceptance": "The authenticated MAD workspace displays validated live liveness and readiness checks for the serving API instance, with no-store requests and explicit unknown/unavailable states. Cluster-wide, worker, provider, historical SLI/SLO and incident visibility remain outstanding."
   },
   {
     "id": "MAD-002",
