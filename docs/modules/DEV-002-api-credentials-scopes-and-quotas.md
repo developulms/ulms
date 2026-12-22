@@ -1,6 +1,6 @@
 # DEV-002 — API credentials, scopes and quotas
 
-**Programme status:** In progress on this stacked proposal branch; not merged or accepted.  
+**Programme status:** In progress on current-mainline proposal branch; not merged or accepted.  
 **Dependencies:** IAM-005 privileged access management; DEV-001 developer API gateway and contracts.
 
 ## Purpose
