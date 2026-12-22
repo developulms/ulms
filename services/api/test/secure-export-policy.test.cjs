@@ -107,11 +107,24 @@ test("requires independent current approval for confidential and platform aggreg
   const approved = createSecureExportRequestPlan(request(), approvedContext, confidential, now);
   assert.equal(approved.approvalStatus, "approved");
   assert.equal(approved.canQueue, true);
-  assert.equal(evaluateSecureExportExecution(approved, executionContext({ approvalReference: "ref_approval00001" }), now).allowed, true);\n  assert.equal(evaluateSecureExportExecution(approved, executionContext({ approvalReference: "ref_otherapproval0001" }), now).allowed, false);
+  assert.equal(evaluateSecureExportExecution(approved, executionContext({ approvalReference: "ref_approval00001" }), now).allowed, true);
+  assert.equal(evaluateSecureExportExecution(approved, executionContext({ approvalReference: "ref_otherapproval0001" }), now).allowed, false);
   const aggregate = createSecureExportRequestPlan(request(), baseContext(), report({ visibility: "platform_aggregate_only", minimumCohortSize: 10 }), now);
   assert.equal(aggregate.canQueue, false);
-  assert.equal(evaluateSecureExportExecution(aggregate, executionContext({ cohortSize: 5 }), now).allowed, false);
   assert.equal(evaluateSecureExportExecution(aggregate, executionContext({ cohortSize: 10 }), now).allowed, false);
+  const approvedAggregateContext = baseContext({ approval: {
+    status: "approved",
+    tenantId: "tenant-a",
+    reportId: "enrolment-summary",
+    reportVersion: "1.2.0",
+    requesterSubjectId: "subject-1",
+    approverSubjectId: "subject-3",
+    approvalReference: "ref_aggregateapproval0001",
+    expiresAt: "2026-12-22T19:00:00.000Z"
+  }});
+  const approvedAggregate = createSecureExportRequestPlan(request(), approvedAggregateContext, report({ visibility: "platform_aggregate_only", minimumCohortSize: 10 }), now);
+  assert.equal(evaluateSecureExportExecution(approvedAggregate, executionContext({ cohortSize: 9, approvalReference: "ref_aggregateapproval0001" }), now).allowed, false);
+  assert.equal(evaluateSecureExportExecution(approvedAggregate, executionContext({ cohortSize: 10, approvalReference: "ref_aggregateapproval0001" }), now).allowed, true);
 });
 
 test("validates scheduled export cadence and rejects schedules without permission", () => {
