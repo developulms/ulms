@@ -79,3 +79,14 @@ test("accepts only exact live and ready health-check payloads", () => {
   assert.equal(isHealthReadiness({ status: "ready", database: "connected", authentication: "configured", secret: "no" }), false);
   assert.equal(isHealthReadiness({ status: "ready", database: "connected" }), false);
 });
+
+test("MAD polls no-store liveness and readiness endpoints without credentials and ignores stale results", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const component = await readFile(new URL("./MadOperationsOverview.tsx", import.meta.url), "utf8");
+  const health = component.slice(component.indexOf("const refreshHealth"), component.indexOf("const refresh = useCallback"));
+  assert.match(health, /request\("\/health\/live"\)/);
+  assert.match(health, /request\("\/health\/ready"\)/);
+  assert.match(health, /credentials: "omit", cache: "no-store"/);
+  assert.match(health, /sequence !== requestSequence.current/);
+  assert.doesNotMatch(health, /Authorization/);
+});
