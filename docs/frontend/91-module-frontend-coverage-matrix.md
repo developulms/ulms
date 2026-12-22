@@ -772,3 +772,8 @@ The production Vite PWA configuration emits the standalone ULMS manifest, servic
 ### PPL-001 — Student profile management
 
 A tenant-bound StudentProfileWorkspace is mounted in the student portal, backed by the proposed StudentProfileController/Service and strict tenant-scoped persistence migration 0055. Status: partial vertical slice; exact-head CI and security checks pending; consent, field-level privacy, full lifecycle, replica-set and browser acceptance remain outstanding.
+
+
+### PPL-002 — Staff and faculty profiles
+
+The proposed increment adds a pure policy module and tests for immutable profile normalization, employment lifecycle dates, affiliation constraints and a privacy-conscious directory projection. It does not yet mount a staff/faculty workspace or an authenticated API route. The existing Faculty workspace must not be presented as connected to a production profile service until tenant-scoped persistence, authorization, audit/outbox and end-to-end acceptance are delivered.
