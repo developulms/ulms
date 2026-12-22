@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current mainline status (2026-12-22):** 91 atomic modules; 91 In progress, 0 Planned, 0 fully implemented and verified after PR #993 (ANA-004), PR #997 (ANA-003), PR #1007 (OPS-002) and PR #1010 (FIN-002 linked reversal policy) merged partial foundations; PR #1009 synchronized PPL-004/FIN-002 documentation without changing module counts. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current mainline status (2026-12-22):** 91 atomic modules; 91 In progress, 0 Planned, 0 fully implemented and verified after PR #993 (ANA-004), PR #997 (ANA-003), PR #1007 (OPS-002) and PR #1010 (FIN-002 linked reversal policy) and PR #1012 (PPL-001 student profile API/workspace vertical slice) merged partial foundations; PR #1009 synchronized PPL-004/FIN-002 documentation without changing module counts. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
