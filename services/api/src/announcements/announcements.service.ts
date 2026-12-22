@@ -7,36 +7,59 @@ import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { AnnouncementAudienceScope, AnnouncementStatus, CreateAnnouncementInput, TenantAnnouncement } from "./announcements.types";
 
-const KINDS = new Set(["TENANT", "ROLE", "COHORT", "USER"]);
+const KINDS = new Set(["TENANT", "ROLE", "COHORT", "USER", "DEPARTMENT", "CAMPUS"]);
 const VISIBILITIES = new Set(["INTERNAL", "PUBLIC"]);
 function validId(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value);
 }
-function validateAudience(value: unknown, tenantId: string, visibility: string): AnnouncementAudienceScope[] {
-  if (!Array.isArray(value) || value.length < 1 || value.length > 100) {
-    throw new BadRequestException("Announcement audience must contain between 1 and 100 scopes.");
+function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new BadRequestException(field + " must be a plain object.");
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) throw new BadRequestException(field + " must be a plain object.");
+  const keys = Reflect.ownKeys(value);
+  if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) throw new BadRequestException(field + " contains unsupported properties.");
+  for (const key of keys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) throw new BadRequestException(field + " must contain only enumerable data properties.");
   }
+  for (const key of required) if (!Object.prototype.hasOwnProperty.call(value, key)) throw new BadRequestException(field + " is missing " + key + ".");
+  return value as Record<string, unknown>;
+}
+function strictArray(value: unknown, field: string, min: number, max: number): unknown[] {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < min || value.length > max) {
+    throw new BadRequestException(field + " must be a bounded ordinary array.");
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== value.length + 1 || !keys.includes("length")) throw new BadRequestException(field + " must be dense and contain no extra properties.");
+  const result: unknown[] = [];
+  for (let index = 0; index < value.length; index++) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) throw new BadRequestException(field + " cannot contain holes or accessor properties.");
+    result.push(descriptor.value);
+  }
+  return result;
+}
+function validateAudience(value: unknown, tenantId: string, visibility: string): AnnouncementAudienceScope[] {
+  const scopes = strictArray(value, "Announcement audience", 1, 100);
   const seen = new Set<string>();
-  const result = value.map((entry): AnnouncementAudienceScope => {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry) || !KINDS.has(entry.kind) || entry.tenantId !== tenantId) {
+  return scopes.map((entry, index): AnnouncementAudienceScope => {
+    const scope = strictRecord(entry, ["kind", "tenantId", "targetId"], ["kind", "tenantId"], "Announcement audience scope " + index);
+    if (typeof scope.kind !== "string" || !KINDS.has(scope.kind) || scope.tenantId !== tenantId) {
       throw new BadRequestException("Announcement audience scope is invalid or outside the active tenant.");
     }
-    if (visibility === "PUBLIC" && entry.kind !== "TENANT") {
+    if (visibility === "PUBLIC" && scope.kind !== "TENANT") {
       throw new BadRequestException("Public announcements require tenant-wide audience scope.");
     }
-    const targetId = entry.kind === "TENANT" ? tenantId : entry.targetId;
-    if (entry.kind !== "TENANT" && !validId(targetId)) {
-      throw new BadRequestException("Announcement audience target is invalid.");
-    }
-    if (entry.kind === "TENANT" && entry.targetId !== undefined && entry.targetId !== tenantId) {
+    const targetId = scope.kind === "TENANT" ? tenantId : scope.targetId;
+    if (scope.kind !== "TENANT" && !validId(targetId)) throw new BadRequestException("Announcement audience target is invalid.");
+    if (scope.kind === "TENANT" && scope.targetId !== undefined && scope.targetId !== tenantId) {
       throw new BadRequestException("Tenant-wide audience target must match the active tenant.");
     }
-    const key = entry.kind + ":" + targetId;
+    const key = scope.kind + ":" + targetId;
     if (seen.has(key)) throw new BadRequestException("Announcement audience contains duplicate scopes.");
     seen.add(key);
-    return { kind: entry.kind, tenantId, ...(entry.kind === "TENANT" ? {} : { targetId }) };
+    return { kind: scope.kind as AnnouncementAudienceScope["kind"], tenantId, ...(scope.kind === "TENANT" ? {} : { targetId: targetId as string }) };
   });
-  return result;
 }
 
 @Injectable()
@@ -80,21 +103,22 @@ export class AnnouncementsService {
 
   async create(input: CreateAnnouncementInput) {
     const { tenantId, subjectId } = this.context.require();
-    if (!input || typeof input !== "object" ||
-      typeof input.title !== "string" || !input.title.trim() || input.title.trim().length > 180 ||
-      typeof input.body !== "string" || !input.body.trim() || input.body.trim().length > 20000) {
+    const source = strictRecord(input, ["title", "body", "visibility", "audience", "publishAt"], ["title", "body", "audience"], "Announcement input");
+    if (typeof source.title !== "string" || !source.title.trim() || source.title.trim().length > 180 ||
+      typeof source.body !== "string" || !source.body.trim() || source.body.trim().length > 20000) {
       throw new BadRequestException("Announcement title or body is invalid.");
     }
-    const visibility = input.visibility ?? "INTERNAL";
-    if (!VISIBILITIES.has(visibility)) throw new BadRequestException("Announcement visibility is invalid.");
-    const audience = validateAudience(input.audience, tenantId, visibility);
-    const publishAt = input.publishAt == null ? null : new Date(input.publishAt);
-    if (publishAt && (!Number.isFinite(publishAt.getTime()) || typeof input.publishAt !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(input.publishAt))) {
-      throw new BadRequestException("Announcement publishAt must be a valid ISO timestamp.");
+    const visibility = source.visibility === undefined ? "INTERNAL" : source.visibility;
+    if (typeof visibility !== "string" || !VISIBILITIES.has(visibility)) throw new BadRequestException("Announcement visibility is invalid.");
+    const audience = validateAudience(source.audience, tenantId, visibility);
+    const publishAtInput = source.publishAt;
+    const publishAt = publishAtInput == null ? null : new Date(typeof publishAtInput === "string" ? publishAtInput : Number.NaN);
+    if (publishAt && (!Number.isFinite(publishAt.getTime()) || typeof publishAtInput !== "string" || publishAt.toISOString() !== publishAtInput)) {
+      throw new BadRequestException("Announcement publishAt must be a canonical UTC timestamp.");
     }
     const now = new Date();
     const item: TenantAnnouncement = {
-      _id: randomUUID(), tenantId, title: input.title.trim(), body: input.body.trim(),
+      _id: randomUUID(), tenantId, title: (source.title as string).trim(), body: (source.body as string).trim(),
       visibility, audience, status: publishAt ? "SCHEDULED" : "DRAFT", version: 1,
       createdBy: subjectId, createdAt: now, updatedAt: now, publishAt,
       publishedAt: null, withdrawnAt: null
@@ -112,7 +136,7 @@ export class AnnouncementsService {
 
   async transition(id: string, action: "publish" | "withdraw", expectedVersion: number) {
     const { subjectId } = this.context.require();
-    if (!/^[0-9a-f-]{36}$/i.test(id) || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
+    if ((action !== "publish" && action !== "withdraw") || !/^[0-9a-f-]{36}$/i.test(id) || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
       throw new BadRequestException("Announcement identifier or expected version is invalid.");
     }
     return this.mongo.withTransaction(async session => {
