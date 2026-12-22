@@ -460,3 +460,13 @@ IndexedDB persistence, encrypted local storage/device keys, Service Worker/backg
 The branch adds a pure tenant/device-bound offline mutation-envelope policy and focused tests. Only public course content, internal preferences and draft workspaces are eligible; classification is derived by policy rather than supplied by the client. The policy bounds payload size and expiry, validates schema/version/sequence/digest/idempotency metadata, and records accepted/conflict/rejected sync outcomes bound to the exact operation. Conflicts are explicit and never silently resolved by last-write-wins.
 
 IndexedDB persistence, encrypted local storage/device keys, Service Worker/background sync, durable server inbox/outbox, server-side payload canonicalization/digest recomputation, conflict UI, SDK integration and real-browser/replica-set acceptance remain outstanding. Sensitive official grades, attendance, transcripts, finance, identity and personnel records are excluded from generic offline storage.
+
+
+## LIB-003 circulation and loan management — 22 December 2026
+
+**Branch:** `feat/lib-003-circulation-policy-20261222`, stacked on OFF-003 PR #953.  
+**Proposed programme status:** 81 In progress / 10 Planned. Mainline remains 79/12 until the stacked OFF-003 and LIB-003 increments are merged.
+
+The branch adds a pure tenant-bound checkout/renewal/return/lost-item policy. Checkout requires trusted membership eligibility, copy availability and tenant loan policy; renewals require current eligibility, no pending hold, a fresh optimistic version and bounded due-date extension. Return/lost transitions are attributable, versioned and terminal. The policy does not create fines or post financial entries.
+
+MongoDB loan/copy persistence, one-active-loan concurrency indexes, holds/reservations, overdue/fines and FIN-002 posting, notifications, librarian/student workspaces, transactional audit/outbox, replica-set and browser/accessibility acceptance remain outstanding.
