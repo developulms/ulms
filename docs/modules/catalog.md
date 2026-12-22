@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current proposal branch status (2026-12-22):** 91 atomic modules; 91 In progress, 0 Planned, 0 fully implemented and verified. Primary mainline is now 91/0 after PR #997 merged the first ANA-003 secure-export policy slice. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current mainline status (2026-12-22):** 91 atomic modules; 91 In progress, 0 Planned, 0 fully implemented and verified after PR #993 (ANA-004) and PR #997 (ANA-003) merged partial policy foundations. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
