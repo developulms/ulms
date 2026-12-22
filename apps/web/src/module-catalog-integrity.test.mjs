@@ -96,7 +96,7 @@ test("catalogue roll-ups and frontend traceability summary stay synchronized wit
     assert.match(document, /27 Planned/ , label + " must report 27 planned modules");
   }
   const totals = canonicalSource.split("## Catalog totals")[1]?.split("## Current foundation evidence")[0] ?? "";
-  assert.match(totals, /In-progress modules: 64 \\(/);
-  assert.match(totals, /Planned modules: 27 \\(/);
+  assert.ok(totals.includes("In-progress modules: 64 ("), "canonical source must list the 64 in-progress module IDs");
+  assert.ok(totals.includes("Planned modules: 27 ("), "canonical source must list the 27 planned module IDs");
   assert.doesNotMatch(totals, /In-progress modules: 63|Planned modules: 28/);
 });
