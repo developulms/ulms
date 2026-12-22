@@ -317,3 +317,12 @@ Additional primary sources:
 ### Current consolidated PR status
 
 PR #939 latest checked head: `6ee810527a613b1a0418e29b30745c62d7d1469b`. The latest exact-head workflows have been queued on the current head; their results are pending. Do not merge until dependency review, CI, CodeQL, API container and repository governance all pass on this exact commit. Do not merge until all required checks on this exact head pass.
+
+
+## FIN-002 parallel delivery increment — 22 December 2026
+
+A new branch starts FIN-002 Student billing and account ledger after FIN-001 was merged to development main. The policy now accepts trusted tenant context separately from the client payload, rejects unknown/accessor-backed object fields, validates balanced single-currency double-entry postings using positive safe integer minor units, bounds idempotency keys and memos, rejects overflow and returns deeply frozen normalized journal data. Currency syntax is validated as a three-letter uppercase shape; actual ISO 4217 membership and minor-unit exponent must be resolved from PLT-006 before posting.
+
+This is a pure policy increment only. It does not reserve idempotency keys, persist journal records, derive balances, integrate published fee schedules, append audit/outbox records, expose authenticated APIs, or provide student/finance workspaces. Replica-set concurrency, cross-tenant HTTP, reversal immutability and browser acceptance remain outstanding.
+
+Development main remains 74 In progress / 17 Planned / 0 verified complete. The FIN-002 feature branch proposes 75 In progress / 16 Planned / 0 verified complete, subject to exact-head checks and review. All nine partial increments remain unaccepted as complete modules.
