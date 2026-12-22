@@ -19,10 +19,10 @@ The repository programme checkpoint after the 22 December documentation merge is
 
 - **PR #938** merged to main (commit 09c8894dab627571cbac280664341c82a1d54638): global ecosystem research, canonical module index, planned-module backlog and FIN-001 acceptance specification.
 - **PR #940** superseded PR #939 and merged eight partial increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. The merge commit is `745f3ece5420e552f8f616846118c844a119060c`; its post-merge workflows passed CI, CodeQL, dependency review, API container build and repository governance.
-- **PR #945** merged FIN-002 Student billing and account ledger at `27c77edfabba12091295ffe19be69a9cef9915f6`. The exact PR head passed CI, CodeQL, dependency review, API container build and repository governance. FIN-002 remains partial: no persistence, authenticated APIs, transactional audit/outbox, provider settlement or Finance workspace is claimed.
+- **PR #945** merged FIN-002 Student billing and account ledger at `27c77edfabba12091295ffe19be69a9cef9915f6`. Its first exact-head CI run failed on stale catalogue assertions. PR #948 corrected the catalogue assertions and its exact head passed CI, CodeQL, dependency review, API container build and repository governance. FIN-002 remains partial: no persistence, authenticated APIs, transactional audit/outbox, provider settlement or Finance workspace is claimed.
 - **PR #948** merged PPL-004 Staff assignments and availability at `48d4a82a797c9678b7048e0915913bfcdfd65f33`. The exact PR head passed CI, CodeQL, dependency review, API container build and repository governance. PPL-004 remains partial: durable availability and assignment storage, concurrency-safe conflict serialization, authenticated APIs, audit/outbox, timetable integration and staff workspace remain outstanding.
 - **PR #936** and **PR #937** are overlapping earlier draft branches. PR #939 carries the selected changes onto a fresh main-based branch; do not merge the earlier branches independently without reconciling duplicate COM-001/catalogue paths.
-- An earlier PR #940 pull-request CI run failed on a stale catalogue assertion before the final head was updated. The final merged main commit subsequently passed the push-triggered CI and all four other required workflows. The earlier failed run is retained as historical evidence, not the current mainline status.
+- The historical failing pull-request run was PR #945, not PR #940: stale 66/25-vs-branch catalogue assertions failed before the catalogue baseline was corrected. PR #948's final exact head passed all five required workflows; the stale PR #945 failure is retained as historical evidence, not presented as a successful check.
 - No module is promoted to fully implemented or verified complete by these catalogue updates.
 ## 2. Canonical 91-module register
 
@@ -317,7 +317,7 @@ Additional primary sources:
 
 ### Current consolidated delivery status
 
-PR #940 and PR #945 are merged. Mainline is 75 In progress / 16 Planned, with 0 fully accepted modules. The canonical catalogue and its mirror are byte-identical. FIN-002 is an implemented policy foundation only; it is not a complete billing workflow.
+PRs #940, #945, #948, #949, #950, #951 and #952 are merged. Current mainline is 79 In progress / 12 Planned, with 0 fully accepted or verified modules. The canonical catalogue and its mirror are byte-identical. FIN-002, REC-005, PPL-005 and FIN-003 are partial policy foundations, not complete end-to-end workflows. OFF-003 is active on a separate branch and proposes 80/11 until merged.
 
 
 ## 12.22 late checkpoint — FIN-002 and refreshed global research
