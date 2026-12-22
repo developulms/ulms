@@ -783,8 +783,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-005",
       "DEV-001"
     ],
-    "status": "Planned",
-    "acceptance": "Credentials are scoped, revocable, rotated and usage-limited."
+    "status": "In progress",
+    "acceptance": "Immutable tenant-bound credential policy validates SHA-256 digest-only metadata, explicit non-wildcard scopes, API major versions, quota/expiry bounds, lifecycle and rotation continuity; request evaluation checks trusted tenant, status, scopes, version and fixed-window quota. It never accepts or returns raw bearer secrets. Token issuance and digest verification, MongoDB registry/migrations, authenticated lifecycle APIs, atomic shared quota consumption, audit/outbox, secret delivery, developer portal UI and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "DEV-003",
