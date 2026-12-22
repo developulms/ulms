@@ -153,7 +153,7 @@ export function createSearchIndexProjection(input: unknown, trustedPublisherCont
   const title = boundedText(source.title, "title", 180);
   const summary = source.summary === undefined ? "" : boundedText(source.summary, "summary", 500, 0);
   const keywords = source.keywords === undefined ? [] : strictStringArray(source.keywords, "keywords", 0, 20, /^[^\u0000-\u001f\u007f]{1,64}$/);
-  if (keywords.some(word => word.trim().length === 0 || /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(word)) || new Set(keywords.map(word => word.toLocaleLowerCase("en-US"))).size !== keywords.length) bad("Keywords must be non-empty, non-personal and unique.");
+  if (keywords.some(word => word.trim().length === 0 || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(word)) || new Set(keywords.map(word => word.toLocaleLowerCase("en-US"))).size !== keywords.length) bad("Keywords must be non-empty, non-personal and unique.");
   const sourceVersion = positiveInteger(source.sourceVersion, "sourceVersion", 1, Number.MAX_SAFE_INTEGER);
   const updatedAt = canonicalInstant(source.updatedAt, "updatedAt", now);
   return Object.freeze({
