@@ -674,3 +674,12 @@ This is deliberately a narrow first increment, not a platform-wide health system
 - **Canonical catalogue:** 91 modules / 16 workstreams / **88 In progress / 3 Planned / 0 fully accepted / 0 verified complete**. The remaining Planned modules are DEV-002, ANA-003 and ANA-004.
 - **PR #976 — MAD-001:** merged at `6b29dcc5894bc422a1ac73126a89b136f1c9ec46`. The authenticated MAD workspace now polls the public API liveness and readiness endpoints with no-store requests, no bearer token forwarding, strict response contracts and stale-response guards. It reports only the API instance reached by the dashboard; it does not establish fleet-wide, worker, queue/outbox, provider, infrastructure, SLI/SLO history, capacity or incident health. The exact-head CI, CodeQL, dependency review and repository-governance workflows passed. MAD-001 remains partial and unaccepted.
 - **Companion repository:** the latest inspected 91-row catalogue remains 75 In progress / 16 Planned; code and acceptance parity are not implied by the primary merge.
+
+
+## DEV-002 parallel implementation proposal — current branch (22 December 2026)
+
+A fresh branch based on the post-PR #976 mainline adds a partial DEV-002 credential-policy foundation and proposes **89 In progress / 2 Planned**. Mainline remains **88/3** until review and merge.
+
+The increment validates tenant/platform credential metadata, non-secret environment-bound key prefixes, one-way SHA-256 digest storage, unique scopes, bounded quota and idempotency/expiry. Request evaluation uses constant-time digest comparison and trusted tenant/platform/environment/scope context, checks active/valid status and evaluates a bounded quota snapshot. Revocation is optimistic-versioned, attributable and requires a reason. Stored credential records are validated fail-closed, and fixed quota-window reset times are aligned to the active window.
+
+This is not a production credential system yet. Outstanding work includes cryptographically secure secret generation and one-time delivery, KMS/secret-manager integration, durable registry and migrations, IAM-005 grant/approval evidence, atomic distributed quota reservation, gateway middleware, rotation/cache invalidation, usage analytics, transactional audit/outbox, developer portal UI and replica-set/browser acceptance. The module remains partial and unaccepted.
