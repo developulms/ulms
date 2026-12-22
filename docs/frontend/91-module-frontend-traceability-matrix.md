@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **87 In progress / 4 Planned**
+- Roadmap labels: **88 In progress / 3 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -89,7 +89,7 @@
 | INT-004 | Payment orchestration | Integration and orchestration | In progress | `integrations` | INT-001, INT-002 | Not verified — pure policy only; provider runtime, persistence, verified callbacks, outbox, retries, reconciliation and frontend remain open |
 | INT-005 | Hosting and infrastructure orchestration | Integration and orchestration | In progress | `integrations` | PLT-003, IAM-005 | Not verified |
 | DEV-001 | Developer API gateway and contracts | Developer ecosystem | In progress | `developer` | IAM-003, INT-001 | Not verified |
-| DEV-002 | API credentials, scopes and quotas | Developer ecosystem | Planned | `developer` | IAM-005, DEV-001 | Not verified |
+| DEV-002 | API credentials, scopes and quotas | Developer ecosystem | In progress | `developer` | IAM-005, DEV-001 | Not verified — metadata, request-evaluation and revocation policy foundation with tests; durable registry, secret lifecycle, atomic quotas, gateway integration and replica-set/browser acceptance remain open |
 | DEV-003 | ULMS SDK distribution and compatibility | Developer ecosystem | In progress | `developer` | DEV-001 | Not verified |
 | DEV-004 | Extension registry and lifecycle | Developer ecosystem | In progress | `developer` | DEV-001, DEV-003 | Not verified |
 | OFF-001 | Progressive Web App shell and installability | Offline and device capabilities | In progress | `devices` | PLT-003 | Not verified |
