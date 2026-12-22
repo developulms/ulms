@@ -16,3 +16,18 @@ export interface CreateLearningAssignmentInput {
 }
 export interface SubmitLearningAssignmentInput { responseText: string; }
 export interface ReviewLearningSubmissionInput { feedback: string; decision: "reviewed" | "returned"; expectedUpdatedAt: string; }
+
+export interface LearningCourseSpace {
+  courseOfferingId: string;
+  courseId: string;
+  courseCode: string;
+  courseTitle: string;
+  courseDescription: string | null;
+  courseCredits: number;
+  courseStatus: "draft" | "active" | "archived";
+  offeringCode: string;
+  offeringTitle: string;
+  academicTermId: string;
+  organizationId: string;
+  offeringStatus: "active" | "closed" | "completed";
+}
