@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **77 In progress / 14 Planned**
+- Roadmap labels: **78 In progress / 13 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -55,7 +55,7 @@
 | PPL-002 | Staff and faculty profiles | Student, staff and faculty | In progress | `students` | IAM-006, PLT-001 | Not verified — immutable proposal and independent approval policy; tenant API, persistence, lifecycle, dedicated workspace and end-to-end acceptance remain open |
 | PPL-003 | Academic responsibilities | Student, staff and faculty | In progress | `students` | PPL-002, ACA-002 | Not verified |
 | PPL-004 | Staff assignments and availability | Student, staff and faculty | In progress | `students` | PPL-002 | Not verified — deterministic availability and overlap policy; persistence, authenticated API, staff workspace and replica-set acceptance remain outstanding |
-| PPL-005 | People documents and credentials | Student, staff and faculty | Planned | `students` | PPL-001, PPL-002 | Not verified |
+| PPL-005 | People documents and credentials | Student, staff and faculty | In progress | `students` | PPL-001, PPL-002 | Not verified — metadata quarantine/release/revocation policy; encrypted storage, scanning, authorization, retention enforcement, credential verification and workspaces remain outstanding |
 | FIN-001 | Fee structure and pricing rules | Finance and payments | In progress | `finance` | ACA-003, PLT-006 | Not verified |
 | FIN-002 | Student billing and account ledger | Finance and payments | In progress | `finance` | FIN-001, PPL-001 | Not verified — append-only ledger policy and focused tests; persistence, authenticated APIs, audit/outbox, fee/payment integration and workspace remain outstanding |
 | FIN-003 | Payment processing | Finance and payments | Planned | `finance` | FIN-002, INT-001, INT-004 | Not verified |
