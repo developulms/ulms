@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Current primary mainline baseline:** 50eac33621e1434a22269b26f20298f1d0eb9877 (PR #968 merge); **PR #967 baseline:** dd8e8cf51f22f6d2b909edf541a19942a9a4bae9; PR #964 merged FIN-002/PPL-004 policy hardening at 4d454609ee015eab0efba351a86854cba54443c5; PR #963 merged LIB-004 at dff7928fb1b75dd946af77712341b63a40550baa; PR #961 merged FIN-006 at 4cce20f494a83b86c80e4d9fdb878f36a822e5a1; PR #958 merged MAC-001 at 5c0cfe85c660ad25343b2c78bac1e84df0f0b83a; **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
+**Current primary mainline baseline:** b28e95a0f5e02e57dc13c3d0992685e16d244dd7 (PR #970 merge); **PR #968 baseline:** 50eac33621e1434a22269b26f20298f1d0eb9877; **PR #967 baseline:** dd8e8cf51f22f6d2b909edf541a19942a9a4bae9; PR #964 merged FIN-002/PPL-004 policy hardening at 4d454609ee015eab0efba351a86854cba54443c5; PR #963 merged LIB-004 at dff7928fb1b75dd946af77712341b63a40550baa; PR #961 merged FIN-006 at 4cce20f494a83b86c80e4d9fdb878f36a822e5a1; PR #958 merged MAC-001 at 5c0cfe85c660ad25343b2c78bac1e84df0f0b83a; **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -11,7 +11,7 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952, PR #953, PR #955, PR #958, PR #961, PR #963, PR #964 and PR #967. Current mainline is **86 In progress / 5 Planned / 0 fully accepted / 0 verified complete** after PR #968 merged MAC-003. PR #967 merged the partial LRN-001 student course-space API/UI increment after all five exact-head workflows passed. MAC-003 is proposed separately on a refreshed branch at **86 In progress / 5 Planned**; this proposal is not merged. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952, PR #953, PR #955, PR #958, PR #961, PR #963, PR #964, PR #967, PR #968 and PR #970. Current mainline is **87 In progress / 4 Planned / 0 fully accepted / 0 verified complete** after PR #970 merged LIB-005. PR #967 merged the partial LRN-001 student course-space API/UI increment; PR #968 merged the partial MAC-003 security-policy command authorization foundation; PR #970 merged the partial LIB-005 fines/charges assessment policy. All five exact-head workflows passed for each of these three PRs. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
@@ -37,7 +37,7 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Grades and academic records | 5 | 5 | 0 |
 | Student, staff and faculty | 5 | 5 | 0 |
 | Finance and payments | 7 | 7 | 0 |
-| Library services | 5 | 4 | 1 |
+| Library services | 5 | 5 | 0 |
 | Communication and notices | 5 | 5 | 0 |
 | Master Admin Console | 5 | 5 | 0 |
 | Master Admin Dashboard | 5 | 4 | 1 |
@@ -612,8 +612,29 @@ PR #967 previously merged LRN-001's partial student course-space API/UI incremen
 
 ## Additional parallel LIB-005 delivery — library fines and charges
 
-The current primary mainline remains **86 In progress / 5 Planned** after PR #968. This branch, `feat/lib-005-fines-and-charges-20261222`, begins LIB-005 and proposes **87 In progress / 4 Planned**; this is branch-only until exact-head checks and merge.
+PR #970 merged LIB-005 at `b28e95a0f5e02e57dc13c3d0992685e16d244dd7`; all five exact-head workflows passed. This moved the primary mainline from 86/5 to **87 In progress / 4 Planned**. LIB-005 remains partial and unaccepted.
 
 The increment adds a pure tenant-bound fine/charge assessment policy. It derives overdue charges from authoritative LIB-003 loan events, applies UTC elapsed-day/grace/daily-rate/cap rules, and adds replacement charges for lost items or damage fees only from trusted post-return item inspection evidence. It validates tenant/loan/member/copy binding, policy version/effectivity, terminal-event version, currency shape, integer minor units, idempotency and safe arithmetic. Focused tests cover overdue, grace, cap, no-charge, returned/lost cutoff, damage evidence and fail-closed invalid cases.
 
 The policy does not persist assessments, issue invoices, debit accounts, or post FIN-002 journal entries. Remaining work includes the tenant policy registry and currency lookup, authenticated APIs, durable idempotency, transactional assessment + FIN-002 journal + audit/outbox, scheduled overdue assessment, waivers/disputes, librarian/member workspace, replica-set race/rollback tests, browser E2E and WCAG 2.2 acceptance. LIB-005 remains partial and unaccepted.
+
+
+## Current primary mainline checkpoint — post-PR #970 (22 December 2026)
+
+PR #970 merged LIB-005 at `b28e95a0f5e02e57dc13c3d0992685e16d244dd7`. Exact-head CI, CodeQL, dependency review, API container build and repository governance all passed. The canonical primary catalogue is **91 modules / 16 workstreams / 87 In progress / 4 Planned / 0 fully accepted / 0 verified complete**. The four Planned modules are MAD-001, DEV-002, ANA-003 and ANA-004. Library workstream is now 5/5 In progress; MAC remains 5/5 In progress. No full-module acceptance is inferred from this status change.
+
+PR #971 was closed without merge because its LRN-001 student course-space slice duplicated the already-merged PR #967 and its base had fallen behind main. The LRN-001 work already merged in PR #967 is preserved. Continue remaining LRN-001 content, authoring, resources, activities, instructor experience, assessment, gradebook integration, attendance, discussions, accessibility and replica-set/browser acceptance against current main rather than maintaining a duplicate branch.
+
+The global research baseline remains the 16 workstreams in this audit. External design inputs include 1EdTech Edu-API, LTI 1.3 Advantage, QTI 3, CASE, Caliper, Common Cartridge, Open Badges 3.0 and CLR; Erasmus Without Paper and European Student Identifier; EUDI Wallet Architecture and Reference Framework; GDPR data-protection-by-design and purpose limitation; the EU AI Act's current application timeline; WCAG 2.2; OAuth 2.0 Security BCP (RFC 9700); Open edX extension points and micro-frontends; Moodle's plugin architecture; and MongoDB replica-set transactions, change streams and schema validation. These are architecture inputs; ULMS must implement adapters and controls and must not claim conformance without appropriate testing/certification.
+
+Additional official research references:
+- 1EdTech standards overview, Edu-API, LTI, QTI, Open Badges and CLR: https://standards.1edtech.org/ ; https://www.1edtech.org/standards/edu-api ; https://www.1edtech.org/standards/lti ; https://www.1edtech.org/standards/qti/index ; https://www.1edtech.org/standards/open-badges ; https://www.1edtech.org/standards/clr
+- Open edX platform architecture and extension points: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html ; https://docs.openedx.org/projects/edx-platform/en/latest/concepts/extension_points.html
+- Moodle modular plugin architecture: https://docs.moodle.org/dev/Moodle_architecture
+- WCAG 2.2: https://www.w3.org/TR/WCAG22/
+- GDPR principles and Regulation 2016/679: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en ; https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/
+- EU AI Act updated implementation guidance: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai ; https://digital-strategy.ec.europa.eu/en/policies/guidelines-ai-high-risk-systems
+- EUDI Wallet toolbox and Architecture Reference Framework: https://digital-strategy.ec.europa.eu/en/policies/eudi-wallet-toolbox ; https://docs.eudi.dev/
+- Erasmus Without Paper and European Student Identifier: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp ; https://erasmus-plus.ec.europa.eu/european-student-card-initiative/card/european-student-identifier
+- OAuth 2.0 Security Best Current Practice: https://www.rfc-editor.org/rfc/rfc9700.html
+- MongoDB transactions, replica-set operations, change streams and schema validation: https://www.mongodb.com/docs/manual/core/transactions/ ; https://www.mongodb.com/docs/manual/replication/ ; https://www.mongodb.com/docs/manual/changestreams/ ; https://www.mongodb.com/docs/manual/core/schema-validation/
