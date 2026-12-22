@@ -3,7 +3,7 @@
 **Module ID:** FIN-002  
 **Workstream:** Finance and payments  
 **Dependencies:** FIN-001 (fee structure and pricing rules), PPL-001 (student identity/account context)  
-**Catalogue status:** In progress — append-only ledger policy foundation implemented; authenticated posting and end-to-end billing remain outstanding.
+**Catalogue status:** In progress — append-only student-account policy and balanced double-entry journal policy foundations implemented; authenticated posting and end-to-end billing remain outstanding.
 
 ## Purpose
 
@@ -21,6 +21,18 @@ Maintain a trustworthy, tenant-scoped student account ledger that records charge
 - Duplicate entry IDs and idempotency keys are rejected by the policy.
 - Reversals must reference an existing entry, exactly offset its amount and direction, and can occur only once.
 - Focused regression tests cover balance arithmetic, overflow, scope changes, duplicate keys, invalid money, and reversals.
+
+## Balanced journal entry foundation
+
+`services/api/src/finance/ledger-policy.ts` and `services/api/test/finance-ledger-policy.test.cjs` provide a complementary pure policy for balanced journal postings:
+
+- Tenant identity is injected from trusted context.
+- Entries contain 2–100 positive safe-integer minor-unit postings in one currency.
+- Debit and credit totals must balance; mixed currencies and safe-integer overflow are rejected.
+- Idempotency-key shape, account identifiers, bounded memos, strict object shape and immutability are enforced.
+- The policy is a validator only; durable idempotency, chart-of-account resolution and atomic journal/audit/outbox persistence remain service-layer requirements.
+
+See [balanced journal architecture](../architecture/fin-002-balanced-journal-entries.md).
 
 ## Explicitly outstanding
 
