@@ -12,7 +12,7 @@ const validator = { $jsonSchema: { bsonType: "object", additionalProperties: fal
     createdAt: { bsonType: "date" }, updatedAt: { bsonType: "date" }, publishAt: { bsonType: ["date", "null"] },
     publishedAt: { bsonType: ["date", "null"] }, withdrawnAt: { bsonType: ["date", "null"] },
     audience: { bsonType: "array", minItems: 1, maxItems: 100, items: { bsonType: "object", additionalProperties: false,
-      required: ["kind", "tenantId"], properties: { kind: { enum: ["TENANT", "ROLE", "COHORT", "USER"] },
+      required: ["kind", "tenantId"], properties: { kind: { enum: ["TENANT", "ROLE", "COHORT", "USER", "DEPARTMENT", "CAMPUS"] },
         tenantId: { bsonType: "string", minLength: 2, maxLength: 128 }, targetId: { bsonType: "string", minLength: 1, maxLength: 128 } } } }
   }
 } };
@@ -31,5 +31,6 @@ export const tenantAnnouncementsMigration = defineMigration({
     const collection = database.collection("tenant_announcements");
     await collection.createIndex({ tenantId: 1, status: 1, updatedAt: -1 }, { name: "ix_tenant_announcement_status" });
     await collection.createIndex({ tenantId: 1, createdBy: 1, createdAt: -1 }, { name: "ix_tenant_announcement_author" });
+    await collection.createIndex({ tenantId: 1, status: 1, publishAt: 1 }, { name: "ix_tenant_announcement_due" });
   }
 });
