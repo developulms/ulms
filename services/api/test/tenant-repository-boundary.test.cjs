@@ -20,6 +20,7 @@ const explicitlyPrivilegedPaths = [
   "platform-admin/platform-demo-data-approval.repository.ts",
   "platform-admin/platform-admin-grant-inventory.repository.ts",
   "platform-admin/platform-audit-read.repository.ts",
+  "platform-admin/tenant-registry-lifecycle.repository.ts",
   "platform-admin/mad-overview.repository.ts"
 ];
 
