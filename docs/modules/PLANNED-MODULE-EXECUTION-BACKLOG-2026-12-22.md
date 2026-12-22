@@ -2,7 +2,7 @@
 
 **Source:** canonical docs/modules/catalog.md on PR #939's proposed integration branch.  
 **Scope:** all 16 modules currently marked Planned on this branch.  
-**Mainline distinction:** main now records 75 In progress / 16 Planned after PR #940 merged; this branch proposes 75 In progress / 16 Planned.  
+**Mainline distinction:** main now records 74 In progress / 17 Planned after PR #940 merged; this branch proposes 75 In progress / 16 Planned.  
 **Rule:** this is a sequencing aid, not a status promotion. A module remains Planned until implementation work actually begins and is reflected consistently in the catalogue, frontend traceability, acceptance notes and tests.
 
 ## Complete planned inventory
