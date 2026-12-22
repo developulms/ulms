@@ -4,7 +4,6 @@ const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const IDEMPOTENCY = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const OFFLINE_TYPES = new Set(["public_course_content","user_preferences","draft_workspace"]);
-const CLASSIFICATIONS = new Set(["public","internal"]);
 const MAX_PAYLOAD_BYTES = 5 * 1024 * 1024;
 
 export type OfflineAggregateType = "public_course_content" | "user_preferences" | "draft_workspace";
@@ -65,18 +64,15 @@ function positiveInteger(value: unknown, field: string): number {
 /** Creates a bounded offline mutation envelope. Tenant/device identity and policy are supplied by the trusted server/device registry, not client payload fields. */
 export function createOfflineMutationEnvelope(input: unknown, trustedTenantId: unknown, trustedDeviceId: unknown, devicePolicy: unknown): OfflineMutationEnvelope {
   const tenantId=identifier(trustedTenantId,"trustedTenantId"), deviceId=identifier(trustedDeviceId,"trustedDeviceId");
-  const policy=strictRecord(devicePolicy,["tenantId","deviceId","policyId","enabled","maxPayloadBytes","allowedAggregateTypes","expiresAt"],["tenantId","deviceId","policyId","enabled","maxPayloadBytes","allowedAggregateTypes"],"device policy");
+  const policy=strictRecord(devicePolicy,["tenantId","deviceId","policyId","enabled","maxPayloadBytes","allowedAggregateTypes","expiresAt"],["tenantId","deviceId","policyId","enabled","maxPayloadBytes","allowedAggregateTypes","expiresAt"],"device policy");
   if (policy.tenantId!==tenantId || policy.deviceId!==deviceId) fail("Offline device policy must match the trusted tenant and registered device.");
   if (policy.enabled!==true) fail("Offline synchronization is disabled for this device.");
   const policyId=identifier(policy.policyId,"policyId");
   if (typeof policy.maxPayloadBytes!=="number" || !Number.isSafeInteger(policy.maxPayloadBytes) || policy.maxPayloadBytes<1 || policy.maxPayloadBytes>MAX_PAYLOAD_BYTES) fail("Device policy maxPayloadBytes must be between 1 byte and 5 MiB.");
   if (!Array.isArray(policy.allowedAggregateTypes) || policy.allowedAggregateTypes.length===0 || policy.allowedAggregateTypes.some(x=>typeof x!=="string" || !OFFLINE_TYPES.has(x))) fail("Device policy contains unsupported offline aggregate types.");
-  const source=strictRecord(input,["operationId","aggregateType","aggregateId","operation","baseVersion","schemaVersion","localSequence","payloadSizeBytes","payloadDigest","idempotencyKey","classification","queuedAt","expiresAt"],["operationId","aggregateType","aggregateId","operation","baseVersion","schemaVersion","localSequence","payloadSizeBytes","payloadDigest","idempotencyKey","classification","queuedAt"],"offline mutation");
+  const source=strictRecord(input,["operationId","aggregateType","aggregateId","operation","baseVersion","schemaVersion","localSequence","payloadSizeBytes","payloadDigest","idempotencyKey","queuedAt","expiresAt"],["operationId","aggregateType","aggregateId","operation","baseVersion","schemaVersion","localSequence","payloadSizeBytes","payloadDigest","idempotencyKey","queuedAt","expiresAt"],"offline mutation");
   if (typeof source.aggregateType!=="string" || !OFFLINE_TYPES.has(source.aggregateType) || !policy.allowedAggregateTypes.includes(source.aggregateType)) fail("This aggregate type is not permitted for offline storage.");
-  const classification=source.classification;
-  if (typeof classification!=="string" || !CLASSIFICATIONS.has(classification)) fail("Offline classification must be public or internal.");
-  if (source.aggregateType==="public_course_content" && classification!=="public") fail("Public course content must use public classification.");
-  if (source.aggregateType!=="public_course_content" && classification!=="internal") fail("User preferences and draft workspaces must use internal classification.");
+  const classification=source.aggregateType==="public_course_content"?"public":"internal";
   if (source.operation!=="create" && source.operation!=="update" && source.operation!=="delete") fail("Offline operation must be create, update or delete.");
   if (typeof source.baseVersion!=="number" || !Number.isSafeInteger(source.baseVersion) || source.baseVersion<0) fail("baseVersion must be a non-negative safe integer.");
   if (source.operation==="create" && source.baseVersion!==0) fail("Create operations must use baseVersion zero.");
@@ -86,15 +82,15 @@ export function createOfflineMutationEnvelope(input: unknown, trustedTenantId: u
   if (typeof source.payloadDigest!=="string" || !SHA256.test(source.payloadDigest)) fail("payloadDigest must be a lowercase SHA-256 digest.");
   if (typeof source.idempotencyKey!=="string" || !IDEMPOTENCY.test(source.idempotencyKey)) fail("A valid offline idempotency key is required.");
   const queuedAt=timestamp(source.queuedAt,"queuedAt");
-  const expiresAt=source.expiresAt===undefined?undefined:timestamp(source.expiresAt,"expiresAt");
-  if (expiresAt && expiresAt<=queuedAt) fail("expiresAt must follow queuedAt.");
-  if (policy.expiresAt!==undefined && expiresAt && expiresAt>timestamp(policy.expiresAt,"devicePolicy.expiresAt")) fail("Offline mutation expiry exceeds the registered device policy.");
+  const expiresAt=timestamp(source.expiresAt,"expiresAt");
+  if (expiresAt<=queuedAt) fail("expiresAt must follow queuedAt.");
+  if (expiresAt>timestamp(policy.expiresAt,"devicePolicy.expiresAt")) fail("Offline mutation expiry exceeds the registered device policy.");
   return Object.freeze({
     tenantId,deviceId,policyId,operationId:identifier(source.operationId,"operationId"),
     aggregateType:source.aggregateType as OfflineAggregateType,aggregateId:identifier(source.aggregateId,"aggregateId"),
     operation:source.operation as OfflineOperation,baseVersion:source.baseVersion,schemaVersion,localSequence,
     payloadSizeBytes:source.payloadSizeBytes,payloadDigest:source.payloadDigest,idempotencyKey:source.idempotencyKey,
-    classification:classification as "public"|"internal",queuedAt,...(expiresAt?{expiresAt}:{}),state:"queued"
+    classification:classification as "public"|"internal",queuedAt,expiresAt,state:"queued"
   });
 }
 
