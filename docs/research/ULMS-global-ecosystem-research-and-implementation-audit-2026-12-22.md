@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Current primary mainline baseline:** 3c0d3e202bc1119cc73ded118ba6941b08d1d758 (PR #997 merge); **PR #993 baseline:** 1c35f3d76940603c34ce9ef8d1aa744fef47e8fe; **PR #989 baseline:** 0a9b7c33962aa29c273af46eed070fa94a8db0db; **PR #982 baseline:** e079f0e6d9a6dc845cc19642a70efc1c9d47e43e; **PR #976 baseline:** 6b29dcc5894bc422a1ac73126a89b136f1c9ec46; **PR #970 baseline:** b28e95a0f5e02e57dc13c3d0992685e16d244dd7; **PR #968 baseline:** 50eac33621e1434a22269b26f20298f1d0eb9877; **PR #967 baseline:** dd8e8cf51f22f6d2b909edf541a19942a9a4bae9; PR #964 merged FIN-002/PPL-004 policy hardening at 4d454609ee015eab0efba351a86854cba54443c5; PR #963 merged LIB-004 at dff7928fb1b75dd946af77712341b63a40550baa; PR #961 merged FIN-006 at 4cce20f494a83b86c80e4d9fdb878f36a822e5a1; PR #958 merged MAC-001 at 5c0cfe85c660ad25343b2c78bac1e84df0f0b83a; **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
+**Current primary mainline baseline:** ca23926dfee6f46698c787c6d4f8a80d528a4c43 (PR #1010 merge); **PR #993 baseline:** 1c35f3d76940603c34ce9ef8d1aa744fef47e8fe; **PR #989 baseline:** 0a9b7c33962aa29c273af46eed070fa94a8db0db; **PR #982 baseline:** e079f0e6d9a6dc845cc19642a70efc1c9d47e43e; **PR #976 baseline:** 6b29dcc5894bc422a1ac73126a89b136f1c9ec46; **PR #970 baseline:** b28e95a0f5e02e57dc13c3d0992685e16d244dd7; **PR #968 baseline:** 50eac33621e1434a22269b26f20298f1d0eb9877; **PR #967 baseline:** dd8e8cf51f22f6d2b909edf541a19942a9a4bae9; PR #964 merged FIN-002/PPL-004 policy hardening at 4d454609ee015eab0efba351a86854cba54443c5; PR #963 merged LIB-004 at dff7928fb1b75dd946af77712341b63a40550baa; PR #961 merged FIN-006 at 4cce20f494a83b86c80e4d9fdb878f36a822e5a1; PR #958 merged MAC-001 at 5c0cfe85c660ad25343b2c78bac1e84df0f0b83a; **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -822,3 +822,51 @@ PR #1006 also merged the OPS-003 strict-input research checkpoint at `051e453188
 ### Current primary mainline status
 
 The canonical catalogue remains **91 In progress / 0 Planned / 0 fully accepted / 0 verified complete**. All 16 workstreams are represented in the 91-row catalogue. This means all modules are active/planned-for-delivery programme items; it does not mean all are implemented. Module-level acceptance still requires full workflow, persisted state, trusted authorization, tenant isolation, migrations/indexes, audit/outbox, integration, frontend, accessibility, security, operations and verified test evidence. The 91/0 status is a planning split, not a completion score.
+
+
+## Post-PR #1009 mainline checkpoint and parallel FIN-002 development — 22 December 2026
+
+### Mainline facts
+
+- PR #1009 merged at `9dd518e02d35ec9c695affef1be3af895ed74ae9`. It synchronized the PPL-004 and FIN-002 module specifications and register; it was a documentation alignment change, not a new runtime implementation.
+- PPL-004's underlying policy increments are in earlier merged implementation PRs #948 and #964. The current repository includes effective-dated staff assignments, tenant-supplied trusted context, IANA timezone validation, weekly availability normalization, conflict detection and strict input validation. The separate booking policy covers availability containment, unavailable windows and active scheduled assignment conflicts. Persistence, authenticated authorization, concurrent conflict serialization, audit/outbox, timetable integration and staff workspace acceptance remain open.
+- FIN-002's underlying policy increments are in earlier merged implementation PRs #945 and #964. The current repository includes append-only integer-minor-unit journal validation, tenant-bound balanced single-currency double-entry postings, bounded idempotency-key shape, strict payload validation and immutable normalized records. It does not provide durable unique idempotency, chart-of-account resolution, transactional journal persistence, API, audit/outbox, finance UI, settlement or reconciliation.
+- PR #1010 merged at `ca23926dfee6f46698c787c6d4f8a80d528a4c43` after exact-head ULMS CI, CodeQL, dependency review, API container build and repository governance all passed. It adds a pure linked compensating-reversal policy that revalidates the original tenant-bound journal, swaps debit/credit sides while preserving account/amount/currency/memo, requires a distinct idempotency key and reason, and returns immutable linked output. This remains policy-only: the transactional service must load posted state, prevent repeat reversal and persist journal/audit/outbox atomically.
+- Mainline remains **91 In progress / 0 Planned / 0 fully accepted / 0 verified complete**. PR #1009 and #1010 did not change catalogue counts.
+
+### Whole-ecosystem workstream inventory
+
+The 91 modules remain grouped in 16 workstreams. Current catalogue distribution by workstream:
+- Platform and tenant foundations: 6 modules
+- Identity and access management: 8 modules
+- Academic administration: 8 modules
+- Learning operations: 8 modules
+- Grades and academic records: 5 modules
+- Student, staff and faculty: 5 modules
+- Finance and payments: 7 modules
+- Library services: 5 modules
+- Communication and notices: 5 modules
+- Master Admin Console: 5 modules
+- Master Admin Dashboard: 5 modules
+- Integration and orchestration: 5 modules
+- Developer ecosystem: 4 modules
+- Offline and device capabilities: 5 modules
+- Operations and reliability: 6 modules
+- Reporting, search and data insights: 4 modules
+
+### Research references refreshed
+
+- 1EdTech standards portal, including Edu-API, LTI, QTI, CASE, Common Cartridge, Caliper, Open Badges and CLR: https://standards.1edtech.org/ and https://www.1edtech.org/standards/edu-api
+- LTI security and assignment/grade exchange: https://www.1edtech.org/standards/lti
+- GDPR processing principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- WCAG 2.2 W3C Recommendation: https://www.w3.org/TR/wcag/
+- OpenTelemetry's vendor-neutral instrumentation/collection/export role, distinct from storage and visualization backends: https://opentelemetry.io/docs/what-is-opentelemetry/
+- Open edX's documented stable APIs, independently deployed applications and micro-frontends: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+
+### Next parallel implementation lanes
+
+1. **FIN-002:** finish transactional journal and reversal persistence, tenant-scoped unique idempotency, chart/account references, immutable posting history and atomic audit/outbox; add replica-set race/retry/reversal tests.
+2. **PPL-004:** bind staff/organization references to trusted tenant records, persist effective-dated assignments and availability, serialize conflicting updates, then wire staff/timetable APIs and workspaces.
+3. **OPS-002/OPS-003/MAD:** turn policy foundations into real telemetry instrumentation/collector, durable history, alert lifecycle and authenticated MAD aggregation; do not report policy helpers as live monitoring.
+4. **ANA-003/ANA-004:** implement durable export jobs/artifacts/delivery and actual search ingestion/query/hydration adapters, always re-authorizing at source.
+5. **Whole frontend:** continue module route/workspace implementation against the approved multi-card/multi-tab UI, with live authorized APIs, no mock data, accessibility and offline/device integration.
