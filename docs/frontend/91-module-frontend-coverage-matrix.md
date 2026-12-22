@@ -133,7 +133,7 @@ No screen may show fabricated institutional records, pretend to complete a trans
 
 | Module ID | Module | Roadmap status |
 |---|---|---|
-| PPL-001 | Student profile management | Planned |
+| PPL-001 | Student profile management | In progress |
 | PPL-002 | Staff and faculty profiles | Planned |
 | PPL-003 | Academic responsibilities | Planned |
 | PPL-004 | Staff assignments and availability | Planned |
@@ -171,7 +171,7 @@ No screen may show fabricated institutional records, pretend to complete a trans
 
 | Module ID | Module | Roadmap status |
 |---|---|---|
-| COM-001 | Notice and announcement publishing | Planned |
+| COM-001 | Notice and announcement publishing | In progress |
 | COM-002 | Audience targeting and segmentation | Planned |
 | COM-003 | Notification delivery orchestration | Planned |
 | COM-004 | Communication templates | Planned |
@@ -772,3 +772,8 @@ The production Vite PWA configuration emits the standalone ULMS manifest, servic
 ### PPL-001 — Student profile management
 
 A tenant-bound StudentProfileWorkspace is mounted in the student portal, backed by the proposed StudentProfileController/Service and strict tenant-scoped persistence migration 0055. Status: partial vertical slice; exact-head CI and security checks pending; consent, field-level privacy, full lifecycle, replica-set and browser acceptance remain outstanding.
+
+
+### COM-001 — Announcement publishing (proposed PR #1018)
+
+The current-mainline proposal mounts AnnouncementWorkspace on the communications route and adds tenant-scoped announcement API lifecycle operations, strict collection migration 0056, outbox events and optimistic version checks. It is partial: scheduled publication worker, provider delivery, verified audience resolution, approval governance and full browser/replica-set acceptance remain open.
