@@ -6,13 +6,13 @@ const SAMPLE_ID = /^metric_[A-Za-z0-9_-]{8,120}$/;
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
 const REGISTRY = Object.freeze({
-  "ulms.http.server.request.count": Object.freeze({ unit: "count", min: 0, max: 1_000_000_000_000, dimensions: Object.freeze(["method", "statusClass", "routeGroup"]) }),
-  "ulms.http.server.error_rate_bps": Object.freeze({ unit: "basis_points", min: 0, max: 10_000, dimensions: Object.freeze(["routeGroup"]) }),
-  "ulms.http.server.duration_p95_ms": Object.freeze({ unit: "milliseconds", min: 0, max: 600_000, dimensions: Object.freeze(["routeGroup"]) }),
-  "ulms.worker.queue.lag_ms": Object.freeze({ unit: "milliseconds", min: 0, max: 604_800_000, dimensions: Object.freeze(["queue"]) }),
-  "ulms.outbox.pending.count": Object.freeze({ unit: "count", min: 0, max: 1_000_000_000, dimensions: Object.freeze(["eventType"]) }),
-  "ulms.mongodb.selection.failures.count": Object.freeze({ unit: "count", min: 0, max: 1_000_000_000, dimensions: Object.freeze(["clusterRole"]) }),
-  "ulms.provider.request.failures.count": Object.freeze({ unit: "count", min: 0, max: 1_000_000_000, dimensions: Object.freeze(["providerClass"]) })
+  "ulms.http.server.request.count": Object.freeze({ unit: "count", services: new Set(["ulms-api"]), min: 0, max: 1_000_000_000_000, dimensions: Object.freeze(["method", "statusClass", "routeGroup"]) }),
+  "ulms.http.server.error_rate_bps": Object.freeze({ unit: "basis_points", services: new Set(["ulms-api"]), min: 0, max: 10_000, dimensions: Object.freeze(["routeGroup"]) }),
+  "ulms.http.server.duration_p95_ms": Object.freeze({ unit: "milliseconds", services: new Set(["ulms-api"]), min: 0, max: 600_000, dimensions: Object.freeze(["routeGroup"]) }),
+  "ulms.worker.queue.lag_ms": Object.freeze({ unit: "milliseconds", services: new Set(["ulms-worker"]), min: 0, max: 604_800_000, dimensions: Object.freeze(["queue"]) }),
+  "ulms.outbox.pending.count": Object.freeze({ unit: "count", services: new Set(["ulms-outbox"]), min: 0, max: 1_000_000_000, dimensions: Object.freeze(["eventType"]) }),
+  "ulms.mongodb.selection.failures.count": Object.freeze({ unit: "count", services: new Set(["ulms-mongodb"]), min: 0, max: 1_000_000_000, dimensions: Object.freeze(["clusterRole"]) }),
+  "ulms.provider.request.failures.count": Object.freeze({ unit: "count", services: new Set(["ulms-provider-adapter"]), min: 0, max: 1_000_000_000, dimensions: Object.freeze(["providerClass"]) })
 });
 const DIMENSION_VALUES = Object.freeze({
   method: new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]),
@@ -74,6 +74,7 @@ export function createPrivacySafeMetricSample(input: unknown, now = new Date()) 
   if (typeof source.metricName !== "string" || !Object.prototype.hasOwnProperty.call(REGISTRY, source.metricName)) fail("metricName is not registered.");
   const definition = REGISTRY[source.metricName as keyof typeof REGISTRY];
   if (source.unit !== definition.unit) fail("Metric unit does not match the registered metric definition.");
+  if (!definition.services.has(source.serviceId as string)) fail("Metric service does not match the registered producer.");
   if (typeof source.value !== "number" || !Number.isFinite(source.value) || source.value < definition.min || source.value > definition.max) fail("Metric value is outside the registered range.");
   const observedAt = canonicalInstant(source.observedAt, "observedAt", now);
   const windowStart = canonicalInstant(source.windowStart, "windowStart", now);
