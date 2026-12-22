@@ -15,6 +15,9 @@ async function readTable(path, startHeading, endHeading, idPattern = /^[A-Z]{3}-
 }
 
 const canonicalRows = await readTable("../../../docs/ULMS-91-Module-Catalog.md");
+const canonicalSource = await readFile(new URL("../../../docs/modules/catalog.md", import.meta.url), "utf8");
+const catalogueMirror = await readFile(new URL("../../../docs/ULMS-91-Module-Catalog.md", import.meta.url), "utf8");
+const frontendMatrix = await readFile(new URL("../../../docs/frontend/91-module-frontend-traceability-matrix.md", import.meta.url), "utf8");
 const matrixRows = await readTable(
   "../../../docs/frontend/91-module-frontend-traceability-matrix.md",
   "## Module-to-route matrix",
@@ -81,4 +84,19 @@ test("the frontend traceability matrix mirrors every canonical module and regist
   }
   assert.equal(matrixRows.filter(row => row[3] === "In progress").length, 64);
   assert.equal(matrixRows.filter(row => row[3] === "Planned").length, 27);
+});
+
+test("catalogue roll-ups and frontend traceability summary stay synchronized with row status", () => {
+  for (const [label, document] of [
+    ["canonical source", canonicalSource],
+    ["catalogue mirror", catalogueMirror],
+    ["frontend matrix", frontendMatrix]
+  ]) {
+    assert.match(document, /64 In progress/ , label + " must report 64 in-progress modules");
+    assert.match(document, /27 Planned/ , label + " must report 27 planned modules");
+  }
+  const totals = canonicalSource.split("## Catalog totals")[1]?.split("## Current foundation evidence")[0] ?? "";
+  assert.ok(totals.includes("In-progress modules: 64 ("), "canonical source must list the 64 in-progress module IDs");
+  assert.ok(totals.includes("Planned modules: 27 ("), "canonical source must list the 27 planned module IDs");
+  assert.doesNotMatch(totals, /In-progress modules: 63|Planned modules: 28/);
 });
