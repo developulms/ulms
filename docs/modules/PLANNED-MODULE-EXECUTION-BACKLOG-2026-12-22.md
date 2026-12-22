@@ -1,8 +1,8 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #982 merged.  
-**Scope:** all 3 modules remaining Planned on the current mainline after PR #976 merged the MAD-001 serving-API health snapshot. This branch proposes moving DEV-002 into In progress, leaving 2 Planned on the proposal branch. LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
-**Mainline status:** 91 modules / 16 workstreams / 89 In progress / 2 Planned / 0 fully accepted / 0 verified complete after PR #982 merged at `e079f0e6d9a6dc845cc19642a70efc1c9d47e43e`.
+**Source:** canonical docs/modules/catalog.md on development main after PR #989 merged.  
+**Scope:** all 2 modules remaining Planned on the current mainline after PR #982 merged DEV-002 and PR #989 merged the MAD-001 aggregate health policy. LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
+**Mainline status:** 91 modules / 16 workstreams / 89 In progress / 2 Planned / 0 fully accepted / 0 verified complete after PR #989 merged at `0a9b7c33962aa29c273af46eed070fa94a8db0db`.
 
 ## Complete planned inventory
 
