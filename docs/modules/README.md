@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-22): 64 in progress, 27 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-22): 66 in progress, 25 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21)
 
@@ -15,27 +15,28 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 - [OFF-004 — Synchronization conflict resolution](OFF-004-synchronization-conflict-resolution.md): deterministic version-aware decisions; durable replay, user resolution and transactional audit remain open.
 - [MAD-005 — Financial metrics and operational alerts](MAD-005-financial-metrics-operational-alerts.md): source-attributed aggregate metric evaluation; live ingestion, durable history, dashboards and alert delivery remain open.
 
-## Initial workstreams
+## Canonical product workstreams
 
-| ID | Workstream | Status |
-|---|---|---|
-| WS-01 | Repository foundation and engineering governance | In progress |
-| WS-02 | Identity and access management | In progress |
-| WS-03 | Tenant and platform core | In progress |
-| WS-04 | Academic core | In progress |
-| WS-05 | Learning operations | Planned |
-| WS-06 | Grades, results and academic records | Planned |
-| WS-07 | Transcript management | Planned |
-| WS-08 | Staff and faculty | Planned |
-| WS-09 | Finance | Planned |
-| WS-10 | Library | Planned |
-| WS-11 | Communication and notices | Planned |
-| WS-12 | MAC | Planned |
-| WS-13 | MAD | Planned |
-| WS-14 | Integrations and orchestration | In progress |
-| WS-15 | Developer APIs and SDKs | Planned |
-| WS-16 | Offline, synchronization and Device SDK | Planned |
-| WS-17 | Operations and observability | Planned |
+The following 16 workstreams are the product-domain groupings in the canonical catalogue. Repository foundation and engineering governance are cross-cutting and tracked separately.
+
+| Workstream | Total | In progress | Planned |
+|---|---:|---:|---:|
+| Platform and tenant foundations | 6 | 6 | 0 |
+| Identity and access management | 8 | 8 | 0 |
+| Academic administration | 8 | 8 | 0 |
+| Learning operations | 8 | 5 | 3 |
+| Grades and academic records | 5 | 1 | 4 |
+| Student, staff and faculty | 5 | 3 | 2 |
+| Finance and payments | 7 | 3 | 4 |
+| Library services | 5 | 1 | 4 |
+| Communication and notices | 5 | 4 | 1 |
+| Master Admin Console | 5 | 3 | 2 |
+| Master Admin Dashboard | 5 | 4 | 1 |
+| Integration and orchestration | 5 | 5 | 0 |
+| Developer ecosystem | 4 | 3 | 1 |
+| Offline and device capabilities | 5 | 4 | 1 |
+| Operations and reliability | 6 | 6 | 0 |
+| Reporting, search and data insights | 4 | 2 | 2 |
 
 ## Foundation components (not product-module completion)
 
@@ -133,3 +134,13 @@ A deterministic source-attributed capacity evaluation policy validates resource 
 ## MAC-005 lifecycle implementation reconciliation — 2026-12-21
 
 MAC-005 is now classified **In progress** based on the existing protected demo-data lifecycle implementation: synthetic TEST/SANDBOX fixture validation, two-person approval, separately executed state transitions, metadata-only inventory and transactional integrity-audited execution. See [MAC-005 acceptance record](MAC-005-demo-data-lifecycle.md). Browser journeys, complete consumer isolation, production-path exclusion, retention/monitoring and exact-head replica-set acceptance remain open.
+
+
+## Current global research and audit
+
+See [the 2026-12-22 global ecosystem research and implementation audit](../research/ULMS-global-ecosystem-research-and-implementation-audit-2026-12-22.md) for external standards, ecosystem benchmarks, repository implementation evidence, cross-repository reconciliation and parallel delivery priorities.
+
+## Planned-module execution
+
+- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 25 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
+- [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the first detailed planned-module acceptance specification. It remains Planned until implementation work begins and the catalogue is updated with code/test evidence.

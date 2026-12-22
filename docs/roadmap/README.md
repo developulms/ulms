@@ -2,7 +2,7 @@
 
 **Baseline:** Repository bootstrap, initial application/API scaffolds, browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, responsive domain workspace foundations, and PWA cached-shell/install/network readiness are committed. Product-domain implementation remains ahead. This roadmap is an evidence-based status snapshot as of 2026-12-11.
 
-**Current module accounting (2026-12-22):** 91 total; 64 In progress, 27 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
+**Current module accounting (2026-12-22):** 91 total; 66 In progress, 25 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
 ## Status definitions
 - Planned — specified, not started.
@@ -14,25 +14,26 @@
 
 ## Workstream register
 
-| Workstream | Scope | Status |
-|---|---|---|
-| Repository foundation | Structure, governance, docs, CI | In progress |
-| Identity and access | Authentication, MFA, RBAC, ABAC, privileged access | In progress |
-| Tenant/platform core | Tenant lifecycle, context, configuration | In progress |
-| Academic core | Academic structures, terms, courses, enrolment | In progress |
-| Learning operations | Learning delivery, content, activities, assessment | Planned |
-| Grades and records | Grade entry, results, academic records | Planned |
-| Transcripts | Academic transcript management | Planned |
-| Staff/faculty | Profiles and academic responsibilities | Planned |
-| Finance | Fees, payments, financial administration | Planned |
-| Library | Resources and circulation | Planned |
-| Communication | Notices and institutional communication | Planned |
-| MAC | Master Admin Console | Planned |
-| MAD | Master Admin Dashboard | Planned |
-| Integrations | Providers, webhooks, events, payments, hosting | In progress |
-| Developer ecosystem | APIs and SDKs | Planned |
-| Offline/device | IndexedDB, Service Workers, sync, Device SDK | Planned |
-| Operations | Observability, backup, recovery, deployment | Planned |
+Current status is derived from the canonical 91-row catalogue; counts below are the authoritative planning labels for this snapshot. Every workstream has active implementation activity, but none is thereby accepted as complete.
+
+| Workstream | Total | In progress | Planned |
+|---|---:|---:|---:|
+| Platform and tenant foundations | 6 | 6 | 0 |
+| Identity and access management | 8 | 8 | 0 |
+| Academic administration | 8 | 8 | 0 |
+| Learning operations | 8 | 5 | 3 |
+| Grades and academic records | 5 | 1 | 4 |
+| Student, staff and faculty | 5 | 3 | 2 |
+| Finance and payments | 7 | 3 | 4 |
+| Library services | 5 | 1 | 4 |
+| Communication and notices | 5 | 4 | 1 |
+| Master Admin Console | 5 | 3 | 2 |
+| Master Admin Dashboard | 5 | 4 | 1 |
+| Integration and orchestration | 5 | 5 | 0 |
+| Developer ecosystem | 4 | 3 | 1 |
+| Offline and device capabilities | 5 | 4 | 1 |
+| Operations and reliability | 6 | 6 | 0 |
+| Reporting, search and data insights | 4 | 2 | 2 |
 
 ## Cross-cutting foundation status
 
