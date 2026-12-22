@@ -171,7 +171,7 @@ No screen may show fabricated institutional records, pretend to complete a trans
 
 | Module ID | Module | Roadmap status |
 |---|---|---|
-| COM-001 | Notice and announcement publishing | Planned |
+| COM-001 | Notice and announcement publishing | In progress |
 | COM-002 | Audience targeting and segmentation | Planned |
 | COM-003 | Notification delivery orchestration | Planned |
 | COM-004 | Communication templates | Planned |
@@ -777,3 +777,8 @@ A tenant-bound StudentProfileWorkspace is mounted in the student portal, backed 
 ### PPL-002 — Staff and faculty profiles
 
 The proposed increment adds a pure policy module and tests for immutable profile normalization, employment lifecycle dates, affiliation constraints and a privacy-conscious directory projection. It does not yet mount a staff/faculty workspace or an authenticated API route. The existing Faculty workspace must not be presented as connected to a production profile service until tenant-scoped persistence, authorization, audit/outbox and end-to-end acceptance are delivered.
+
+
+### COM-001 — Announcement publishing (proposed PR #1019)
+
+The current-mainline proposal mounts AnnouncementWorkspace on the communications route and adds tenant-scoped announcement API lifecycle operations, strict collection migration 0056, outbox events and optimistic version checks. It is partial: scheduled publication worker, provider delivery, verified audience resolution, approval governance and full browser/replica-set acceptance remain open.

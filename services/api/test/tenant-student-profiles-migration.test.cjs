@@ -11,10 +11,12 @@ const strictOutbox = {
   }
 };
 
-test("registers migration 0055 after existing migrations", () => {
+test("registers migration 0055 before the following tenant announcements migration", () => {
   const versions = ULMS_MIGRATIONS.map(item => item.version);
-  assert.equal(versions.at(-1), "0055");
-  assert.equal(ULMS_MIGRATIONS.at(-1), tenantStudentProfilesMigration);
+  const profileIndex = versions.indexOf("0055");
+  assert.ok(profileIndex >= 0);
+  assert.equal(ULMS_MIGRATIONS[profileIndex], tenantStudentProfilesMigration);
+  assert.equal(versions[profileIndex + 1], "0056");
 });
 
 test("creates strict tenant-scoped profile schema and required indexes", async () => {

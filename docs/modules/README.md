@@ -209,3 +209,6 @@ PR #1010 also merged a pure linked FIN-002 compensating-reversal policy with exa
 
 - [PPL-001 — Student profile management](../people/ppl-001-student-profile-api.md): tenant-scoped student profile API, migration 0055, service/HTTP and student-portal workspace merged in PR #1012; exact-head CI, CodeQL, dependency review, API image and governance passed. The vertical slice is partial; privacy/consent lifecycle and full browser/production acceptance remain open.
 - [PPL-002 — Staff and faculty profiles](../architecture/ppl-002-staff-faculty-profiles.md): immutable profile normalization, employment lifecycle/date and affiliation validation, privacy-conscious directory projection. Rebased policy foundation proposed in PR #1013; no persistence/API/workspace acceptance claimed.
+
+- [COM-001 — Announcement API lifecycle](../communications/com-001-announcement-api-lifecycle.md): tenant-scoped draft/scheduled/publish/withdraw API, strict migration 0056, optimistic lifecycle versioning and transactional outbox events; current-mainline proposal PR #1019.
+- [COM-001 — Announcement workspace](../communications/com-001-announcement-workspace.md): authenticated communications workspace for tenant announcement authoring, filtering and lifecycle actions; scheduled publication and recipient delivery remain incomplete.

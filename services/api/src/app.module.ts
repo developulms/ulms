@@ -18,9 +18,10 @@ import { NotificationsModule } from "./notifications/notifications.module";
 import { HttpTelemetryInterceptor } from "./observability/http-telemetry";
 import { LibraryModule } from "./library/library.module";
 import { PeopleModule } from "./people/people.module";
+import { AnnouncementsModule } from "./announcements/announcements.module";
 
 @Module({
-  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule, ActivityModule, AgentModule, NotificationsModule, LibraryModule, PeopleModule],
+  imports: [MongoModule, AuthenticationModule, TenantContextModule, MigrationModule, OutboxModule, AcademicModule, AcademicOrganizationModule, AdmissionsModule, TenantDemoFixtureModule, PlatformAdminModule, LearningModule, ActivityModule, AgentModule, NotificationsModule, LibraryModule, PeopleModule, AnnouncementsModule],
   controllers: [HealthController],
   providers: [{ provide: APP_INTERCEPTOR, useClass: HttpTelemetryInterceptor }]
 })

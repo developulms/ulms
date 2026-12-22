@@ -65,7 +65,7 @@
 | LIB-003 | Circulation and loan management | Library services | library | LIB-001, PPL-001 | Planned | Not verified |
 | LIB-004 | Reservations and holds | Library services | library | LIB-001, LIB-003 | Planned | Not verified |
 | LIB-005 | Library fines and charges | Library services | library | LIB-003, FIN-002 | Planned | Not verified |
-| COM-001 | Notice and announcement publishing | Communication and notices | communications | IAM-003 | Planned | Not verified |
+| COM-001 | Notice and announcement publishing | Communication and notices | communications | IAM-003 | In progress | Not verified — tenant-scoped API and authoring workspace partial; audience target validation, delivery, scheduler, full approval, browser/replica-set acceptance pending |
 | COM-002 | Audience targeting and segmentation | Communication and notices | communications | PLT-001, IAM-004 | In progress | Not verified |
 | COM-003 | Notification delivery orchestration | Communication and notices | communications | COM-001, INT-001 | In progress | Not verified |
 | COM-004 | Communication templates | Communication and notices | communications | COM-001 | In progress | Not verified — localized template policy and bounded plain-text rendering; persistence, lifecycle, authorization, audit/outbox and delivery integration remain open |
@@ -160,3 +160,6 @@ All 91 per-module roadmap labels in this register have been synchronized to the 
 - PR #1012 passed exact-head continuous integration, CodeQL, dependency review, API container build and repository governance. Its CI included the three-member MongoDB replica-set HTTP acceptance suite and browser workspace contract checks.
 - PPL-002's policy-only foundation is proposed separately in PR #1013. It does not yet include tenant-bound persistence, API routes, authorization integration, audit/outbox or the staff/faculty frontend workspace.
 - All 91 modules remain Not verified for whole-module acceptance. This checkpoint does not convert implementation increments into complete modules.
+
+
+| COM-001 | Notice and announcement publishing | AnnouncementWorkspace + tenant-scoped API/migration 0056 | Partial (proposed PR #1019) | Exact-head CI/security, authoritative audience membership validation, approval policy, scheduled worker, delivery providers and browser/replica-set acceptance pending |
