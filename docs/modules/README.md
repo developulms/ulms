@@ -155,7 +155,7 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 
 ## Planned-module execution
 
-- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 3 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
+- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 4 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
 - [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the detailed module specification and first policy increment. It is now In progress; persistence, APIs, audit/outbox, Finance workspace and end-to-end acceptance remain open.
 
 
