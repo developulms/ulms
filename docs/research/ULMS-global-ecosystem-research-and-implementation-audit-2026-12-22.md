@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Current mainline baseline:** 10cb1bb9847c45ebab0583322443ec57c6d61212 (PR #953 merge); **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
+**Current mainline baseline:** 5c0cfe85c660ad25343b2c78bac1e84df0f0b83a (PR #958 merge); **PR #953 baseline:** 10cb1bb9847c45ebab0583322443ec57c6d61212; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -11,18 +11,18 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952 and PR #953. Current mainline is **80 In progress / 11 Planned / 0 fully accepted / 0 verified complete**. LIB-003 is proposed on this branch at **81 In progress / 10 Planned** and is not mainline until merged. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952, PR #953, PR #955 and PR #958. Current mainline is **82 In progress / 9 Planned / 0 fully accepted / 0 verified complete**. LIB-003, FIN-003, REC-005, PPL-005 and OFF-003 were delivered as primary-only partial increments through PR #955 and preceding merges; MAC-001 was merged through PR #958. The companion repository has not yet been reconciled for these changes. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
-The repository programme checkpoint after the 22 December documentation merge is:
+The repository programme checkpoint after the PR #958 MAC-001 merge is:
 
 - **PR #938** merged to main (commit 09c8894dab627571cbac280664341c82a1d54638): global ecosystem research, canonical module index, planned-module backlog and FIN-001 acceptance specification.
 - **PR #940** superseded PR #939 and merged eight partial increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. The merge commit is `745f3ece5420e552f8f616846118c844a119060c`; its post-merge workflows passed CI, CodeQL, dependency review, API container build and repository governance.
 - **PR #945** merged FIN-002 Student billing and account ledger at `27c77edfabba12091295ffe19be69a9cef9915f6`. Its first exact-head CI run failed on stale catalogue assertions. PR #948 corrected the catalogue assertions and its exact head passed CI, CodeQL, dependency review, API container build and repository governance. FIN-002 remains partial: no persistence, authenticated APIs, transactional audit/outbox, provider settlement or Finance workspace is claimed.
 - **PR #948** merged PPL-004 Staff assignments and availability at `48d4a82a797c9678b7048e0915913bfcdfd65f33`. The exact PR head passed CI, CodeQL, dependency review, API container build and repository governance. PPL-004 remains partial: durable availability and assignment storage, concurrency-safe conflict serialization, authenticated APIs, audit/outbox, timetable integration and staff workspace remain outstanding.
 - **PR #936** and **PR #937** are overlapping earlier draft branches. PR #939 carries the selected changes onto a fresh main-based branch; do not merge the earlier branches independently without reconciling duplicate COM-001/catalogue paths.
-- The historical failing pull-request run was PR #945, not PR #940: stale 66/25-vs-branch catalogue assertions failed before the catalogue baseline was corrected. PR #948's final exact head passed all five required workflows; the stale PR #945 failure is retained as historical evidence, not presented as a successful check.
+- The historical failing pull-request run was PR #945, not PR #940: stale catalogue assertions failed before the catalogue baseline was corrected. The corrected PR #948 exact head passed all five required workflows; the stale PR #945 failure is retained as historical evidence, not presented as a successful check. PR #958 merged MAC-001 tenant administration command policy at `5c0cfe85c660ad25343b2c78bac1e84df0f0b83a`; all five exact-head workflows passed.
 - No module is promoted to fully implemented or verified complete by these catalogue updates.
 ## 2. Canonical 91-module register
 
@@ -480,3 +480,12 @@ MongoDB loan/copy persistence, one-active-loan concurrency indexes, holds/reserv
 The branch adds a pure privileged tenant-command authorization policy. It requires a platform-scoped tenant-management grant, fresh phishing-resistant MFA for both requester and independent approver, exact approval binding to target tenant/action/expected version, a documented reason, idempotency and a ten-minute command lifetime. Provisioning requires expectedVersion zero; existing tenant lifecycle commands require a positive version.
 
 This does not execute tenant lifecycle transitions or implement tenant registry APIs, IAM-005 grant/session lookup, approval workflow persistence/quorum, provisioning saga, MongoDB command/idempotency persistence, transactional audit/outbox, command worker, MAC tenant workspace, infrastructure/secret/Vercel orchestration or replica-set/browser acceptance. The service must re-check tenant version and active grants inside the execution transaction.
+
+
+## 17. Status addendum — PR #958 and current parallel learning work
+
+Primary mainline is 82 In progress / 9 Planned after PR #958 merged MAC-001 tenant administration command policy at `5c0cfe85c660ad25343b2c78bac1e84df0f0b83a`. All five exact-head workflows passed. MAC-001 is a policy foundation, not complete tenant provisioning, tenant lifecycle execution or the complete MAC workspace.
+
+A subsequent LRN-001 student course-space increment is under development on branch `feat/lrn-001-course-learning-workspace-20261222`. It adds an authenticated, tenant-scoped read model over active student enrolments, authoritative course offerings and course records; strict response validation; student workspace course cards and assignment filtering; and service/contract tests. It reuses the established `learning.assignment.self.read` entitlement to avoid introducing an unseeded permission. This work is not yet merged or accepted; CI must verify the exact PR head.
+
+The research and module-status figures above describe the primary mainline only. Do not combine proposal-branch increments or companion repository counts with mainline counts.
