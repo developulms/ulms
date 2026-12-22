@@ -27,4 +27,4 @@ Issue immutable, tenant-bound receipts only after a payment has been authoritati
 6. Add browser journeys, accessibility tests, retention policy, operational monitoring and provider sandbox evidence.
 
 ## Acceptance boundary
-This is a policy-only implementation increment. FIN-004 remains **Planned** in the canonical 91-module register until its persisted service, authenticated API, user workflow, audit/outbox, replica-set and browser acceptance criteria pass. A green policy test does not constitute a completed receipt module.
+This is a policy-only implementation increment. FIN-004 remains **In progress** in the canonical 91-module register until its persisted service, authenticated API, user workflow, audit/outbox, replica-set and browser acceptance criteria pass. A green policy test does not constitute a completed receipt module.
