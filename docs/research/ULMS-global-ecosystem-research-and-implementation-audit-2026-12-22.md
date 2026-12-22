@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Main baseline:** 39aaf54b987b13389fb9bd41c9253abaa5917701 (base SHA reported by current open PRs)  
+**Main baseline:** 09c8894dab627571cbac280664341c82a1d54638 (after PR #938 research/catalogue documentation merge)  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -11,16 +11,17 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The current canonical catalogue contains **91 atomic modules across 16 workstreams: 66 In progress, 25 Planned, 0 fully implemented and accepted, and 0 verified complete**. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The main baseline at 09c8894 contains **91 atomic modules across 16 workstreams: 66 In progress, 25 Planned, 0 fully implemented and accepted, and 0 verified complete**. The proposed consolidated PR #939 branch carries seven partial module increments and a synchronized catalogue at **73 In progress / 18 Planned**. Until PR #939 passes exact-head checks and is merged, 66/25 remains the main-branch status; 73/18 is the proposed branch status. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
-Two open programme PRs need explicit reconciliation before merge:
-- **PR #936** is a 31-commit draft proposing seven partial increments (COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003) and a 73/18 catalogue count.
-- **PR #937** is an 8-commit ready-for-review PR proposing a COM-001 policy foundation and a 67/24 count.
-- Both use the same main base SHA and touch the same eight COM-001/catalogue/research paths. PR #936 already includes COM-001 in its broader seven-module proposal. Their catalogue and policy changes must be reconciled; do not merge both unchanged or treat either branch count as current main.
-- At this audit snapshot, neither PR had returned combined commit-status records through the connected status endpoint. Required exact-head checks must be inspected before any merge decision.
+The repository programme checkpoint after the 22 December documentation merge is:
 
+- **PR #938** merged to main (commit 09c8894dab627571cbac280664341c82a1d54638): global ecosystem research, canonical module index, planned-module backlog and FIN-001 acceptance specification.
+- **PR #939** is the consolidated integration branch for seven partial module increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002 and REC-003. It also synchronizes the catalogue, frontend module data/integrity tests, traceability, roadmap and documentation. Its proposed catalogue is 73 In progress / 18 Planned. It is not merged.
+- **PR #936** and **PR #937** are overlapping earlier draft branches. PR #939 carries the selected changes onto a fresh main-based branch; do not merge the earlier branches independently without reconciling duplicate COM-001/catalogue paths.
+- PR #939's first exact-head CI run found one stale frontend test expectation (66/25 versus the branch's 73/18). The assertion was corrected in commit f1298566914120de1590623bf2aadbc06563c4a2, and the PR was marked ready so exact-head workflows can rerun. CI results for that new head are pending at this audit checkpoint.
+- No module is promoted to fully implemented or verified complete by these catalogue updates.
 ## 2. Canonical 91-module register
 
 The following counts were parsed directly from the row-level Markdown catalogue, not copied from historical audit summaries.
@@ -43,7 +44,7 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Offline and device capabilities | 5 | 4 | 1 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
-| **Total** | **91** | **66** | **25** |
+| **Total (main baseline)** | **91** | **66** | **25** |
 
 ### Counting and acceptance rules
 
@@ -240,3 +241,10 @@ The branch proposed for PR #939 carries the seven module increments previously d
 
 The COM-001 policy received additional hardening in the reconciled branch: persisted approval records are revalidated for identifier, canonical timestamp and creator/approver separation, and approval evidence is copied into an immutable snapshot. Regression tests were added for missing/malformed/self-approved evidence and mutation through shared references. These tests are pending exact-head CI; no test pass is claimed until the workflow reports success.
 
+
+
+## 10. Consolidated delivery branch status
+
+PR #939 (feat/parallel-modules-reconciled-20261222) is a main-based integration branch, not mainline. It carries the seven module increments and updates the row-level catalogue to 73 In progress / 18 Planned. The branch also corrects the frontend catalogue status test that had failed against the earlier 66/25 baseline. Exact-head CI is required before merge. The canonical main status remains 66/25 until merge.
+
+The branch's seven modules remain partial. Their status must not be interpreted as whole-module acceptance. The 18 Planned modules remain in scope and are enumerated in docs/modules/PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md.
