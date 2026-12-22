@@ -53,6 +53,7 @@ test("rejects high-cardinality or unsupported dimension values", () => {
 
 test("enforces metric value bounds and recent canonical observation windows", () => {
   assert.throws(() => createPrivacySafeMetricSample(sample({ value: -1 }), now));
+  assert.throws(() => createPrivacySafeMetricSample(sample({ value: 1.5 }), now));
   assert.throws(() => createPrivacySafeMetricSample(sample({ value: 1e20 }), now));
   assert.throws(() => createPrivacySafeMetricSample(sample({ observedAt: "2026-12-23T00:00:00.000Z" }), now));
   assert.throws(() => createPrivacySafeMetricSample(sample({ observedAt: "2026-12-21T00:00:00.000Z" }), now));
