@@ -11,16 +11,16 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The main baseline at 09c8894 contains **91 atomic modules across 16 workstreams: 66 In progress, 25 Planned, 0 fully implemented and accepted, and 0 verified complete**. The proposed consolidated PR #939 branch carries seven partial module increments and a synchronized catalogue at **74 In progress / 17 Planned**. Until PR #939 passes exact-head checks and is merged, 66/25 remains the main-branch status; 73/18 is the proposed branch status. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The mainline now includes PR #940 (merge commit `745f3ece5420e552f8f616846118c844a119060c`) and PR #940's eight partial module increments. The 91-module register currently records **75 In progress, 16 Planned, 0 fully implemented and accepted, and 0 verified complete**. A later PR #941 branch adds a FIN-002 ledger policy foundation and proposes 75/16 until merged. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
 The repository programme checkpoint after the 22 December documentation merge is:
 
 - **PR #938** merged to main (commit 09c8894dab627571cbac280664341c82a1d54638): global ecosystem research, canonical module index, planned-module backlog and FIN-001 acceptance specification.
-- **PR #939** is the consolidated integration branch for eight partial module increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. It also synchronizes the catalogue, frontend module data/integrity tests, traceability, roadmap and documentation. Its proposed catalogue is 73 In progress / 18 Planned. It is not merged.
+- **PR #940** superseded PR #939 and merged eight partial increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. The merge commit is `745f3ece5420e552f8f616846118c844a119060c`. Post-merge push workflows passed CI, CodeQL, dependency review, API container build and repository governance.
 - **PR #936** and **PR #937** are overlapping earlier draft branches. PR #939 carries the selected changes onto a fresh main-based branch; do not merge the earlier branches independently without reconciling duplicate COM-001/catalogue paths.
-- PR #939's first exact-head CI run found one stale frontend test expectation (66/25 versus the branch's 73/18). The assertion was corrected in commit f1298566914120de1590623bf2aadbc06563c4a2, and the PR was marked ready so exact-head workflows can rerun. CI results for that new head are pending at this audit checkpoint.
+- An earlier PR #940 pull-request CI run failed on a stale catalogue assertion before the final head was updated. The final merged main commit subsequently passed the push-triggered CI and all four other required workflows. The earlier failed run is retained as historical evidence, not the current mainline status.
 - No module is promoted to fully implemented or verified complete by these catalogue updates.
 ## 2. Canonical 91-module register
 
@@ -317,3 +317,51 @@ Additional primary sources:
 ### Current consolidated PR status
 
 PR #939 latest checked head: `6ee810527a613b1a0418e29b30745c62d7d1469b`. The latest exact-head workflows have been queued on the current head; their results are pending. Do not merge until dependency review, CI, CodeQL, API container and repository governance all pass on this exact commit. Do not merge until all required checks on this exact head pass.
+
+
+## 12.22 late checkpoint — FIN-002 and refreshed global research
+
+### Mainline and active delivery
+
+- PR #940 is merged to `main` at `745f3ece5420e552f8f616846118c844a119060c`.
+- Its merge commit's push workflows passed: ULMS continuous integration, CodeQL, dependency review, API container image and repository governance.
+- Mainline catalogue after PR #940: 74 In progress / 17 Planned.
+- A new FIN-002 policy branch, `feat/fin-002-ledger-policy-20261222`, introduces append-only student-account ledger validation, minor-unit debit/credit arithmetic, duplicate/idempotency checks, immutable entries and one-time compensating reversals. The branch proposes 75 In progress / 16 Planned; it is not mainline until its PR is merged and verified.
+- FIN-002 is policy-only. No MongoDB persistence, unique index concurrency, trusted tenant binding, API, audit/outbox, Finance UI, payment settlement or replica-set acceptance is claimed.
+- Whole-module acceptance remains 0. No module is promoted solely because a policy helper or isolated test exists.
+
+### Updated global research and design implications
+
+The external research is an implementation reference set, not a claim of standards certification or legal compliance.
+
+| Domain | Current authoritative reference | ULMS implementation direction |
+|---|---|---|
+| Higher-education system interoperability | 1EdTech Edu-API v1.0: https://standards.1edtech.org/edu-api/ | Define canonical university organization, course, enrollment and outcome exchange contracts; adapter/version boundary and conformance tests. |
+| Learning tool integrations | 1EdTech LTI 1.3 Advantage: https://standards.1edtech.org/lti/guides/implementation_guide/implementation-guide | OIDC/JWT-secured tool launch, scoped services, assignment/grade exchange, explicit registration and tenant-bound trust. |
+| Learning content and assessment portability | 1EdTech QTI 3.0: https://www.imsglobal.org/spec/qti/v3p0/impl/ ; CASE and Open Badges: https://www.1edtech.org/specifications | Separate assessment item interchange, competency frameworks and verifiable credentials from internal source-of-truth records. |
+| European academic mobility | Erasmus Without Paper: https://erasmus-plus.ec.europa.eu/nl/european-student-card-initiative/ewp/how-it-works | Mobility workflow and institutional exchange adapters; preserve institution authority and consent/legal basis. |
+| Authentication and federation | IETF OAuth 2.0 Security BCP RFC 9700: https://www.rfc-editor.org/rfc/rfc9700.html | Authorization Code + PKCE, strict redirect/token validation, least-privilege scopes, modern threat mitigations and session lifecycle controls. |
+| Cybersecurity governance | NIST CSF 2.0: https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20 | Govern, identify, protect, detect, respond and recover controls mapped to platform risks and operational evidence. |
+| Accessibility | W3C WCAG 2.2 Recommendation: https://www.w3.org/TR/2023/REC-WCAG22-20231005/ | Target WCAG 2.2 AA across responsive workspaces, keyboard/screen-reader behavior, focus, forms, contrast, zoom and mobile. No conformance claim without evaluation. |
+| Privacy and data protection | GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en | Purpose limitation, data minimisation, accuracy, retention, access controls, processor governance and data-subject workflows. |
+| EU AI regulation | Current Commission AI Act implementation timeline: https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act | Inventory each AI use case, classify by intended purpose and applicable date, preserve human oversight, traceability, transparency and contestability. Re-check amendments and dates before deployment. |
+| Money and currencies | SIX ISO 4217 maintenance agency: https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html | Validate currency membership against versioned PLT-006 registry; three-letter shape checks are insufficient. Persist monetary values as integer minor units. |
+| MongoDB transactional data | Transactions and production considerations: https://www.mongodb.com/docs/manual/core/transactions/ ; https://www.mongodb.com/docs/manual/core/transactions-production-consideration/ | Use replica-set transactions only where cross-document atomicity is needed; keep transactions bounded and make write concern/retry behavior explicit. |
+| MongoDB event propagation | Change streams: https://www.mongodb.com/docs/manual/changestreams/ | Use durable resume-token handling, idempotent consumers, replay/recovery and tenant-safe event routing; change streams are not a replacement for a transactional outbox. |
+| API contracts | OpenAPI 3.1: https://spec.openapis.org/oas/v3.1.0.html | Generate and validate REST contracts, client SDKs and conformance tests from versioned schemas. |
+| Observability | OpenTelemetry semantic conventions: https://opentelemetry.io/docs/specs/semconv/ | Standardize traces, metrics and logs across API, worker, event, database and infrastructure boundaries for MAD operational visibility. |
+
+### Ecosystem-wide engineering priorities
+
+1. Preserve the 91 module IDs and all dependency edges. Do not equate catalogue status with completion.
+2. Finish whole-project frontend coverage: each module must map to a real workspace route, responsive cards/tabs, role-aware states, API contracts and explicit backend readiness.
+3. Close the common platform path: trusted tenant context → identity/authorization → domain service → MongoDB transaction → audit/outbox → worker/event → MAD observability.
+4. Implement FIN-001 fee resolution before FIN-002 charge posting is wired to it; FIN-002 must integrate with verified FIN-003 settlement and FIN-005 award evidence without trusting client assertions.
+5. Keep MAC configuration, secret references, feature flags, integrations and Vercel synchronization governed through platform control-plane APIs; never expose secrets in frontend bundles.
+6. Treat offline storage and sync as conflict-aware workflows with explicit data-classification and privacy boundaries; do not cache sensitive academic records indiscriminately.
+7. Require exact-head CI, CodeQL, dependency review, replica-set integration tests, browser/accessibility evidence and documentation sync before calling any module accepted.
+
+### Companion repository reconciliation
+
+The original `helloinnovators4/ulms` repository remains a separate parity target. The current connected GitHub session has not yet established a verified file-by-file parity snapshot for its default branch. Do not infer it is identical to `developulms/ulms`, and do not overwrite it. Reconcile by stable module IDs, commit histories, architecture decisions, API contracts, tests and acceptance evidence; preserve unique legacy work.
+
