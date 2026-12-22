@@ -125,3 +125,60 @@ Keep the existing in-flight work active while advancing independent foundations 
 ## Change record
 
 This checkpoint is accompanied by a narrow CI repair: stale test expectations are corrected from 63/28 to the canonical 64/27. No module is promoted to complete. Acceptance remains contingent on exact-head CI and the relevant end-to-end evidence.
+
+
+## Live follow-up — 22 December 2026, 10:20 UTC+03:00
+
+### Current mainline recheck
+
+- Current main tree: **1,103 recursive tree entries** (the earlier 1,102 count in this document is superseded).
+- Current original repository tree: **522 recursive entries**, based on the latest repository parity snapshot. The original account is connected with read access; this audit did not write to it.
+- Canonical mainline register remains **91 modules / 64 In progress / 27 Planned / 0 fully implemented and verified**.
+- Mainline head: `5ff17b8c8d6e4e78559ad2de5e0fa40663a514f2`, commit `fix(ci): align module catalogue assertions with canonical 64/27 baseline (#929)`.
+
+### CI repair outcome
+
+The stale catalogue assertions identified above were corrected by PR #929 and merged to main. Exact-head checks observed on commit `5ff17b8c8d6e4e78559ad2de5e0fa40663a514f2`:
+
+- ULMS continuous integration: **success** (run 50998786210). Frozen-lockfile dependency installation, three-member MongoDB replica-set startup, authenticated worker-role MongoDB startup, TypeScript typecheck, workspace build and test step completed successfully.
+- Repository governance: **success** (run 50998786211).
+- CodeQL: **in progress at the time of this follow-up** (run 50998786232); do not report it as passed until its conclusion is successful.
+
+The previous CI failure is therefore repaired on the new mainline head. The repair changed stale test expectations only; module scope and completion statuses are unchanged.
+
+### Parallel delivery inventory and guardrails
+
+The live open-PR inventory contains multiple draft delivery branches covering tenant lifecycle, platform configuration, feature flags, regional settings, announcements, student/staff profiles, academic progression, grades/transcripts, finance, library, offline synchronization, analytics, developer credentials, MAC/MAD and operations. These branches represent active or proposed slices, not merged mainline functionality. Several are stacked on other feature branches rather than directly on main.
+
+Do not merge draft PRs or treat a green build on a feature branch as mainline acceptance. Before promotion, each branch needs:
+1. dependency/base-branch review and rebase or controlled port to current main;
+2. full diff review for tenant isolation, permission checks, audit/outbox and data invariants;
+3. exact-head CI, CodeQL, dependency review and governance checks;
+4. relevant replica-set and HTTP/browser acceptance tests;
+5. synchronized module catalogue, frontend traceability and documentation.
+
+### Research-source refresh
+
+The current external standards review confirms:
+- 1EdTech's standards portfolio includes higher-education Edu-API, LTI, QTI, Caliper, CASE, CLR, Open Badges and Common Cartridge; use standards adapters with canonical ULMS mappings, and do not claim conformance without the applicable certification process.
+- Open Badges 3.0 has a final specification document dated 29 June 2026; credential issuance and verification should be designed as a trust/status-aware integration, not as ordinary profile metadata.
+- WCAG 2.2 remains the W3C accessibility recommendation and was approved as ISO/IEC 40500:2025; use it as the engineering target with automated and manual workflow testing.
+- Open edX's documented platform combines a core platform, independently deployed applications and React micro-frontends; Moodle's documented extension model emphasizes plugins with stable component APIs and shared permission/configuration/upgrade behavior. Reuse these as architectural patterns, not as a reason to replace the approved ULMS architecture.
+
+Primary source references:
+- https://standards.1edtech.org/
+- https://www.imsglobal.org/spec/ob/v3p0
+- https://www.w3.org/TR/wcag/
+- https://www.w3.org/press-releases/2025/wcag22-iso-pas/
+- https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- https://docs.moodle.org/dev/Moodle_architecture
+
+### Next execution order
+
+1. Preserve and continue the existing feature branches; resolve stacked dependency chains before promotion.
+2. Keep the whole-project frontend ahead of backend parity only where API contracts and real data are available; show explicit pending states rather than fabricated completion.
+3. Advance independent module slices in parallel: Library, Finance, Records/Transcripts, Communications, People, Developer ecosystem, Integrations, Offline/Device, and Operations.
+4. Close cross-cutting acceptance gaps: tenant-bound worker/webhook context, production identity/MFA lifecycle, shared audit writer, durable outbox delivery, replica-set failure/recovery, backup/restore and MAD telemetry.
+5. Reconcile original-only implementation evidence file by file; do not overwrite or claim write synchronization to the read-only original repository.
+
+**Status rule:** no module is promoted to fully implemented or verified by this follow-up. The canonical total remains 91 / 64 / 27 / 0.
