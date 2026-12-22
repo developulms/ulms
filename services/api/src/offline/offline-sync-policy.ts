@@ -25,7 +25,7 @@ export interface OfflineMutationEnvelope {
   readonly idempotencyKey: string;
   readonly classification: "public" | "internal";
   readonly queuedAt: string;
-  readonly expiresAt?: string;
+  readonly expiresAt: string;
   readonly state: OfflineSyncState;
   readonly syncReceiptId?: string;
   readonly serverVersion?: number;
