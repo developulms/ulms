@@ -674,3 +674,33 @@ This is deliberately a narrow first increment, not a platform-wide health system
 - **Canonical catalogue:** 91 modules / 16 workstreams / **88 In progress / 3 Planned / 0 fully accepted / 0 verified complete**. The remaining Planned modules are DEV-002, ANA-003 and ANA-004.
 - **PR #976 — MAD-001:** merged at `6b29dcc5894bc422a1ac73126a89b136f1c9ec46`. The authenticated MAD workspace now polls the public API liveness and readiness endpoints with no-store requests, no bearer token forwarding, strict response contracts and stale-response guards. It reports only the API instance reached by the dashboard; it does not establish fleet-wide, worker, queue/outbox, provider, infrastructure, SLI/SLO history, capacity or incident health. The exact-head CI, CodeQL, dependency review and repository-governance workflows passed. MAD-001 remains partial and unaccepted.
 - **Companion repository:** the latest inspected 91-row catalogue remains 75 In progress / 16 Planned; code and acceptance parity are not implied by the primary merge.
+
+
+## DEV-002 registered-scope proposal and global research refresh — 22 December 2026
+
+The fresh branch `feat/dev-002-registered-scopes-current-main-20261222` ports the DEV-002 policy foundation onto the post-PR #976 mainline. It adds a trusted DEV-001 registered-scope set to credential creation and request evaluation; credentials cannot request arbitrary scope strings, and deregistered scopes fail closed. It also validates trusted tenant/platform actor context, environment-matched non-secret prefixes, SHA-256 digest-only metadata, constant-time digest comparison, bounded quotas and validity, and optimistic-versioned revocation with actor/reason/timestamp. The proposal branch is **89 In progress / 2 Planned** (ANA-003 and ANA-004); primary mainline remains **88/3** until merge. The policy does not issue or reveal secrets, persist credentials, atomically reserve quota, enforce gateway middleware, integrate IAM-005 approvals, emit transactional audit/outbox, manage KMS/pepper rotation or deliver the developer portal. No module is complete.
+
+### Research findings to carry into implementation
+
+- **1EdTech:** Edu-API (higher education enterprise data), LTI 1.3/LTI Advantage (tool launch and services), QTI (assessment exchange), Caliper (learning analytics), CASE (competency frameworks), and Open Badges/CLR (portable achievements) are complementary standards. Do not collapse them into one generic API schema.
+- **Erasmus Without Paper:** use versioned provider adapters for student mobility agreements, nominations, learning agreements, changes, mobility status and transcript exchange.
+- **GDPR:** implement the principles of lawfulness/fairness/transparency, purpose limitation, minimisation, accuracy, storage limitation, integrity/confidentiality and accountability as data inventory, consent/legal-basis, retention, access, export/deletion and incident-response controls.
+- **EU AI Act:** Annex III identifies specific educational intended uses such as admissions/access, learning-outcome evaluation, level placement and certain test-proctoring/cheating-monitoring functions. Not every educational AI tool is automatically high-risk; classification depends on intended purpose and Article 6 conditions. Profiling remains high-risk. Keep AI advisory by default and require documented risk classification, human oversight, traceability, contestability and legal review before decision-affecting use.
+- **WCAG 2.2:** use as the web/PWA accessibility target with automated checks plus keyboard, screen-reader, zoom/reflow and mobile testing.
+- **ISO 21001:2025:** use as an education-organization quality-management reference; do not imply product functionality is certification.
+- **Extensibility benchmarks:** Open edX's platform/application and micro-frontend boundaries and Canvas's OAuth2 developer keys, API scopes and OpenAPI 3.0 illustrate why ULMS needs explicit extension boundaries, scoped credentials, versioning, compatibility/deprecation and audited lifecycle management.
+- **MongoDB:** use replica-set/sharded-cluster multi-document transactions for cross-document invariants with explicit read/write concerns; also require single-document atomicity, schema validation, tenant-scoped unique indexes, idempotency, transactional outbox and measured restore/failover.
+
+Primary references:
+- 1EdTech standards portal: https://standards.1edtech.org/
+- Edu-API v1.0: https://standards.1edtech.org/edu-api/
+- LTI 1.3: https://www.1edtech.org/standards/lti
+- Erasmus Without Paper: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp
+- GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- EU AI Act consolidated text (27 July 2026): https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng
+- AI Act education guidance: https://ai-act-service-desk.ec.europa.eu/en/education-and-vocational-training
+- WCAG 2.2: https://www.w3.org/TR/WCAG22/
+- ISO 21001:2025: https://www.iso.org/standard/21001
+- Open edX architecture: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- Canvas API and OpenAPI: https://canvas.instructure.com/doc/api/index.html
+- MongoDB transactions: https://www.mongodb.com/docs/manual/core/transactions/
