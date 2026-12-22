@@ -151,6 +151,7 @@ export function revokeApiCredential(currentValue:unknown,trustedTenantId:unknown
  if(expected!==current.version)throw new ConflictException("Credential version is stale.");
  if(expected===Number.MAX_SAFE_INTEGER)throw new ConflictException("Credential version cannot be incremented safely.");
  const revokedAt=instant(source.revokedAt,"revokedAt");
+ if(Date.parse(revokedAt)<Date.parse(current.issuedAt))fail("Credential revocation cannot predate issuance.");
  if(typeof source.reason!=="string"||source.reason.trim()!==source.reason||source.reason.length<10||source.reason.length>500)fail("Revocation reason must be 10–500 characters of trimmed text.");
  return Object.freeze({...current,status:"revoked",version:expected+1,revokedAt,revokedBy:actor.actorId,revocationReason:source.reason}) as ApiCredentialRecord;
 }
