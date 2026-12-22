@@ -1,8 +1,8 @@
 # Planned-module execution backlog — 2026-12-22
 
 **Source:** canonical docs/modules/catalog.md on development main after PR #940 merged.  
-**Scope:** all 17 modules currently marked Planned on this branch.  
-**Mainline status:** development main records 74 In progress / 17 Planned after PR #940 merged; the 17 listed modules remain Planned until implementation work actually begins.  
+**Scope:** all 14 modules currently marked Planned on this branch.  
+**Mainline status:** development main records 77 In progress / 14 Planned after PR #940 merged; the 17 listed modules remain Planned until implementation work actually begins.  
 **Rule:** this is a sequencing aid, not a status promotion. A module remains Planned until implementation work actually begins and is reflected consistently in the catalogue, frontend traceability, acceptance notes and tests.
 
 ## Complete planned inventory
@@ -10,11 +10,7 @@
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
 | LRN-001 — Course learning workspace | Learning operations | ACA-005, IAM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| REC-005 — Academic transcript management | Grades and academic records | REC-004 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| PPL-004 — Staff assignments and availability | Student, staff and faculty | PPL-002 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | PPL-005 — People documents and credentials | Student, staff and faculty | PPL-001, PPL-002 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-
-| FIN-002 — Student billing and account ledger | Finance and payments | FIN-001, PPL-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | FIN-003 — Payment processing | Finance and payments | FIN-002, INT-001, INT-004 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | FIN-006 — Refunds and financial adjustments | Finance and payments | FIN-002, FIN-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | LIB-003 — Circulation and loan management | Library services | LIB-001, PPL-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
