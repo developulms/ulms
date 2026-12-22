@@ -30,6 +30,13 @@ Maintain an attributable, tenant-scoped student account ledger for charges, cred
 9. Deliver student and finance-staff workspaces with permissions, pagination, statement views and clear pending/posted/reversed states.
 10. Add reconciliation, period close, reporting, retention and operational runbooks.
 
+## Additional policy slice delivered in this branch
+
+- A linked compensating-entry policy reconstructs and revalidates the original balanced journal under trusted tenant context.
+- It swaps debit/credit sides for every original posting, preserves account, amount, currency and memo, requires a new idempotency key and bounded reason, and returns immutable linked output.
+- It rejects cross-tenant source entries, malformed/unknown request fields and reuse of the original idempotency key.
+- This policy cannot determine whether an entry is posted, already reversed or eligible for reversal; the service must load the authoritative journal and enforce one-time reversal transactionally.
+
 ## Acceptance gates
 
 - [ ] Replica-set integration tests prove atomic journal + postings + idempotency + outbox.

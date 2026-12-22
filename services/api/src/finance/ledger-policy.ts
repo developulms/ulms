@@ -138,3 +138,72 @@ export function createBalancedLedgerEntry(input: unknown, trustedTenantId: unkno
     creditTotalMinor
   });
 }
+
+
+export interface LedgerReversal {
+  readonly originalEntryId: string;
+  readonly reason: string;
+  readonly entry: BalancedLedgerEntry;
+}
+
+/**
+ * Builds a compensating journal entry that exactly reverses an existing balanced entry.
+ * This policy does not prove that the original entry is posted, unreversed or persisted;
+ * the transactional service must load it by tenant and ID, enforce one-time reversal,
+ * reserve the new idempotency key, and persist the reversal plus audit/outbox atomically.
+ */
+export function createLedgerReversal(
+  originalInput: unknown,
+  trustedTenantId: unknown,
+  reversalInput: unknown
+): LedgerReversal {
+  const tenantId = identifier(trustedTenantId, "trustedTenantId");
+  const original = strictRecord(
+    originalInput,
+    ["tenantId", "idempotencyKey", "postings", "currency", "debitTotalMinor", "creditTotalMinor"],
+    ["tenantId", "idempotencyKey", "postings"],
+    "original ledger entry"
+  );
+  if (original.tenantId !== tenantId) fail("Original ledger entry belongs to a different tenant.");
+  const validatedOriginal = createBalancedLedgerEntry(
+    { idempotencyKey: original.idempotencyKey, postings: original.postings },
+    tenantId
+  );
+  if ((original.currency !== undefined && original.currency !== validatedOriginal.currency) ||
+      (original.debitTotalMinor !== undefined && original.debitTotalMinor !== validatedOriginal.debitTotalMinor) ||
+      (original.creditTotalMinor !== undefined && original.creditTotalMinor !== validatedOriginal.creditTotalMinor)) {
+    fail("Original ledger entry totals or currency do not match its postings.");
+  }
+  const request = strictRecord(
+    reversalInput,
+    ["originalEntryId", "idempotencyKey", "reason"],
+    ["originalEntryId", "idempotencyKey", "reason"],
+    "ledger reversal"
+  );
+  const originalEntryId = identifier(request.originalEntryId, "originalEntryId");
+  if (typeof request.idempotencyKey !== "string" ||
+      !IDEMPOTENCY_KEY.test(request.idempotencyKey) ||
+      request.idempotencyKey === validatedOriginal.idempotencyKey) {
+    fail("A distinct valid reversal idempotency key is required.");
+  }
+  if (typeof request.reason !== "string" ||
+      request.reason.trim().length < 8 ||
+      request.reason.trim().length > 500) {
+    fail("A ledger reversal reason must contain between 8 and 500 characters.");
+  }
+  const entry = createBalancedLedgerEntry({
+    idempotencyKey: request.idempotencyKey,
+    postings: validatedOriginal.postings.map(posting => ({
+      accountId: posting.accountId,
+      side: posting.side === "debit" ? "credit" : "debit",
+      amountMinor: posting.amountMinor,
+      currency: posting.currency,
+      ...(posting.memo ? { memo: posting.memo } : {})
+    }))
+  }, tenantId);
+  return Object.freeze({
+    originalEntryId,
+    reason: request.reason.trim(),
+    entry
+  });
+}
