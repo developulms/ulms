@@ -88,7 +88,7 @@ export function returnLibraryLoan(current:LibraryLoan,trustedTenantId:unknown,in
   if(returnedAt<current.checkedOutAt)fail("returnedAt cannot precede checkout.");
   const returnedBy=identifier(source.returnedBy,"returnedBy"),reason=typeof source.reason==="string"&&source.reason.trim()===source.reason&&source.reason.length>0&&source.reason.length<=500?source.reason:fail("Return reason is required.");
   const version=current.version+1;
-  return Object.freeze({...current,state:"returned",version,events:Object.freeze([...current.events,event(current.loanId+":"+version,"returned",returnedBy,returnedAt,reason,version)])});
+  return Object.freeze({...current,state:"returned",version,events:Object.freeze([...current.events,event(current.loanId+":"+version,"returned",returnedBy,returnedAt,reason,version)])}) as LibraryLoan;
 }
 
 /** Marks an active loan lost without creating a fine; financial assessment belongs to the governed fines/ledger workflow. */
@@ -101,5 +101,5 @@ export function markLibraryLoanLost(current:LibraryLoan,trustedTenantId:unknown,
   const reason=typeof source.reason==="string"&&source.reason.trim()===source.reason&&source.reason.length>0&&source.reason.length<=500?source.reason:fail("Loss reason is required.");
   if(lostAt<current.checkedOutAt)fail("lostAt cannot precede checkout.");
   const version=current.version+1;
-  return Object.freeze({...current,state:"lost",version,events:Object.freeze([...current.events,event(current.loanId+":"+version,"marked_lost",reportedBy,lostAt,reason,version)])});
+  return Object.freeze({...current,state:"lost",version,events:Object.freeze([...current.events,event(current.loanId+":"+version,"marked_lost",reportedBy,lostAt,reason,version)])}) as LibraryLoan;
 }
