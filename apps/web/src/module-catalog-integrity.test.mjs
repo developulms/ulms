@@ -31,7 +31,8 @@ test("the canonical ULMS catalogue contains 91 unique atomic modules", () => {
   assert.equal(new Set(canonicalRows.map(row => row[2])).size, 91);
 });
 
-test("the proposal catalogue mirrors the two documentation catalogues and 16 workstreams", async () => {\n  assert.equal(canonicalSource, catalogueMirror, "uppercase and lowercase canonical catalogues must be byte-identical");
+test("the proposal catalogue mirrors the two documentation catalogues and 16 workstreams", async () => {
+  assert.equal(canonicalSource, catalogueMirror, "uppercase and lowercase canonical catalogues must be byte-identical");
   assert.equal(new Set(canonicalRows.map(row => row[1])).size, 16);
   assert.equal(canonicalRows.filter(row => row[4] === "In progress").length, 90);
   assert.equal(canonicalRows.filter(row => row[4] === "Planned").length, 1);
