@@ -365,3 +365,10 @@ The external research is an implementation reference set, not a claim of standar
 
 The original `helloinnovators4/ulms` repository remains a separate parity target. The current connected GitHub session has not yet established a verified file-by-file parity snapshot for its default branch. Do not infer it is identical to `developulms/ulms`, and do not overwrite it. Reconcile by stable module IDs, commit histories, architecture decisions, API contracts, tests and acceptance evidence; preserve unique legacy work.
 
+
+
+## Additional parallel module increment — PPL-004
+
+PPL-004 Staff assignments and availability now has a pure policy foundation in `services/api/src/people/staff-assignment-policy.ts` with focused regression tests. It enforces tenant/staff/role/actor identifiers, canonical UTC intervals, full availability-window containment, unavailable-window exclusion and non-overlap against active scheduled assignments using half-open interval semantics. The module remains partial: trusted reference resolution, durable availability and assignment storage, concurrency-safe conflict serialization, authenticated APIs, transactional audit/outbox, timetable/leave integration, staff workspace and replica-set/browser acceptance remain outstanding.
+
+The delivery branch proposes **76 In progress / 15 Planned** from the 75/16 mainline. This count must not be reported as mainline until the PPL-004 PR passes exact-head checks and merges. Whole-module acceptance remains zero.
