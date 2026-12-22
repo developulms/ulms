@@ -1,8 +1,8 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #940 merged.  
+**Source:** canonical docs/modules/catalog.md on development main after PR #949 merged.  
 **Scope:** all 14 modules currently marked Planned on this branch.  
-**Mainline status:** development main records 77 In progress / 14 Planned after PR #940 merged; the 17 listed modules remain Planned until implementation work actually begins.  
+**Mainline status:** development main records 76 In progress / 15 Planned; this branch proposes 77 In progress / 14 Planned after REC-005's policy increment. The 14 listed modules remain Planned until implementation work actually begins.  
 **Rule:** this is a sequencing aid, not a status promotion. A module remains Planned until implementation work actually begins and is reflected consistently in the catalogue, frontend traceability, acceptance notes and tests.
 
 ## Complete planned inventory
