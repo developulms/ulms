@@ -189,6 +189,7 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
     minimumCohortSize: report.minimumCohortSize,
     requiresApproval,
     approvalStatus,
+    approvalReference,
     canQueue: approvalStatus !== "pending",
     reauthorizeAtExecution: true as const,
     reauthorizeRecipientsAtDelivery: true as const,
