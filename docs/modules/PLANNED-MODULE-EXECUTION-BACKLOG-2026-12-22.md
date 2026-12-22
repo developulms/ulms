@@ -1,8 +1,8 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #982 merged.  
-**Scope:** all 3 modules remaining Planned on the current mainline after PR #976 merged the MAD-001 serving-API health snapshot. This branch proposes moving DEV-002 into In progress, leaving 2 Planned on the proposal branch. LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
-**Mainline status:** 91 modules / 16 workstreams / 89 In progress / 2 Planned / 0 fully accepted / 0 verified complete after PR #982 merged at `e079f0e6d9a6dc845cc19642a70efc1c9d47e43e`.
+**Source:** canonical docs/modules/catalog.md on development main after PR #989 merged.  
+**Scope:** the 2 modules remaining Planned on mainline after PR #982 merged DEV-002, PR #989 merged the MAD-001 aggregate health policy and PR #986 hardened DEV-002. ANA-003 and ANA-004 remain Planned; LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
+**Mainline status:** 91 modules / 16 workstreams / 89 In progress / 2 Planned / 0 fully accepted / 0 verified complete after PR #989 merged at `0a9b7c33962aa29c273af46eed070fa94a8db0db`.
 
 ## Complete planned inventory
 
@@ -34,7 +34,7 @@
 ## Immediate execution order
 
 1. Keep the three remaining Planned modules visible on mainline: DEV-002, ANA-003 and ANA-004. This proposal branch moves DEV-002 to In progress (89/2); mainline remains 88/3 until merge. MAD-001 is In progress on mainline through PR #976; continue cluster-wide telemetry, worker/provider health, durable alert history and acceptance work.
-2. Continue the highest-value dependency-ready work in parallel: DEV-002 after IAM-005/DEV-001, and ANA-003/ANA-004 after the relevant metrics, communications and IAM foundations; advance MAD-001 alongside OPS-002/OPS-003.
+2. Continue the two remaining Planned modules ANA-003/ANA-004 after their metrics, communications and IAM foundations, while continuing partial-module acceptance work across DEV-002 and MAD-001.
 3. Continue partial active modules (including LRN-001, MAC-003, LIB-005, finance, records, people and offline) in parallel without duplicating already-merged slices.
 4. Each increment should include API, UI, persistence/migration, tests and acceptance documentation where warranted.
 5. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists; run exact-head checks in both repositories independently.

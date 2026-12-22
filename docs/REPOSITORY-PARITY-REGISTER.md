@@ -1243,3 +1243,21 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 - Recursive tracked-file counts: 919 development, 488 recovered; 91 shared paths, 828 development-only paths, 397 recovered-only paths and 1,316 distinct paths.
 - Canonical programme: 91 modules, 39 In progress, 52 Planned, 0 accepted and 0 verified.
 - PR #839 adds IAM-007 metadata-only audit envelope policy; shared transactional writer, complete producer coverage and keyed/external tamper evidence remain open.
+
+
+## Primary/companion checkpoint — post-PR #989 (22 December 2026)
+
+- Primary `developulms/ulms`: `0a9b7c33962aa29c273af46eed070fa94a8db0db`; 91-module catalogue **89 In progress / 2 Planned / 0 fully accepted / 0 verified complete**.
+- Companion `helloinnovators4/ulms`: local catalogue remains **75 In progress / 16 Planned**. PR #337 merged the documentation-only parity update after primary PR #982; no primary-only source code is claimed present in the companion.
+- Primary-only partial increments since the companion snapshot include PR #976 and PR #989 for MAD-001 and PR #982 for DEV-002. Companion implementation requires stable-ID crosswalk, architecture mapping, tenant-isolation/security tests and local acceptance.
+- The two remaining primary Planned modules are ANA-003 and ANA-004. Their design specifications are present in primary `docs/modules/`; this does not change companion status.
+
+
+## Primary/companion checkpoint — post-PR #986 (22 December 2026)
+
+- Primary developulms/ulms mainline: `2095b8f5be329a43eb0cd05a9611fbf85dd32e9b`; 91-module catalogue **89 In progress / 2 Planned / 0 fully accepted / 0 verified complete**.
+- Companion helloinnovators4/ulms local catalogue remains **75 In progress / 16 Planned**.
+- PR #986 merged DEV-002 registered-scope and strict-input hardening. It remains a partial policy increment; durable registry, secret lifecycle, IAM-005 approval, atomic quotas and gateway enforcement remain open.
+- PR #976 and PR #989 remain partial MAD-001 increments; fleet-wide telemetry, worker/provider health, historical SLOs and alert lifecycle remain open.
+- PR #988's ANA-003/ANA-004 specifications do not change either repository's implementation status.
+- The whole-ecosystem standards crosswalk is present in primary `docs/research/`; it is not yet a companion source-code or standards-adapter implementation.
