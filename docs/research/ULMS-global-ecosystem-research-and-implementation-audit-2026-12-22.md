@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Current mainline baseline:** dff7928fb1b75dd946af77712341b63a40550baa (PR #963 merge); **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
+**Current primary mainline baseline:** 4d454609ee015eab0efba351a86854cba54443c5 (PR #964 merge); PR #963 merged LIB-004 at dff7928fb1b75dd946af77712341b63a40550baa; PR #961 merged FIN-006 at 4cce20f494a83b86c80e4d9fdb878f36a822e5a1; PR #958 merged MAC-001 at 5c0cfe85c660ad25343b2c78bac1e84df0f0b83a; **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -11,7 +11,7 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952 and PR #953. Current mainline is **84 In progress / 7 Planned / 0 fully accepted / 0 verified complete**. LIB-003 is proposed on this branch at **81 In progress / 10 Planned** and is not mainline until merged. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952, PR #953, PR #955, PR #958, PR #961, PR #963 and PR #964. Current mainline is **84 In progress / 7 Planned / 0 fully accepted / 0 verified complete**. PR #965 (MAC-003) is open and unverified. This LRN-001 proposal branch moves one Planned module into In progress, producing a branch-only **85 In progress / 6 Planned** split until merged. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
@@ -36,10 +36,10 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Learning operations | 8 | 7 | 1 |
 | Grades and academic records | 5 | 5 | 0 |
 | Student, staff and faculty | 5 | 5 | 0 |
-| Finance and payments | 7 | 6 | 1 |
-| Library services | 5 | 2 | 3 |
+| Finance and payments | 7 | 7 | 0 |
+| Library services | 5 | 4 | 1 |
 | Communication and notices | 5 | 5 | 0 |
-| Master Admin Console | 5 | 3 | 2 |
+| Master Admin Console | 5 | 4 | 1 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
 | Developer ecosystem | 4 | 3 | 1 |
@@ -212,10 +212,10 @@ High-risk academic/financial mutations require human review and immutable histor
 
 ## 8. Immediate queue and current status integrity
 
-- Correct README/roadmap/module-register count references to the reconciled 73/18 candidate baseline; main remains 66/25 until PR #939 merges.
+- Mainline module counts are 84/7 after PR #964; this proposal branch moves LRN-001 into In progress and proposes 85/6. Keep these two figures explicitly separate until merge.
 - Treat older dated audit documents and phase snapshots as historical, not current status authorities.
-- PR #939 consolidates the 15-file parallel-module batch from PR #936, including COM-001, LIB-002, LRN-004, LRN-006 and REC-001–003; PR #937 remains a draft overlap branch and must not merge independently.
-- Run exact-head CI/security checks on PR #939 before merge; no module is accepted by the catalogue status change alone.
+- PR #940 superseded PR #939 and merged the selected COM-001, LIB-002, LRN-004, LRN-006 and REC-001–003/FIN-001 increments; PR #936/#937 are superseded and must not be merged independently.
+- PR #955/#958/#961/#963/#964 are merged; PR #965 (MAC-003) remains an open unverified proposal. No module is accepted by catalogue status change alone.
 - Continue the existing in-progress modules while beginning planned modules with explicit dependencies and acceptance boundaries. Do not mark a module complete because its status changes from Planned to In progress.
 
 ## 9. Sources and repository evidence
@@ -317,7 +317,7 @@ Additional primary sources:
 
 ### Current consolidated delivery status
 
-PRs #940, #945, #948, #949, #950, #951, #952 and #953 are merged. Current mainline is 80 In progress / 11 Planned, with 0 fully accepted or verified modules. The canonical catalogue and its mirror are byte-identical. FIN-002, REC-005, PPL-005 and FIN-003 are partial policy foundations, not complete end-to-end workflows. OFF-003 merged in PR #953 at `10cb1bb9847c45ebab0583322443ec57c6d61212`; mainline now records 80/11.
+PRs #940, #945, #948, #949, #950, #951, #952, #953, #955, #958, #961, #963 and #964 are merged. Current mainline is 84 In progress / 7 Planned, with 0 fully accepted or verified modules. The canonical catalogue and its mirror are byte-identical on this primary branch. FIN-002, REC-005, PPL-005, FIN-003, OFF-003, LIB-003, MAC-001, LIB-004 and the FIN-002/PPL-004 hardening increments remain partial policy or workflow slices, not complete end-to-end modules.
 
 
 ## 12.22 late checkpoint — FIN-002 and refreshed global research
@@ -364,7 +364,7 @@ The external research is an implementation reference set, not a claim of standar
 
 ### Companion repository reconciliation
 
-The original `helloinnovators4/ulms` repository remains a separate parity target. The current connected GitHub session has not yet established a verified file-by-file parity snapshot for its default branch. Do not infer it is identical to `developulms/ulms`, and do not overwrite it. Reconcile by stable module IDs, commit histories, architecture decisions, API contracts, tests and acceptance evidence; preserve unique legacy work.
+The original `helloinnovators4/ulms` repository remains a separate parity target. A documentation parity snapshot was merged in companion PR #333 at `a7822a1e5bc67522e5980ec63a78bdff28fd4bb0`. It records the companion's local 75/16 catalogue versus the primary's post-PR #958 82/9 state at that time. This is not a full file-level or runtime parity claim. The companion retains its own architecture, phase history and acceptance evidence; preserve it and continue stable-ID reconciliation.
 
 
 
@@ -549,3 +549,46 @@ The branch ports the independent balanced-journal policy onto current mainline: 
 ### PPL-004 effective-dated staff assignments and recurring availability
 
 The branch ports a separate policy for effective-dated employment assignments and recurring weekly availability: trusted tenant injection, calendar-valid date ranges, IANA timezone validation, normalized weekly slots using half-open minute intervals, overlap rejection and bounded immutable conflict evaluation. It complements the existing UTC scheduled-assignment policy. Durable tenant-owned persistence, authorization, concurrent conflict serialization, audit/outbox, timetable/leave integration, workspace and replica-set/browser acceptance remain outstanding.
+
+
+## Current programme checkpoint — post-PR #964 and LRN-001 parallel work
+
+Primary mainline is `4d454609ee015eab0efba351a86854cba54443c5` after PR #964 merged FIN-002/PPL-004 policy hardening. The canonical mainline register remains **91 modules / 16 workstreams / 84 In progress / 7 Planned / 0 fully accepted / 0 verified complete**. PR #965 (MAC-003 privileged security policy administration) is open, but its exact-head checks have not been reported and it is not merge-ready.
+
+This branch begins the previously Planned LRN-001 Course learning workspace in parallel. Its proposed catalogue is **85 In progress / 6 Planned**; this is branch-only until PR review and exact-head CI. The increment preserves the existing fail-closed course capability policy and adds an authenticated student course-space projection, strict response contracts, learner course cards, per-offering assignment filtering, service/contract tests and synchronized module documentation. It remains partial: instructor workspace, course content/resource lifecycle, attendance, discussions, assessment, gradebook integration, file delivery, LTI, browser E2E and replica-set acceptance are not included.
+
+### Current 16-workstream mainline roll-up
+
+| Workstream | Total | In progress | Planned |
+|---|---:|---:|---:|
+| Platform and tenant foundations | 6 | 6 | 0 |
+| Identity and access management | 8 | 8 | 0 |
+| Academic administration | 8 | 8 | 0 |
+| Learning operations | 8 | 7 | 1 |
+| Grades and academic records | 5 | 5 | 0 |
+| Student, staff and faculty | 5 | 5 | 0 |
+| Finance and payments | 7 | 7 | 0 |
+| Library services | 5 | 4 | 1 |
+| Communication and notices | 5 | 5 | 0 |
+| Master Admin Console | 5 | 4 | 1 |
+| Master Admin Dashboard | 5 | 4 | 1 |
+| Integration and orchestration | 5 | 5 | 0 |
+| Developer ecosystem | 4 | 3 | 1 |
+| Offline and device capabilities | 5 | 5 | 0 |
+| Operations and reliability | 6 | 6 | 0 |
+| Reporting, search and data insights | 4 | 2 | 2 |
+
+### Research refresh for implementation planning
+
+- **1EdTech Edu-API and LTI:** use Edu-API for higher-education organization/course/enrolment/outcome exchange; use LTI 1.3 Advantage for registered tool launches and scoped assignment/grade services. QTI, CASE, Caliper, Common Cartridge, Open Badges and CLR remain complementary contracts, not interchangeable schemas. Sources: https://standards.1edtech.org/ ; https://www.1edtech.org/standards/edu-api ; https://www.1edtech.org/standards/lti ; https://www.1edtech.org/specifications .
+- **Open Badges 3.0 / CLR:** preserve issuer, subject, criteria, evidence, proof and revocation/verification provenance; do not treat a badge as an official transcript. Source: https://www.1edtech.org/standards/clr .
+- **European mobility:** EWP workflows include institutional agreements, nominations, learning agreements and changes, arrival/departure and transcript exchange. Keep institutional records authoritative and use dedicated mobility adapters. Source: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp/how-it-works .
+- **Browser OAuth:** RFC 10017 (August 2026) supplements RFC 9700 with browser-specific threat and architecture guidance. Review BFF, token-mediating backend and browser-only patterns explicitly; do not assume PKCE alone protects long-lived browser token storage. Source: https://www.rfc-editor.org/rfc/rfc10017.html .
+- **OpenAPI:** v3.2.1 is the published current specification line (10 September 2026); adopt only after validating generator, validator, documentation and client SDK compatibility. Source: https://spec.openapis.org/oas/v3.2 .
+- **Accessibility:** WCAG 2.2 remains the target for responsive workspaces; evaluate full pages at every viewport and include keyboard, focus, accessible authentication, target size, screen-reader and reflow tests. Source: https://www.w3.org/TR/WCAG22/ .
+- **GDPR:** operationalize purpose limitation, minimisation, accuracy, storage limitation, integrity/confidentiality and accountability through data inventory, retention, access, export/deletion and processor workflows. Source: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en .
+- **EU AI Act:** the Commission's updated timeline lists transparency obligations from 2 August 2026, certain amended prohibitions/transitions from 2 December 2026, Annex III high-risk obligations from 2 December 2027 and Annex I product-embedded high-risk obligations from 2 August 2028. Classify education AI by intended purpose and re-check amendments before release. Source: https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act .
+- **MongoDB:** multi-document transactions require replica-set or sharded deployment; keep transactions bounded and pair durable event consumption with a transactional outbox, idempotency, resume-token persistence and replay/recovery. Sources: https://www.mongodb.com/docs/manual/core/transactions-production-consideration/ ; https://www.mongodb.com/docs/manual/changestreams/ .
+- **Extensibility:** Open edX's documented extension points illustrate the open-closed principle: stable core contracts with separately governed extensions. ULMS should keep domain APIs/events stable and place vendor integrations at versioned adapter boundaries. Source: https://docs.openedx.org/projects/edx-platform/en/latest/concepts/extension_points.html .
+
+These are engineering research inputs, not certification or legal-compliance claims.
