@@ -176,7 +176,7 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 All these increments remain partial and unaccepted. Whole-module acceptance remains evidence-gated; green CI and a policy helper do not establish production completeness.
 
 
-## Planned analytics module design specifications
+## Analytics module specifications and implementation status
 
-- [ANA-003 — Secure export and scheduled report delivery](ANA-003-secure-export-and-scheduled-report-delivery.md): authorization-at-execution, tenant-bound recipients, encrypted artifacts, idempotent scheduling, retention/deletion and audit/outbox acceptance.
-- [ANA-004 — Cross-domain search and discovery](ANA-004-cross-domain-search-and-discovery.md): permission-aware tenant pre-filtering, index projection lifecycle, revocation/deletion tombstones, semantic-search safeguards and cross-tenant acceptance.
+- [ANA-003 — Secure export and scheduled report delivery](ANA-003-secure-export-and-scheduled-report-delivery.md): remains Planned on mainline; PR #997 proposes the first secure-export policy slice. Persistence, worker, managed encryption, artifact storage, COM-003 delivery, API/UI and operational acceptance remain open.
+- [ANA-004 — Cross-domain search and discovery](ANA-004-cross-domain-search-and-discovery.md): In progress after PR #993 merged bounded tenant-safe query planning, index projection and source-version policy. Search backend, durable indexing, IAM-004 adapter, API/UI and operational acceptance remain open.
