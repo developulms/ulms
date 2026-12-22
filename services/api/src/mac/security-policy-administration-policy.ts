@@ -79,6 +79,7 @@ export function authorizeSecurityPolicyChange(input:unknown,trustedActorContext:
   const approver=privilegedContext(evidence.approverContext,"security.policy.approve",approvedAt,field+" approver");
   const approvalId=identifier(evidence.approvalId,field+".approvalId"),approvalReason=reason(evidence.approvalReason,field+".approvalReason");
   if(approver.actorId===actor.actorId)fail("Requester cannot approve their own security policy change.");
+  if(approver.grantId===actor.grantId||approver.sessionId===actor.sessionId)fail("Approver must use an independent grant and session.");
   if(seenActors.has(approver.actorId)||seenGrants.has(approver.grantId)||seenApprovalIds.has(approvalId))fail("Approvals must use distinct actors, grants and approval IDs.");
   seenActors.add(approver.actorId);seenGrants.add(approver.grantId);seenApprovalIds.add(approvalId);
   return Object.freeze({approvalId,approvedBy:approver.actorId,approverGrantId:approver.grantId,approverSessionId:approver.sessionId,approverMfaVerifiedAt:approver.mfaVerifiedAt,approvedAt,approvalReason});
