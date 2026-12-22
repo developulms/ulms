@@ -158,7 +158,7 @@ export function evaluateAnnouncementTransition(
   const deny = (code: string): AnnouncementTransitionResult => ({ allowed: false, code, announcement: safeCurrent });
   if (!ID.test(input.actorId) || input.actorId.trim() !== input.actorId ||
       typeof input.expectedVersion !== "number" || !Number.isSafeInteger(input.expectedVersion) ||
-      input.expectedVersion < 1 || !timestamp(input.at, "at") ||
+      input.expectedVersion < 0 || !timestamp(input.at, "at") ||
       !["submit", "approve", "publish", "withdraw"].includes(input.action)) {
     throw new BadRequestException("Announcement transition input is invalid.");
   }
