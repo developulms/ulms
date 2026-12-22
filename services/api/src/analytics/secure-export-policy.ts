@@ -156,7 +156,7 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
   const schedule = validateSchedule(request.schedule, now, context.maxScheduleDays);
   if (schedule && !context.schedulingEnabled) fail("Scheduled exports are not enabled for this requester.");
   const requiresApproval = report.classifications.includes("confidential") || report.visibility === "platform_aggregate_only";
-  let approvalStatus: "not_required" | "pending" | "approved" = "not_required";
+  let approvalStatus: "not_required" | "pending" | "approved" = "not_required";\n  let approvalReference: string | null = null;
   if (requiresApproval) {
     approvalStatus = "pending";
     if (context.approval !== undefined && context.approval !== null) {
@@ -168,7 +168,7 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
       if (approval.status === "approved" && approval.tenantId === context.tenantId && approval.reportId === report.reportId &&
           approval.reportVersion === report.version && approval.requesterSubjectId === context.subjectId &&
           approverSubjectId !== context.subjectId && typeof approval.approvalReference === "string" &&
-          OPAQUE_REFERENCE.test(approval.approvalReference) && expiresAt) approvalStatus = "approved";
+          OPAQUE_REFERENCE.test(approval.approvalReference) && expiresAt) { approvalStatus = "approved"; approvalReference = approval.approvalReference; }
     }
   }
   return Object.freeze({
@@ -205,16 +205,16 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
 /** Re-evaluates persisted export metadata against current tenant/report/permission state. */
 export function evaluateSecureExportExecution(plan: unknown, trustedExecutionContext: unknown, now = new Date()) {
   const source = strictRecord(plan,
-    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "schedule", "rowLimit", "byteLimit", "visibility", "minimumCohortSize", "requiresApproval", "approvalStatus", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"],
-    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "rowLimit", "byteLimit", "visibility", "minimumCohortSize", "requiresApproval", "approvalStatus", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"], "Export plan");
+    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "schedule", "rowLimit", "byteLimit", "visibility", "minimumCohortSize", "requiresApproval", "approvalStatus", "approvalReference", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"],
+    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "rowLimit", "byteLimit", "visibility", "minimumCohortSize", "requiresApproval", "approvalStatus", "approvalReference", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"], "Export plan");
   const context = strictRecord(trustedExecutionContext,
-    ["tenantId", "requesterSubjectId", "reportId", "reportVersion", "reportActive", "requesterActive", "permissionGranted", "recipientReferences", "approvalStillValid", "cohortSize"],
-    ["tenantId", "requesterSubjectId", "reportId", "reportVersion", "reportActive", "requesterActive", "permissionGranted", "recipientReferences", "approvalStillValid"], "Trusted execution context");
+    ["tenantId", "requesterSubjectId", "reportId", "reportVersion", "reportActive", "requesterActive", "permissionGranted", "recipientReferences", "approvalStillValid", "approvalReference", "cohortSize"],
+    ["tenantId", "requesterSubjectId", "reportId", "reportVersion", "reportActive", "requesterActive", "permissionGranted", "recipientReferences", "approvalStillValid", "approvalReference"], "Trusted execution context");
   const recipients = referenceArray(source.recipientReferences, "plan recipients", 1, 20);
   const currentRecipients = referenceArray(context.recipientReferences, "current recipients", 1, 20);
   const approvalStatus = source.approvalStatus;
   const requiresApproval = source.requiresApproval === true;
-  const approvalValid = requiresApproval ? approvalStatus === "approved" && context.approvalStillValid === true : approvalStatus === "not_required";
+  const approvalValid = requiresApproval ? approvalStatus === "approved" && context.approvalStillValid === true && typeof source.approvalReference === "string" && OPAQUE_REFERENCE.test(source.approvalReference) && source.approvalReference === context.approvalReference : approvalStatus === "not_required" && source.approvalReference === null;
   const aggregateValid = source.visibility !== "platform_aggregate_only" ||
     (Number.isSafeInteger(context.cohortSize) && (context.cohortSize as number) >= (source.minimumCohortSize as number));
   const flagsValid = typeof source.requiresApproval === "boolean" && source.canQueue === (approvalStatus !== "pending") && source.reauthorizeAtExecution === true &&
