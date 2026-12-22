@@ -878,3 +878,49 @@ The 91 modules remain grouped in 16 workstreams. Current catalogue distribution 
 - The row-level catalogue and per-workstream summary agree: 91 In progress, 0 Planned, 0 fully accepted, 0 verified complete. The MAD, Developer ecosystem and Analytics table rows were corrected to match the live catalogue.
 - FIN-002 now includes a linked compensating reversal policy foundation. It still requires transactional posted-state loading, durable one-time reversal enforcement, unique idempotency, atomic audit/outbox persistence and replica-set race/retry acceptance.
 - PR #1010 passed exact-head CI, CodeQL, dependency review, API container build and repository governance. PR #1011 passed exact-head CI, CodeQL, dependency review and governance.
+
+
+## External standards and architecture research refresh — 2026-12-22
+
+This refresh records authoritative primary-source references and the concrete engineering consequences for the ULMS programme. These references are design inputs; they do not imply ULMS conformance or legal certification.
+
+### Higher-education interoperability and learning records
+
+- **1EdTech Edu-API** — standardized exchange of higher-education enterprise data between SIS, LMS and campus applications, including organizations, courses, enrollments and outcomes: https://www.1edtech.org/standards/edu-api
+- **LTI 1.3 / LTI Advantage** — secure tool launch and service integration, with role/course context and assignment/grade exchange: https://www.1edtech.org/standards/lti
+- **QTI** — portable assessment items, tests and results; use for assessment import/export and external assessment integrations: https://standards.1edtech.org/qti/
+- **CASE** — competency and academic-standard framework exchange; use for curriculum mapping and outcomes alignment: https://standards.1edtech.org/case/
+- **Caliper Analytics** — common event vocabulary for learning activity capture and analytics: https://standards.1edtech.org/caliper/
+- **Open Badges 3.0 and CLR 2.0** — verifiable achievement assertions and learner-controlled, portable learning/employment records: https://www.1edtech.org/standards/open-badges and https://www.1edtech.org/standards/clr
+- **Common Cartridge** — content packaging and exchange across learning platforms: https://standards.1edtech.org/common-cartridge/
+
+Implementation consequence: keep ULMS domain models canonical and isolate external standards behind versioned adapters; never let a third-party standard's identifiers replace trusted tenant-scoped ULMS identity.
+
+### European identity, privacy and AI governance
+
+- **European Digital Identity Regulation (EU) 2024/1183** establishes the EUDI framework and wallets, including selective disclosure and user control of identity attributes and electronic attestations: https://digital-strategy.ec.europa.eu/en/policies/eudi-regulation
+- **GDPR Article 5 principles** require lawfulness, fairness, transparency, purpose limitation, data minimisation, accuracy, storage limitation, integrity/confidentiality and accountability: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- **EU AI Act Annex III** identifies specific educational AI uses as high-risk, including admissions/access decisions, evaluation of learning outcomes, educational placement/level assessment and monitoring prohibited test behaviour: https://ai-act-service-desk.ec.europa.eu/en/education-and-vocational-training and https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3
+
+Implementation consequence: student-profile and transcript workflows need purpose/consent/legal-basis metadata, field-level access, retention/deletion controls and auditable disclosures. Any AI-assisted admission, progression, grading or exam-monitoring feature requires a documented AI Act classification and human-governance pathway before activation. Do not treat every educational AI tool as automatically high-risk; classify by intended purpose and applicable exceptions, and document the assessment.
+
+### Accessibility, persistence and operational architecture
+
+- **WCAG 2.2** is the W3C Recommendation for web content accessibility across desktop, tablet and mobile: https://www.w3.org/TR/WCAG22/
+- **MongoDB multi-document transactions** provide atomic multi-document operations on replica sets and sharded clusters; production use requires an appropriate replica-set/sharded deployment and careful schema design: https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
+- **MongoDB Change Streams** provide change notifications on collections, databases or deployments for replica sets and sharded clusters: https://www.mongodb.com/docs/manual/changestreams/
+- **OpenTelemetry** provides vendor-neutral APIs/SDKs, instrumentation and collection/export for traces, metrics and logs; it is not the storage or visualization backend: https://opentelemetry.io/docs/what-is-opentelemetry/
+- **Open edX architecture** documents stable APIs, independently deployed applications and micro-frontends as mechanisms for decomposing a large learning platform: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+
+Implementation consequence: apply WCAG 2.2 to each module workflow; use replica-set integration tests for financial, grade, identity and lifecycle transactions; design Change Stream consumers to be resumable and idempotent; keep OpenTelemetry collection separate from the durable metrics backend and MAD visualizations; and use stable API/extension boundaries for domain workspaces.
+
+### Research-to-module traceability
+
+- Edu-API/LTI/QTI/CASE/Caliper: ACA, LRN, REC, INT and DEV.
+- Open Badges/CLR/EUDI: REC, PPL, IAM and DEV.
+- GDPR: IAM, PPL, REC, FIN, ANA, OFF, MAC and all audit/export functions.
+- AI Act: admissions, assessment, gradebook, progression, examination integrity and any future AI decision support.
+- WCAG 2.2: all 91 user-facing module experiences, including MAC/MAD.
+- MongoDB transactions/Change Streams: FIN, REC, IAM, PLT, INT, OPS and transactional outbox.
+- OpenTelemetry: OPS-002, OPS-003 and MAD-001 through MAD-005.
+- Stable APIs/micro-frontends: all 16 workstreams and the approved full-project frontend.
