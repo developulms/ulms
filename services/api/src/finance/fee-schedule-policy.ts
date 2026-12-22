@@ -127,7 +127,10 @@ export function transitionFeeSchedule(current: FeeSchedule, input: FeeScheduleTr
   identifier(current.scheduleId, "scheduleId");
   identifier(current.tenantId, "tenantId");
   const actorId = identifier(input.actorId, "actorId");
-  if (!Number.isSafeInteger(current.version) || current.version < 1 || current.version >= Number.MAX_SAFE_INTEGER) {\n    throw new BadRequestException("Fee schedule version cannot be advanced safely.");\n  }\n  if (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1 || input.expectedVersion !== current.version) {
+  if (!Number.isSafeInteger(current.version) || current.version < 1 || current.version >= Number.MAX_SAFE_INTEGER) {
+    throw new BadRequestException("Fee schedule version cannot be advanced safely.");
+  }
+  if (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1 || input.expectedVersion !== current.version) {
     throw new BadRequestException("Fee schedule version conflict.");
   }
   const at = timestamp(input.at, "at");
