@@ -19,11 +19,15 @@ import { PlatformDemoDataApprovalRepository } from "./platform-demo-data-approva
 import { MadOverviewController } from "./mad-overview.controller";
 import { MadOverviewRepository } from "./mad-overview.repository";
 import { MadOverviewService } from "./mad-overview.service";
+import { PlatformAuthorizationPolicyController } from "./platform-authorization-policy.controller";
+import { PlatformAuthorizationPolicyService } from "./platform-authorization-policy.service";
+import { PlatformAuthorizationPolicyRepository } from "./platform-authorization-policy.repository";
 
 @Module({
   imports: [MongoModule],
   controllers: [
     PlatformAdminGrantInventoryController,
+    PlatformAuthorizationPolicyController,
     PlatformMacAccessController,
     PlatformAuditReadController,
     PlatformDemoDataInventoryController,
@@ -33,6 +37,8 @@ import { MadOverviewService } from "./mad-overview.service";
   ],
   providers: [
     PlatformAdminGrantInventoryRepository,
+    PlatformAuthorizationPolicyRepository,
+    PlatformAuthorizationPolicyService,
     PlatformAdminGrantInventoryService,
     PlatformMacAccessService,
     PlatformAuditReadRepository,
