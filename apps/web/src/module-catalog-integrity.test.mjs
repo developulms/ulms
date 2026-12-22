@@ -92,8 +92,8 @@ test("catalogue roll-ups and frontend traceability summary stay synchronized wit
     ["catalogue mirror", catalogueMirror],
     ["frontend matrix", frontendMatrix]
   ]) {
-    assert.match(document, /88 In progress/ , label + " must report 87 in-progress modules");
-    assert.match(document, /3 Planned/ , label + " must report 4 planned modules");
+    assert.match(document, /88 In progress/ , label + " must report 88 in-progress modules");
+    assert.match(document, /3 Planned/ , label + " must report 3 planned modules");
   }
   const totals = canonicalSource.split("## Catalog totals")[1]?.split("## Current foundation evidence")[0] ?? "";
   assert.ok(totals.includes("In-progress modules: 88 ("), "canonical source must list all 88 in-progress module IDs");
