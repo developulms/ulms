@@ -12,15 +12,15 @@ Repositories checked on 22 December 2026:
 
 | Repository | Default branch | Recursive tree entries | Frontend source paths | API/service paths | Docs paths |
 |---|---|---:|---:|---:|---:|
-| developulms/ulms | main | 1,101 | 280 | 483 | 288 |
-| helloinnovators4/ulms | main | 522 | 100 | 180 | 16 |
+| developulms/ulms | main | 1,106 | 280 | 483 | 291 |
+| helloinnovators4/ulms | main | 522 | 100 | 180 | 211 |
 
 Tree counts are structural measurements, not module-completion metrics. The repositories are independently governed and are not byte-identical. Preserve original-only backend, MongoDB, migration, security, frontend, test and documentation evidence until an equivalent implementation is ported and accepted through contract and integration tests. Do not wholesale-copy either repository over the other.
 
 The development repository's canonical 91-module register currently contains 16 workstreams and 91 atomic module IDs. Recounted from the module rows and mirrored frontend module data after the 22 December mainline merges:
 
-- 64 modules: In progress
-- 27 modules: Planned
+- 66 modules: In progress
+- 25 modules: Planned
 - 0 modules: fully implemented and verified
 
 A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The recovered repository currently records 57 In progress / 34 Planned / 0 verified complete. That divergence is a reconciliation item, not permission to promote statuses without matching implementation evidence.
@@ -170,3 +170,15 @@ Official and primary references consulted for this refresh:
 ## 7. Verification and limitations
 
 This refresh uses repository tree/catalogue evidence and official documentation. It does not claim that every external source was exhaustively evaluated, that every module has been independently tested in a live environment, or that ULMS is production-ready. Research findings are design/backlog inputs; each implementation decision still requires license, security, privacy, accessibility, compatibility and operational review.
+
+
+## 8. Live status and research delta — 22 December 2026
+
+- The canonical 91-module register now reads **66 In progress / 25 Planned / 0 fully implemented and verified**. FIN-004 moved to In progress after its immutable verified-receipt policy and tests merged (PR #932). OFF-005 moved to In progress because its device enrollment/lifecycle policy and Ed25519 proof-of-possession foundation are already present on main. Neither module is complete.
+- A 1EdTech Europe announcement dated 18 December 2026 proposes an Edu-API European Profile working group to align Edu-API with the European Learning Model and European Digital Credentials profiles. The work is expected to begin in January 2027 and continue through the first half of 2027. ULMS should keep its adapter contracts versioned and monitor the profile rather than hard-code an unfinalized European profile. Source: https://1edtech.eu/news/edu-api-european-profile/
+- 1EdTech's Standards Portal identifies Edu-API v1.0 as a final specification and describes standardized higher-education exchange; certification remains a separate process. Sources: https://standards.1edtech.org/edu-api/ and https://www.1edtech.org/specifications
+- OWASP ASVS 5.0.0 is the stable application-security verification baseline published 30 May 2025; use it as testable requirements, not as an OWASP certification claim. Source: https://asvs.owasp.org/
+- MongoDB documents multi-document ACID transactions for invariants spanning documents/collections and retryable writes for supported replica-set/sharded deployments. Use transactions selectively and test rollback, retries and contention. Sources: https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/core/retryable-writes/
+- Europass EDC credentials are electronically sealed and verifiable learning credentials; model issuer identity, credential provenance, verification, status and learner-controlled sharing. Source: https://europass.europa.eu/en/european-digital-credentials-learning
+
+The structural counts are live tree measurements, not completion metrics. Original-repository catalogue synchronization is tracked separately and does not imply code parity.
