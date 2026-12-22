@@ -30,12 +30,12 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Platform and tenant foundations | 6 | 6 | 0 |
 | Identity and access management | 8 | 8 | 0 |
 | Academic administration | 8 | 8 | 0 |
-| Learning operations | 8 | 5 | 3 |
-| Grades and academic records | 5 | 1 | 4 |
+| Learning operations | 8 | 7 | 1 |
+| Grades and academic records | 5 | 4 | 1 |
 | Student, staff and faculty | 5 | 3 | 2 |
 | Finance and payments | 7 | 3 | 4 |
-| Library services | 5 | 1 | 4 |
-| Communication and notices | 5 | 4 | 1 |
+| Library services | 5 | 2 | 3 |
+| Communication and notices | 5 | 5 | 0 |
 | Master Admin Console | 5 | 3 | 2 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
@@ -210,10 +210,10 @@ High-risk academic/financial mutations require human review and immutable histor
 
 ## 8. Immediate queue and current status integrity
 
-- Correct stale README/roadmap count references to the catalogue's current 66/25 baseline.
+- Correct README/roadmap/module-register count references to the reconciled 73/18 candidate baseline; main remains 66/25 until PR #939 merges.
 - Treat older dated audit documents and phase snapshots as historical, not current status authorities.
-- Reconcile PR #936 and PR #937 because they overlap on COM-001 policy, module catalog, frontend catalogue data/integrity tests and the 22-Dec research file.
-- Inspect exact-head checks and review the combined code diff before merging; no successful CI status was returned by the connected combined-status query at this checkpoint.
+- PR #939 consolidates the 15-file parallel-module batch from PR #936, including COM-001, LIB-002, LRN-004, LRN-006 and REC-001–003; PR #937 remains a draft overlap branch and must not merge independently.
+- Run exact-head CI/security checks on PR #939 before merge; no module is accepted by the catalogue status change alone.
 - Continue the existing in-progress modules while beginning planned modules with explicit dependencies and acceptance boundaries. Do not mark a module complete because its status changes from Planned to In progress.
 
 ## 9. Sources and repository evidence
@@ -232,3 +232,11 @@ This audit is a dated snapshot. Recompute the catalogue from row-level source da
 ## PR overlap review — 2026-12-22 follow-up
 
 A direct changed-file and patch comparison confirms that PR #936 and PR #937 both change the same eight paths: structured module catalogue data, catalogue integrity tests, frontend traceability, COM-001 module specification, canonical catalogue, 22-Dec research status, announcement policy source and announcement policy tests. Their patches are **not identical**. PR #936 changes 15 files and supplies a broader 172-line announcement policy plus 99 lines of focused tests while carrying six other module increments. PR #937 changes 8 files and supplies a shorter 38-line policy and 8-line test file; its catalogue and research changes do not match PR #936's 73/18 proposal. This is a substantive branch reconciliation, not a harmless duplicate PR. Preserve both sets of useful work, select one canonical COM-001 implementation, rebase/reconcile the seven-module increment, and rerun exact-head checks before merging either.
+
+
+## Parallel-module batch reconciliation — 2026-12-22
+
+The branch proposed for PR #939 carries the seven module increments previously developed in PR #936: COM-001 announcement publication policy, LIB-002 digital library resources, LRN-004 assignments/submissions, LRN-006 learning Gradebook, REC-001 grade entry, REC-002 grade review/approval and REC-003 results publication. The canonical row-level split on that branch is 73 In progress / 18 Planned; the current main branch remains 66/25 until PR #939 is merged.
+
+The COM-001 policy received additional hardening in the reconciled branch: persisted approval records are revalidated for identifier, canonical timestamp and creator/approver separation, and approval evidence is copied into an immutable snapshot. Regression tests were added for missing/malformed/self-approved evidence and mutation through shared references. These tests are pending exact-head CI; no test pass is claimed until the workflow reports success.
+
