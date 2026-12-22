@@ -7,10 +7,11 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 84 in progress, 7 planned after PR #964. The open LRN-001 proposal branch proposes 85/6 but is not mainline. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 84 in progress, 7 planned after PR #964. The LRN-001 proposal branch proposes 85/6; the stacked LRN-001 + MAC-003 proposal branch proposes 86/5. Neither is mainline until merged. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
+- [MAC-003 — Security policy administration](MAC-003-security-policy-administration.md): privileged version-bound policy-change authorization with independent approvals and phishing-resistant MFA; durable registry, enforcement propagation, transactional audit/outbox and MAC workspace remain open.
 - [LRN-001 — Course learning workspace](LRN-001-course-learning-workspace.md): existing fail-closed course capability policy plus a proposed authenticated student course-space API and responsive course-card/assignment-filtering slice; instructor workspace, course content, replica-set and browser acceptance remain open.
 
 - [LRN-002 — Learning content management](LRN-002-learning-content-management.md): immutable versioned metadata and permissioned draft/publish/archive policy; durable API, object storage and audience enforcement remain open.
