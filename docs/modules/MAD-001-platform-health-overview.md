@@ -30,6 +30,10 @@ This is a live readiness snapshot for the API instance serving the dashboard. It
 
 The shared health-alert policy now rejects symbol keys, non-enumerable properties and accessor-backed fields on both rule and sample inputs, without invoking getters. This reduces ambiguity and prototype/input-shape attack surface. It does not add telemetry collection, alert persistence, notification delivery or incident lifecycle.
 
+## Additional OPS-002 policy foundation
+
+A separate privacy-safe metric-sample validator is now proposed in `services/api/src/observability/privacy-safe-metric-policy.ts`. It defines a bounded metric vocabulary, producer-service binding, finite dimension values, canonical observation windows and homogeneous batch validation. It does not collect or persist metrics and does not change the MAD-001 serving-health or aggregate-snapshot behavior.
+
 ## Remaining acceptance work
 
 1. Complete OPS-002 telemetry ingestion/export with OpenTelemetry-compatible traces, metrics and privacy-safe aggregation.
