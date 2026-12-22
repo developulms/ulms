@@ -9,10 +9,17 @@ const METRICS = new Set([
 ]);
 const COMPARATORS = new Set(["greater_than", "greater_than_or_equal", "less_than", "less_than_or_equal"]);
 const SEVERITIES = new Set(["info", "warning", "critical"]);
-function record(value: unknown): value is Record<string, any> {
+function record(value: unknown, allowed: readonly string[]): value is Record<string, any> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+  if (prototype !== Object.prototype && prototype !== null) return false;
+  const keys = Reflect.ownKeys(value);
+  if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) return false;
+  for (const key of keys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) return false;
+  }
+  return true;
 }
 function timestamp(value: unknown): value is string {
   if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) return false;
@@ -36,9 +43,9 @@ function compare(value: number, comparator: string, threshold: number): boolean 
  * it does not collect metrics, persist alert state, notify users or change health.
  */
 export function defineHealthAlertRule(input: unknown) {
-  if (!record(input)) throw new TypeError("Health alert rule must be a plain object.");
-  const allowed = new Set(["ruleId", "metric", "comparator", "threshold", "severity", "forDurationMs", "enabled"]);
-  if (Object.keys(input).some(key => !allowed.has(key))) throw new TypeError("Health alert rule contains unsupported fields.");
+  if (!record(input, ["ruleId", "metric", "comparator", "threshold", "severity", "forDurationMs", "enabled"])) {
+    throw new TypeError("Health alert rule must be a plain object containing only enumerable data properties from the approved schema.");
+  }
   if (!identifier(input.ruleId)) throw new TypeError("A stable health alert rule identifier is required.");
   if (typeof input.metric !== "string" || !METRICS.has(input.metric)) throw new TypeError("Health alert metric is unsupported.");
   if (typeof input.comparator !== "string" || !COMPARATORS.has(input.comparator)) throw new TypeError("Health alert comparator is unsupported.");
@@ -72,9 +79,9 @@ export function defineHealthAlertRule(input: unknown) {
  */
 export function evaluateHealthAlert(ruleInput: unknown, sample: unknown) {
   const rule = defineHealthAlertRule(ruleInput);
-  if (!record(sample)) throw new TypeError("Health alert sample must be a plain object.");
-  const allowed = new Set(["metric", "service", "dependency", "value", "observedAt", "breachStartedAt"]);
-  if (Object.keys(sample).some(key => !allowed.has(key))) throw new TypeError("Health alert sample contains unsupported fields.");
+  if (!record(sample, ["metric", "service", "dependency", "value", "observedAt", "breachStartedAt"])) {
+    throw new TypeError("Health alert sample must be a plain object containing only enumerable data properties from the approved schema.");
+  }
   if (sample.metric !== rule.metric) throw new TypeError("Health alert sample metric does not match the rule.");
   if (!identifier(sample.service)) throw new TypeError("A bounded service identifier is required.");
   if (sample.dependency !== undefined && !identifier(sample.dependency)) throw new TypeError("Dependency identifier is invalid.");
