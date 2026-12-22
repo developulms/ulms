@@ -9,7 +9,7 @@
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
 | MAD-001 — Platform and service health overview | Master Admin Dashboard | OPS-002, OPS-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+| DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | Proposal branch has digest-only tenant-bound credential policy; next build token issuance/verification, durable registry, authenticated lifecycle APIs, atomic quotas, audit/outbox, secret delivery and portal UI. |
 | ANA-003 — Secure export and scheduled report delivery | Reporting, search and data insights | ANA-001, COM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | ANA-004 — Cross-domain search and discovery | Reporting, search and data insights | IAM-004, PLT-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 
@@ -34,7 +34,7 @@
 
 ## Immediate execution order
 
-1. Keep the four remaining Planned modules visible: MAD-001, DEV-002, ANA-003 and ANA-004.
+1. Keep the three remaining Planned modules visible: MAD-001, ANA-003 and ANA-004. DEV-002 has a policy-only proposal branch at 88/3; mainline remains 87/4 until merge.
 2. Continue the highest-value dependency-ready work in parallel: MAD-001 after OPS-002/OPS-003, DEV-002 after IAM-005/DEV-001, and analytics after the relevant metrics, communications and IAM foundations.
 3. Continue partial active modules (including LRN-001, MAC-003, LIB-005, finance, records, people and offline) in parallel without duplicating already-merged slices.
 4. Each increment should include API, UI, persistence/migration, tests and acceptance documentation where warranted.
