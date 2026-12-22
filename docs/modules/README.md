@@ -7,12 +7,12 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 88 in progress, 3 planned after PR #976 merged the partial MAD-001 serving-API health snapshot. PR #967 LRN-001, PR #968 MAC-003, PR #970 LIB-005 and PR #976 MAD-001 are partial increments, not full-module acceptance. This proposal branch moves DEV-002 into active work and proposes 89/2; mainline remains 88/3 until merge. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 89 in progress, 2 planned after PR #982 merged the partial DEV-002 credential policy foundation and PR #989 merged the partial MAD-001 aggregate health snapshot policy. PR #967 LRN-001, PR #968 MAC-003, PR #970 LIB-005, PR #976 MAD-001 and PR #982 DEV-002 are partial increments, not full-module acceptance. PR #989 adds MAD-001 policy validation; it does not add telemetry ingestion. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
-- [MAD-001 — Platform and service health overview](MAD-001-platform-health-overview.md): PR #976 adds strict no-store liveness/readiness checks for the serving API instance to the authenticated MAD workspace. This branch adds a pure aggregate snapshot policy; telemetry ingestion, fleet/worker/provider health, SLI/SLO history and incident workflows remain open.
-- [DEV-002 — API credentials, scopes and quotas](DEV-002-api-credentials-scopes-and-quotas.md): this proposal adds digest-only tenant/platform credential metadata, request evaluation and reasoned revocation; secret issuance, durable registry, atomic quotas and gateway integration remain open.
+- [MAD-001 — Platform and service health overview](MAD-001-platform-health-overview.md): PR #976 adds strict no-store liveness/readiness checks for the serving API instance; PR #989 adds immutable aggregate snapshot validation, freshness and status/count reconciliation. Telemetry ingestion, fleet/worker/provider health, SLI/SLO history and incident workflows remain open.
+- [DEV-002 — API credentials, scopes and quotas](DEV-002-api-credentials-scopes-and-quotas.md): PR #982 merged digest-only tenant/platform credential metadata, strict stored-record validation, request evaluation and reasoned revocation; secret issuance, durable registry, atomic quotas and gateway integration remain open.
 
 - [LIB-005 — Library fines and charges](LIB-005-library-fines-and-charges.md): deterministic tenant-bound overdue/lost/damage assessment policy; durable assessment, FIN-002 posting, API, worker, workspace and replica-set/browser acceptance remain open.
 
@@ -94,7 +94,7 @@ See [the proposed 91-module to workspace crosswalk](repository-workspace-crosswa
 
 - The LRN-005 in-progress module now has API-backed assessment submission, independent moderation approval/return, immutable moderation history, and controlled returned-work reopening.
 - These increments do not satisfy the full module acceptance criteria. Grading schemes, deterministic weighted results, immutable result snapshots, controlled publication/revocation, student result history, transcript integration and full lifecycle acceptance remain outstanding.
-- The canonical accounting remains unchanged: 91 total; 28 in progress; 63 planned; 0 fully implemented; 0 verified; 91 remaining including in-progress work (current catalog baseline 2026-12-21).
+- Historical snapshot (2026-12-21, superseded): 91 total; 28 in progress; 63 planned; 0 fully implemented; 0 verified.
 
 
 ## IAM-001 session lifecycle increment — 2026-12-21
@@ -156,7 +156,7 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 
 ## Planned-module execution
 
-- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 3 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
+- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 2 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
 - [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the detailed module specification and first policy increment. It is now In progress; persistence, APIs, audit/outbox, Finance workspace and end-to-end acceptance remain open.
 
 
