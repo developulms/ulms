@@ -438,7 +438,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-001"
     ],
     "status": "In progress",
-    "acceptance": "Append-only student account ledger policy validates immutable tenant/account/currency scope, positive integer-minor-unit debit/credit entries, canonical effective/recorded timestamps, source and idempotency identifiers, safe balance arithmetic and exact one-time compensating reversals; authenticated tenant reference resolution, MongoDB persistence/unique indexes, transactional audit/outbox, fee/payment integration, Finance workspace and replica-set/browser acceptance remain outstanding."
+    "acceptance": "Append-only student account policy validates tenant/account/currency scope, integer-minor-unit debit/credit entries, balance arithmetic and exact reversals; complementary balanced journal policy validates tenant-bound single-currency postings, safe integer amounts, immutable entries and equal debit/credit totals. Authenticated reference resolution, durable unique idempotency, MongoDB persistence, transactional audit/outbox, fee/payment integration, Finance workspace and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "FIN-003",
