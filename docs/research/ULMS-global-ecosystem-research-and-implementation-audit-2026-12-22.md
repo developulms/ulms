@@ -37,9 +37,9 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Grades and academic records | 5 | 5 | 0 |
 | Student, staff and faculty | 5 | 5 | 0 |
 | Finance and payments | 7 | 6 | 1 |
-| Library services | 5 | 2 | 3 |
+| Library services | 5 | 3 | 2 |
 | Communication and notices | 5 | 5 | 0 |
-| Master Admin Console | 5 | 3 | 2 |
+| Master Admin Console | 5 | 4 | 1 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
 | Developer ecosystem | 4 | 3 | 1 |
