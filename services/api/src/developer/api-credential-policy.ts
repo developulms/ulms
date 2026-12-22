@@ -42,6 +42,9 @@ function strictStringArray(value:unknown,field:string,min:number,max:number,patt
  if(new Set(values).size!==values.length)fail(field+" must not contain duplicates.");
  return values;
 }
+function registeredScopeSet(value:unknown):Set<string>{
+ return new Set(strictStringArray(value,"registered API scopes",1,200,SCOPE));
+}
 function trustedActor(value:unknown,permission:string){const a=strictRecord(value,["actorId","permission","scope"],["actorId","permission","scope"],"trusted actor");if(a.permission!==permission||(a.scope!=="platform"&&a.scope!=="tenant"))throw new ForbiddenException("Trusted actor lacks the required developer credential permission.");return {actorId:identifier(a.actorId,"actorId"),scope:a.scope};}
 function assertScope(value:unknown,tenantId:string|null,actorScope:string){
  const s=strictRecord(value,["kind","tenantId"],["kind","tenantId"],"credential scope");
@@ -51,7 +54,8 @@ function assertScope(value:unknown,tenantId:string|null,actorScope:string){
 }
 
 /** Creates credential metadata only. The raw secret must be generated once outside this policy and never persisted. */
-export function createApiCredentialRecord(input:unknown,trustedTenantId:unknown,trustedActorContext:unknown):ApiCredentialRecord{
+export function createApiCredentialRecord(input:unknown,trustedTenantId:unknown,trustedActorContext:unknown,registeredScopes:unknown):ApiCredentialRecord{
+ const allowedScopes=registeredScopeSet(registeredScopes);
  const actor=trustedActor(trustedActorContext,"developer.api_credential.manage");
  const tenantId=trustedTenantId===null?null:identifier(trustedTenantId,"trustedTenantId");
  const source=strictRecord(input,["credentialId","ownerId","scope","environment","keyPrefix","credentialHash","scopes","quota","idempotencyKey","issuedAt","expiresAt"],
@@ -62,6 +66,7 @@ export function createApiCredentialRecord(input:unknown,trustedTenantId:unknown,
  if(typeof source.keyPrefix!=="string"||!PREFIX.test(source.keyPrefix)||((source.environment==="production")!==(source.keyPrefix.startsWith("ulms_live_"))))fail("Credential prefix must be a non-secret environment-matched prefix.");
  if(typeof source.credentialHash!=="string"||!HASH.test(source.credentialHash))fail("Credential hash must be a lowercase SHA-256 digest.");
  const scopes=strictStringArray(source.scopes,"credential scopes",1,30,SCOPE);
+ if(scopes.some(scope=>!allowedScopes.has(scope)))fail("Credential scopes must be selected from the trusted registered API scope catalogue.");
  const quota=strictRecord(source.quota,["requests","windowSeconds"],["requests","windowSeconds"],"quota");
  const requests=positive(quota.requests,"quota.requests",1,100000),windowSeconds=positive(quota.windowSeconds,"quota.windowSeconds",1,86400);
  if(typeof source.idempotencyKey!=="string"||!IDEMPOTENCY.test(source.idempotencyKey))fail("A valid credential idempotency key is required.");
@@ -98,8 +103,10 @@ function validatedCredentialRecord(value:unknown):ApiCredentialRecord {
 }
 
 /** Evaluates one request against trusted route context and a quota snapshot; storage must atomically reserve quota before execution. */
-export function evaluateApiCredentialUse(recordValue:unknown,trustedRequestContext:unknown,presentedCredentialHash:unknown,usageSnapshot:unknown):ApiCredentialDecision{
+export function evaluateApiCredentialUse(recordValue:unknown,trustedRequestContext:unknown,presentedCredentialHash:unknown,usageSnapshot:unknown,registeredScopes:unknown):ApiCredentialDecision{
+ const allowedScopes=registeredScopeSet(registeredScopes);
  const r=validatedCredentialRecord(recordValue);
+ if(r.scopes.some(scope=>!allowedScopes.has(scope)))return Object.freeze({allowed:false,reason:"scope_denied",remaining:0,windowResetsAt:null});
  const context=strictRecord(trustedRequestContext,["tenantId","environment","requestedScope","platformAccess","now"],["tenantId","environment","requestedScope","platformAccess","now"],"trusted request context");
  const now=instant(context.now,"request.now"),requestedScope=typeof context.requestedScope==="string"&&SCOPE.test(context.requestedScope)?context.requestedScope:fail("Requested scope is invalid.");
  if(context.tenantId!==null)identifier(context.tenantId,"request.tenantId");
@@ -115,7 +122,7 @@ export function evaluateApiCredentialUse(recordValue:unknown,trustedRequestConte
  if(r.environment!==context.environment)return Object.freeze({allowed:false,reason:"environment_denied",remaining:0,windowResetsAt:null});
  if(r.tenantId===null){if(context.tenantId!==null||context.platformAccess!==true)return Object.freeze({allowed:false,reason:"tenant_denied",remaining:0,windowResetsAt:null});}
  else if(typeof context.tenantId!=="string"||context.tenantId!==r.tenantId||context.platformAccess===true)return Object.freeze({allowed:false,reason:"tenant_denied",remaining:0,windowResetsAt:null});
- if(!Array.isArray(r.scopes)||!r.scopes.includes(requestedScope))return Object.freeze({allowed:false,reason:"scope_denied",remaining:0,windowResetsAt:null});
+ if(!allowedScopes.has(requestedScope)||!r.scopes.includes(requestedScope))return Object.freeze({allowed:false,reason:"scope_denied",remaining:0,windowResetsAt:null});
  const q=strictRecord(r.quota,["requests","windowSeconds"],["requests","windowSeconds"],"credential quota");
  const limit=positive(q.requests,"quota.requests",1,100000),windowSeconds=positive(q.windowSeconds,"quota.windowSeconds",1,86400);
  const usage=strictRecord(usageSnapshot,["windowStartedAt","requestsUsed"],["windowStartedAt","requestsUsed"],"quota usage");
