@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 79 in progress, 12 planned after PR #952; this branch proposes 80 in progress, 11 planned with OFF-003. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 80 in progress, 11 planned after PR #953; this branch proposes 81 in progress, 10 planned with FIN-006. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
@@ -20,6 +20,8 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 - [OFF-003 — Durable offline synchronization engine](OFF-003-durable-offline-synchronization-engine.md): tenant/device-bound mutation envelopes and explicit conflict outcomes; IndexedDB queue, encryption, Service Worker sync, durable server inbox/outbox and device acceptance remain open.
 - [PPL-005 — People documents and credentials](PPL-005-people-documents-and-credentials.md): tenant-bound metadata, quarantine, independent release and terminal revocation policy; encrypted storage, scanning, retention enforcement, issuer verification and user workflows remain open.
 - [PPL-004 — Staff assignments and availability](PPL-004-staff-assignments-and-availability.md): immutable UTC scheduling policy with availability containment, unavailable-window exclusion and active-assignment conflict checks; persistence and concurrency-safe scheduling remain open.
+- [FIN-006 — Refunds and financial adjustments](FIN-006-refunds-and-financial-adjustments.md): captured-payment and ledger-bound refund requests, cumulative reservation checks, independent maker-checker review and verified provider outcome policy; transactional ledger posting, provider orchestration and workspaces remain open.
+- [OFF-003 — Durable offline synchronization engine](OFF-003-durable-offline-synchronization-engine.md): tenant/device-bound mutation envelopes and explicit conflict outcomes with deny-by-default data classes; IndexedDB, encryption, Service Worker, durable server sync and conflict UI remain open.
 
 ## Canonical product workstreams
 
