@@ -68,3 +68,99 @@ A module can be called verified only when all applicable evidence is attached to
 - MongoDB replica-set transaction semantics, unique-index races, rollback, retry and restore drills.
 
 This register is a coordination artefact. It does not certify conformance to external standards or claim that any open draft PR is merged or accepted.
+
+## Live execution refresh — 2026-12-22
+
+This dated section supersedes the stale 49/42 baseline above. The canonical docs/modules/catalog.md on main and its synchronized frontend data are authoritative.
+
+### Verified mainline baseline
+
+- Canonical catalogue: **91 unique modules across 16 workstreams**.
+- Current row-level status: **64 In progress, 27 Planned, 0 fully implemented and verified**.
+- Status labels do not measure completed functionality: every In progress module remains subject to lifecycle, integration, security and acceptance gates.
+- Current main commit observed: ba3587faa83082401a4c15243961134503c9a53d.
+- Current open pull requests observed: 62. The 91-module umbrella delivery PR #686 remains draft and is not merged.
+- The last observed completed CI run on main, commit d648bc02c86ebb2936f32dc1dee5c3b2a75ac8bd, passed workspace install, frozen lockfile, typecheck, workspace build and tests; its CI job also started and passed the three-member MongoDB replica set. This does not certify the newer main commit or production deployment.
+- Newer main-head checks were still running when inspected. Do not label their result successful until the exact-head runs finish.
+
+### All 27 Planned modules — live disposition
+
+The 27 Planned IDs at this checkpoint are:
+
+| Workstream | Planned modules |
+|---|---|
+| Learning | LRN-001, LRN-004, LRN-006 |
+| Grades and academic records | REC-001, REC-002, REC-003, REC-005 |
+| People | PPL-004, PPL-005 |
+| Finance | FIN-001, FIN-002, FIN-003, FIN-004, FIN-006 |
+| Library | LIB-002, LIB-003, LIB-004, LIB-005 |
+| Communications | COM-001 |
+| MAC | MAC-001, MAC-003 |
+| MAD | MAD-001 |
+| Developer ecosystem | DEV-002 |
+| Offline/device | OFF-003, OFF-005 |
+| Analytics/search | ANA-003, ANA-004 |
+
+Open draft PR coverage was observed for 24 of these 27 planned IDs. These are proposals, not merged implementation or acceptance:
+
+| Module | Open draft PR(s) observed | Next action |
+|---|---|---|
+| LRN-001 | #689 | Integrate workspace with course membership and live API |
+| LRN-004 | #729 | Complete assignment lifecycle and replica-set/browser acceptance |
+| LRN-006 | #694 | Complete gradebook integration with REC workflows |
+| REC-001 | #722 | Complete authorized score entry, immutable attribution and tests |
+| REC-002 | #723 | Complete independent review and approval lifecycle |
+| REC-003 | #725 | Implement release/revoke lifecycle; documentation alone is insufficient |
+| REC-005 | #718 | Complete transcript generation, provenance and integrity verification |
+| PPL-004 | #719 | Integrate assignments/availability with timetable and staffing |
+| PPL-005 | #730 | Complete protected document lifecycle, access and retention |
+| FIN-001 | #707 | Complete versioned fee schedules and policy evaluation |
+| FIN-002 | #728 | Complete persisted balanced ledger and posting invariants |
+| FIN-003 | #733 | Complete provider execution, webhook verification and reconciliation |
+| FIN-004 | None observed | Start receipt and payment-confirmation workflow after FIN-003 |
+| FIN-006 | #740 | Complete refund/adjustment lifecycle and maker-checker posting |
+| LIB-002 | #699, #704 | Reconcile duplicate same-branch proposals; retain one authoritative PR |
+| LIB-003 | #702 | Complete loan/return/renewal lifecycle |
+| LIB-004 | #706 | Complete reservation queue, expiry and notification integration |
+| LIB-005 | #735 | Complete fine assessment, dispute and finance posting |
+| COM-001 | #759, #761, #766 | Reconcile API, publishing contract and workspace into one ordered vertical slice |
+| MAC-001 | #727 | Implement privileged tenant-administration lifecycle, not only its acceptance document |
+| MAC-003 | #844 | Complete policy versioning, approval, activation and audit |
+| MAD-001 | #744 | Connect health snapshot to authoritative platform telemetry |
+| DEV-002 | #741 | Complete credential issuance, rotation, revocation, scopes and quotas |
+| OFF-003 | #708 | Complete durable replay, idempotency, retry and recovery |
+| OFF-005 | None observed | Start trusted device enrollment/revocation and SDK lifecycle after OFF-003 |
+| ANA-003 | #757 | Complete export authorization, delivery and scheduled-job lifecycle |
+| ANA-004 | #703 | Complete tenant-safe search across authorized domains |
+
+PR status and branch content must be rechecked immediately before any merge. PR #686 is a broad draft delivery branch; its 396 KB diff touches shared workflow configuration, the application shell, catalogue/workspace wiring and many module surfaces. It must be decomposed or reviewed by file ownership and dependency, not blindly merged as one batch.
+
+### Parallel execution plan — keep independent lanes moving
+
+1. **Learning and records:** continue LRN-001/004/006 and REC-001/002/003/005 in dependency order. Use one canonical course/enrollment context and immutable grade/result provenance. Release results only after authorized review.
+2. **Finance:** advance FIN-001 and FIN-002 foundations in parallel where contracts permit; integrate FIN-003, FIN-004 and FIN-006 only after ledger and payment idempotency contracts are stable. Never treat provider attempt policy as settled payment.
+3. **Library:** reconcile LIB-002 duplicate PRs, then complete LIB-003/004/005 with a shared holdings/loan identity and finance integration.
+4. **People and timetable:** continue PPL-004/005 in parallel with academic scheduling, but keep staff availability and sensitive-document authorization contracts shared and versioned.
+5. **Communication:** merge COM-001 API, publication and UI as one reviewed vertical slice; do not merge competing branches that each modify the same workspace/routes/catalogue.
+6. **MAC/MAD and developer:** MAC-001/003 and MAD-001 must use shared privilege, approval, audit and telemetry services. DEV-002 credentials must be scoped, revocable and tenant-bound.
+7. **Offline/device:** OFF-003 durable queue first; OFF-005 enrollment/SDK can develop contract tests in parallel but must not claim device sync acceptance before queue/replay and conflict gates pass.
+8. **Analytics/search:** ANA-003 and ANA-004 may progress in parallel against governed ANA-002 metric/data-access contracts; exports and search must enforce tenant and field-level authorization.
+
+### Integration ownership and merge safety
+
+- One integration owner must serialize changes to the canonical catalogue, frontend traceability matrix, live-acceptance register, README, migration sequence and global route registry.
+- Module branches may implement independent service/UI/tests in parallel, but shared files are rebased and merged serially.
+- Resolve duplicate PRs for LIB-002 and COM-001 before promotion.
+- Check every branch against current main, migration numbering, workspace scripts and API contracts. Run exact-head CI after every rebase.
+- Do not merge draft PRs. Promote only after scope review, required checks, tenant-negative tests, replica-set integration, frontend accessibility and documentation synchronization.
+- Keep production deployment, external provider verification, original-repository writes and standards certification explicitly unclaimed until separately evidenced.
+
+### Fresh global research inputs to engineering decisions
+
+- **1EdTech:** Edu-API is the higher-education data exchange boundary; LTI 1.3/LTI Advantage, QTI 3, Caliper, CASE, CLR, Open Badges and Common Cartridge should be separate bounded adapters. OneRoster is relevant where K–12 exchange is required, not as a substitute for higher-education Edu-API. Sources: https://standards.1edtech.org/ and https://www.1edtech.org/specifications
+- **Security verification:** use OWASP ASVS 5.0.0 as a testable application-security requirement baseline; turn applicable controls into CI and acceptance checks. Source: https://asvs.owasp.org/
+- **MongoDB:** use multi-document ACID transactions where cross-document invariants require them; test rollback, retry, concurrency, unique-index races and replica-set behavior. Source: https://www.mongodb.com/docs/manual/core/transactions/
+- **Higher-education lifecycle:** benchmark SIS capabilities across admissions, student success, finance, advising and institutional decision-making, not only LMS course delivery. Source: https://www.ellucian.com/products/student/student-information-systems
+- **Accessibility:** WCAG 2.2 AA remains an end-to-end target, requiring manual keyboard, screen-reader, focus, reflow and mobile checks in addition to automated scans. Source: https://www.w3.org/TR/WCAG22/
+
+This refresh updates execution coordination only. It does not change module scope or promote any module from Planned/In progress to verified complete.
