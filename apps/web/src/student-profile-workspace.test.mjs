@@ -17,10 +17,11 @@ test("student profile responses use the shared tenant-bound contract", () => {
 });
 
 test("student profile updates use optimistic versioning and an idempotency request ID", () => {
-  assert.match(source, /requestId:\s*crypto\.randomUUID\(\)/);
-  assert.match(source, /expectedVersion:\s*profile\.version/);
+  const saveBody = source.match(/body:\s*JSON\.stringify\(\{([\s\S]*?)\}\)/)?.[1] ?? "";
+  assert.match(saveBody, /requestId:\s*crypto\.randomUUID\(\)/);
+  assert.match(saveBody, /expectedVersion:\s*profile\.version/);
+  assert.doesNotMatch(saveBody, /tenantId/);
   assert.match(source, /method:\s*"PUT"/);
-  assert.doesNotMatch(source, /tenantId:\s*expectedTenantId/);
 });
 
 test("workspace handles unavailable access and stale profile responses without exposing data", () => {
