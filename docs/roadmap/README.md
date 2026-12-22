@@ -2,7 +2,7 @@
 
 **Baseline:** Repository bootstrap, initial application/API scaffolds, browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, responsive domain workspace foundations, and PWA cached-shell/install/network readiness are committed. Product-domain implementation remains ahead. This roadmap is an evidence-based status snapshot as of 2026-12-11.
 
-**Current module accounting (2026-12-22):** 91 total; 77 In progress, 14 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
+**Current module accounting (2026-12-22):** 91 total; 78 In progress, 13 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
 ## Status definitions
 - Planned — specified, not started.
@@ -18,22 +18,97 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 
 | Workstream | Total | In progress | Planned |
 |---|---:|---:|---:|
-| Platform and tenant foundations | 6 | 6 | 0 |
-| Identity and access management | 8 | 8 | 0 |
-| Academic administration | 8 | 8 | 0 |
-| Learning operations | 8 | 7 | 1 |
-| Grades and academic records | 5 | 5 | 0 |
-| Student, staff and faculty | 5 | 4 | 1 |
-| Finance and payments | 7 | 5 | 2 |
-| Library services | 5 | 2 | 3 |
-| Communication and notices | 5 | 5 | 0 |
-| Master Admin Console | 5 | 3 | 2 |
-| Master Admin Dashboard | 5 | 4 | 1 |
-| Integration and orchestration | 5 | 5 | 0 |
-| Developer ecosystem | 4 | 3 | 1 |
-| Offline and device capabilities | 5 | 4 | 1 |
-| Operations and reliability | 6 | 6 | 0 |
-| Reporting, search and data insights | 4 | 2 | 2 |
+| PLT-001 | 1 | 1 | 0 |
+| PLT-002 | 1 | 1 | 0 |
+| PLT-003 | 1 | 1 | 0 |
+| PLT-004 | 1 | 1 | 0 |
+| PLT-005 | 1 | 1 | 0 |
+| PLT-006 | 1 | 1 | 0 |
+| IAM-001 | 1 | 1 | 0 |
+| IAM-002 | 1 | 1 | 0 |
+| IAM-003 | 1 | 1 | 0 |
+| IAM-004 | 1 | 1 | 0 |
+| IAM-005 | 1 | 1 | 0 |
+| IAM-006 | 1 | 1 | 0 |
+| IAM-007 | 1 | 1 | 0 |
+| IAM-008 | 1 | 1 | 0 |
+| ACA-001 | 1 | 1 | 0 |
+| ACA-002 | 1 | 1 | 0 |
+| ACA-003 | 1 | 1 | 0 |
+| ACA-004 | 1 | 1 | 0 |
+| ACA-005 | 1 | 1 | 0 |
+| ACA-006 | 1 | 1 | 0 |
+| ACA-007 | 1 | 1 | 0 |
+| ACA-008 | 1 | 1 | 0 |
+| LRN-001 | 1 | 0 | 1 |
+| LRN-002 | 1 | 1 | 0 |
+| LRN-003 | 1 | 1 | 0 |
+| LRN-004 | 1 | 1 | 0 |
+| LRN-005 | 1 | 1 | 0 |
+| LRN-006 | 1 | 1 | 0 |
+| LRN-007 | 1 | 1 | 0 |
+| LRN-008 | 1 | 1 | 0 |
+| REC-001 | 1 | 1 | 0 |
+| REC-002 | 1 | 1 | 0 |
+| REC-003 | 1 | 1 | 0 |
+| REC-004 | 1 | 1 | 0 |
+| REC-005 | 1 | 1 | 0 |
+| PPL-001 | 1 | 1 | 0 |
+| PPL-002 | 1 | 1 | 0 |
+| PPL-003 | 1 | 1 | 0 |
+| PPL-004 | 1 | 1 | 0 |
+| PPL-005 | 1 | 1 | 0 |
+| FIN-001 | 1 | 1 | 0 |
+| FIN-002 | 1 | 1 | 0 |
+| FIN-003 | 1 | 0 | 1 |
+| FIN-004 | 1 | 1 | 0 |
+| FIN-005 | 1 | 1 | 0 |
+| FIN-006 | 1 | 0 | 1 |
+| FIN-007 | 1 | 1 | 0 |
+| LIB-001 | 1 | 1 | 0 |
+| LIB-002 | 1 | 1 | 0 |
+| LIB-003 | 1 | 0 | 1 |
+| LIB-004 | 1 | 0 | 1 |
+| LIB-005 | 1 | 0 | 1 |
+| COM-001 | 1 | 1 | 0 |
+| COM-002 | 1 | 1 | 0 |
+| COM-003 | 1 | 1 | 0 |
+| COM-004 | 1 | 1 | 0 |
+| COM-005 | 1 | 1 | 0 |
+| MAC-001 | 1 | 0 | 1 |
+| MAC-002 | 1 | 1 | 0 |
+| MAC-003 | 1 | 0 | 1 |
+| MAC-004 | 1 | 1 | 0 |
+| MAC-005 | 1 | 1 | 0 |
+| MAD-001 | 1 | 0 | 1 |
+| MAD-002 | 1 | 1 | 0 |
+| MAD-003 | 1 | 1 | 0 |
+| MAD-004 | 1 | 1 | 0 |
+| MAD-005 | 1 | 1 | 0 |
+| INT-001 | 1 | 1 | 0 |
+| INT-002 | 1 | 1 | 0 |
+| INT-003 | 1 | 1 | 0 |
+| INT-004 | 1 | 1 | 0 |
+| INT-005 | 1 | 1 | 0 |
+| DEV-001 | 1 | 1 | 0 |
+| DEV-002 | 1 | 0 | 1 |
+| DEV-003 | 1 | 1 | 0 |
+| DEV-004 | 1 | 1 | 0 |
+| OFF-001 | 1 | 1 | 0 |
+| OFF-002 | 1 | 1 | 0 |
+| OFF-003 | 1 | 0 | 1 |
+| OFF-004 | 1 | 1 | 0 |
+| OFF-005 | 1 | 1 | 0 |
+| OPS-001 | 1 | 1 | 0 |
+| OPS-002 | 1 | 1 | 0 |
+| OPS-003 | 1 | 1 | 0 |
+| OPS-004 | 1 | 1 | 0 |
+| OPS-005 | 1 | 1 | 0 |
+| OPS-006 | 1 | 1 | 0 |
+| ANA-001 | 1 | 1 | 0 |
+| ANA-002 | 1 | 1 | 0 |
+| ANA-003 | 1 | 0 | 1 |
+| ANA-004 | 1 | 0 | 1 |
 
 ## Cross-cutting foundation status
 
