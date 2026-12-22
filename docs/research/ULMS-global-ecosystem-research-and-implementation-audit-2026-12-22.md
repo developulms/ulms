@@ -691,3 +691,10 @@ This is not a production credential system yet. Outstanding work includes crypto
 - **Canonical catalogue:** 91 modules / 16 workstreams / **89 In progress / 2 Planned / 0 fully accepted / 0 verified complete**. The remaining Planned modules are ANA-003 and ANA-004.
 - **PR #982 — DEV-002:** merged the tenant/platform API credential policy foundation. It validates trusted actor/scope, environment-matched non-secret prefixes, digest-only metadata, explicit scopes, quota/expiry and idempotency; evaluates presented hashes with constant-time comparison and supports optimistic reasoned revocation. It does not generate secrets, persist records, atomically reserve quota, enforce gateway requests or provide the developer portal. All five exact-head workflows passed.
 - **Companion repository:** the latest inspected 91-row catalogue remains 75 In progress / 16 Planned. Do not copy primary status counts into the companion catalogue without stable-ID reconciliation and companion-specific tests.
+
+
+## MAD-001 aggregate health policy follow-up — post-PR #988 mainline (22 December 2026)
+
+Branch `feat/mad-001-health-aggregation-post-ana-designs-20261222` is based on the post-PR #988 mainline (89 In progress / 2 Planned). It adds a pure aggregate health snapshot policy and tests to complement the serving-API liveness/readiness UI already merged by PR #976. The policy validates 1–100 unique component observations, bounded identifiers/labels/source references, canonical UTC timestamps, optional P95/error/availability metrics, freshness, worst-case status and reconciled counts. Stale snapshots and component observations become unknown. It rejects tenant/user identifiers, credential fields, URLs, arbitrary fields, accessor properties and malformed metrics.
+
+This branch does not change module counts, add live probes, collect telemetry, persist health history, provide fleet-wide aggregation or implement alert delivery. Exact-head CI and security checks are pending. MAD-001 remains In Progress and unaccepted.
