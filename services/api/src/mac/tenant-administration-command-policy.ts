@@ -22,6 +22,9 @@ export interface TenantAdministrationCommand {
   readonly expiresAt:string;
   readonly approvalId:string;
   readonly approvedBy:string;
+  readonly approverGrantId:string;
+  readonly approverMfaAssurance:"phishing-resistant";
+  readonly approverMfaVerifiedAt:string;
   readonly approvedAt:string;
   readonly approvalReason:string;
   readonly status:"authorized";
@@ -66,19 +69,21 @@ export function authorizeTenantAdministrationCommand(input:unknown,trustedActorC
   const mfaVerifiedAt=timestamp(actor.mfaVerifiedAt,"mfaVerifiedAt");
   if(mfaVerifiedAt>requestedAt||Date.parse(requestedAt)-Date.parse(mfaVerifiedAt)>MAX_MFA_AGE_MS)fail("Phishing-resistant MFA must be verified within five minutes before the request.");
   const approval=strictRecord(approvalEvidence,
-    ["approvalId","targetTenantId","action","expectedVersion","approvedBy","approvedAt","decision","reason"],
-    ["approvalId","targetTenantId","action","expectedVersion","approvedBy","approvedAt","decision","reason"],
+    ["approvalId","targetTenantId","action","expectedVersion","approvedBy","approverGrantId","approverMfaAssurance","approverMfaVerifiedAt","approvedAt","decision","reason"],
+    ["approvalId","targetTenantId","action","expectedVersion","approvedBy","approverGrantId","approverMfaAssurance","approverMfaVerifiedAt","approvedAt","decision","reason"],
     "independent approval");
   if(approval.decision!=="approved")fail("Tenant administration requires an approved independent decision.");
   if(approval.targetTenantId!==targetTenantId||approval.action!==source.action||approval.expectedVersion!==source.expectedVersion)fail("Approval scope must match target tenant, action and expected version.");
-  const approvalId=identifier(approval.approvalId,"approvalId"),approvedBy=identifier(approval.approvedBy,"approvedBy");
+  const approvalId=identifier(approval.approvalId,"approvalId"),approvedBy=identifier(approval.approvedBy,"approvedBy"),approverGrantId=identifier(approval.approverGrantId,"approverGrantId");
   if(approvedBy===actorId)fail("Tenant administration requires approval from a different privileged operator.");
-  const approvedAt=timestamp(approval.approvedAt,"approvedAt");
+  if(approval.approverMfaAssurance!=="phishing-resistant")fail("Independent approval requires phishing-resistant MFA.");
+  const approvedAt=timestamp(approval.approvedAt,"approvedAt"),approverMfaVerifiedAt=timestamp(approval.approverMfaVerifiedAt,"approverMfaVerifiedAt");
   if(approvedAt<requestedAt||approvedAt>expiresAt)fail("Approval must occur after the request and before command expiry.");
+  if(approverMfaVerifiedAt>approvedAt||Date.parse(approvedAt)-Date.parse(approverMfaVerifiedAt)>MAX_MFA_AGE_MS)fail("Approver MFA must be verified within five minutes before approval.");
   const approvalReason=reason(approval.reason,"approval reason");
   return Object.freeze({
     commandId,targetTenantId,action:source.action as TenantAdministrationAction,expectedVersion:source.expectedVersion,
     reason:commandReason,idempotencyKey:source.idempotencyKey,requestedBy:actorId,platformAdminGrantId,sessionId,
-    mfaAssurance:"phishing-resistant",mfaVerifiedAt,requestedAt,expiresAt,approvalId,approvedBy,approvedAt,approvalReason,status:"authorized"
-  });
+    mfaAssurance:"phishing-resistant",mfaVerifiedAt,requestedAt,expiresAt,approvalId,approvedBy,approverGrantId,approverMfaAssurance:"phishing-resistant",approverMfaVerifiedAt,approvedAt,approvalReason,status:"authorized"
+  }) as TenantAdministrationCommand;
 }
