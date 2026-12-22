@@ -62,7 +62,6 @@ function paymentEvidence(payment: unknown, tenantId: string, ledgerEntry: unknow
   const providerPaymentRef=identifier(p.providerPaymentRef,"payment.providerPaymentRef"), amountMinor=amount(p.amountMinor,"payment.amountMinor");
   if (typeof p.currency !== "string" || !CURRENCY.test(p.currency)) fail("Payment currency must be resolved through PLT-006.");
   if (!Array.isArray(p.events) || !p.events.some(event => typeof event === "object" && event !== null && (event as Record<string, unknown>).eventType === "captured")) fail("Refund requires a verified captured payment event.");
-  if (!Array.isArray(p.events) || !p.events.some(event => typeof event === "object" && event !== null && (event as Record<string, unknown>).eventType === "captured")) fail("Refund requires a verified captured payment event.");
   const entry = strictRecord(ledgerEntry,
     ["tenantId","accountId","currency","direction","amountMinor","sourceType","sourceId"],
     ["tenantId","accountId","currency","direction","amountMinor","sourceType","sourceId"],"original payment ledger entry");
