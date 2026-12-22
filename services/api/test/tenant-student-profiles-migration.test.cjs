@@ -11,9 +11,9 @@ const strictOutbox = {
   }
 };
 
-test("registers migration 0053 after existing migrations", () => {
+test("registers migration 0055 after existing migrations", () => {
   const versions = ULMS_MIGRATIONS.map(item => item.version);
-  assert.equal(versions.at(-1), "0053");
+  assert.equal(versions.at(-1), "0055");
   assert.equal(ULMS_MIGRATIONS.at(-1), tenantStudentProfilesMigration);
 });
 
