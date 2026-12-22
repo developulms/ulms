@@ -449,7 +449,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "INT-001",
       "INT-004"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Payments use provider adapters, idempotency, secure status handling and reconciliation."
   },
   {
