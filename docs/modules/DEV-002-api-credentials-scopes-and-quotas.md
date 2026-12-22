@@ -16,7 +16,7 @@ Issue, scope, evaluate, rate-limit and revoke application/API credentials withou
 - Requires bounded request quotas, environment binding, idempotency key and a maximum 366-day lifetime.
 - Evaluates a presented credential hash with constant-time comparison, trusted tenant/platform context, environment, registered scope, issue/expiry time, status and a quota-window snapshot.
 - Provides optimistic-versioned revocation with actor attribution, a reason and a timestamp that cannot predate issuance.
-- Focused tests cover tenant/platform scope, hash mismatch, scope/environment denial, expiry, quota exhaustion/reset, permission denial, revocation chronology and registry drift.
+- Focused tests cover tenant/platform scope, hash mismatch, scope/environment denial, expiry, quota exhaustion/reset, permission denial, revocation chronology, registry drift, sparse arrays, accessors, symbol keys and malformed stored metadata.
 
 ## Security and architecture invariants
 
