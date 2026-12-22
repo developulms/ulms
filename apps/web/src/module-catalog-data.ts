@@ -610,8 +610,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-002",
       "IAM-005"
     ],
-    "status": "Planned",
-    "acceptance": "Privileged operators provision and manage tenants with auditable controls."
+    "status": "In progress",
+    "acceptance": "Privileged tenant-command policy requires platform-scoped tenant-management grant, fresh phishing-resistant MFA for requester and independent approver, exact approval scope, expected tenant version, reason, idempotency and ten-minute expiry. Tenant registry, lifecycle execution/provisioning saga, authenticated MAC APIs/workspace, durable approval/audit/outbox, infrastructure orchestration and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "MAC-002",
