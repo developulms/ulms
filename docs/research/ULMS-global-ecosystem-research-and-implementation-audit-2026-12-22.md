@@ -678,9 +678,9 @@ This is deliberately a narrow first increment, not a platform-wide health system
 
 ## DEV-002 parallel implementation proposal — current branch (22 December 2026)
 
-A fresh branch based on the post-PR #976 mainline adds a partial DEV-002 credential-policy foundation and proposes **89 In progress / 2 Planned**. Mainline remains **88/3** until review and merge.
+This initial proposal was superseded by PR #982, which merged the DEV-002 credential-policy foundation, and PR #986, which merged registered-scope, strict-input and revocation-chronology hardening. Primary mainline now remains **89 In progress / 2 Planned**; no whole-module completion is implied.
 
-The increment validates tenant/platform credential metadata, non-secret environment-bound key prefixes, one-way SHA-256 digest storage, unique scopes, bounded quota and idempotency/expiry. Request evaluation uses constant-time digest comparison and trusted tenant/platform/environment/scope context, checks active/valid status and evaluates a bounded quota snapshot. Revocation is optimistic-versioned, attributable and requires a reason. Stored credential records are validated fail-closed, and fixed quota-window reset times are aligned to the active window.
+The merged policy validates tenant/platform credential metadata, non-secret environment-bound key prefixes, one-way SHA-256 digest storage, unique scopes from a trusted DEV-001 registry, bounded quota and idempotency/expiry. Request evaluation uses constant-time digest comparison and trusted tenant/platform/environment/scope context, checks active/valid status and evaluates a bounded quota snapshot. PR #986 adds strict enumerable-data/dense-array validation, immutable validated snapshots, fail-closed registry drift and revocation chronology. Fixed quota-window reset times are aligned to the active window.
 
 This is not a production credential system yet. Outstanding work includes cryptographically secure secret generation and one-time delivery, KMS/secret-manager integration, durable registry and migrations, IAM-005 grant/approval evidence, atomic distributed quota reservation, gateway middleware, rotation/cache invalidation, usage analytics, transactional audit/outbox, developer portal UI and replica-set/browser acceptance. The module remains partial and unaccepted.
 
