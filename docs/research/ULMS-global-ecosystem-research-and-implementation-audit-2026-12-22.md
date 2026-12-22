@@ -524,3 +524,14 @@ The standards baseline should be checked against the live authoritative publicat
 - **Erasmus Without Paper** connects higher-education institutions' existing mobility systems through a secure online exchange network; ULMS should preserve institutional source-of-truth ownership and map EWP contracts through dedicated adapters. Source: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp.
 
 These updates are planning inputs only. They do not establish ULMS legal compliance, WCAG conformance, 1EdTech certification, OAuth certification or production readiness.
+
+
+## Cross-repository reconciliation checkpoint — 22 December 2026
+
+Both connected repositories are accessible, but their current contents are not at parity:
+
+- Primary active delivery repository: `developulms/ulms`, default branch `main`. Its canonical register is 91 modules and, after PR #961, mainline is 83 In progress / 8 Planned. Current PR #963 proposes LIB-004, 84/7.
+- Companion/recovered repository: `helloinnovators4/ulms`, default branch `main`. Its catalog file currently contains 91 rows at 75 In progress / 16 Planned (catalog content SHA `7eaed9379e5926bd41d437e6f3c9091bb4d44983`). Its README documents a different source layout, including `apps/api` and uppercase `DOCS/`, plus a distinct phase-based implementation history and extensive MongoDB/Gradebook acceptance work.
+- The repositories therefore differ in catalogue status and architecture layout. A blind file copy or force-sync would risk losing unique implementation and test evidence. Keep both intact while reconciling stable module IDs, dependency graphs, API/data contracts, frontend surfaces, security decisions, migrations, tests, and acceptance evidence.
+- The canonical 91-module register in `developulms/ulms` is the current programme-status source for the active delivery stream. The recovered repository's 32-module/phase snapshots are historical and must be mapped into the 91-module catalogue before status is changed.
+- No file-level parity claim is made. A full reconciliation requires an explicit path map and a module-by-module evidence matrix; the repositories must not be declared identical until that comparison is completed.
