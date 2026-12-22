@@ -547,7 +547,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-003",
       "FIN-002"
     ],
-    "status": "In progress",
+    "status": "Planned",
     "acceptance": "Overdue charges follow policy and reconcile to financial accounts."
   },
   {
@@ -557,7 +557,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-003"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Tenant-scoped immutable policy supports draft, independent approval, scheduled/immediate publication and audited withdrawal. Persistence, authenticated APIs, audience validation, audit/outbox, delivery integration and production acceptance remain open."
   },
   {
