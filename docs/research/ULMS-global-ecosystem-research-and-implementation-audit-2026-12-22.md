@@ -431,3 +431,13 @@ PR #950 adds the transcript snapshot policy foundation and synchronized 91-modul
 PR #950 merged REC-005 at `fc5c97a8335a8539a3a38316b6d408b0adf3ac90`, making 77 In progress / 14 Planned the mainline baseline. The new `feat/ppl-005-document-governance-mainline-20261222` branch adds PPL-005 and proposes 78/13.
 
 The metadata policy and acceptance boundaries are described in `docs/modules/PPL-005-people-documents-and-credentials.md` and `docs/architecture/ppl-005-document-metadata-lifecycle.md`. This remains a partial policy increment; no object storage, scanner, authenticated access, durable retention enforcement, credential signature/issuer verification, workspace or replica-set/browser acceptance is claimed.
+
+
+## FIN-003 payment processing — parallel planned-module increment
+
+**Branch:** `feat/fin-003-payment-events-20261222`.  
+**Proposed programme status:** 79 In progress / 12 Planned. Mainline remains 78/13 until this branch merges.
+
+The branch adds `services/api/src/finance/payment-event-policy.ts` and focused tests. It creates trusted-tenant pending payment intents, binds provider payment references once, and applies provider events only with separate verification evidence supplied by a trusted provider adapter. It checks provider/merchant/event/payment reference alignment, exact amount and currency, canonical event timestamps, duplicate provider event IDs and monotonic state transitions. Browser/client success claims are rejected; event history is append-only and immutable.
+
+This policy does not itself call providers or perform cryptography. Provider-specific API clients, webhook signature verification/key rotation, durable unique indexes and idempotency, transactional FIN-002 ledger/audit/outbox posting, reconciliation, receipts, refunds/disputes, student/Finance workspaces and replica-set/browser acceptance remain outstanding. A trusted adapter's `verified` evidence must never be accepted from an unauthenticated public client.
