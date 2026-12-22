@@ -491,3 +491,20 @@ The merged pure privileged command policy requires platform-scoped tenant-manage
 ## FIN-006 current-mainline proposal
 
 The FIN-006 policy branch has been rebased onto the mainline containing PR #958. It proposes 83 In progress / 8 Planned; mainline remains 82/9 until the new FIN-006 PR is merged and verified. The policy scope remains captured-payment/ledger-bound refund requests, cumulative reservation checks, independent maker-checker review, provider reference binding and verified provider outcomes; durable reservations, transactional ledger/audit/outbox, provider adapters and Finance/MAC workspaces remain outstanding.
+
+
+## LIB-004 reservations and holds — 22 December 2026
+
+**Branch:** `feat/lib-004-reservations-after-fin006-merge-20261222`.  
+**Proposed status:** 84 In progress / 7 Planned. Mainline is 83/8 after PR #961 until LIB-004 merges.
+
+The pure policy creates trusted tenant/member/actor-bound hold requests from eligibility and item holdability evidence, enforces per-member active-hold limits and duplicate/idempotency checks, computes a deterministic FIFO position, assigns an available copy only to the oldest unexpired queued hold, records a pickup window, links fulfilment to the exact LIB-003 loan, and supports versioned cancellation and expiry. It does not provide durable queue sequence, concurrent copy reservation, transactional coordination with LIB-003, APIs, notifications, librarian/member workspaces, audit/outbox or replica-set/browser acceptance.
+
+## Library interoperability research additions
+
+- NISO Circulation Interchange Protocol (NCIP, ANSI/NISO Z39.83-1:2012 v2.02): https://www.niso.org/standards-committees/ncip and https://www.ncip.info/about-ncip.html . Use adapters for circulation, self-service and interlibrary-loan/resource-sharing exchanges; keep ULMS domain records authoritative and map external patron/item/transaction identifiers explicitly.
+- NISO Standard Interchange Protocol (SIP): https://www.niso.org/standards-committees/sip . Treat self-service kiosks and RFID readers as device integrations with authenticated, replay-safe command boundaries rather than direct database clients.
+- ISO 28560-1:2023: https://www.iso.org/standard/85148.html . Use the standard library RFID data model for item identity, circulation, acquisition, interlibrary loan, inventory, privacy and vendor interoperability.
+- ISO 28560-2:2023: https://www.iso.org/standard/85149.html and ISO 28560-3:2024: https://www.iso.org/standard/89939.html . Keep encoding strategy behind device/provider adapters; do not couple the circulation domain to a single tag encoding or hardware vendor.
+
+For ULMS, these standards inform LIB-001 holdings/item identity, LIB-003 checkout/return, LIB-004 holds and resource sharing, and integration/device workstreams. They do not replace tenant isolation, eligibility, authorization, privacy, audit, concurrency controls or module-specific acceptance.
