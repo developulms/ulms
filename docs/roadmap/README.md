@@ -457,3 +457,8 @@ The current-mainline rebased increment mounts the tenant-scoped StudentProfileCo
 ### PPL-001 mainline update — PR #1012
 
 PR #1012 merged the tenant-scoped student profile API, migration 0055 and student portal workspace after all five exact-head workflows passed. PPL-001 remains In progress and is not accepted as a whole module; privacy/consent lifecycle, full browser E2E and production operations remain open.
+
+
+## COM-001 current-mainline integration proposal
+
+The proposal rebases the tenant announcement API and AnnouncementWorkspace onto current mainline, mounts the workspace on the communications route, allocates migration 0056 after existing mainline migrations 0052–0055, and adds transactional outbox and optimistic lifecycle operations. It remains partial pending exact-head CI/security, authoritative audience resolution, scheduled publishing, delivery provider integration and complete browser/replica-set acceptance.
