@@ -2,7 +2,9 @@
 
 **Source:** canonical docs/modules/catalog.md on development main after PR #953 merged.  
 **Scope:** all 10 modules currently marked Planned on this branch.  
-**Mainline status:** mainline records 80 In progress / 11 Planned after PR #953; this branch proposes 81/10 after FIN-006 begins.  ## Complete planned inventory
+**Mainline status:** mainline records 80 In progress / 11 Planned after PR #953; this branch proposes 81/10 after FIN-006 begins.
+
+## Complete planned inventory
 
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
