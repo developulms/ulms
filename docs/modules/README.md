@@ -11,7 +11,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 
 ## Recent parallel policy foundations and vertical slices (2026-12-21–22)
 
-- **PPL-001 — Student profile management:** PR #1012 merged the tenant-scoped profile API, migration 0055, optimistic/idempotent writes with transactional outbox events, active-tenant student self-service workspace, and service/migration/HTTP/frontend contract tests. Exact-head CI passed 1,180 tests with zero failures/skips, including the three-member replica-set HTTP acceptance test. Browser E2E, permission catalogue/grant provisioning and privacy/records-lifecycle acceptance remain outstanding; the module is still partial. See [PPL-001 specification](../people/ppl-001-student-profile-api.md).
+- **PPL-001 — Student profile management:** PR #1012 merged the tenant-scoped profile API, migration 0055, optimistic/idempotent writes with transactional outbox events, active-tenant student self-service workspace, and service/migration/HTTP/frontend contract tests. Exact-head ULMS CI, CodeQL, Dependency Review, API container build and repository governance all passed. Do not infer a production deployment or full module acceptance from these checks. Browser E2E, permission catalogue/grant provisioning and privacy/records-lifecycle acceptance remain outstanding; the module is still partial. See [PPL-001 specification](../people/ppl-001-student-profile-api.md).
 
 - **PR #1001 — OPS-003 / MAD-001:** hardens alert-rule and metric-sample input validation against symbol keys, non-enumerable fields and accessor-backed getters; tests prove getters are not invoked. It does not add telemetry collection, durable alert state, notifications or incident management.
 
@@ -212,3 +212,8 @@ PR #1010 also merged a pure linked FIN-002 compensating-reversal policy with exa
 
 - [COM-001 — Announcement API lifecycle](../communications/com-001-announcement-api-lifecycle.md): tenant-scoped draft/scheduled/publish/withdraw API, strict migration 0056, optimistic lifecycle versioning and transactional outbox events; current-mainline proposal PR #1019.
 - [COM-001 — Announcement workspace](../communications/com-001-announcement-workspace.md): authenticated communications workspace for tenant announcement authoring, filtering and lifecycle actions; scheduled publication and recipient delivery remain incomplete.
+
+
+## Research and integration audit — 2026-12-23
+
+See [the full global ecosystem research and implementation audit](../research/ULMS-global-ecosystem-research-and-implementation-audit-2026-12-23.md). It maps external standards, privacy/AI/accessibility obligations and platform architecture findings to all 16 workstreams. It also records the COM-001 gap: policy + strict collection migration 0056 + frontend workspace exist, but the production service/controller, audience verification, independent approval persistence, transactional audit/outbox, scheduler and delivery handoff remain outstanding.
