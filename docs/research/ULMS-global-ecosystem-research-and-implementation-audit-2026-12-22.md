@@ -441,3 +441,13 @@ The metadata policy and acceptance boundaries are described in `docs/modules/PPL
 The branch adds `services/api/src/finance/payment-event-policy.ts` and focused tests. It creates trusted-tenant pending payment intents, binds provider payment references once, and applies provider events only with separate verification evidence supplied by a trusted provider adapter. It checks provider/merchant/event/payment reference alignment, exact amount and currency, canonical event timestamps, duplicate provider event IDs and monotonic state transitions. Browser/client success claims are rejected; event history is append-only and immutable.
 
 This policy does not itself call providers or perform cryptography. Provider-specific API clients, webhook signature verification/key rotation, durable unique indexes and idempotency, transactional FIN-002 ledger/audit/outbox posting, reconciliation, receipts, refunds/disputes, student/Finance workspaces and replica-set/browser acceptance remain outstanding. A trusted adapter's `verified` evidence must never be accepted from an unauthenticated public client.
+
+
+## OFF-003 durable offline synchronization — 22 December 2026
+
+**Branch:** `feat/off-003-offline-sync-mainline-20261222`.  
+**Proposed status:** 80 In progress / 11 Planned. Mainline remains 79/12 until this PR is merged.
+
+The branch adds a pure tenant/device-bound offline mutation-envelope policy and focused tests. Only public course content, internal preferences and draft workspaces are eligible; classification is derived by policy rather than supplied by the client. The policy bounds payload size and expiry, validates schema/version/sequence/digest/idempotency metadata, and records accepted/conflict/rejected sync outcomes bound to the exact operation. Conflicts are explicit and never silently resolved by last-write-wins.
+
+IndexedDB persistence, encrypted local storage/device keys, Service Worker/background sync, durable server inbox/outbox, server-side payload canonicalization/digest recomputation, conflict UI, SDK integration and real-browser/replica-set acceptance remain outstanding. Sensitive official grades, attendance, transcripts, finance, identity and personnel records are excluded from generic offline storage.
