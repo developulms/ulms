@@ -755,3 +755,15 @@ PR #993's exact-head CI, CodeQL, dependency review, API container build and repo
 PR #997 is the clean-main ANA-003 policy proposal. It adds request planning, report/tenant/permission binding, opaque recipients, format/retention/schedule bounds, independent approval for sensitive exports and execution-time reauthorization. It does not provide persisted export jobs, transactional outbox, worker execution, managed encryption, artifact storage, COM-003 delivery, secure download grants, retention/deletion workers, API routes or UI. Mainline remains 90/1 until PR #997 is merged; even then ANA-003 remains partial and unaccepted.
 
 The superseded stacked PR #994 and pre-merge documentation PR #995 were closed with comments directing review to PR #997. They were not merged. The previous PR #993 proposal-status section is superseded by this checkpoint.
+
+
+## Final primary mainline checkpoint — after PR #997 (22 December 2026)
+
+Primary mainline is `3c0d3e202bc1119cc73ded118ba6941b08d1d758`. The canonical 91-module register is **91 In progress / 0 Planned / 0 fully accepted / 0 verified complete**. PR #993 merged ANA-004's first tenant-safe search policy foundation; PR #997 merged ANA-003's first secure-export request/approval/reauthorization policy foundation. Both exact-head pipelines passed CI, CodeQL, dependency review, API container build and repository governance.
+
+**ANA-003 remaining work:** report execution adapter, durable export-job repository/migration/indexes, transactional outbox, worker, current row-level authorization, managed encryption/KMS, private artifact storage and digest, secure download grants, COM-003 delivery, retention/deletion/legal hold, API and accessible frontend, plus replica-set/browser/security acceptance.
+
+**ANA-004 remaining work:** search backend and index mapping, durable ingestion/outbox consumer, source tombstones and rebuild, IAM-004 query/hydration integration, permission-aware pre-filtering, ranking/facets/autocomplete, API and accessible frontend, privacy-safe telemetry/freshness SLO, plus replica-set/browser/security acceptance.
+
+The 91/0 catalogue is a programme progress split, not a completion claim. All 91 modules remain unaccepted and unverified as whole modules until their full workflow, persistence, authorization, tenant isolation, migration, observability, security, accessibility, integration and operational gates pass. Historical sections above preserve earlier point-in-time snapshots; this is the latest primary-mainline status.
+
