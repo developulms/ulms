@@ -128,5 +128,5 @@ export function revokePersonDocument(metadata: unknown, trustedTenantId: unknown
   const current = assertTenant(metadata, tenantId);
   const source = strictRecord(input, ["revokedBy","revokedAt","reason"], ["revokedBy","revokedAt","reason"], "revocation");
   if (current.state !== "available") fail("Only available documents can be revoked.");
-  return Object.freeze({...current, state:"revoked", revokedBy:identifier(source.revokedBy,"revokedBy"), revokedAt:timestamp(source.revokedAt,"revokedAt"), revokeReason:boundedText(source.reason,"reason")}) as PersonDocumentMetadata;
+  return Object.freeze({...current, state:"revoked", revokedBy:identifier(source.revokedBy,"revokedBy"), revokedAt:timestamp(source.revokedAt,"revokedAt"), revokeReason:boundedText(source.reason,"reason")}) as unknown as PersonDocumentMetadata;
 }
