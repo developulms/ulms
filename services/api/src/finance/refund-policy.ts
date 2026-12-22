@@ -17,7 +17,7 @@ export interface RefundRequest {
   readonly requestedBy: string; readonly requestedAt: string; readonly status: RefundStatus;
   readonly reviewedBy?: string; readonly reviewedAt?: string; readonly reviewReason?: string;
   readonly providerRefundRef?: string; readonly providerEventId?: string; readonly verificationId?: string;
-  readonly verificationMethod?: string; readonly settledAt?: string;
+  readonly verificationMethod?: string; readonly processedAt?: string;
 }
 function fail(message: string): never { throw new BadRequestException(message); }
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
@@ -51,23 +51,25 @@ function boundedReason(value: unknown, field: string): string {
   if (typeof value !== "string" || value.trim() !== value || value.length < 1 || value.length > 500) fail(field + " must be non-empty trimmed text of at most 500 characters.");
   return value;
 }
-function paymentEvidence(payment: unknown, tenantId: string, ledgerEntry: unknown): Record<string, unknown> {
+interface CapturedPaymentEvidence { tenantId: string; intentId: string; studentAccountId: string; providerId: string; providerAccountRef: string; providerPaymentRef: string; amountMinor: number; currency: string; }
+function paymentEvidence(payment: unknown, tenantId: string, ledgerEntry: unknown): CapturedPaymentEvidence {
   const p = strictRecord(payment,
     ["tenantId","intentId","studentAccountId","providerId","providerAccountRef","providerPaymentRef","amountMinor","currency","status","events"],
     ["tenantId","intentId","studentAccountId","providerId","providerAccountRef","providerPaymentRef","amountMinor","currency","status","events"],"captured payment");
   if (p.tenantId !== tenantId || p.status !== "captured") fail("Refund requires a captured payment in the trusted tenant.");
-  identifier(p.intentId,"payment.intentId"); identifier(p.studentAccountId,"payment.studentAccountId");
-  identifier(p.providerId,"payment.providerId"); identifier(p.providerAccountRef,"payment.providerAccountRef");
-  identifier(p.providerPaymentRef,"payment.providerPaymentRef"); amount(p.amountMinor,"payment.amountMinor");
+  const intentId=identifier(p.intentId,"payment.intentId"), studentAccountId=identifier(p.studentAccountId,"payment.studentAccountId");
+  const providerId=identifier(p.providerId,"payment.providerId"), providerAccountRef=identifier(p.providerAccountRef,"payment.providerAccountRef");
+  const providerPaymentRef=identifier(p.providerPaymentRef,"payment.providerPaymentRef"), amountMinor=amount(p.amountMinor,"payment.amountMinor");
   if (typeof p.currency !== "string" || !CURRENCY.test(p.currency)) fail("Payment currency must be resolved through PLT-006.");
+  if (!Array.isArray(p.events) || !p.events.some(event => typeof event === "object" && event !== null && (event as Record<string, unknown>).eventType === "captured")) fail("Refund requires a verified captured payment event.");
   if (!Array.isArray(p.events) || !p.events.some(event => typeof event === "object" && event !== null && (event as Record<string, unknown>).eventType === "captured")) fail("Refund requires a verified captured payment event.");
   const entry = strictRecord(ledgerEntry,
     ["tenantId","accountId","currency","direction","amountMinor","sourceType","sourceId"],
     ["tenantId","accountId","currency","direction","amountMinor","sourceType","sourceId"],"original payment ledger entry");
-  if (entry.tenantId !== tenantId || entry.accountId !== p.studentAccountId || entry.currency !== p.currency ||
-      entry.direction !== "credit" || entry.sourceType !== "payment" || entry.sourceId !== p.intentId ||
-      entry.amountMinor !== p.amountMinor) fail("Original payment ledger evidence does not match the captured payment.");
-  return p;
+  if (entry.tenantId !== tenantId || entry.accountId !== studentAccountId || entry.currency !== p.currency ||
+      entry.direction !== "credit" || entry.sourceType !== "payment" || entry.sourceId !== intentId ||
+      entry.amountMinor !== amountMinor) fail("Original payment ledger evidence does not match the captured payment.");
+  return {tenantId,intentId,studentAccountId,providerId,providerAccountRef,providerPaymentRef,amountMinor,currency:p.currency};
 }
 
 /** Pure refund policy. Payment and ledger records and prior reservations must come from trusted tenant-scoped repositories. */
@@ -142,5 +144,5 @@ export function applyVerifiedRefundEvent(current: RefundRequest, input: unknown,
   return Object.freeze({...current,status:event.eventType==="succeeded"?"settled":"failed",
     providerRefundRef:identifier(event.providerRefundRef,"providerRefundRef"),
     providerEventId:identifier(event.providerEventId,"providerEventId"),
-    verificationId:identifier(proof.verificationId,"verificationId"),verificationMethod:proof.method,settledAt:receivedAt});
+    verificationId:identifier(proof.verificationId,"verificationId"),verificationMethod:proof.method,processedAt:receivedAt});
 }
