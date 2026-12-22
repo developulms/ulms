@@ -11,7 +11,7 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952, PR #953, PR #955, PR #958, PR #961, PR #963, PR #964, PR #967, PR #968, PR #970, PR #976, PR #982, PR #989, PR #993 and PR #997. Current mainline is **91 In progress / 0 Planned / 0 fully accepted / 0 verified complete** after PR #997 merged the first ANA-003 secure-export policy slice. PR #967 merged the partial LRN-001 student course-space API/UI increment; PR #968 merged the partial MAC-003 security-policy command authorization foundation; PR #970 merged the partial LIB-005 fines/charges assessment policy. PR #976 merged MAD-001 serving-API liveness/readiness dashboard integration. The exact-head CI, CodeQL, dependency review and governance workflows passed for PR #976; PR #982 passed all five exact-head workflows including the API container build; the earlier three PRs also passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The mainline includes PR #940, #945, #948, #949, #950, #951, #952, #953, #955, #958, #961, #963, #964, #967, #968, #970, #976, #982, #989, #993, #997, #1001, #1007 and #1010. Current mainline is **91 In progress / 0 Planned / 0 fully accepted / 0 verified complete**. PR #1010 added a linked compensating-reversal policy to FIN-002; PR #1011 synchronized the global research audit and module documentation after that code merge. PR #967 merged the partial LRN-001 student course-space API/UI increment; PR #968 merged the partial MAC-003 security-policy command authorization foundation; PR #970 merged the partial LIB-005 fines/charges assessment policy. PR #976 merged MAD-001 serving-API liveness/readiness dashboard integration. The exact-head CI, CodeQL, dependency review and governance workflows passed for PR #976; PR #982 passed all five exact-head workflows including the API container build; the earlier three PRs also passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
@@ -40,12 +40,12 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Library services | 5 | 5 | 0 |
 | Communication and notices | 5 | 5 | 0 |
 | Master Admin Console | 5 | 5 | 0 |
-| Master Admin Dashboard | 5 | 4 | 1 |
+| Master Admin Dashboard | 5 | 5 | 0 |
 | Integration and orchestration | 5 | 5 | 0 |
-| Developer ecosystem | 4 | 3 | 1 |
+| Developer ecosystem | 4 | 4 | 0 |
 | Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
-| Reporting, search and data insights | 4 | 3 | 1 |
+| Reporting, search and data insights | 4 | 4 | 0 |
 
 ### Counting and acceptance rules
 
@@ -870,3 +870,11 @@ The 91 modules remain grouped in 16 workstreams. Current catalogue distribution 
 3. **OPS-002/OPS-003/MAD:** turn policy foundations into real telemetry instrumentation/collector, durable history, alert lifecycle and authenticated MAD aggregation; do not report policy helpers as live monitoring.
 4. **ANA-003/ANA-004:** implement durable export jobs/artifacts/delivery and actual search ingestion/query/hydration adapters, always re-authorizing at source.
 5. **Whole frontend:** continue module route/workspace implementation against the approved multi-card/multi-tab UI, with live authorized APIs, no mock data, accessibility and offline/device integration.
+
+
+## 2026-12-22 post-PR #1010/#1011 reconciliation
+
+- Code baseline: `ca23926dfee6f46698c787c6d4f8a80d528a4c43` (PR #1010); documentation reconciliation: PR #1011.
+- The row-level catalogue and per-workstream summary agree: 91 In progress, 0 Planned, 0 fully accepted, 0 verified complete. The MAD, Developer ecosystem and Analytics table rows were corrected to match the live catalogue.
+- FIN-002 now includes a linked compensating reversal policy foundation. It still requires transactional posted-state loading, durable one-time reversal enforcement, unique idempotency, atomic audit/outbox persistence and replica-set race/retry acceptance.
+- PR #1010 passed exact-head CI, CodeQL, dependency review, API container build and repository governance. PR #1011 passed exact-head CI, CodeQL, dependency review and governance.
