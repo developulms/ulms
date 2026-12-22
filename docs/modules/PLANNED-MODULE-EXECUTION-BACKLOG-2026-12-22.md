@@ -2,7 +2,9 @@
 
 **Source:** canonical docs/modules/catalog.md on development main after PR #951 merged.  
 **Scope:** all 11 modules currently marked Planned on this branch.  
-**Mainline status:** mainline records 78 In progress / 13 Planned; this stacked branch proposes 80/11 after FIN-003 and OFF-003 begin.  ## Complete planned inventory
+**Mainline status:** mainline records 79 In progress / 12 Planned after PR #952; this branch proposes 80/11 after OFF-003 begins.
+
+## Complete planned inventory
 
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
@@ -39,9 +41,11 @@
 
 ## Immediate execution order
 
-1. Reconcile PR #936 and PR #937 against the consolidated PR #939; do not merge overlapping branches independently.
-2. Keep existing module streams moving while starting the highest-value independent planned work in dependency-ready lanes.
-3. Select one module per dependency-ready lane; each implementation increment should include API, UI, migration, tests and acceptance documentation where warranted.
-4. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists.
-5. Run exact-head checks in both repositories independently and retain companion-repository architecture-specific evidence.
-
+1. Finish OFF-003's IndexedDB queue, device-key protection, Service Worker replay, server inbox/outbox and conflict UI before calling offline synchronization operational.
+2. Continue the 11 remaining Planned modules in dependency-ready lanes without pausing active API, frontend, security and data foundations.
+3. Prioritize MAC-001 tenant administration and MAC-003 security policy administration on top of tenant lifecycle and IAM foundations; keep MAC control-plane writes independently approved and audited.
+4. Prioritize LRN-001 course learning workspace after ACA-005/IAM-003 contract readiness; connect it to existing assignments, Gradebook and result workflows without merging their module boundaries.
+5. Build LIB-003 circulation first, then LIB-004 reservations and LIB-005 fines; keep physical inventory, licensing and finance postings distinct.
+6. Build FIN-006 refunds/adjustments only after FIN-002 ledger and FIN-003 provider settlement paths have durable transactional idempotency.
+7. Deliver MAD-001 health overview, DEV-002 API credentials/quotas and ANA-003/ANA-004 analytics/search after their operational, IAM, row-level authorization and data-lineage dependencies are accepted.
+8. For each module, synchronize the API contract, responsive frontend workspace, migration/indexes, audit/outbox, failure handling, tests and acceptance record. Do not mark accepted based on route presence or policy helpers alone.
