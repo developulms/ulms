@@ -2,7 +2,7 @@
 
 **Baseline:** Repository bootstrap, initial application/API scaffolds, browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, responsive domain workspace foundations, and PWA cached-shell/install/network readiness are committed. Product-domain implementation remains ahead. This roadmap is an evidence-based status snapshot as of 2026-12-11.
 
-**Current module accounting (2026-12-22):** 91 total; 77 In progress, 14 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
+**Current module accounting (2026-12-22):** 91 total; 78 In progress, 13 Planned, 0 fully implemented and 0 verified. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
 ## Status definitions
 - Planned — specified, not started.
@@ -23,7 +23,7 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Academic administration | 8 | 8 | 0 |
 | Learning operations | 8 | 7 | 1 |
 | Grades and academic records | 5 | 5 | 0 |
-| Student, staff and faculty | 5 | 4 | 1 |
+| Student, staff and faculty | 5 | 5 | 0 |
 | Finance and payments | 7 | 5 | 2 |
 | Library services | 5 | 2 | 3 |
 | Communication and notices | 5 | 5 | 0 |
