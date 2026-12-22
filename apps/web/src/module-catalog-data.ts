@@ -951,8 +951,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ANA-001",
       "COM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Exports are authorized, logged, scoped and securely delivered."
+    "status": "In progress",
+    "acceptance": "Pure export request policy validates trusted tenant/report permissions, output formats, opaque recipients, approval, retention/schedules and execution reauthorization; persistence, worker, artifact storage, COM-003 delivery and API/UI remain open."
   },
   {
     "id": "ANA-004",
