@@ -11,7 +11,6 @@
 |---|---|---|---|
 | LRN-001 — Course learning workspace | Learning operations | ACA-005, IAM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | REC-005 — Academic transcript management | Grades and academic records | REC-004 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| PPL-004 — Staff assignments and availability | Student, staff and faculty | PPL-002 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | PPL-005 — People documents and credentials | Student, staff and faculty | PPL-001, PPL-002 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 
 | FIN-002 — Student billing and account ledger | Finance and payments | FIN-001, PPL-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
@@ -49,7 +48,7 @@
 
 ## Immediate execution order
 
-1. Reconcile PR #936 and PR #937 against the consolidated PR #939; do not merge overlapping branches independently.
+1. PR #940 is merged. Rebase or port remaining draft module branches onto current main before review; do not merge overlapping stale branches independently.
 2. Keep existing module streams moving while starting the highest-value independent planned work in dependency-ready lanes.
 3. Select one module per dependency-ready lane; each implementation increment should include API, UI, migration, tests and acceptance documentation where warranted.
 4. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists.
