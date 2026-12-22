@@ -7,11 +7,9 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 88 in progress, 3 planned after PR #976 merged the partial MAD-001 serving-API health snapshot. This branch proposes DEV-002 as the 89th in-progress module (89/2); mainline remains 88/3 until merge. This branch proposes DEV-002 as the 89th in-progress module (89/2); mainline remains 88/3 until merge. PR #967 LRN-001, PR #968 MAC-003, PR #970 LIB-005 and PR #976 MAD-001 are partial increments, not full-module acceptance. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 88 in progress, 3 planned after PR #976 merged the partial MAD-001 serving-API health snapshot. This branch proposes DEV-002 as the 89th in-progress module (89/2); mainline remains 88/3 until merge. PR #967 LRN-001, PR #968 MAC-003, PR #970 LIB-005 and PR #976 MAD-001 are partial increments, not full-module acceptance. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
-
-- [DEV-002 — API credentials, scopes and quotas](DEV-002-api-credentials-scopes-and-quotas.md): this branch adds trusted-actor tenant/platform metadata, environment-matched non-secret prefixes, digest-only storage, constant-time digest comparison, scope/quota evaluation and optimistic revocation; secure issuance, persistence, atomic quota reservation, gateway integration, audit/outbox and developer portal remain open.
 
 - [DEV-002 — API credentials, scopes and quotas](DEV-002-api-credentials-scopes-and-quotas.md): this branch adds trusted-actor tenant/platform metadata, environment-matched non-secret prefixes, digest-only storage, constant-time digest comparison, scope/quota evaluation and optimistic revocation; secure issuance, persistence, atomic quota reservation, gateway integration, audit/outbox and developer portal remain open.
 
@@ -50,7 +48,7 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Master Admin Console | 5 | 5 | 0 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
-| Developer ecosystem | 4 | 3 | 1 |
+| Developer ecosystem | 4 | 4 | 0 |
 | Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
