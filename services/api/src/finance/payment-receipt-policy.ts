@@ -54,7 +54,7 @@ function assertUtcTimestamp(value: unknown, label: string): asserts value is str
     throw new TypeError(label + " must be a canonical UTC timestamp.");
   }
   const parsed = new Date(value);
-  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== new Date(parsed.getTime()).toISOString()) {
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString() !== value) {
     throw new TypeError(label + " is invalid.");
   }
 }
