@@ -25,8 +25,15 @@ function strictRecord(value, allowed, required, field) {
 }
 
 function text(value, field, max = 200) {
-  if (typeof value !== "string" || value.length === 0 || value.trim() !== value || value.length > max || !IDENTIFIER.test(value)) {
-    invalid(field, "must be a bounded, non-empty identifier or text value.");
+  if (typeof value !== "string" || value.length === 0 || value.trim() !== value || value.length > max) {
+    invalid(field, "must be a bounded, non-empty trimmed string.");
+  }
+  return value;
+}
+
+function identifier(value, field) {
+  if (typeof value !== "string" || !IDENTIFIER.test(value) || value.trim() !== value) {
+    invalid(field, "must be a valid identifier.");
   }
   return value;
 }
@@ -44,7 +51,7 @@ function credits(value, field) {
 }
 
 function timestamp(value, field) {
-  if (typeof value !== "string" || !TIMESTAMP.test(value) || !Number.isFinite(Date.parse(value))) {
+  const datePart = typeof value === "string" ? value.slice(0, 10) : "";\n  const calendarDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(datePart) ? new Date(datePart + "T00:00:00.000Z") : null;\n  if (typeof value !== "string" || !TIMESTAMP.test(value) || !calendarDate || calendarDate.toISOString().slice(0, 10) !== datePart || !Number.isFinite(Date.parse(value))) {
     invalid(field, "must be a valid ISO-8601 timestamp with an explicit timezone.");
   }
   return new Date(value).toISOString();
@@ -68,8 +75,8 @@ function normalizeRecord(value, index) {
     "records[" + index + "]"
   );
   return Object.freeze({
-    sourceResultId: text(record.sourceResultId, "sourceResultId"),
-    courseOfferingId: text(record.courseOfferingId, "courseOfferingId"),
+    sourceResultId: identifier(record.sourceResultId, "sourceResultId"),
+    courseOfferingId: identifier(record.courseOfferingId, "courseOfferingId"),
     courseCode: text(record.courseCode, "courseCode", 40),
     courseTitle: text(record.courseTitle, "courseTitle"),
     attempt: positiveInteger(record.attempt, "attempt"),
@@ -82,12 +89,12 @@ function normalizeRecord(value, index) {
 
 /** Creates a deterministic immutable snapshot. The SHA-256 digest is a checksum, not a signature. */
 export function createTranscriptSnapshot(input, trustedTenantId) {
-  const tenantId = text(trustedTenantId, "trustedTenantId", 128);
+  const tenantId = identifier(trustedTenantId, "trustedTenantId");
   const source = strictRecord(input, ["studentId", "transcriptRevision", "issuedAt", "records"], ["studentId", "transcriptRevision", "issuedAt", "records"], "transcript input");
   if (!Array.isArray(source.records) || source.records.length === 0 || source.records.length > 1000) {
     invalid("records", "must be a non-empty array with at most 1000 items.");
   }
-  const studentId = text(source.studentId, "studentId", 128);
+  const studentId = identifier(source.studentId, "studentId");
   const transcriptRevision = positiveInteger(source.transcriptRevision, "transcriptRevision");
   const issuedAt = timestamp(source.issuedAt, "issuedAt");
   const ids = new Set();
