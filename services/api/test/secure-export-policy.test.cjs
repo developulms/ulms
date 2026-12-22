@@ -168,5 +168,5 @@ test("rejects sparse/accessor-backed trusted arrays and report column arrays wit
 test("rejects unknown plan fields and invalid persisted recipient metadata", () => {
   const plan = createSecureExportRequestPlan(request(), baseContext(), report(), now);
   assert.throws(() => evaluateSecureExportExecution({ ...plan, secret: "not allowed" }, executionContext(), now));
-  assert.equal(evaluateSecureExportExecution({ ...plan, recipientReferences: ["person@example.invalid"] }, executionContext(), now).allowed, false);
+  assert.throws(() => evaluateSecureExportExecution({ ...plan, recipientReferences: ["person@example.invalid"] }, executionContext(), now));
 });
