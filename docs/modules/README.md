@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 88 in progress, 3 planned after PR #976 merged the partial MAD-001 serving-API health snapshot. PR #967 LRN-001, PR #968 MAC-003, PR #970 LIB-005 and PR #976 MAD-001 are partial increments, not full-module acceptance. This proposal branch moves DEV-002 into active work and proposes 89/2; mainline remains 88/3 until merge. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 89 in progress, 2 planned after PR #982 merged the partial DEV-002 credential policy foundation. PR #967 LRN-001, PR #968 MAC-003, PR #970 LIB-005, PR #976 MAD-001 and PR #982 DEV-002 are partial increments, not full-module acceptance. PR #989 adds an aggregate health-snapshot policy and PR #988 documents ANA-003/ANA-004; neither makes a whole module complete. The active DEV-002 hardening follow-up enforces current registered scopes and strict input boundaries without changing counts. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
@@ -47,7 +47,7 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Master Admin Console | 5 | 5 | 0 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
-| Developer ecosystem | 4 | 3 | 1 |
+| Developer ecosystem | 4 | 4 | 0 |
 | Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
