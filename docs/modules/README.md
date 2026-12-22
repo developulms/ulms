@@ -11,7 +11,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 
 ## Recent parallel policy foundations and vertical slices (2026-12-21–22)
 
-- **PPL-001 — Student profile management:** current rebased branch adds a tenant-scoped profile API, migration 0055, optimistic/idempotent writes with transactional outbox events, active-tenant student self-service workspace, and service/migration/HTTP/frontend contract tests. It is not yet merged or accepted; exact-head CI and replica-set/browser checks are required. See [PPL-001 specification](../people/ppl-001-student-profile-api.md).
+- **PPL-001 — Student profile management:** PR #1012 merged the tenant-scoped profile API, migration 0055, optimistic/idempotent writes with transactional outbox events, active-tenant student self-service workspace, and service/migration/HTTP/frontend contract tests. Exact-head CI passed 1,180 tests with zero failures/skips, including the three-member replica-set HTTP acceptance test. Browser E2E, permission catalogue/grant provisioning and privacy/records-lifecycle acceptance remain outstanding; the module is still partial. See [PPL-001 specification](../people/ppl-001-student-profile-api.md).
 
 - **PR #1001 — OPS-003 / MAD-001:** hardens alert-rule and metric-sample input validation against symbol keys, non-enumerable fields and accessor-backed getters; tests prove getters are not invoked. It does not add telemetry collection, durable alert state, notifications or incident management.
 
