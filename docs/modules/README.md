@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 80 in progress, 11 planned after PR #953; this branch proposes 81 in progress, 10 planned with LIB-003. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 81 in progress, 10 planned after PR #955; this branch proposes 82 in progress, 9 planned with MAC-001. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
@@ -161,6 +161,7 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 - **PR #951:** PPL-005 document metadata quarantine/release/revocation policy foundation.
 - **PR #952:** FIN-003 trusted provider payment-event policy foundation.
 - **PR #953:** OFF-003 tenant/device-bound offline mutation-envelope and conflict-outcome policy foundation.
-- **LIB-003:** active branch with checkout/renewal/return/lost-item policy; not merged at this checkpoint.
+- **PR #955:** LIB-003 tenant-bound circulation/loan lifecycle policy foundation.
+- **MAC-001:** active branch with privileged two-person tenant-command authorization; not merged at this checkpoint.
 
 All these increments remain partial and unaccepted. Whole-module acceptance remains evidence-gated; green CI and a policy helper do not establish production completeness.
