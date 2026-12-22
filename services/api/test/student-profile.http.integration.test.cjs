@@ -12,7 +12,7 @@ const { institutionalResourceRegistryMigration } = require("../dist/database/mig
 const { studentIdentityLinksMigration } = require("../dist/database/migrations/0037-tenant-student-identity-links");
 const { studentIdentityLinkGeneratedIdMigration } = require("../dist/database/migrations/0038-student-identity-link-generated-id");
 const { tenantActivityEventsMigration } = require("../dist/database/migrations/0039-tenant-activity-events");
-const { tenantStudentProfilesMigration } = require("../dist/database/migrations/0053-tenant-student-profiles");
+const { tenantStudentProfilesMigration } = require("../dist/database/migrations/0055-tenant-student-profiles");
 
 test("student profile HTTP API enforces tenant, membership, permissions and transactional outbox", {
   skip: !process.env.MONGODB_REPLICA_SET_TEST_URI && "MongoDB replica-set test URI is not configured.",
