@@ -9,8 +9,8 @@
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
 
-| ANA-003 — Secure export and scheduled report delivery | Reporting, search and data insights | ANA-001, COM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| ANA-004 — Cross-domain search and discovery | Reporting, search and data insights | IAM-004, PLT-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+| [ANA-003 — Secure export and scheduled report delivery](ANA-003-secure-export-and-scheduled-report-delivery.md) | Reporting, search and data insights | ANA-001, COM-003 | Implement authorization-at-execution, tenant-bound recipients, encrypted bounded artifacts, idempotent scheduling, retention/deletion and audit/outbox. |
+| [ANA-004 — Cross-domain search and discovery](ANA-004-cross-domain-search-and-discovery.md) | Reporting, search and data insights | IAM-004, PLT-001 | Implement permission-aware tenant pre-filtering, safe index projections, revocation/deletion tombstones, bounded queries and cross-tenant acceptance. |
 
 ## Parallel delivery lanes
 
