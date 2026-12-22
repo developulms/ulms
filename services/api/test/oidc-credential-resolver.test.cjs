@@ -114,7 +114,8 @@ test("OIDC resolver requires safe integer iat/exp and caps access-token lifetime
   assert.equal(await resolver.resolve(makeToken({ iat: undefined })), null);
   assert.equal(await resolver.resolve(makeToken({ iat: now + 600 })), null);
   assert.equal(await resolver.resolve(makeToken({ iat: now + 0.5 })), null);
-  assert.equal(await resolver.resolve(makeToken({ exp: now + 3601 })), null);
+  assert.ok(await resolver.resolve(makeToken({ iat: now, exp: now + 3600 })));
+  assert.equal(await resolver.resolve(makeToken({ iat: now, exp: now + 3601 })), null);
   assert.equal(await resolver.resolve(makeToken({ exp: now + 0.5 })), null);
   assert.equal(await resolver.resolve(makeToken({ exp: now - 10, iat: now })), null);
   assert.equal(await resolver.resolve(makeToken({ nbf: now + 0.5 })), null);

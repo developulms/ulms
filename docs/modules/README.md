@@ -7,13 +7,14 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-22): 74 in progress, 17 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current delivery-branch status (2026-12-22): 75 in progress, 16 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
-## Recent parallel policy foundations (2026-12-21)
+## Recent parallel policy foundations (2026-12-21–22)
 
 - [LRN-002 — Learning content management](LRN-002-learning-content-management.md): immutable versioned metadata and permissioned draft/publish/archive policy; durable API, object storage and audience enforcement remain open.
 - [OFF-004 — Synchronization conflict resolution](OFF-004-synchronization-conflict-resolution.md): deterministic version-aware decisions; durable replay, user resolution and transactional audit remain open.
 - [MAD-005 — Financial metrics and operational alerts](MAD-005-financial-metrics-operational-alerts.md): source-attributed aggregate metric evaluation; live ingestion, durable history, dashboards and alert delivery remain open.
+- [FIN-002 — Student billing and account ledger](FIN-002-student-billing-and-account-ledger.md): append-only integer-minor-unit ledger policy, duplicate-key checks, immutable balance calculation and one-time compensating reversals; durable tenant-scoped persistence and authenticated workflows remain open.
 
 ## Canonical product workstreams
 
@@ -27,7 +28,7 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Learning operations | 8 | 7 | 1 |
 | Grades and academic records | 5 | 4 | 1 |
 | Student, staff and faculty | 5 | 3 | 2 |
-| Finance and payments | 7 | 4 | 3 |
+| Finance and payments | 7 | 5 | 2 |
 | Library services | 5 | 2 | 3 |
 | Communication and notices | 5 | 5 | 0 |
 | Master Admin Console | 5 | 3 | 2 |
@@ -158,4 +159,4 @@ The reconciled delivery branch starts partial implementation work for eight modu
 - REC-003 — results publication.
 - FIN-001 — fee structure and pricing rules; integer minor-unit fee schedule policy and independent versioned publication.
 
-All eight remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. Development main now records 74 In progress / 17 Planned after PR #940 merged. The eight modules in this parallel batch remain partial and unaccepted; their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes.
+All eight remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. Development main records 74 In progress / 17 Planned after PR #940 merged. PR #945 proposes 75 In progress / 16 Planned by adding FIN-002's append-only ledger policy foundation; it is not mainline until exact-head checks pass and it merges. All nine recent increments remain partial and unaccepted; their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes.
