@@ -71,10 +71,11 @@ test("enforces query length, pagination and bounded sort/filter fields", () => {
 });
 
 test("creates minimal immutable tenant-bound index projections", () => {
-  const item = createSearchIndexProjection(projection({ rawEmail: "not-indexed@example.invalid" }), publisher(), now);
+  const item = createSearchIndexProjection(projection(), publisher(), now);
   assert.equal(item.tenantId, "tenant-a");
   assert.equal(item.title, "Introduction to Computing");
   assert.equal(Object.hasOwn(item, "rawEmail"), false);
+  assert.throws(() => createSearchIndexProjection(projection({ rawEmail: "not-indexed@example.invalid" }), publisher(), now), BadRequestException);
   assert.equal(Object.isFrozen(item), true);
   assert.equal(Object.isFrozen(item.keywords), true);
 });
