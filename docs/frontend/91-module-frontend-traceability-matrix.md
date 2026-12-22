@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **76 In progress / 15 Planned**
+- Roadmap labels: **77 In progress / 14 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -50,7 +50,7 @@
 | REC-002 | Grade review and approval | Grades and academic records | In progress | `records` | REC-001, IAM-004 | Not verified — Gradebook APIs and workspace support submitted-assessment moderation, independent approve/return decisions, reasoned immutable moderation history, controlled reopen by original submitter and optimistic lifecycle checks. Institutional moderation policy, appeals, full audit/replica-set/browser/accessibility and production acceptance remain open. |
 | REC-003 | Results publication | Grades and academic records | In progress | `records` | REC-002 | Not verified — Gradebook APIs and workspace create integrity-protected weighted result snapshots and idempotent RELEASE/SUPERSEDE/REVOKE events; student workspace exposes released-results history and export. Transcript integration, institutional policy, communication delivery, revocation propagation, replica-set/browser/accessibility and production acceptance remain open. |
 | REC-004 | Academic record management | Grades and academic records | In progress | `records` | ACA-006, REC-003 | Not verified |
-| REC-005 | Academic transcript management | Grades and academic records | Planned | `records` | REC-004 | Not verified |
+| REC-005 | Academic transcript management | Grades and academic records | In progress | `records` | REC-004 | Not verified — deterministic immutable snapshot policy; transactional persistence, issuer authorization/signing, official rendering, revocation, workspaces and replica-set/browser acceptance remain outstanding |
 | PPL-001 | Student profile management | Student, staff and faculty | In progress | `students` | IAM-006, PLT-001 | Not verified |
 | PPL-002 | Staff and faculty profiles | Student, staff and faculty | In progress | `students` | IAM-006, PLT-001 | Not verified — immutable proposal and independent approval policy; tenant API, persistence, lifecycle, dedicated workspace and end-to-end acceptance remain open |
 | PPL-003 | Academic responsibilities | Student, staff and faculty | In progress | `students` | PPL-002, ACA-002 | Not verified |
