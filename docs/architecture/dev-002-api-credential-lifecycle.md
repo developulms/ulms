@@ -23,3 +23,8 @@ The developer portal requests issuance, but the API derives the actor, grant, te
 ## Current implementation boundary
 
 The current policy supports metadata validation, tenant/platform request evaluation, constant-time digest comparison, quota-snapshot evaluation and optimistic revocation. It does not generate secrets, persist records, reserve quota atomically, integrate with the gateway or provide the developer portal.
+
+
+## Input-shape hardening follow-up
+
+The credential policy now accepts only enumerable own data properties for strict records. Scope arrays must be ordinary dense arrays with no extra/symbol keys, holes, accessors or duplicate scopes. Validation copies the scopes and quota into an immutable snapshot before request evaluation, preventing a caller from mutating a previously validated array/quota object. This remains an in-memory policy boundary; durable registry reads must map database documents into this validated shape.
