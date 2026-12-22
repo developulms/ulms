@@ -105,3 +105,11 @@ test("every canonical workstream resolves to a real application navigation route
     assert.ok(app.includes('id:"' + route + '"'), workstream + " route " + route + " must exist in application navigation");
   }
 });
+
+test("MAD-001 starts only the API liveness/readiness slice on this branch", () => {
+  const module = modules.find(item => item.id === "MAD-001");
+  assert.ok(module);
+  assert.equal(module.status, "In progress");
+  assert.deepEqual(module.dependencies, ["OPS-002", "OPS-003"]);
+  assert.match(module.acceptance, /serving API instance/);
+});
