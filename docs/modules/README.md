@@ -7,9 +7,11 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 87 in progress, 4 planned after PR #970 merged LIB-005. PR #967 LRN-001, PR #968 MAC-003 and PR #970 LIB-005 are partial increments, not full-module acceptance. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 87 in progress, 4 planned after PR #970 merged LIB-005. PR #967 LRN-001, PR #968 MAC-003 and PR #970 LIB-005 are partial increments, not full-module acceptance. The DEV-002 proposal branch adds a digest-only tenant-bound credential policy and proposes 88/3; it is not merged. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
+
+- [DEV-002 — API credentials, scopes and quotas](DEV-002-api-credentials-scopes-and-quotas.md): immutable tenant-bound credential metadata, digest-only token representation, scope/version/expiry/quota checks and rotation continuity; issuance, digest verification, persistence, atomic quota consumption, authenticated lifecycle APIs, audit/outbox and developer portal UI remain outstanding.
 
 - [LIB-005 — Library fines and charges](LIB-005-library-fines-and-charges.md): deterministic tenant-bound overdue/lost/damage assessment policy; durable assessment, FIN-002 posting, API, worker, workspace and replica-set/browser acceptance remain open.
 
@@ -35,16 +37,16 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Platform and tenant foundations | 6 | 6 | 0 |
 | Identity and access management | 8 | 8 | 0 |
 | Academic administration | 8 | 8 | 0 |
-| Learning operations | 8 | 7 | 1 |
+| Learning operations | 8 | 8 | 0 |
 | Grades and academic records | 5 | 5 | 0 |
 | Student, staff and faculty | 5 | 5 | 0 |
 | Finance and payments | 7 | 7 | 0 |
-| Library services | 5 | 4 | 1 |
+| Library services | 5 | 5 | 0 |
 | Communication and notices | 5 | 5 | 0 |
-| Master Admin Console | 5 | 4 | 1 |
+| Master Admin Console | 5 | 5 | 0 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
-| Developer ecosystem | 4 | 3 | 1 |
+| Developer ecosystem | 4 | 4 | 0 |
 | Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
