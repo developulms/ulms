@@ -89,7 +89,7 @@
 | INT-004 | Payment orchestration | Integration and orchestration | In progress | `integrations` | INT-001, INT-002 | Not verified — pure policy only; provider runtime, persistence, verified callbacks, outbox, retries, reconciliation and frontend remain open |
 | INT-005 | Hosting and infrastructure orchestration | Integration and orchestration | In progress | `integrations` | PLT-003, IAM-005 | Not verified |
 | DEV-001 | Developer API gateway and contracts | Developer ecosystem | In progress | `developer` | IAM-003, INT-001 | Not verified |
-| DEV-002 | API credentials, scopes and quotas | Developer ecosystem | In progress | `developer` | IAM-005, DEV-001 | Not verified — metadata, request-evaluation and optimistic revocation policy with focused tests; secret issuance, durable registry, atomic quotas, gateway enforcement, audit/outbox and browser/replica-set acceptance remain open |
+| DEV-002 | API credentials, scopes and quotas | Developer ecosystem | In progress | `developer` | IAM-005, DEV-001 | Not verified — tenant/platform metadata, trusted DEV-001 registered-scope allowlisting, constant-time digest evaluation and optimistic revocation policy; secure issuance, durable registry, atomic quotas, gateway enforcement, audit/outbox and browser/replica-set acceptance remain open |
 | DEV-003 | ULMS SDK distribution and compatibility | Developer ecosystem | In progress | `developer` | DEV-001 | Not verified |
 | DEV-004 | Extension registry and lifecycle | Developer ecosystem | In progress | `developer` | DEV-001, DEV-003 | Not verified |
 | OFF-001 | Progressive Web App shell and installability | Offline and device capabilities | In progress | `devices` | PLT-003 | Not verified |
