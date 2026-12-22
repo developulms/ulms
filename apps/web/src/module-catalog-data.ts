@@ -415,8 +415,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-001",
       "PPL-002"
     ],
-    "status": "Planned",
-    "acceptance": "Documents have access controls, metadata, retention and audit history."
+    "status": "In progress",
+    "acceptance": "Tenant-bound document metadata policy validates strict payload shape, opaque storage references, allowlisted media types, bounded size, SHA-256 checksum, canonical dates, classification and retention references; records begin quarantined, release requires a clean scan assertion and independent reviewer, and revocation is attributable and terminal. Encrypted storage, scanning, authenticated authorization, durable persistence, retention enforcement, issuer-signed credential verification, user workspaces and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "FIN-001",
