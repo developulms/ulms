@@ -1,14 +1,14 @@
 # Planned-module execution backlog — 2026-12-22
 
 **Source:** canonical docs/modules/catalog.md on development main after PR #970 merged.  
-**Scope:** all 4 modules remaining Planned on the current mainline after PR #970 merged LIB-005. LRN-001, MAC-003 and LIB-005 are active partial modules, not accepted.  
+**Scope:** all 4 modules remaining Planned on the current mainline after PR #970 merged LIB-005. The MAD-001 proposal branch starts its first health-view slice, leaving 3 Planned on that branch if accepted. LRN-001, MAC-003 and LIB-005 remain active partial modules, not accepted.  
 **Mainline status:** 91 modules / 16 workstreams / 87 In progress / 4 Planned / 0 fully accepted / 0 verified complete after PR #970 merged at `b28e95a0f5e02e57dc13c3d0992685e16d244dd7`.
 
 ## Complete planned inventory
 
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
-| MAD-001 — Platform and service health overview | Master Admin Dashboard | OPS-002, OPS-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+| MAD-001 — Platform and service health overview | Master Admin Dashboard | OPS-002, OPS-003 | Mainline Planned; active proposal adds live API liveness/readiness checks to the authenticated MAD view, with cluster-wide telemetry and acceptance still open. |
 | DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | ANA-003 — Secure export and scheduled report delivery | Reporting, search and data insights | ANA-001, COM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | ANA-004 — Cross-domain search and discovery | Reporting, search and data insights | IAM-004, PLT-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
@@ -34,8 +34,8 @@
 
 ## Immediate execution order
 
-1. Keep the four remaining Planned modules visible: MAD-001, DEV-002, ANA-003 and ANA-004.
-2. Continue the highest-value dependency-ready work in parallel: MAD-001 after OPS-002/OPS-003, DEV-002 after IAM-005/DEV-001, and analytics after the relevant metrics, communications and IAM foundations.
+1. Keep the four remaining Planned modules visible on mainline: MAD-001, DEV-002, ANA-003 and ANA-004. The active MAD-001 proposal moves only that branch to 88/3.
+2. Continue the highest-value dependency-ready work in parallel: MAD-001 against OPS-002/OPS-003 foundations, DEV-002 after IAM-005/DEV-001, and analytics after the relevant metrics, communications and IAM foundations.
 3. Continue partial active modules (including LRN-001, MAC-003, LIB-005, finance, records, people and offline) in parallel without duplicating already-merged slices.
 4. Each increment should include API, UI, persistence/migration, tests and acceptance documentation where warranted.
 5. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists; run exact-head checks in both repositories independently.
