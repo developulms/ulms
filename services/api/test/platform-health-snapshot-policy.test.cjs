@@ -39,7 +39,7 @@ test("rejects duplicate IDs, invalid statuses, timestamps and metric bounds", ()
   assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [{ ...base.components[0], status: "online" }] }, now), TypeError);
   assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [{ ...base.components[0], checkedAt: "2026-02-30T12:00:00.000Z" }] }, now), TypeError);
   assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [{ ...base.components[0], checkedAt: "2026-12-22T12:00:01.000Z" }] }, now), TypeError);
-  assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [{ ...base.components[0], errorRateBps: 10001 }] }, now);
+  assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [{ ...base.components[0], errorRateBps: 10001 }] }, now), TypeError);
   assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [{ ...base.components[0], latencyP95Ms: -1 }] }, now), TypeError);
 });
 test("rejects unsafe, sparse, oversized and future-dated snapshots", () => {
