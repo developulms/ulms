@@ -247,3 +247,33 @@ The COM-001 policy received additional hardening in the reconciled branch: persi
 PR #939 (feat/parallel-modules-reconciled-20261222) is a main-based integration branch, not mainline. It carries the seven module increments and updates the row-level catalogue to 73 In progress / 18 Planned. The branch also corrects the frontend catalogue status test that had failed against the earlier 66/25 baseline. Exact-head CI is required before merge. The canonical main status remains 66/25 until merge.
 
 The branch's seven modules remain partial. Their status must not be interpreted as whole-module acceptance. The 18 Planned modules remain in scope and are enumerated in docs/modules/PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md.
+
+
+## 11. Standards and platform research refresh — 2026-12-22
+
+This refresh is based on current primary-source specification and vendor documentation. Standards availability does not imply ULMS conformance or certification.
+
+| Domain | Current primary-source finding | ULMS engineering consequence |
+|---|---|---|
+| Higher-education data exchange | 1EdTech Edu-API addresses exchange of organizations, courses, enrollments and outcomes between higher-education transactional systems. | Treat Edu-API as the priority higher-ed SIS/LMS exchange contract; version mappings and validate conformance independently. |
+| External learning tools | LTI 1.3 uses the 1EdTech security framework; LTI Advantage adds Assignment and Grade Services, Names and Role Provisioning, and Deep Linking. | Use OIDC/OAuth2/JWT launch validation, scoped service access, signed claims, replay prevention and institution-controlled tool registration. |
+| Assessment portability | QTI 3.0.1 is the published 1EdTech final release described in the current implementation guide. | Keep assessment item/test interchange separate from runtime assessment delivery; implement import/export validation and accessible item rendering. |
+| Analytics interoperability | 1EdTech lists Caliper Analytics as an activity-data exchange standard. | Use governed event schemas and data minimization; do not make analytics events the source of truth for grades or attendance. |
+| Credentials | 1EdTech lists CLR and Open Badges; Open Badges are based on W3C Verifiable Credentials. | Preserve issuer, subject, evidence, status/revocation and verification provenance; do not equate a badge with an official transcript. |
+| Multi-tenancy | MongoDB Atlas documents shared collections with tenantId for large homogeneous tenant populations and separate databases for smaller populations with varied isolation requirements. | Select isolation tier by threat model, contractual needs, tenant scale and data residency; application-level tenant scoping must be enforced at every data access boundary. |
+| Transactions | MongoDB supports multi-document ACID transactions on replica sets and sharded clusters; transactions are justified when invariants span documents. | Use short transactions for ledger/outbox or approval state changes; avoid transaction use as a substitute for sound document modeling. |
+| European AI regulation | EU AI Act Annex III includes certain systems for admissions/access, learning outcome evaluation, educational level assessment and student prohibited-behaviour monitoring in education as high-risk use cases. | Classify each AI feature by intended purpose and applicable exemptions/timing; require human oversight, traceability, contestability and risk management where applicable. |
+
+Primary sources:
+- 1EdTech standards catalogue: https://standards.1edtech.org/
+- Edu-API overview: https://www.1edtech.org/standards/edu-api
+- LTI 1.3 and Advantage: https://www.1edtech.org/standards/lti
+- QTI 3.0.1 implementation guide: https://www.imsglobal.org/spec/qti/v3p0/impl/
+- EU AI Act Annex III: https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3
+- MongoDB multi-tenant architecture: https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/
+- MongoDB transactions: https://www.mongodb.com/docs/manual/core/transactions/
+
+## 12. Exact-head verification correction
+
+The consolidated PR #939 first failed its API test suite in COM-001 test 293. The failing assertion expected an optimistic version value of zero to be treated as a stale version conflict, but the policy rejected all values below one before reaching the conflict comparison. The policy has now been adjusted to accept zero as a non-negative stale expected version and still reject negative values; the regression test explicitly covers the negative case. This is a targeted test-driven correction, not a CI pass. The new head must run the full workflow before merge.
+
