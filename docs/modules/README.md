@@ -11,6 +11,8 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
+- [LRN-001 — Course learning workspace](LRN-001-course-learning-workspace.md): existing fail-closed course capability policy plus a proposed authenticated student course-space API and responsive course-card/assignment-filtering slice; instructor workspace, course content, replica-set and browser acceptance remain open.
+
 - [LRN-002 — Learning content management](LRN-002-learning-content-management.md): immutable versioned metadata and permissioned draft/publish/archive policy; durable API, object storage and audience enforcement remain open.
 - [OFF-004 — Synchronization conflict resolution](OFF-004-synchronization-conflict-resolution.md): deterministic version-aware decisions; durable replay, user resolution and transactional audit remain open.
 - [MAD-005 — Financial metrics and operational alerts](MAD-005-financial-metrics-operational-alerts.md): source-attributed aggregate metric evaluation; live ingestion, durable history, dashboards and alert delivery remain open.
