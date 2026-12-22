@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **85 In progress / 6 Planned**
+- Roadmap labels: **86 In progress / 5 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -75,7 +75,7 @@
 | COM-005 | User communication preferences | Communication and notices | In progress | `communications` | IAM-001 | Not verified — tenant-scoped self-service preference API, strict persistence and responsive authenticated preference workspace; dispatch integration, consent/version history and provider privacy controls remain open |
 | MAC-001 | Tenant administration console | Master Admin Console | In progress | `mac` | PLT-002, IAM-005 | Not verified — two-person tenant command authorization policy; registry/provisioning APIs, MAC workspace, durable audit/outbox and replica-set/browser acceptance remain outstanding |
 | MAC-002 | Platform configuration console | Master Admin Console | In progress | `mac` | PLT-003, IAM-005 | Not verified — metadata-only config revision policy with secret-reference and independent production approval; MAC UI/Vercel sync remains open |
-| MAC-003 | Security policy administration | Master Admin Console | Planned | `mac` | IAM-003, IAM-004, IAM-005 | Not verified |
+| MAC-003 | Security policy administration | Master Admin Console | In progress | `mac` | IAM-003, IAM-004, IAM-005 | Not verified — privileged version-bound security policy command authorization is a partial policy foundation; durable registry, approval persistence, propagation, MAC workspace and replica-set/browser acceptance remain open |
 | MAC-004 | Integration and infrastructure administration | Master Admin Console | In progress | `mac` | INT-001, IAM-005 | Not verified |
 | MAC-005 | Demo-data lifecycle management | Master Admin Console | In progress | `mac` | PLT-001, IAM-005 | Not verified |
 | MAD-001 | Platform and service health overview | Master Admin Dashboard | Planned | `mad` | OPS-002, OPS-003 | Not verified |

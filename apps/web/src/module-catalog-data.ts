@@ -633,8 +633,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-004",
       "IAM-005"
     ],
-    "status": "Planned",
-    "acceptance": "Privileged security policies can be managed with approval and audit controls."
+    "status": "In progress",
+    "acceptance": "Pure fail-closed privileged command policy for RBAC, ABAC, MFA, session, tenant-isolation and API-access policy create/update/retire. Requires platform-scoped policy-management grant and fresh phishing-resistant MFA; independent approver(s) with separate grants and fresh MFA; one approval for restrictive/neutral changes and two for weakening; exact policy, scope, action, version, revision and payload-digest binding; reason, idempotency, 15-minute command expiry and execution-time version/digest recheck. Durable policy registry, signed IAM grant/session/MFA verification, approval persistence/quorum, transactional audit/outbox, enforcement propagation, simulation/rollback, MAC workspace and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "MAC-004",

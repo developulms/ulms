@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Current primary mainline baseline:** 4d454609ee015eab0efba351a86854cba54443c5 (PR #964 merge); PR #963 merged LIB-004 at dff7928fb1b75dd946af77712341b63a40550baa; PR #961 merged FIN-006 at 4cce20f494a83b86c80e4d9fdb878f36a822e5a1; PR #958 merged MAC-001 at 5c0cfe85c660ad25343b2c78bac1e84df0f0b83a; **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
+**Current primary mainline baseline:** dd8e8cf51f22f6d2b909edf541a19942a9a4bae9 (PR #967 merge); PR #964 merged FIN-002/PPL-004 policy hardening at 4d454609ee015eab0efba351a86854cba54443c5; PR #963 merged LIB-004 at dff7928fb1b75dd946af77712341b63a40550baa; PR #961 merged FIN-006 at 4cce20f494a83b86c80e4d9fdb878f36a822e5a1; PR #958 merged MAC-001 at 5c0cfe85c660ad25343b2c78bac1e84df0f0b83a; **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -11,7 +11,7 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952, PR #953, PR #955, PR #958, PR #961, PR #963 and PR #964. Current mainline is **84 In progress / 7 Planned / 0 fully accepted / 0 verified complete**. PR #965 (MAC-003) is open and unverified. This LRN-001 proposal branch moves one Planned module into In progress, producing a branch-only **85 In progress / 6 Planned** split until merged. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952, PR #953, PR #955, PR #958, PR #961, PR #963, PR #964 and PR #967. Current mainline is **85 In progress / 6 Planned / 0 fully accepted / 0 verified complete**. PR #967 merged the partial LRN-001 student course-space API/UI increment after all five exact-head workflows passed. MAC-003 is proposed separately on a refreshed branch at **86 In progress / 5 Planned**; this proposal is not merged. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
@@ -33,7 +33,7 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Platform and tenant foundations | 6 | 6 | 0 |
 | Identity and access management | 8 | 8 | 0 |
 | Academic administration | 8 | 8 | 0 |
-| Learning operations | 8 | 7 | 1 |
+| Learning operations | 8 | 8 | 0 |
 | Grades and academic records | 5 | 5 | 0 |
 | Student, staff and faculty | 5 | 5 | 0 |
 | Finance and payments | 7 | 7 | 0 |
@@ -317,7 +317,7 @@ Additional primary sources:
 
 ### Current consolidated delivery status
 
-PRs #940, #945, #948, #949, #950, #951, #952, #953, #955, #958, #961, #963 and #964 are merged. Current mainline is 84 In progress / 7 Planned, with 0 fully accepted or verified modules. The canonical catalogue and its mirror are byte-identical on this primary branch. FIN-002, REC-005, PPL-005, FIN-003, OFF-003, LIB-003, MAC-001, LIB-004 and the FIN-002/PPL-004 hardening increments remain partial policy or workflow slices, not complete end-to-end modules.
+PRs #940, #945, #948, #949, #950, #951, #952, #953, #955, #958, #961, #963 and #964 are merged. Current mainline is 85 In progress / 6 Planned, with 0 fully accepted or verified modules. The canonical catalogue and its mirror are byte-identical on this primary branch. FIN-002, REC-005, PPL-005, FIN-003, OFF-003, LIB-003, MAC-001, LIB-004 and the FIN-002/PPL-004 hardening increments remain partial policy or workflow slices, not complete end-to-end modules.
 
 
 ## 12.22 late checkpoint — FIN-002 and refreshed global research
@@ -592,3 +592,12 @@ This branch begins the previously Planned LRN-001 Course learning workspace in p
 - **Extensibility:** Open edX's documented extension points illustrate the open-closed principle: stable core contracts with separately governed extensions. ULMS should keep domain APIs/events stable and place vendor integrations at versioned adapter boundaries. Source: https://docs.openedx.org/projects/edx-platform/en/latest/concepts/extension_points.html .
 
 These are engineering research inputs, not certification or legal-compliance claims.
+
+
+## Current mainline checkpoint — after PR #967 (22 December 2026)
+
+PR #967 merged LRN-001 at `dd8e8cf51f22f6d2b909edf541a19942a9a4bae9`. Its exact-head CI, CodeQL, dependency review, API container build and repository governance workflows all passed. It moves the canonical mainline register to **91 modules / 16 workstreams / 85 In progress / 6 Planned / 0 fully accepted / 0 verified complete**. The module remains partial and unaccepted: it provides an authenticated student course-space projection, learner course cards and assignment filtering, not the complete course learning environment.
+
+The refreshed MAC-003 proposal branch `feat/mac-003-security-policy-governance-20261222-r2` is based on this new mainline and proposes **86 In progress / 5 Planned**. It contains the privileged version-bound security policy command authorization foundation and its focused tests/documentation. Exact-head CI is pending; the old PR #965 branch is stale and must not be merged independently.
+
+The companion repository's documentation parity PR #333 merged at `a7822a1e5bc67522e5980ec63a78bdff28fd4bb0`, documenting its local 75/16 catalogue versus the primary's post-PR #958 82/9 state at that historical checkpoint. This is a documentation snapshot only; it is not file-level or runtime parity. The companion's local catalogue remains distinct and requires a new stable-ID reconciliation against the current primary 91-module register.
