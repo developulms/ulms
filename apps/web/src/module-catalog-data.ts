@@ -405,7 +405,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-002"
     ],
     "status": "In progress",
-    "acceptance": "Deterministic staff assignment policy validates tenant/staff/role/actor scope, canonical UTC intervals, full availability-window containment, unavailable-period exclusion and non-overlap with active assignments using half-open intervals; authenticated reference resolution, MongoDB persistence/concurrency protection, audit/outbox, calendar/timetable integration, staff workspace and replica-set/browser acceptance remain outstanding."
+    "acceptance": "UTC staff scheduling plus trusted-tenant effective-dated employment and IANA-timezone recurring availability policies; persistence, authorization, concurrency-safe booking, audit/outbox, timetable integration and staff workspace remain outstanding."
   },
   {
     "id": "PPL-005",
@@ -438,7 +438,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-001"
     ],
     "status": "In progress",
-    "acceptance": "Append-only student account ledger policy validates immutable tenant/account/currency scope, positive integer-minor-unit debit/credit entries, canonical effective/recorded timestamps, source and idempotency identifiers, safe balance arithmetic and exact one-time compensating reversals; authenticated tenant reference resolution, MongoDB persistence/unique indexes, transactional audit/outbox, fee/payment integration, Finance workspace and replica-set/browser acceptance remain outstanding."
+    "acceptance": "Append-only student account policy plus balanced double-entry journal policy; durable tenant-scoped posting, unique idempotency, audit/outbox, authenticated APIs, fee/payment integration and Finance workspace remain outstanding."
   },
   {
     "id": "FIN-003",

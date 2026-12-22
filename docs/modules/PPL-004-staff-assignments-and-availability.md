@@ -23,6 +23,19 @@ Record staff work assignments against declared availability while preventing dou
 - Accepted assignments are immutable version-one scheduled values.
 - Focused regression tests cover availability containment, unavailable periods, overlap boundaries and tenant isolation.
 
+## Effective-dated assignment and recurring availability foundation
+
+`services/api/src/people/staff-assignment-policy.mjs` and `services/api/test/staff-assignment-policy.test.mjs` add a complementary policy for employment assignment intervals and weekly recurring availability:
+
+- Trusted tenant ID is injected separately; client-supplied tenant fields are rejected.
+- Effective dates are validated as real calendar dates, including open-ended assignments.
+- IANA timezone identifiers are validated; recurring slots use ISO weekdays and half-open minute intervals local to that timezone.
+- Weekly slots are normalized, sorted and checked for overlap; adjacent slots are permitted.
+- Effective-date conflict evaluation is bounded, deterministic and immutable, with explicit duplicate-ID detection.
+- The policy reports assignment conflicts without selecting winners or mutating assignments.
+
+See [effective-dated availability architecture](../architecture/ppl-004-effective-dated-availability.md).
+
 ## Explicitly outstanding
 
 This is a pure policy only. It does not yet provide staff profile/reference resolution, trusted tenant context, role authorization, MongoDB persistence, unique indexes, concurrent reservation serialization, authenticated APIs, transactional audit/outbox, calendar/room/timetable integration, staff self-service UI, notifications, browser accessibility or replica-set HTTP acceptance.
