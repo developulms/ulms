@@ -224,3 +224,12 @@ The mainline source and tests already contain partial implementation increments 
 - **REC-003:** integrity-protected result snapshots and idempotent release/supersede/revoke events, plus student released-results history/export, are present.
 
 These six status changes describe partial implementation, not completed modules. LRN-001 remains Planned: the existing access evaluator is a foundation, but a full course workspace read API, course content/navigation and connected learner/instructor UI remain outstanding. The new canonical split in this branch is **73 In progress / 18 Planned / 0 fully implemented and verified**.
+
+
+## Later 22 December checkpoint — consolidated delivery branch
+
+This addendum supersedes earlier same-day proposed-branch counts in this document. The canonical `main` branch remains at 66 In progress / 25 Planned until the open consolidated PR #939 is merged. The PR #939 integration branch now carries 74 In progress / 17 Planned across the same 91 unique module IDs. This branch count includes eight partial increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. None is fully accepted.
+
+FIN-001 now has a deterministic fee-schedule policy and focused tests in `services/api/src/finance/fee-schedule-policy.ts` and `services/api/test/fee-schedule-policy.test.cjs`. Its implementation remains partial: tenant reference resolution, persistence, schedule overlap/concurrency controls, authenticated API, transactional audit/outbox, Finance workspace, billing integration, replica-set and browser acceptance remain outstanding.
+
+The companion repository remains an independent reconciliation target. The older 73/18 references in this document are retained as point-in-time history; they are not the current PR #939 branch status.
