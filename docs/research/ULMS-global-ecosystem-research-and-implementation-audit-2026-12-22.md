@@ -759,7 +759,7 @@ The superseded stacked PR #994 and pre-merge documentation PR #995 were closed w
 
 ## Final primary mainline checkpoint — after PR #997 (22 December 2026)
 
-Primary mainline is `3c0d3e202bc1119cc73ded118ba6941b08d1d758`. The canonical 91-module register is **91 In progress / 0 Planned / 0 fully accepted / 0 verified complete**. PR #993 merged ANA-004's first tenant-safe search policy foundation; PR #997 merged ANA-003's first secure-export request/approval/reauthorization policy foundation. Both exact-head pipelines passed CI, CodeQL, dependency review, API container build and repository governance.
+Primary code baseline is `3c0d3e202bc1119cc73ded118ba6941b08d1d758`; PR #1003 merged the synchronized status documentation at `aee5a5a5b605ad035c87afb52b67b2b3e3006d5e`. The canonical 91-module register is **91 In progress / 0 Planned / 0 fully accepted / 0 verified complete**. PR #993 merged ANA-004's first tenant-safe search policy foundation; PR #997 merged ANA-003's first secure-export request/approval/reauthorization policy foundation. Both exact-head pipelines passed CI, CodeQL, dependency review, API container build and repository governance.
 
 **ANA-003 remaining work:** report execution adapter, durable export-job repository/migration/indexes, transactional outbox, worker, current row-level authorization, managed encryption/KMS, private artifact storage and digest, secure download grants, COM-003 delivery, retention/deletion/legal hold, API and accessible frontend, plus replica-set/browser/security acceptance.
 
