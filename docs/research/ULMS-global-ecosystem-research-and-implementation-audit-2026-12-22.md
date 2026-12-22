@@ -460,3 +460,13 @@ IndexedDB persistence, encrypted local storage/device keys, Service Worker/backg
 The branch adds a pure tenant/device-bound offline mutation-envelope policy and focused tests. Only public course content, internal preferences and draft workspaces are eligible; classification is derived by policy rather than supplied by the client. The policy bounds payload size and expiry, validates schema/version/sequence/digest/idempotency metadata, and records accepted/conflict/rejected sync outcomes bound to the exact operation. Conflicts are explicit and never silently resolved by last-write-wins.
 
 IndexedDB persistence, encrypted local storage/device keys, Service Worker/background sync, durable server inbox/outbox, server-side payload canonicalization/digest recomputation, conflict UI, SDK integration and real-browser/replica-set acceptance remain outstanding. Sensitive official grades, attendance, transcripts, finance, identity and personnel records are excluded from generic offline storage.
+
+
+## FIN-002 balanced double-entry journal policy — 22 December 2026
+
+**Branch:** `feat/fin-002-balanced-journal-policy-mainline-20261222`.  
+**Proposed:** complementary FIN-002 increment; module status remains In progress and catalogue counts do not change.
+
+The branch ports the independent balanced-journal policy increment from the stale FIN-002 hardening branch into a fresh branch based on current mainline. It adds tenant-bound single-currency double-entry validation, 2–100 postings, positive safe-integer minor units, strict object shape, bounded idempotency key and memos, immutable normalized postings, exact debit/credit equality and overflow checks. It is explicitly complementary to the existing append-only per-student account ledger policy; it is not a replacement for it.
+
+The old PR #941 branch diverged from current mainline and carried stale catalogue/documentation snapshots. The code and test increment are being reintroduced without those stale snapshots. Durable chart-of-account resolution, unique idempotency, journal persistence, transactional audit/outbox, concurrent posting and replica-set acceptance remain outstanding.
