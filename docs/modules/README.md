@@ -205,6 +205,10 @@ PR #1010 also merged a pure linked FIN-002 compensating-reversal policy with exa
 ## Post-PR #1009 module register checkpoint
 
 - **PR #1009** synchronized the PPL-004 and FIN-002 specifications. It did not add runtime code; their policy foundations remain those previously merged in PRs #945, #948 and #964.
-- **PR #1010** proposes a FIN-002 linked compensating-reversal policy. It is not merged; exact-head checks must pass before merge. The proposal does not supply transactional persistence or one-time reversal enforcement.
+- **PR #1010** merged the FIN-002 linked compensating-reversal policy after exact-head CI, CodeQL, dependency review, API container and governance passed. Durable posted-state and one-time reversal enforcement at the persistence boundary remain outstanding.
 
-- [PPL-001 — Student profile management](../people/ppl-001-student-profile-api.md): tenant-scoped student profile API, migration 0055, service/HTTP tests and student-portal workspace (partial; acceptance pending).
+- [PPL-001 — Student profile management](../people/ppl-001-student-profile-api.md): tenant-scoped student profile API, migration 0055 and student portal workspace merged in PR #1012; exact-head checks passed. Partial; privacy/consent lifecycle and full browser/production acceptance remain open.
+
+- [COM-001 — Announcement API lifecycle](../communications/com-001-announcement-api-lifecycle.md): tenant-scoped draft/scheduled/publish/withdraw API, strict migration 0056, optimistic lifecycle versioning and transactional outbox events; current-mainline rebased implementation proposed in PR #1018.
+- [COM-001 — Announcement workspace](../communications/com-001-announcement-workspace.md): authenticated communications workspace for tenant announcement authoring, filtering and lifecycle actions; API delivery and automatic scheduled publication remain incomplete.
+- [PPL-002 — Staff and faculty profiles](../architecture/ppl-002-staff-faculty-profiles.md): immutable profile normalization, employment lifecycle/date and affiliation validation, privacy-conscious directory projection; policy-only proposal is tracked separately in PR #1017.
