@@ -43,6 +43,18 @@ const request = (overrides = {}) => ({
   idempotencyKey: "export-job-2026-unique-001",
   ...overrides
 });
+const executionContext = (overrides = {}) => ({
+  tenantId: "tenant-a",
+  requesterSubjectId: "subject-1",
+  reportId: "enrolment-summary",
+  reportVersion: "1.2.0",
+  reportActive: true,
+  requesterActive: true,
+  permissionGranted: true,
+  recipientReferences: [recipientA],
+  approvalStillValid: true,
+  ...overrides
+});
 
 test("creates an immutable bounded export plan without recipient addresses or report rows", () => {
   const plan = createSecureExportRequestPlan(request(), baseContext(), report(), now);
@@ -80,8 +92,7 @@ test("requires independent current approval for confidential and platform aggreg
   const pending = createSecureExportRequestPlan(request(), baseContext(), confidential, now);
   assert.equal(pending.approvalStatus, "pending");
   assert.equal(pending.canQueue, false);
-  const pendingExecution = evaluateSecureExportExecution(pending, { tenantId: "tenant-a", requesterSubjectId: "subject-1", reportId: "enrolment-summary", reportVersion: "1.2.0", reportActive: true, requesterActive: true, permissionGranted: true, recipientReferences: [recipientA], approvalStillValid: true }, now);
-  assert.equal(pendingExecution.allowed, false);
+  assert.equal(evaluateSecureExportExecution(pending, executionContext(), now).allowed, false);
   const approvedContext = baseContext({ approval: {
     status: "approved",
     tenantId: "tenant-a",
@@ -95,8 +106,11 @@ test("requires independent current approval for confidential and platform aggreg
   const approved = createSecureExportRequestPlan(request(), approvedContext, confidential, now);
   assert.equal(approved.approvalStatus, "approved");
   assert.equal(approved.canQueue, true);
+  assert.equal(evaluateSecureExportExecution(approved, executionContext(), now).allowed, true);
   const aggregate = createSecureExportRequestPlan(request(), baseContext(), report({ visibility: "platform_aggregate_only", minimumCohortSize: 10 }), now);
   assert.equal(aggregate.canQueue, false);
+  assert.equal(evaluateSecureExportExecution(aggregate, executionContext({ cohortSize: 5 }), now).allowed, false);
+  assert.equal(evaluateSecureExportExecution(aggregate, executionContext({ cohortSize: 10 }), now).allowed, false);
 });
 
 test("validates scheduled export cadence and rejects schedules without permission", () => {
@@ -111,37 +125,33 @@ test("validates scheduled export cadence and rejects schedules without permissio
 
 test("execution-time evaluation rejects stale report, revoked requester, permission and recipient", () => {
   const plan = createSecureExportRequestPlan(request(), baseContext(), report(), now);
-  const execution = {
-    tenantId: "tenant-a",
-    requesterSubjectId: "subject-1",
-    reportId: "enrolment-summary",
-    reportVersion: "1.2.0",
-    reportActive: true,
-    requesterActive: true,
-    permissionGranted: true,
-    recipientReferences: [recipientA],
-    approvalStillValid: true
-  };
-  assert.equal(evaluateSecureExportExecution(plan, execution, now).allowed, true);
-  assert.equal(evaluateSecureExportExecution(plan, { ...execution, reportVersion: "1.1.0" }, now).allowed, false);
-  assert.equal(evaluateSecureExportExecution(plan, { ...execution, requesterActive: false }, now).allowed, false);
-  assert.equal(evaluateSecureExportExecution(plan, { ...execution, permissionGranted: false }, now).allowed, false);
-  assert.equal(evaluateSecureExportExecution(plan, { ...execution, recipientReferences: [recipientB] }, now).allowed, false);
+  assert.equal(evaluateSecureExportExecution(plan, executionContext(), now).allowed, true);
+  assert.equal(evaluateSecureExportExecution(plan, executionContext({ reportVersion: "1.1.0" }), now).allowed, false);
+  assert.equal(evaluateSecureExportExecution(plan, executionContext({ requesterActive: false }), now).allowed, false);
+  assert.equal(evaluateSecureExportExecution(plan, executionContext({ permissionGranted: false }), now).allowed, false);
+  assert.equal(evaluateSecureExportExecution(plan, executionContext({ recipientReferences: [recipientB] }), now).allowed, false);
 });
 
 test("execution-time evaluation fails closed when tenant or report state changes", () => {
   const plan = createSecureExportRequestPlan(request(), baseContext(), report(), now);
-  const result = evaluateSecureExportExecution(plan, {
-    tenantId: "tenant-b",
-    requesterSubjectId: "subject-1",
-    reportId: "enrolment-summary",
-    reportVersion: "1.2.0",
-    reportActive: true,
-    requesterActive: true,
-    permissionGranted: true,
-    recipientReferences: [recipientA],
-    approvalStillValid: true
-  }, now);
+  const result = evaluateSecureExportExecution(plan, executionContext({ tenantId: "tenant-b" }), now);
   assert.equal(result.allowed, false);
   assert.equal(result.mustRejectWithoutFallback, true);
+});
+
+test("rejects sparse/accessor-backed trusted arrays and report column arrays without invoking getters", () => {
+  const sparse = []; sparse.length = 1;
+  assert.throws(() => createSecureExportRequestPlan(request(), baseContext({ permittedReportIds: sparse }), report(), now));
+  let invoked = false;
+  const accessor = [];
+  Object.defineProperty(accessor, "0", { enumerable: true, get() { invoked = true; return { classification: "internal" }; } });
+  accessor.length = 1;
+  assert.throws(() => createSecureExportRequestPlan(request(), baseContext(), report({ columns: accessor }), now));
+  assert.equal(invoked, false);
+});
+
+test("rejects unknown plan fields and invalid persisted recipient metadata", () => {
+  const plan = createSecureExportRequestPlan(request(), baseContext(), report(), now);
+  assert.throws(() => evaluateSecureExportExecution({ ...plan, secret: "not allowed" }, executionContext(), now));
+  assert.equal(evaluateSecureExportExecution({ ...plan, recipientReferences: ["person@example.invalid"] }, executionContext(), now).allowed, false);
 });
