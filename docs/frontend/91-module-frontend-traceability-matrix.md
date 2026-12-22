@@ -68,7 +68,7 @@
 | LIB-003 | Circulation and loan management | Library services | In progress | `library` | LIB-001, PPL-001 | Not verified — trusted checkout/renewal/return/lost policy; persistence, inventory concurrency, holds, fines, notifications and librarian/student workspaces remain outstanding |
 | LIB-004 | Reservations and holds | Library services | In progress | `library` | LIB-001, LIB-003 | Not verified — trusted FIFO hold lifecycle, copy allocation and LIB-003 checkout linkage; durable queue, transaction, APIs, notices, workspace and replica-set/browser acceptance remain outstanding |
 | LIB-005 | Library fines and charges | Library services | In progress | `library` | LIB-003, FIN-002 | Not verified — deterministic tenant-bound overdue/lost/damage assessment policy and tests are a partial foundation; persistence, FIN-002 posting, API, worker, workspace and replica-set/browser acceptance remain open |
-| COM-001 | Notice and announcement publishing | Communication and notices | In progress | `communications` | IAM-003 | Not verified — deterministic lifecycle policy only; persistent drafts/approvals, authenticated authoring/review workspace, delivery integration and browser/replica-set acceptance remain open |
+| COM-001 | Notice and announcement publishing | Communication and notices | In progress | `communications` | IAM-003 | Not verified — tenant-scoped API and AnnouncementWorkspace are proposed on current mainline; scheduled publication worker, authoritative audience resolution, delivery integration and browser/replica-set acceptance remain open |
 | COM-002 | Audience targeting and segmentation | Communication and notices | In progress | `communications` | PLT-001, IAM-004 | Not verified — policy foundation only; persistence, API, delivery integration and browser/replica-set acceptance remain open |
 | COM-003 | Notification delivery orchestration | Communication and notices | In progress | `communications` | COM-001, INT-001 | Not verified |
 | COM-004 | Communication templates | Communication and notices | In progress | `communications` | COM-001 | Not verified — API validation/rendering policy for localized plain-text templates added; tenant persistence, immutable lifecycle, authorization, audit/outbox and delivery integration remain open |
@@ -152,3 +152,11 @@ Update the two copies together when the canonical catalogue or route map changes
 ## PPL-001 — Student profile workspace mainline verification (22 December 2026)
 
 PR #1012 merged the student profile workspace and API vertical slice. Exact-head CI passed API typecheck/build and 1,180 tests with zero failures and zero skips, including the three-member MongoDB replica-set HTTP acceptance test. The browser workspace contract tests passed in the same suite. Full browser E2E, field-level privacy/consent lifecycle, authorization catalogue/grant provisioning and production operations remain outstanding; do not mark the module complete.
+
+
+## COM-001 — current-mainline announcement workspace/API proposal (PR #1018)
+
+- AnnouncementWorkspace is mounted on the existing communications route and uses the authenticated request client plus active tenant identifier.
+- API exposes tenant-scoped listing, draft/scheduled creation and version-checked publish/withdraw lifecycle operations.
+- Migration 0056 follows current mainline migrations 0052 academic timetables, 0053 communication preferences, 0054 library catalog and 0055 student profiles; migration registry and HTTP/migration tests use 0056.
+- The UI/API increment is partial. Automatic scheduled publication, provider delivery, verified audience membership/role resolution, full approval controls and complete browser/replica-set acceptance remain outstanding.
