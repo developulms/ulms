@@ -5,11 +5,13 @@ const { ULMS_MIGRATIONS } = require("../dist/database/migrations/registry");
 
 const strictOutbox = { options: { validator: { $jsonSchema: { bsonType: "object" } }, validationLevel: "strict", validationAction: "error" } };
 
-test("migration 0056 is registered after tenant notifications migration", () => {
+test("migration 0056 is registered after existing mainline migrations", () => {
   const previous = ULMS_MIGRATIONS.findIndex(item => item.version === "0051");
   const current = ULMS_MIGRATIONS.findIndex(item => item.version === "0056");
   assert.ok(previous >= 0);
-  assert.equal(current, previous + 1);
+  const studentProfiles = ULMS_MIGRATIONS.findIndex(item => item.version === "0055");
+  assert.ok(current > previous);
+  assert.equal(current, studentProfiles + 1);
   assert.equal(ULMS_MIGRATIONS[current].checksum, tenantAnnouncementsMigration.checksum);
 });
 
