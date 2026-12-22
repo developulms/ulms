@@ -6,7 +6,7 @@ const { AppModule } = require("../dist/app.module");
 const { MongoService } = require("../dist/database/mongo.service");
 const { TRUSTED_CREDENTIAL_RESOLVER } = require("../dist/authentication/credential-resolver");
 const { outboxEventsMigration } = require("../dist/database/migrations/0002-transactional-outbox");
-const { tenantAnnouncementsMigration } = require("../dist/database/migrations/0052-tenant-announcements");
+const { tenantAnnouncementsMigration } = require("../dist/database/migrations/0055-tenant-announcements");
 
 test("announcement HTTP lifecycle enforces permissions, tenant ownership and transactional events", {
   skip: !process.env.MONGODB_REPLICA_SET_TEST_URI && "MongoDB replica-set test URI is not configured.",
