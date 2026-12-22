@@ -2,7 +2,7 @@
 
 **Baseline:** Repository bootstrap, initial application/API scaffolds, browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, responsive domain workspace foundations, and PWA cached-shell/install/network readiness are committed. Product-domain implementation remains ahead. This roadmap is an evidence-based status snapshot as of 2026-12-11.
 
-**Current module accounting (2026-12-22):** 91 total; 84 In progress, 7 Planned, 0 fully implemented and 0 verified on mainline after PR #964. The open LRN-001 proposal branch moves the catalogue to 85/6 but is not merged. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
+**Current module accounting (2026-12-22):** 91 total; 84 In progress, 7 Planned, 0 fully implemented and 0 verified on mainline after PR #964. The LRN-001 proposal branch moves the catalogue to 85/6; the stacked LRN-001 + MAC-003 branch proposes 86/5. Neither is merged. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
 ## Status definitions
 - Planned — specified, not started.
