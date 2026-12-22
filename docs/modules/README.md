@@ -7,9 +7,11 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 86 in progress, 5 planned after PR #968 merged MAC-003. The module remains partial and unaccepted. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 86 in progress, 5 planned after PR #968 merged MAC-003. The open LIB-005 proposal branch proposes 87/4; it is not mainline. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
+
+- [LIB-005 — Library fines and charges](LIB-005-library-fines-and-charges.md): deterministic tenant-bound overdue/lost/damage assessment policy; durable assessment, FIN-002 posting, API, worker, workspace and replica-set/browser acceptance remain open.
 
 - [MAC-003 — Security policy administration](MAC-003-security-policy-administration.md): privileged version-bound policy-change authorization with independent approvals and phishing-resistant MFA; durable registry, enforcement propagation, transactional audit/outbox and MAC workspace remain open.
 - [LRN-001 — Course learning workspace](LRN-001-course-learning-workspace.md): existing fail-closed course capability policy plus a proposed authenticated student course-space API and responsive course-card/assignment-filtering slice; instructor workspace, course content, replica-set and browser acceptance remain open.
