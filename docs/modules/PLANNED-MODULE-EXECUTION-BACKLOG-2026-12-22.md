@@ -1,10 +1,10 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #989 merged.  
-**Scope:** the 1 module remaining Planned on mainline after PR #993 merged the ANA-004 query/index policy foundation. ANA-003 remains Planned; ANA-004, LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002 remain partial modules, not accepted.  
+**Source:** canonical docs/modules/catalog.md on development main after PR #997 merged.  
+**Scope:** no modules remain Planned after PR #997 moved ANA-003 to In progress with its first secure-export policy slice. ANA-003 and ANA-004, along with LRN-001, MAC-003, LIB-005, MAD-001 and DEV-002, remain partial modules, not accepted.  
 **Mainline status:** 91 modules / 16 workstreams / 90 In progress / 1 Planned / 0 fully accepted / 0 verified complete after PR #993 merged at `1c35f3d76940603c34ce9ef8d1aa744fef47e8fe`.
 
-## Complete planned inventory
+## Remaining work for the formerly Planned analytics modules
 
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
