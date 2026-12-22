@@ -114,11 +114,22 @@ export function evaluateAnnouncementTransition(
   input: AnnouncementTransitionInput
 ): AnnouncementTransitionResult {
   const deny = (code: string): AnnouncementTransitionResult => ({ allowed: false, code, announcement: current });
-  if (!isRecord(current) || !isRecord(input) || !ID.test(current.tenantId) || !ID.test(current.announcementId)) {
+  if (!isRecord(current) || !isRecord(input)) {
     throw new BadRequestException("Announcement transition context is invalid.");
   }
-  if (!ID.test(input.actorId) || typeof input.expectedVersion !== "number" ||
-      !Number.isSafeInteger(input.expectedVersion) || !timestamp(input.at, "at") ||
+  const currentStatuses = ["draft", "pendingApproval", "scheduled", "published", "withdrawn"];
+  const allowedInputKeys = new Set(["action", "actorId", "expectedVersion", "at", "approvalId", "reason"]);
+  if (!ID.test(current.tenantId) || !ID.test(current.announcementId) ||
+      !ID.test(current.createdBy) || !ID.test(current.audienceId) ||
+      !Number.isSafeInteger(current.version) || current.version < 1 ||
+      !currentStatuses.includes(current.status) ||
+      (current.scheduledAt !== null && current.scheduledAt !== undefined && !timestamp(current.scheduledAt, "scheduledAt")) ||
+      Object.keys(input).some(key => !allowedInputKeys.has(key))) {
+    throw new BadRequestException("Announcement transition context is invalid.");
+  }
+  if (!ID.test(input.actorId) || input.actorId.trim() !== input.actorId ||
+      typeof input.expectedVersion !== "number" || !Number.isSafeInteger(input.expectedVersion) ||
+      input.expectedVersion < 1 || !timestamp(input.at, "at") ||
       !["submit", "approve", "publish", "withdraw"].includes(input.action)) {
     throw new BadRequestException("Announcement transition input is invalid.");
   }
