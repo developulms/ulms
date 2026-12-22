@@ -23,7 +23,7 @@ The development repository's canonical 91-module register currently contains 16 
 - 25 modules: Planned
 - 0 modules: fully implemented and verified
 
-A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The recovered repository is being reconciled to the current canonical 66 In progress / 25 Planned / 0 verified complete; its catalogue and frontend mirrors remain separate acceptance artifacts. That divergence is a reconciliation item, not permission to promote statuses without matching implementation evidence.
+A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The latest consolidated development branch proposes 74 In progress / 17 Planned; its mainline remains 66 In progress / 25 Planned until PR #940 is merged. The recovered repository's catalogue and frontend mirrors remain separate acceptance artifacts, and status synchronization must follow reviewed code evidence rather than precede it.
 
 Two eligible, non-draft PRs were merged after all observed exact-head required checks succeeded:
 - PR #927, OPS-001 tenant-bound job envelope/retry policy foundation; squash merge commit ef762fd5868b7056a60ee18d37424c04a1b34768.
@@ -58,7 +58,7 @@ Implement these at bounded provider-adapter seams. ULMS remains the authoritativ
 ### 2.3 European higher education, EUDI and credentials
 
 - Erasmus Without Paper (EWP) connects institutional mobility systems. Model partner agreements, nominations, learning agreements and amendments, arrival/departure confirmations and transcripts as versioned, auditable, idempotent institutional exchanges. Keep partner credentials and adapter health in MAC; show delivery/backlog/failure state in MAD.
-- Regulation (EU) 2024/1183 establishes the European Digital Identity Framework and requires Member States to provide EUDI Wallets by the end of 2026. Design wallet support as a provider-neutral adapter, separate from ULMS OIDC sessions. Use selective disclosure and explicit relying-party/trust requirements.
+- Regulation (EU) 2024/1183 establishes the European Digital Identity Framework and mandates Member States to provide EUDI Wallets by the end of 2026; the Commission's current page reports wallet rollouts continuing throughout 2027. Treat the legal deadline and real-world availability as separate facts. Design wallet support as a provider-neutral adapter, separate from ULMS OIDC sessions. Use selective disclosure and explicit relying-party/trust requirements.
 - Europass European Digital Credentials for Learning (EDC) support electronically sealed, verifiable diplomas, certificates and micro-credentials. Add issuer identity, credential schema/version, subject binding, proof/seal validation, expiry, revocation/status and audit provenance. Keep learner-controlled presentation and do not require a wallet for access to ULMS.
 - Treat European credentials as a first-class integration with student records, transcripts, achievements and developer APIs, not as a replacement for authoritative academic records.
 
@@ -174,11 +174,88 @@ This refresh uses repository tree/catalogue evidence and official documentation.
 
 ## 8. Live status and research delta — 22 December 2026
 
-- The canonical 91-module register now reads **66 In progress / 25 Planned / 0 fully implemented and verified**. FIN-004 moved to In progress after its immutable verified-receipt policy and tests merged (PR #932). OFF-005 moved to In progress because its device enrollment/lifecycle policy and Ed25519 proof-of-possession foundation are already present on main. Neither module is complete.
-- A 1EdTech Europe announcement dated 18 December 2026 proposes an Edu-API European Profile working group to align Edu-API with the European Learning Model and European Digital Credentials profiles. The work is expected to begin in January 2027 and continue through the first half of 2027. ULMS should keep its adapter contracts versioned and monitor the profile rather than hard-code an unfinalized European profile. Source: https://1edtech.eu/news/edu-api-european-profile/
+- The canonical 91-module register now reads **73 In progress / 18 Planned / 0 fully implemented and verified**. FIN-004 (PR #932), OFF-005 (existing enrollment and Ed25519 proof-of-possession foundations) and COM-001 (announcement lifecycle policy increment) are in progress only; none is complete.
+- A 1EdTech Europe announcement dated 18 December 2026 proposes two European profile working groups: an Edu-API profile aligned with the European Learning Model and a Digital Credentials profile aligning Open Badges 3.0 and CLR 2.0 with the European Learning Model and EUDI/Europass wallets. Both are expected to begin in January 2027 and operate during the first half of 2027. ULMS should keep adapter contracts versioned and monitor these profiles rather than hard-code unfinalized European extensions. Source: https://1edtech.eu/news/edu-api-european-profile/
 - 1EdTech's Standards Portal identifies Edu-API v1.0 as a final specification and describes standardized higher-education exchange; certification remains a separate process. Sources: https://standards.1edtech.org/edu-api/ and https://www.1edtech.org/specifications
 - OWASP ASVS 5.0.0 is the stable application-security verification baseline published 30 May 2025; use it as testable requirements, not as an OWASP certification claim. Source: https://asvs.owasp.org/
 - MongoDB documents multi-document ACID transactions for invariants spanning documents/collections and retryable writes for supported replica-set/sharded deployments. Use transactions selectively and test rollback, retries and contention. Sources: https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/core/retryable-writes/
 - Europass EDC credentials are electronically sealed and verifiable learning credentials; model issuer identity, credential provenance, verification, status and learner-controlled sharing. Source: https://europass.europa.eu/en/european-digital-credentials-learning
 
 The structural counts are live tree measurements, not completion metrics. Original-repository catalogue synchronization is tracked separately and does not imply code parity.
+
+
+## 9. Parallel module increment — COM-001 (22 December 2026)
+
+COM-001 Notice and announcement publishing moves from Planned to In progress after adding a deterministic tenant-bound publication lifecycle policy and tests. The policy enforces creator submission, independent approval, optional future scheduling, due-time publication, optimistic version checks and terminal withdrawal with an audit reason. It does not provide persisted announcements, authenticated authoring, bulk dispatch or delivery providers. Those remain explicit production acceptance requirements in the COM-001 module record.
+
+The canonical 91-module roll-up is now **73 In progress / 18 Planned / 0 fully implemented and verified**. This is a planning status update only; it is not an increase in fully accepted modules.
+
+
+## 10. Additional standards and implementation research — 22 December 2026
+
+- **Edu-API:** 1EdTech lists Edu-API v1.0 as Final, with its best-practices guide still Candidate Final. Use Edu-API for higher-education organization/course/enrollment/outcome exchanges; keep mappings at adapter boundaries and do not claim certification without completing the separate conformance process. [Specification](https://standards.1edtech.org/edu-api/) [Standards/certification policy](https://www.1edtech.org/specifications)
+- **LTI:** use LTI 1.3 and LTI Advantage for secure external learning-tool launches and service integrations, including grade/assignment services; keep OAuth/OIDC launch validation and tool trust configuration in the integration security model. [1EdTech LTI](https://standards.1edtech.org/lti/)
+- **Credentials:** Open Badges 3.0 is a final release issued 29 June 2026. Europass EDC infrastructure issues tamper-evident learning credentials in JSON-LD aligned with W3C Verifiable Credentials v1.1 and the European Learning Model. Design issuer trust, proof validation, status/revocation, learner presentation and provenance as separate controls. [Open Badges 3.0](https://www.imsglobal.org/spec/ob/v3p0) [Europass developer infrastructure](https://europass.europa.eu/en/information-developers)
+- **Identity:** WebAuthn Level 3 became a W3C Recommendation on 25 August 2026; it supports strong public-key credentials scoped to a relying party. OAuth 2.0 Security BCP RFC 9700 (January 2025) should guide OAuth deployments, while OpenID Connect Core provides the identity layer. SCIM RFC 7644 remains the standard HTTP protocol reference for cross-domain identity provisioning. [WebAuthn L3](https://w3c.github.io/webauthn/) [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) [OIDC Core](https://openid.net/specs/openid-connect-core-1_0.html) [SCIM RFC 7644](https://www.rfc-editor.org/info/rfc7644/)
+- **Accessibility:** WCAG 2.2 is a W3C Recommendation and has also been approved as ISO/IEC 40500:2025. Set WCAG 2.2 AA as the product verification target; combine automation with manual keyboard, screen-reader, zoom/reflow, focus, contrast and mobile touch testing. [W3C WCAG 2.2](https://www.w3.org/TR/wcag/) [ISO/IEC recognition](https://www.w3.org/press-releases/2025/wcag22-iso-pas/)
+- **Application security:** OWASP ASVS 5.0.0 is the stable release dated 30 May 2025. Map controls to versioned ASVS requirements and attach test evidence; do not describe the project as OWASP-certified. [OWASP ASVS](https://asvs.owasp.org/)
+- **MongoDB:** multi-document transactions are available on replica sets and sharded clusters; change streams are also available there. Prefer schema design and single-document atomicity first, then use transactions for cross-document invariants and test rollback/retries/concurrency. [Transactions](https://www.mongodb.com/docs/manual/core/transactions/) [Change streams](https://www.mongodb.com/docs/manual/changestreams/)
+- **Offline PWA:** Background Synchronization API support remains limited across browsers. ULMS must have foreground/reconnect retry paths and explicit sync state rather than treating background sync as guaranteed. [MDN Background Sync](https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API)
+- **Open-source architecture patterns:** Open edX documents independent applications and React micro-frontends over a core platform; Moodle documents a plugin architecture with common permission/configuration/upgrade behavior. Reuse these patterns at ULMS's existing module and extension boundaries, not by importing their application stacks wholesale. [Open edX architecture](https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html) [Moodle architecture](https://docs.moodle.org/dev/Moodle_architecture)
+
+These are architectural inputs. Each adoption still requires license, security, privacy, compatibility and operational review.
+
+
+### European standards watch — 22 December 2026
+
+1EdTech Europe has also announced a Digital Credentials European Profile working group, alongside the Edu-API profile group. Its proposed scope includes aligning Open Badges 3.0 and Comprehensive Learner Record 2.0 with the European Learning Model, micro-credential needs, and EUDI/Europass wallet infrastructure. Both groups are planned to start in January 2027 and focus their initial work in the first half of 2027. ULMS should track the work as versioned adapter profiles and defer profile-specific required fields until specifications and certification guides are final. Sources: https://1edtech.eu/news/edu-api-european-profile/ and https://1edtech.eu/news/digital-credentials-european-profile/.
+
+The Commission's EUDI page distinguishes the legal requirement to provide wallets by the end of 2026 from the practical roll-out, which it currently says will continue throughout 2027. ULMS should implement a wallet-provider adapter and trust/credential verification boundary without assuming every learner or institution will already have a usable wallet. Source: https://digital-strategy.ec.europa.eu/en/policies/eudi-regulation.
+
+
+## 11. Additional existing implementation increments reconciled — 22 December 2026
+
+The mainline source and tests already contain partial implementation increments for six further modules, now reflected in the branch's synchronized catalogue and frontend traceability mirrors:
+- **LIB-002:** digital-resource license policy validates tenant/resource binding, license state and time window, action/audience entitlement, concurrency and explicit offline rights. Registry, secure delivery and operational integrations remain open.
+- **LRN-004:** tenant-scoped assignment lifecycle API and LearningWorkspace support draft creation, publish/close, student submission/resubmission and instructor review/return with deadline and concurrency controls. Full course workspace, file/rubric integrations and end-to-end acceptance remain open.
+- **LRN-006:** Gradebook workspace/API support assessment registers, rosters, draft scores, moderation, grading schemes, result snapshots and release lifecycle. Full acceptance remains open.
+- **REC-001:** authenticated draft score entry/revision, active enrollment roster checks, identity-link separation and optimistic concurrency are present.
+- **REC-002:** independent assessment moderation, return/reopen lifecycle and immutable reasoned history are present.
+- **REC-003:** integrity-protected result snapshots and idempotent release/supersede/revoke events, plus student released-results history/export, are present.
+
+These six status changes describe partial implementation, not completed modules. LRN-001 remains Planned: the existing access evaluator is a foundation, but a full course workspace read API, course content/navigation and connected learner/instructor UI remain outstanding. At that earlier checkpoint the split was **73 In progress / 18 Planned / 0 fully implemented and verified**; the later consolidated PR #940 checkpoint supersedes it with 74/17.
+
+
+## Later 22 December checkpoint — consolidated delivery branch
+
+This addendum supersedes earlier same-day proposed-branch counts in this document. The canonical `main` branch remains at 66 In progress / 25 Planned until the open consolidated PR #939 is merged. The PR #939 integration branch now carries 74 In progress / 17 Planned across the same 91 unique module IDs. This branch count includes eight partial increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. None is fully accepted.
+
+FIN-001 now has a deterministic fee-schedule policy and focused tests in `services/api/src/finance/fee-schedule-policy.ts` and `services/api/test/fee-schedule-policy.test.cjs`. Its implementation remains partial: tenant reference resolution, persistence, schedule overlap/concurrency controls, authenticated API, transactional audit/outbox, Finance workspace, billing integration, replica-set and browser acceptance remain outstanding.
+
+The companion repository remains an independent reconciliation target. The older 73/18 references in this document are retained as point-in-time history; they are not the current PR #939 branch status.
+
+
+## 12. Consolidated delivery and current exact-head checkpoint — 22 December 2026
+
+The current development mainline remains **91 modules / 66 In progress / 25 Planned / 0 fully implemented and verified**. PR #940 proposes **91 / 74 In progress / 17 Planned / 0 fully implemented and verified** after eight partial increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. These are catalogue labels only; all eight still require their documented remaining acceptance work.
+
+The original repository mainline is independently accessible. Its architecture and implementation tree must be preserved; do not overwrite its apps/api and DOCS structures with the development repository's services/api and docs layout. Both repositories' live mainline catalogues currently report 66/25, while code and acceptance evidence remain repository-specific.
+
+The latest CI run on the consolidated branch identified a stale frontend traceability assertion (73/18) and a stale canonical catalogue roll-up that omitted FIN-001 from its 74-item in-progress list. Both were corrected in the latest branch commits. Typecheck, workspace build, API image, CodeQL, dependency review and governance have passed on the preceding tested head; the next exact-head full CI run is required to validate these final documentation/test corrections. Do not merge until all required checks pass on the final head.
+
+New primary-source research validated and added to the main research audit:
+- IETF OAuth 2.0 Security BCP RFC 9700 (January 2025): https://www.rfc-editor.org/rfc/rfc9700.html
+- OpenID Connect Core 1.0: https://openid.net/specs/openid-connect-core-1_0.html
+- OWASP ASVS 5.0.0 (30 May 2025): https://asvs.owasp.org/
+- ISO/IEC 27001:2022: https://www.iso.org/standard/27001
+- ISO/IEC 27701:2025: https://www.iso.org/standard/27701
+- GDPR processing principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- WCAG 2.2: https://www.w3.org/TR/2024/REC-WCAG22-20241212/
+- 1EdTech Edu-API/LTI standards: https://standards.1edtech.org/ and https://www.1edtech.org/standards/lti
+- Erasmus Without Paper workflows: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp/how-it-works
+- ISO 20022:2026: https://www.iso.org/standard/20022-1
+- ISO 4217 currency codes: https://www.iso.org/standard/64758.html
+- MongoDB transactions/change streams: https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/changestreams/
+- EU AI Act current implementation timeline: https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act
+
+The AI Act is risk- and use-case-based. The current Commission timeline reflects staged applicability, including the 2 December 2027 date for certain high-risk education uses following the 2026 political agreement. Reassess the live legal timeline before product release; this research is not legal advice or a compliance certification.

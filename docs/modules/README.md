@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-22): 66 in progress, 25 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current recorded status (2026-12-22): 74 in progress, 17 planned, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21)
 
@@ -17,19 +17,19 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 
 ## Canonical product workstreams
 
-The following 16 workstreams are the product-domain groupings in the canonical catalogue. Repository foundation and engineering governance are cross-cutting and tracked separately.
+Current status is derived from the canonical 91-row catalogue; counts below are the authoritative planning labels for this snapshot. Every workstream has active implementation activity, but none is thereby accepted as complete.
 
 | Workstream | Total | In progress | Planned |
 |---|---:|---:|---:|
 | Platform and tenant foundations | 6 | 6 | 0 |
 | Identity and access management | 8 | 8 | 0 |
 | Academic administration | 8 | 8 | 0 |
-| Learning operations | 8 | 5 | 3 |
-| Grades and academic records | 5 | 1 | 4 |
+| Learning operations | 8 | 7 | 1 |
+| Grades and academic records | 5 | 4 | 1 |
 | Student, staff and faculty | 5 | 3 | 2 |
-| Finance and payments | 7 | 3 | 4 |
-| Library services | 5 | 1 | 4 |
-| Communication and notices | 5 | 4 | 1 |
+| Finance and payments | 7 | 4 | 3 |
+| Library services | 5 | 2 | 3 |
+| Communication and notices | 5 | 5 | 0 |
 | Master Admin Console | 5 | 3 | 2 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
@@ -143,4 +143,19 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 ## Planned-module execution
 
 - [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 25 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
-- [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the first detailed planned-module acceptance specification. It remains Planned until implementation work begins and the catalogue is updated with code/test evidence.
+- [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the detailed module specification and first policy increment. It is now In progress; persistence, APIs, audit/outbox, Finance workspace and end-to-end acceptance remain open.
+
+
+## Parallel module batch — 2026-12-22
+
+The reconciled delivery branch starts partial implementation work for eight modules (seven earlier partial increments plus FIN-001):
+- COM-001 — announcement publication policy, with persisted independent-approval validation and immutable approval snapshots.
+- LIB-002 — digital library resources.
+- LRN-004 — assignment creation and submission.
+- LRN-006 — learning Gradebook.
+- REC-001 — grade entry.
+- REC-002 — grade review and approval.
+- REC-003 — results publication.
+- FIN-001 — fee structure and pricing rules; integer minor-unit fee schedule policy and independent versioned publication.
+
+All eight remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. The branch catalogue now records 74 In progress / 17 Planned; main remains 66/25 until the integration PR is merged and exact-head checks pass.

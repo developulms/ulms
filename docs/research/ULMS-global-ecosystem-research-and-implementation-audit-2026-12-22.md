@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Main baseline:** 39aaf54b987b13389fb9bd41c9253abaa5917701 (base SHA reported by current open PRs)  
+**Main baseline:** 09c8894dab627571cbac280664341c82a1d54638 (after PR #938 research/catalogue documentation merge)  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -11,16 +11,17 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The current canonical catalogue contains **91 atomic modules across 16 workstreams: 66 In progress, 25 Planned, 0 fully implemented and accepted, and 0 verified complete**. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The main baseline at 09c8894 contains **91 atomic modules across 16 workstreams: 66 In progress, 25 Planned, 0 fully implemented and accepted, and 0 verified complete**. The proposed consolidated PR #939 branch carries seven partial module increments and a synchronized catalogue at **74 In progress / 17 Planned**. Until PR #939 passes exact-head checks and is merged, 66/25 remains the main-branch status; 73/18 is the proposed branch status. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
-Two open programme PRs need explicit reconciliation before merge:
-- **PR #936** is a 31-commit draft proposing seven partial increments (COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003) and a 73/18 catalogue count.
-- **PR #937** is an 8-commit ready-for-review PR proposing a COM-001 policy foundation and a 67/24 count.
-- Both use the same main base SHA and touch the same eight COM-001/catalogue/research paths. PR #936 already includes COM-001 in its broader seven-module proposal. Their catalogue and policy changes must be reconciled; do not merge both unchanged or treat either branch count as current main.
-- At this audit snapshot, neither PR had returned combined commit-status records through the connected status endpoint. Required exact-head checks must be inspected before any merge decision.
+The repository programme checkpoint after the 22 December documentation merge is:
 
+- **PR #938** merged to main (commit 09c8894dab627571cbac280664341c82a1d54638): global ecosystem research, canonical module index, planned-module backlog and FIN-001 acceptance specification.
+- **PR #939** is the consolidated integration branch for eight partial module increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. It also synchronizes the catalogue, frontend module data/integrity tests, traceability, roadmap and documentation. Its proposed catalogue is 73 In progress / 18 Planned. It is not merged.
+- **PR #936** and **PR #937** are overlapping earlier draft branches. PR #939 carries the selected changes onto a fresh main-based branch; do not merge the earlier branches independently without reconciling duplicate COM-001/catalogue paths.
+- PR #939's first exact-head CI run found one stale frontend test expectation (66/25 versus the branch's 73/18). The assertion was corrected in commit f1298566914120de1590623bf2aadbc06563c4a2, and the PR was marked ready so exact-head workflows can rerun. CI results for that new head are pending at this audit checkpoint.
+- No module is promoted to fully implemented or verified complete by these catalogue updates.
 ## 2. Canonical 91-module register
 
 The following counts were parsed directly from the row-level Markdown catalogue, not copied from historical audit summaries.
@@ -30,12 +31,12 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Platform and tenant foundations | 6 | 6 | 0 |
 | Identity and access management | 8 | 8 | 0 |
 | Academic administration | 8 | 8 | 0 |
-| Learning operations | 8 | 5 | 3 |
-| Grades and academic records | 5 | 1 | 4 |
+| Learning operations | 8 | 7 | 1 |
+| Grades and academic records | 5 | 4 | 1 |
 | Student, staff and faculty | 5 | 3 | 2 |
 | Finance and payments | 7 | 3 | 4 |
-| Library services | 5 | 1 | 4 |
-| Communication and notices | 5 | 4 | 1 |
+| Library services | 5 | 2 | 3 |
+| Communication and notices | 5 | 5 | 0 |
 | Master Admin Console | 5 | 3 | 2 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
@@ -43,7 +44,7 @@ The following counts were parsed directly from the row-level Markdown catalogue,
 | Offline and device capabilities | 5 | 4 | 1 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
-| **Total** | **91** | **66** | **25** |
+| **Total (main baseline)** | **91** | **66** | **25** |
 
 ### Counting and acceptance rules
 
@@ -210,10 +211,10 @@ High-risk academic/financial mutations require human review and immutable histor
 
 ## 8. Immediate queue and current status integrity
 
-- Correct stale README/roadmap count references to the catalogue's current 66/25 baseline.
+- Correct README/roadmap/module-register count references to the reconciled 73/18 candidate baseline; main remains 66/25 until PR #939 merges.
 - Treat older dated audit documents and phase snapshots as historical, not current status authorities.
-- Reconcile PR #936 and PR #937 because they overlap on COM-001 policy, module catalog, frontend catalogue data/integrity tests and the 22-Dec research file.
-- Inspect exact-head checks and review the combined code diff before merging; no successful CI status was returned by the connected combined-status query at this checkpoint.
+- PR #939 consolidates the 15-file parallel-module batch from PR #936, including COM-001, LIB-002, LRN-004, LRN-006 and REC-001–003; PR #937 remains a draft overlap branch and must not merge independently.
+- Run exact-head CI/security checks on PR #939 before merge; no module is accepted by the catalogue status change alone.
 - Continue the existing in-progress modules while beginning planned modules with explicit dependencies and acceptance boundaries. Do not mark a module complete because its status changes from Planned to In progress.
 
 ## 9. Sources and repository evidence
@@ -222,8 +223,8 @@ Repository evidence:
 - Canonical catalogue: https://github.com/developulms/ulms/blob/main/docs/modules/catalog.md
 - Current README: https://github.com/developulms/ulms/blob/main/README.md
 - Roadmap: https://github.com/developulms/ulms/blob/main/docs/roadmap/README.md
-- PR #936: https://github.com/developulms/ulms/pull/936
-- PR #937: https://github.com/developulms/ulms/pull/937
+- Consolidated PR #939: https://github.com/developulms/ulms/pull/939
+- Superseded drafts: PR #936 and PR #937 (closed after confirming all changed paths were included in PR #939).
 - Companion repository: https://github.com/helloinnovators4/ulms
 
 This audit is a dated snapshot. Recompute the catalogue from row-level source data and refresh repository heads, PR states, workflow results and parity evidence before future status claims.
@@ -231,4 +232,88 @@ This audit is a dated snapshot. Recompute the catalogue from row-level source da
 
 ## PR overlap review — 2026-12-22 follow-up
 
-A direct changed-file and patch comparison confirms that PR #936 and PR #937 both change the same eight paths: structured module catalogue data, catalogue integrity tests, frontend traceability, COM-001 module specification, canonical catalogue, 22-Dec research status, announcement policy source and announcement policy tests. Their patches are **not identical**. PR #936 changes 15 files and supplies a broader 172-line announcement policy plus 99 lines of focused tests while carrying six other module increments. PR #937 changes 8 files and supplies a shorter 38-line policy and 8-line test file; its catalogue and research changes do not match PR #936's 73/18 proposal. This is a substantive branch reconciliation, not a harmless duplicate PR. Preserve both sets of useful work, select one canonical COM-001 implementation, rebase/reconcile the seven-module increment, and rerun exact-head checks before merging either.
+A changed-file comparison confirmed PR #936 and PR #937 overlapped on eight COM-001/catalogue/research paths but contained different policy/test implementations. The reconciliation copied every changed path from both PRs into PR #939, selected the broader COM-001 policy implementation from PR #936, and added persisted approval evidence validation plus immutable snapshot regression tests. All 15 PR #936 paths and all 8 PR #937 paths are present in PR #939's 22-file change set. The earlier draft PRs were closed as superseded; no unique changed file path was omitted.
+
+## Parallel-module batch reconciliation — 2026-12-22
+
+The branch proposed for PR #939 carries the eight module increments previously developed in PR #936: COM-001 announcement publication policy, LIB-002 digital library resources, LRN-004 assignments/submissions, LRN-006 learning Gradebook, REC-001 grade entry, REC-002 grade review/approval and REC-003 results publication. The canonical row-level split on that branch is 73 In progress / 18 Planned; the current main branch remains 66/25 until PR #939 is merged.
+
+The COM-001 policy received additional hardening in the reconciled branch: persisted approval records are revalidated for identifier, canonical timestamp and creator/approver separation, and approval evidence is copied into an immutable snapshot. Regression tests were added for missing/malformed/self-approved evidence and mutation through shared references. These tests are pending exact-head CI; no test pass is claimed until the workflow reports success.
+
+
+
+## 10. Consolidated delivery branch status
+
+PR #939 (feat/parallel-modules-reconciled-20261222) is a main-based integration branch, not mainline. It carries the seven module increments and updates the row-level catalogue to 73 In progress / 18 Planned. The branch also corrects the frontend catalogue status test that had failed against the earlier 66/25 baseline. Exact-head CI is required before merge. The canonical main status remains 66/25 until merge.
+
+The branch's eight modules remain partial. Their status must not be interpreted as whole-module acceptance. The 18 Planned modules remain in scope and are enumerated in docs/modules/PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md.
+
+
+## 11. Standards and platform research refresh — 2026-12-22
+
+This refresh is based on current primary-source specification and vendor documentation. Standards availability does not imply ULMS conformance or certification.
+
+| Domain | Current primary-source finding | ULMS engineering consequence |
+|---|---|---|
+| Higher-education data exchange | 1EdTech Edu-API addresses exchange of organizations, courses, enrollments and outcomes between higher-education transactional systems. | Treat Edu-API as the priority higher-ed SIS/LMS exchange contract; version mappings and validate conformance independently. |
+| External learning tools | LTI 1.3 uses the 1EdTech security framework; LTI Advantage adds Assignment and Grade Services, Names and Role Provisioning, and Deep Linking. | Use OIDC/OAuth2/JWT launch validation, scoped service access, signed claims, replay prevention and institution-controlled tool registration. |
+| Assessment portability | QTI 3.0.1 is the published 1EdTech final release described in the current implementation guide. | Keep assessment item/test interchange separate from runtime assessment delivery; implement import/export validation and accessible item rendering. |
+| Analytics interoperability | 1EdTech lists Caliper Analytics as an activity-data exchange standard. | Use governed event schemas and data minimization; do not make analytics events the source of truth for grades or attendance. |
+| Credentials | 1EdTech lists CLR and Open Badges; Open Badges are based on W3C Verifiable Credentials. | Preserve issuer, subject, evidence, status/revocation and verification provenance; do not equate a badge with an official transcript. |
+| Multi-tenancy | MongoDB Atlas documents shared collections with tenantId for large homogeneous tenant populations and separate databases for smaller populations with varied isolation requirements. | Select isolation tier by threat model, contractual needs, tenant scale and data residency; application-level tenant scoping must be enforced at every data access boundary. |
+| Transactions | MongoDB supports multi-document ACID transactions on replica sets and sharded clusters; transactions are justified when invariants span documents. | Use short transactions for ledger/outbox or approval state changes; avoid transaction use as a substitute for sound document modeling. |
+| European AI regulation | EU AI Act Annex III includes certain systems for admissions/access, learning outcome evaluation, educational level assessment and student prohibited-behaviour monitoring in education as high-risk use cases. | Classify each AI feature by intended purpose and applicable exemptions/timing; require human oversight, traceability, contestability and risk management where applicable. |
+
+Primary sources:
+- 1EdTech standards catalogue: https://standards.1edtech.org/
+- Edu-API overview: https://www.1edtech.org/standards/edu-api
+- LTI 1.3 and Advantage: https://www.1edtech.org/standards/lti
+- QTI 3.0.1 implementation guide: https://www.imsglobal.org/spec/qti/v3p0/impl/
+- EU AI Act Annex III: https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3
+- MongoDB multi-tenant architecture: https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/
+- MongoDB transactions: https://www.mongodb.com/docs/manual/core/transactions/
+
+## 12. Exact-head verification correction
+
+The consolidated PR #939 first failed its API test suite in COM-001 test 293 because the test supplied expectedVersion 0, which the transition input validator correctly rejects as an invalid version. The test was corrected to supply a positive but stale expectedVersion (2 against the current version 1), so it exercises the optimistic-concurrency conflict path rather than malformed-input validation. No production policy behavior was relaxed for this test. The next exact-head run must pass the full workflow before merge.
+
+
+
+## 11. FIN-001 parallel implementation increment
+
+On the consolidated PR #939 branch, FIN-001 Fee structure and pricing rules has moved from Planned to In progress because a real policy implementation and focused test suite were added:
+
+- `services/api/src/finance/fee-schedule-policy.ts`
+- `services/api/test/fee-schedule-policy.test.cjs`
+- `docs/modules/FIN-001-fee-structure-and-pricing-rules.md`
+
+The policy validates tenant/program/cohort/term identifiers, uppercase ISO 4217-shaped currency codes, real inclusive effective dates, unique bounded fee lines, integer minor-unit amounts, overflow-safe totals, due offsets, immutable normalized records, independent publication and optimistic versioned retirement.
+
+The module remains partial. It still needs tenant-scoped reference resolution, MongoDB persistence/validators/indexes/migrations, overlap concurrency protection, authenticated RBAC/ABAC APIs, transactional audit/outbox, Finance workspace, FIN-002 billing integration, replica-set HTTP tests and browser/accessibility acceptance. No fee invoice, student ledger, payment or refund workflow is claimed as implemented by this policy increment.
+
+The proposed branch catalogue is now **91 total; 74 In progress; 17 Planned; 0 fully implemented and accepted; 0 verified complete**. Mainline remains **66 In progress / 25 Planned** until PR #939 is merged.
+
+
+### Additional primary-source research update
+
+| Area | Verified source finding | Engineering decision |
+|---|---|---|
+| OAuth security | IETF RFC 9700 (January 2025) is the current OAuth 2.0 Security Best Current Practice; public clients MUST use PKCE and S256 is the recommended non-exposing method. | Continue OIDC Authorization Code + PKCE; verify S256, one-time transaction binding, issuer mix-up protections, redirect URI validation, refresh-token rotation and replay handling. |
+| European mobility | European Commission Erasmus+ EWP guidance confirms institutions keep their existing mobility management system and connect it to the EWP network; workflows cover nomination, learning agreements, changes, arrival/departure and transcript exchange. | Integrate EWP as a mobility adapter with institution-controlled workflows and auditable partner exchange; do not make EWP the source of ULMS academic records. |
+| GDPR | European Commission guidance describes seven GDPR principles, including purpose limitation, minimisation, storage limitation and accountability. | Implement purpose/legal-basis metadata, retention and deletion workflows, data inventory, processor controls, access logging and data-subject request handling as platform services. |
+| Accessibility | WCAG 2.2 is a W3C Recommendation published 12 December 2024 and applies across device classes. | Use WCAG 2.2 AA as the engineering target with automated checks plus keyboard, screen-reader, zoom/reflow and mobile testing; no conformance claim without evaluation. |
+| EU AI Act | European Commission AI Act guidance records staged applicability; core obligations and enforcement milestones apply from 2 August 2026, while certain Annex III high-risk rules have later application dates, including 2 December 2027 after the 2025 political agreement. | Classify each education AI use case by intended purpose and actual applicable date; maintain AI inventory, human oversight, traceability and contestability. Obtain legal review for high-risk deployments. |
+| MongoDB reliability | MongoDB documents multi-document ACID transactions and confirms transactions require replica-set or sharded deployment; change streams are available on replica sets and sharded clusters. | Retain MongoDB-native design, use short transactions for cross-document invariants/outbox, and build replayable change/event consumers with idempotency and recovery. |
+
+Additional primary sources:
+- IETF RFC 9700 — OAuth 2.0 Security BCP: https://www.rfc-editor.org/rfc/rfc9700.html
+- Erasmus Without Paper — how it works: https://erasmus-plus.ec.europa.eu/nl/european-student-card-initiative/ewp/how-it-works
+- European Commission — GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- W3C — WCAG 2.2 Recommendation: https://www.w3.org/TR/2024/REC-WCAG22-20241212/
+- European Commission — AI Act implementation timeline: https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act
+- MongoDB — transaction production considerations: https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
+- MongoDB — change streams: https://www.mongodb.com/docs/manual/changestreams/
+
+### Current consolidated PR status
+
+PR #939 latest checked head: `6ee810527a613b1a0418e29b30745c62d7d1469b`. The latest exact-head workflows have been queued on the current head; their results are pending. Do not merge until dependency review, CI, CodeQL, API container and repository governance all pass on this exact commit. Do not merge until all required checks on this exact head pass.

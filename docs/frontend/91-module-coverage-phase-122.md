@@ -33,4 +33,4 @@ Require exact-head typecheck, production/PWA build, full test suite, CodeQL, dep
 
 ## Status reconciliation note — 2026-12-22
 
-The 7 In progress / 84 Planned and 12 In progress / 79 Planned values above are preserved as historical Phase 122 and 2026-12-20 snapshots. They are not current. The current row-level catalogue baseline is 91 modules / 66 In progress / 25 Planned / 0 fully implemented and verified; see docs/modules/catalog.md and the 2026-12-22 global ecosystem audit.
+The 7 In progress / 84 Planned and 12 In progress / 79 Planned values above are preserved as historical Phase 122 and 2026-12-20 snapshots. They are not current. The current row-level catalogue baseline is 91 modules / 73 In progress / 18 Planned / 0 fully implemented and verified; see docs/modules/catalog.md and the 2026-12-22 global ecosystem audit.
