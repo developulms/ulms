@@ -198,3 +198,88 @@ Official sources:
 ## Evidence and status discipline
 
 A standards reference is an input to design, not proof that ULMS conforms. A policy helper, contract, UI card, mock test or catalogue status is not a production-ready module. Mark a module complete only after its full user workflow, persistence, authorization, tenant isolation, migration, observability, security, accessibility, integration and operational acceptance criteria have been tested and documented.
+
+
+## Global research refresh — standards, regulation and architecture (22 December 2026)
+
+This section records a fresh check against primary standards bodies and regulators. Standards references guide architecture; they do not prove ULMS conformance or certification.
+
+### Interoperability and academic data
+
+- **1EdTech Edu-API:** the higher-education enterprise data exchange boundary for organizations, courses, enrollments and outcomes across SIS/LMS/campus systems. Use it to define canonical adapter contracts, not to expose internal MongoDB document structures.
+- **LTI 1.3 / LTI Advantage:** secure launch and service integration for external learning tools. Keep platform/tool registration, issuer/audience validation, OAuth/OIDC trust, deployment context and per-tool authorization explicit.
+- **QTI 3.0 / 3.0.1:** exchange of assessment items, tests, scoring/response-processing and results. Model assessment content separately from delivery sessions, grading policy and academic record publication.
+- **CASE:** stable competency/framework identifiers and machine-readable relationships between outcomes, standards, courses and rubrics.
+- **Caliper 1.2:** consistent learning activity event vocabulary. Map internal domain events to Caliper through adapters; do not make analytics depend on UI event scraping.
+- **Common Cartridge:** portable packaging and exchange of learning content. Preserve source, license, manifest, version and import validation.
+- **Open Badges 3.0 and Comprehensive Learner Record:** verifiable and portable learner achievements. Issuance must be bound to authorized institutional evidence, revocation/status, issuer identity and privacy-aware presentation.
+
+The current 1EdTech portal groups Edu-API, LTI, OneRoster, QTI, CASE, Caliper and Common Cartridge by their interoperability role. Open Badges 3.0 is a final specification dated 29 June 2026; QTI 3.0.1 implementation guidance is published as final. Certification claims must follow 1EdTech's applicable membership/conformance process.
+
+### Identity, credentials and security
+
+- **OpenID Connect Core 1.0 (errata set 2):** identity layer over OAuth 2.0. Maintain issuer discovery, strict redirect URI allowlists, nonce/state/PKCE, signature and claim validation, token audience/expiry checks, session revocation and logout.
+- **EUDI Wallet / Regulation (EU) 2024/1183:** support future credential presentation and selective disclosure through an adapter boundary. A university should request only attributes required for the stated purpose; do not treat wallet possession as blanket consent.
+- **RBAC + ABAC:** use roles for coarse entitlement and trusted subject/resource/environment attributes for context. Re-evaluate authorization at each sensitive operation and when reading indexed/search results.
+- **Privileged actions:** require step-up authentication, approvals where appropriate, immutable audit, separation of duties and time-bound grants.
+
+### Privacy, accessibility and AI governance
+
+- **GDPR:** design processing around lawfulness, fairness/transparency, purpose limitation, data minimisation, accuracy, storage limitation, integrity/confidentiality and accountability. Add per-domain retention schedules, data-subject request workflows, export/deletion/legal-hold controls and processor/subprocessor inventories. A generic audit log must not become an unlimited copy of personal data.
+- **WCAG 2.2:** the W3C Recommendation applies across desktop, tablet and mobile interfaces. Make keyboard operation, visible/unobscured focus, target size, accessible authentication, error identification, status announcements, contrast and semantic structure part of every workspace's acceptance tests. Target WCAG 2.2 AA; do not claim conformance without audit evidence.
+- **EU AI Act:** education AI used to determine admission/access, evaluate learning outcomes, assess education level or monitor prohibited behaviour during tests can fall within high-risk categories. ULMS must classify each AI use case by intended purpose, keep consequential decisions under meaningful human oversight, record provenance and decision evidence, assess data quality/bias, and provide appeal/correction paths. Do not equate an informational assistant with an AI system that makes or materially influences an admission or grading decision.
+- **PCI DSS:** applies to entities that store, process or transmit cardholder data or can affect the cardholder-data environment. Prefer hosted/tokenized payment-provider flows so ULMS avoids handling raw card data; explicitly scope the remaining environment and verify provider responsibilities rather than assuming outsourcing removes all obligations.
+
+### Data, eventing and operational architecture
+
+- **MongoDB replica sets and transactions:** use transactions for cross-document invariants such as ledger posting, grade publication, approval/audit/outbox writes and payment state transitions. Treat retry/unknown commit outcomes as first-class; use unique idempotency keys and deterministic command fingerprints.
+- **MongoDB Change Streams:** useful for reacting to committed collection/database/deployment changes on replica sets and sharded clusters. They complement, but do not replace, the transactional outbox: outbox events provide an application-owned contract, replay state and delivery lifecycle.
+- **OpenTelemetry:** standardize generation, export and collection of traces, metrics and logs. It is not a storage backend or dashboard; ULMS still needs collector deployment, secure export, retention, alert evaluation and MAD visualization.
+- **PWA/offline:** use service workers and IndexedDB for explicitly approved offline capabilities; queue signed/identified mutations with tenant/device binding, expiry, idempotency and conflict policies. Sensitive grade, finance and identity changes should remain online-only unless a separately threat-modelled workflow proves safe.
+- **API contracts:** publish versioned OpenAPI contracts, stable error semantics, pagination, rate limits, idempotency and webhook signature/replay protection. Keep provider adapters isolated from domain logic.
+
+### Module-to-research mapping
+
+| ULMS workstream | Main research anchors | Concrete design consequence |
+|---|---|---|
+| PLT / IAM | OIDC, EUDI, GDPR | trusted identity/tenant context, scoped claims, credential adapters, privacy lifecycle |
+| ACA / PPL / REC | Edu-API, CASE, EUDI, GDPR | canonical academic entities, portable records, provenance and retention |
+| LRN | LTI, QTI, Common Cartridge, Caliper, WCAG | tool interoperability, assessment portability, accessible course workflows |
+| FIN / INT | PCI DSS, MongoDB transactions, outbox | tokenized payments, atomic ledger/provider reconciliation, replay-safe events |
+| LIB / COM | GDPR, WCAG, Edu-API | controlled circulation/communications, purpose-aware data and accessible interfaces |
+| MAC / MAD | OIDC, RBAC/ABAC, MFA, OpenTelemetry | privileged control plane, audited commands, observable operational state |
+| DEV | OpenAPI, OIDC/OAuth, LTI, webhooks | stable APIs, scoped credentials, developer lifecycle and adapter contracts |
+| OFF | PWA/service workers, IndexedDB, GDPR | device-bound offline scope, local-data minimization, conflict/replay controls |
+| OPS | OpenTelemetry, MongoDB replica sets/change streams | fleet telemetry, durable alerting, reliable event and recovery operations |
+| ANA | Caliper, GDPR, WCAG | privacy-aware analytics, source authorization, accessible reporting and exports |
+
+### Official primary references
+
+- 1EdTech standards portal: https://standards.1edtech.org/
+- 1EdTech specifications and conformance: https://www.1edtech.org/specifications
+- Edu-API: https://www.1edtech.org/standards/edu-api
+- LTI: https://standards.1edtech.org/lti/
+- QTI 3.0 overview: https://www.imsglobal.org/spec/qti/v3p0/oview/
+- QTI 3.0.1 implementation guide: https://www.imsglobal.org/spec/qti/v3p0/impl/
+- CASE implementation guide: https://standards.1edtech.org/case/guides/standards/v1p1/impl
+- Open Badges 3.0: https://www.imsglobal.org/spec/ob/v3p0
+- OpenID Connect Core 1.0 errata set 2: https://openid.net/specs/openid-connect-core-1_0.html
+- EUDI Regulation: https://digital-strategy.ec.europa.eu/en/policies/eudi-regulation
+- EUDI Wallet: https://digital-strategy.ec.europa.eu/en/factpages/european-digital-identity-wallet
+- GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- EU AI Act education guidance: https://ai-act-service-desk.ec.europa.eu/en/education-and-vocational-training
+- EU AI Act text: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R1689
+- WCAG 2.2 Recommendation: https://www.w3.org/TR/WCAG22/
+- PCI DSS: https://www.pcisecuritystandards.org/standards/PCI-DSS/
+- MongoDB transactions and replication: https://www.mongodb.com/docs/manual/replication/
+- MongoDB Change Streams: https://www.mongodb.com/docs/manual/changestreams/
+- OpenTelemetry overview: https://opentelemetry.io/docs/what-is-opentelemetry/
+
+### Research-to-delivery controls
+
+1. Keep a versioned standards register with specification version, status (final/draft), owner, impacted modules and last review date.
+2. Use released specifications for production interfaces; label drafts and candidate specifications explicitly.
+3. Add contract tests and conformance fixtures at each external adapter boundary.
+4. Maintain a privacy/data inventory and retention schedule per domain.
+5. Add accessibility and AI-risk gates to module acceptance, not only to release sign-off.
+6. Do not claim compliance, certification, or production readiness based solely on documentation or policy helpers.
