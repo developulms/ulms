@@ -142,13 +142,14 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 
 ## Planned-module execution
 
-- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 25 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
+- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 16 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
 - [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the detailed module specification and first policy increment. It is now In progress; persistence, APIs, audit/outbox, Finance workspace and end-to-end acceptance remain open.
+- [FIN-002 student billing and account ledger](FIN-002-student-account-ledger.md) now has a tenant-bound, immutable balanced-ledger policy increment; transactional persistence, idempotency reservation, account projections, billing workflows and acceptance remain open.
 
 
 ## Parallel module batch — 2026-12-22
 
-The reconciled delivery branch starts partial implementation work for eight modules (seven earlier partial increments plus FIN-001):
+The reconciled delivery branch starts partial implementation work for nine modules (eight earlier partial increments plus FIN-002):
 - COM-001 — announcement publication policy, with persisted independent-approval validation and immutable approval snapshots.
 - LIB-002 — digital library resources.
 - LRN-004 — assignment creation and submission.
@@ -157,5 +158,6 @@ The reconciled delivery branch starts partial implementation work for eight modu
 - REC-002 — grade review and approval.
 - REC-003 — results publication.
 - FIN-001 — fee structure and pricing rules; integer minor-unit fee schedule policy and independent versioned publication.
+- FIN-002 — student billing and account ledger; trusted-tenant balanced journal policy with immutable integer minor-unit postings.
 
-All eight remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. The branch catalogue now records 74 In progress / 17 Planned; main remains 66/25 until the integration PR is merged and exact-head checks pass.
+All nine remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. Development main now records 74 In progress / 17 Planned after PR #940 merged. This FIN-002 branch proposes 75 In progress / 16 Planned; FIN-002 remains partial until transactional persistence, audit/outbox, billing workflows and acceptance pass.
