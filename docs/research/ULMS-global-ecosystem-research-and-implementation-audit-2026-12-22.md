@@ -767,3 +767,8 @@ Primary code baseline is `3c0d3e202bc1119cc73ded118ba6941b08d1d758`; PR #1003 me
 
 The 91/0 catalogue is a programme progress split, not a completion claim. All 91 modules remain unaccepted and unverified as whole modules until their full workflow, persistence, authorization, tenant isolation, migration, observability, security, accessibility, integration and operational gates pass. Historical sections above preserve earlier point-in-time snapshots; this is the latest primary-mainline status.
 
+
+
+## Post-PR #1001 OPS-003/MAD-001 hardening checkpoint — 22 December 2026
+
+PR #1001 merged at `e401e9be8f2ea9641183f4c30b5a881cc3d44246` after all five exact-head workflows passed: ULMS CI, CodeQL, dependency review, API container build and repository governance. It hardens the deterministic health-alert policy parser so both alert rules and metric samples must be plain objects containing only approved enumerable data properties. Symbol keys, non-enumerable fields and accessor-backed getters are rejected without invoking getters. This reduces input-shape ambiguity but does not implement metric collection, durable alert-state persistence, deduplication storage, notification routing, escalation, acknowledgement, silencing, recovery history or incident management. OPS-003 and MAD-001 remain partial and unaccepted. The 91-module mainline remains **91 In progress / 0 Planned / 0 fully accepted / 0 verified complete**.
