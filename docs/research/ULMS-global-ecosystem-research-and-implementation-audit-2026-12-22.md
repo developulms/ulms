@@ -455,7 +455,7 @@ IndexedDB persistence, encrypted local storage/device keys, Service Worker/backg
 ## OFF-003 durable offline synchronization — 22 December 2026
 
 **Branch:** `feat/off-003-offline-sync-mainline-20261222`.  
-**Proposed status:** 80 In progress / 11 Planned. Mainline remains 79/12 until this PR is merged.
+**Merged:** PR #953 at `10cb1bb9847c45ebab0583322443ec57c6d61212`. **Mainline status after merge:** 80 In progress / 11 Planned.
 
 The branch adds a pure tenant/device-bound offline mutation-envelope policy and focused tests. Only public course content, internal preferences and draft workspaces are eligible; classification is derived by policy rather than supplied by the client. The policy bounds payload size and expiry, validates schema/version/sequence/digest/idempotency metadata, and records accepted/conflict/rejected sync outcomes bound to the exact operation. Conflicts are explicit and never silently resolved by last-write-wins.
 
