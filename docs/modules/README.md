@@ -11,7 +11,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
-- [MAD-001 — Platform and service health overview](MAD-001-platform-health-overview.md): PR #976 adds strict no-store liveness/readiness checks for the serving API instance to the authenticated MAD workspace; cluster-wide telemetry, worker/provider health, SLI/SLO history and incident workflows remain open.
+- [MAD-001 — Platform and service health overview](MAD-001-platform-health-overview.md): PR #976 adds strict no-store liveness/readiness checks for the serving API instance to the authenticated MAD workspace. This branch adds a pure aggregate snapshot policy; telemetry ingestion, fleet/worker/provider health, SLI/SLO history and incident workflows remain open.
 - [DEV-002 — API credentials, scopes and quotas](DEV-002-api-credentials-scopes-and-quotas.md): this proposal adds digest-only tenant/platform credential metadata, request evaluation and reasoned revocation; secret issuance, durable registry, atomic quotas and gateway integration remain open.
 
 - [LIB-005 — Library fines and charges](LIB-005-library-fines-and-charges.md): deterministic tenant-bound overdue/lost/damage assessment policy; durable assessment, FIN-002 posting, API, worker, workspace and replica-set/browser acceptance remain open.
