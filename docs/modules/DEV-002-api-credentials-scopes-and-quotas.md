@@ -15,7 +15,8 @@ Issue, scope, evaluate, rate-limit and revoke application/API credentials withou
 - Requires one to thirty unique explicit scopes, bounded request quotas, environment binding, idempotency key and a maximum 366-day lifetime.
 - Evaluates a presented credential hash with constant-time comparison, trusted tenant/platform context, environment, scope, issue/expiry time, status and a quota-window snapshot.
 - Provides optimistic-versioned revocation with actor attribution and a reason.
-- Focused tests cover tenant/platform scope, hash mismatch, scope/environment denial, expiry, quota exhaustion/reset, permission denial and revocation.
+- Strict input validation rejects sparse/accessor-backed scope arrays, duplicate scopes, non-enumerable/accessor record fields and unsafe nested values; validated scopes/quota are copied into an immutable snapshot.
+- Focused tests cover tenant/platform scope, hash mismatch, scope/environment denial, expiry, quota exhaustion/reset, permission denial, revocation and malformed array/object inputs.
 
 ## Security and architecture invariants
 
