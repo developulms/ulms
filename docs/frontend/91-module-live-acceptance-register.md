@@ -5,7 +5,7 @@
 ## Baseline
 
 - Catalogue entries: **91**; unique IDs: **91**.
-- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **55 In progress**, **36 Planned**.
+- Roadmap labels (reconciled 2026-12-21 against the canonical development catalogue): **66 In progress**, **25 Planned**.
 - Modules verified by this register: **0**. No module is promoted to verified.
 - A workspace route is a navigation destination only. It does not prove a dedicated domain UI, API contract, authorization, tenant isolation, audit/outbox behavior, persistence, end-to-end tests or live deployment.
 
@@ -50,13 +50,13 @@
 | REC-005 | Academic transcript management | Grades and academic records | records | REC-004 | Planned | Not verified |
 | PPL-001 | Student profile management | Student, staff and faculty | students | IAM-006, PLT-001 | In progress | Not verified |
 | PPL-002 | Staff and faculty profiles | Student, staff and faculty | students | IAM-006, PLT-001 | In progress | Not verified — policy foundation only; tenant API, persistence, lifecycle, dedicated workspace and end-to-end acceptance remain open |
-| PPL-003 | Academic responsibilities | Student, staff and faculty | students | PPL-002, ACA-002 | Planned | Not verified |
+| PPL-003 | Academic responsibilities | Student, staff and faculty | students | PPL-002, ACA-002 | In progress | Not verified |
 | PPL-004 | Staff assignments and availability | Student, staff and faculty | students | PPL-002 | Planned | Not verified |
 | PPL-005 | People documents and credentials | Student, staff and faculty | students | PPL-001, PPL-002 | Planned | Not verified |
 | FIN-001 | Fee structure and pricing rules | Finance and payments | finance | ACA-003, PLT-006 | Planned | Not verified |
 | FIN-002 | Student billing and account ledger | Finance and payments | finance | FIN-001, PPL-001 | Planned | Not verified |
 | FIN-003 | Payment processing | Finance and payments | finance | FIN-002, INT-001, INT-004 | Planned | Not verified |
-| FIN-004 | Receipts and payment confirmations | Finance and payments | finance | FIN-003 | Planned | Not verified |
+| FIN-004 | Receipts and payment confirmations | Finance and payments | finance | FIN-003 | In progress | Not verified |
 | FIN-005 | Scholarships, sponsorships and waivers | Finance and payments | finance | FIN-002, IAM-004 | In progress | Not verified |
 | FIN-006 | Refunds and financial adjustments | Finance and payments | finance | FIN-002, FIN-003 | Planned | Not verified |
 | FIN-007 | Finance reconciliation and reporting | Finance and payments | finance | FIN-002, FIN-003, FIN-006 | In progress | Not verified |
@@ -66,7 +66,7 @@
 | LIB-004 | Reservations and holds | Library services | library | LIB-001, LIB-003 | Planned | Not verified |
 | LIB-005 | Library fines and charges | Library services | library | LIB-003, FIN-002 | Planned | Not verified |
 | COM-001 | Notice and announcement publishing | Communication and notices | communications | IAM-003 | Planned | Not verified |
-| COM-002 | Audience targeting and segmentation | Communication and notices | communications | PLT-001, IAM-004 | Planned | Not verified |
+| COM-002 | Audience targeting and segmentation | Communication and notices | communications | PLT-001, IAM-004 | In progress | Not verified |
 | COM-003 | Notification delivery orchestration | Communication and notices | communications | COM-001, INT-001 | In progress | Not verified |
 | COM-004 | Communication templates | Communication and notices | communications | COM-001 | In progress | Not verified — localized template policy and bounded plain-text rendering; persistence, lifecycle, authorization, audit/outbox and delivery integration remain open |
 | COM-005 | User communication preferences | Communication and notices | communications | IAM-001 | In progress | Not verified |
@@ -84,23 +84,23 @@
 | INT-002 | Webhook intake and verification | Integration and orchestration | integrations | INT-001 | In progress | Not verified |
 | INT-003 | Durable event and transactional outbox | Integration and orchestration | integrations | PLT-001 | In progress | Not verified |
 | INT-004 | Payment orchestration | Integration and orchestration | integrations | INT-001, INT-002 | In progress | Not verified — pure policy only; provider runtime, persistence, verified callbacks, outbox, retries, reconciliation and frontend remain open |
-| INT-005 | Hosting and infrastructure orchestration | Integration and orchestration | integrations | PLT-003, IAM-005 | Planned | Not verified |
+| INT-005 | Hosting and infrastructure orchestration | Integration and orchestration | integrations | PLT-003, IAM-005 | In progress | Not verified |
 | DEV-001 | Developer API gateway and contracts | Developer ecosystem | developer | IAM-003, INT-001 | In progress | Not verified |
 | DEV-002 | API credentials, scopes and quotas | Developer ecosystem | developer | IAM-005, DEV-001 | Planned | Not verified |
-| DEV-003 | ULMS SDK distribution and compatibility | Developer ecosystem | developer | DEV-001 | Planned | Not verified |
-| DEV-004 | Extension registry and lifecycle | Developer ecosystem | developer | DEV-001, DEV-003 | Planned | Not verified |
+| DEV-003 | ULMS SDK distribution and compatibility | Developer ecosystem | developer | DEV-001 | In progress | Not verified |
+| DEV-004 | Extension registry and lifecycle | Developer ecosystem | developer | DEV-001, DEV-003 | In progress | Not verified |
 | OFF-001 | Progressive Web App shell and installability | Offline and device capabilities | devices | PLT-003 | In progress | Not verified |
 | OFF-002 | IndexedDB local persistence | Offline and device capabilities | devices | OFF-001, IAM-001 | In progress | Not verified |
 | OFF-003 | Durable offline synchronization engine | Offline and device capabilities | devices | OFF-002, INT-003 | Planned | Not verified |
 | OFF-004 | Synchronization conflict resolution | Offline and device capabilities | devices | OFF-003 | In progress | Not verified — deterministic decision policy only; OFF-003 replay, durable conflict records and user resolution remain open |
-| OFF-005 | ULMS Device SDK and device registration | Offline and device capabilities | devices | IAM-005, OFF-001 | Planned | Not verified |
-| OPS-001 | Background worker and job orchestration | Operations and reliability | platformOperations | INT-003 | Planned | Not verified |
+| OFF-005 | ULMS Device SDK and device registration | Offline and device capabilities | devices | IAM-005, OFF-001 | In progress | Not verified |
+| OPS-001 | Background worker and job orchestration | Operations and reliability | platformOperations | INT-003 | In progress | Not verified |
 | OPS-002 | Centralized logs, metrics and traces | Operations and reliability | platformOperations | PLT-003 | In progress | Not verified |
 | OPS-003 | Health checks and alert management | Operations and reliability | platformOperations | OPS-002 | In progress | Not verified |
 | OPS-004 | Backup and restore operations | Operations and reliability | platformOperations | PLT-001 | In progress | Not verified |
-| OPS-005 | Deployment and environment configuration | Operations and reliability | platformOperations | PLT-003 | Planned | Not verified |
-| OPS-006 | Incident response and disaster recovery | Operations and reliability | platformOperations | OPS-002, OPS-004 | Planned | Not verified |
-| ANA-001 | Institutional reporting framework | Reporting, search and data insights | reporting | PLT-001, IAM-004 | Planned | Not verified |
+| OPS-005 | Deployment and environment configuration | Operations and reliability | platformOperations | PLT-003 | In progress | Not verified |
+| OPS-006 | Incident response and disaster recovery | Operations and reliability | platformOperations | OPS-002, OPS-004 | In progress | Not verified |
+| ANA-001 | Institutional reporting framework | Reporting, search and data insights | reporting | PLT-001, IAM-004 | In progress | Not verified |
 | ANA-002 | Operational and academic analytics | Reporting, search and data insights | reporting | ANA-001, MAD-001 | In progress | Not verified |
 | ANA-003 | Secure export and scheduled report delivery | Reporting, search and data insights | reporting | ANA-001, COM-003 | Planned | Not verified |
 | ANA-004 | Cross-domain search and discovery | Reporting, search and data insights | reporting | IAM-004, PLT-001 | Planned | Not verified |
@@ -144,3 +144,8 @@ The baseline and all 91 per-module roadmap labels above have been reconciled aga
 ## LRN-003 policy increment — 21 December 2026
 
 A pure learning-activity policy foundation has been added in the development repository. It validates draft activity metadata and availability windows, and evaluates learner/staff completion transitions fail-closed. It does not persist activities, publish them, create per-learner completion records, or provide an integrated workspace. Therefore LRN-003 is **In progress**, not complete; live acceptance remains **Not verified**.
+
+
+## Canonical status reconciliation — 22 December 2026
+
+All 91 per-module roadmap labels in this register have been synchronized to the canonical `developulms/ulms` catalogue: **66 In progress / 25 Planned**. FIN-004 and OFF-005 moved to In progress after policy/security foundation increments were accepted into main; neither is whole-module complete. All 91 live-acceptance states remain **Not verified**. This update changes roadmap traceability only; it does not assert source-code parity, production readiness or module acceptance. Historical dated snapshots above remain historical.
