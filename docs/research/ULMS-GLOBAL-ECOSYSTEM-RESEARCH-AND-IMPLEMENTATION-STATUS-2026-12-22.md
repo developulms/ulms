@@ -182,3 +182,10 @@ This refresh uses repository tree/catalogue evidence and official documentation.
 - Europass EDC credentials are electronically sealed and verifiable learning credentials; model issuer identity, credential provenance, verification, status and learner-controlled sharing. Source: https://europass.europa.eu/en/european-digital-credentials-learning
 
 The structural counts are live tree measurements, not completion metrics. Original-repository catalogue synchronization is tracked separately and does not imply code parity.
+
+
+## 9. Parallel module increment — COM-001 (22 December 2026)
+
+COM-001 Notice and announcement publishing moves from Planned to In progress after adding a deterministic tenant-bound publication lifecycle policy and tests. The policy enforces creator submission, independent approval, optional future scheduling, due-time publication, optimistic version checks and terminal withdrawal with an audit reason. It does not provide persisted announcements, authenticated authoring, bulk dispatch or delivery providers. Those remain explicit production acceptance requirements in the COM-001 module record.
+
+The canonical 91-module roll-up is now **67 In progress / 24 Planned / 0 fully implemented and verified**. This is a planning status update only; it is not an increase in fully accepted modules.
