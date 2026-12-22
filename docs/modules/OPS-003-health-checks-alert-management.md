@@ -13,6 +13,8 @@ The API exposes separate liveness and readiness endpoints. Liveness remains inde
 - Deterministic pending/firing/resolved evaluation using an explicitly supplied breach-start timestamp.
 - Stable fingerprints for deduplication by rule, service and dependency.
 - Rejects arbitrary labels, tenant/user identifiers, unsafe metric values and invalid timestamps.
+- Strictly accepts only approved enumerable data properties: symbol keys, non-enumerable properties and accessor-backed getters are rejected without invoking getters.
+- Adversarial regression tests cover symbol, hidden and getter-backed fields on both rules and samples.
 
 ## Remaining acceptance work
 
@@ -23,4 +25,4 @@ The API exposes separate liveness and readiness endpoints. Liveness remains inde
 - MAD dashboard integration, operational runbooks and alert ownership.
 - Replica-set, outage simulation, alert delivery and restore/incident acceptance.
 
-This policy does not collect metrics, persist alert state, send notifications or establish that a service is healthy. OPS-003 remains partial until the operational lifecycle is integrated and verified.
+This policy does not collect metrics, persist alert state, send notifications or establish that a service is healthy. This increment hardens input parsing only; the durable alert lifecycle remains outstanding. OPS-003 remains partial until the operational lifecycle is integrated and verified.
