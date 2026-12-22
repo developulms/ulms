@@ -2,7 +2,7 @@
 
 **Baseline:** Repository bootstrap, initial application/API scaffolds, browser OIDC Authorization Code + PKCE, verified tenant-session discovery/selection, responsive domain workspace foundations, and PWA cached-shell/install/network readiness are committed. Product-domain implementation remains ahead. This roadmap is an evidence-based status snapshot as of 2026-12-11.
 
-**Current module accounting (2026-12-22):** 91 total; 88 In progress, 3 Planned, 0 fully implemented and 0 verified on mainline after PR #976 merged the partial MAD-001 serving-API health snapshot. PR #967 LRN-001, PR #968 MAC-003, PR #970 LIB-005 and PR #976 MAD-001 are partial, not accepted. The three Planned modules on mainline are DEV-002, ANA-003 and ANA-004. The active DEV-002 proposal branch moves the catalogue to 89 In progress / 2 Planned; this is not mainline until merge. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
+**Current module accounting (2026-12-22):** 91 total; 89 In progress, 2 Planned, 0 fully implemented and 0 verified on mainline after PR #982 merged the partial DEV-002 tenant/platform credential policy. PR #967 LRN-001, PR #968 MAC-003, PR #970 LIB-005, PR #976 MAD-001 and PR #982 DEV-002 are partial, not accepted. The two Planned modules are ANA-003 and ANA-004. A follow-up DEV-002 branch adds registered-scope allowlisting against DEV-001 without changing counts. This is synchronized with the canonical UI catalogue and row-level module register. Older phase entries below preserve their original point-in-time counts and should be read as historical snapshots, not current totals.
 
 ## Status definitions
 - Planned — specified, not started.
@@ -30,7 +30,7 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Master Admin Console | 5 | 5 | 0 |
 | Master Admin Dashboard | 5 | 5 | 0 |
 | Integration and orchestration | 5 | 5 | 0 |
-| Developer ecosystem | 4 | 3 | 1 |
+| Developer ecosystem | 4 | 4 | 0 |
 | Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
