@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Current mainline baseline:** 10cb1bb9847c45ebab0583322443ec57c6d61212 (PR #953 merge); **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
+**Current mainline baseline:** 3a66296b889a1f9194c4bfa3de09556e792f3419 (PR #955 merge); **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -470,3 +470,19 @@ IndexedDB persistence, encrypted local storage/device keys, Service Worker/backg
 The branch adds a pure tenant-bound checkout/renewal/return/lost-item policy. Checkout requires trusted membership eligibility, copy availability and tenant loan policy; renewals require current eligibility, no pending hold, a fresh optimistic version and bounded due-date extension. Return/lost transitions are attributable, versioned and terminal. The policy does not create fines or post financial entries.
 
 MongoDB loan/copy persistence, one-active-loan concurrency indexes, holds/reservations, overdue/fines and FIN-002 posting, notifications, librarian/student workspaces, transactional audit/outbox, replica-set and browser/accessibility acceptance remain outstanding.
+
+
+## LIB-003 circulation and loan management — 22 December 2026
+
+**Merged:** PR #955 at `3a66296b889a1f9194c4bfa3de09556e792f3419`. **Mainline status:** 81 In progress / 10 Planned.
+
+The merged pure policy creates tenant-scoped loans only from trusted member eligibility, item-copy availability and loan policy. It validates loan-duration limits, idempotency, versioned renewal with hold/eligibility checks, attributable returns and terminal lost-item transitions. It does not claim inventory/loan persistence, active-loan concurrency indexes, holds/reservations, fines or FIN-002 posting, notifications, librarian/student workspaces or replica-set/browser acceptance.
+
+## FIN-006 refunds and financial adjustments — 22 December 2026
+
+**Branch:** `feat/fin-006-refund-governance-policy-mainline-20261222`.  
+**Proposed status:** 82 In progress / 9 Planned. Mainline remains 81/10 until this PR is merged and verified.
+
+The new pure policy binds refund requests to trusted captured payment and matching original FIN-002 ledger credit evidence. It reserves amounts across requested, approved, submitted and settled requests to prevent over-refunds; requires independent maker-checker review; binds provider refund references before settlement; and accepts terminal provider outcomes only when trusted-adapter verification matches provider, merchant account, payment/refund references, event, amount and currency.
+
+This policy does not provide durable refund reservations, authenticated APIs, provider refund creation/webhook cryptography, MongoDB persistence, transactional compensating ledger + audit + outbox posting, receipts, notification, Finance/MAC workspaces, or replica-set/browser acceptance. Concurrency safety must be implemented in the persistence/service transaction layer.
