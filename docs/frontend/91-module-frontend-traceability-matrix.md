@@ -151,4 +151,12 @@ Update the two copies together when the canonical catalogue or route map changes
 
 ## PPL-001 — Student profile workspace mainline verification (22 December 2026)
 
-PR #1012 merged the student profile workspace and API vertical slice. Exact-head CI passed API typecheck/build and 1,180 tests with zero failures and zero skips, including the three-member MongoDB replica-set HTTP acceptance test. The browser workspace contract tests passed in the same suite. Full browser E2E, field-level privacy/consent lifecycle, authorization catalogue/grant provisioning and production operations remain outstanding; do not mark the module complete.
+PR #1012 merged the student profile workspace and API vertical slice at merge commit c4052927e234fe9818e7568a44bdf0e10ff88030. Exact-head CI, CodeQL, dependency review, API container image and repository governance all passed. CI included API typecheck/build, 1,180 tests with zero failures and zero skips, the three-member MongoDB replica-set HTTP acceptance test, and browser workspace contract tests. Full browser E2E, field-level privacy/consent lifecycle, authorization catalogue/grant provisioning and production operations remain outstanding; do not mark the module complete.
+
+
+## PPL-002 — Staff and faculty profiles policy foundation (proposed PR #1013)
+
+- Adds immutable normalization for staff identifiers, display names, employee numbers, job titles, employment statuses, date-only lifecycle dates and organizational affiliations.
+- Enforces valid calendar dates, lifecycle constraints, unique organizational affiliations and at most one primary affiliation.
+- Provides an allowlisted directory projection; employee number is omitted by default and undeclared contact/payroll/credential fields are not copied.
+- This pure policy is not an authorization boundary and is not an operational staff profile service. Tenant ownership, organization-unit existence, persistence, audit/outbox, IAM provisioning, field-level access and the Faculty workspace remain unimplemented in this increment.
