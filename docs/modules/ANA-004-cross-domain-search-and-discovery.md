@@ -83,7 +83,7 @@ Do not index passwords, secrets, authentication tokens, raw payment data, unrest
 - No durable event replay, tombstone propagation, ACL-change/deletion freshness objective, search telemetry, per-tenant quotas, load testing or browser accessibility acceptance exists.
 - The policy's trusted context and registered resource types must be populated by server-side IAM-004 and PLT-001 services; the pure policy is not itself an authorization service.
 
-## Implementation sequence
+## Architecture reference\n\nSee [ANA-004 search/discovery architecture](../architecture/ana-004-search-discovery.md) for the trust model, production topology, non-goals and acceptance gates.\n\n## Implementation sequence
 
 1. Finalize IAM-004 policy hooks and PLT-001 tenant/resource identity and lifecycle events.
 2. Define per-domain index projections and classification/field allowlists.
