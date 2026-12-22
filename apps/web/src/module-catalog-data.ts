@@ -783,8 +783,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-005",
       "DEV-001"
     ],
-    "status": "Planned",
-    "acceptance": "Credentials are scoped, revocable, rotated and usage-limited."
+    "status": "In progress",
+    "acceptance": "Policy foundation validates tenant/platform-bound metadata, constant-time digest comparison, current registered scopes, environment/expiry, quota snapshots and optimistic revocation. Durable registry, IAM-005 approvals, atomic quota reservation, gateway enforcement and developer portal remain outstanding."
   },
   {
     "id": "DEV-003",
