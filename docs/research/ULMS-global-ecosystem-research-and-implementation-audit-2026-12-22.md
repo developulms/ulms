@@ -617,3 +617,12 @@ The current primary mainline remains **86 In progress / 5 Planned** after PR #96
 The increment adds a pure tenant-bound fine/charge assessment policy. It derives overdue charges from authoritative LIB-003 loan events, applies UTC elapsed-day/grace/daily-rate/cap rules, and adds replacement charges for lost items or damage fees only from trusted post-return item inspection evidence. It validates tenant/loan/member/copy binding, policy version/effectivity, terminal-event version, currency shape, integer minor units, idempotency and safe arithmetic. Focused tests cover overdue, grace, cap, no-charge, returned/lost cutoff, damage evidence and fail-closed invalid cases.
 
 The policy does not persist assessments, issue invoices, debit accounts, or post FIN-002 journal entries. Remaining work includes the tenant policy registry and currency lookup, authenticated APIs, durable idempotency, transactional assessment + FIN-002 journal + audit/outbox, scheduled overdue assessment, waivers/disputes, librarian/member workspace, replica-set race/rollback tests, browser E2E and WCAG 2.2 acceptance. LIB-005 remains partial and unaccepted.
+
+
+## Additional parallel DEV-002 delivery — API credentials, scopes and quotas
+
+The current primary mainline remains **86 In progress / 5 Planned** after PR #968. The stacked branch `feat/dev-002-api-credentials-stacked-lib005-20261222` includes the LIB-005 proposal plus DEV-002 and proposes **88 In progress / 3 Planned**; this is branch-only until the parent and stacked delivery are reviewed and merged.
+
+The increment adds pure API credential metadata, request-evaluation and revocation policies. It supports explicit tenant/platform scope, environment binding, non-secret key prefix, SHA-256 digest only, one to thirty unique scopes, bounded request quotas, idempotency and expiry. Request evaluation uses constant-time digest comparison and checks trusted tenant/platform context, environment, scope, status, validity and a quota-window snapshot. Revocation is reasoned and optimistic-versioned.
+
+This is not a credential issuer or gateway. It does not generate or reveal raw secrets, persist a credential registry, verify IAM-005 grant/approval evidence, atomically reserve distributed quota, rotate keys, invalidate gateway caches, emit usage analytics or provide a developer portal. Secret generation/KMS, durable registry/idempotency, gateway middleware, quota reservation, audit/outbox, replica-set and browser acceptance remain outstanding. DEV-002 remains partial and unaccepted.
