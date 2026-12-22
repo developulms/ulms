@@ -64,6 +64,15 @@ test("requires independent publication and enforces optimistic versioning", () =
   assert.equal(retired.version, 3);
 });
 
+test("prevents lifecycle version overflow", () => {
+  const draft = input();
+  const publishedAtLimit = { ...draft, status: "published", version: Number.MAX_SAFE_INTEGER };
+  assert.throws(() => transitionFeeSchedule(publishedAtLimit, {
+    action: "retire", actorId: "finance-admin",
+    expectedVersion: Number.MAX_SAFE_INTEGER, at: "2026-12-22T11:00:00.000Z"
+  }), BadRequestException);
+});
+
 test("rejects invalid lifecycle states and timestamps", () => {
   const draft = input();
   for (const transition of [
