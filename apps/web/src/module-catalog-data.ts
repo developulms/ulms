@@ -404,8 +404,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "PPL-002"
     ],
-    "status": "Planned",
-    "acceptance": "Work assignments and availability are recorded with conflict validation."
+    "status": "In progress",
+    "acceptance": "Deterministic staff assignment policy validates tenant/staff/role/actor scope, canonical UTC intervals, full availability-window containment, unavailable-period exclusion and non-overlap with active assignments using half-open intervals; authenticated reference resolution, MongoDB persistence/concurrency protection, audit/outbox, calendar/timetable integration, staff workspace and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "PPL-005",
