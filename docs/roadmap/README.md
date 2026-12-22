@@ -432,3 +432,8 @@ The shared versioned audit envelope validates trusted actor/tenant attribution, 
 ## MAC-002 platform configuration policy increment — 2026-12-21
 
 The API now validates versioned platform/tenant configuration revisions, Vercel target metadata, public values, secret references and separate production approval. MAC-002 is **In progress**; the MAC UI, transactional revision store, automatic Vercel synchronization, drift detection and rollback remain open.
+
+
+## OPS-003 alert-policy strict-input hardening — 2026-12-22
+
+PR #1001 hardened health-alert rule and sample parsing against symbol keys, non-enumerable fields and accessor-backed properties, with adversarial tests proving getters are not invoked. OPS-003 remains In progress; telemetry collection, durable alert state, routing, escalation, acknowledgement, recovery history and incident workflows remain outstanding. MAD-001 remains partial and unaccepted.
