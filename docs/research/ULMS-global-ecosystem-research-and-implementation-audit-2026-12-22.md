@@ -223,8 +223,8 @@ Repository evidence:
 - Canonical catalogue: https://github.com/developulms/ulms/blob/main/docs/modules/catalog.md
 - Current README: https://github.com/developulms/ulms/blob/main/README.md
 - Roadmap: https://github.com/developulms/ulms/blob/main/docs/roadmap/README.md
-- PR #936: https://github.com/developulms/ulms/pull/936
-- PR #937: https://github.com/developulms/ulms/pull/937
+- Consolidated PR #939: https://github.com/developulms/ulms/pull/939
+- Superseded drafts: PR #936 and PR #937 (closed after confirming all changed paths were included in PR #939).
 - Companion repository: https://github.com/helloinnovators4/ulms
 
 This audit is a dated snapshot. Recompute the catalogue from row-level source data and refresh repository heads, PR states, workflow results and parity evidence before future status claims.
@@ -232,8 +232,7 @@ This audit is a dated snapshot. Recompute the catalogue from row-level source da
 
 ## PR overlap review — 2026-12-22 follow-up
 
-A direct changed-file and patch comparison confirms that PR #936 and PR #937 both change the same eight paths: structured module catalogue data, catalogue integrity tests, frontend traceability, COM-001 module specification, canonical catalogue, 22-Dec research status, announcement policy source and announcement policy tests. Their patches are **not identical**. PR #936 changes 15 files and supplies a broader 172-line announcement policy plus 99 lines of focused tests while carrying six other module increments. PR #937 changes 8 files and supplies a shorter 38-line policy and 8-line test file; its catalogue and research changes do not match PR #936's 73/18 proposal. This is a substantive branch reconciliation, not a harmless duplicate PR. Preserve both sets of useful work, select one canonical COM-001 implementation, rebase/reconcile the seven-module increment, and rerun exact-head checks before merging either.
-
+A changed-file comparison confirmed PR #936 and PR #937 overlapped on eight COM-001/catalogue/research paths but contained different policy/test implementations. The reconciliation copied every changed path from both PRs into PR #939, selected the broader COM-001 policy implementation from PR #936, and added persisted approval evidence validation plus immutable snapshot regression tests. All 15 PR #936 paths and all 8 PR #937 paths are present in PR #939's 22-file change set. The earlier draft PRs were closed as superseded; no unique changed file path was omitted.
 
 ## Parallel-module batch reconciliation — 2026-12-22
 
