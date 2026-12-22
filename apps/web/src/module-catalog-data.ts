@@ -264,8 +264,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-001",
       "LRN-002"
     ],
-    "status": "Planned",
-    "acceptance": "Assignments support deadlines, submissions, resubmissions and feedback."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped assignment APIs and LearningWorkspace support draft creation, publication, closure, student submission/resubmission, instructor review/return, deadline checks, identity-bound enrollment and transactional outbox events. File/rubric integrations, complete course workspace linkage, richer grading integration and replica-set/browser/accessibility acceptance remain open."
   },
   {
     "id": "LRN-005",
@@ -286,8 +286,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-004",
       "LRN-005"
     ],
-    "status": "Planned",
-    "acceptance": "Assessment outcomes are aggregated using documented grading rules."
+    "status": "In progress",
+    "acceptance": "Authenticated Gradebook workspace and API provide course-offering/roster selection, assessment registers, grading schemes, draft score entry, assessment submission, moderation, immutable result snapshots and release lifecycle. End-to-end grading policy, institutional configuration, integration coverage, replica-set/browser/accessibility and production acceptance remain open."
   },
   {
     "id": "LRN-007",
@@ -319,8 +319,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LRN-006",
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Authorized staff enter grades with validation, attribution and change history."
+    "status": "In progress",
+    "acceptance": "Gradebook APIs and workspace support tenant-scoped draft score entry/revision for active enrollments, bounded roster projections, identity-link separation, optimistic concurrency and transactional outbox events. Full institutional grading configuration, audit review, replica-set/browser and production acceptance remain open."
   },
   {
     "id": "REC-002",
@@ -330,8 +330,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "REC-001",
       "IAM-004"
     ],
-    "status": "Planned",
-    "acceptance": "Configurable review/approval gates prevent unauthorized grade release."
+    "status": "In progress",
+    "acceptance": "Gradebook APIs and workspace support submitted-assessment moderation, independent approve/return decisions, reasoned immutable moderation history, controlled reopen by original submitter and optimistic lifecycle checks. Institutional moderation policy, appeals, full audit/replica-set/browser/accessibility and production acceptance remain open."
   },
   {
     "id": "REC-003",
@@ -340,8 +340,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "REC-002"
     ],
-    "status": "Planned",
-    "acceptance": "Approved results are released to intended learners with publication audit."
+    "status": "In progress",
+    "acceptance": "Gradebook APIs and workspace create integrity-protected weighted result snapshots and idempotent RELEASE/SUPERSEDE/REVOKE events; student workspace exposes released-results history and export. Transcript integration, institutional policy, communication delivery, revocation propagation, replica-set/browser/accessibility and production acceptance remain open."
   },
   {
     "id": "REC-004",
@@ -514,8 +514,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-001",
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Licensed digital content is discoverable and access-controlled."
+    "status": "In progress",
+    "acceptance": "A deterministic tenant-bound digital-resource license policy validates resource ownership, license status/window, permitted view/download/offline actions, audience roles and concurrency limits with focused unit tests. Persistent license registry, trusted entitlement resolution, atomic session leases, secure content delivery, MAC/MAD, offline enforcement and provider/browser/replica-set acceptance remain open."
   },
   {
     "id": "LIB-003",
@@ -557,8 +557,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "IAM-003"
     ],
-    "status": "Planned",
-    "acceptance": "Authorized publishers create, schedule, update and withdraw notices."
+    "status": "In progress",
+    "acceptance": "Tenant-scoped immutable policy supports draft, independent approval, scheduled/immediate publication and audited withdrawal. Persistence, authenticated APIs, audience validation, audit/outbox, delivery integration and production acceptance remain open."
   },
   {
     "id": "COM-002",
