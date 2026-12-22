@@ -30,7 +30,7 @@ test("fails closed for malformed stored credentials and untrusted request contex
 
 test("rejects unregistered scopes and credentials containing a scope removed from the trusted registry",()=>{
  assert.throws(()=>createApiCredentialRecord(input({scopes:["platform:root"]}),tenant,actor(),registeredScopes),BadRequestException);
- assert.throws(()=>evaluateApiCredentialUse(record(),context(),hash,usage(),["courses:read"]),BadRequestException);
+ assert.equal(evaluateApiCredentialUse(record(),context(),hash,usage(),["courses:read"]).reason,"scope_denied");
  const unknownRoute=evaluateApiCredentialUse(record(),context({requestedScope:"platform:root"}),hash,usage(),[...registeredScopes,"platform:root"]);
  assert.equal(unknownRoute.reason,"scope_denied");
 });
