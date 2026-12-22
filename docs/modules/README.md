@@ -7,7 +7,7 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 76 in progress, 15 planned; this branch proposes 77 in progress, 14 planned with REC-005 partial, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 76 in progress, 15 planned; PR #950 proposes 77/14 with REC-005, and this dependent branch proposes 78/13 with PPL-005, 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
@@ -16,6 +16,7 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 - [MAD-005 — Financial metrics and operational alerts](MAD-005-financial-metrics-operational-alerts.md): source-attributed aggregate metric evaluation; live ingestion, durable history, dashboards and alert delivery remain open.
 - [FIN-002 — Student billing and account ledger](FIN-002-student-billing-and-account-ledger.md): append-only integer-minor-unit ledger policy, duplicate-key checks, immutable balance calculation and one-time compensating reversals; durable tenant-scoped persistence and authenticated workflows remain open.
 - [REC-005 — Academic transcript management](REC-005-academic-transcript-management.md): tenant-bound deterministic immutable snapshots and canonical SHA-256 integrity checks; authorized issuance, persistence, signing, official rendering and student/registrar workflows remain open.
+- [PPL-005 — People documents and credentials](PPL-005-people-documents-and-credentials.md): tenant-bound metadata, quarantine, independent release and terminal revocation policy; encrypted storage, scanning, retention enforcement, issuer verification and user workflows remain open.
 - [PPL-004 — Staff assignments and availability](PPL-004-staff-assignments-and-availability.md): immutable UTC scheduling policy with availability containment, unavailable-window exclusion and active-assignment conflict checks; persistence and concurrency-safe scheduling remain open.
 
 ## Canonical product workstreams
@@ -161,4 +162,4 @@ The reconciled delivery branch starts partial implementation work for eight modu
 - REC-003 — results publication.
 - FIN-001 — fee structure and pricing rules; integer minor-unit fee schedule policy and independent versioned publication.
 
-All eight remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. Development main records 76 In progress / 15 Planned after PR #949; this branch proposes 77/14 with REC-005. All ten recent increments remain partial and unaccepted; their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes.
+All eight remain partial and unaccepted. Their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes. Development main records 76 In progress / 15 Planned after PR #949; stacked branches propose 77/14 with REC-005 and 78/13 with PPL-005. All ten recent increments remain partial and unaccepted; their API/UI/persistence/security/replica-set/browser gaps remain documented in their module records and acceptance notes.
