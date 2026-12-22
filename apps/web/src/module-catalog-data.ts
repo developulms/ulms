@@ -426,8 +426,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-003",
       "PLT-006"
     ],
-    "status": "Planned",
-    "acceptance": "Fee schedules are versioned by program, cohort, term and applicable conditions."
+    "status": "In progress",
+    "acceptance": "Tenant/program/cohort/term-scoped fee schedules use explicit ISO currency and integer minor units, effective dates, immutable fee lines, independent versioned publication and retirement; persistent authenticated billing integration and acceptance remain required."
   },
   {
     "id": "FIN-002",
