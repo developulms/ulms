@@ -963,3 +963,30 @@ The current 1EdTech portal groups Edu-API, LTI, OneRoster, QTI, CASE, Caliper an
 4. Maintain a privacy/data inventory and retention schedule per domain.
 5. Add accessibility and AI-risk gates to module acceptance, not only to release sign-off.
 6. Do not claim compliance, certification, or production readiness based solely on documentation or policy helpers.
+
+
+## Current verified mainline checkpoint — PR #1012 merged (22 December 2026)
+
+- Primary repository: `developulms/ulms`.
+- PR #1012 merged at `c4052927e234fe9818e7568a44bdf0e10ff88030`, integrating PPL-001's tenant-scoped student profile API, migration 0055, service/HTTP tests and student portal workspace.
+- Exact-head workflows passed: continuous integration, CodeQL, dependency review, API container image and repository governance. The CI suite included 1,180 tests, zero failures, zero skips, a three-member MongoDB replica-set HTTP acceptance test and browser workspace contract tests.
+- Canonical module catalogue remains 91 In progress / 0 Planned / 0 fully accepted / 0 verified complete. PPL-001 is a verified partial vertical slice, not whole-module acceptance.
+- PPL-002 is being advanced in a separate mainline-based proposal. Its current increment is a pure policy foundation only; it is not an operational API or workspace.
+
+### External research refresh — primary source verification
+
+- 1EdTech's current standards portal groups Edu-API, LTI, CLR, Open Badges, CASE, Common Cartridge, QTI and Caliper as interoperable standards. ULMS should use versioned adapters and conformance fixtures rather than leak external identifiers into tenant-owned domain identity: https://standards.1edtech.org/ and https://www.1edtech.org/specifications
+- LTI enables secure tool launch and exchange of user/course/role context; QTI 3.0 supports assessment content, test and results interchange. Apply these to LRN/INT/REC adapter boundaries: https://www.1edtech.org/standards/lti and https://www.imsglobal.org/spec/qti/v3p0/impl/
+- WCAG 2.2 remains the W3C Recommendation for accessible web experiences across device types. Apply automated and manual accessibility acceptance to all 91 workspaces, including MAC/MAD: https://www.w3.org/TR/WCAG22/
+- MongoDB Change Streams are available on replica sets and sharded clusters; consumers must be resumable, idempotent and tenant-authorized. This informs INT/OPS/MAD event pipelines: https://www.mongodb.com/docs/manual/changestreams/
+- Open edX documents stable APIs, independently deployed applications and micro-frontends as decomposition strategies. ULMS can adopt the architectural lessons without copying its stack or changing the approved ULMS architecture: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- 1EdTech's own conformance process requires membership and certification; using a specification is not equivalent to certified conformance. ULMS must not claim certification without completing the relevant programme: https://www.1edtech.org/specifications
+
+### Research-to-delivery controls
+
+1. Keep a versioned standards register with specification version, final/draft status, owner, impacted modules and last review date.
+2. Use released specifications for production interfaces; label drafts and candidate specifications explicitly.
+3. Add contract tests and conformance fixtures at each external adapter boundary.
+4. Maintain a privacy/data inventory and retention schedule per domain.
+5. Add accessibility and AI-risk gates to module acceptance.
+6. Do not claim compliance, certification, or production readiness based solely on documentation or policy helpers.
