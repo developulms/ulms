@@ -1,6 +1,6 @@
 # ANA-003 — Secure export and scheduled report delivery
 
-**Status:** Planned. This document defines the first implementation boundary; it does not claim an implemented export workflow.
+**Status:** In progress on this proposal branch; not merged or accepted. A pure export-request policy and execution-time reauthorization decision are implemented and tested. No export job persistence, artifact storage, delivery integration or frontend workflow is yet wired.
 
 ## Purpose and dependency boundary
 
@@ -63,6 +63,21 @@ Artifact bytes belong in controlled object storage or a governed file service, n
 7. MongoDB replica-set tests prove transactional job/outbox creation, optimistic concurrency and retry safety.
 8. Browser journeys cover request, approval/denial, scheduled execution, delivery, expiry and cancellation.
 9. WCAG 2.2 accessibility checks cover the report/export controls and status feedback.
+
+## Implemented first policy slice
+
+- Binds report snapshots to trusted tenant and requester context; requires the report ID to be permitted and every report permission scope to be present in trusted granted permissions.
+- Allows only CSV, XLSX and PDF when the server-side format policy permits them; bounds purpose, recipients, rows, bytes, retention, schedule horizon and idempotency.
+- Accepts only opaque tenant-governed recipient references, never arbitrary email addresses or public object URLs.
+- Requires independent, current approval for confidential-column and platform-aggregate exports; the requester cannot approve their own export.
+- Re-evaluates tenant, requester, report version/lifecycle, permission and recipient snapshot at execution time and fails closed if any changes.
+- Marks encryption, integrity digest, private artifact storage, formula-injection protection, active-content prohibition and privacy-minimized audit as mandatory execution controls.
+
+## Not yet implemented
+
+- No report query adapter, row-level data execution, export job collection, MongoDB migration/index, transactional outbox, worker, artifact object storage, KMS integration, download grant, COM-003 delivery adapter, cancellation/expiry/deletion service, REST API or React workspace is implemented.
+- The policy's trusted tenant, permission, recipient and approval context must be supplied by production IAM-004, ANA-001 and COM-003 services; the policy itself does not authenticate, authorize records or deliver files.
+- Replica-set transaction/retry tests, artifact encryption/digest verification, CSV/XLSX/PDF generation and security scanning, retention deletion proof, browser accessibility and end-to-end acceptance remain open.
 
 ## Implementation sequence
 
