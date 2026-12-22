@@ -470,3 +470,13 @@ IndexedDB persistence, encrypted local storage/device keys, Service Worker/backg
 The branch adds a pure tenant-bound checkout/renewal/return/lost-item policy. Checkout requires trusted membership eligibility, copy availability and tenant loan policy; renewals require current eligibility, no pending hold, a fresh optimistic version and bounded due-date extension. Return/lost transitions are attributable, versioned and terminal. The policy does not create fines or post financial entries.
 
 MongoDB loan/copy persistence, one-active-loan concurrency indexes, holds/reservations, overdue/fines and FIN-002 posting, notifications, librarian/student workspaces, transactional audit/outbox, replica-set and browser/accessibility acceptance remain outstanding.
+
+
+## MAC-001 tenant administration — 22 December 2026
+
+**Branch:** `feat/mac-001-tenant-admin-command-policy-20261222`, based on current mainline after LIB-003 PR #955.  
+**Proposed programme status:** 82 In progress / 9 Planned. Mainline remains 81/10 until this branch merges.
+
+The branch adds a pure privileged tenant-command authorization policy. It requires a platform-scoped tenant-management grant, fresh phishing-resistant MFA for both requester and independent approver, exact approval binding to target tenant/action/expected version, a documented reason, idempotency and a ten-minute command lifetime. Provisioning requires expectedVersion zero; existing tenant lifecycle commands require a positive version.
+
+This does not execute tenant lifecycle transitions or implement tenant registry APIs, IAM-005 grant/session lookup, approval workflow persistence/quorum, provisioning saga, MongoDB command/idempotency persistence, transactional audit/outbox, command worker, MAC tenant workspace, infrastructure/secret/Vercel orchestration or replica-set/browser acceptance. The service must re-check tenant version and active grants inside the execution transaction.
