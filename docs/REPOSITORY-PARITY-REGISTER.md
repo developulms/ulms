@@ -1266,3 +1266,12 @@ The full manifest is in [the tree path inventory](engineering/repository-tree-pa
 ## Companion documentation merge confirmation — PR #338 (22 December 2026)
 
 Companion PR #338 merged at `f8e3e356d23d7c2e1b428e4aeaa3ee34973547f7` after exact-head ULMS CI, CodeQL, dependency audit and repository governance all passed. It mirrors the whole-ecosystem standards crosswalk and updates the companion README, global research audit and parity register to the post-PR #986/#988/#989 primary checkpoint. The companion's local catalogue remains **75 In Progress / 16 Planned**; this is documentation parity only, not a source-code port or runtime parity claim.
+
+
+## Primary/companion checkpoint — post-PR #997 (22 December 2026)
+
+- Primary `developulms/ulms`: `3c0d3e202bc1119cc73ded118ba6941b08d1d758`; 91-module catalogue **91 In progress / 0 Planned / 0 fully accepted / 0 verified complete**.
+- Companion `helloinnovators4/ulms`: local catalogue remains **75 In progress / 16 Planned**.
+- PR #997 merged ANA-003's first secure-export policy slice after all five exact-head workflows passed. It remains partial; no export persistence, worker, managed encryption, artifact storage, COM-003 delivery, API or UI is claimed.
+- PR #993 merged ANA-004's first tenant-safe search policy slice after all five exact-head workflows passed. It remains partial; no search backend, durable index worker, IAM-004 adapter, API or UI is claimed.
+- Companion PR #339 is a documentation/research parity update only; no source-code or runtime parity is claimed.
