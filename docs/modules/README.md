@@ -198,3 +198,9 @@ These are partial implementation increments, not whole-module acceptance.
 - [FIN-002 — Student billing and account ledger](FIN-002-student-account-ledger.md): the merged balanced-journal policy validates tenant-bound single-currency double-entry postings using safe integer minor units, idempotency-key shape and immutable normalized records. Durable unique idempotency, chart-of-account reference resolution, MongoDB transactional journal/outbox, reversals, finance APIs/workspaces and reconciliation acceptance remain open.
 
 These are partial policy foundations; no production staff scheduling or financial ledger is claimed.
+
+
+## Post-PR #1009 module register checkpoint
+
+- **PR #1009** synchronized the PPL-004 and FIN-002 specifications. It did not add runtime code; their policy foundations remain those previously merged in PRs #945, #948 and #964.
+- **PR #1010** proposes a FIN-002 linked compensating-reversal policy. It is not merged; exact-head checks must pass before merge. The proposal does not supply transactional persistence or one-time reversal enforcement.
