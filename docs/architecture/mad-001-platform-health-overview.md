@@ -20,3 +20,10 @@ The dashboard does not forward the platform-admin bearer token to either probe. 
 The probes report only the instance reached by the current API base URL. They do not prove fleet-wide health, background-worker status, queue/outbox health, third-party provider health, historical SLOs, capacity, or incident state. Do not label the dashboard as global/cluster health until OPS-002 telemetry collection and OPS-003 durable health/alert aggregation are integrated.
 
 The readiness probe is public by existing API design; its response is limited to generic readiness state and does not include credentials, tenant IDs, database names, hostnames or internal error details. The dashboard renders only after the platform-admin overview is authorized.
+
+
+## Aggregate snapshot policy — follow-up increment
+
+The platform health snapshot policy validates a bounded set of already-collected component observations. It accepts explicit component status, canonical UTC check time, opaque source reference and optional P95 latency/error-rate/availability metrics. It derives freshness relative to the snapshot generation time and configured staleness window; stale observations or stale snapshots become unknown. The aggregate status is the worst effective component status and includes reconciled component counts.
+
+This policy is not a probe runner or telemetry store. It must only receive observations from trusted OPS-002/OPS-003 collection paths. Until those paths are implemented, the policy must not be presented as live cluster health. Tenant identifiers, user identifiers, credentials, URLs and arbitrary fields are rejected at the policy boundary.
