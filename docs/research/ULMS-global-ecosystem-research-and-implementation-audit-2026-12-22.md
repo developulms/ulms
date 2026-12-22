@@ -963,3 +963,21 @@ The current 1EdTech portal groups Edu-API, LTI, OneRoster, QTI, CASE, Caliper an
 4. Maintain a privacy/data inventory and retention schedule per domain.
 5. Add accessibility and AI-risk gates to module acceptance, not only to release sign-off.
 6. Do not claim compliance, certification, or production readiness based solely on documentation or policy helpers.
+
+
+## Current mainline development checkpoint — PR #1012 merged; PR #1017 and #1018 proposed (22 December 2026)
+
+- PR #1012 merged PPL-001 at `c4052927e234fe9818e7568a44bdf0e10ff88030`; all five exact-head workflows passed. It remains a partial vertical slice, not whole-module acceptance.
+- PR #1017 is a fresh-mainline rebase of the PPL-002 policy-only increment. It adds immutable profile normalization, employment lifecycle/date validation, affiliation constraints and privacy-conscious directory projection. It does not provide API, persistence, authorization, audit/outbox or Faculty workspace.
+- PR #1018 is a fresh-mainline COM-001 API/workspace integration proposal. The legacy announcement branch used migration 0052, which conflicts with the current mainline's academic timetables migration 0052. The proposal correctly allocates migration 0056 after communication preferences 0053, library catalog 0054 and student profiles 0055, and updates the migration registry and integration tests.
+- PR #1018 mounts the announcement workspace on the current communications route and adds tenant-scoped listing, draft/scheduled creation, publish/withdraw lifecycle operations, optimistic version checks, strict schema/indexes and transactional outbox events. Scheduled publishing workers, authoritative audience membership/role resolution, delivery providers and full end-to-end acceptance remain open.
+- Canonical catalogue remains 91 In progress / 0 Planned / 0 fully accepted / 0 verified complete. No policy-only or partial vertical slice is counted as a complete module.
+
+### Standards-to-delivery verification refresh
+
+1. 1EdTech's live standards portal identifies Edu-API, LTI, CLR, Open Badges, CASE, Common Cartridge, QTI and Caliper as current interoperability standards. Prioritize Edu-API/LTI/QTI/Caliper for the first higher-education integration adapters; keep K-12 OneRoster separate from higher-education Edu-API: https://standards.1edtech.org/
+2. QTI 3.0.1 is a final release for digital exchange of assessment items, tests and results. Implement conformance fixtures at the assessment import/export boundary: https://www.imsglobal.org/spec/qti/v3p0/impl/
+3. WCAG 2.2 remains the W3C Recommendation for web accessibility across device types. Add manual keyboard/screen-reader checks to automated tests for all 91 workspaces: https://www.w3.org/TR/WCAG22/
+4. MongoDB Change Streams support subscriptions at collection, database and deployment scope on replica sets and sharded clusters. Design consumers for resumability, idempotency, backpressure and tenant authorization: https://www.mongodb.com/docs/manual/changestreams/
+5. Open edX's current architecture documents stable APIs, independently deployed applications and micro-frontends. Adopt the decomposition lessons only; preserve ULMS's approved architecture and UX: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+6. 1EdTech explicitly distinguishes using a specification from certified conformance; conformance requires the applicable membership and certification process. Do not claim ULMS conformance until independently verified: https://www.1edtech.org/specifications
