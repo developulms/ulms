@@ -123,17 +123,26 @@ export function reviewRefundRequest(current: RefundRequest, trustedTenantId: unk
   return Object.freeze({...current,status:source.decision,reviewedBy:reviewerId,reviewedAt:timestamp(source.reviewedAt,"reviewedAt"),reviewReason:boundedReason(source.reason,"review reason")});
 }
 
+/** Records a provider-created refund reference from the trusted provider adapter. */
+export function markRefundSubmitted(current: RefundRequest, trustedTenantId: unknown, trustedProviderAccountRef: unknown, input: unknown): RefundRequest {
+  const tenantId=identifier(trustedTenantId,"trustedTenantId"), accountRef=identifier(trustedProviderAccountRef,"trustedProviderAccountRef");
+  if (current.tenantId!==tenantId || current.providerAccountRef!==accountRef) fail("Refund submission is outside the trusted tenant/provider account scope.");
+  if (current.status!=="approved" || current.providerRefundRef) fail("Only approved refunds without an existing provider reference can be submitted.");
+  const source=strictRecord(input,["providerRefundRef","submittedAt"],["providerRefundRef","submittedAt"],"provider refund submission");
+  return Object.freeze({...current,status:"submitted",providerRefundRef:identifier(source.providerRefundRef,"providerRefundRef"),processedAt:timestamp(source.submittedAt,"submittedAt")});
+}
+
 /** Applies a provider refund outcome only with matching trusted-adapter verification evidence. No cryptography is performed here. */
 export function applyVerifiedRefundEvent(current: RefundRequest, input: unknown, trustedTenantId: unknown, verification: unknown): RefundRequest {
   const tenantId=identifier(trustedTenantId,"trustedTenantId");
   if (current.tenantId!==tenantId) fail("Refund request is outside the trusted tenant scope.");
-  if (current.status!=="approved" && current.status!=="submitted") fail("Only approved or submitted refunds can receive a provider outcome.");
+  if (current.status!=="submitted" || !current.providerRefundRef) fail("Only submitted refunds with a bound provider reference can receive a provider outcome.");
   const event=strictRecord(input,["providerRefundRef","providerEventId","providerPaymentRef","eventType","amountMinor","currency","occurredAt","receivedAt"],
     ["providerRefundRef","providerEventId","providerPaymentRef","eventType","amountMinor","currency","occurredAt","receivedAt"],"provider refund event");
   const proof=strictRecord(verification,["outcome","providerId","providerAccountRef","providerRefundRef","providerEventId","providerPaymentRef","verificationId","method","verifiedAt"],
     ["outcome","providerId","providerAccountRef","providerRefundRef","providerEventId","providerPaymentRef","verificationId","method","verifiedAt"],"provider refund verification");
   if (proof.outcome!=="verified" || proof.providerId!==current.providerId || proof.providerAccountRef!==current.providerAccountRef ||
-      proof.providerRefundRef!==event.providerRefundRef || proof.providerEventId!==event.providerEventId ||
+      proof.providerRefundRef!==event.providerRefundRef || proof.providerRefundRef!==current.providerRefundRef || proof.providerEventId!==event.providerEventId ||
       proof.providerPaymentRef!==current.providerPaymentRef || event.providerPaymentRef!==current.providerPaymentRef) fail("Refund verification evidence does not match the trusted payment/provider scope.");
   if (typeof proof.method!=="string" || !VERIFICATION_METHODS.has(proof.method)) fail("Refund verification method is unsupported.");
   if (event.eventType!=="succeeded" && event.eventType!=="failed") fail("Provider refund event type is unsupported.");
