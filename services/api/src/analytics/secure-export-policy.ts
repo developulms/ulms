@@ -126,7 +126,19 @@ function reportSnapshot(value: unknown) {
   };
 }
 
-function validatePersistedSchedule(value: unknown, now: Date): boolean {\n  if (value === null) return true;\n  try {\n    const source = strictRecord(value, ["frequency", "timeUtc", "startsAt", "endsAt"], ["frequency", "timeUtc", "startsAt", "endsAt"], "Persisted schedule");\n    if (typeof source.frequency !== "string" || !FREQUENCIES.has(source.frequency) || typeof source.timeUtc !== "string" || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(source.timeUtc)) return false;\n    const startsAt = canonicalInstant(source.startsAt, "schedule startsAt", now);\n    const endsAt = canonicalInstant(source.endsAt, "schedule endsAt", now);\n    const span = Date.parse(endsAt) - Date.parse(startsAt);\n    return span > 0 && span <= 366 * 86400000 && Date.parse(endsAt) > now.getTime();\n  } catch { return false; }\n}\n\nfunction validateSchedule(value: unknown, now: Date, maxDays: number) {
+function validatePersistedSchedule(value: unknown, now: Date): boolean {
+  if (value === null) return true;
+  try {
+    const source = strictRecord(value, ["frequency", "timeUtc", "startsAt", "endsAt"], ["frequency", "timeUtc", "startsAt", "endsAt"], "Persisted schedule");
+    if (typeof source.frequency !== "string" || !FREQUENCIES.has(source.frequency) || typeof source.timeUtc !== "string" || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(source.timeUtc)) return false;
+    const startsAt = canonicalInstant(source.startsAt, "schedule startsAt", now);
+    const endsAt = canonicalInstant(source.endsAt, "schedule endsAt", now);
+    const span = Date.parse(endsAt) - Date.parse(startsAt);
+    return span > 0 && span <= 366 * 86400000 && Date.parse(endsAt) > now.getTime();
+  } catch { return false; }
+}
+
+function validateSchedule(value: unknown, now: Date, maxDays: number) {
   if (value === undefined || value === null) return null;
   const source = strictRecord(value, ["frequency", "timeUtc", "startsAt", "endsAt"], ["frequency", "timeUtc", "startsAt", "endsAt"], "Schedule");
   if (typeof source.frequency !== "string" || !FREQUENCIES.has(source.frequency)) fail("Schedule frequency is unsupported.");
@@ -156,7 +168,8 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
   const schedule = validateSchedule(request.schedule, now, context.maxScheduleDays);
   if (schedule && !context.schedulingEnabled) fail("Scheduled exports are not enabled for this requester.");
   const requiresApproval = report.classifications.includes("confidential") || report.visibility === "platform_aggregate_only";
-  let approvalStatus: "not_required" | "pending" | "approved" = "not_required";\n  let approvalReference: string | null = null;
+  let approvalStatus: "not_required" | "pending" | "approved" = "not_required";
+  let approvalReference: string | null = null;
   if (requiresApproval) {
     approvalStatus = "pending";
     if (context.approval !== undefined && context.approval !== null) {
@@ -214,7 +227,9 @@ export function evaluateSecureExportExecution(plan: unknown, trustedExecutionCon
   const recipients = referenceArray(source.recipientReferences, "plan recipients", 1, 20);
   const currentRecipients = referenceArray(context.recipientReferences, "current recipients", 1, 20);
   const approvalStatus = source.approvalStatus;
-  const requiresApproval = source.requiresApproval === true;\n  const confidentialityValid = typeof source.containsConfidentialColumns === "boolean" && requiresApproval === (source.containsConfidentialColumns || source.visibility === "platform_aggregate_only");\n  const scheduleValid = validatePersistedSchedule(source.schedule, now);
+  const requiresApproval = source.requiresApproval === true;
+  const confidentialityValid = typeof source.containsConfidentialColumns === "boolean" && requiresApproval === (source.containsConfidentialColumns || source.visibility === "platform_aggregate_only");
+  const scheduleValid = validatePersistedSchedule(source.schedule, now);
   const approvalValid = requiresApproval ? approvalStatus === "approved" && context.approvalStillValid === true && typeof source.approvalReference === "string" && OPAQUE_REFERENCE.test(source.approvalReference) && source.approvalReference === context.approvalReference : approvalStatus === "not_required" && source.approvalReference === null;
   const aggregateValid = source.visibility !== "platform_aggregate_only" ||
     (Number.isSafeInteger(context.cohortSize) && (context.cohortSize as number) >= (source.minimumCohortSize as number));
@@ -226,7 +241,8 @@ export function evaluateSecureExportExecution(plan: unknown, trustedExecutionCon
     typeof source.reportVersion === "string" && SEMVER.test(source.reportVersion) &&
     typeof source.format === "string" && FORMATS.has(source.format) &&
     typeof source.purpose === "string" && source.purpose.trim().length >= 10 && source.purpose.length <= 240 &&
-    Number.isSafeInteger(source.retentionDays) && (source.retentionDays as number) >= 1 && (source.retentionDays as number) <= 90 &&\n    typeof source.idempotencyKey === "string" && IDEMPOTENCY.test(source.idempotencyKey) &&
+    Number.isSafeInteger(source.retentionDays) && (source.retentionDays as number) >= 1 && (source.retentionDays as number) <= 90 &&
+    typeof source.idempotencyKey === "string" && IDEMPOTENCY.test(source.idempotencyKey) &&
     Number.isSafeInteger(source.rowLimit) && (source.rowLimit as number) >= 1 && (source.rowLimit as number) <= 10000 &&
     Number.isSafeInteger(source.byteLimit) && (source.byteLimit as number) >= 1024 && (source.byteLimit as number) <= 100 * 1024 * 1024 &&
     (approvalStatus === "not_required" || approvalStatus === "approved") && approvalValid && aggregateValid && flagsValid && confidentialityValid && scheduleValid &&
