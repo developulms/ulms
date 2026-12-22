@@ -633,8 +633,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-004",
       "IAM-005"
     ],
-    "status": "Planned",
-    "acceptance": "Privileged security policies can be managed with approval and audit controls."
+    "status": "In progress",
+    "acceptance": "Security policy administration requires platform-scoped security.policy.manage, fresh phishing-resistant MFA, exact policy digest/version/scope/action, independent approvals (two for weakening), 15-minute command expiry and a pre-execution version/digest guard. IAM integration, persistence, execution propagation, transactional audit/outbox, MAC workspace and replica-set acceptance remain outstanding."
   },
   {
     "id": "MAC-004",
