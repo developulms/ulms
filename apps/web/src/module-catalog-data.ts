@@ -547,7 +547,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-003",
       "FIN-002"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Overdue charges follow policy and reconcile to financial accounts."
   },
   {
@@ -558,7 +558,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-003"
     ],
     "status": "Planned",
-    "acceptance": "Authorized publishers create, schedule, update and withdraw notices."
+    "acceptance": "Tenant-bound lifecycle policy supports draft, independent approval, scheduled/immediate publication and audited withdrawal; persistence, authorization integration, audience validation, audit/outbox, delivery and production acceptance remain open."
   },
   {
     "id": "COM-002",
