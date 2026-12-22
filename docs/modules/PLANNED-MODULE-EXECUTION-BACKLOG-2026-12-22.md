@@ -9,7 +9,7 @@
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
 | MAD-001 — Platform and service health overview | Master Admin Dashboard | OPS-002, OPS-003 | Mainline Planned; active proposal adds live API liveness/readiness checks to the authenticated MAD view, with cluster-wide telemetry and acceptance still open. |
-| DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+| DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | A trusted-actor tenant/platform policy now validates digest-only credentials, scopes, environment, quota snapshots and optimistic revocation. Complete issuance, durable registry, atomic quotas, authenticated lifecycle APIs, audit/outbox and portal UI. |
 | ANA-003 — Secure export and scheduled report delivery | Reporting, search and data insights | ANA-001, COM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | ANA-004 — Cross-domain search and discovery | Reporting, search and data insights | IAM-004, PLT-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 
