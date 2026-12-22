@@ -460,3 +460,13 @@ IndexedDB persistence, encrypted local storage/device keys, Service Worker/backg
 The branch adds a pure tenant/device-bound offline mutation-envelope policy and focused tests. Only public course content, internal preferences and draft workspaces are eligible; classification is derived by policy rather than supplied by the client. The policy bounds payload size and expiry, validates schema/version/sequence/digest/idempotency metadata, and records accepted/conflict/rejected sync outcomes bound to the exact operation. Conflicts are explicit and never silently resolved by last-write-wins.
 
 IndexedDB persistence, encrypted local storage/device keys, Service Worker/background sync, durable server inbox/outbox, server-side payload canonicalization/digest recomputation, conflict UI, SDK integration and real-browser/replica-set acceptance remain outstanding. Sensitive official grades, attendance, transcripts, finance, identity and personnel records are excluded from generic offline storage.
+
+
+## PPL-004 effective-dated staff assignments and recurring availability — 22 December 2026
+
+**Branch:** `feat/ppl-004-effective-dated-availability-mainline-20261222`.  
+**Proposed:** complementary PPL-004 policy increment; module status remains In progress and catalogue counts do not change.
+
+This increment ports the independent effective-dated assignment/recurring availability policy from the diverged PR #944 branch onto current mainline. It adds separately injected trusted tenant scope, valid effective-date ranges, IANA timezone validation, normalized weekly availability slots using half-open minute intervals, overlap rejection, and bounded immutable effective-date conflict evaluation. It complements the existing UTC scheduled-assignment policy; neither helper provides persistence or concurrency guarantees.
+
+The old PR #944 branch diverged from current mainline and carried stale documentation/catalogue snapshots. This branch reuses only the policy and focused tests, then synchronizes the current module register. Durable tenant-owned persistence, authorization, concurrent conflict serialization, audit/outbox, timetable/leave integration, workspace and replica-set/browser acceptance remain outstanding.
