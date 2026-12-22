@@ -23,7 +23,7 @@ The development repository's canonical 91-module register currently contains 16 
 - 25 modules: Planned
 - 0 modules: fully implemented and verified
 
-A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The recovered repository is being reconciled to the current canonical 73 In progress / 18 Planned / 0 verified complete; its catalogue and frontend mirrors remain separate acceptance artifacts. That divergence is a reconciliation item, not permission to promote statuses without matching implementation evidence.
+A module's status is a planning signal, not proof of end-to-end operational acceptance. The 91-module register defines acceptance criteria and dependencies; the frontend coverage matrix is a separate readiness dimension and must not be conflated with module status. The latest consolidated development branch proposes 74 In progress / 17 Planned; its mainline remains 66 In progress / 25 Planned until PR #940 is merged. The recovered repository's catalogue and frontend mirrors remain separate acceptance artifacts, and status synchronization must follow reviewed code evidence rather than precede it.
 
 Two eligible, non-draft PRs were merged after all observed exact-head required checks succeeded:
 - PR #927, OPS-001 tenant-bound job envelope/retry policy foundation; squash merge commit ef762fd5868b7056a60ee18d37424c04a1b34768.
@@ -223,7 +223,7 @@ The mainline source and tests already contain partial implementation increments 
 - **REC-002:** independent assessment moderation, return/reopen lifecycle and immutable reasoned history are present.
 - **REC-003:** integrity-protected result snapshots and idempotent release/supersede/revoke events, plus student released-results history/export, are present.
 
-These six status changes describe partial implementation, not completed modules. LRN-001 remains Planned: the existing access evaluator is a foundation, but a full course workspace read API, course content/navigation and connected learner/instructor UI remain outstanding. The new canonical split in this branch is **73 In progress / 18 Planned / 0 fully implemented and verified**.
+These six status changes describe partial implementation, not completed modules. LRN-001 remains Planned: the existing access evaluator is a foundation, but a full course workspace read API, course content/navigation and connected learner/instructor UI remain outstanding. At that earlier checkpoint the split was **73 In progress / 18 Planned / 0 fully implemented and verified**; the later consolidated PR #940 checkpoint supersedes it with 74/17.
 
 
 ## Later 22 December checkpoint — consolidated delivery branch
@@ -233,3 +233,29 @@ This addendum supersedes earlier same-day proposed-branch counts in this documen
 FIN-001 now has a deterministic fee-schedule policy and focused tests in `services/api/src/finance/fee-schedule-policy.ts` and `services/api/test/fee-schedule-policy.test.cjs`. Its implementation remains partial: tenant reference resolution, persistence, schedule overlap/concurrency controls, authenticated API, transactional audit/outbox, Finance workspace, billing integration, replica-set and browser acceptance remain outstanding.
 
 The companion repository remains an independent reconciliation target. The older 73/18 references in this document are retained as point-in-time history; they are not the current PR #939 branch status.
+
+
+## 12. Consolidated delivery and current exact-head checkpoint — 22 December 2026
+
+The current development mainline remains **91 modules / 66 In progress / 25 Planned / 0 fully implemented and verified**. PR #940 proposes **91 / 74 In progress / 17 Planned / 0 fully implemented and verified** after eight partial increments: COM-001, LIB-002, LRN-004, LRN-006, REC-001, REC-002, REC-003 and FIN-001. These are catalogue labels only; all eight still require their documented remaining acceptance work.
+
+The original repository mainline is independently accessible. Its architecture and implementation tree must be preserved; do not overwrite its apps/api and DOCS structures with the development repository's services/api and docs layout. Both repositories' live mainline catalogues currently report 66/25, while code and acceptance evidence remain repository-specific.
+
+The latest CI run on the consolidated branch identified a stale frontend traceability assertion (73/18) and a stale canonical catalogue roll-up that omitted FIN-001 from its 74-item in-progress list. Both were corrected in the latest branch commits. Typecheck, workspace build, API image, CodeQL, dependency review and governance have passed on the preceding tested head; the next exact-head full CI run is required to validate these final documentation/test corrections. Do not merge until all required checks pass on the final head.
+
+New primary-source research validated and added to the main research audit:
+- IETF OAuth 2.0 Security BCP RFC 9700 (January 2025): https://www.rfc-editor.org/rfc/rfc9700.html
+- OpenID Connect Core 1.0: https://openid.net/specs/openid-connect-core-1_0.html
+- OWASP ASVS 5.0.0 (30 May 2025): https://asvs.owasp.org/
+- ISO/IEC 27001:2022: https://www.iso.org/standard/27001
+- ISO/IEC 27701:2025: https://www.iso.org/standard/27701
+- GDPR processing principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- WCAG 2.2: https://www.w3.org/TR/2024/REC-WCAG22-20241212/
+- 1EdTech Edu-API/LTI standards: https://standards.1edtech.org/ and https://www.1edtech.org/standards/lti
+- Erasmus Without Paper workflows: https://erasmus-plus.ec.europa.eu/european-student-card-initiative/ewp/how-it-works
+- ISO 20022:2026: https://www.iso.org/standard/20022-1
+- ISO 4217 currency codes: https://www.iso.org/standard/64758.html
+- MongoDB transactions/change streams: https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/changestreams/
+- EU AI Act current implementation timeline: https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act
+
+The AI Act is risk- and use-case-based. The current Commission timeline reflects staged applicability, including the 2 December 2027 date for certain high-risk education uses following the 2026 political agreement. Reassess the live legal timeline before product release; this research is not legal advice or a compliance certification.
