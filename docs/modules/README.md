@@ -182,3 +182,11 @@ All these increments remain partial and unaccepted. Whole-module acceptance rema
 
 - [ANA-003 — Secure export and scheduled report delivery](ANA-003-secure-export-and-scheduled-report-delivery.md): In progress after PR #997 merged the first secure-export policy slice. Persistence, worker, managed encryption, artifact storage, COM-003 delivery, API/UI and operational acceptance remain open.
 - [ANA-004 — Cross-domain search and discovery](ANA-004-cross-domain-search-and-discovery.md): In progress after PR #993 merged bounded tenant-safe query planning, index projection and source-version policy. Search backend, durable indexing, IAM-004 adapter, API/UI and operational acceptance remain open.
+
+
+## Operations and reliability — latest partial increments
+
+- **OPS-002 — Centralized logs, metrics and traces:** PR #1007 merged the privacy-safe metric sample policy and regression tests. It validates registered metric names/units/producers, bounded values and windows, low-cardinality dimensions, opaque provenance, strict data-only inputs and duplicate-free batches. No runtime metrics exporter/collector, durable time-series backend, ingestion route, alert delivery or MAD source is included.
+- **OPS-003 — Health checks and alert management:** PR #1001 merged strict health-alert input validation; PR #1006 records the post-merge research checkpoint. Durable alert lifecycle, deduplication, notification routing, acknowledgement/silence/escalation/recovery history and incident workflows remain open.
+
+These are partial implementation increments, not whole-module acceptance.
