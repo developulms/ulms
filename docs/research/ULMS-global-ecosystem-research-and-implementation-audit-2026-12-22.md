@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Current mainline baseline:** 745f3ece5420e552f8f616846118c844a119060c (PR #940 merge); **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
+**Current mainline baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90 (PR #950 merge); **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -11,7 +11,7 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The mainline includes PR #940 (`745f3ece5420e552f8f616846118c844a119060c`), PR #945 (`27c77edfabba12091295ffe19be69a9cef9915f6`), PR #948 (`48d4a82a797c9678b7048e0915913bfcdfd65f33`) and PR #949 (documentation/status synchronization). The current mainline records **76 In progress / 15 Planned / 0 fully accepted / 0 verified complete**. The REC-005 work branch proposes **77 In progress / 14 Planned** after adding a transcript snapshot policy foundation; it is not mainline until merged. PR #945 added FIN-002's append-only student-ledger policy foundation; PR #948 added PPL-004's staff availability and assignment conflict policy. Both exact-head CI, CodeQL, dependency review, API container and repository-governance checks passed before merge. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The mainline includes PR #940 (`745f3ece5420e552f8f616846118c844a119060c`), PR #945 (`27c77edfabba12091295ffe19be69a9cef9915f6`), PR #948 (`48d4a82a797c9678b7048e0915913bfcdfd65f33`) and PR #949 (documentation/status synchronization). The current mainline records **77 In progress / 14 Planned / 0 fully accepted / 0 verified complete** after PR #950 merged. PPL-005 is proposed on this branch at **78 In progress / 13 Planned** and is not mainline until merged. PR #945 added FIN-002's append-only student-ledger policy foundation; PR #948 added PPL-004's staff availability and assignment conflict policy. Both exact-head CI, CodeQL, dependency review, API container and repository-governance checks passed before merge. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
@@ -424,3 +424,10 @@ This refresh uses current primary sources and distinguishes standards availabili
 ## REC-005 branch status — 22 December 2026
 
 PR #950 adds the transcript snapshot policy foundation and synchronized 91-module/frontend records. Its proposed 77/14 split is branch-only until exact-head CI and merge. The mainline baseline at this checkpoint remains 76/15. Whole-module accepted and verified count remains zero.
+
+
+## PPL-005 mainline delivery branch — 22 December 2026
+
+PR #950 merged REC-005 at `fc5c97a8335a8539a3a38316b6d408b0adf3ac90`, making 77 In progress / 14 Planned the mainline baseline. The new `feat/ppl-005-document-governance-mainline-20261222` branch adds PPL-005 and proposes 78/13.
+
+The metadata policy and acceptance boundaries are described in `docs/modules/PPL-005-people-documents-and-credentials.md` and `docs/architecture/ppl-005-document-metadata-lifecycle.md`. This remains a partial policy increment; no object storage, scanner, authenticated access, durable retention enforcement, credential signature/issuer verification, workspace or replica-set/browser acceptance is claimed.
