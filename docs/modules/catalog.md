@@ -1,7 +1,7 @@
 # ULMS atomic module catalog
 
 **Catalog version:** 0.1.0  
-**Current status (2026-12-22):** 91 atomic modules; 75 In progress, 16 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
+**Current delivery-branch status (2026-12-22):** 91 atomic modules; 75 In progress, 16 Planned, 0 fully implemented and verified. Row-level statuses are synchronized with `apps/web/src/module-catalog-data.ts`; historical status snapshots in older roadmap entries remain historical.
 
 This catalog decomposes the initial ULMS scope into individually trackable modules. It is a baseline for planning and dependency management, not a claim that every possible institutional requirement has been discovered. Add modules through documented scope changes; do not silently remove or merge requirements.
 
@@ -115,7 +115,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 - Planned modules: 16 (LRN-001, REC-005, PPL-004, PPL-005, FIN-003, FIN-006, LIB-003, LIB-004, LIB-005, MAC-001, MAC-003, MAD-001, DEV-002, OFF-003, ANA-003, ANA-004).
 - Whole modules fully implemented and verified: 0.
 - Whole modules production-accepted: 0.
-- Interpretation: the 75 In progress labels identify partial or active delivery, not complete modules. The 16 Planned labels identify modules without an accepted implementation increment in the canonical mainline. A draft PR, policy helper, screen, scaffold, migration, isolated test or green CI run does not by itself change a module to complete.
+- Interpretation: the 75 In progress labels identify partial or active delivery, not complete modules. The 16 Planned labels identify modules without an accepted implementation increment in this delivery branch. A draft PR, policy helper, screen, scaffold, migration, isolated test or green CI run does not by itself change a module to complete.
 - The canonical row statuses above are the status authority. The frontend catalogue mirror and this roll-up must be updated together whenever module status changes.
 
 ## Current foundation evidence
