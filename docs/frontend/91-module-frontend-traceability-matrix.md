@@ -139,3 +139,11 @@ This document is maintained in both ULMS repositories using their established do
 - Original repository: `DOCS/91-Module-Frontend-Traceability-Matrix.md`
 
 Update the two copies together when the canonical catalogue or route map changes.
+
+
+## PPL-001 rebased student-profile workspace increment — 2026-12-22
+
+- Student portal profile workspace is mounted in the existing authenticated tenant session and uses the existing API request client.
+- API module is registered in the current NestJS application; migration 0055 follows existing migration 0054 without rewriting migration history.
+- Service, HTTP integration, migration and frontend contract/workspace tests are included in the proposed increment.
+- This is not a claim of full student-record lifecycle acceptance or GDPR compliance; privacy controls, consent/legal basis, field-level authorization, retention and operational evidence remain required.
