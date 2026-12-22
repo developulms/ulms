@@ -667,7 +667,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OPS-003"
     ],
     "status": "In progress",
-    "acceptance": "The authenticated MAD workspace displays validated live liveness and readiness checks for the serving API instance, with no-store requests and explicit unknown/unavailable states. Cluster-wide, worker, provider, historical SLI/SLO and incident visibility remain outstanding."
+    "acceptance": "PR #976 adds validated no-store liveness/readiness checks for the serving API instance to the authenticated MAD workspace. This increment adds an immutable aggregate snapshot policy for 1–100 component observations, unique service IDs, UTC timestamps, opaque source references, bounded P95/error/availability metrics, stale-to-unknown semantics and worst-case status/counts. The policy validates supplied observations only; telemetry ingestion, dependency probes, durable history, authenticated fleet-wide aggregation, alerts and complete dashboard acceptance remain outstanding."
   },
   {
     "id": "MAD-002",

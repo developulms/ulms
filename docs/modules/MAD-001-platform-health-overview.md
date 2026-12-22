@@ -1,6 +1,6 @@
 # MAD-001 — Platform and service health overview
 
-**Status:** In progress on mainline after PR #976 — live liveness/readiness checks for the serving API instance only.
+**Status:** In progress on mainline after PR #976; this branch adds a pure aggregate health-snapshot policy and focused tests.
 
 ## Implemented increment
 
@@ -11,9 +11,18 @@
 - Liveness and readiness are presented separately. A readiness HTTP 503 is shown as unavailable; network failure or malformed response is unknown, never healthy.
 - Sequence checks prevent stale requests from a previous refresh/session replacing the current state.
 
+## Additional aggregate-policy increment — this branch
+
+- Validates immutable health snapshots containing 1–100 unique components with bounded IDs, display labels and opaque source references.
+- Requires canonical UTC generation/check timestamps and a 15–3,600 second freshness window.
+- Supports bounded P95 latency, error-rate basis points and availability basis points.
+- Rejects tenant/user identifiers, credential fields, URLs, arbitrary properties, duplicate IDs, accessor properties and symbol-backed fields.
+- Converts stale component checks and stale snapshots to unknown; missing or stale telemetry is never treated as healthy.
+- Computes a worst-case overall state and reconciled healthy/degraded/unavailable/unknown counts.
+
 ## Scope and interpretation
 
-The serving-instance checks are merged in PR #976. The aggregate snapshot policy proposed in a separate follow-up is not yet mainline; when merged, it will validate multi-component status and freshness but will still not collect telemetry or probe services.
+The serving-instance checks are merged in PR #976. The aggregate snapshot policy in this branch validates multi-component status and freshness but still does not collect telemetry or probe services.
 
 This is a live readiness snapshot for the API instance serving the dashboard. It does not establish health of every API replica, background worker, queue, outbox, payment/library provider, hosting service or infrastructure dependency. It is not historical uptime, an SLI/SLO calculation, capacity forecast or incident management system. A successful response is not a production-readiness claim.
 
