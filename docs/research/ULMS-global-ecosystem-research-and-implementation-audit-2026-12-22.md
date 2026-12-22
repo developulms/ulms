@@ -490,7 +490,7 @@ The merged pure privileged command policy requires platform-scoped tenant-manage
 
 ## FIN-006 current-mainline proposal
 
-The FIN-006 policy branch has been rebased onto the mainline containing PR #958. It proposes 83 In progress / 8 Planned; mainline remains 82/9 until the new FIN-006 PR is merged and verified. The policy scope remains captured-payment/ledger-bound refund requests, cumulative reservation checks, independent maker-checker review, provider reference binding and verified provider outcomes; durable reservations, transactional ledger/audit/outbox, provider adapters and Finance/MAC workspaces remain outstanding.
+PR #961 merged FIN-006 at `4cce20f494a83b86c80e4d9fdb878f36a822e5a1`, bringing mainline to 83 In progress / 8 Planned. This branch proposes LIB-004 at 84 In progress / 7 Planned; mainline remains 83/8 until the new LIB-004 PR is merged and verified. The policy scope remains captured-payment/ledger-bound refund requests, cumulative reservation checks, independent maker-checker review, provider reference binding and verified provider outcomes; durable reservations, transactional ledger/audit/outbox, provider adapters and Finance/MAC workspaces remain outstanding.
 
 
 ## LIB-004 reservations and holds — 22 December 2026
