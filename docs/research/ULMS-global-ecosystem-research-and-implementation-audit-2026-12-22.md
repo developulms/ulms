@@ -11,7 +11,7 @@
 
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
-The mainline now includes PR #940 (merge commit `745f3ece5420e552f8f616846118c844a119060c`) and PR #940's eight partial module increments. The 91-module register currently records **75 In progress, 16 Planned, 0 fully implemented and accepted, and 0 verified complete**. A later PR #941 branch adds a FIN-002 ledger policy foundation and proposes 75/16 until merged. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+The mainline includes PR #940 (merge commit `745f3ece5420e552f8f616846118c844a119060c`) and its eight partial module increments. Mainline catalogue status is **74 In progress / 17 Planned**. PR #945 adds a FIN-002 ledger policy foundation and proposes **75 In progress / 16 Planned** on its delivery branch; that count is not mainline until PR #945 merges. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
@@ -236,7 +236,7 @@ A changed-file comparison confirmed PR #936 and PR #937 overlapped on eight COM-
 
 ## Parallel-module batch reconciliation — 2026-12-22
 
-The branch proposed for PR #939 carries the eight module increments previously developed in PR #936: COM-001 announcement publication policy, LIB-002 digital library resources, LRN-004 assignments/submissions, LRN-006 learning Gradebook, REC-001 grade entry, REC-002 grade review/approval and REC-003 results publication. The canonical row-level split on that branch is 73 In progress / 18 Planned; the current main branch remains 66/25 until PR #939 is merged.
+The historical branch proposed for PR #939 carried the eight module increments previously developed in PR #936: COM-001 announcement publication policy, LIB-002 digital library resources, LRN-004 assignments/submissions, LRN-006 learning Gradebook, REC-001 grade entry, REC-002 grade review/approval and REC-003 results publication. The canonical row-level split on that branch is 73 In progress / 18 Planned; the current main branch remains 66/25 until PR #939 is merged.
 
 The COM-001 policy received additional hardening in the reconciled branch: persisted approval records are revalidated for identifier, canonical timestamp and creator/approver separation, and approval evidence is copied into an immutable snapshot. Regression tests were added for missing/malformed/self-approved evidence and mutation through shared references. These tests are pending exact-head CI; no test pass is claimed until the workflow reports success.
 
@@ -316,7 +316,7 @@ Additional primary sources:
 
 ### Current consolidated PR status
 
-PR #939 latest checked head: `6ee810527a613b1a0418e29b30745c62d7d1469b`. The latest exact-head workflows have been queued on the current head; their results are pending. Do not merge until dependency review, CI, CodeQL, API container and repository governance all pass on this exact commit. Do not merge until all required checks on this exact head pass.
+PR #940 is merged. PR #945 is the active FIN-002 delivery branch. Its catalogue and traceability counts are 75 In progress / 16 Planned; exact-head CI, CodeQL, dependency review, API container and repository governance must all pass before merge. The initial workflow set was triggered on head `316c5f335c317f7f7b6b54d86c7e7c95f215ccd5`; the branch was subsequently updated to make the two catalogue documents byte-identical, so those results do not authorize merging the later head.
 
 
 ## 12.22 late checkpoint — FIN-002 and refreshed global research
