@@ -25,7 +25,7 @@ function makeService({enrollments=[enrollment()],offerings=[offering()],courses=
  };
  const mongo={async withTransaction(callback){return callback({session:"session"});}};
  const tenant={require(){return {tenantId,subjectId};}};
- const auth={assertCurrentAllowed(resource,permission){calls.push({permission,resource});if(permission==="learning.course.self.read"&&!coursePermission)throw new ForbiddenException();}};
+ const auth={assertCurrentAllowed(resource,permission){calls.push({permission,resource});if(permission==="learning.assignment.self.read"&&!coursePermission)throw new ForbiddenException();}};
  const factory={forCollection(name){return collections[name];}};
  const service=new LearningService(mongo,tenant,auth,{},factory);
  return {service,calls};
@@ -38,7 +38,7 @@ test("returns only tenant-scoped active enrolments with active, closed or comple
  assert.deepEqual(result.items.map(x=>x.courseOfferingId),["offering-1","offering-2"]);
  assert.equal(result.items[0].courseCode,"CS101");assert.equal(result.items[0].courseCredits,3);
  assert.equal(result.items[1].courseDescription,null);assert.equal(result.items[1].offeringStatus,"completed");
- assert.ok(calls.some(x=>x.permission==="learning.course.self.read"));
+ assert.ok(calls.some(x=>x.permission==="learning.assignment.self.read"));
  assert.ok(calls.some(x=>x.collection==="offerings"&&x.filter.status.$in.includes("closed")&&x.filter.status.$in.includes("completed")));
 });
 
