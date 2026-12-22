@@ -33,4 +33,4 @@ The verifier intentionally does not persist or consume challenges. Production in
 - Replica-set transaction, cross-tenant negative, replay, key-rotation and concurrent-revocation tests.
 - Retention, lost-device response, telemetry and operational runbooks.
 
-OFF-005 remains Planned until the full module acceptance criteria pass. The proof-of-possession verifier is an additional security increment, not a production registry or a completed module.
+OFF-005 remains In progress until the full module acceptance criteria pass. The proof-of-possession verifier is an additional security increment, not a production registry or a completed module.
