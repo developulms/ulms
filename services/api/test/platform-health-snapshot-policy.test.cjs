@@ -37,6 +37,7 @@ test("rejects tenant, identity, credential and arbitrary fields at every level",
 test("rejects duplicate IDs, invalid statuses, timestamps and metric bounds", () => {
   assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [base.components[0], { ...base.components[0] }] }, now), TypeError);
   assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [{ ...base.components[0], status: "online" }] }, now), TypeError);
+  assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [{ ...base.components[0], status: { toString() { throw new Error("must not execute"); } } }] }, now), TypeError);
   assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [{ ...base.components[0], checkedAt: "2026-02-30T12:00:00.000Z" }] }, now), TypeError);
   assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [{ ...base.components[0], checkedAt: "2026-12-22T12:00:01.000Z" }] }, now), TypeError);
   assert.throws(() => createPlatformHealthSnapshot({ ...base, components: [{ ...base.components[0], errorRateBps: 10001 }] }, now), TypeError);
