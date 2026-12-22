@@ -47,7 +47,7 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Master Admin Console | 5 | 5 | 0 |
 | Master Admin Dashboard | 5 | 4 | 1 |
 | Integration and orchestration | 5 | 5 | 0 |
-| Developer ecosystem | 4 | 3 | 1 |
+| Developer ecosystem | 4 | 4 | 0 |
 | Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
