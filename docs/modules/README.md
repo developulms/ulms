@@ -7,14 +7,16 @@ Stable ID; name; domain; owner; purpose/workflows; dependencies; data ownership 
 
 ## Atomic module baseline
 
-The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 87 in progress, 4 planned after PR #970 merged LIB-005. PR #967 LRN-001, PR #968 MAC-003 and PR #970 LIB-005 are partial increments, not full-module acceptance. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
+The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modules across 16 product-domain groupings. The repository-foundation workstream is tracked separately and is not counted as a product module. Current mainline status (2026-12-22): 87 in progress, 4 planned after PR #970 merged LIB-005. PR #973 proposes DEV-002 at 88/3; it is not mainline. 0 fully implemented, 0 verified and 91 remaining (including in-progress work). These counts are parsed from the canonical row-level catalogue; the repository-foundation workstream is tracked separately and is not one of the 16 product workstreams. These are planning-scope counts and must change only with documented catalog revisions and evidence.
 
 ## Recent parallel policy foundations (2026-12-21–22)
+
+- [DEV-002 — API credentials, scopes and quotas](DEV-002-api-credentials-scopes-and-quotas.md): scoped metadata, constant-time credential evaluation, quota snapshot and revocation policy; secret generation, durable registry, atomic quotas, gateway integration and audit remain open.
 
 - [LIB-005 — Library fines and charges](LIB-005-library-fines-and-charges.md): deterministic tenant-bound overdue/lost/damage assessment policy; durable assessment, FIN-002 posting, API, worker, workspace and replica-set/browser acceptance remain open.
 
 - [MAC-003 — Security policy administration](MAC-003-security-policy-administration.md): privileged version-bound policy-change authorization with independent approvals and phishing-resistant MFA; durable registry, enforcement propagation, transactional audit/outbox and MAC workspace remain open.
-- [LRN-001 — Course learning workspace](LRN-001-course-learning-workspace.md): existing fail-closed course capability policy plus an authenticated student course-space API and responsive course-card/assignment-filtering slice merged in PR #967; instructor workspace, course content, replica-set and browser acceptance remain open.
+- [LRN-001 — Course learning workspace](LRN-001-course-learning-workspace.md): existing fail-closed course capability policy plus a proposed authenticated student course-space API and responsive course-card/assignment-filtering slice; instructor workspace, course content, replica-set and browser acceptance remain open.
 
 - [LRN-002 — Learning content management](LRN-002-learning-content-management.md): immutable versioned metadata and permissioned draft/publish/archive policy; durable API, object storage and audience enforcement remain open.
 - [OFF-004 — Synchronization conflict resolution](OFF-004-synchronization-conflict-resolution.md): deterministic version-aware decisions; durable replay, user resolution and transactional audit remain open.
@@ -153,7 +155,7 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 
 ## Planned-module execution
 
-- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 11 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
+- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 4 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
 - [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the detailed module specification and first policy increment. It is now In progress; persistence, APIs, audit/outbox, Finance workspace and end-to-end acceptance remain open.
 
 
@@ -167,6 +169,9 @@ See [the 2026-12-22 global ecosystem research and implementation audit](../resea
 - **PR #952:** FIN-003 trusted provider payment-event policy foundation.
 - **PR #953:** OFF-003 tenant/device-bound offline mutation-envelope and conflict-outcome policy foundation.
 - **PR #955:** LIB-003 tenant-bound circulation/loan lifecycle policy foundation.
-- **MAC-001:** active branch with privileged two-person tenant-command authorization; not merged at this checkpoint.
+- **PR #967:** partial LRN-001 student course-space API/UI increment, merged.
+- **PR #968:** partial MAC-003 privileged security-policy command foundation, merged.
+- **PR #970:** partial LIB-005 fines/charges assessment policy, merged.
+- **PR #973:** DEV-002 API credential metadata/evaluation/revocation policy proposal; open, exact-head CI pending.
 
-All these increments remain partial and unaccepted. Whole-module acceptance remains evidence-gated; green CI and a policy helper do not establish production completeness.
+All these increments remain partial and unaccepted. PR #970's LIB-005 increment is merged but remains unaccepted as a complete module. Whole-module acceptance remains evidence-gated; green CI and a policy helper do not establish production completeness.
