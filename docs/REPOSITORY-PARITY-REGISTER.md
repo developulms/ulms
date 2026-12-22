@@ -1276,3 +1276,10 @@ Companion PR #338 merged at `f8e3e356d23d7c2e1b428e4aeaa3ee34973547f7` after exa
 | `helloinnovators4/ulms` | independent mainline | 75 In progress / 16 Planned / 0 fully accepted / 0 verified | PR #338/#339 documentation parity only; no primary source-code port or catalogue status copy. |
 
 No whole module is accepted or verified complete. ANA-003 still needs durable jobs, outbox, worker, encrypted artifact storage, COM-003 delivery, API/UI and operational acceptance. ANA-004 still needs a search backend, durable indexing, IAM-004 adapter, source hydration, API/UI and operational acceptance. Preserve the companion's independent catalogue and architecture-specific evidence.
+
+
+## Primary/companion checkpoint — post-PR #1001 (22 December 2026)
+
+- Primary `developulms/ulms`: PR #1001 merged at `e401e9be8f2ea9641183f4c30b5a881cc3d44246` after exact-head CI, CodeQL, dependency review, API container build and repository governance all passed. It hardens the OPS-003 health-alert rule/sample parser to reject symbol, non-enumerable and accessor-backed fields without invoking getters. OPS-003/MAD-001 remain partial; no telemetry collection, durable alert-state store, notification delivery or incident lifecycle is added.
+- Primary catalogue remains **91 In progress / 0 Planned / 0 fully accepted / 0 verified complete**.
+- Companion catalogue remains **75 In progress / 16 Planned**; no OPS-003 source-code port is claimed.
