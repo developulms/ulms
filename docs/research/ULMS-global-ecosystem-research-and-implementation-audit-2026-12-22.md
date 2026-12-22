@@ -275,7 +275,7 @@ Primary sources:
 
 ## 12. Exact-head verification correction
 
-The consolidated PR #939 first failed its API test suite in COM-001 test 293. The failing assertion expected an optimistic version value of zero to be treated as a stale version conflict, but the policy rejected all values below one before reaching the conflict comparison. The policy has now been adjusted to accept zero as a non-negative stale expected version and still reject negative values; the regression test explicitly covers the negative case. This is a targeted test-driven correction, not a CI pass. The new head must run the full workflow before merge.
+The consolidated PR #939 first failed its API test suite in COM-001 test 293 because the test supplied expectedVersion 0, which the transition input validator correctly rejects as an invalid version. The test was corrected to supply a positive but stale expectedVersion (2 against the current version 1), so it exercises the optimistic-concurrency conflict path rather than malformed-input validation. No production policy behavior was relaxed for this test. The next exact-head run must pass the full workflow before merge.
 
 
 
@@ -292,3 +292,28 @@ The policy validates tenant/program/cohort/term identifiers, uppercase ISO 4217-
 The module remains partial. It still needs tenant-scoped reference resolution, MongoDB persistence/validators/indexes/migrations, overlap concurrency protection, authenticated RBAC/ABAC APIs, transactional audit/outbox, Finance workspace, FIN-002 billing integration, replica-set HTTP tests and browser/accessibility acceptance. No fee invoice, student ledger, payment or refund workflow is claimed as implemented by this policy increment.
 
 The proposed branch catalogue is now **91 total; 74 In progress; 17 Planned; 0 fully implemented and accepted; 0 verified complete**. Mainline remains **66 In progress / 25 Planned** until PR #939 is merged.
+
+
+### Additional primary-source research update
+
+| Area | Verified source finding | Engineering decision |
+|---|---|---|
+| OAuth security | IETF RFC 9700 (January 2025) is the current OAuth 2.0 Security Best Current Practice; public clients MUST use PKCE and S256 is the recommended non-exposing method. | Continue OIDC Authorization Code + PKCE; verify S256, one-time transaction binding, issuer mix-up protections, redirect URI validation, refresh-token rotation and replay handling. |
+| European mobility | European Commission Erasmus+ EWP guidance confirms institutions keep their existing mobility management system and connect it to the EWP network; workflows cover nomination, learning agreements, changes, arrival/departure and transcript exchange. | Integrate EWP as a mobility adapter with institution-controlled workflows and auditable partner exchange; do not make EWP the source of ULMS academic records. |
+| GDPR | European Commission guidance describes seven GDPR principles, including purpose limitation, minimisation, storage limitation and accountability. | Implement purpose/legal-basis metadata, retention and deletion workflows, data inventory, processor controls, access logging and data-subject request handling as platform services. |
+| Accessibility | WCAG 2.2 is a W3C Recommendation published 12 December 2024 and applies across device classes. | Use WCAG 2.2 AA as the engineering target with automated checks plus keyboard, screen-reader, zoom/reflow and mobile testing; no conformance claim without evaluation. |
+| EU AI Act | European Commission AI Act guidance records staged applicability; core obligations and enforcement milestones apply from 2 August 2026, while certain Annex III high-risk rules have later application dates, including 2 December 2027 after the 2025 political agreement. | Classify each education AI use case by intended purpose and actual applicable date; maintain AI inventory, human oversight, traceability and contestability. Obtain legal review for high-risk deployments. |
+| MongoDB reliability | MongoDB documents multi-document ACID transactions and confirms transactions require replica-set or sharded deployment; change streams are available on replica sets and sharded clusters. | Retain MongoDB-native design, use short transactions for cross-document invariants/outbox, and build replayable change/event consumers with idempotency and recovery. |
+
+Additional primary sources:
+- IETF RFC 9700 — OAuth 2.0 Security BCP: https://www.rfc-editor.org/rfc/rfc9700.html
+- Erasmus Without Paper — how it works: https://erasmus-plus.ec.europa.eu/nl/european-student-card-initiative/ewp/how-it-works
+- European Commission — GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+- W3C — WCAG 2.2 Recommendation: https://www.w3.org/TR/2024/REC-WCAG22-20241212/
+- European Commission — AI Act implementation timeline: https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act
+- MongoDB — transaction production considerations: https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
+- MongoDB — change streams: https://www.mongodb.com/docs/manual/changestreams/
+
+### Current consolidated PR status
+
+PR #939 latest checked head: `f1c632cf7a66a1cf39c5c267b679b105d09fcf1e`. Exact-head workflows are queued/running at this audit checkpoint; dependency review has passed, while CI, CodeQL, API container and governance are not yet all complete. Do not merge until all required checks on this exact head pass.
