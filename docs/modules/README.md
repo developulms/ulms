@@ -139,3 +139,8 @@ MAC-005 is now classified **In progress** based on the existing protected demo-d
 ## Current global research and audit
 
 See [the 2026-12-22 global ecosystem research and implementation audit](../research/ULMS-global-ecosystem-research-and-implementation-audit-2026-12-22.md) for external standards, ecosystem benchmarks, repository implementation evidence, cross-repository reconciliation and parallel delivery priorities.
+
+## Planned-module execution
+
+- [Planned-module execution backlog (2026-12-22)](PLANNED-MODULE-EXECUTION-BACKLOG-2026-12-22.md) enumerates all 25 currently Planned modules and their catalogue dependencies, with parallel delivery lanes and acceptance constraints.
+- [FIN-001 fee structure and pricing rules](FIN-001-fee-structure-and-pricing-rules.md) is the first detailed planned-module acceptance specification. It remains Planned until implementation work begins and the catalogue is updated with code/test evidence.
