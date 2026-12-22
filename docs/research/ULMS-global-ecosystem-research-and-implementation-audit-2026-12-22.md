@@ -990,3 +990,8 @@ The current 1EdTech portal groups Edu-API, LTI, OneRoster, QTI, CASE, Caliper an
 4. Maintain a privacy/data inventory and retention schedule per domain.
 5. Add accessibility and AI-risk gates to module acceptance.
 6. Do not claim compliance, certification, or production readiness based solely on documentation or policy helpers.
+
+
+## PPL-003 mainline status reconciliation — 22 December 2026
+
+The PPL-003 pure policy files are already present on current mainline: `services/api/src/people/responsibility-assignments.mjs`, its declaration file and `services/api/test/responsibility-assignments.test.mjs`. The policy validates immutable effective-dated staff responsibility assignments, inclusive date ranges, open-ended intervals, stable responsibility keys and deterministic overlap detection. The older PR #715 is closed and its branch contains the same files as mainline; do not reintroduce it as a new implementation. PPL-003 remains partial: trusted tenant binding, staff/unit reference validation, versioned MongoDB persistence with concurrent overlap protection, authenticated RBAC/ABAC APIs, approvals, audit/outbox, Faculty workspace integration and replica-set/browser acceptance are outstanding.
