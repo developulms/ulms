@@ -1,28 +1,26 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #949 merged.  
-**Scope:** all 14 modules currently marked Planned on this branch.  
-**Mainline status:** development main records 76 In progress / 15 Planned; this branch proposes 77 In progress / 14 Planned after REC-005's policy increment. The 14 listed modules remain Planned until implementation work actually begins.  
-**Rule:** this is a sequencing aid, not a status promotion. A module remains Planned until implementation work actually begins and is reflected consistently in the catalogue, frontend traceability, acceptance notes and tests.
+**Source:** canonical docs/modules/catalog.md; this branch is stacked on PR #950's REC-005 increment.  
+**Scope:** all 13 modules currently marked Planned on this branch.  
+**Mainline status:** mainline remains 76 In progress / 15 Planned; PR #950 proposes 77/14 and this dependent branch proposes 78/13 after PPL-005 begins.  **Rule:** this is a sequencing aid, not a status promotion. A module remains Planned until implementation work actually begins and is reflected consistently in the catalogue, frontend traceability, acceptance notes and tests.
 
 ## Complete planned inventory
 
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
-| LRN-001 — Course learning workspace | Learning operations | ACA-005, IAM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| PPL-005 — People documents and credentials | Student, staff and faculty | PPL-001, PPL-002 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| FIN-003 — Payment processing | Finance and payments | FIN-002, INT-001, INT-004 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| FIN-006 — Refunds and financial adjustments | Finance and payments | FIN-002, FIN-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| LIB-003 — Circulation and loan management | Library services | LIB-001, PPL-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| LIB-004 — Reservations and holds | Library services | LIB-001, LIB-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| LIB-005 — Library fines and charges | Library services | LIB-003, FIN-002 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| MAC-001 — Tenant administration console | Master Admin Console | PLT-002, IAM-005 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| MAC-003 — Security policy administration | Master Admin Console | IAM-003, IAM-004, IAM-005 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| MAD-001 — Platform and service health overview | Master Admin Dashboard | OPS-002, OPS-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| OFF-003 — Durable offline synchronization engine | Offline and device capabilities | OFF-002, INT-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| ANA-003 — Secure export and scheduled report delivery | Reporting, search and data insights | ANA-001, COM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
-| ANA-004 — Cross-domain search and discovery | Reporting, search and data insights | IAM-004, PLT-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Learning operations | LRN-001 | Course learning workspace | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Finance and payments | FIN-003 | Payment processing | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Finance and payments | FIN-006 | Refunds and financial adjustments | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Library services | LIB-003 | Circulation and loan management | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Library services | LIB-004 | Reservations and holds | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Library services | LIB-005 | Library fines and charges | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Master Admin Console | MAC-001 | Tenant administration console | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Master Admin Console | MAC-003 | Security policy administration | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Master Admin Dashboard | MAD-001 | Platform and service health overview | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Developer ecosystem | DEV-002 | API credentials, scopes and quotas | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Offline and device capabilities | OFF-003 | Durable offline synchronization engine | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Reporting, search and data insights | ANA-003 | Secure export and scheduled report delivery | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
+|  — Reporting, search and data insights | ANA-004 | Cross-domain search and discovery | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 
 ## Parallel delivery lanes
 
