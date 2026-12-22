@@ -151,4 +151,12 @@ A pure learning-activity policy foundation has been added in the development rep
 All 91 per-module roadmap labels in this register have been synchronized to the canonical `developulms/ulms` catalogue: **66 In progress / 25 Planned**. FIN-004 and OFF-005 moved to In progress after policy/security foundation increments were accepted into main; neither is whole-module complete. All 91 live-acceptance states remain **Not verified**. This update changes roadmap traceability only; it does not assert source-code parity, production readiness or module acceptance. Historical dated snapshots above remain historical.
 
 
-| PPL-001 | Student profile management | Student portal profile workspace + tenant-scoped API/migration 0055 | Partial | Exact-head CI/security, permission provisioning, privacy/consent controls, full lifecycle and replica-set/browser acceptance pending |
+| PPL-001 | Student profile management | Student portal profile workspace + tenant-scoped API/migration 0055 | Partial (merged PR #1012; exact-head checks passed) | Field-level privacy/consent, authorization provisioning, full lifecycle, browser E2E and production operations pending |
+
+
+## Current mainline checkpoint — after PR #1012 (22 December 2026)
+
+- Canonical catalogue: 91 In progress / 0 Planned / 0 fully accepted / 0 verified complete. PPL-001 is a merged, CI-verified partial vertical slice; do not mark it accepted.
+- PR #1012 passed exact-head continuous integration, CodeQL, dependency review, API container build and repository governance. Its CI included the three-member MongoDB replica-set HTTP acceptance suite and browser workspace contract checks.
+- PPL-002's policy-only foundation is proposed separately in PR #1013. It does not yet include tenant-bound persistence, API routes, authorization integration, audit/outbox or the staff/faculty frontend workspace.
+- All 91 modules remain Not verified for whole-module acceptance. This checkpoint does not convert implementation increments into complete modules.

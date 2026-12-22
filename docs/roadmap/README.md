@@ -452,3 +452,8 @@ PR #1010 merged FIN-002 linked compensating reversal policy at `ca23926dfee6f466
 ## PPL-001 student profile vertical slice — 2026-12-22 (proposed PR #1012)
 
 The current-mainline rebased increment mounts the tenant-scoped StudentProfileController/Service and student portal workspace, adds strict migration 0055 after the already-used 0053/0054 sequence, and includes service, HTTP, migration and frontend contract/workspace tests. This remains a partial vertical slice pending exact-head CI/security, field-level privacy/consent, permission provisioning, lifecycle completeness and browser/replica-set acceptance. Do not count the module as accepted.
+
+
+### PPL-001 mainline update — PR #1012
+
+PR #1012 merged the tenant-scoped student profile API, migration 0055 and student portal workspace after all five exact-head workflows passed. PPL-001 remains In progress and is not accepted as a whole module; privacy/consent lifecycle, full browser E2E and production operations remain open.
