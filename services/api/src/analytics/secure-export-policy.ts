@@ -126,7 +126,7 @@ function reportSnapshot(value: unknown) {
   };
 }
 
-function validateSchedule(value: unknown, now: Date, maxDays: number) {
+function validatePersistedSchedule(value: unknown, now: Date): boolean {\n  if (value === null) return true;\n  try {\n    const source = strictRecord(value, ["frequency", "timeUtc", "startsAt", "endsAt"], ["frequency", "timeUtc", "startsAt", "endsAt"], "Persisted schedule");\n    if (typeof source.frequency !== "string" || !FREQUENCIES.has(source.frequency) || typeof source.timeUtc !== "string" || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(source.timeUtc)) return false;\n    const startsAt = canonicalInstant(source.startsAt, "schedule startsAt", now);\n    const endsAt = canonicalInstant(source.endsAt, "schedule endsAt", now);\n    const span = Date.parse(endsAt) - Date.parse(startsAt);\n    return span > 0 && span <= 366 * 86400000 && Date.parse(endsAt) > now.getTime();\n  } catch { return false; }\n}\n\nfunction validateSchedule(value: unknown, now: Date, maxDays: number) {
   if (value === undefined || value === null) return null;
   const source = strictRecord(value, ["frequency", "timeUtc", "startsAt", "endsAt"], ["frequency", "timeUtc", "startsAt", "endsAt"], "Schedule");
   if (typeof source.frequency !== "string" || !FREQUENCIES.has(source.frequency)) fail("Schedule frequency is unsupported.");
@@ -206,15 +206,15 @@ export function createSecureExportRequestPlan(input: unknown, trustedExportConte
 /** Re-evaluates persisted export metadata against current tenant/report/permission state. */
 export function evaluateSecureExportExecution(plan: unknown, trustedExecutionContext: unknown, now = new Date()) {
   const source = strictRecord(plan,
-    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "schedule", "rowLimit", "byteLimit", "visibility", "minimumCohortSize", "requiresApproval", "approvalStatus", "approvalReference", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"],
-    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "rowLimit", "byteLimit", "visibility", "minimumCohortSize", "requiresApproval", "approvalStatus", "approvalReference", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"], "Export plan");
+    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "schedule", "rowLimit", "byteLimit", "visibility", "containsConfidentialColumns", "minimumCohortSize", "requiresApproval", "approvalStatus", "approvalReference", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"],
+    ["schemaVersion", "tenantId", "requesterSubjectId", "reportId", "reportVersion", "format", "purpose", "recipientReferences", "retentionDays", "idempotencyKey", "schedule", "rowLimit", "byteLimit", "visibility", "containsConfidentialColumns", "minimumCohortSize", "requiresApproval", "approvalStatus", "approvalReference", "canQueue", "reauthorizeAtExecution", "reauthorizeRecipientsAtDelivery", "encryptArtifactAtRest", "requireIntegrityDigest", "privateArtifactOnly", "publicUrlForbidden", "formulaInjectionProtectionRequired", "macrosAndActiveContentForbidden", "auditWithoutReportRows"], "Export plan");
   const context = strictRecord(trustedExecutionContext,
     ["tenantId", "requesterSubjectId", "reportId", "reportVersion", "reportActive", "requesterActive", "permissionGranted", "recipientReferences", "approvalStillValid", "approvalReference", "cohortSize"],
     ["tenantId", "requesterSubjectId", "reportId", "reportVersion", "reportActive", "requesterActive", "permissionGranted", "recipientReferences", "approvalStillValid", "approvalReference"], "Trusted execution context");
   const recipients = referenceArray(source.recipientReferences, "plan recipients", 1, 20);
   const currentRecipients = referenceArray(context.recipientReferences, "current recipients", 1, 20);
   const approvalStatus = source.approvalStatus;
-  const requiresApproval = source.requiresApproval === true;
+  const requiresApproval = source.requiresApproval === true;\n  const confidentialityValid = typeof source.containsConfidentialColumns === "boolean" && requiresApproval === (source.containsConfidentialColumns || source.visibility === "platform_aggregate_only");\n  const scheduleValid = validatePersistedSchedule(source.schedule, now);
   const approvalValid = requiresApproval ? approvalStatus === "approved" && context.approvalStillValid === true && typeof source.approvalReference === "string" && OPAQUE_REFERENCE.test(source.approvalReference) && source.approvalReference === context.approvalReference : approvalStatus === "not_required" && source.approvalReference === null;
   const aggregateValid = source.visibility !== "platform_aggregate_only" ||
     (Number.isSafeInteger(context.cohortSize) && (context.cohortSize as number) >= (source.minimumCohortSize as number));
@@ -226,10 +226,10 @@ export function evaluateSecureExportExecution(plan: unknown, trustedExecutionCon
     typeof source.reportVersion === "string" && SEMVER.test(source.reportVersion) &&
     typeof source.format === "string" && FORMATS.has(source.format) &&
     typeof source.purpose === "string" && source.purpose.trim().length >= 10 && source.purpose.length <= 240 &&
-    Number.isSafeInteger(source.retentionDays) && (source.retentionDays as number) >= 1 && (source.retentionDays as number) <= 90 &&
+    Number.isSafeInteger(source.retentionDays) && (source.retentionDays as number) >= 1 && (source.retentionDays as number) <= 90 &&\n    typeof source.idempotencyKey === "string" && IDEMPOTENCY.test(source.idempotencyKey) &&
     Number.isSafeInteger(source.rowLimit) && (source.rowLimit as number) >= 1 && (source.rowLimit as number) <= 10000 &&
     Number.isSafeInteger(source.byteLimit) && (source.byteLimit as number) >= 1024 && (source.byteLimit as number) <= 100 * 1024 * 1024 &&
-    (approvalStatus === "not_required" || approvalStatus === "approved") && approvalValid && aggregateValid && flagsValid &&
+    (approvalStatus === "not_required" || approvalStatus === "approved") && approvalValid && aggregateValid && flagsValid && confidentialityValid && scheduleValid &&
     source.formulaInjectionProtectionRequired === (source.format === "csv" || source.format === "xlsx") &&
     source.macrosAndActiveContentForbidden === (source.format === "xlsx" || source.format === "pdf") &&
     (source.visibility === "tenant_private" || source.visibility === "platform_aggregate_only") &&
