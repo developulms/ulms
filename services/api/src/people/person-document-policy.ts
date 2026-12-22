@@ -87,9 +87,11 @@ export function createPersonDocumentMetadata(input: unknown, trustedTenantId: un
   if (typeof documentType !== "string" || !DOCUMENT_TYPES.has(documentType)) fail("documentType is unsupported.");
   const storageObjectId = identifier(source.storageObjectId, "storageObjectId");
   if (storageObjectId.startsWith("/") || storageObjectId.includes("..") || storageObjectId.includes("\\") || storageObjectId.includes("://")) fail("storageObjectId must be an opaque storage reference, not a path or URL.");
-  if (typeof source.mediaType !== "string" || !MEDIA_TYPES.has(source.mediaType)) fail("mediaType is not an allowed document type.");
+  const mediaType = source.mediaType;
+  if (typeof mediaType !== "string" || !MEDIA_TYPES.has(mediaType)) fail("mediaType is not an allowed document type.");
+  const sha256 = source.sha256;
+  if (typeof sha256 !== "string" || !SHA256.test(sha256)) fail("sha256 must be a lowercase SHA-256 digest.");
   if (!Number.isSafeInteger(source.sizeBytes) || (source.sizeBytes as number) < 1 || (source.sizeBytes as number) > MAX_DOCUMENT_BYTES) fail("sizeBytes must be between 1 byte and 25 MiB.");
-  if (typeof source.sha256 !== "string" || !SHA256.test(source.sha256)) fail("sha256 must be a lowercase SHA-256 digest.");
   const issuedAt = timestamp(source.issuedAt, "issuedAt");
   const expiresAt = source.expiresAt === undefined ? undefined : timestamp(source.expiresAt, "expiresAt");
   if (expiresAt && expiresAt <= issuedAt) fail("expiresAt must follow issuedAt.");
@@ -99,8 +101,8 @@ export function createPersonDocumentMetadata(input: unknown, trustedTenantId: un
   if (CONFIDENTIAL_TYPES.has(documentType) && source.classification === "internal") fail("This document type requires confidential or restricted classification.");
   return Object.freeze({
     tenantId, documentId: identifier(source.documentId, "documentId"), subjectId: identifier(source.subjectId, "subjectId"),
-    documentType: documentType as PersonDocumentType, storageObjectId, mediaType: source.mediaType,
-    sizeBytes: source.sizeBytes as number, sha256: source.sha256, issuedAt, ...(expiresAt ? { expiresAt } : {}),
+    documentType: documentType as PersonDocumentType, storageObjectId, mediaType,
+    sizeBytes: source.sizeBytes as number, sha256, issuedAt, ...(expiresAt ? { expiresAt } : {}),
     classification: source.classification as DocumentClassification, accessPolicy: source.accessPolicy as DocumentAccessPolicy,
     retentionPolicyId: identifier(source.retentionPolicyId, "retentionPolicyId"), uploadedBy: identifier(source.uploadedBy, "uploadedBy"),
     createdAt: timestamp(source.createdAt, "createdAt"), reason: boundedText(source.reason, "reason"),
@@ -117,7 +119,7 @@ export function releasePersonDocument(metadata: unknown, trustedTenantId: unknow
   if (source.scanResult !== "clean") fail("A document can be released only after a clean malware scan.");
   const approvedBy = identifier(source.approvedBy, "approvedBy");
   if (approvedBy === current.uploadedBy) fail("Document release requires a reviewer other than the uploader.");
-  return Object.freeze({...current, state:"available", releasedBy:approvedBy, releasedAt:timestamp(source.releasedAt,"releasedAt"), releaseReason:boundedText(source.reason,"reason")}) as PersonDocumentMetadata;
+  return Object.freeze({...current, state:"available", releasedBy:approvedBy, releasedAt:timestamp(source.releasedAt,"releasedAt"), releaseReason:boundedText(source.reason,"reason")}) as unknown as PersonDocumentMetadata;
 }
 
 /** Revocation is terminal and attributable; deleting or replacing binary storage is a separate governed operation. */
