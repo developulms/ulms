@@ -50,7 +50,7 @@
 | REC-005 | Academic transcript management | Grades and academic records | records | REC-004 | Planned | Not verified |
 | PPL-001 | Student profile management | Student, staff and faculty | students | IAM-006, PLT-001 | In progress | Not verified |
 | PPL-002 | Staff and faculty profiles | Student, staff and faculty | students | IAM-006, PLT-001 | In progress | Not verified — policy foundation only; tenant API, persistence, lifecycle, dedicated workspace and end-to-end acceptance remain open |
-| PPL-003 | Academic responsibilities | Student, staff and faculty | students | PPL-002, ACA-002 | In progress | Not verified |
+| PPL-003 | Academic responsibilities | Student, staff and faculty | students | PPL-002, ACA-002 | In progress | Not verified — effective-date/overlap policy only; tenant persistence, authenticated API, concurrent conflict serialization, audit/outbox and Faculty workspace pending |
 | PPL-004 | Staff assignments and availability | Student, staff and faculty | students | PPL-002 | Planned | Not verified |
 | PPL-005 | People documents and credentials | Student, staff and faculty | students | PPL-001, PPL-002 | Planned | Not verified |
 | FIN-001 | Fee structure and pricing rules | Finance and payments | finance | ACA-003, PLT-006 | Planned | Not verified |
