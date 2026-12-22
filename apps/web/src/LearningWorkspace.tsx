@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { isLearningAssignment, isLearningAssignmentList, isLearningSubmission, isLearningSubmissionList, type LearningAssignment, type LearningSubmission } from "./learning-contract.mjs";
+import { isLearningAssignment, isLearningAssignmentList, isLearningCourseSpaceList, isLearningSubmission, isLearningSubmissionList, type LearningAssignment, type LearningCourseSpace, type LearningSubmission } from "./learning-contract.mjs";
 import { isAssignmentPastDue } from "./learning-deadline.mjs";
 
 type ApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 export default function LearningWorkspace({ request }: { request: ApiRequest }) {
   const assignmentLoadSequence = useRef(0);
+  const courseSpaceLoadSequence = useRef(0);
   const instructorAssignmentLoadSequence = useRef(0);
   const instructorOfferingContextSequence = useRef(0);
   const submissionLoadSequence = useRef(0);
   const submissionMutationSequence = useRef(0);
   const [items, setItems] = useState<LearningAssignment[]>([]);
+  const [courseSpaces, setCourseSpaces] = useState<LearningCourseSpace[]>([]);
+  const [courseSpacesState, setCourseSpacesState] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [courseSpacesMessage, setCourseSpacesMessage] = useState("");
+  const [selectedCourseOfferingId, setSelectedCourseOfferingId] = useState("");
   const [courseOfferingId, setCourseOfferingId] = useState("");
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -44,9 +49,32 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     }
   }, [request]);
 
+  const loadCourseSpaces = useCallback(async () => {
+    const sequence = ++courseSpaceLoadSequence.current;
+    setCourseSpacesState("loading");
+    setCourseSpacesMessage("");
+    try {
+      const result: unknown = await request("/learning/courses/me");
+      if (sequence !== courseSpaceLoadSequence.current) return;
+      if (!isLearningCourseSpaceList(result)) throw new Error("The learning API returned an invalid course-space list.");
+      setCourseSpaces(result.items);
+      setSelectedCourseOfferingId(current => result.items.some(item => item.courseOfferingId === current) ? current : "");
+      setCourseSpacesState("ready");
+    } catch (error) {
+      if (sequence !== courseSpaceLoadSequence.current) return;
+      setCourseSpaces([]);
+      setSelectedCourseOfferingId("");
+      setCourseSpacesState("unavailable");
+      setCourseSpacesMessage(error instanceof Error && error.message === "AUTH"
+        ? "Student course spaces are not enabled for this account; instructor workflows remain available."
+        : "Course spaces could not be verified; no unverified empty result is assumed.");
+    }
+  }, [request]);
+
   useEffect(() => {
     const invalidatePendingWork = () => {
       assignmentLoadSequence.current += 1;
+      courseSpaceLoadSequence.current += 1;
       instructorAssignmentLoadSequence.current += 1;
       instructorOfferingContextSequence.current += 1;
       submissionLoadSequence.current += 1;
@@ -55,6 +83,10 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     const clearTenantScopedLearningState = () => {
       invalidatePendingWork();
       setItems([]);
+      setCourseSpaces([]);
+      setCourseSpacesState("loading");
+      setCourseSpacesMessage("");
+      setSelectedCourseOfferingId("");
       setInstructorAssignments([]);
       setSubmissions([]);
       setSelected("");
@@ -71,21 +103,25 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
       setState("loading");
       setMessage("Institution changed. Reloading student assignments for the active institution. Re-enter an instructor offering ID to manage its assignments.");
       void load();
+      void loadCourseSpaces();
     };
     const handleSessionExpired = () => {
       clearTenantScopedLearningState();
       setState("unavailable");
+      setCourseSpacesState("unavailable");
+      setCourseSpacesMessage("Your session has expired. Sign in again to access course spaces.");
       setMessage("Your session has expired. Sign in again to access learning assignments and submissions.");
     };
     window.addEventListener("ulms:tenant-context-changed", handleTenantChange);
     window.addEventListener("ulms:session-expired", handleSessionExpired);
     void load();
+    void loadCourseSpaces();
     return () => {
       invalidatePendingWork();
       window.removeEventListener("ulms:tenant-context-changed", handleTenantChange);
       window.removeEventListener("ulms:session-expired", handleSessionExpired);
     };
-  }, [load]);
+  }, [load, loadCourseSpaces]);
 
   async function loadInstructorAssignments() {
     const requestedOfferingId = courseOfferingId.trim();
@@ -298,20 +334,50 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
     }
   }
 
+  const visibleStudentAssignments = selectedCourseOfferingId
+    ? items.filter(item => item.courseOfferingId === selectedCourseOfferingId)
+    : items;
+  const selectedCourseSpace = courseSpaces.find(space => space.courseOfferingId === selectedCourseOfferingId);
+
   return <section className="workspace-stack">
     <section className="panel">
       <div className="panel-head">
         <div><p className="eyebrow">TEACHING & LEARNING</p><h2>Learning assignments</h2>
           <p>Published assignments, student text submissions, resubmissions and instructor feedback.</p></div>
-        <button className="btn secondary" type="button" disabled={busy} onClick={() => void load()}>Refresh</button>
+        <button className="btn secondary" type="button" disabled={busy} onClick={() => { void load(); void loadCourseSpaces(); }}>Refresh</button>
       </div>
       {message && <div className="alert" role="status">{message}</div>}
+      <section className="form-panel">
+        <div className="panel-head">
+          <div><h3>Your course spaces</h3><p>Courses linked to your active student enrolments. Select a course to filter its assignments.</p></div>
+          <button className="btn secondary" type="button" onClick={() => void loadCourseSpaces()}>Refresh courses</button>
+        </div>
+        {courseSpacesMessage && <div className="alert" role="status">{courseSpacesMessage}</div>}
+        {courseSpacesState === "loading" ? <p>Loading your course spaces…</p> :
+          courseSpacesState === "unavailable" ? <p>Course-space access is unavailable for this account. No empty course list is assumed.</p> :
+            courseSpaces.length === 0 ? <p>No course spaces are linked to your active student enrolments.</p> :
+              <div className="form-grid">{courseSpaces.map(space => <article className="panel" key={space.courseOfferingId}>
+                <p className="eyebrow">{space.courseCode} · {space.offeringCode}</p>
+                <h4>{space.courseTitle}</h4>
+                <p>{space.offeringTitle}</p>
+                {space.courseDescription && <p>{space.courseDescription}</p>}
+                <p>Credits: {space.courseCredits} · Term: {space.academicTermId}</p>
+                <p>Offering status: {space.offeringStatus}</p>
+                <button type="button" className={selectedCourseOfferingId === space.courseOfferingId ? "btn primary" : "btn secondary"}
+                  aria-pressed={selectedCourseOfferingId === space.courseOfferingId}
+                  onClick={() => setSelectedCourseOfferingId(space.courseOfferingId)}>View assignments</button>
+              </article>)}</div>}
+        {selectedCourseSpace && <div className="form-actions">
+          <p>Assignments filtered to <strong>{selectedCourseSpace.courseCode} · {selectedCourseSpace.offeringTitle}</strong>.</p>
+          <button type="button" className="btn secondary" onClick={() => setSelectedCourseOfferingId("")}>Show all assignments</button>
+        </div>}
+      </section>
       <section className="form-panel">
         <h3>Student assignments</h3>
         {state === "loading" ? <p>Loading your assignments…</p> :
           state === "unavailable" ? <p>Student assignment data could not be verified. Sign in with an active student membership and retry.</p> :
             <div className="table-scroll"><table className="data-table"><caption className="sr-only">Student assignment register showing assignment details, due date, publication status and the learner submission and feedback state</caption><thead><tr><th scope="col">Assignment</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Your work</th></tr></thead>
-              <tbody>{items.map(assignment => <tr key={assignment._id}>
+              <tbody>{visibleStudentAssignments.map(assignment => <tr key={assignment._id}>
                 <td><strong>{assignment.title}</strong><p>{assignment.instructions}</p></td>
                 <td>{assignment.dueAt ? <>{new Date(assignment.dueAt).toLocaleString()}{isAssignmentPastDue(assignment.dueAt) && <p className="form-hint" role="status">Deadline passed</p>}</> : "No deadline"}</td>
                 <td>{assignment.status}</td>
@@ -327,7 +393,7 @@ export default function LearningWorkspace({ request }: { request: ApiRequest }) 
                         {assignment.submission ? "Resubmit" : "Submit"}
                       </button></form>)}
                 </td>
-              </tr>)}{items.length === 0 && <tr><td colSpan={4}>No published assignments are currently available for your active course enrolments.</td></tr>}</tbody>
+              </tr>)}{visibleStudentAssignments.length === 0 && <tr><td colSpan={4}>{selectedCourseOfferingId ? "No published assignments are currently available for this course space." : "No published assignments are currently available for your active course enrolments."}</td></tr>}</tbody>
             </table></div>}
       </section>
       <section className="form-panel">
