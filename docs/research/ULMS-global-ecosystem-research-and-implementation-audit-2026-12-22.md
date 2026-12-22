@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Primary repository:** developulms/ulms  
-**Current primary mainline baseline:** 2095b8f5be329a43eb0cd05a9611fbf85dd32e9b (PR #986 merge); **PR #989 baseline:** 0a9b7c33962aa29c273af46eed070fa94a8db0db; **PR #982 baseline:** e079f0e6d9a6dc845cc19642a70efc1c9d47e43e; **PR #976 baseline:** 6b29dcc5894bc422a1ac73126a89b136f1c9ec46; **PR #970 baseline:** b28e95a0f5e02e57dc13c3d0992685e16d244dd7; **PR #968 baseline:** 50eac33621e1434a22269b26f20298f1d0eb9877; **PR #967 baseline:** dd8e8cf51f22f6d2b909edf541a19942a9a4bae9; PR #964 merged FIN-002/PPL-004 policy hardening at 4d454609ee015eab0efba351a86854cba54443c5; PR #963 merged LIB-004 at dff7928fb1b75dd946af77712341b63a40550baa; PR #961 merged FIN-006 at 4cce20f494a83b86c80e4d9fdb878f36a822e5a1; PR #958 merged MAC-001 at 5c0cfe85c660ad25343b2c78bac1e84df0f0b83a; **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
+**Current primary mainline baseline:** 1c35f3d76940603c34ce9ef8d1aa744fef47e8fe (PR #993 merge); **PR #986 baseline:** 2095b8f5be329a43eb0cd05a9611fbf85dd32e9b; **PR #989 baseline:** 0a9b7c33962aa29c273af46eed070fa94a8db0db; **PR #982 baseline:** e079f0e6d9a6dc845cc19642a70efc1c9d47e43e; **PR #976 baseline:** 6b29dcc5894bc422a1ac73126a89b136f1c9ec46; **PR #970 baseline:** b28e95a0f5e02e57dc13c3d0992685e16d244dd7; **PR #968 baseline:** 50eac33621e1434a22269b26f20298f1d0eb9877; **PR #967 baseline:** dd8e8cf51f22f6d2b909edf541a19942a9a4bae9; PR #964 merged FIN-002/PPL-004 policy hardening at 4d454609ee015eab0efba351a86854cba54443c5; PR #963 merged LIB-004 at dff7928fb1b75dd946af77712341b63a40550baa; PR #961 merged FIN-006 at 4cce20f494a83b86c80e4d9fdb878f36a822e5a1; PR #958 merged MAC-001 at 5c0cfe85c660ad25343b2c78bac1e84df0f0b83a; **PR #952 baseline:** 78d089429e028764f051a5e2fc062025288697e3; **PR #951 baseline:** 814b380f976340e939defae849c599975c7d5f80; **PR #950 baseline:** fc5c97a8335a8539a3a38316b6d408b0adf3ac90; **pre-PR #940 baseline:** 09c8894dab627571cbac280664341c82a1d54638  
 **Companion repository:** helloinnovators4/ulms  
 **Canonical module register:** docs/modules/catalog.md  
 **Audit type:** repository-backed status and external ecosystem research; not a production-readiness, legal-compliance or standards-conformance certification.
@@ -12,20 +12,45 @@
 ULMS is a multi-tenant, multi-dimensional university platform with a responsive React/PWA experience, NestJS/Fastify domain APIs, MongoDB-native persistence, governed identity/security, institutional integrations and platform-level MAC/MAD operations.
 
 
-## Current parallel proposal branches — 2026-12-22
+## Current implementation checkpoint — post-PR #993 (2026-12-22)
 
-Primary `main` remains **89 In progress / 2 Planned / 0 fully accepted / 0 verified complete**. The two Planned mainline modules are ANA-003 and ANA-004. The following two branches are stacked and must be reviewed in dependency order; their catalogue changes do not change mainline until merged.
+Primary `main` is **90 In progress / 1 Planned / 0 fully accepted / 0 verified complete** after PR #993 merged at `1c35f3d76940603c34ce9ef8d1aa744fef47e8fe`. All five exact-head workflows passed: continuous integration, CodeQL, dependency review, API container image and repository governance.
 
-| Work | Proposal branch | Proposed branch catalogue | Implemented first slice | Still outstanding |
-|---|---|---:|---|---|
-| ANA-004 cross-domain search | `feat/ana-004-search-discovery-policy-20261222-v1` (PR #993) | 90 In progress / 1 Planned | Trusted-context bounded query planning, tenant-bound safe index projection, source-version ordering and candidate validation requiring fresh source authorization. | Search backend/index mapping, outbox worker/replay/tombstones, IAM-004 adapter, authenticated API, React workspace, ranking/facets/autocomplete, source hydration, telemetry, replica-set and browser acceptance. |
-| ANA-003 secure export | `feat/ana-003-secure-export-policy-20261222-v1` (stacked proposal PR #996) | 91 In progress / 0 Planned | Trusted tenant/report permission validation, allowed formats, opaque recipients, independent approval for confidential/aggregate exports, bounded retention/schedules, immutable metadata-only plans and execution-time reauthorization. | ANA-001 query adapter, COM-003 delivery adapter, durable export-job repository/migration, transactional outbox/worker, encrypted object storage/KMS, download grants, cancellation/expiry/deletion, API/UI, replica-set and browser acceptance. |
+### ANA-004 — Cross-domain search and discovery (merged partial)
 
-**ANA-003 policy hardening included in this branch:** strict enumerable-data object validation; dense/accessor-free arrays for report columns, permissions and recipient references; semantic report-version checks; canonical UTC schedule/approval timestamps; explicit approval-reference binding at execution; cohort-threshold enforcement for aggregate reports; persisted-plan bounds and schedule revalidation. The tests cover tenant/report/permission changes, recipient revocation, stale versions, independent approval, cohort suppression, malformed arrays and unexpected persisted fields.
+PR #993 moved ANA-004 to In progress on mainline. The merged slice provides:
+- bounded literal query plans using trusted tenant/subject, resource-type and classification context;
+- rejection of caller-supplied tenant/subject values and untrusted resource escalation;
+- bounded query filters, pagination, sorting and date windows;
+- tenant filtering and authorization-before-ranking/source reauthorization invariants;
+- minimal immutable tenant-bound index projections with explicit safe fields and opaque permission references;
+- source-version ordering to reject stale and duplicate index events;
+- candidate validation that still requires fresh source-record authorization.
 
-Neither proposal is a completed module or a production service. In-progress status records active partial delivery only. The exact-head workflows for each proposal must pass independently; the stacked ANA-003 PR should target the ANA-004 proposal branch until PR #993 merges, then be retargeted/rebased onto main.
+It is **not** a production search service. Search backend/index mapping, durable outbox ingestion/replay/tombstones, IAM-004 adapter, authenticated API, React workspace, ranking/facets/autocomplete, source hydration, telemetry, replica-set and browser acceptance remain outstanding.
 
-The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952, PR #953, PR #955, PR #958, PR #961, PR #963, PR #964, PR #967, PR #968, PR #970, PR #976, PR #982 and PR #989. Current mainline is **89 In progress / 2 Planned / 0 fully accepted / 0 verified complete** after PR #989 merged the partial MAD-001 aggregate health policy. PR #967 merged the partial LRN-001 student course-space API/UI increment; PR #968 merged the partial MAC-003 security-policy command authorization foundation; PR #970 merged the partial LIB-005 fines/charges assessment policy. PR #976 merged MAD-001 serving-API liveness/readiness dashboard integration. The exact-head CI, CodeQL, dependency review and governance workflows passed for PR #976; PR #982 passed all five exact-head workflows including the API container build; the earlier three PRs also passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
+### ANA-003 — Secure export and scheduled report delivery (open PR #996)
+
+PR #996 proposes moving ANA-003 from Planned to In progress, making the proposal catalogue **91 In progress / 0 Planned**. Its policy foundation provides:
+- trusted tenant/requester/report permission checks and immutable metadata-only export plans;
+- CSV/XLSX/PDF format allowlists, bounded purpose, idempotency, rows, bytes, retention and schedule horizons;
+- opaque tenant-governed recipient references, not arbitrary recipient addresses;
+- independent approval for confidential-column and platform-aggregate exports, with approval-reference binding at execution;
+- execution-time reauthorization of tenant, requester, report version/lifecycle, permissions and recipients;
+- aggregate cohort-threshold checks and persisted-plan/schedule validation;
+- mandatory execution controls for encryption, integrity digest, private-only artifacts, formula injection, active content and privacy-minimized audit.
+
+ANA-003 remains **partial and unaccepted**. The report query adapter, durable export-job repository/migration, transactional outbox/worker, encrypted object storage/KMS, short-lived download grants, COM-003 delivery adapter, cancellation/expiry/deletion, API/UI, replica-set and browser acceptance remain outstanding.
+
+### Current programme accounting
+
+- Mainline: **90 In progress / 1 Planned / 0 fully accepted / 0 verified complete**.
+- Sole Planned module on mainline: **ANA-003**.
+- PR #996 proposal branch: **91 In progress / 0 Planned**; not merged or accepted.
+- The companion repository's local catalogue remains its independent **75 In progress / 16 Planned** baseline; documentation crosswalk is not source-code or runtime parity.
+- In-progress labels indicate partial or active delivery, not module completion or production readiness.
+
+The mainline includes PR #940, PR #945, PR #948, PR #949, PR #950, PR #951, PR #952, PR #953, PR #955, PR #958, PR #961, PR #963, PR #964, PR #967, PR #968, PR #970, PR #976, PR #982, PR #989 and PR #993. Current mainline is **90 In progress / 1 Planned / 0 fully accepted / 0 verified complete** after PR #993 merged the partial ANA-004 tenant-safe search policy foundation. PR #989's partial MAD-001 aggregate health policy and PR #993's ANA-004 policy are both unaccepted. PR #967 merged the partial LRN-001 student course-space API/UI increment; PR #968 merged the partial MAC-003 security-policy command authorization foundation; PR #970 merged the partial LIB-005 fines/charges assessment policy. PR #976 merged MAD-001 serving-API liveness/readiness dashboard integration. The exact-head CI, CodeQL, dependency review and governance workflows passed for PR #976; PR #982 passed all five exact-head workflows including the API container build; the earlier three PRs also passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow. PR #945 added FIN-002's append-only student-ledger policy foundation; its initial exact-head CI failed on stale catalogue assertions. PR #948 corrected those assertions and passed exact-head CI, CodeQL, dependency review, API container and repository governance. PR #950 added REC-005, PR #951 added PPL-005, PR #952 added FIN-003 and PR #953 added OFF-003; each passed all five exact-head workflows. Whole-module accepted and verified count remains 0. These are catalogue delivery statuses, not percentages of production readiness. An In progress row may represent a policy helper, contract, UI/API slice, migration, tests or a partial vertical workflow.
 
 The primary repository has substantial application and backend foundations. The recovered companion repository contains architecture-specific legacy API/security implementation and acceptance history. Both repositories are accessible to the connected GitHub accounts with admin/push permissions. Neither should be overwritten or treated as a byte-identical mirror.
 
