@@ -68,6 +68,7 @@ test("rejects invalid identity, revision, credits, dates and empty records", () 
   assert.throws(() => createTranscriptSnapshot(input([record({ credits: 0 })]), tenantId));
   assert.throws(() => createTranscriptSnapshot(input([record({ credits: 1.2345 })]), tenantId));
   assert.throws(() => createTranscriptSnapshot(input([record({ finalizedAt: "not-a-date" })]), tenantId));
+  assert.throws(() => createTranscriptSnapshot(input([record({ finalizedAt: "2026-02-30T10:00:00.000Z" })]), tenantId), /valid ISO-8601 timestamp/);
   assert.throws(() => createTranscriptSnapshot({ ...input(), issuedAt: "2026-07-01T09:00:00" }, tenantId));
 });
 
