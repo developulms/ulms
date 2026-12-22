@@ -549,3 +549,11 @@ The branch ports the independent balanced-journal policy onto current mainline: 
 ### PPL-004 effective-dated staff assignments and recurring availability
 
 The branch ports a separate policy for effective-dated employment assignments and recurring weekly availability: trusted tenant injection, calendar-valid date ranges, IANA timezone validation, normalized weekly slots using half-open minute intervals, overlap rejection and bounded immutable conflict evaluation. It complements the existing UTC scheduled-assignment policy. Durable tenant-owned persistence, authorization, concurrent conflict serialization, audit/outbox, timetable/leave integration, workspace and replica-set/browser acceptance remain outstanding.
+
+
+## MAC-003 security policy administration — 22 December 2026
+
+**Branch:** `feat/mac-003-security-policy-governance-20261222`.  
+**Proposed status:** 85 In progress / 6 Planned. Mainline remains 84/7 after PR #963 until MAC-003 merges.
+
+The pure authorization policy creates immutable, version-bound commands for RBAC, ABAC, MFA, session, tenant-isolation and API-access policy changes. It requires platform-scoped policy-management authority and fresh phishing-resistant MFA for the requester; independent approver grants/sessions and fresh MFA; exact approval binding to policy, target, action, version, impact and payload digest; two approvers for weakening changes; a 15-minute command lifetime; and pre-execution tenant/version/digest rechecks. It does not provide IAM cryptographic verification, policy persistence, APIs, simulation/diff, rollout/rollback, enforcement propagation, transactional audit/outbox, MAC UI or replica-set/browser acceptance.
