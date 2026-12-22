@@ -2,7 +2,10 @@
 
 **Source:** canonical docs/modules/catalog.md on development main after PR #955 merged.  
 **Scope:** all 9 modules currently marked Planned on this branch.  
-**Mainline status:** mainline records 80 In progress / 11 Planned after PR #953; this branch proposes 81/10 after LIB-003 begins.  
+**Mainline status:** mainline records 81 In progress / 10 Planned after PR #955; this branch proposes 82/9 after FIN-006 begins.
+
+## Complete planned inventory
+
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
 | LRN-001 — Course learning workspace | Learning operations | ACA-005, IAM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
