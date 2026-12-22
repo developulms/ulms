@@ -525,8 +525,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "LIB-001",
       "PPL-001"
     ],
-    "status": "Planned",
-    "acceptance": "Check-out, return, renewal and loan rules update item availability correctly."
+    "status": "In progress",
+    "acceptance": "Trusted-context circulation policy creates immutable tenant-scoped loans only for eligible members and available copies; validates loan-duration limits, versioned renewals with no pending hold, attributable returns and terminal lost-item transitions. Persistent copy/loan inventory, one-active-loan concurrency indexes, holds/reservations, fines/FIN-002 posting, notifications, librarian/student workspaces and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "LIB-004",
