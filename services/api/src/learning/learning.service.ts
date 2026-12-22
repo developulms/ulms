@@ -7,7 +7,8 @@ import { AuthorizationService } from "../authorization/authorization.service";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { CreateLearningAssignmentInput, LearningAssignmentDocument, LearningSubmissionDocument, ReviewLearningSubmissionInput, SubmitLearningAssignmentInput } from "./learning.types";
+import { CreateLearningAssignmentInput, LearningAssignmentDocument, LearningCourseSpace, LearningSubmissionDocument, ReviewLearningSubmissionInput, SubmitLearningAssignmentInput } from "./learning.types";
+import { AcademicCourseDocument, AcademicCourseOfferingDocument } from "../academic/course-offering.types";
 
 interface Resource extends TenantOwnedDocument { _id:string; resourceType:string; resourceId:string; status:string; parentResourceId?:string; studentResourceId?:string; }
 interface IdentityLink extends TenantOwnedDocument { subjectId:string; studentResourceId:string; status:string; linkedAt:Date; linkedBy:string; }
@@ -24,6 +25,8 @@ export class LearningService {
   private get resources(){return this.collections.forCollection<Resource>("tenant_resource_registry");}
   private get links(){return this.collections.forCollection<IdentityLink>("tenant_student_identity_links");}
   private get memberships(){return this.collections.forCollection<Membership>("tenant_memberships");}
+  private get academicCourses(){return this.collections.forCollection<AcademicCourseDocument>("academic_courses");}
+  private get academicOfferings(){return this.collections.forCollection<AcademicCourseOfferingDocument>("academic_course_offerings");}
   private assertId(value:string,label:string){if(typeof value!=="string"||!ID.test(value))throw new BadRequestException(`A valid ${label} is required.`);}
   private authorize(type:string,id:string,permission:string){
     const c=this.tenant.require();
@@ -68,6 +71,42 @@ export class LearningService {
       const own=await this.submissions.find({studentResourceId:student.resourceId,assignmentId:{$in:items.map(x=>x._id)}},s).limit(500).toArray();
       const byAssignment=new Map(own.map(x=>[x.assignmentId,this.submissionProjection(x)] as const));
       return {items:items.map(x=>({...this.assignmentProjection(x),submission:byAssignment.get(x._id)??null})),limit:200};
+    });
+  }
+  async listMyCourseSpaces(){
+    const c=this.tenant.require();
+    return this.mongo.withTransaction(async s=>{
+      const student=await this.student(s);
+      this.auth.assertCurrentAllowed(
+        {type:"student",id:student.resourceId,tenantId:c.tenantId,attributes:{status:student.status}},
+        "learning.course.self.read",
+        {requiredPermissions:["learning.course.self.read"],conditions:[{path:"resource.attributes.status",operator:"equals",value:"active"}]}
+      );
+      const enrollments=await this.resources.find({resourceType:"enrollment",studentResourceId:student.resourceId,status:"active"},s).limit(200).toArray();
+      const enrolledOfferingIds=[...new Set(enrollments
+        .filter(x=>x.tenantId===c.tenantId&&x.studentResourceId===student.resourceId&&x.status==="active"&&typeof x.parentResourceId==="string")
+        .map(x=>x.parentResourceId as string))].sort();
+      if(!enrolledOfferingIds.length)return {items:[],limit:200};
+      const offerings=await this.academicOfferings.find({
+        _id:{$in:enrolledOfferingIds},status:{$in:["active","closed","completed"]}
+      },s).sort({academicTermId:1,code:1,_id:1}).limit(200).toArray();
+      if(!offerings.length)return {items:[],limit:200};
+      const courseIds=[...new Set(offerings.map(x=>x.courseId).filter(x=>typeof x==="string"&&x.length>0))].sort();
+      if(courseIds.length!==new Set(offerings.map(x=>x.courseId)).size)throw new ConflictException("An enrolled course offering has an invalid course reference.");
+      const courses=await this.academicCourses.find({_id:{$in:courseIds}},s).limit(200).toArray();
+      const byCourse=new Map(courses.map(x=>[x._id,x] as const));
+      const items:LearningCourseSpace[]=offerings.map(offering=>{
+        if(offering.tenantId!==c.tenantId)throw new ConflictException("A course offering resolved outside the active tenant.");
+        const course=byCourse.get(offering.courseId);
+        if(!course||course.tenantId!==c.tenantId)throw new ConflictException("An enrolled course offering has no tenant-matched course record.");
+        return {
+          courseOfferingId:offering._id,courseId:course._id,courseCode:course.code,courseTitle:course.title,
+          courseDescription:course.description??null,courseCredits:course.credits,courseStatus:course.status,
+          offeringCode:offering.code,offeringTitle:offering.title,academicTermId:offering.academicTermId,
+          organizationId:offering.organizationId,offeringStatus:offering.status
+        };
+      });
+      return {items,limit:200};
     });
   }
   async listAssignments(courseOfferingId:string){
