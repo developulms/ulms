@@ -361,8 +361,8 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "dependencies": [
       "REC-004"
     ],
-    "status": "Planned",
-    "acceptance": "Official transcripts are generated from verified records with integrity controls."
+    "status": "In progress",
+    "acceptance": "Deterministic immutable transcript snapshot policy validates trusted tenant binding, finalized-result identifiers, course offering/attempt uniqueness, bounded credit precision, timezone-aware timestamps, strict input shape and canonical SHA-256 integrity checks; transactional storage, issuer authorization/signing, revocation/reissue, official rendering, student/registrar workspaces and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "PPL-001",
