@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isDashboardOverview } from "./mad-overview-contract.mjs";
+import { isDashboardOverview, isHealthLiveness, isHealthReadiness } from "./mad-overview-contract.mjs";
 
 const valid = {
   status: "ready",
@@ -68,4 +68,14 @@ test("rejects inconsistent tenant lifecycle totals and unsafe activity counters"
   assert.equal(isDashboardOverview({ ...valid, tenantActivity: { ...valid.tenantActivity, active: 4 } }), false);
   assert.equal(isDashboardOverview({ ...valid, tenantActivity: { ...valid.tenantActivity, createdLast24Hours: 5 } }), false);
   assert.equal(isDashboardOverview({ ...valid, tenantActivity: { ...valid.tenantActivity, recordedActivityEventsLast24Hours: -1 } }), false);
+});
+
+test("accepts only exact live and ready health-check payloads", () => {
+  assert.equal(isHealthLiveness({ status: "ok", service: "ulms-api" }), true);
+  assert.equal(isHealthLiveness({ status: "ok", service: "other-api" }), false);
+  assert.equal(isHealthLiveness({ status: "ok", service: "ulms-api", tenantId: "tenant-a" }), false);
+  assert.equal(isHealthReadiness({ status: "ready", database: "connected", authentication: "configured" }), true);
+  assert.equal(isHealthReadiness({ status: "ready", database: "connected", authentication: "missing" }), false);
+  assert.equal(isHealthReadiness({ status: "ready", database: "connected", authentication: "configured", secret: "no" }), false);
+  assert.equal(isHealthReadiness({ status: "ready", database: "connected" }), false);
 });
