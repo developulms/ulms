@@ -435,7 +435,7 @@ The metadata policy and acceptance boundaries are described in `docs/modules/PPL
 ## FIN-003 payment processing — parallel planned-module increment
 
 **Branch:** `feat/fin-003-payment-events-20261222`.  
-**Proposed programme status:** 79 In progress / 12 Planned. Mainline remains 78/13 until this branch merges.
+**Merged in PR #952** at `78d089429e028764f051a5e2fc062025288697e3`; mainline now records 79 In progress / 12 Planned.
 
 The branch adds `services/api/src/finance/payment-event-policy.ts` and focused tests. It creates trusted-tenant pending payment intents, binds provider payment references once, and applies provider events only with separate verification evidence supplied by a trusted provider adapter. It checks provider/merchant/event/payment reference alignment, exact amount and currency, canonical event timestamps, duplicate provider event IDs and monotonic state transitions. Browser/client success claims are rejected; event history is append-only and immutable.
 
