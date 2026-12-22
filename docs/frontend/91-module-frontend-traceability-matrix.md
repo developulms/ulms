@@ -7,7 +7,7 @@
 ## Verified catalogue snapshot
 
 - Catalogue rows parsed from source: **91**
-- Roadmap labels: **90 In progress / 1 Planned**
+- Roadmap labels: **91 In progress / 0 Planned**
 - Workstream routes mapped: **16**
 - Module acceptance states in this matrix: **0 verified; 91 not verified**
 - Each route is a navigation destination only. It does not prove a module-specific API, persisted transaction, authorization policy, audit event, browser journey, or deployed lifecycle.
@@ -105,7 +105,7 @@
 | OPS-006 | Incident response and disaster recovery | Operations and reliability | In progress | `platformOperations` | OPS-002, OPS-004 | Not verified |
 | ANA-001 | Institutional reporting framework | Reporting, search and data insights | In progress | `reporting` | PLT-001, IAM-004 | Not verified |
 | ANA-002 | Operational and academic analytics | Reporting, search and data insights | In progress | `reporting` | ANA-001, MAD-001 | Not verified |
-| ANA-003 | Secure export and scheduled report delivery | Reporting, search and data insights | Planned | `reporting` | ANA-001, COM-003 | Not verified |
+| ANA-003 | Secure export and scheduled report delivery | Reporting, search and data insights | In progress | `reporting` | ANA-001, COM-003 | Not verified — pure export request/approval/reauthorization policy only; job persistence, artifact storage, COM-003 delivery, API/UI and acceptance remain open |
 | ANA-004 | Cross-domain search and discovery | Reporting, search and data insights | In progress | `reporting` | IAM-004, PLT-001 | Not verified — pure tenant/IAM-bound query plan, safe index projection, source-version ordering and candidate reauthorization policy only; search backend, worker, API/UI and IAM-004 adapter remain open |
 
 ## Evidence rules
