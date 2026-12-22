@@ -1,8 +1,8 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #968 merged.  
-**Scope:** all 3 modules remaining Planned on the current mainline after LRN-001 and MAC-003 merged, with LIB-005 and DEV-002 moving into active work on this stacked proposal branch.  
-**Mainline status:** mainline records 84 In progress / 7 Planned after PR #964; this branch proposes 85/6 after the LRN-001 course-space slice.
+**Source:** canonical docs/modules/catalog.md on development main after PR #970 merged.  
+**Scope:** all 3 modules remaining Planned on the current mainline after LRN-001, MAC-003 and LIB-005 merged; DEV-002 is proposed separately on PR #973.  
+**Mainline status:** mainline records 87 In progress / 4 Planned after PR #970; PR #973 proposes 88/3 after DEV-002.
 
 ## Complete planned inventory
 
@@ -14,7 +14,7 @@
 
 ## Parallel delivery lanes
 
-1. **Learning and records:** finish the active assignment, Gradebook and result publication increments; continue LRN-001 course-space API/UI integration on the active proposal branch and complete remaining transcript/records dependencies after prerequisites. Keep assignment, Gradebook, moderation, result release and transcript issuance as separate audited workflows.
+1. **Learning and records:** finish the active assignment, Gradebook and result publication increments; finish LRN-001's remaining course-content, activity, progress and interoperability scope after the merged student course-space slice, and complete remaining transcript/records dependencies after prerequisites. Keep assignment, Gradebook, moderation, result release and transcript issuance as separate audited workflows.
 2. **Finance:** fee schedule, student ledger, payments, settlement, receipts and refunds form a governed chain. Use integer minor units with explicit ISO currency, immutable ledger entries, idempotent provider events and independent approval for adjustments/refunds.
 3. **People and library:** staff/student identity and ownership foundations precede profile/document workflows; digital licensing remains separate from physical circulation and holdings.
 4. **Communications:** announcement publishing must integrate with existing audience, template and delivery policy; communication preferences and consent gate each channel.
@@ -33,7 +33,7 @@
 
 ## Immediate execution order
 
-1. Reconcile PR #936 and PR #937 against the consolidated PR #939; do not merge overlapping branches independently.
+1. Keep PR #973's DEV-002 increment isolated from already-merged LIB-005 and LRN-001 work; verify exact-head CI/security/governance before merge.
 2. Keep existing module streams moving while starting the highest-value independent planned work in dependency-ready lanes.
 3. Select one module per dependency-ready lane; each implementation increment should include API, UI, migration, tests and acceptance documentation where warranted.
 4. Update canonical rows and frontend/catalogue mirrors only when actual implementation evidence exists.
