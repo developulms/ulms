@@ -11,6 +11,8 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
+- **PR #1001 — OPS-003 / MAD-001:** hardens alert-rule and metric-sample input validation against symbol keys, non-enumerable fields and accessor-backed getters; tests prove getters are not invoked. It does not add telemetry collection, durable alert state, notifications or incident management.
+
 - [MAD-001 — Platform and service health overview](MAD-001-platform-health-overview.md): PR #976 adds strict no-store liveness/readiness checks for the serving API instance; PR #989 adds immutable aggregate snapshot validation, freshness and status/count reconciliation. Telemetry ingestion, fleet/worker/provider health, SLI/SLO history and incident workflows remain open.
 - [DEV-002 — API credentials, scopes and quotas](DEV-002-api-credentials-scopes-and-quotas.md): PR #982 merged tenant/platform credential metadata and request policy; PR #986 added current registered-scope checks, strict input-shape validation and revocation chronology. Secret issuance/delivery, durable registry, IAM-005 approvals, atomic quotas, gateway enforcement, audit/outbox and developer portal remain open.
 - [Global ecosystem standards crosswalk](../research/ULMS-global-ecosystem-standards-crosswalk-2026-12-22.md): external standards and architecture implications across all 16 workstreams.
