@@ -1,14 +1,14 @@
 # Planned-module execution backlog — 2026-12-22
 
-**Source:** canonical docs/modules/catalog.md on development main after PR #970 merged.  
-**Scope:** all 4 modules remaining Planned on the current mainline after PR #970 merged LIB-005. The MAD-001 proposal branch starts its first health-view slice, leaving 3 Planned on that branch if accepted. LRN-001, MAC-003 and LIB-005 remain active partial modules, not accepted.  
-**Mainline status:** 91 modules / 16 workstreams / 87 In progress / 4 Planned / 0 fully accepted / 0 verified complete after PR #970 merged at `b28e95a0f5e02e57dc13c3d0992685e16d244dd7`.
+**Source:** canonical docs/modules/catalog.md on development main after PR #976 merged.  
+**Scope:** all 3 modules remaining Planned on the current mainline after PR #976 merged the MAD-001 serving-API health snapshot. LRN-001, MAC-003, LIB-005 and MAD-001 remain active partial modules, not accepted.  
+**Mainline status:** 91 modules / 16 workstreams / 88 In progress / 3 Planned / 0 fully accepted / 0 verified complete after PR #976 merged at `6b29dcc5894bc422a1ac73126a89b136f1c9ec46`.
 
 ## Complete planned inventory
 
 | Module | Workstream | Dependencies | Delivery focus |
 |---|---|---|---|
-| MAD-001 — Platform and service health overview | Master Admin Dashboard | OPS-002, OPS-003 | Mainline Planned; active proposal adds live API liveness/readiness checks to the authenticated MAD view, with cluster-wide telemetry and acceptance still open. |
+
 | DEV-002 — API credentials, scopes and quotas | Developer ecosystem | IAM-005, DEV-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | ANA-003 — Secure export and scheduled report delivery | Reporting, search and data insights | ANA-001, COM-003 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
 | ANA-004 — Cross-domain search and discovery | Reporting, search and data insights | IAM-004, PLT-001 | Build the complete authenticated UI/API/persistence lifecycle and module-specific acceptance evidence. |
