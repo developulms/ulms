@@ -11,6 +11,8 @@ The initial atomic inventory is maintained in [catalog.md](catalog.md): 91 modul
 
 ## Recent parallel policy foundations (2026-12-21–22)
 
+- [DEV-002 — API credentials, scopes and quotas](DEV-002-api-credentials-scopes-and-quotas.md): trusted-actor tenant/platform metadata, environment-matched non-secret prefixes, digest-only storage, constant-time digest comparison, scope/quota evaluation and optimistic revocation; secure token issuance, persistence, atomic quota reservation, gateway integration, audit/outbox and developer portal remain open.
+
 - [MAD-001 — Platform and service health overview](MAD-001-platform-health-overview.md): proposal adds strict no-store liveness/readiness checks for the serving API instance to the authenticated MAD workspace; cluster-wide telemetry, worker/provider health, SLI/SLO history and incident workflows remain open.
 
 - [LIB-005 — Library fines and charges](LIB-005-library-fines-and-charges.md): deterministic tenant-bound overdue/lost/damage assessment policy; durable assessment, FIN-002 posting, API, worker, workspace and replica-set/browser acceptance remain open.
@@ -37,16 +39,16 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Platform and tenant foundations | 6 | 6 | 0 |
 | Identity and access management | 8 | 8 | 0 |
 | Academic administration | 8 | 8 | 0 |
-| Learning operations | 8 | 7 | 1 |
+| Learning operations | 8 | 8 | 0 |
 | Grades and academic records | 5 | 5 | 0 |
 | Student, staff and faculty | 5 | 5 | 0 |
 | Finance and payments | 7 | 7 | 0 |
 | Library services | 5 | 5 | 0 |
 | Communication and notices | 5 | 5 | 0 |
 | Master Admin Console | 5 | 5 | 0 |
-| Master Admin Dashboard | 5 | 4 | 1 |
+| Master Admin Dashboard | 5 | 5 | 0 |
 | Integration and orchestration | 5 | 5 | 0 |
-| Developer ecosystem | 4 | 3 | 1 |
+| Developer ecosystem | 4 | 4 | 0 |
 | Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
 | Reporting, search and data insights | 4 | 2 | 2 |
