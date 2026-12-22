@@ -30,4 +30,4 @@ The evaluator does not implement publisher integrations, proxy/cache controls, D
 7. Offline entitlement integration with device registration and durable cache policy.
 8. Replica-set concurrency, cross-tenant negative, revocation-race, provider and browser accessibility/E2E acceptance.
 
-**Status: implementation foundation only.** Do not mark LIB-002 complete until registry, entitlement, content delivery, UX, security and full acceptance criteria pass.
+**Status: In progress — implementation foundation only.** Do not mark LIB-002 complete until registry, entitlement, content delivery, UX, security and full acceptance criteria pass.
