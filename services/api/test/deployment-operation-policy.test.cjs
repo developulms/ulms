@@ -11,3 +11,11 @@ test("rejects stale versions, idempotency mismatch and cross-tenant transitions"
 test("rejects expired or mismatched worker leases and stale fencing tokens",()=>{assert.equal(evaluateDeploymentOperationTransition({...operation,lease:{...operation.lease,expiresAt:"2026-12-23T09:59:00Z"}},request,context).code,"WORKER_LEASE_INVALID");assert.equal(evaluateDeploymentOperationTransition(operation,request,{...context,fencingToken:2}).code,"WORKER_LEASE_INVALID");});
 test("enforces explicit lifecycle and immutable terminal states",()=>{assert.equal(evaluateDeploymentOperationTransition({...operation,state:"succeeded"}, {...request,targetState:"executing"},context).code,"TERMINAL_STATE_IMMUTABLE");assert.equal(evaluateDeploymentOperationTransition({...operation,state:"requested"}, {...request,targetState:"succeeded"},context).code,"TRANSITION_NOT_ALLOWED");});
 test("allows only monotonic bounded worker lease claims",()=>{assert.equal(evaluateDeploymentWorkerLease(null,{workerId:"worker-0001",fencingToken:1,expiresAt:"2026-12-23T10:04:00Z"},{asOf:now,expectedFencingToken:0}).allowed,true);assert.equal(evaluateDeploymentWorkerLease(null,{workerId:"worker-0001",fencingToken:2,expiresAt:"2026-12-23T10:04:00Z"},{asOf:now,expectedFencingToken:0}).code,"FENCING_TOKEN_NOT_MONOTONIC");assert.equal(evaluateDeploymentWorkerLease(null,{workerId:"worker-0001",fencingToken:1,expiresAt:"2026-12-23T10:10:00Z"},{asOf:now,expectedFencingToken:0}).code,"LEASE_EXPIRY_OUT_OF_RANGE");});
+
+test("prevents a new worker from taking over an unexpired lease and permits reclaim after expiry",()=>{
+  const active={workerId:"worker-0001",fencingToken:3,expiresAt:"2026-12-23T10:02:00Z"};
+  const next={workerId:"worker-0002",fencingToken:4,expiresAt:"2026-12-23T10:04:00Z"};
+  assert.equal(evaluateDeploymentWorkerLease(active,next,{asOf:now,expectedFencingToken:3}).code,"LEASE_STILL_ACTIVE");
+  const expired={...active,expiresAt:"2026-12-23T09:59:00Z"};
+  assert.equal(evaluateDeploymentWorkerLease(expired,next,{asOf:now,expectedFencingToken:3}).allowed,true);
+});
