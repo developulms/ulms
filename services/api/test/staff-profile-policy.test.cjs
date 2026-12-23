@@ -106,7 +106,7 @@ test("proposal validator rejects symbol, hidden, inherited, sparse and accessor-
   Object.defineProperty(hidden, "tenantId", { value: "tenant-a", enumerable: false });
   assert.throws(() => normalizeStaffProfileProposal(hidden), /unsupported fields/);
   assert.throws(() => normalizeStaffProfileProposal(Object.assign(Object.create({ tenantId: "tenant-a" }), valid)), /plain object/);
-  const sparse = valid.affiliations.slice(); sparse.length = 2;
+  const sparse = valid.affiliations.slice(); sparse.length = 3;
   assert.throws(() => normalizeStaffProfileProposal({ ...valid, affiliations: sparse }), /dense/);
   const nested = { ...valid.affiliations[0] };
   Object.defineProperty(nested, "organizationReference", { enumerable: true, get() { throw new Error("must not run"); } });
