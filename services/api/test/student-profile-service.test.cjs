@@ -25,6 +25,16 @@ test("rejects stale profile versions and missing expected versions", async () =>
 test("replays an identical idempotency request without writing twice", async () => { const {service,state}=setup(); await service.update(command); const writes=state.writes; const replay=await service.update(command); assert.equal(replay.version,1); assert.equal(state.writes,writes); assert.equal(state.events.length,1); });
 test("rejects request id reuse with a different payload", async () => { const {service}=setup(); await service.update(command); await assert.rejects(service.update({...command,legalGivenName:"Augusta"}),ConflictException); });
 test("validates email, phone and calendar date before persistence", async () => { const {service,state}=setup(); await assert.rejects(service.update({...command,email:"invalid"}),BadRequestException); await assert.rejects(service.update({...command,phone:"call me"}),BadRequestException); await assert.rejects(service.update({...command,dateOfBirth:"2001-02-29"}),BadRequestException); assert.equal(state.writes,0); });
+test("accepts bounded email addresses with valid domain labels", async () => { const {service}=setup(); const result=await service.update({...command,email:"ada.lovelace+ulms@example.edu"}); assert.equal(result.email,"ada.lovelace+ulms@example.edu"); });
+test("rejects malformed or oversized email addresses without regex backtracking", async () => {
+  const {service,state}=setup();
+  for (const email of ["@example.edu","ada@@example.edu","ada@example","ada@.example.edu","ada@example..edu","ada@-example.edu","ada@example-.edu","ada@exa_mple.edu","ada @example.edu","a".repeat(245)+"@example.edu"]) {
+    await assert.rejects(service.update({...command,requestId:"email-check-"+state.writes,email}),BadRequestException);
+  }
+  const adversarial = "a".repeat(250) + "!@!." + "!.".repeat(5000);
+  await assert.rejects(service.update({...command,requestId:"email-adversarial",email:adversarial}),BadRequestException);
+  assert.equal(state.writes,0);
+});
 test("requires an active student registry record", async () => { const {service}=setup({student:false}); await assert.rejects(service.update(command),NotFoundException); });
 test("self profile resolves the active tenant identity link", async () => { const existing={_id:"p",tenantId:"tenant-a",studentId:"student-1",status:"ACTIVE",legalGivenName:"Ada",legalFamilyName:"Lovelace",preferredName:null,email:null,phone:null,dateOfBirth:null,version:1,lastRequestId:"old",lastCommandHash:"b".repeat(64),createdBy:"registrar-1",updatedBy:"registrar-1",createdAt:new Date(),updatedAt:new Date()}; const {service}=setup({existing,link:{studentResourceId:"student-1"}}); assert.equal((await service.getMine()).studentId,"student-1"); });
 test("self profile requires active membership and an active linked student resource", async () => {
@@ -33,7 +43,6 @@ test("self profile requires active membership and an active linked student resou
   const { service: inactiveStudent } = setup({ link: { studentResourceId: "student-1" }, student: false });
   await assert.rejects(inactiveStudent.getMine(), NotFoundException);
 });
-
 test("self-service update resolves the authenticated student and requires the self-manage permission", async () => {
   const { service, state, authorizationCalls } = setup({ link: { studentResourceId: "student-1" } });
   const result = await service.updateMine({
@@ -48,14 +57,12 @@ test("self-service update resolves the authenticated student and requires the se
   assert.equal(authorizationCalls[0][0].id, "student-1");
   assert.equal(authorizationCalls[0][1], "people.student.profile.self.manage");
 });
-
 test("self-service update fails closed when active membership or identity link is missing", async () => {
   const { service: noMembership } = setup({ membership: false, link: { studentResourceId: "student-1" } });
   await assert.rejects(noMembership.updateMine({ ...command, studentId: undefined }), NotFoundException);
   const { service: noLink } = setup({ link: null });
   await assert.rejects(noLink.updateMine({ ...command, studentId: undefined }), NotFoundException);
 });
-
 test("allows optional profile fields to be cleared", async () => {
   const { service } = setup();
   await service.update({ ...command, dateOfBirth: "1990-01-01" });
