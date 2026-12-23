@@ -155,3 +155,43 @@ test("all dependency writer entry points reject malformed identities before data
     assert.equal(calls.update, undefined);
   }
 });
+
+
+test("term dependency identity rejects getters, inherited fields, symbols and unknown keys without invoking accessors", async () => {
+  let getterInvoked = false;
+  const accessor = {
+    termCode: "T1",
+    dependencyType: "timetable",
+    dependencyId: "record-1"
+  };
+  Object.defineProperty(accessor, "calendarId", {
+    enumerable: true,
+    get() { getterInvoked = true; return "calendar-1"; }
+  });
+  const inherited = Object.assign(Object.create({ calendarId: "calendar-1" }), {
+    termCode: "T1", dependencyType: "timetable", dependencyId: "record-1"
+  });
+  const unknown = {
+    calendarId: "calendar-1", termCode: "T1",
+    dependencyType: "timetable", dependencyId: "record-1", extra: true
+  };
+  const symbol = {
+    calendarId: "calendar-1", termCode: "T1",
+    dependencyType: "timetable", dependencyId: "record-1",
+    [Symbol("unexpected")]: true
+  };
+  for (const input of [accessor, inherited, unknown, symbol]) {
+    const { context, calls, service, session } = setup(calendar());
+    await context.run({ tenantId: "university-a", subjectId: "worker" }, async () => {
+      await assert.rejects(service.register(input, session), /Academic term dependency identity is invalid/);
+      await assert.rejects(service.releaseIfRegistered(input, session), /Academic term dependency identity is invalid/);
+      await assert.rejects(service.release(input, session), /Academic term dependency identity is invalid/);
+    });
+    assert.equal(calls.calendarFind, undefined);
+    assert.equal(calls.dependencyFind, undefined);
+    assert.equal(calls.guardUpdates.length, 0);
+    assert.equal(calls.insert, undefined);
+    assert.equal(calls.update, undefined);
+  }
+  assert.equal(getterInvoked, false);
+});

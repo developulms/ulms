@@ -96,17 +96,44 @@ export class AcademicTermDependencyService {
   private assertDependencyIdentity(input: unknown): asserts input is {
     calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string;
   } {
-    if (!input || typeof input !== "object" || Array.isArray(input)) {
-      throw new BadRequestException("Academic term dependency identity is invalid.");
+    const invalid = () => new BadRequestException("Academic term dependency identity is invalid.");
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw invalid();
+
+    // This is an internal cross-domain boundary: accept only a plain record of
+    // own enumerable data properties. Never execute caller-provided getters,
+    // inherited fields, symbols or unknown fields while building a DB filter.
+    let descriptors: PropertyDescriptorMap;
+    try {
+      const prototype = Object.getPrototypeOf(input);
+      const keys = Reflect.ownKeys(input);
+      const allowed = new Set(["calendarId", "termCode", "dependencyType", "dependencyId"]);
+      if ((prototype !== Object.prototype && prototype !== null) ||
+          keys.length !== allowed.size || keys.some((key) => typeof key !== "string" || !allowed.has(key))) {
+        throw invalid();
+      }
+      descriptors = Object.getOwnPropertyDescriptors(input);
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+      throw invalid();
     }
-    const value = input as Record<string, unknown>;
-    if (typeof value.calendarId !== "string" || value.calendarId.trim().length < 1 ||
-        value.calendarId.length > 128 || typeof value.termCode !== "string" ||
-        !/^[A-Z0-9_-]{1,24}$/.test(value.termCode) ||
-        typeof value.dependencyId !== "string" || value.dependencyId.trim().length < 1 ||
-        value.dependencyId.length > 128 ||
-        !["timetable", "course-offering", "enrolment", "attendance", "assessment", "finance"].includes(value.dependencyType as string)) {
-      throw new BadRequestException("Academic term dependency identity is invalid.");
+    for (const key of ["calendarId", "termCode", "dependencyType", "dependencyId"]) {
+      const descriptor = descriptors[key];
+      if (!descriptor || !descriptor.enumerable || !("value" in descriptor) ||
+          descriptor.get !== undefined || descriptor.set !== undefined) {
+        throw invalid();
+      }
+    }
+    const calendarId = descriptors.calendarId.value;
+    const termCode = descriptors.termCode.value;
+    const dependencyType = descriptors.dependencyType.value;
+    const dependencyId = descriptors.dependencyId.value;
+    if (typeof calendarId !== "string" || calendarId.trim().length < 1 ||
+        calendarId.length > 128 || typeof termCode !== "string" ||
+        !/^[A-Z0-9_-]{1,24}$/.test(termCode) ||
+        typeof dependencyId !== "string" || dependencyId.trim().length < 1 ||
+        dependencyId.length > 128 ||
+        !["timetable", "course-offering", "enrolment", "attendance", "assessment", "finance"].includes(dependencyType as string)) {
+      throw invalid();
     }
   }
 
