@@ -26,3 +26,17 @@ test("rejects accessors, symbols, non-plain records and malformed affiliation fl
  assert.throws(()=>normalizeStaffProfile(Object.assign(Object.create({tenantId:"tenant-a"}),profile())),/plain object/);
  assert.throws(()=>normalizeStaffProfile(profile({affiliations:[{organizationUnitId:"dept-1",title:"Lecturer",isPrimary:"yes",effectiveFrom:"2025-09-01"}]})),/isPrimary must be a boolean/);
 });
+
+test("directory projection ignores unapproved data without invoking its getters",()=>{
+ let invoked=false;
+ const p=profile();
+ Object.defineProperty(p,"payrollAccount",{enumerable:true,get(){invoked=true;return "secret";}});
+ const entry=projectStaffDirectoryEntry(p);
+ assert.equal("payrollAccount" in entry,false);
+ assert.equal(invoked,false);
+});
+test("directory projection rejects accessor-backed approved attributes",()=>{
+ const p=profile();
+ Object.defineProperty(p,"displayName",{enumerable:true,get(){throw new Error("must not run");}});
+ assert.throws(()=>projectStaffDirectoryEntry(p),/cannot read accessor/);
+});
