@@ -48,7 +48,7 @@ function strictRecord(value: unknown, allowed: readonly string[], required: read
   if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) fail(field + " contains unsupported fields.");
   for (const key of keys) {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || !("value" in descriptor)) fail(field + " cannot contain accessor properties.");
+    if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) fail(field + " cannot contain accessor or non-enumerable properties.");
   }
   for (const key of required) if (!Object.prototype.hasOwnProperty.call(value, key)) fail(field + "." + key + " is required.");
   return value as Record<string, unknown>;
