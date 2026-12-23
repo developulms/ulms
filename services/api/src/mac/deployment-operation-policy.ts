@@ -16,7 +16,7 @@ const TRANSITIONS: Record<string, Set<string>> = {
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
 const SAFE_ACTOR = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 function record(value: unknown): value is Record<string, any> { return value !== null && typeof value === "object" && !Array.isArray(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null); }
-function iso(value: unknown): value is string { if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) return false; const n=Date.parse(value); return Number.isFinite(n) && new Date(n).toISOString().replace(/\\.000Z$/,"Z")===value.replace(/\\.000Z$/,"Z"); }
+function iso(value: unknown): value is string { if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return false; const n=Date.parse(value); return Number.isFinite(n) && new Date(n).toISOString().replace(/\.000Z$/,"Z")===value.replace(/\.000Z$/,"Z"); }
 function reject(code: string) { return Object.freeze({ allowed:false, code }); }
 
 /** Pure transition gate. Persistence must enforce compare-and-swap on operation version. */
