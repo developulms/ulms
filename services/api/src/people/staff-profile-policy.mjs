@@ -63,9 +63,24 @@ export function normalizeStaffProfile(input) {
   if (profile.employmentStatus === "active" && !profile.startDate) throw new RangeError("active staff profiles require startDate");
   return Object.freeze(profile);
 }
+function directoryProjectionInput(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("profile must be a plain object");
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) throw new TypeError("profile must be a plain object");
+  if (Reflect.ownKeys(value).some(key => typeof key !== "string")) throw new TypeError("profile contains unsupported symbol fields");
+  const allowed = ["staffId", "displayName", "employeeNumber", "jobTitle", "employmentStatus", "startDate", "endDate", "affiliations"];
+  const selected = {};
+  for (const key of allowed) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor) continue;
+    if (!("value" in descriptor) || descriptor.enumerable !== true) throw new TypeError("profile projection cannot read accessor or non-enumerable properties");
+    selected[key] = descriptor.value;
+  }
+  return selected;
+}
 /** Only explicitly approved fields are returned; contact, payroll and credential data are never projected. */
 export function projectStaffDirectoryEntry(profile, { includeEmployeeNumber = false } = {}) {
-  const normalized = normalizeStaffProfile(profile);
+  const normalized = normalizeStaffProfile(directoryProjectionInput(profile));
   const primary = normalized.affiliations.find(item => item.isPrimary) ?? null;
   const entry = {
     staffId: normalized.staffId,
