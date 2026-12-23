@@ -6,7 +6,7 @@ import { AuthorizationService } from "../authorization/authorization.service";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
-import { normalizeStaffProfileCommand } from "./staff-profile-record-policy";
+import { normalizeStaffProfileCommand } from "./staff-profile-record-policy.js";
 import { TenantStaffProfile } from "./staff-profile-record.types";
 interface StaffResource { tenantId: string; resourceType: string; resourceId: string; displayName: string; status: string; }
 @Injectable()
