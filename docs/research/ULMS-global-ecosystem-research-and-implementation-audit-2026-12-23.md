@@ -362,3 +362,10 @@ Primary sources: https://docs.moodle.org/dev/Moodle_architecture ; https://docs.
 - Current primary catalogue remains 91 In progress / 0 Planned / 0 fully verified / 0 production-accepted. The original repository's catalogue remains independently governed; do not infer source or roadmap parity from the matching research document.
 - Current open PR inventory observed after these merges: 51 open, all 51 drafts, 0 ready-for-review. This is a timestamped snapshot; each draft still requires independent diff, dependency, exact-head CI and acceptance review.
 - No whole module, whole frontend, production deployment or ecosystem-wide authenticated acceptance is claimed by these merges.
+
+
+## New code-audit finding — PPL-001 response phone validation, 2026-12-23
+
+- A source review found the frontend student-profile response validator had an over-escaped whitespace token in its phone character class. As a result, valid phone strings containing spaces could be rejected even though the command validator accepted them.
+- PR #1035 (`fix(ppl-001): align response phone validation with command contract`) corrects the response regex and adds regression tests for valid international formats and unsupported characters. It is open draft; no CI result or merge is claimed until the exact head is checked.
+- This is a contract-parity defect, not a backend phone validation vulnerability and not a completed PPL-001 module. Keep command/response/API validators aligned and retain regression tests.
