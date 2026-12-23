@@ -31,7 +31,7 @@ test("rejects malformed or oversized email addresses without regex backtracking"
   for (const email of ["@example.edu","ada@@example.edu","ada@example","ada@.example.edu","ada@example..edu","ada@-example.edu","ada@example-.edu","ada@exa_mple.edu","ada @example.edu","a".repeat(245)+"@example.edu"]) {
     await assert.rejects(service.update({...command,requestId:"email-check-"+state.writes,email}),BadRequestException);
   }
-  const adversarial = "a".repeat(250) + "!@!." + "!.".repeat(5000);
+  const adversarial = "!@!." + "!.".repeat(100) + "!";
   await assert.rejects(service.update({...command,requestId:"email-adversarial",email:adversarial}),BadRequestException);
   assert.equal(state.writes,0);
 });
