@@ -270,3 +270,26 @@ Tree SHAs at comparison time:
 - `helloinnovators4/ulms`: `85db1bcd1f0e051bd49ed21b1ad7f7f09cb57da7`
 
 This exact blob comparison supplements (and does not replace) the earlier tree-entry counts in section 2.1. The file-path comparison does not classify renames or semantic equivalence.
+
+
+### 3.11 Standards publication-state and conformance guardrails
+
+The current 1EdTech portal distinguishes specification maturity and certification status. On the 23 December 2026 source check, Edu-API Specification v1.0 is listed as **Final**, while the Edu-API Best Practices and Implementation Guide v1.0 is **Candidate Final**; its conformance and certification guide is listed as **Final**. LTI 1.3 Advantage includes Assignment and Grade Services 2.0, Names and Role Provisioning Services 2.0 and Deep Linking 2.0. The 1EdTech standards portal describes OneRoster as the K–12 roster/grade interchange counterpart to higher-education Edu-API.
+
+References:
+- https://standards.1edtech.org/edu-api/
+- https://www.1edtech.org/standards/edu-api
+- https://www.1edtech.org/standards/lti
+- https://standards.1edtech.org/
+
+**ULMS implementation decision:** store a version, maturity label, selected profile and conformance test status for every external-standard adapter. Candidate-final guidance must be explicitly identified as such. 1EdTech states that an organization must be a member and complete the relevant certification process to claim conformance; ULMS must not advertise certification based only on implementing an API or passing internal tests.
+
+W3C's WCAG overview advises using WCAG 2.2 to maximize future applicability. WCAG 2.2 has testable success criteria at A, AA and AAA levels and is backward-compatible with 2.1 and 2.0. ULMS engineering should target WCAG 2.2 AA across all role journeys, while recording automated and manual results separately. W3C also identifies ISO/IEC 40500:2025 as the same text as the October 2023 WCAG 2.2 Recommendation; the December 2024 update is expected to be available as ISO/IEC 40500:2026 by late 2026.
+
+References:
+- https://www.w3.org/WAI/standards-guidelines/wcag/
+- https://www.w3.org/TR/WCAG22/
+
+OpenAPI Specification 3.2.1 is dated 10 September 2026. Treat it as the current API-description baseline for new API contract work, but do not upgrade generated clients or validators without checking the supported tooling ecosystem and backwards compatibility.
+
+Reference: https://spec.openapis.org/oas/latest.html
