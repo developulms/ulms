@@ -1,0 +1,104 @@
+import { ConflictException, Injectable, NotFoundException, OnModuleInit } from "@nestjs/common";
+import { Collection, Document } from "mongodb";
+import { MongoService } from "../database/mongo.service";
+import { evaluateDeploymentOperationTransition, evaluateDeploymentWorkerLease } from "./deployment-operation-policy";
+
+interface DeploymentOperation extends Document {
+  operationId: string;
+  tenantId: string;
+  state: string;
+  version: number;
+  idempotencyKey: string;
+  createdAt: string;
+  updatedAt: string;
+  lease?: { workerId: string; fencingToken: number; expiresAt: string };
+  history: Array<{ from: string | null; to: string; actorId: string; occurredAt: string; reason: string; version: number }>;
+}
+
+export interface CreateDeploymentOperation {
+  operationId: string;
+  tenantId: string;
+  idempotencyKey: string;
+  actorId: string;
+  occurredAt: string;
+  reason: string;
+  payload: Record<string, unknown>;
+}
+
+@Injectable()
+export class MacDeploymentOperationService implements OnModuleInit {
+  private collection!: Collection<DeploymentOperation>;
+
+  constructor(private readonly mongo: MongoService) {}
+
+  async onModuleInit(): Promise<void> {
+    this.collection = this.mongo.db.collection<DeploymentOperation>("mac_deployment_operations");
+    await this.collection.createIndexes([
+      { key: { operationId: 1 }, name: "mac_operation_id_unique", unique: true },
+      { key: { tenantId: 1, idempotencyKey: 1 }, name: "mac_tenant_idempotency_unique", unique: true },
+      { key: { tenantId: 1, state: 1, createdAt: 1 }, name: "mac_tenant_state_created" },
+      { key: { "lease.expiresAt": 1 }, name: "mac_lease_expiry" }
+    ]);
+  }
+
+  async create(input: CreateDeploymentOperation): Promise<DeploymentOperation> {
+    if (!input || !input.payload || typeof input.payload !== "object" || Array.isArray(input.payload) ||
+        Object.keys(input).some(key => !["operationId", "tenantId", "idempotencyKey", "actorId", "occurredAt", "reason", "payload"].includes(key))) {
+      throw new ConflictException("Invalid deployment operation request.");
+    }
+    const record: DeploymentOperation = {
+      operationId: input.operationId,
+      tenantId: input.tenantId,
+      state: "requested",
+      version: 0,
+      idempotencyKey: input.idempotencyKey,
+      createdAt: input.occurredAt,
+      updatedAt: input.occurredAt,
+      payload: input.payload,
+      history: [{ from: null, to: "requested", actorId: input.actorId, occurredAt: input.occurredAt, reason: input.reason, version: 0 }]
+    };
+    try {
+      await this.collection.insertOne(record);
+      return record;
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === 11000) {
+        throw new ConflictException("Operation ID or tenant idempotency key already exists.");
+      }
+      throw error;
+    }
+  }
+
+  async get(tenantId: string, operationId: string): Promise<DeploymentOperation> {
+    const operation = await this.collection.findOne({ tenantId, operationId });
+    if (!operation) throw new NotFoundException("Deployment operation not found.");
+    return operation;
+  }
+
+  async transition(tenantId: string, operationId: string, request: Record<string, any>, trustedContext: Record<string, any>): Promise<DeploymentOperation> {
+    const operation = await this.get(tenantId, operationId);
+    const decision = evaluateDeploymentOperationTransition(operation, request, { ...trustedContext, tenantId });
+    if (!decision.allowed) throw new ConflictException(decision.code);
+    const result = await this.collection.updateOne(
+      { tenantId, operationId, state: operation.state, version: operation.version, idempotencyKey: operation.idempotencyKey },
+      { $set: { state: request.targetState, updatedAt: request.occurredAt }, $inc: { version: 1 },
+        $push: { history: { from: operation.state, to: request.targetState, actorId: request.actorId, occurredAt: request.occurredAt, reason: request.reason, version: operation.version + 1 } } }
+    );
+    if (result.modifiedCount !== 1) throw new ConflictException("Deployment operation changed concurrently; reload and retry.");
+    return this.get(tenantId, operationId);
+  }
+
+  async claimLease(tenantId: string, operationId: string, proposedLease: { workerId: string; fencingToken: number; expiresAt: string }, asOf: string, expectedFencingToken: number): Promise<DeploymentOperation> {
+    const operation = await this.get(tenantId, operationId);
+    const decision = evaluateDeploymentWorkerLease(operation.lease ?? null, proposedLease, { asOf, expectedFencingToken });
+    if (!decision.allowed) throw new ConflictException(decision.code);
+    const leaseFilter: Document = expectedFencingToken === 0
+      ? { lease: { $exists: false } }
+      : { "lease.fencingToken": expectedFencingToken };
+    const result = await this.collection.updateOne(
+      { tenantId, operationId, state: "queued", version: operation.version, ...leaseFilter },
+      { $set: { lease: proposedLease, updatedAt: asOf }, $inc: { version: 1 } }
+    );
+    if (result.modifiedCount !== 1) throw new ConflictException("Worker lease was claimed or operation changed concurrently.");
+    return this.get(tenantId, operationId);
+  }
+}
