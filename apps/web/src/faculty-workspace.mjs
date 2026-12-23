@@ -18,7 +18,7 @@ export const FACULTY_WORKSPACE_GROUPS = Object.freeze([
       Object.freeze({ id: "organizations", label: "Academic organizations", description: "Faculty, school and department hierarchy.", status: "connected" }),
       Object.freeze({ id: "courses", label: "Courses & offerings", description: "Tenant-scoped course and course-offering lifecycle through the academic API.", status: "connected" }),
       Object.freeze({ id: "students", label: "Student records", description: "Authorized student record workspace.", status: "workspace" }),
-      Object.freeze({ id: "staff", label: "Staff & faculty profiles", description: "Tenant-scoped staff profile read and optimistic update APIs are available by staff resource ID. Staff directory search, identity-link provisioning, employment lifecycle, approvals and credentials remain pending.", status: "partial" }),
+      Object.freeze({ id: "staff", label: "Staff & faculty profiles", description: "Staff profiles, academic responsibility, availability and credential workflows are part of the People roadmap. Tenant-scoped staff profile read and optimistic update APIs are available by staff resource ID; directory search, identity-link provisioning, employment lifecycle, approvals and credential management remain pending.", status: "partial" }),
       Object.freeze({ id: "records", label: "Grades & transcripts", description: "Academic records and transcript services.", status: "workspace" }),
       Object.freeze({ id: "communications", label: "Communications", description: "Notices and institution messaging.", status: "workspace" })
     ])
