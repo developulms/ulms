@@ -499,3 +499,41 @@ ULMS deployment and data-controller roles must be reviewed by qualified privacy 
 2. A UI or API field named after a standard is not an implementation of that standard.
 3. Legal applicability depends on controller/processor role, institution, location, activity and data category; obtain institution-specific legal review.
 4. Every adopted requirement must map to module IDs, versioned implementation decisions, automated tests, operational evidence and a review date.
+
+
+## 23 December 2026 — additional official-source validation
+
+The following clarifications strengthen the global research baseline and are implementation guidance, not legal advice or conformance claims.
+
+### Education quality and institutional governance
+
+- **ISO 21001:2025, second edition (published July 2025),** is the current Educational Organizations Management Systems standard identified by ISO; it replaces the withdrawn 2018 edition. Map institutional quality objectives, learner/stakeholder needs, process ownership, documented information, evaluation and continual improvement to the quality/accreditation, reporting, records and governance workstreams. ULMS should support evidence and workflow traceability rather than claim that software alone makes an institution ISO-certified. https://www.iso.org/standard/21001
+
+### Payment security
+
+- **PCI DSS** defines baseline technical and operational requirements for entities that store, process or transmit payment account data, or can affect the cardholder-data environment. The PCI SSC publication describes v4.0.1 as a limited revision to v4.0. ULMS should prefer provider-hosted/tokenized payment capture so the platform avoids storing cardholder data; scope the actual PCI assessment to the provider/institution architecture and use a qualified assessor where required. Never place PAN, CVV or authentication data in application logs, analytics, general-purpose audit metadata or support tickets. https://www.pcisecuritystandards.org/standards/PCI-DSS/ and https://blog.pcisecuritystandards.org/just-published-pci-dss-v4-0-1
+
+### United States education records
+
+- **FERPA** applies to covered U.S. educational institutions and protects education records; the U.S. Department of Education explains that rights transfer to the student when they turn 18 or attend a postsecondary institution at any age. ULMS therefore needs institution- and jurisdiction-aware disclosure, consent/exception handling, guardian relationship rules, access logging and rights-holder resolution. Do not apply FERPA globally or assume a parent automatically retains access to a postsecondary student's records. https://studentprivacy.ed.gov/faq/what-ferpa
+
+### Quebec privacy controls — operational distinctions
+
+- The Commission d'accès à l'information du Québec describes privacy impact assessments for information-system projects involving personal information and cross-border communications. For private-sector organizations, cross-border disclosures require an assessment of sensitivity, purpose, safeguards and the recipient jurisdiction, and a written agreement; public bodies have their corresponding obligations under the public-sector access/privacy statute. Privacy-by-default requirements also have scope and exceptions, so do not encode them as an undifferentiated rule for every internal or institutional workflow. https://www.cai.gouv.qc.ca/protection-renseignements-personnels/sujets-et-domaines-dinteret/principaux-changements-loi-25 and https://www.cai.gouv.qc.ca/protection-renseignements-personnels/information-entreprises-privees/utilisation-communication-renseignements-personnels
+
+### AI governance in education
+
+- The EU AI Act Annex III identifies certain education and vocational-training AI uses as high-risk, including systems used for admission/access decisions, assignment to educational institutions and evaluating learning outcomes where the statutory conditions apply. This is not a blanket classification of every AI feature in an LMS. ULMS must inventory each AI use case, intended purpose, affected people, decision impact, human oversight, transparency, logging, risk controls and applicable jurisdiction before enabling it. https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R1689
+
+### MongoDB deployment and transaction design
+
+- MongoDB confirms that multi-document transactions require a replica set or sharded cluster; standalone deployments do not support them. Its production guidance recommends treating transactions as a correctness tool for genuine multi-document invariants, not as a substitute for sound data modelling. ULMS acceptance must include real replica-set tests for atomic state + audit + outbox behavior, retries, duplicate delivery, rollback and tenant-boundary negative cases. https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
+
+### Research-to-module traceability updates
+
+- Map ISO 21001 evidence to quality/accreditation, institutional reporting, records management and governance.
+- Map PCI DSS scope decisions to FIN payment orchestration, provider adapters, secrets, audit redaction and incident response.
+- Map FERPA rights-holder logic to student/guardian identity, student records, transcripts, communications and controlled disclosure.
+- Map Quebec privacy obligations to jurisdiction profiles, privacy impact assessment workflow, data-flow/subprocessor inventory, cross-border transfer agreements, privacy defaults, retention and rights-request processing.
+- Map AI Act use-case assessment to admissions, progression, assessment, analytics and AI gateway modules; keep high-impact decisions subject to accountable human review.
+- Map MongoDB transaction requirements to the shared persistence conventions, transactional outbox/inbox, migration discipline and replica-set integration acceptance.
