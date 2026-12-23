@@ -296,3 +296,10 @@ These are architecture and product-engineering requirements, not a legal applica
 All lanes retain common trusted tenant context, server-side authorization, MongoDB replica-set transactions, audit/outbox, response validation, accessibility and cross-tenant negative tests. Merge order follows dependencies. Do not mark a module verified from a policy helper, route, UI shell, passing unit test or documentation update alone.
 
 **Evidence boundary:** this is a static repository inspection and workflow snapshot. No live identity provider, production MongoDB deployment, external provider delivery, authenticated browser acceptance or production deployment was verified by this amendment.
+
+
+### Direct frontend workspace imports verified in current App.tsx
+
+The current primary application shell imports or lazy-loads dedicated components for: Module Catalog; Gradebook; Academic Calendar Policy; Academic Timetable; Academic Term Dependencies; Student Released Results; Student Profile; Announcements; Student Enrollment; Faculty; Role; MAC Demo Data; MAC Authorization Policy; MAC Platform Audit; MAC Grant Inventory; MAD Operations Overview; MAC Environment; Tenant Demo Fixtures; Preferences; Devices/PWA; Hosting Deployment; Institutional Resources; Library; Course Offerings; Curriculum; Enrollment; Admissions; Learning; Student Portal Navigation; Authenticated Activity; Authenticated Notifications; Chat Agent; and multi-tab workspace navigation.
+
+This list is a component/import inventory only. It does not prove each component has complete lifecycle coverage, that every module ID maps to a dedicated component, or that its backend workflow is fully accepted. The generic DomainWorkspace remains a separate fallback/scope surface. Each dedicated workspace still requires API contract, tenant/role enforcement, response validation, persistence, audit/outbox, accessibility, tests and live acceptance.
