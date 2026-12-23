@@ -10,6 +10,8 @@ function record(value: unknown, allowed: string[]): Record<string, unknown> {
   }
   return value as Record<string, unknown>;
 }
+function text(value: unknown, field: string, max: number): string;
+function text(value: unknown, field: string, max: number, optional: true): string | null;
 function text(value: unknown, field: string, max: number, optional = false): string | null {
   if (optional && (value === undefined || value === null || value === "")) return null;
   if (typeof value !== "string" || !value.trim() || value.trim().length > max) throw new TypeError(field + " must be a non-empty string of at most " + max + " characters");
