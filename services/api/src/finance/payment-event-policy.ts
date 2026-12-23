@@ -130,6 +130,8 @@ export function applyVerifiedPaymentEvent(current: PaymentIntent, input: unknown
   if (amount(event.amountMinor)!==current.amountMinor || event.currency!==current.currency) fail("Verified provider amount and currency must exactly match the payment intent.");
   const occurredAt=timestamp(event.occurredAt,"occurredAt"), receivedAt=timestamp(event.receivedAt,"receivedAt"), verifiedAt=timestamp(proof.verifiedAt,"verifiedAt");
   if (occurredAt>receivedAt || verifiedAt>receivedAt) fail("Provider event and verification timestamps cannot follow receipt time.");
+  if (occurredAt<current.createdAt) fail("Provider event cannot predate the payment intent.");
+  if (current.expiresAt && occurredAt>current.expiresAt) fail("Provider event occurred after the payment intent expired.");
   const transitions:Record<PaymentStatus,readonly PaymentEventType[]> = {
     pending:["authorized","captured","failed","cancelled"],
     authorized:["captured","failed","voided"],
