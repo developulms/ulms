@@ -537,3 +537,12 @@ The following clarifications strengthen the global research baseline and are imp
 - Map Quebec privacy obligations to jurisdiction profiles, privacy impact assessment workflow, data-flow/subprocessor inventory, cross-border transfer agreements, privacy defaults, retention and rights-request processing.
 - Map AI Act use-case assessment to admissions, progression, assessment, analytics and AI gateway modules; keep high-impact decisions subject to accountable human review.
 - Map MongoDB transaction requirements to the shared persistence conventions, transactional outbox/inbox, migration discipline and replica-set integration acceptance.
+
+
+### Hosting and infrastructure provider capability research — implementation update
+
+- ULMS now has a provider-independent deployment architecture and a capability-based hosting-provider manifest policy. The provider-family catalogue currently recognises AWS, Azure, GCP, Cloudflare, Vercel, Netlify, GitHub Pages, Namecheap, Bluehost, Render, Railway and DigitalOcean.
+- Treat provider names as catalogue identifiers only. A manifest must declare supported resource types and capabilities; static-site support must not imply Node.js/API, worker, private-network, database, queue, secrets or observability support. Runtime and managed-service claims require provider-specific adapter evidence, account verification and sandbox certification.
+- Production deployment must remain gated by independent approval, current authorization, tenant-bound configuration, budget checks, network isolation, backup/recovery controls and prohibition of synthetic demo data. Provider credentials belong in a secret manager and must never be copied into manifests, source control or logs.
+- The merged capability catalogue is policy/test evidence, not an implemented provider connector, live plan discovery service, infrastructure provisioner or deployment engine. Each adapter requires its own integration tests, credential lifecycle, idempotent provisioning, rollback/compensation, drift detection and operational telemetry before production use.
+- Traceability: MAC-002/MAC-003/MAC-004, PLT-003, IAM-008, OPS deployment/backup/monitoring, developer integrations and hosting workspace. PR #1062 established provider-independent architecture; PR #1063 extended the capability catalogue and validation tests.
