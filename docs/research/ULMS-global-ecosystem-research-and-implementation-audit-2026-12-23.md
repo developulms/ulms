@@ -441,3 +441,50 @@ Official references:
 7. Revisit finance message versions and reconciliation mappings whenever the ISO 20022 catalogue changes.
 
 Research is not a substitute for jurisdiction-specific legal review, payment-provider certification, 1EdTech conformance testing or production acceptance.
+
+
+## Official-source validation addendum — 2026-12-23
+
+The following official source checks were re-run on 23 December 2026. These are design inputs, not claims of ULMS conformance or legal compliance.
+
+### 1EdTech Edu-API
+- The 1EdTech Standards Portal lists the Edu-API v1.0 specification as **Final**, its Best Practices and Implementation Guide v1.0 as **Candidate Final**, and its conformance/certification guide as **Final**.
+- The Gradebook Service v1.0 is listed as **Public Candidate Final**.
+- ULMS should version the base specification and the gradebook service independently, implement only the selected stable/candidate profile, and clearly label candidate support. Certification must not be claimed without the relevant 1EdTech certification process.
+
+Sources:
+- https://standards.1edtech.org/edu-api/
+- https://www.1edtech.org/standards/edu-api
+
+### EU AI Act — current consolidated implementation dates
+The European Commission's AI Act Service Desk and Commission policy page reflect the Digital Omnibus amendments:
+- Annex III high-risk systems: 2 December 2027.
+- Annex I product-embedded high-risk systems: 2 August 2028.
+- Transparency rules under Article 50: 2 August 2026.
+- General-purpose AI obligations and governance milestones: 2 August 2025.
+
+ULMS must classify each AI use case by actual intended purpose and legal criteria; do not treat all education-related AI as automatically high-risk. Maintain an inventory, impact/risk assessment, oversight, logs, transparency and review/appeal controls where applicable.
+
+Sources:
+- https://ai-act-service-desk.ec.europa.eu/en/ai-act/faq/when-does-ai-act-go-effect-what-its-timeline-implementation
+- https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
+- https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng
+
+### Accessibility
+W3C's WCAG 2.2 guidance recommends using the latest WCAG version to maximize future applicability. Keep WCAG 2.2 AA as the ULMS engineering target, with automated checks supplemented by manual keyboard, screen-reader and assistive-technology tests.
+
+Source: https://www.w3.org/TR/WCAG22/
+
+### Québec cross-border transfer
+The current Québec statute text confirms section 17's requirement for a privacy impact assessment before communicating personal information outside Québec, taking account of sensitivity, purposes, safeguards (including contractual) and the receiving jurisdiction's legal framework. This must be modeled as an institution-controlled vendor/transfer approval workflow, not inferred from a cloud region label.
+
+Source: https://www.legisquebec.gouv.qc.ca/en/pdf/cs/P-39.1.pdf
+
+### ISO 20022
+The official catalogue exposes current approved message-definition versions, Message Definition Reports, usage guides, schemas and examples. Payment adapters should pin a message version and usage guide, preserve original message references and include versioned conformance fixtures.
+
+Sources:
+- https://www.iso20022.org/catalogue-messages
+- https://www.iso.org/standard/20022-1
+
+**Source freshness note:** standards status, regulatory timelines and catalogue versions are subject to change. Revalidate before implementation release, institutional procurement or legal sign-off.
