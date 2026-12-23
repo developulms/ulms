@@ -373,7 +373,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001"
     ],
     "status": "In progress",
-    "acceptance": "Tenant-scoped student profile API resolves self-service identity through active membership and identity links, supports registrar operations, optimistic versions, idempotent writes and transactional outbox; authenticated student workspace uses a shared tenant-bound response contract. Permission catalogue/grant provisioning, exact-head replica-set HTTP and browser acceptance remain outstanding."
+    "acceptance": "Tenant-scoped student profile API resolves self-service identity through active membership and identity links, supports registrar operations, optimistic versions, idempotent writes and transactional outbox; authenticated student workspace uses a shared tenant-bound response contract. PR #1030 adds deterministic bounded email validation with domain-label and length checks. Permission catalogue/grant provisioning, browser E2E and privacy/records-lifecycle acceptance remain outstanding."
   },
   {
     "id": "PPL-002",
@@ -450,7 +450,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "INT-004"
     ],
     "status": "In progress",
-    "acceptance": "Payments use provider adapters, idempotency, secure status handling and reconciliation."
+    "acceptance": "Payment intent policy binds tenant-owned provider references and accepts only matching trusted-adapter verification evidence, amount/currency and monotonic terminal states; PR #1028 enforces provider-event occurrence within the persisted intent creation/expiry window. Provider-specific signature verification, durable idempotency, ledger/audit/outbox posting, reconciliation and Finance workspace remain outstanding."
   },
   {
     "id": "FIN-004",
@@ -482,7 +482,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "FIN-003"
     ],
     "status": "In progress",
-    "acceptance": "Refund request policy binds a request to a captured tenant-owned payment and matching original FIN-002 ledger credit; reserves requested/approved/submitted/settled amounts to prevent over-refund; enforces maker-checker separation, provider-reference binding and matching trusted-adapter verification. Durable reservations, transactional ledger/audit/outbox, provider refund adapters, APIs, workspaces and replica-set/browser acceptance remain outstanding."
+    "acceptance": "Refund request policy binds a request to a captured tenant-owned payment and matching original FIN-002 ledger credit; reserves requested/approved/submitted/settled amounts to prevent over-refund; enforces maker-checker separation, provider-reference binding and matching trusted-adapter verification. PR #1029 enforces review-after-request, submission-after-approval and verified-outcome-after-submission chronology. Durable reservations, transactional ledger/audit/outbox, provider refund adapters, APIs, workspaces and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "FIN-007",
