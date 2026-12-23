@@ -24,10 +24,11 @@ test("requires an explicit audience and valid bounded content", () => {
   assert.throws(() => validateAnnouncementCommand({ ...command, body: "x".repeat(20001) }, context), /body/);
 });
 
-test("scheduled commands require a timestamp and draft commands cannot carry one", () => {
+test("scheduled commands require an explicit-offset timestamp and drafts cannot carry one", () => {
   assert.throws(() => validateAnnouncementCommand({ ...command, state: "SCHEDULED" }, context), /require publishAt/);
   const scheduled = validateAnnouncementCommand({ ...command, state: "SCHEDULED", publishAt: "2026-12-21T08:00:00+01:00" }, context);
   assert.equal(scheduled.publishAt, "2026-12-21T07:00:00.000Z");
+  assert.throws(() => validateAnnouncementCommand({ ...command, state: "SCHEDULED", publishAt: "2026-12-21T08:00:00" }, context), /explicit UTC offset/);
   assert.throws(() => validateAnnouncementCommand({ ...command, publishAt: stamp }, context), /only valid/);
 });
 
@@ -52,4 +53,45 @@ test("validates server record tenant identity, lifecycle evidence and timestamps
   assert.throws(() => validateAnnouncementRecord(record, { tenantId: "tenant-b" }), /different tenant/);
   assert.throws(() => validateAnnouncementRecord({ ...record, publishedAt: null }), /requires publishedAt/);
   assert.throws(() => validateAnnouncementRecord({ ...record, updatedAt: "2026-12-19T10:00:00.000Z" }), /out of order/);
+});
+
+test("rejects accessor, hidden, symbol, inherited and unknown object properties without invoking getters", () => {
+  let invoked = false;
+  const accessor = { ...command };
+  Object.defineProperty(accessor, "title", { enumerable: true, get() { invoked = true; return "unsafe"; } });
+  assert.throws(() => validateAnnouncementCommand(accessor, context), /data properties/);
+  assert.equal(invoked, false);
+
+  const hidden = { ...command };
+  Object.defineProperty(hidden, "internal", { value: "hidden", enumerable: false });
+  assert.throws(() => validateAnnouncementCommand(hidden, context), /unsupported property/);
+  const symbol = { ...command, [Symbol("secret")]: "x" };
+  assert.throws(() => validateAnnouncementCommand(symbol, context), /unsupported property/);
+  const inherited = Object.assign(Object.create({ tenantId: "tenant-a" }), { ...command });
+  assert.throws(() => validateAnnouncementCommand(inherited, context), /inherit/);
+  assert.throws(() => validateAnnouncementCommand({ ...command, extra: true }, context), /unsupported property/);
+});
+
+test("rejects hostile audience scope properties and sparse arrays", () => {
+  let invoked = false;
+  const scope = { kind: "ROLE", tenantId: "tenant-a", targetId: "STUDENT" };
+  Object.defineProperty(scope, "targetId", { enumerable: true, get() { invoked = true; return "STUDENT"; } });
+  assert.throws(() => validateAnnouncementCommand({ ...command, audience: [scope] }, context), /data properties/);
+  assert.equal(invoked, false);
+  const sparse = [];
+  sparse.length = 1;
+  assert.throws(() => validateAnnouncementCommand({ ...command, audience: sparse }, context), /sparse/);
+  const extra = [...command.audience];
+  extra.metadata = "unexpected";
+  assert.throws(() => validateAnnouncementCommand({ ...command, audience: extra }, context), /custom or sparse/);
+});
+
+test("rejects accessor-backed server response and unsafe expected identity", () => {
+  let invoked = false;
+  const response = { id: "notice-1", tenantId: "tenant-a", version: 1, state: "PUBLISHED", createdAt: stamp, updatedAt: stamp, createdBy: "operator-1", title: command.title, body: command.body, audience: command.audience, publishedAt: stamp };
+  Object.defineProperty(response, "id", { enumerable: true, get() { invoked = true; return "notice-1"; } });
+  assert.throws(() => validateAnnouncementRecord(response), /data properties/);
+  assert.equal(invoked, false);
+  const expected = Object.defineProperty({}, "tenantId", { enumerable: true, get() { invoked = true; return "tenant-a"; } });
+  assert.throws(() => validateAnnouncementRecord({ ...response, id: "notice-1" }, expected), /data properties/);
 });
