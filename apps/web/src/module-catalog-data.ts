@@ -558,7 +558,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-003"
     ],
     "status": "In progress",
-    "acceptance": "Tenant-scoped immutable policy supports draft, independent approval, scheduled/immediate publication and audited withdrawal. Persistence, authenticated APIs, audience validation, audit/outbox, delivery integration and production acceptance remain open."
+    "acceptance": "Tenant-scoped immutable policy supports draft, independent approval, scheduled/immediate publication and audited withdrawal; merged PR #759 adds a frontend command/response contract with strict data-only payload validation, trusted tenant/actor binding, same-tenant non-duplicate audience scopes (maximum 100), bounded content, explicit-offset timestamps, idempotency/version checks and tenant-bound response/lifecycle validation. Adversarial regression tests cover accessors, hidden/symbol/inherited/unknown fields and sparse/custom arrays. Backend persistence, publisher authorization, trusted audience resolution, scheduled publication worker, withdrawal API, audit/outbox, delivery integration and production acceptance remain open."
   },
   {
     "id": "COM-002",
