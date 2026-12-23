@@ -1,8 +1,22 @@
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
-const PROVIDERS = new Set(["vercel", "aws", "azure", "gcp", "cloudflare"]);
-const RESOURCES = new Set(["web-app", "api-service", "worker", "mongodb-cluster", "object-storage", "queue"]);
-const CAPABILITIES = new Set(["provision", "scale", "backup", "restore", "network-policy"]);
+// Catalogue identifiers are not proof of a live connector. Each service/plan still
+// requires capability evidence from a provider adapter before deployment.
+const PROVIDERS = new Set([
+  "aws", "azure", "gcp", "cloudflare", "vercel", "netlify", "github-pages",
+  "namecheap", "bluehost", "render", "railway", "digitalocean"
+]);
+const RESOURCES = new Set([
+  "static-site", "web-app", "api-service", "worker", "mongodb-cluster",
+  "object-storage", "queue", "identity-service", "observability"
+]);
+const CAPABILITIES = new Set([
+  "provision", "scale", "backup", "restore", "network-policy",
+  "static-web", "spa-fallback", "custom-domain", "managed-tls",
+  "node-runtime", "oci-runtime", "long-running-process", "scheduled-jobs",
+  "websockets", "private-network", "managed-mongodb", "object-storage",
+  "queue", "secret-manager", "metrics", "logs", "snapshots"
+]);
 const ENVIRONMENTS = new Set(["development", "preview", "production"]);
 const CLASSIFICATIONS = new Set(["public", "internal", "confidential", "restricted"]);
 function record(value: unknown): value is Record<string, any> {
@@ -38,7 +52,7 @@ export function createHostingProviderManifest(input: unknown) {
   for (const [field, values, allowlist, max] of [
     ["regions", input.regions, null, 100],
     ["resourceTypes", input.resourceTypes, RESOURCES, 10],
-    ["capabilities", input.capabilities, CAPABILITIES, 10]
+    ["capabilities", input.capabilities, CAPABILITIES, 22]
   ] as const) {
     if (!Array.isArray(values) || values.length < 1 || values.length > max ||
         values.some((value: unknown) => typeof value !== "string" || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(value) ||
