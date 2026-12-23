@@ -1,5 +1,28 @@
 const STATUSES = new Set(["PENDING", "ACTIVE", "SUSPENDED", "WITHDRAWN"]);
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function isValidEmail(value) {
+  if (value.length > 254) return false;
+  const at = value.indexOf("@");
+  if (at < 1 || at !== value.lastIndexOf("@") || at > 64 || at === value.length - 1) return false;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 32 || code === 127) return false;
+  }
+  const domain = value.slice(at + 1);
+  if (domain.length > 253 || domain.indexOf(".") < 1 || domain.endsWith(".")) return false;
+  const labels = domain.split(".");
+  if (labels.length < 2) return false;
+  for (const label of labels) {
+    if (label.length < 1 || label.length > 63 || label.startsWith("-") || label.endsWith("-")) return false;
+    for (let index = 0; index < label.length; index += 1) {
+      const code = label.charCodeAt(index);
+      const isLetter = (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+      const isDigit = code >= 48 && code <= 57;
+      if (!isLetter && !isDigit && code !== 45) return false;
+    }
+  }
+  return true;
+}
 
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -35,7 +58,7 @@ export function validateStudentProfileCommand(value, context = {}) {
   const legalFamilyName = text(value.legalFamilyName, "legalFamilyName");
   const preferredName = optionalText(value.preferredName, "preferredName");
   const email = optionalText(value.email, "email", 254);
-  if (email && !EMAIL.test(email)) throw new TypeError("email must be a valid email address.");
+  if (email && !isValidEmail(email)) throw new TypeError("email must be a valid email address.");
   const phone = optionalText(value.phone, "phone", 40);
   if (phone && !/^[+0-9().\-\s]{6,40}$/.test(phone)) throw new TypeError("phone contains unsupported characters or length.");
   const dateOfBirth = value.dateOfBirth == null ? null : isoDate(value.dateOfBirth, "dateOfBirth");
@@ -71,7 +94,7 @@ export function validateStudentProfileRecord(value, expected = {}) {
   const legalFamilyName = text(value.legalFamilyName, "legalFamilyName");
   const preferredName = optionalText(value.preferredName, "preferredName");
   const email = optionalText(value.email, "email", 254);
-  if (email && !EMAIL.test(email)) throw new TypeError("email must be a valid email address.");
+  if (email && !isValidEmail(email)) throw new TypeError("email must be a valid email address.");
   const phone = optionalText(value.phone, "phone", 40);
   const dateOfBirth = value.dateOfBirth == null ? null : isoDate(value.dateOfBirth, "dateOfBirth");
   const updatedAt = value.updatedAt;
