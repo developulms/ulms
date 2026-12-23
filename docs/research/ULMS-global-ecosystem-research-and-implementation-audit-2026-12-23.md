@@ -413,7 +413,7 @@ Primary sources: https://docs.moodle.org/dev/Moodle_architecture ; https://docs.
 
 
 ## Parallel staff-domain hardening — 2026-12-23
-- PR #1040: PPL-002 staff-profile proposal and approval validator descriptor-safety hardening; a first CI run exposed a faulty sparse-array test fixture (not a production defect). The fixture was corrected and a new CI run is pending. Do not merge before exact-head CI is green.
+- PR #1040: PPL-002 staff-profile proposal and approval validator descriptor-safety hardening merged at `5b2b688db352e20edb1303af2813ed2e66e6fc1e` after exact-head API tests, workspace build/typecheck, CodeQL, API image, dependency review and governance passed. The first CI run exposed a faulty sparse-array test fixture (not a production defect); the fixture was corrected and the full rerun passed. Do not merge before exact-head CI is green.
 - PR #1041: PPL-003 responsibility-assignment policy rejects unknown/accessor/symbol/inherited fields and validates bounded dense arrays. Exact-head checks are pending.
 - PR #1042: PPL-004 staff scheduling policy rejects unsafe assignment/availability/existing-booking records and malformed arrays. Exact-head checks are pending.
 - These are independent policy-hardening slices, not completion of PPL-002, PPL-003 or PPL-004.
