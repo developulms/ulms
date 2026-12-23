@@ -47,3 +47,13 @@ test("response validation rejects malformed and oversized email addresses", () =
  }
  assert.throws(() => validateStudentProfileRecord({ ...record, phone: "call me" }), /phone/);
 });
+
+test("response validation accepts phone values supported by the command contract", () => {
+ const record = { id: "p", tenantId: "tenant-a", studentId: "student-1", version: 1, status: "ACTIVE", legalGivenName: "Ada", legalFamilyName: "Lovelace", updatedAt: "2026-12-20T10:00:00.000Z" };
+ for (const phone of ["+31 10 123 4567", "+1 (514) 555-0100", "0044-20-1234-5678"]) {
+  assert.equal(validateStudentProfileRecord({ ...record, phone }).phone, phone);
+ }
+ for (const phone of ["call me", "123/456", "abc12345"]) {
+  assert.throws(() => validateStudentProfileRecord({ ...record, phone }), /phone/);
+ }
+});
