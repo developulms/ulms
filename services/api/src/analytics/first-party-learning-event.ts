@@ -1,4 +1,4 @@
-const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
+const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const EVENT_TYPES = new Set([
   "course.viewed", "lesson.started", "lesson.completed", "resource.opened",
   "resource.downloaded", "assignment.started", "assignment.submitted",
