@@ -98,3 +98,23 @@ test("rejects symbol and non-enumerable properties at creation, release and revo
   assert.throws(() => revokePersonDocument(released, tenant, hiddenRevocation), BadRequestException);
   assert.throws(() => revokePersonDocument(released, tenant, { ...hiddenRevocation, [Symbol("hidden")]: true }), BadRequestException);
 });
+
+test("rejects malformed stored lifecycle metadata before release or revocation", () => {
+  const quarantined = createPersonDocumentMetadata(input(), tenant);
+  assert.throws(() => releasePersonDocument({ ...quarantined, state: "available" }, tenant, cleanRelease()), BadRequestException);
+  assert.throws(() => releasePersonDocument({ ...quarantined, uploadedBy: " " }, tenant, cleanRelease()), BadRequestException);
+  assert.throws(() => releasePersonDocument({ ...quarantined, sizeBytes: 0 }, tenant, cleanRelease()), BadRequestException);
+  const released = releasePersonDocument(quarantined, tenant, cleanRelease());
+  assert.throws(() => revokePersonDocument({ ...released, releasedBy: "staff-uploader" }, tenant, {
+    revokedBy: "registrar-admin", revokedAt: "2026-01-04T00:00:00.000Z", reason: "Superseded"
+  }), BadRequestException);
+  assert.throws(() => revokePersonDocument({ ...released, releasedAt: "not-a-date" }, tenant, {
+    revokedBy: "registrar-admin", revokedAt: "2026-01-04T00:00:00.000Z", reason: "Superseded"
+  }), BadRequestException);
+  const revoked = revokePersonDocument(released, tenant, {
+    revokedBy: "registrar-admin", revokedAt: "2026-01-04T00:00:00.000Z", reason: "Superseded"
+  });
+  assert.throws(() => revokePersonDocument({ ...revoked, revokedAt: "2026-01-02T00:00:00.000Z" }, tenant, {
+    revokedBy: "registrar-admin", revokedAt: "2026-01-05T00:00:00.000Z", reason: "Again"
+  }), BadRequestException);
+});
