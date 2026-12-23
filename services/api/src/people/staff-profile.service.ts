@@ -13,7 +13,7 @@ interface StaffProfileDocument extends TenantOwnedDocument {
   givenName: string; familyName: string; displayName?: string;
   affiliations: readonly { organizationReference: string; type: string; effectiveFrom: string; effectiveTo?: string }[];
   effectiveFrom: string; effectiveTo?: string; status: "draft"|"active"|"suspended"|"ended"; version: number;
-  createdBy: string; updatedBy: string; createdAt: Date; updatedAt: Date;
+  createdBy: string; updatedBy: string; createdAt: Date; updatedAt: Date; proposalHash: string;
   approval?: { requesterReference: string; approverReference: string; approvedAt: string; authorizationReference: string; auditReference: string };
 }
 @Injectable()
@@ -50,11 +50,16 @@ export class StaffProfileService {
         throw new ConflictException("A staff profile already exists for this profile reference.");
       }
       const now = new Date();
-      const document = {
-        _id: randomUUID(), tenantId: context.tenantId, ...proposal, version: 1,
-        proposalHash: hash, createdBy: context.subjectId, updatedBy: context.subjectId,
-        createdAt: now, updatedAt: now
-      } as StaffProfileDocument & { proposalHash: string };
+      const document: StaffProfileDocument = {
+        _id: randomUUID(), tenantId: context.tenantId,
+        profileReference: proposal.profileReference, personReference: proposal.personReference,
+        staffNumber: proposal.staffNumber, givenName: proposal.givenName, familyName: proposal.familyName,
+        ...(proposal.displayName === undefined ? {} : { displayName: proposal.displayName }),
+        affiliations: proposal.affiliations, effectiveFrom: proposal.effectiveFrom,
+        ...(proposal.effectiveTo === undefined ? {} : { effectiveTo: proposal.effectiveTo }),
+        status: "draft", version: 1, proposalHash: hash,
+        createdBy: context.subjectId, updatedBy: context.subjectId, createdAt: now, updatedAt: now
+      };
       await this.profiles.insertOne(document, session);
       await this.outbox.append({
         eventType: "people.staff.profile.proposed", schemaVersion: 1,
