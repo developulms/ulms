@@ -1,16 +1,16 @@
 # Repository parity register
 
-**Baseline observed:** 2026-12-21 (permissions rechecked)  
+**Baseline observed:** 2026-12-23 (permissions and repository sizes rechecked)  
 **Canonical product:** one ULMS ecosystem, represented in two GitHub repositories.
 
 ## Repositories
 
 | Repository | Default branch | Observed repository size | Access |
 |---|---|---:|---|
-| `helloinnovators4/ulms` | `main` | 4,136 KB (historical snapshot) | Pull / read-only |
-| `developulms/ulms` | `main` | 7,881 KB (historical snapshot) | Admin / maintain / push |
+| `helloinnovators4/ulms` | `main` | 9,447 KB (repository API observation, 2026-12-23) | Admin / maintain / push |
+| `developulms/ulms` | `main` | 15,503 KB (repository API observation, 2026-12-23) | Admin / maintain / push |
 
-Both repositories are reachable. The live connected account for `developulms` has write access; the live connected account for `helloinnovators4` currently has pull-only access. The original repository therefore cannot be updated through the currently connected original account. Repository sizes above are historical values, not remeasured in this permission check. This register does not assert byte-for-byte synchronization.
+Both repositories are reachable. The connected GitHub accounts currently have admin/maintain/push access to both repositories. This was rechecked against the repository permission objects on 2026-12-23; the earlier pull-only statement is superseded. Repository sizes above are historical values, not remeasured in this permission check. This register does not assert byte-for-byte synchronization.
 
 ## Verified differences requiring reconciliation
 
@@ -1283,3 +1283,28 @@ No whole module is accepted or verified complete. ANA-003 still needs durable jo
 - Primary `developulms/ulms`: PR #1001 merged at `e401e9be8f2ea9641183f4c30b5a881cc3d44246` after exact-head CI, CodeQL, dependency review, API container build and repository governance all passed. It hardens the OPS-003 health-alert rule/sample parser to reject symbol, non-enumerable and accessor-backed fields without invoking getters. OPS-003/MAD-001 remain partial; no telemetry collection, durable alert-state store, notification delivery or incident lifecycle is added.
 - Primary catalogue remains **91 In progress / 0 Planned / 0 fully accepted / 0 verified complete**.
 - Companion catalogue remains **75 In progress / 16 Planned**; no OPS-003 source-code port is claimed.
+
+
+## Live repository and execution checkpoint — 2026-12-23 07:04 +03:00
+
+### Corrected access and repository measurements
+
+The connected GitHub account for each owner was queried directly on 2026-12-23. Both `developulms/ulms` and `helloinnovators4/ulms` report admin, maintain, pull and push permissions; both default branches are `main`. The prior statement that the original repository was pull-only is stale and is superseded. Repository API sizes at this observation were 15,503 KB for development and 9,447 KB for original; sizes are not measures of implementation completeness.
+
+### Latest observed mainline commits
+
+- Development `developulms/ulms`: latest observed commit `d4f7f96da603e183143cf8480f6594070039b4fe` — payment-provider event lifetime validation. Recent merged increments include PR #1027 (COM-001 scheduled publication guard) and PR #1028 (payment-intent validity-window guard). PR #1029 (refund lifecycle timestamp ordering) is an open draft and must not be represented as merged.
+- Original `helloinnovators4/ulms`: latest observed commit `894aa9597dd3892a3b147f1853ff1ef2e700c248` — mirrored whole-ecosystem research audit. Its exact-head push workflows observed at this checkpoint: ULMS CI, CodeQL, dependency vulnerability audit and repository governance all completed successfully.
+- Development exact-head push workflows for `d4f7f96da603e183143cf8480f6594070039b4fe`: repository governance and API container image completed successfully; ULMS continuous integration and CodeQL were still in progress. Recheck before declaring the head fully green.
+
+### Canonical programme and acceptance status
+
+- Development canonical catalogue: 91 atomic modules, 91 In progress, 0 Planned, 0 fully accepted and 0 verified complete.
+- Original companion catalogue: 91 atomic modules, 75 In progress, 16 Planned, 0 fully accepted and 0 verified complete.
+- These are separate dated roadmap classifications, not completion percentages. All 91 live-acceptance states remain unverified; no module is promoted to complete by this checkpoint.
+- Cross-cutting frontend acceptance remains open under development issue #641. Its required gates include real authenticated tenant-safe domain workflows, role journeys, MAC/MAD, PWA/device lifecycle, E2E tests and live deployment evidence.
+- The development refund hardening draft PR #1029 remains open; its own scope states that persistence, adapter verification, idempotent webhook ingestion, ledger reversal/posting, reconciliation and replica-set HTTP/browser acceptance remain outstanding.
+
+### Reconciliation and safety rules
+
+Keep the two repositories independently governed. Preserve the original MongoDB-native API/security/Gradebook/migration/replica-set evidence and the development repository's broader 91-module frontend/domain work. Reconcile by stable module ID, domain contract and test evidence; do not wholesale-copy files, manifests or toolchains. A green workflow is commit-scoped and does not establish live acceptance or production readiness.
