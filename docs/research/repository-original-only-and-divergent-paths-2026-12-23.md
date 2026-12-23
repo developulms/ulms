@@ -1,0 +1,481 @@
+# Original repository unique-path inventory — 2026-12-23
+
+> Generated from complete, non-truncated recursive Git Trees API responses for both default `main` branches. This is a path/hash inventory, not semantic equivalence or approval to copy/delete files.
+
+- Original tree: `85db1bcd1f0e051bd49ed21b1ad7f7f09cb57da7`; 505 blobs.
+- Development tree: `4d0e42a410c8564b4e933bea5b14add7bdb3800d`; 1160 blobs.
+- Original-only paths: 412.
+- Shared paths with different blob SHA: 49.
+
+## Original-only files
+
+Each entry includes the original Git blob SHA so reviewers can fetch and compare exact content. Every path is retained here; no omissions by sampling.
+
+- `.github/workflows/dependency-audit.yml` — `8cdc2b43859738a3c639ff92bcc2c197589eed44`
+- `apps/api/jest.config.cjs` — `e40e71232e5496c1a91a201936783015afc467f0`
+- `apps/api/nest-cli.json` — `d7214eb5254fcd5bf04e61b906c310a00e9dde0c`
+- `apps/api/package.json` — `62705fbc9b81fb846fbc70ada8ed28cc1ade8479`
+- `apps/api/src/academic/course-result-release.types.ts` — `e5eb6b546bdfd27b13d35fb425d7118612cd065f`
+- `apps/api/src/academic/gradebook.controller.ts` — `a2f0e349801d005e5a6f1b7fc2f23dd3fb8f4180`
+- `apps/api/src/academic/gradebook.course-result-release.spec.ts` — `2112cdbf5dffc1fc757066c973e4bbfd662e8c27`
+- `apps/api/src/academic/gradebook.service.spec.ts` — `ec27062905b430d629d7f10b94c3b30bd8bfb877`
+- `apps/api/src/academic/gradebook.service.ts` — `aea8c7fb3e735ef82856f67b42cfc48bd065f09c`
+- `apps/api/src/academic/gradebook.types.ts` — `f1b14f001302f2e4b18d55b1aaa6f5e53797d08e`
+- `apps/api/src/admissions/admissions-outbox-writer.spec.ts` — `b8496aca7bbb7c4c40896b17fee05180851b5cf7`
+- `apps/api/src/admissions/admissions-outbox-writer.ts` — `7186776d2cc14c61bf5f8ef2ef44e25989ba8a34`
+- `apps/api/src/admissions/admissions.controller.ts` — `f2610fe2019b2e12b879ab1f2920cd9ab8bce456`
+- `apps/api/src/admissions/admissions.service.ts` — `b7ba340cb40ba19daaed13cc75bf61ad00060788`
+- `apps/api/src/admissions/admissions.types.ts` — `46a3e0d66bfb8ca58ff1787d8cffdf4417102587`
+- `apps/api/src/admissions/admissions.validation.spec.ts` — `f418ca82c5a336711ab92c52090230e98a4cf2c3`
+- `apps/api/src/admissions/admissions.validation.ts` — `2245e4ee046a3ffd4c3ecfca67785cd60cd27d04`
+- `apps/api/src/app.module.spec.ts` — `b0c663d0f3ea126a430a74e01f87a6cad9139a0d`
+- `apps/api/src/app.module.ts` — `df98798ea19178b4af06d13e3ced2b5fd2b60f15`
+- `apps/api/src/communications/notifications-outbox-writer.ts` — `20b0d3eea055c01cb56ba935647937a5e65730bc`
+- `apps/api/src/communications/notifications.controller.ts` — `faec5e1308c9de56e407f0320266fda9e2fc16d9`
+- `apps/api/src/communications/notifications.service.spec.ts` — `8e9e2b7f84168dd0af4186b12b77130de163345a`
+- `apps/api/src/communications/notifications.service.ts` — `0c720055f9549803a71f5b87c7e2ef77c1d9e799`
+- `apps/api/src/communications/notifications.types.ts` — `cf38d1644d593d9f5f3ad83ffe97bc79d20c1b05`
+- `apps/api/src/database/migrate.ts` — `368db1c17f3586dfbcf0600823d82bd9be17370a`
+- `apps/api/src/database/migrations/academic-course-result-release-20261130.spec.ts` — `d3b8b78b9030da745764a8b9118b98fe48328635`
+- `apps/api/src/database/migrations/academic-course-result-release-20261130.ts` — `51bf7b74b95c6dbf84c635f88976820e5d7bfd37`
+- `apps/api/src/database/migrations/academic-course-result-snapshots-20261130.spec.ts` — `ae8d2f1a4b841ffd7dd7aed80f8d29f00370bef1`
+- `apps/api/src/database/migrations/academic-course-result-snapshots-20261130.ts` — `755846762324c37de8ca844429e123012257710b`
+- `apps/api/src/database/migrations/academic-grade-schemes-20261130.spec.ts` — `9d56a831653adc6fbf4ce1dc00c3efa5e4d339e8`
+- `apps/api/src/database/migrations/academic-grade-schemes-20261130.ts` — `11686eb01da5c945d7fc43c2b934745bc0c28200`
+- `apps/api/src/database/migrations/academic-grade-workflow-20261130.spec.ts` — `822619ac5641e444194a064e12613fa3a8d86714`
+- `apps/api/src/database/migrations/academic-grade-workflow-20261130.ts` — `068fedf2657a8a627d250c484af71b42fa8c0222`
+- `apps/api/src/database/migrations/academic-gradebook-20261130.spec.ts` — `f463d08877eabf84ad1062e289da10cdd9953600`
+- `apps/api/src/database/migrations/academic-gradebook-20261130.ts` — `01926fb9cde290dd476383f4788e4214699a784c`
+- `apps/api/src/database/migrations/academic-grading-scheme-lifecycle-20261130.spec.ts` — `fbdca9485840bc62cd53c6bdc5b1229ee278438f`
+- `apps/api/src/database/migrations/academic-grading-scheme-lifecycle-20261130.ts` — `536eaa4822bbad020fc9b5a02e7719aad1469c6e`
+- `apps/api/src/database/migrations/academic-roster-lookup-20261130.spec.ts` — `430ad2ca3859135749d9495023e70e3f9f87dfb0`
+- `apps/api/src/database/migrations/academic-roster-lookup-20261130.ts` — `07c3f061f0ef6f2c1a778d371222a0f39f3b713f`
+- `apps/api/src/database/migrations/academic-snapshot-student-provenance-20261130.spec.ts` — `30caa622b7a7e69105f5ae415deb3d77e803dfc1`
+- `apps/api/src/database/migrations/academic-snapshot-student-provenance-20261130.ts` — `108e26e02e01ea1f20e34d8cf1af3e8bb1a91bb3`
+- `apps/api/src/database/migrations/academic-student-result-history-index-20261130.spec.ts` — `87576d70e168ae32ba1ec5849ce3c8cb5aa23ba4`
+- `apps/api/src/database/migrations/academic-student-result-history-index-20261130.ts` — `c168db201ab85ead3a18213dc242980832ba0ccc`
+- `apps/api/src/database/migrations/admissions-applications-20261219.spec.ts` — `524ae30a948ed0cf5144dd377834933391f8be04`
+- `apps/api/src/database/migrations/admissions-applications-20261219.ts` — `4d16498aa05a76f11a5fda35863b4bad6ab14d8e`
+- `apps/api/src/database/migrations/communications-notifications-20261219.spec.ts` — `a34e66895847fef182ad0336d225ea8eb28d7417`
+- `apps/api/src/database/migrations/communications-notifications-20261219.ts` — `f3a0e2625be9ee6f9aec52f814ab23f13b263663`
+- `apps/api/src/database/migrations/platform-admin-approval-audit-coupling-20261129.spec.ts` — `bde1b39b60c59fa8310fd245a66d836e0f9b1db1`
+- `apps/api/src/database/migrations/platform-admin-approval-audit-coupling-20261129.ts` — `013ec097a1f359a8411b9ecc4f236a82cb11f60b`
+- `apps/api/src/database/migrations/platform-admin-approval-lifecycle-20261129.spec.ts` — `d92f221beedcb9890c4617477e88f87fc5ca3042`
+- `apps/api/src/database/migrations/platform-admin-approval-lifecycle-20261129.ts` — `d188acb6a39049ae2222225346843186edbc2e6b`
+- `apps/api/src/database/migrations/platform-admin-audit-20261129.spec.ts` — `e602f941ba4197845fd05fb3a84a0c3932d7e514`
+- `apps/api/src/database/migrations/platform-admin-audit-20261129.ts` — `e2b9fe2886021b936ff0f6cff14969de62890fa6`
+- `apps/api/src/database/migrations/platform-admin-authorization-20261129.spec.ts` — `2747299b1df75dd70f7fe2349710fdfff4c47f74`
+- `apps/api/src/database/migrations/platform-admin-authorization-20261129.ts` — `3290bf3d0174659ea2457e8078c54056b5ab8007`
+- `apps/api/src/database/migrations/platform-admin-authorization-outcomes-20261129.spec.ts` — `0fd8112c98da27aa77b210be6d48a0a8a9095c29`
+- `apps/api/src/database/migrations/platform-admin-authorization-outcomes-20261129.ts` — `80ba5600561ac70e43abbc05e5b0e0e89a58bc8b`
+- `apps/api/src/database/migrations/platform-admin-grant-inventory-20261129.spec.ts` — `615019eacccd77bb1f0effa5534e2c9a87847420`
+- `apps/api/src/database/migrations/platform-admin-grant-inventory-20261129.ts` — `f5fdbc1aaccf855c0bb1e2f14c05b460a1bb3693`
+- `apps/api/src/database/migrations/platform-admin-grant-lifecycle-20261129.spec.ts` — `3ea5d22d07ce4ddcd2660aae0485f0973b116577`
+- `apps/api/src/database/migrations/platform-admin-grant-lifecycle-20261129.ts` — `7ab250bffb0ed60b3486ad09c4f05d760c6a434c`
+- `apps/api/src/database/migrations/platform-audit-events-20261128.spec.ts` — `145fba32d5286e7a714028831068ad38497a4574`
+- `apps/api/src/database/migrations/platform-audit-events-20261128.ts` — `473ffe06f0b247794b6afcb5f20da58470333d9f`
+- `apps/api/src/database/migrations/platform-audit-membership-failure-20261129.spec.ts` — `1f3a66c231b47b6c4bd196c374ed5788a46d16f2`
+- `apps/api/src/database/migrations/platform-audit-membership-failure-20261129.ts` — `7f4d636b7842769f0618f0be7eb01924e269e366`
+- `apps/api/src/database/migrations/platform-demo-data-governance-20261129.spec.ts` — `206fe75add1c6c040b7c7091a5e75b98c388bff6`
+- `apps/api/src/database/migrations/platform-demo-data-governance-20261129.ts` — `b056985431b766a04df0b414994d0f5b9adf94fe`
+- `apps/api/src/database/migrations/platform-integration-governance-20261221.spec.ts` — `2cc05daa0a19eca7367092b17c1ecb95b50b1f89`
+- `apps/api/src/database/migrations/platform-integration-governance-20261221.ts` — `063d414e39beed8527ed71d8ab751c4606f4ca9f`
+- `apps/api/src/database/migrations/student-identity-link-revocation-20261130.spec.ts` — `cfbbbba8ac06ee28b524416e2f380969b79e4041`
+- `apps/api/src/database/migrations/student-identity-link-revocation-20261130.ts` — `aabf8bdda25d1293eaded223b47d05d1cd47254a`
+- `apps/api/src/database/migrations/student-identity-links-20261130.spec.ts` — `c7f9d207c511474b49a269ecaccf5a680481480e`
+- `apps/api/src/database/migrations/student-identity-links-20261130.ts` — `da1610f0fe3624b4bdd68a101353f8e424f253c3`
+- `apps/api/src/database/migrations/student-identity-projection-20261130.spec.ts` — `d7e78a44fb624615dc9da9bc9613417fec2ffd96`
+- `apps/api/src/database/migrations/student-identity-projection-20261130.ts` — `eadfa9fed90a1057b65cc6f7a9760a9bed1a0e3e`
+- `apps/api/src/database/migrations/tenant-audit-events-20261128.spec.ts` — `9e5d3d57abc9cf78774340fd549ed35d423a0944`
+- `apps/api/src/database/migrations/tenant-audit-events-20261128.ts` — `b0651f05d2cc389610f549b7fcaade139f5f2079`
+- `apps/api/src/database/migrations/tenant-authorization-policies-20261129.spec.ts` — `a5a6aee15d1663e4f861d7b0d92586357768d293`
+- `apps/api/src/database/migrations/tenant-authorization-policies-20261129.ts` — `a169b3377b6bbe61c5f48c22712c91bd3574ffd6`
+- `apps/api/src/database/migrations/tenant-institutional-resources-20261129.spec.ts` — `75f48f4e422d216a010cdca578c58996b43add8f`
+- `apps/api/src/database/migrations/tenant-institutional-resources-20261129.ts` — `97f38139f09e67f84a7b60d409b6759045b41d9f`
+- `apps/api/src/database/migrations/tenant-memberships-20261128.ts` — `8d4115f03cb620950bfa3df7633e1e5c57438fed`
+- `apps/api/src/database/mongo-audit-privilege-policy.spec.ts` — `4b9bee8c3c1438002586e3c8255a371321f294c3`
+- `apps/api/src/database/mongo-audit-privilege-policy.ts` — `45c83673d7a9011d551189f571b3dde7465f93b5`
+- `apps/api/src/database/mongo-client-construction-boundary.spec.ts` — `84de6c48e2b5796dd8dcdecec5ec72f7438e2f12`
+- `apps/api/src/database/mongo-database-config.spec.ts` — `808ac8ac90116397cf04938b46ab39eec4d4d497`
+- `apps/api/src/database/mongo-database-config.ts` — `4271ce2f83f79dca581990d215f644c8f001e4f1`
+- `apps/api/src/database/mongo-database.course-result-release.spec.ts` — `d7c0cf591500407d0cb4eb53ffa115395079d61e`
+- `apps/api/src/database/mongo-database.service.spec.ts` — `9cfd7440665985ab1a22e31ad854f3f006230484`
+- `apps/api/src/database/mongo-database.service.ts` — `152b8204a1d6f4c29086f528aa76915d4fd1e5a0`
+- `apps/api/src/database/mongo-demo-data-persistence.spec.ts` — `dbf0c5d7c8d3184c682d391625ce379537c929f8`
+- `apps/api/src/database/mongo-tenant-policy-persistence.spec.ts` — `d7f4372e891c61af04ae3d640db3d5279356e898`
+- `apps/api/src/database/mongo-transaction.integration.spec.ts` — `3fccf2ccbd4c8439f2dfb8e5d74afee8f15a51f9`
+- `apps/api/src/database/mongodb-driver-import-boundary.spec.ts` — `6bbe427a34a947c6f53f6bb10e4373d930a61d67`
+- `apps/api/src/database/mongodb-raw-collection-access-boundary.spec.ts` — `5a1c3611509b77e4f2c0982844640f78e12cb499`
+- `apps/api/src/database/schema-migration-entrypoint-boundary.spec.ts` — `e0eef222ed2cfe28ff24a44c1730a7ce4912274d`
+- `apps/api/src/database/schema-migration-lock.spec.ts` — `ee4c4d69b4c1c924b28f6702bdbd8b1a1e33ef12`
+- `apps/api/src/database/schema-migration-lock.ts` — `e2b413544e7bb284a180517220934b8a1e119e8e`
+- `apps/api/src/database/schema-migration-runner.spec.ts` — `0defc0a0e79c68c3834d95a18777f8fc1ae48818`
+- `apps/api/src/database/schema-migration-runner.ts` — `3e203425bb3534101a92cc99c8d2da5933fef247`
+- `apps/api/src/database/tenant-scoped-collection.spec.ts` — `0a1936b855797362646bc78e842f72ce249f5f22`
+- `apps/api/src/database/tenant-scoped-collection.ts` — `8d32b4182d1b8d046f2845d99888a2bf8a3f60cc`
+- `apps/api/src/database/verify-mongodb-audit-privileges.ts` — `7f740ae03184d64ae26e23f8e90025707f6547c6`
+- `apps/api/src/main.ts` — `7a9d18f59ceb4d1b7e5cc58f6de3484efeca10fc`
+- `apps/api/src/RUNTIME-CONFIG.md` — `3c26c7bc3daaca4eaf772368d35ad556422e755a`
+- `apps/api/src/runtime-config.spec.ts` — `2f13cd620f43a19b784735e6a27345d443a0bd46`
+- `apps/api/src/runtime-config.ts` — `9c2ae110fdf8ebd4582ac2f5f78d1b9e27a47108`
+- `apps/api/src/security/audit-event-integrity.spec.ts` — `3ffe64195eafb4b14777a576458cd125300f5923`
+- `apps/api/src/security/audit-event-integrity.ts` — `0e55ad870685cf7a2b5a6eefd711f9906880d938`
+- `apps/api/src/security/audit-event.service.spec.ts` — `1c00afe724a0cbd57b36ccb4881e2a92f25ef499`
+- `apps/api/src/security/audit-event.service.ts` — `b79a5073f5f9d90c3eafe73a9d37336cae6b4ebc`
+- `apps/api/src/security/audit-event.types.ts` — `986732db6e2d87511e7c79f25737825390cd2d21`
+- `apps/api/src/security/authorization-policy-provider.spec.ts` — `d420689670f4d1cf73c1fd72d792f107efd22b4a`
+- `apps/api/src/security/authorization.guard.spec.ts` — `1c12b2a2f31838c876fae9ee7611960b397155b0`
+- `apps/api/src/security/authorization.guard.ts` — `d25c3b03f76c81c8e0a62b2d5807b7ef5d6f9a54`
+- `apps/api/src/security/authorization.service.spec.ts` — `ae9472f597db404ed1513602e2dbb173a10f061c`
+- `apps/api/src/security/authorization.service.ts` — `c03d08d14d76ea042195b895f0d01c223ee1e364`
+- `apps/api/src/security/authorization.types.ts` — `ec86ba9fe579b8a418f602072742bc9cd3b24624`
+- `apps/api/src/security/mac-authorization-policy.controller.spec.ts` — `87d2d18ccca0116e89941671dccee67300ecc4b3`
+- `apps/api/src/security/mac-authorization-policy.controller.ts` — `15778b86ae97eb88cc3914d850a103007dd001d1`
+- `apps/api/src/security/mac-demo-data.controller.spec.ts` — `f878731fa0a9d1ad5e2ab52c9877472806b684c2`
+- `apps/api/src/security/mac-demo-data.controller.ts` — `1d3c55722b99a9247900b680f3860ef5e9311760`
+- `apps/api/src/security/mac-platform-grant-inventory.controller.ts` — `598cbe42fe80a7420ff0b08dda41c940c1757d70`
+- `apps/api/src/security/master-admin-dashboard.controller.spec.ts` — `9386ae10e3199710fc64e2b22b2435df1cd0976a`
+- `apps/api/src/security/master-admin-dashboard.controller.ts` — `f4a3817472c23311d7d3f97c2ed23301a870f6ad`
+- `apps/api/src/security/master-admin-dashboard.service.spec.ts` — `9a40b550f2496c702eb2f2e870ff671c359c3630`
+- `apps/api/src/security/master-admin-dashboard.service.ts` — `032cc1ad4759913f74dca6fe57f674cbceee3970`
+- `apps/api/src/security/oidc-authentication.guard.spec.ts` — `3e690395e1d89abbf2fbdb9484deed8a9db7a6f9`
+- `apps/api/src/security/oidc-authentication.guard.ts` — `5fdabf39b8b053fb010aa3bb226fce5dceb2ff12`
+- `apps/api/src/security/oidc-jwt-verification.service.spec.ts` — `85d40f8b4aa056ef143c96336f0028e07f9d638b`
+- `apps/api/src/security/oidc-jwt-verification.service.ts` — `1aea193b80f1be9658e1c00971fd97d0c4814d4b`
+- `apps/api/src/security/platform-admin-approval.service.spec.ts` — `10312645a039cdd6973601d50e9643aa96ea60e8`
+- `apps/api/src/security/platform-admin-approval.service.ts` — `fdac37fb7536dee578d7ba6fcfc69d2de81ea6bb`
+- `apps/api/src/security/platform-admin-authorization.guard.spec.ts` — `932e5801d32a7570fe9ce6a33faf4c3085a145ed`
+- `apps/api/src/security/platform-admin-authorization.guard.ts` — `593b29f93868131f9667c9d0dedacdc387efe03d`
+- `apps/api/src/security/platform-admin-authorization.service.spec.ts` — `f981a527b748beaf79e7f4029098e88e7ffc9b97`
+- `apps/api/src/security/platform-admin-authorization.service.ts` — `1394e1a0afc8d0c3aaf6519816b76d8c84f9ccf9`
+- `apps/api/src/security/platform-admin-authorization.types.ts` — `2874259fb841722cc2e377d168e97bb9fe34e552`
+- `apps/api/src/security/platform-admin-grant-inventory.service.spec.ts` — `50b2f46801bb0af39eff6b3a553797fa9fc06baf`
+- `apps/api/src/security/platform-admin-grant-inventory.service.ts` — `75ac73bd314f11a3914241ace96320cab0196883`
+- `apps/api/src/security/platform-admin-grant.service.spec.ts` — `ebe925aeeefe3f34ca0907f178cf9c60b1b62ef2`
+- `apps/api/src/security/platform-admin-grant.service.ts` — `0dd083df4db959dd2fa8dd0cab732711abdc667b`
+- `apps/api/src/security/platform-audit-event-integrity.ts` — `31d5adffcf333f838413548d4cdc4f3bf702cdd0`
+- `apps/api/src/security/platform-audit-event.service.spec.ts` — `7247573da26c457cdc69060b91538cef5b945ed7`
+- `apps/api/src/security/platform-audit-event.service.ts` — `fb09afc4e4e50e1c6fe9f86c2926db1d365dadee`
+- `apps/api/src/security/platform-audit-event.types.ts` — `3e3ba2d441b4131c4f207162c12cf4cc1ee1e6dc`
+- `apps/api/src/security/platform-audit-read.controller.ts` — `c7e346e7658a16e0928e436150445eeeb9e11012`
+- `apps/api/src/security/platform-audit-read.service.spec.ts` — `87913e045731b78c8a11b09f0e03f0f4463037f5`
+- `apps/api/src/security/platform-audit-read.service.ts` — `9a02fe9081917f26c9ea19e12211e46a46af4f4f`
+- `apps/api/src/security/platform-authorization-policy.service.spec.ts` — `3dea7b7a22a52f6d3b7d6042816a1eee7de7cc58`
+- `apps/api/src/security/platform-authorization-policy.service.ts` — `0e12270627539169893423fc84fed9d3ca03910d`
+- `apps/api/src/security/platform-demo-data-fixtures.ts` — `9c71702d2464825f58557d32008a3dc4dd8146af`
+- `apps/api/src/security/platform-demo-data.service.spec.ts` — `97691fe197a069f37081676b8033f6f11f1c99ed`
+- `apps/api/src/security/platform-demo-data.service.ts` — `660aa8a6a0e3b7720084210d81a8fcdde03a90d4`
+- `apps/api/src/security/platform-demo-data.types.ts` — `39b3376f901ed6960412654a014df87f5188a70d`
+- `apps/api/src/security/platform-integration-administration-policy.spec.ts` — `18a00211234c42e88453688b5d1e9b62b571a9ef`
+- `apps/api/src/security/platform-integration-administration-policy.ts` — `1a70a78c832063025165676eb85e1c10d486b868`
+- `apps/api/src/security/README.md` — `6bde37b6e150872422001ce1f2e3ec380dbda3cd`
+- `apps/api/src/security/tenant-authorization-target-loader.spec.ts` — `1cb6b24dbf3d02ca3c4ec489c2a70e7d7cd6237b`
+- `apps/api/src/security/tenant-authorization-target-loader.ts` — `c9403eef148fa6d659856d7106435d7f09176d9c`
+- `apps/api/src/security/tenant-context.guard.spec.ts` — `5c49920066a7e2b28d071e37e2f51abe37b9d55b`
+- `apps/api/src/security/tenant-context.guard.ts` — `2b9c3e9e21b41ca8d9ae77a339ad65639d2315a4`
+- `apps/api/src/security/tenant-demo-fixture.controller.spec.ts` — `e2f2f483f849726434ef7746b6e7e61f0c0d7115`
+- `apps/api/src/security/tenant-demo-fixture.controller.ts` — `aab253580056e9ee478cc13ed77441ccd11f4ebc`
+- `apps/api/src/security/tenant-demo-fixture.service.spec.ts` — `7d99dbcc51d12007f4ee22bc90b4f67513f60dbe`
+- `apps/api/src/security/tenant-demo-fixture.service.ts` — `6335f6ee6656bae453a9ec2586afe70b9039923a`
+- `apps/api/src/security/tenant-membership.service.spec.ts` — `e157b0d294843e2695de8b7dda2f4e6554a10ff7`
+- `apps/api/src/security/tenant-membership.service.ts` — `9e484e3d3af5904b88d23a11898a3ba48afc79b6`
+- `apps/api/src/security/tenant-request-context.e2e.spec.ts` — `0a0f5f07ceb64cacc0030006c54d4c518f0d3b4e`
+- `apps/api/src/security/tenant-request-context.spec.ts` — `a3a69b0618ec1f253d4116c0f0bc188dc60477ce`
+- `apps/api/src/security/tenant-request-context.ts` — `15dcb5ff622753b26fd8883897fc54cbd78706a4`
+- `apps/api/src/testing/demo-data-fixtures.ts` — `211d47bb10628b12a20209b3d9fcb77d79161c39`
+- `apps/api/tsconfig.json` — `1cea168bf20d39a79f091414316522be39e49fe9`
+- `apps/web/src/AcademicCalendarWorkspace.test.tsx` — `d33a31980ec1e218673b0418f78ecc5b3ac21fd6`
+- `apps/web/src/AcademicCalendarWorkspace.tsx` — `1b5691145724070d2149eec713caf8d92c72aee6`
+- `apps/web/src/AcademicStructureWorkspace.test.tsx` — `f2ca24276d706cc6743081a35a93fdd64517ccbc`
+- `apps/web/src/AcademicStructureWorkspace.tsx` — `87be7e1aeca0f4ac9c788376e9d5274e8740b572`
+- `apps/web/src/admissions-input.test.ts` — `7377261e21c81b2b140898cb8af8ac493851344a`
+- `apps/web/src/App.spec.tsx` — `6a67936ae9ecaf41aef20d6cecdde21c771c75d7`
+- `apps/web/src/auth/OidcSessionProvider.test.tsx` — `53f71fc20f6d4d545bfdb11dc4b6be8894338704`
+- `apps/web/src/auth/OidcSessionProvider.tsx` — `44819794b4421ae9914bb146d1efcd67a8f7f762`
+- `apps/web/src/AuthenticatedNotificationsWorkspace.test.tsx` — `fef8ad93be58b5dd1b5e3e1967da74ae28a5b8d4`
+- `apps/web/src/calendar-input.test.ts` — `bea57314e1862856f75914cbb2e4435597548458`
+- `apps/web/src/GradebookWorkspace.test.tsx` — `a280be748d83a3ebfebeae48e8371ef1be4c4a76`
+- `apps/web/src/HostingDeploymentWorkspace.test.tsx` — `91376652e67304caf0754d6a29ac0fefa5a4f42b`
+- `apps/web/src/MacAuthorizationPolicyConsole.test.tsx` — `911598430b5fdd8b1576a688c2ea215b765bf9d8`
+- `apps/web/src/MacDemoDataConsole.test.tsx` — `7860e5fcc270b6543f14d1fd6225b47e80779c6a`
+- `apps/web/src/MacPlatformGrantInventory.test.tsx` — `5afd15f24fb065720f6b24accde70b4621afd24d`
+- `apps/web/src/MacPlatformGrantInventory.tsx` — `23a70856a506f97726df6ece30ee54d00e6800fd`
+- `apps/web/src/MadOperationsOverview.test.tsx` — `03df08f71ceeb05bc31975fa7d8f44ba9709bb33`
+- `apps/web/src/module-catalog-integrity.test.ts` — `17a27bde85823bb0a5d1bfe1ac3663504f3544c1`
+- `apps/web/src/ModuleCatalogWorkspace.test.tsx` — `a9b4ab7c2aaabbf2c310e084a1116cb2f7581b7f`
+- `apps/web/src/ModuleCatalogWorkspace.tsx` — `ef5aefa654407c311e88d9ee3f4cff3fe7ffd410`
+- `apps/web/src/oidc-id-token.test.ts` — `22db97bc13aa8192dad84d701fcbda32633fe0ac`
+- `apps/web/src/PlannedWorkspace.tsx` — `6aa8ba6575e3d1c77c834311e67588f59c31b178`
+- `apps/web/src/session-invalidation.test.ts` — `586b0a4c81cb188f391fceed6dfcb10166e0b65c`
+- `apps/web/src/StudentPortalWorkspace.test.tsx` — `93fa6037c8860e7543dd02c8861db50dd66323cf`
+- `apps/web/src/StudentPortalWorkspace.tsx` — `04e83054015a7de1a277456301f2361b93505317`
+- `apps/web/src/StudentRecordsWorkspace.test.tsx` — `c824dce843a587213ee94f140232abf39732c13c`
+- `apps/web/src/StudentRecordsWorkspace.tsx` — `9cf0822d5f65cd5b3bc11ea422d70b39edd5d86f`
+- `apps/web/src/StudentReleasedResultsWorkspace.test.tsx` — `bb03774afe766d1c590577c79b3286e7faed99b6`
+- `apps/web/src/TenantDemoFixtureConsumer.test.tsx` — `9b678bd1080d81ced499ff6306cb996a3463d79b`
+- `apps/web/src/ui/Primitives.spec.tsx` — `c5dc11836356598b9f7f7e0d482ab0753a8e99b6`
+- `apps/web/src/WorkspaceNavigation.test.tsx` — `374283b458538b3733b31bbb5e1c873519f897f7`
+- `apps/web/src/WorkspaceNavigation.tsx` — `0052816ef3a33968c6f6e7c93987cc810854fb25`
+- `apps/web/src/WorkspaceTabs.test.tsx` — `0627c05b3ade0118d130e7440276d4055c0f8229`
+- `DOCS/91-Module-Frontend-Traceability-Matrix.md` — `a632f62152a0931fc261104fe750d50774c2fffd`
+- `DOCS/Deployment-Phase-108-NestJS-Production-Entrypoint.md` — `c82aababe24dbcee783172239d6ad1548a6510fa`
+- `DOCS/Deployment-Phase-109-MAC-Production-Start-Manifest.md` — `cefdefae4bd4e5d8148b973871fb76aea460dfe2`
+- `DOCS/DOC-073.md` — `f07dfa7fd8c718fd1ccbcfbc8dfed5e961b3a92f`
+- `DOCS/DOC-074.md` — `52d9f7b1dd0018e11a12bf27595d5bf0cb08d0a9`
+- `DOCS/DOC-075.md` — `fedc588548f0d92625ba3b865434409036aded9d`
+- `DOCS/DOC-076.md` — `a224b7df6d220b79195c1e0b6a39914c3867cce6`
+- `DOCS/DOC-077.md` — `52d928715fdb0cb26a0258f14e9409ffc2f9d536`
+- `DOCS/DOC-078.md` — `fbedcadbfe123d8a43c4ff465f5c55e2f35469e4`
+- `DOCS/DOC-079.md` — `8598b9e6a58179dfe1b4f52847cfa158431a22db`
+- `DOCS/DOC-080.md` — `ea9b9ec7a073dde9b48d77761f9a2b557e4eaff1`
+- `DOCS/DOC-081.md` — `90753006d86c9cc3393c92ad55c1b44f208eb254`
+- `DOCS/DOC-082.md` — `3ac538f3b99f950cfdc7d362f193946f0b819d6d`
+- `DOCS/DOC-083.md` — `dc84555ee6fcf85611f9d528f9deba098e042a10`
+- `DOCS/DOC-084.md` — `18a9598e02d93258fd4bb0646b21a9f7f4105081`
+- `DOCS/DOC-085.md` — `8bd82a35146e17e8bbb10d8374f4291fbfaa36ba`
+- `DOCS/DOC-086.md` — `ca293dd43d3e2a48f285aa30d57b04c78c05df7e`
+- `DOCS/DOC-087.md` — `0ef3b1b5ec1a4ad6fd4788bc9c99918d00234191`
+- `DOCS/DOC-088.md` — `e1f7184cd9167118cb8aa61aa29b27042d77d8a3`
+- `DOCS/DOC-089.md` — `35a36f5f8a4bf3572ebd17953bb2f9f0eee66be1`
+- `DOCS/DOC-090.md` — `3a86a3c10865e46d7650dd3a0f173398f10cbf99`
+- `DOCS/DOC-091.md` — `fef1ef6c808c49689661496bd60c1651cff2ca9b`
+- `DOCS/DOC-092.md` — `707794c86f6b2574d0d158c5911fba6b7ef27409`
+- `DOCS/DOC-093.md` — `13179215cf3f49fbf2c7982693b7d1408f70af09`
+- `DOCS/DOC-094.md` — `e3b922c86e6bc08788897f33b6c442c4210e1fce`
+- `DOCS/DOC-095.md` — `82ca1b995e6597cff88bed36c19b9a92153763c6`
+- `DOCS/DOC-096.md` — `a2961ad87b4284d57b7e7276f38a2692a71fa5ed`
+- `DOCS/DOC-097.md` — `a157a4abc8d160407084858eb75f01351a1f2ac0`
+- `DOCS/DOC-098.md` — `efd3925e862d4b8b1a9d7bc51aec400ccbb1f17e`
+- `DOCS/DOC-099.md` — `403d4e085d5560c05269d24659fe95820ac899d4`
+- `DOCS/DOC-100.md` — `fb6e66b2612b2726bd1d5d736f7bd57f33f229ff`
+- `DOCS/DOC-101.md` — `c528b3fb3507e54b04105dedb089693103de7e2f`
+- `DOCS/DOC-102.md` — `358fbec7e2c636c744cc3628eaf0d89af4763a9c`
+- `DOCS/DOC-103.md` — `7a15a643a5732bc64e4cff37670080dc91f503ef`
+- `DOCS/DOC-104.md` — `8bc49a584e35ecbc9c9da378a9e575d77009630b`
+- `DOCS/DOC-105.md` — `5fb31bbaebe569b93add60d9c675ca43f6564f4a`
+- `DOCS/DOC-106.md` — `962296c4144b60829aa07acf5e4b896b20b83302`
+- `DOCS/DOC-107.md` — `adaa5302fbf87b906e9bbd85344cc30cfd01baeb`
+- `DOCS/DOC-108.md` — `87720c80e2f82906b6bf75ae2d17d381914c3a02`
+- `DOCS/DOC-109.md` — `b7b6902ccb1cc692c68d1f841b105cf4fc076386`
+- `DOCS/DOC-110.md` — `56e8a2682e1e734717dc39b83342f025aeeaa02b`
+- `DOCS/DOC-111.md` — `ded3167338e643f769cd10935a10821be0698d8b`
+- `DOCS/DOC-112.md` — `7b61011d4e7d54718acf1f279ddddffd16d55aeb`
+- `DOCS/DOC-113.md` — `daf1fbd5cda0ffc5e99171235929e118610d1686`
+- `DOCS/DOC-114.md` — `3f9cfe63402c23f62089432201e89c120689d507`
+- `DOCS/DOC-115.md` — `4d9d6db83958f362ef931cbc673fda22a0b07019`
+- `DOCS/DOC-116.md` — `9e43d9d8ab3a074984821f5c3cf0e04cbc419d2e`
+- `DOCS/DOC-117.md` — `a476c919d590e4eb81b09fbaa45292f437d8ec44`
+- `DOCS/DOC-118.md` — `7b3d9f7064da2e7c2db31b92cde30c30fae38846`
+- `DOCS/DOC-119.md` — `99bc6c34f7bda0099f9eb28b68e4db10aea7439d`
+- `DOCS/DOC-120.md` — `bbdef54c9eb04f8ba1bc56c30b0fcc86dc2efda7`
+- `DOCS/DOC-121.md` — `38632cd84693b709c8abaf456acf9cf4bff408e0`
+- `DOCS/DOC-122.md` — `ce91b21462bed1530223315ff0f342f5ebd0ce2c`
+- `docs/modules/catalog-development-mainline-2026-12-23.md` — `63a3bbfb4fd1774f88b099cf301cbb70cda4eafe`
+- `DOCS/PRIMARY-REPOSITORY-DELIVERY-CHECKPOINT-2026-12-21.md` — `6dbdf817725ff2449c11d6eb97c075e129809133`
+- `DOCS/README.md` — `bd9377ea082d34b0ccd99f1cb53d98576d105800`
+- `DOCS/REPOSITORY-PARITY-REGISTER.md` — `8731667bfb832c54a903e8832e52455dfbdbbb2b`
+- `DOCS/REPOSITORY-TREE-PATH-INVENTORY-2026-12-21.md` — `442e6b5d66ced7bdc925e8ed742977d748aedd06`
+- `docs/research/ULMS-GLOBAL-ECOSYSTEM-RESEARCH-REFRESH-2026-12-22.md` — `07c72c9798b6d5c7e2b3966ec57a011549549092`
+- `DOCS/ULMS-16-Workstream-Frontend-Execution-Register.md` — `b4ec70d80ac0c5b49c6b3bd72e9430d797e193ac`
+- `DOCS/ULMS-91-Module-Catalog.md` — `1a32b740ba10a1b65593f7d88b544df4c43c5e21`
+- `DOCS/ULMS-91-Module-Live-Acceptance-Register.md` — `cd513cb1d78bf5f80a478bb419031e366657af47`
+- `DOCS/ULMS-Architecture-Baseline.md` — `d0469d68f6eda29a37b21ee40b388a80da7fb1d4`
+- `DOCS/ULMS-Audit-Closure-and-Delivery-Plan.md` — `b68faacb2990c7554c454fe4a70f3aca4285c60b`
+- `DOCS/ULMS-Domain-Architecture-and-Threat-Model.md` — `68fb1ff853c6cd0f673d98bee2709b4b4a6c5e3b`
+- `DOCS/ULMS-Execution-Closure-Register.md` — `eb6b53d42d1d8bc4282509fbea446125fd1a6d4a`
+- `DOCS/ULMS-Frontend-Phase-100-Shared-UI-Primitives.md` — `2798000f93327cf9675392ff1270698dc7865836`
+- `DOCS/ULMS-Frontend-Phase-101-Accessible-Tabs-and-Dashboard-Layouts.md` — `69a9c73ce06594f5203b56df74ab9e2d1bd36032`
+- `DOCS/ULMS-Frontend-Phase-102-Gradebook-Workspace-Migration.md` — `b83574f8b4de4eb6b268f96b10dd60763f0458eb`
+- `DOCS/ULMS-Frontend-Phase-103-Gradebook-Data-Tables.md` — `29a006a0faeeebc8f9f50b3296acd166fa6da403`
+- `DOCS/ULMS-Frontend-Phase-104-Shareable-Workspace-Routes.md` — `be47e32be08779d3bbc4f9dfad9856f6e3fcc729`
+- `DOCS/ULMS-Frontend-Phase-106-Session-Scope-Invalidation.md` — `422a72a921b2714fd5ce57aca52de0570aa0e3a1`
+- `DOCS/ULMS-Frontend-Phase-107-Provider-Neutral-Deployment-Readiness.md` — `58338d7a7f7963b42222b0d2d6a4d2c8a24891c6`
+- `DOCS/ULMS-Frontend-Phase-99-Complete-Workspace-Shell.md` — `765951abdb6b75db64160ffe182ffdac95a0db93`
+- `DOCS/ULMS-Global-Ecosystem-Audit-Refresh-2026-12-21.md` — `110cfa012c075e04496b1bfe5a549544bb99caef`
+- `DOCS/ULMS-Global-Ecosystem-Research-and-Implementation-Audit-2026-12-21.md` — `57707d32cdcb23e634b96b3e64c0efb76a4bff24`
+- `DOCS/ULMS-GLOBAL-ECOSYSTEM-RESEARCH-AND-IMPLEMENTATION-AUDIT-2026-12-22.md` — `e65abf03be1b669340236389fc721d00c7a29641`
+- `DOCS/ULMS-global-ecosystem-research-and-implementation-audit-2026-12-23.md` — `2a979067f5462ed0689a07997b8da312592f2053`
+- `DOCS/ULMS-GLOBAL-ECOSYSTEM-RESEARCH-AND-IMPLEMENTATION-AUDIT-2026-12-23.md` — `79022d19d4d2eb9853170ed7f81e28ad934248a6`
+- `DOCS/ULMS-Global-Ecosystem-Research-Refresh-2026-12-22.md` — `b81b719098ed042a381c37f1e25ef030e3f1bec8`
+- `DOCS/ULMS-GLOBAL-ECOSYSTEM-STANDARDS-CROSSWALK-2026-12-22.md` — `40910688ecdc7bddf9d48099fe07f68026db966e`
+- `DOCS/ULMS-Implementation-Phase-01-Tenant-Safe-MongoDB-Foundation.md` — `61e7bda638f5fd323c81fe5dc378414957d73c02`
+- `DOCS/ULMS-Implementation-Phase-02-OIDC-Authentication-and-Tenant-Membership.md` — `ce1cd852de4ea755611fd8266932e711b4e6cac0`
+- `DOCS/ULMS-Implementation-Phase-03-Deny-by-Default-Authorization.md` — `db1c464fa5c5c992c06964d803e7b6fa9e313bb6`
+- `DOCS/ULMS-Implementation-Phase-04-Trusted-Request-Scoped-Tenant-Context.md` — `0e83ec3522f6efca4c38a136668f79bb4c2cd5e0`
+- `DOCS/ULMS-Implementation-Phase-05-Tenant-Membership-Schema-and-Migrations.md` — `7ef824757b1fe4a59b6ff50e86f4afe2dd1c9bfe`
+- `DOCS/ULMS-Implementation-Phase-06-Tenant-Audit-Evidence-Foundation.md` — `257726c31237051e7ea7db923a94ecaac171b7cd`
+- `DOCS/ULMS-Implementation-Phase-07-Tenant-Security-Event-Instrumentation.md` — `7868fbfbce6f94be1635b1ef63489f15a2a41400`
+- `DOCS/ULMS-Implementation-Phase-08-Platform-Authentication-Audit-Context.md` — `25bb6fa2f49a345469337344cad2b95d9d2fac72`
+- `DOCS/ULMS-Implementation-Phase-09-Failed-Tenant-Membership-Audit.md` — `11e7a972e57e55d3e414f58ba689f6b9d70090c7`
+- `DOCS/ULMS-Implementation-Phase-09-Tenant-Membership-Selection-Failure-Audit.md` — `e3c268ce2e569faac21fdb414201feadb4968d1a`
+- `DOCS/ULMS-Implementation-Phase-10-Separate-MongoDB-Migration-Identity.md` — `11a3b6429ec8f6ee851a7df425b6c3df216b2399`
+- `DOCS/ULMS-Implementation-Phase-11-Request-Scoped-Tenant-Isolation-Verification.md` — `5852b64bc89d2f78de8140af101abb61917089de`
+- `DOCS/ULMS-Implementation-Phase-12-Effective-MongoDB-Audit-Privileges.md` — `5d11fdca5bb74665195e86f65115e7a991c3299b`
+- `DOCS/ULMS-Implementation-Phase-13-MAC-MAD-Privileged-Action-Audit.md` — `82fc04ee6e99e0aa35065c608894094b68c7cf54`
+- `DOCS/ULMS-Implementation-Phase-14-Platform-Admin-Authorization-and-Approval.md` — `bd4d4435483369009f7b7d7b836b97445855896b`
+- `DOCS/ULMS-Implementation-Phase-15-Platform-Approval-Issuance-and-Decision.md` — `75e0eeeb9e25b1b3374fd8bd7bd60b21113318f9`
+- `DOCS/ULMS-Implementation-Phase-16-Platform-Administrator-Grant-Lifecycle.md` — `484e6e7ccb56db0aba4455121692023644c04883`
+- `DOCS/ULMS-Implementation-Phase-17-MAC-Demo-Data-Governance.md` — `9a8aa9b770747917b72451709ac0ea5af2533332`
+- `DOCS/ULMS-Implementation-Phase-18-Platform-Approval-Audit-Coupling.md` — `d7dacce29c9fa1585fd81ce22dcb8caa75a1495d`
+- `DOCS/ULMS-Implementation-Phase-19-Platform-Admin-Bootstrap-Readiness.md` — `9ee43949035593b3c094ff8e103721be1ba5d1ce`
+- `DOCS/ULMS-Implementation-Phase-20-Platform-Admin-Grant-Inventory.md` — `2ec286402789c9666e0ef6c0fc8f40d6ad828da5`
+- `DOCS/ULMS-Implementation-Phase-21-MAC-Demo-Data-Management-API.md` — `d79fc8534a3ea204897a593b56061d750d3df2c6`
+- `DOCS/ULMS-Implementation-Phase-22-MAC-Standard-Demo-Fixtures.md` — `a4e84314c05f465d1c1f7d4ae9ea80603f761bd2`
+- `DOCS/ULMS-Implementation-Phase-23-MAC-Demo-Data-Governance-Console.md` — `fb9819c7ecfad9baeaf255651c004ac571477eb3`
+- `DOCS/ULMS-Implementation-Phase-24-OIDC-Web-Session-Provider.md` — `9ce3e95ba2ae5b3c1a881cf9b0e9c8857a645cd6`
+- `DOCS/ULMS-Implementation-Phase-25-MAC-Navigation-and-Tenant-Fixture-Consumer.md` — `684d3e58d2d257db56e91879043bc80e3c465877`
+- `DOCS/ULMS-Implementation-Phase-26-Tenant-Scoped-Authorization-Policy-Provider.md` — `a0120fa982307edecb7937fd3e08c5e5f80d72a7`
+- `DOCS/ULMS-Implementation-Phase-27-Trusted-Tenant-Authorization-Target-Loader.md` — `ee79766dd94a06e1928ccaefe540429ae2ff25c6`
+- `DOCS/ULMS-Implementation-Phase-28-Authorization-Evaluation-Outcome-Audit.md` — `10196bd6ac719fecd36356b1b8160cbff3189f37`
+- `DOCS/ULMS-Implementation-Phase-29-Trusted-Tenant-Membership-Target-Loader.md` — `77fa1a79f59add86e4d0ea8bcb01f7c4c4d2de06`
+- `DOCS/ULMS-Implementation-Phase-30-Platform-Admin-Authorization-Outcome-Audit.md` — `9172bca190640e57bcd75e3f134b1add8fcde04c`
+- `DOCS/ULMS-Implementation-Phase-31-MAD-Read-Only-Operations-Overview.md` — `889b4e90171603ae5be1161df71d098b906fb014`
+- `DOCS/ULMS-Implementation-Phase-32-MAD-Read-Only-Overview-UI.md` — `910ead40e0b389fade1991cf593ca95a66138922`
+- `DOCS/ULMS-Implementation-Phase-33-Verified-Tenant-Collection-Boundary.md` — `748b285258c6abe1cb399b79fde7ee20545176af`
+- `DOCS/ULMS-Implementation-Phase-34-Trusted-Institutional-Resource-Target-Loading.md` — `d1286ad34a3d5e279878b5ab6aa6c1287ed98d9d`
+- `DOCS/ULMS-Implementation-Phase-35-Authorization-Policy-Rule-Integrity.md` — `386303805ac0cb825b7f5d003d3a1edc77984ad1`
+- `DOCS/ULMS-Implementation-Phase-36-Controlled-Tenant-Policy-Provisioning.md` — `9639282a7a49a0c053e5e2779df5e9d751dc3a86`
+- `DOCS/ULMS-Implementation-Phase-37-MAC-Authorization-Policy-Management-API.md` — `5bba043089e3085b61be8d0600884a521f5f8a83`
+- `DOCS/ULMS-Implementation-Phase-38-MAC-Authorization-Policy-Management-Console.md` — `5042d458ad4082cd6b9cac2b7ffb9b10c04a14b5`
+- `DOCS/ULMS-Implementation-Phase-39-Accurate-Privileged-Inventory-Read-Audit-Outcomes.md` — `548f0e3ed01ab19b19fe532e83073eae129b9be6`
+- `DOCS/ULMS-Implementation-Phase-40-Bounded-MAC-Platform-Audit-Read.md` — `8afe63f9ddcacef655cdf4e86667a6b0e09671a1`
+- `DOCS/ULMS-Implementation-Phase-41-Audit-Read-Request-Correlation.md` — `241aeb5422cec1f5d8bc46011d2d3f687c8fa3f9`
+- `DOCS/ULMS-Implementation-Phase-42-Bounded-MAC-Audit-Export.md` — `fb32e91e3915973429e16d5d06f232e0bd46895d`
+- `DOCS/ULMS-MAC-MAD-Core-Platform-Definition.md` — `adb2aae23f836101391a4dd1ec81a3be14c15afc`
+- `DOCS/ULMS-Master-Documentation-Audit.md` — `4c95b51b036336097f69f3c4e0b45ce669ee68b1`
+- `DOCS/ULMS-Master-Documentation-Programme.md` — `89c6b1e9e73a6aff8e44bf88aee47f8b368c9bbf`
+- `DOCS/ULMS-Module-Delivery-Register.md` — `dc12ae9d6b76a06ab8faa37326ac32a625bed864`
+- `DOCS/ULMS-MongoDB-Schema-Migration-Operations-Policy.md` — `6fb6ac8aa49c96994351ab9bd68f93b2d65fd72b`
+- `DOCS/ULMS-Offline-Synchronization-and-Device-Security-Contract.md` — `152caf981bc5e687299b827886e959b4b24afff5`
+- `DOCS/ULMS-OIDC-Token-Compatibility-Contract.md` — `057188d30f7669902fe634c822cfa6fe72e32e08`
+- `DOCS/ULMS-Phase-43-Academic-Gradebook-Foundation.md` — `d1b58a3af4451627e55f7b52017754ee7ef3093a`
+- `DOCS/ULMS-Phase-44-Academic-Gradebook-Workspace-UI.md` — `83e512a26ebf9cd06bb506483f941070c885dfbc`
+- `DOCS/ULMS-Phase-45-Trusted-Academic-Course-Roster-Read.md` — `67e5a23a81c9f04d7675ab5218e2fd832c2b259e`
+- `DOCS/ULMS-Phase-46-Grade-Submission-Moderation-Publication.md` — `e30fc36e9600d3649189bc1d1ac8349f126d5873`
+- `DOCS/ULMS-Phase-47-Grade-Results-Moderation-UI.md` — `a362f159cc17366ca1ceb498c08e392a0dba3869`
+- `DOCS/ULMS-Phase-48-Weighted-Course-Results.md` — `2cf644cd5acf8df15cfd5a4424b146f2af6f67b6`
+- `DOCS/ULMS-Phase-49-Weighted-Course-Results-Workspace-UI.md` — `5c67ff9d0160c02a070ab0fdc41e1110e787e32e`
+- `DOCS/ULMS-Phase-50-Versioned-Institutional-Grading-Scheme-Registry.md` — `7741ac5d2039b2f9ec359cd98efea9cb221e300d`
+- `DOCS/ULMS-Phase-51-Institutional-Grading-Scheme-Workspace-UI.md` — `2f41a6bf1418fbe5b351bf7138c06f8fd6c37123`
+- `DOCS/ULMS-Phase-52-Grading-Scheme-Activation-Retirement-Lifecycle.md` — `5320cd34e5f6f344ccc9c29f7ea1fe7c7d59748b`
+- `DOCS/ULMS-Phase-53-Active-Grading-Scheme-Result-Mapping.md` — `1dcd411aeffbf12c3f896b4048d8063602c6a8f4`
+- `DOCS/ULMS-Phase-54-Immutable-Academic-Course-Result-Snapshots.md` — `a2eb2fa1528411ee59a78abf20e2a411c664fa5c`
+- `DOCS/ULMS-Phase-55-Immutable-Result-Snapshot-Workspace-UI.md` — `1ddc2aae20efbdef0079916d2af139400c66930e`
+- `DOCS/ULMS-Phase-56-Trusted-Student-Identity-Projection.md` — `29ba84903122402f5463b089ece4c8d67142fc13`
+- `DOCS/ULMS-Phase-57-Student-Identity-Aware-Academic-Workspace-UI.md` — `c6e79e643509847d7a58206e30e0504f01d95159`
+- `DOCS/ULMS-Phase-58-Immutable-Student-Provenance-in-Result-Snapshots.md` — `3a7879d5dcb5da4e381c49d5e0027524011e6e66`
+- `DOCS/ULMS-Phase-59-Student-Academic-Result-History-API.md` — `55018b9e7b3185af66ae808ca6349eaf1d6e73b2`
+- `DOCS/ULMS-Phase-60-Student-Academic-History-Workspace-UI.md` — `fe5c9cbb3df62edc90f945a7e9ee1516731ffe9d`
+- `DOCS/ULMS-Phase-61-Student-Academic-History-Cursor-Pagination.md` — `fd7c4d9cfb3563575226c795747a6398ab8839d6`
+- `DOCS/ULMS-Phase-62-Course-Result-Snapshot-History-Pagination.md` — `e0f6f625ac65c1ff04f44e17e6e119d379f7dd80`
+- `DOCS/ULMS-Phase-63-Institutional-Course-Result-Release-Governance.md` — `1ac412a9f1d32194d2c67af90f4de382e70a6ac9`
+- `DOCS/ULMS-Phase-64-Course-Result-Release-History-Cursor-Pagination.md` — `3fbbc71faadc77e9b6588ddf3d36534820e2952c`
+- `DOCS/ULMS-Phase-65-Institutional-Result-Release-Ledger-Chain-Integrity.md` — `d7200ea715a6aff35d3561bb30e8c9022984e362`
+- `DOCS/ULMS-Phase-66-Gradebook-Institutional-Result-Release-Workspace.md` — `5d099843baf44cf13fa28749a88b979989e2842d`
+- `DOCS/ULMS-Phase-67-Institutional-Release-UI-Retry-and-Scope-Integrity.md` — `0138e572217b9b7c3772cc40ac9eeee41ae3f6d2`
+- `DOCS/ULMS-Phase-68-Student-Released-Result-History-Read-Model.md` — `2ca4fb99dc45ad44961bb53f77beb3b415e286f2`
+- `DOCS/ULMS-Phase-69-Tenant-Scoped-Student-Identity-Binding.md` — `9908380f0546bfa97455dd8567c0441cc004bebb`
+- `DOCS/ULMS-Phase-70-Student-Released-Results-Workspace.md` — `fe1c5b3805553161c27528cd49025ec81befc205`
+- `DOCS/ULMS-Phase-71-Student-Self-Service-Authorization-Hardening.md` — `46bf06ee819271f70089859f9faa03e0f446eba1`
+- `DOCS/ULMS-Phase-72-Student-Identity-Lifecycle-and-Academic-Support.md` — `4d41b633da1d9fb9e0760a6926adec5d1ca5a76b`
+- `DOCS/ULMS-Phase-73-Institutional-Student-Identity-Proofing-Policy.md` — `8f6a2ea29deb9a88a9245a6fe03d0fe4e004bd7d`
+- `DOCS/ULMS-Phase-74-Grade-Assessment-Submission-and-Score-Serialization.md` — `f60357144801d6876126ea3827b83bf6863ba897`
+- `DOCS/ULMS-Phase-75-Transactional-Gradebook-Audit-Coupling.md` — `6c0a59bc7ca05f9820f9579695be4f4dd2e74ff6`
+- `DOCS/ULMS-Phase-76-Gradebook-Audit-Failure-Rollback-Tests.md` — `286a033d1242c47e2be884c156c77c1430796b27`
+- `DOCS/ULMS-Phase-77-Real-MongoDB-Replica-Set-Audit-Rollback-Acceptance.md` — `6619a26de5b198de90a570aff5a72e00359bad63`
+- `DOCS/ULMS-Phase-78-Gradebook-Replica-Set-Concurrency-Acceptance.md` — `398bb8ebd42bf6559e57ad45f39afce7d3285595`
+- `DOCS/ULMS-Phase-79-Three-Node-Replica-Set-Election-Recovery.md` — `4f9bfdb7ffde5f8be90bbaa571119bbe06ae9f37`
+- `DOCS/ULMS-Phase-80-Deterministic-Replica-Set-Election-Test.md` — `3ef1357f03a773b9c2ef8b654198db7c927be335`
+- `DOCS/ULMS-Phase-81-Transient-Transaction-Retry-Acceptance.md` — `836488221fa5ab5f7ba66126d51eb68c6b1a0a0d`
+- `DOCS/ULMS-Phase-82-In-Flight-Transaction-Primary-Stepdown-Recovery.md` — `72a152dea1b9f2c222631ebae93c52a6e47b0c9c`
+- `DOCS/ULMS-Phase-83-Unknown-Transaction-Commit-Result-Retry.md` — `a2ade28bfe144a23ba80c80ed38f6572edafcac2`
+- `DOCS/ULMS-Phase-84-Commit-Retry-After-Connection-Loss.md` — `8c1eb3a8249899d5ca977d471ce6eaf93d4712ea`
+- `DOCS/ULMS-Phase-85-Post-Commit-Acknowledgement-Loss.md` — `fa52cbc9353762dfac3ef06ee1cf885e20c59345`
+- `DOCS/ULMS-Phase-86-Session-Bound-Enrollment-Eligibility-Reads.md` — `40d335b15c577810ee24db6ea9a8dec624ab3588`
+- `DOCS/ULMS-Phase-87-Enrollment-Lifecycle-Coordination-Contract.md` — `62a2a7d3f3aa91ea6c05dbd19a516161be5e220b`
+- `DOCS/ULMS-Phase-88-Gradebook-Assessment-Lifecycle-Audit-Atomicity.md` — `08578549c7d54faadc77c5a9676c48f1fa1aae1f`
+- `DOCS/ULMS-Phase-89-MongoDB-Driver-SRV-Validation-Security-Remediation.md` — `42be5193004ebe5ac251689603dd0657a9366bc2`
+- `DOCS/ULMS-Phase-90-Tenant-Scoped-Cursor-Encapsulation.md` — `cfefd983317530e17ac30802cb32d8aad5048cba`
+- `DOCS/ULMS-Phase-91-Runtime-Private-Tenant-Request-Context.md` — `484b0a02e40812512f1b6e74eba71774d87cd60e`
+- `DOCS/ULMS-Phase-92-Runtime-Private-MongoDB-Handles.md` — `f1ae356595eef346f9585ae6c4cb9d49bc254dfd`
+- `DOCS/ULMS-Phase-93-MongoDB-Client-Construction-Boundary-Guard.md` — `40bdfbbc1b5adf256e7716737969a06b60b16286`
+- `DOCS/ULMS-Phase-94-Locked-Schema-Migration-Entrypoint-Guard.md` — `1a48f17829077eb3e3b5f80520e12034b19a902e`
+- `DOCS/ULMS-Phase-95-MongoDB-Driver-Import-Boundary-Guard.md` — `53f96a8a7f1ac7543a633c182020bb25a5b7eaa6`
+- `DOCS/ULMS-Phase-96-AST-Based-MongoDB-Driver-Loading-Boundary-Guard.md` — `0f410554a9a8f5af556f533fa848522ee5a6146c`
+- `DOCS/ULMS-Phase-97-Bounded-Tenant-Scoped-Cursor-Materialization.md` — `a1d865b30bddb4559eab3cce5b2a34fbb306ee3f`
+- `DOCS/ULMS-Phase-98-Raw-MongoDB-Collection-Access-Boundary.md` — `b0b1a1f0da714a9c8ccc43beb23d20caccad41ce`
+- `DOCS/ULMS-PWA-Offline-Cache-Boundary.md` — `aa22f0adc9d145e2bdf0ae8562d1fafad1558f54`
+- `DOCS/ULMS-Recovered-Repository-Comparison-and-Consolidation-Audit.md` — `ffc90a79c7cf2bf57b6f64f75f75c37224af4e44`
+- `DOCS/ULMS-Recovered-Repository-Reconciliation-2026-12-11.md` — `e7b1ce46793d11e339f8c863a16a1f00613c7d8c`
+- `DOCS/ULMS-Regional-Privacy-Records-and-AI-Governance-Crosswalk-2026-12-23.md` — `8d7c8de0fe6deafdee11f8fe9ed8b4318a6eba76`
+- `DOCS/ULMS-Repository-Audit-and-Implementation-Blockers.md` — `34b5b33071b983593919022d150f6382c2033ead`
+- `DOCS/ULMS-Requirement-to-Evidence-Traceability-Register.md` — `f4e9347fa233ec14c0f5efbf15910dba865457af`
+- `DOCS/ULMS-Requirements-Traceability-Baseline.md` — `3382d6481f856f88bde17d74e6016ddffb03e92f`
+- `DOCS/ULMS-Source-Extraction-Coverage.csv` — `2ec6735a117a9f1404704e0b1619b7948f5397dd`
+- `DOCS/ULMS-Source-ID-Reconciliation.md` — `62d4ab11588bc53d624b13cd804a467716507677`
+- `DOCS/ULMS-Source-Requirement-Traceability.csv` — `f7b0372a72d898e90b1aefda526472f4b026ccf4`
+- `DOCS/ULMS-Visual-Architecture-and-Implementation-Map.md` — `ef06eaa43c1be025e503860f0c0e9b181cfe2080`
+- `DOCS/ULMS-Visual-Design-Baseline-and-Academic-Module-Specifications.md` — `10f603baa5e6db99eed1cd027a418fb22b22b763`
+- `DOCS/ULMS-Workstream-02-Authentication-Identity-Execution-Record.md` — `871955f55270ee5321cfb631313dddbd05867ac4`
+- `DOCS/ULMS-Workstream-04-MAD-Execution-Record.md` — `41bdcb5d1d1803aa74bb433eb53c0eb145f4ad3f`
+- `DOCS/ULMS-Workstream-05-Admissions-Execution-Record.md` — `56533b39171dc19a8b1161a35095db12ec23d61b`
+- `DOCS/ULMS-Workstream-06-Academic-Administration-Execution-Record.md` — `a50fa1020a991e927b4f2897046a07ba9931e069`
+- `eslint.config.mjs` — `b006f9a0ee35d43574d7f284824e177273693473`
+- `scripts/check-doc-register.mjs` — `9dd216619d33701af407a09e0c5e3f9b41e2915d`
+- `tsconfig.base.json` — `fbf0fbcba4dbdf4f90f1f959d88592fcb571ee3f`
+
+## Shared paths with divergent content
+
+- `.env.example` — original `79c7dd19359064f69463278161e6a7263789610f`; development `6ac8e7310c52f10d9e5cda05ccaac11d082b7f6f`
+- `.github/workflows/ci.yml` — original `2857c586a9b77c12fa2cf4d4d1f4adcc95fdd07d`; development `eecbe71b05e3aa4ccf110830a8e05408cea4a710`
+- `.github/workflows/codeql.yml` — original `15fd6c3f28fc87f914afacc2f21eb5cabb1e18fe`; development `8d08a8431f1dca770d463910275f32f84aadbef0`
+- `.github/workflows/repository-governance.yml` — original `8b63b604cf1b60e0128d5afe2720aa2a7ef35e33`; development `7b290237330b4a7eca74eb0a81898e3f0c54b679`
+- `.gitignore` — original `e50b3cf98f6e016684b0f73b75fb1af111868064`; development `a709613231418a572f1c493fb47b02b971e1c3e9`
+- `apps/web/.env.example` — original `42feeefc3e9a5c95bd21f1c20fd7690bb4611629`; development `bd813b753cfb90011a1c7af3816e5a52f37323c6`
+- `apps/web/index.html` — original `f762e84c36a4746b9d17daf8a4be5f3de95edf69`; development `a6b1c2ff2a778c0f132ff41c0824b1f059c10be5`
+- `apps/web/package.json` — original `f4c3f2109ef49bd00cfbbe6bfd62d6c978db5f68`; development `c15ac9ac50b99d43106eeac9b45351be382f2c98`
+- `apps/web/public/ulms-icon.svg` — original `2ca3a0a5276939f2c3399568a112c4434e450fcc`; development `b026a1792433c4cd30cf2fba128b0bae96b96863`
+- `apps/web/scripts/verify-pwa-build.mjs` — original `458c604eaba5f4d4b14a51c0a3c097b5c97fd82a`; development `e13b96f3d6fc6d7251f7c111a12b3d93fd915ade`
+- `apps/web/src/academic-admin-contract.d.mts` — original `ea5354d21c287b05bf376840794c7cb62849153b`; development `1224174704610db2a568265db2536e4c6c7f6827`
+- `apps/web/src/AdmissionsWorkspace.tsx` — original `dfec8fdfde5e9b355bd192c31eb2fe5f1934f983`; development `c537e023dcaaf84768cba376fec8dd5da37d26d7`
+- `apps/web/src/App.tsx` — original `6f65289ed00767b2b6761bbae417f0b6e21cd062`; development `e3c80f0f37a1aa31b85c29bd00d347f55a8f0b21`
+- `apps/web/src/AuthenticatedNotificationsWorkspace.tsx` — original `13ec50d974fc8b6f0b89d7578bc716b13e7ad969`; development `dd2857ab68c01b5a0dafd5766cce7c83e60b2ea5`
+- `apps/web/src/calendar-policy-contract.test.mjs` — original `17c7a83b1b9ee4ee2500df0f25d49335f453f22f`; development `eb9bbc7846aea3a3d1aab56f6d3dfc937d47772a`
+- `apps/web/src/GradebookWorkspace.tsx` — original `4813fd85c18edcc6b6ccbe095d71f0612a0c0e37`; development `431b82816f77545eead495b24a53d276719e8f50`
+- `apps/web/src/HostingDeploymentWorkspace.tsx` — original `cb6873a4db66719625699aef2408876e25eea630`; development `0ed64c5357a8576059c2d2b7558d3c4154956d87`
+- `apps/web/src/MacAuthorizationPolicyConsole.tsx` — original `5ad638163d6493e4dc058586c04b5f6df86e7a96`; development `bd49000086318bd911fe21cb5e9c812d6dadd6a2`
+- `apps/web/src/MacDemoDataConsole.tsx` — original `37475816a332086b319f518bfdf281a311dbd4a7`; development `97e92d503226048bdf590b89065da760b0dd61b3`
+- `apps/web/src/MacPlatformAuditConsole.tsx` — original `b61cf4da1dbfafb14030bca85e6e5c79c9ddbc07`; development `f9f32a6b43dc4629eda0aab24c1d69998d7f8809`
+- `apps/web/src/MadOperationsOverview.tsx` — original `bc5dc2d5a265e2f8f374239d37d26eb95baaf36a`; development `93b8686286c0acc3ab22744075acc633403c1c8b`
+- `apps/web/src/main.tsx` — original `9dbe2afc94923ad361a0059b6e265abd954b9ff1`; development `622206e4cce892859271020e7e715da887f05e26`
+- `apps/web/src/module-catalog-data.ts` — original `03b770d6277187ff14b6e0cae4f19b0e13dd770f`; development `980f4a537dec8101cad960fd71743296ef1dbfc2`
+- `apps/web/src/oidc-id-token.d.mts` — original `1fdd9628661d235531fac416b9ef335b194542c9`; development `5f7ad824354e33ca704a2aa4b3542e9b9d1f3d81`
+- `apps/web/src/oidc-id-token.mjs` — original `c98693d1cd2855cace86a64ce9c9bf56d1878f83`; development `9d4b90350a89421607b58dee89fcde4a0c17523a`
+- `apps/web/src/oidc-id-token.test.mjs` — original `d2db1d79323879ace22962971945f3acfc924f94`; development `6c80b18051a77aa3f6d5681e7e6b4839aedf4c53`
+- `apps/web/src/PwaUpdatePrompt.tsx` — original `3a497ac43aef8be483e4eeee75dcb83ee0c27209`; development `19c169e262886f270aef2531f7a60719e9ebee65`
+- `apps/web/src/session-invalidation.d.mts` — original `fe0ad17ed800676981bce5ca1852b993d53255bc`; development `19d12d6a6e842bf9c19adc0acb0ec6947a58b81f`
+- `apps/web/src/session-invalidation.mjs` — original `05ec1a5e773bfa3016d70a6b4fd89943ce6d6cfd`; development `0ee2639afa5cc6183be567f4b7b099d63e522bc1`
+- `apps/web/src/StudentReleasedResultsWorkspace.tsx` — original `e16d689c9d2d983eda23aa563a8bbe1f473cfdc6`; development `05359f5563716acb4098c2ee90ba2527b0a1de05`
+- `apps/web/src/styles.css` — original `2fba2221a86cb445bbc9f1df4dce6130a5503421`; development `de3f22b93316524537ac0a8681fcb94fb7a1f58e`
+- `apps/web/src/TenantDemoFixtureConsumer.tsx` — original `50f8597f118426b19d045f73c559e9a4d6826ae7`; development `2cb7d56b6613ef7489bf4a946dc0937e43cc88c0`
+- `apps/web/src/term-dependency-contract.test.mjs` — original `2705c18a1626a72bd7f769da8aa66929dac6f27d`; development `5a382836e6a500385b2c5796847c36bf8d6b80b6`
+- `apps/web/src/ui/Primitives.tsx` — original `893e86b2381be6cf6ae074cc2cba8d88d4b4f76c`; development `1f6772ad5be7d3e85e3590064363c966e7cc5a7c`
+- `apps/web/src/workspace-tab-keyboard.test.mjs` — original `c5a4a187f46c8525160bf80b13bdcf9db4e92632`; development `cb0b53d653dd834c192f615b11d0495e136e9ed4`
+- `apps/web/src/WorkspaceTabs.tsx` — original `4df97df0b4fdf4ac2a5a789b81d1ca9773221adf`; development `5646acbdd51221b87e19b42a3d8a03bc0cb9a90c`
+- `apps/web/tsconfig.json` — original `b22bfdf639cb863637c2aa8c9ae8b3357dde03c7`; development `b9df6cdc5cd706dde1ebeb75337490c37b9f792a`
+- `apps/web/vite.config.ts` — original `221bc2592260c462c13122818c19b47528db3474`; development `ed3fdcada9daac6054a60c3ba07204f62270d9c2`
+- `docs/engineering/whole-project-frontend-parity-audit.md` — original `c2aa232957c918b9066df8db02585e9ea3fa8524`; development `2ed35918df3b0fee6f8a02ea94d6ba5e33ffc87a`
+- `docs/frontend/91-module-coverage-phase-122.md` — original `4d40558125bba7d584eee1421a5249be6dcb6e24`; development `73552e282c3ed257354dc0ee1ffff02160e47702`
+- `docs/frontend/91-module-frontend-coverage-matrix.md` — original `c1805ee273a489d4331773a30abda74b1d887190`; development `29b4425558cc6bfe855f09b2aa5440b52e929896`
+- `docs/frontend/typography-google-fonts-standard.md` — original `3381d02df5072e55b182aaccf37fdf7d4981f7b1`; development `f343f4dbec1cf658abad96a04b1bb0b2e169cc12`
+- `docs/modules/catalog.md` — original `7eaed9379e5926bd41d437e6f3c9091bb4d44983`; development `63a3bbfb4fd1774f88b099cf301cbb70cda4eafe`
+- `docs/modules/MAC-004-integration-infrastructure-administration.md` — original `453f936199d83c2e911b531093425c956ca054b9`; development `0498e81df9ecdb4c9fa61bbf7cde6f40ef845005`
+- `docs/REPOSITORY-PARITY-REGISTER.md` — original `47ec518fde29b086262f68d098a84d99b21f927d`; development `8731667bfb832c54a903e8832e52455dfbdbbb2b`
+- `package.json` — original `6a6f59e9fe830ae10cdd86f0f709233c5291f424`; development `58454d37167ff8f6ee5ef005f31a80fda1a08f43`
+- `pnpm-lock.yaml` — original `b98d9df505be97e2d75e73dd0bacc2721d374cb9`; development `fa71f59c5409d0fa9fefcd17af1df61e4172eaaa`
+- `pnpm-workspace.yaml` — original `286cf7f5643db97142c425abe7c8e5d5663f5d65`; development `6aa80580df01daed713c203f2c3100115a025331`
+- `README.md` — original `25eb32cc79b40a9e1ae828efc10ee3098daff046`; development `4f20f1604aea8ce410a7f7afdd62f6f5a5afa2fc`
+
+## Handling rule
+
+Classify every item as: (a) unique capability to port, (b) already superseded by an equivalent implementation, (c) historical evidence to retain, (d) generated/obsolete artifact, or (e) requires legal/license/provenance review. For API code compare routes, DTOs, persistence, tenant boundary, migrations, tests and events. For UI code compare role journeys, navigation, responsive behavior, accessibility, API contracts and screenshots/tests. For documentation preserve identifiers, references, visuals and supersession history. Only port accepted work through small PRs with regression tests and module/workstream traceability.
