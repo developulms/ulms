@@ -126,3 +126,12 @@ Retain GDPR purpose limitation, minimization, accuracy, storage limitation, inte
 - European Commission, AI Act: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
 
 **Status:** design requirements and source register only; not a legal applicability determination, certification or compliance claim.
+
+
+## Official-source refresh — 2026-12-23
+
+- Québec section 17 is explicit: a privacy impact assessment is required before communicating personal information outside Québec, including entrusting an external provider outside Québec with collection, use, communication or storage; adequacy and a written agreement are required. The receiving jurisdiction's legal framework is one of the assessment factors.
+- CAI guidance clarifies that the transfer analysis includes interprovincial and international destinations. A tenant/provider activation gate should therefore be based on actual processing location and subprocessors, not merely the cloud account's billing region.
+- PIPEDA accountability guidance expects a designated accountable privacy official and a maintained privacy management programme. PIPEDA breach guidance requires a record of every breach, while reporting/notification depends on the real-risk-of-significant-harm threshold.
+- EU AI Act education-related Annex III high-risk requirements apply from 2 December 2027 under the updated schedule; Annex I product-embedded high-risk requirements apply from 2 August 2028. The use-case inventory must record intended purpose and decision impact rather than assume all educational AI is high-risk.
+- Official sources: https://www.legisquebec.gouv.qc.ca/en/pdf/cs/P-39.1.pdf ; https://www.cai.gouv.qc.ca/protection-renseignements-personnels/information-entreprises-privees/utilisation-communication-renseignements-personnels ; https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/p_principle/principles/p_accountability/ ; https://www.priv.gc.ca/en/privacy-topics/privacy-for-businesses/privacy-breaches-at-your-business/gd_pb_201810/ ; https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
