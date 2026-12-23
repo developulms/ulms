@@ -28,7 +28,7 @@ test("validates email, phone and calendar date before persistence", async () => 
 test("accepts bounded email addresses with valid domain labels", async () => { const {service}=setup(); const result=await service.update({...command,email:"ada.lovelace+ulms@example.edu"}); assert.equal(result.email,"ada.lovelace+ulms@example.edu"); });
 test("rejects malformed or oversized email addresses without regex backtracking", async () => {
   const {service,state}=setup();
-  for (const email of ["@example.edu","ada@@example.edu","ada@example","ada@.example.edu","ada@example..edu","ada@-example.edu","ada@example-.edu","ada@exa_mple.edu","ada @example.edu","a".repeat(245)+"@example.edu"]) {
+  for (const email of ["@example.edu","ada@@example.edu","ada@example","ada@.example.edu","ada@example..edu","ada@-example.edu","ada@example-.edu","ada@exa_mple.edu","ada @example.edu",".ada@example.edu","ada.@example.edu","ada..lovelace@example.edu","ada(comment)@example.edu","a".repeat(245)+"@example.edu"]) {
     await assert.rejects(service.update({...command,requestId:"email-check-"+state.writes,email}),BadRequestException);
   }
   const adversarial = "!@!." + "!.".repeat(100) + "!";
