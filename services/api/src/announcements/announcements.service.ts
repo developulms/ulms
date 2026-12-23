@@ -51,7 +51,6 @@ export class AnnouncementsService {
     return this.collections.forCollection<TenantAnnouncement>("tenant_announcements");
   }
 
-
   async list(statusInput?: unknown, limitInput?: unknown, offsetInput?: unknown) {
     this.context.require();
     const statuses = new Set(["DRAFT", "SCHEDULED", "PUBLISHED", "WITHDRAWN"]);
@@ -123,6 +122,10 @@ export class AnnouncementsService {
       const nextStatus = action === "publish" ? "PUBLISHED" : "WITHDRAWN";
       if (action === "publish" && current.status !== "DRAFT" && current.status !== "SCHEDULED") {
         throw new ConflictException("Only draft or scheduled announcements can be published.");
+      }
+      if (action === "publish" && current.status === "SCHEDULED" &&
+          current.publishAt !== null && current.publishAt.getTime() > now.getTime()) {
+        throw new ConflictException("A scheduled announcement cannot be published before its scheduled publication time.");
       }
       if (action === "withdraw" && current.status !== "PUBLISHED") {
         throw new ConflictException("Only published announcements can be withdrawn.");
