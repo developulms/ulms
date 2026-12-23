@@ -230,3 +230,43 @@ A fresh recursive tree read of both default branches on 23 December 2026 found:
 | helloinnovators4/ulms | 530 | 292 | 0 | 18 | 106 |
 
 The older `helloinnovators4/ulms` tree is materially smaller and currently has no `services/` path in its default-branch tree. This is a structural comparison only: matching paths do not prove equivalent content, and absent paths do not prove that no backend code exists elsewhere or on another branch. Before any merge or overwrite, compare unique frontend files, package manifests, workflows, docs (including uppercase `DOCS/`), assets, commits and license/provenance. Preserve unique UI and design work until a file-level diff and acceptance pass proves parity. Do not replace the active 1,233-path repo with the smaller tree.
+
+
+### 3.9 Payment security and financial-system boundaries
+
+PCI DSS is the payment-card data security baseline for entities that store, process or transmit cardholder data or sensitive authentication data, and entities that can affect the security of the cardholder-data environment.
+
+Reference: https://www.pcisecuritystandards.org/standards/PCI-DSS/
+
+**ULMS implementation decision:** keep cardholder data out of ULMS wherever possible. Use hosted/tokenized payment-provider flows; store provider references and minimal reconciliation metadata rather than PAN or sensitive authentication data. Separate payment authorization, capture, settlement, refund, reversal and ledger posting; use signed provider webhooks, idempotency keys, immutable financial journals and reconciliation. Determine PCI scope with the institution and acquiring/payment providers; do not claim PCI DSS compliance based on using a payment adapter.
+
+### 3.10 AI governance and automated decision support
+
+The European Commission's AI Act Service Desk publishes a progressive implementation timeline. The current timeline reflects the Digital Omnibus on AI amendments: the majority of rules and transparency obligations apply from 2 August 2026; specified Annex III high-risk obligations are scheduled for 2 December 2027; high-risk AI embedded in regulated products under Annex I is scheduled for 2 August 2028. Applicability depends on the system's role, risk classification, provider/deployer status and the relevant transitional provisions.
+
+References:
+- https://ai-act-service-desk.ec.europa.eu/en/ai-act/faq/when-does-ai-act-go-effect-what-its-timeline-implementation
+- https://ai-act-service-desk.ec.europa.eu/en/ai-act/eu-ai-act-implementation-timeline
+
+**ULMS implementation decision:** classify each AI-enabled feature by intended purpose and deployment context before release. Keep human review for consequential academic, admissions, employment, financial-aid and disciplinary decisions; disclose AI interaction where required; log model/version, inputs and outputs with privacy controls; evaluate bias, accuracy, robustness and drift; provide appeal/override routes; govern vendor models and data-processing terms. AI-generated recommendations must not silently become authoritative student or employment records.
+
+### 2.2 Exact blob-path and content-identity comparison
+
+To distinguish directory/tree entries from actual file blobs, a second comparison enumerated every blob in each complete recursive Git tree on 23 December 2026. Both GitHub responses reported `truncated=false`.
+
+| Measure | `developulms/ulms` | `helloinnovators4/ulms` |
+|---|---:|---:|
+| Blob/file paths | 1,160 | 505 |
+| Recursive tree entries (including directories) | 1,233 | 530 |
+| Shared blob paths | 93 | 93 |
+| Shared paths with identical blob SHA | 44 | 44 |
+| Shared paths with different blob SHA | 49 | 49 |
+| Paths unique to this repository | 1,067 | 412 |
+
+The Jaccard similarity of the two blob-path sets is 5.9%. This measures path overlap only. Of the 93 shared paths, 44 have byte-identical Git blob content and 49 differ. The repositories therefore cannot be treated as mirrors, and the original repository's unique files must be inventoried before any cleanup or consolidation.
+
+Tree SHAs at comparison time:
+- `developulms/ulms`: `4d0e42a410c8564b4e933bea5b14add7bdb3800d`
+- `helloinnovators4/ulms`: `85db1bcd1f0e051bd49ed21b1ad7f7f09cb57da7`
+
+This exact blob comparison supplements (and does not replace) the earlier tree-entry counts in section 2.1. The file-path comparison does not classify renames or semantic equivalence.
