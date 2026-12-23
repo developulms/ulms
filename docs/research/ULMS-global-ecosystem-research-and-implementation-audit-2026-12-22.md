@@ -1035,3 +1035,13 @@ At the 2026-12-23 recheck, 52 open development pull requests were returned and a
 ### Research refresh
 
 The 2026-12-23 global standards crosswalk delta records current primary-source checks for Edu-API/LTI, EWP, EUDI ARF, RFC 9700, WCAG 2.2/ISO status, GDPR principles, revised EU AI Act milestones, PCI DSS v4.0.1, ISO 20022:2026, MARC/BIBFRAME, Open edX and OpenTelemetry. It explicitly separates architecture guidance from certification, legal compliance and production acceptance.
+
+
+## Execution evidence update — 2026-12-23
+
+- PR #1029 merged at `e517dc82751bf962efc87667e3e4cc912fa71166`: refund review, provider submission and verified outcome timestamps are now checked for monotonic lifecycle ordering. Exact-head CodeQL, API image, governance, dependency review, workspace install/typecheck/build and TypeScript/JavaScript analysis passed. This is policy hardening only; durable refund persistence, provider/webhook orchestration, ledger posting and replica-set/browser acceptance remain open.
+- PR #1030 merged at `ef9b3cff4e31828ef7237b9249c47e904099805f`: the backend student-profile email parser is bounded and deterministic; exact-head CI, CodeQL, API image, dependency review and governance passed. PPL-001 remains partial.
+- PR #1031 merged at `8dccd9a7da28c8e72993420e84d3a050658276a2`: this research crosswalk/audit refresh is on primary mainline and has been mirrored to the existing companion research paths, with fetched byte-for-byte equality verified.
+- PR #1032 is a draft frontend follow-up replacing the equivalent unbounded email regex in the frontend student-profile command/response contract. Its exact-head checks were queued/in progress at the latest observation; no merge or test-pass claim is made. The companion has no equivalent frontend contract/workspace path.
+- Issue #641 was refreshed to supersede its stale 12 In progress / 79 Planned snapshot with the current canonical primary catalogue: 91 In progress / 0 Planned / 0 fully accepted / 0 verified complete. The frontend route traceability matrix still records all 91 acceptance states as Not verified; persona/API/tenant/permission/audit/event/UI/test/deployment mapping remains incomplete.
+- No production readiness, legal certification, standards certification, or whole-module completion is claimed.
