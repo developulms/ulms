@@ -120,7 +120,9 @@ export function reviewRefundRequest(current: RefundRequest, trustedTenantId: unk
   if (reviewerId===current.requestedBy) fail("Refund requester cannot approve or reject their own request.");
   const source=strictRecord(input,["decision","reviewedAt","reason"],["decision","reviewedAt","reason"],"refund review");
   if (source.decision!=="approved" && source.decision!=="rejected") fail("Refund decision must be approved or rejected.");
-  return Object.freeze({...current,status:source.decision,reviewedBy:reviewerId,reviewedAt:timestamp(source.reviewedAt,"reviewedAt"),reviewReason:boundedReason(source.reason,"review reason")});
+  const reviewedAt=timestamp(source.reviewedAt,"reviewedAt");
+  if (reviewedAt<current.requestedAt) fail("Refund review cannot predate the refund request.");
+  return Object.freeze({...current,status:source.decision,reviewedBy:reviewerId,reviewedAt,reviewReason:boundedReason(source.reason,"review reason")});
 }
 
 /** Records a provider-created refund reference from the trusted provider adapter. */
@@ -129,7 +131,9 @@ export function markRefundSubmitted(current: RefundRequest, trustedTenantId: unk
   if (current.tenantId!==tenantId || current.providerAccountRef!==accountRef) fail("Refund submission is outside the trusted tenant/provider account scope.");
   if (current.status!=="approved" || current.providerRefundRef) fail("Only approved refunds without an existing provider reference can be submitted.");
   const source=strictRecord(input,["providerRefundRef","submittedAt"],["providerRefundRef","submittedAt"],"provider refund submission");
-  return Object.freeze({...current,status:"submitted",providerRefundRef:identifier(source.providerRefundRef,"providerRefundRef"),processedAt:timestamp(source.submittedAt,"submittedAt")});
+  const submittedAt=timestamp(source.submittedAt,"submittedAt");
+  if (!current.reviewedAt || submittedAt<current.reviewedAt) fail("Refund submission cannot predate its approval.");
+  return Object.freeze({...current,status:"submitted",providerRefundRef:identifier(source.providerRefundRef,"providerRefundRef"),processedAt:submittedAt});
 }
 
 /** Applies a provider refund outcome only with matching trusted-adapter verification evidence. No cryptography is performed here. */
@@ -149,6 +153,7 @@ export function applyVerifiedRefundEvent(current: RefundRequest, input: unknown,
   if (amount(event.amountMinor)!==current.amountMinor || event.currency!==current.currency) fail("Verified refund amount and currency must exactly match the approved request.");
   const occurredAt=timestamp(event.occurredAt,"occurredAt"),receivedAt=timestamp(event.receivedAt,"receivedAt"),verifiedAt=timestamp(proof.verifiedAt,"verifiedAt");
   if (occurredAt>receivedAt || verifiedAt>receivedAt) fail("Refund event and verification timestamps cannot follow receipt time.");
+  if (!current.processedAt || occurredAt<current.processedAt || verifiedAt<current.processedAt) fail("Verified refund outcome cannot predate provider submission.");
   return Object.freeze({...current,status:event.eventType==="succeeded"?"settled":"failed",
     providerRefundRef:identifier(event.providerRefundRef,"providerRefundRef"),
     providerEventId:identifier(event.providerEventId,"providerEventId"),
