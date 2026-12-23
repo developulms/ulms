@@ -380,3 +380,40 @@ Primary sources: https://docs.moodle.org/dev/Moodle_architecture ; https://docs.
 - Mainline primary catalogue remains 91 In progress / 0 Planned / 0 verified-complete / 0 production-accepted. Frontend matrix remains 91 route mappings / 0 verified acceptance / 91 not verified.
 - Do not retain the older statement that PR #1035 is open, nor the older 51-PR inventory, as current status. Those entries are superseded by this checkpoint.
 - No whole module, whole frontend, production deployment or ecosystem-wide authenticated acceptance is claimed.
+
+
+## Global research refresh — 2026-12-23
+
+### Higher-education interoperability and certification
+- 1EdTech's official Edu-API page describes standardized exchange between transactional systems for higher-education administration and teaching/learning. The standards portal lists Edu-API v1.0 as Final and its conformance/certification guide as Final. ULMS should keep a versioned adapter and conformance-test suite rather than coupling internal domain models directly to partner payloads.
+- Research references: https://www.1edtech.org/standards/edu-api and https://standards.1edtech.org/edu-api/
+
+### Québec / Canada privacy implementation implications
+- Québec Act respecting the protection of personal information in the private sector, section 17, requires a privacy impact assessment before communication outside Québec, assessment of sensitivity, purpose, safeguards and the receiving jurisdiction's legal framework, adequate protection, and a written agreement. The rule also applies when an outside-Québec service provider is entrusted with collection, use, communication or storage.
+- CAI guidance explicitly describes transfers both interprovincially and internationally and emphasizes that the organization remains responsible. ULMS's tenant and vendor onboarding must therefore capture data residency, subprocessors, transfer assessments, written agreements, purpose, safeguards, approvals and review evidence before activating an external processing route.
+- PIPEDA accountability guidance calls for a designated privacy official and a privacy management programme. Its breach guidance requires reporting/notifying where the real-risk-of-significant-harm threshold is met and keeping records of all breaches. ULMS should preserve incident records and decision rationale even when external notification is not required.
+- Research references: https://www.legisquebec.gouv.qc.ca/en/pdf/cs/P-39.1.pdf ; https://www.cai.gouv.qc.ca/protection-renseignements-personnels/information-entreprises-privees/utilisation-communication-renseignements-personnels ; https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/p_principle/principles/p_accountability/ ; https://www.priv.gc.ca/en/privacy-topics/privacy-for-businesses/privacy-breaches-at-your-business/gd_pb_201810/
+
+### EU AI Act: education-specific high-risk schedule
+- The European Commission's current AI Act overview states that education systems affecting access to education or professional pathways can be high-risk. Under the updated schedule, Annex III high-risk obligations apply from 2 December 2027; Annex I product-embedded high-risk obligations apply from 2 August 2028. Other provisions have earlier application dates.
+- ULMS should classify each AI-assisted use case by intended purpose and decision impact, keep an AI system/use-case inventory, document data quality and bias controls, logging, human oversight, explanations, challenge/appeal routes, supplier responsibilities and deployment monitoring. Do not classify every educational AI feature as high-risk automatically; assess the actual use case against the Act.
+- Research references: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai ; https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act
+
+### Accessibility and data platform
+- W3C recommends WCAG 2.2 as the current target to maximize future applicability. Automated tests alone are insufficient; keyboard, focus, touch target, screen-reader and human evaluation remain part of acceptance.
+- MongoDB change streams are available on replica sets and sharded clusters. Use them as a transport/observation capability, not as a replacement for a durable transactional outbox, replayable consumer offsets, idempotency or delivery monitoring.
+- Research references: https://www.w3.org/TR/WCAG22/ ; https://www.mongodb.com/docs/manual/changestreams/
+
+### Engineering work derived from this refresh
+1. Add a MAC-controlled external-processing register with tenant/data classification, region, subprocessor, transfer assessment, written agreement and renewal evidence.
+2. Extend incident governance to record all privacy/security breaches, harm assessment, notification decisions, retention and audit evidence.
+3. Add an AI use-case inventory with risk classification, model/provider, purpose, decision influence, human-review and appeal controls.
+4. Maintain Edu-API adapter mappings and conformance fixtures for organization, course, enrollment and learning outcome exchange.
+5. Keep WCAG 2.2 human acceptance gates and outbox-backed event delivery in module acceptance criteria.
+
+
+## Parallel staff-domain hardening — 2026-12-23
+- PR #1040: PPL-002 staff-profile proposal and approval validator descriptor-safety hardening; a first CI run exposed a faulty sparse-array test fixture (not a production defect). The fixture was corrected and a new CI run is pending. Do not merge before exact-head CI is green.
+- PR #1041: PPL-003 responsibility-assignment policy rejects unknown/accessor/symbol/inherited fields and validates bounded dense arrays. Exact-head checks are pending.
+- PR #1042: PPL-004 staff scheduling policy rejects unsafe assignment/availability/existing-booking records and malformed arrays. Exact-head checks are pending.
+- These are independent policy-hardening slices, not completion of PPL-002, PPL-003 or PPL-004.
