@@ -182,3 +182,10 @@ The standards and official documentation above are architecture and compliance i
 
 ---
 Audit prepared 2026-12-23 from current primary mainline and official standards/documentation references.
+
+
+## PPL-003 implementation evidence and acceptance boundary — 23 December 2026
+
+Current mainline includes a pure policy foundation for effective-dated academic responsibilities in `services/api/src/people/responsibility-assignments.mjs`, its declaration file and `services/api/test/responsibility-assignments.test.mjs`. The policy validates immutable responsibility assignments, inclusive date ranges, open-ended intervals, stable responsibility keys and deterministic overlap detection.
+
+PPL-003 remains partial and unaccepted. Outstanding work includes trusted tenant binding, staff and organizational-unit reference validation, versioned MongoDB persistence, concurrent overlap protection, authenticated RBAC/ABAC APIs, independent approvals, audit/outbox integration, Faculty workspace integration, and replica-set/browser acceptance. Historical PR #715 contains the same policy files already on mainline and must not be cherry-picked or reintroduced as duplicate code.

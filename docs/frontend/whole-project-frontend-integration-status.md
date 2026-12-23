@@ -238,3 +238,68 @@ This is a bounded Activity response-integrity improvement. It does not complete 
 - No catalogue module is promoted to verified by these partial increments. The 91-module live-acceptance register remains the authority for module status and live acceptance.
 
 **Evidence snapshot:** 20 December 2026; main includes commits `2ddf6ace005cb21cc533732cf501424730fcb78f` and `898c4bf491ad35195b0fd49eefb22e62c02fc845`.
+
+
+---
+
+## Evidence amendment — whole-ecosystem live status reconciliation (23 December 2026)
+
+**This amendment supersedes the older 11 In progress / 80 Planned catalogue count and the 19–20 December evidence snapshot above.** Historical entries are retained as dated evidence, not current status.
+
+### Current source-of-truth counts
+
+The current main version of apps/web/src/module-catalog-data.ts was inspected directly:
+
+- Catalogue records: **91**.
+- Unique module IDs: **91**.
+- Roadmap labels: **91 In progress, 0 Planned**.
+- Fully verified/accepted modules: **0**.
+
+The label change does not mean 91 modules are operational. Every entry still requires module-specific implementation, authorization, persistence, tests and live acceptance. The current docs/frontend/91-module-live-acceptance-register.md must be reconciled with this source; do not reuse its earlier 66/25 or 11/80 counts as current.
+
+### Current backend root registration
+
+The current services/api/src/app.module.ts registers MongoDB, authentication, tenant context, migrations, transactional outbox, academic, academic organization, admissions, tenant demo fixtures, platform administration, learning, activity, autonomous agent, notifications, library, people and announcements modules.
+
+Registration is evidence of a backend module boundary, not proof that all catalogue workflows in that domain are complete. Finance/ledger/payment orchestration, full timetable/attendance lifecycle, analytics/reporting/search, developer ecosystem, marketplace/partner and full hosting orchestration remain material delivery gaps. Some existing module registrations also contain only partial vertical slices.
+
+### Frontend operationalization boundary
+
+The current DomainWorkspace.tsx still defines broad persona and domain scope/workflow descriptions. These descriptions, module routes, navigation destinations and the 91-entry catalog are not substitutes for domain-owned API-backed workflows. The dedicated workspace list and generic fallback must be assessed separately. Any generic API-pending or disclosure-only workspace remains non-operational.
+
+Existing dedicated frontend evidence includes admissions, academic calendars/policies/terms, organization hierarchy, curriculum/course offerings, enrolment/registration, learning assignments/submissions, gradebook/results, student/faculty role workspaces, MAC, MAD, activity, notifications, devices/PWA and selected platform/agent surfaces. Each still has its own incomplete acceptance gates; this list is not a declaration of module completion.
+
+### New global research requirements added 23 December
+
+The repository research crosswalk docs/research/ULMS-regional-privacy-records-and-AI-governance-crosswalk-2026-12-23.md adds configurable jurisdiction profiles and engineering requirements for Quebec Law 25, Canadian PIPEDA where applicable, US FERPA where applicable, EU GDPR, the EU AI Act and WCAG 2.2. Requirements cover privacy impact assessment, data inventory/classification, retention and legal holds, subject access/correction, cross-border disclosure controls, source-authorized search/analytics/exports, AI use-case classification and human oversight, incident response and accessibility.
+
+These are architecture and product-engineering requirements, not a legal applicability determination, certification or compliance claim. Institutions must obtain their own legal review.
+
+### Repository activity and verification boundary
+
+- Primary repository research PR #1024 merged as ca52c18c273fc5cfc017ab345b7d9035f8a70772.
+- Recovered companion research PR #349 merged as 34128e41e2de6f35f9f65d49552712c6aec54eec.
+- Both PR heads passed their required CI, CodeQL and repository governance checks; dependency review passed where configured.
+- The current primary mainline post-merge ULMS CI and CodeQL runs were still in progress at the last check. Repository governance had passed. The companion's dependency audit and governance had passed; ULMS CI and CodeQL were still in progress.
+- PPL-003 reconciliation PR #1021 has all recorded PR-head checks successful but GitHub rejected the merge because the PR has merge conflicts. It remains unmerged; resolve conflicts against current main and rerun checks before considering merge.
+
+### Immediate parallel delivery lanes
+
+1. **Frontend:** replace generic disclosure-only workspaces with dedicated authenticated domain workflows, mapped to all 91 module IDs and actual OpenAPI operations.
+2. **Identity/platform:** finish tenant lifecycle, membership provisioning, RBAC/ABAC, MFA provider lifecycle, privileged approvals, audit coverage and secret-store integration.
+3. **Academic/learning/records:** finish admissions handoff, timetable/attendance, progression persistence/review, content storage, assessment/moderation, result release and transcript lifecycle.
+4. **Finance/library/communications:** implement ledger/payment/refund/reconciliation; catalogue/circulation/holds/fines; audience, preferences, external delivery, receipts and retries.
+5. **MAC/MAD/operations:** complete environment/secret reference control, provider synchronization, tenant provisioning, telemetry, SLOs, incident management, backup/restore and deployment rollback.
+6. **Integrations/developer/analytics:** complete versioned adapters, signed webhook consumers, idempotent inbox processing, API credentials/quotas/SDKs, source-authorized search, reports and secure exports.
+7. **Offline/device:** mount cache lifecycle into the app shell, durable tenant/subject-scoped sync, conflict decisions, revocation and browser acceptance.
+
+All lanes retain common trusted tenant context, server-side authorization, MongoDB replica-set transactions, audit/outbox, response validation, accessibility and cross-tenant negative tests. Merge order follows dependencies. Do not mark a module verified from a policy helper, route, UI shell, passing unit test or documentation update alone.
+
+**Evidence boundary:** this is a static repository inspection and workflow snapshot. No live identity provider, production MongoDB deployment, external provider delivery, authenticated browser acceptance or production deployment was verified by this amendment.
+
+
+### Direct frontend workspace imports verified in current App.tsx
+
+The current primary application shell imports or lazy-loads dedicated components for: Module Catalog; Gradebook; Academic Calendar Policy; Academic Timetable; Academic Term Dependencies; Student Released Results; Student Profile; Announcements; Student Enrollment; Faculty; Role; MAC Demo Data; MAC Authorization Policy; MAC Platform Audit; MAC Grant Inventory; MAD Operations Overview; MAC Environment; Tenant Demo Fixtures; Preferences; Devices/PWA; Hosting Deployment; Institutional Resources; Library; Course Offerings; Curriculum; Enrollment; Admissions; Learning; Student Portal Navigation; Authenticated Activity; Authenticated Notifications; Chat Agent; and multi-tab workspace navigation.
+
+This list is a component/import inventory only. It does not prove each component has complete lifecycle coverage, that every module ID maps to a dedicated component, or that its backend workflow is fully accepted. The generic DomainWorkspace remains a separate fallback/scope surface. Each dedicated workspace still requires API contract, tenant/role enforcement, response validation, persistence, audit/outbox, accessibility, tests and live acceptance.

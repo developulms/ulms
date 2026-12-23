@@ -217,3 +217,8 @@ PR #1010 also merged a pure linked FIN-002 compensating-reversal policy with exa
 ## Research and integration audit — 2026-12-23
 
 See [the full global ecosystem research and implementation audit](../research/ULMS-global-ecosystem-research-and-implementation-audit-2026-12-23.md). It maps external standards, privacy/AI/accessibility obligations and platform architecture findings to all 16 workstreams. It also records the COM-001 gap: policy + strict collection migration 0056 + frontend workspace exist, but the production service/controller, audience verification, independent approval persistence, transactional audit/outbox, scheduler and delivery handoff remain outstanding.
+
+
+## PPL-003 — Academic responsibilities
+
+The current mainline contains an immutable effective-dated responsibility policy foundation in `services/api/src/people/responsibility-assignments.mjs`, its declaration file and `services/api/test/responsibility-assignments.test.mjs`. It validates responsibility assignments, inclusive/open-ended date ranges, stable responsibility keys and deterministic overlap detection. This is policy-only partial implementation: trusted tenant binding, staff/unit reference validation, versioned MongoDB persistence with concurrent overlap protection, authenticated RBAC/ABAC APIs, independent approvals, audit/outbox, Faculty workspace integration and replica-set/browser acceptance remain outstanding. Historical PR #715 contains duplicate source already present on mainline; do not reintroduce it.
