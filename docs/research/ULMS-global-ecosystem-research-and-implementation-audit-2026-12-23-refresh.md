@@ -15,7 +15,7 @@ Repositories and permissions were checked through the connected GitHub accounts 
 | Repository | Default branch | Recursive tree entries | Reported repository size | Access |
 |---|---|---:|---:|---|
 | developulms/ulms | main | 1,233 | 15,872 KB | Admin/maintain/push |
-| helloinnovators4/ulms | main | 522 (last independently inventoried 23 Dec comparison pending) | 4,232 KB | Admin/maintain/push |
+| helloinnovators4/ulms | main | 530 | not re-read in this pass | Admin/maintain/push |
 
 The primary repository tree contains the React application under `apps/web`, API/services and shared packages, `infra`, `tests`, `tooling`, and a substantial `docs/` hierarchy. It contains 324 paths matching test/spec filename patterns; this is a file count, not a test-pass count or feature count.
 
@@ -218,3 +218,15 @@ Primary references:
 - https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
 
 **ULMS implementation decision:** add a jurisdiction-aware privacy policy registry with lawful-purpose metadata, configurable retention schedules, subject access/correction/export workflows, disclosure history, incident register, privacy-impact assessment records, processor/subprocessor inventory and legal-hold controls. Do not encode legal deadlines as universal constants or claim legal compliance from software features alone.
+
+
+### 2.1 Repository comparison refresh
+
+A fresh recursive tree read of both default branches on 23 December 2026 found:
+
+| Repository | Tree entries | `apps/` paths | `services/` paths | `docs/` paths | Test/spec-named paths |
+|---|---:|---:|---:|---:|---:|
+| developulms/ulms | 1,233 | 304 | 550 | 343 | 324 |
+| helloinnovators4/ulms | 530 | 292 | 0 | 18 | 106 |
+
+The older `helloinnovators4/ulms` tree is materially smaller and currently has no `services/` path in its default-branch tree. This is a structural comparison only: matching paths do not prove equivalent content, and absent paths do not prove that no backend code exists elsewhere or on another branch. Before any merge or overwrite, compare unique frontend files, package manifests, workflows, docs (including uppercase `DOCS/`), assets, commits and license/provenance. Preserve unique UI and design work until a file-level diff and acceptance pass proves parity. Do not replace the active 1,233-path repo with the smaller tree.
