@@ -18,6 +18,15 @@ function isValidEmail(value: string): boolean {
   if (value.length > 254) return false;
   const at = value.indexOf("@");
   if (at < 1 || at !== value.lastIndexOf("@") || at > 64 || at === value.length - 1) return false;
+  const local = value.slice(0, at);
+  if (local.startsWith(".") || local.endsWith(".") || local.includes("..")) return false;
+  for (let index = 0; index < local.length; index += 1) {
+    const code = local.charCodeAt(index);
+    const isLetter = (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+    const isDigit = code >= 48 && code <= 57;
+    const isAtomSpecial = "!#$%&'*+-/=?^`{|}~".includes(local[index]);
+    if (!isLetter && !isDigit && code !== 46 && !isAtomSpecial) return false;
+  }
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index);
     if (code <= 32 || code === 127) return false;
