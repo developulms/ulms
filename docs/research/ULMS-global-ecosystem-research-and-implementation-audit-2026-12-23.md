@@ -189,3 +189,55 @@ Audit prepared 2026-12-23 from current primary mainline and official standards/d
 Current mainline includes a pure policy foundation for effective-dated academic responsibilities in `services/api/src/people/responsibility-assignments.mjs`, its declaration file and `services/api/test/responsibility-assignments.test.mjs`. The policy validates immutable responsibility assignments, inclusive date ranges, open-ended intervals, stable responsibility keys and deterministic overlap detection.
 
 PPL-003 remains partial and unaccepted. Outstanding work includes trusted tenant binding, staff and organizational-unit reference validation, versioned MongoDB persistence, concurrent overlap protection, authenticated RBAC/ABAC APIs, independent approvals, audit/outbox integration, Faculty workspace integration, and replica-set/browser acceptance. Historical PR #715 contains the same policy files already on mainline and must not be cherry-picked or reintroduced as duplicate code.
+
+
+## Standards research refresh — 23 December 2026
+
+This addendum records a fresh check of official standards sources. These standards are design and interoperability inputs; ULMS must not claim conformance or certification until the relevant implementation and formal conformance evidence exist.
+
+### Higher-education and learning interoperability
+
+- **1EdTech Edu-API:** use as the higher-education administrative data exchange reference for organizations, courses, enrollments and outcomes across SIS, LMS and campus applications. Official portal: https://standards.1edtech.org/ and https://www.1edtech.org/specifications
+- **LTI 1.3 / LTI Advantage:** use the OAuth 2.0/JWT security model and plan for Assignment and Grade Services (AGS), Names and Role Provisioning Services (NRPS), and Deep Linking. Official specification overview: https://www.1edtech.org/standards/lti
+- **QTI:** use for portable assessment items, tests and results; include accessible assessment content in the exchange design. Official portal: https://standards.1edtech.org/
+- **CASE:** use for machine-readable competency and academic-standard frameworks, stable identifiers and curriculum/assessment alignment. Official portal: https://www.1edtech.org/standards/details
+- **Caliper Analytics:** use a standard event vocabulary for learning activity instrumentation and cross-platform analytics, while keeping ULMS tenant authorization and data minimization rules authoritative. Official portal: https://www.1edtech.org/standards/details
+- **Open Badges 3.0 and Comprehensive Learner Record 2.0:** update the credential roadmap to support verifiable achievement assertions, learner-controlled portable records and alignment with W3C Verifiable Credentials. Official references: https://www.1edtech.org/standards/open-badges and https://standards.1edtech.org/clr/
+
+### Accessibility and regulatory engineering
+
+- **WCAG 2.2:** retain as the product accessibility target for all responsive web and PWA workflows, including focus visibility, target size, accessible authentication and keyboard operation. W3C Recommendation: https://www.w3.org/TR/WCAG22/
+- **ISO/IEC 40500:2025 and EN 301 549:2026:** include these references in the accessibility procurement and assurance crosswalk; verify the exact applicable edition and jurisdictional adoption before writing contractual claims. W3C WAI overview: https://www.w3.org/WAI/standards-guidelines/wcag/
+
+### Architecture consequences for ULMS
+
+1. Add versioned adapters and contract tests rather than coupling domain services directly to vendor-specific payloads.
+2. Keep Edu-API and LTI integration identities separate from end-user sessions; validate issuer, audience, nonce, deployment and tenant binding on every trust boundary.
+3. Preserve authoritative ULMS identifiers and map external identifiers explicitly; never infer tenant membership from an external roster payload alone.
+4. Treat Caliper events as governed telemetry: minimize personal data, apply tenant/retention policies and avoid using analytics events as a replacement for transactional audit records.
+5. Design credential issuance and learner records around verifiable claims, revocation/status checks, issuer trust and learner-controlled disclosure.
+6. Include WCAG 2.2 checks in component, browser and release acceptance—not only in design documentation.
+7. Maintain standards-version metadata and adapter conformance evidence per integration. Standards listing or a successful smoke test is not formal certification.
+
+### Fresh official references checked
+
+- 1EdTech Standards Portal: https://standards.1edtech.org/
+- 1EdTech LTI: https://www.1edtech.org/standards/lti
+- 1EdTech CLR: https://standards.1edtech.org/clr/
+- 1EdTech Open Badges: https://www.1edtech.org/standards/open-badges
+- W3C WCAG 2.2: https://www.w3.org/TR/WCAG22/
+- W3C WAI WCAG overview: https://www.w3.org/WAI/standards-guidelines/wcag/
+
+
+### Data platform and observability research refresh
+
+- **MongoDB transactions:** use multi-document ACID transactions only where the domain invariant spans documents/collections; keep single-document atomic operations and data modelling as the default where possible. Replica-set and sharded-cluster transaction semantics, read/write concerns and retry behaviour must be included in integration acceptance. Official manual: https://www.mongodb.com/docs/manual/core/transactions/
+- **MongoDB change streams:** use change streams on replica-set deployments for durable downstream reaction to committed database changes, with resume-token handling, idempotent consumers, tenant-aware filtering and operational monitoring. They are not a substitute for transactional outbox records when the application needs an explicit domain-event contract. Official manual: https://www.mongodb.com/docs/manual/changestreams/
+- **OpenTelemetry:** instrument traces, metrics and logs with shared context propagation; use the Collector to process/export signals to the selected observability backend. The Collector is not itself the storage or dashboard backend. Official references: https://opentelemetry.io/docs/concepts/signals/ and https://opentelemetry.io/docs/what-is-opentelemetry/
+
+### Additional official references checked
+
+- MongoDB Transactions: https://www.mongodb.com/docs/manual/core/transactions/
+- MongoDB Change Streams: https://www.mongodb.com/docs/manual/changestreams/
+- OpenTelemetry Signals: https://opentelemetry.io/docs/concepts/signals/
+- OpenTelemetry overview: https://opentelemetry.io/docs/what-is-opentelemetry/
