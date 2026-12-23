@@ -19,6 +19,9 @@ import { PlatformDemoDataApprovalRepository } from "./platform-demo-data-approva
 import { MadOverviewController } from "./mad-overview.controller";
 import { MadOverviewRepository } from "./mad-overview.repository";
 import { MadOverviewService } from "./mad-overview.service";
+import { TenantLifecycleController } from "../tenancy/tenant-lifecycle.controller";
+import { TenantLifecycleService } from "../tenancy/tenant-lifecycle.service";
+import { TenantRegistryLifecycleRepository } from "./tenant-registry-lifecycle.repository";
 
 @Module({
   imports: [MongoModule],
@@ -29,7 +32,8 @@ import { MadOverviewService } from "./mad-overview.service";
     PlatformDemoDataInventoryController,
     PlatformDemoDataFixtureTemplateController,
     PlatformDemoDataApprovalController,
-    MadOverviewController
+    MadOverviewController,
+    TenantLifecycleController
   ],
   providers: [
     PlatformAdminGrantInventoryRepository,
@@ -43,7 +47,9 @@ import { MadOverviewService } from "./mad-overview.service";
     PlatformDemoDataApprovalService,
     PlatformDemoDataApprovalRepository,
     MadOverviewRepository,
-    MadOverviewService
+    MadOverviewService,
+    TenantLifecycleService,
+    TenantRegistryLifecycleRepository
   ]
 })
 export class PlatformAdminModule {}
