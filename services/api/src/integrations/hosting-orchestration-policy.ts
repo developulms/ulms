@@ -28,15 +28,15 @@ function exactKeys(value: Record<string, any>, allowed: string[]): boolean {
   return Object.keys(value).every(key => allowed.includes(key));
 }
 function semver(value: unknown): value is string {
-  return typeof value === "string" && /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/.test(value);
+  return typeof value === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value);
 }
 function instant(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return false;
   const ms = Date.parse(value);
-  return Number.isFinite(ms) && new Date(ms).toISOString().replace(/\\.000Z$/, "Z") === value.replace(/\\.000Z$/, "Z");
+  return Number.isFinite(ms) && new Date(ms).toISOString().replace(/\.000Z$/, "Z") === value.replace(/\.000Z$/, "Z");
 }
 function safeCredentialRef(value: unknown): value is string {
-  return typeof value === "string" && /^(?:vault|secret):\\/\\/[A-Za-z0-9][A-Za-z0-9._/-]{0,190}$/.test(value) && !value.includes("..");
+  return typeof value === "string" && /^(?:vault|secret):\/\/[A-Za-z0-9][A-Za-z0-9._/-]{0,190}$/.test(value) && !value.includes("..");
 }
 function invalid(reason: string) {
   return Object.freeze({ allowed: false as const, reason });
