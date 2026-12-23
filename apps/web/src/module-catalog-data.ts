@@ -384,7 +384,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001"
     ],
     "status": "In progress",
-    "acceptance": "Strict immutable draft profile and independent approval-evidence policy with bounded staff identifiers/names, effective-dated faculty/school/department/research/administrative affiliations and sensitive-field rejection. PR #1039/#1040 harden hostile payload handling; PR #1037 adds the API-pending Staff & Faculty Profiles workspace destination. Remaining: authenticated tenant-scoped API, person/organization reference resolution, permissions, MongoDB validation/indexes/migration, transactional outbox, lifecycle service, dedicated staff workspace, replica-set HTTP tenant-negative tests, browser and WCAG acceptance."
+    "acceptance": "Strict immutable draft profile and independent approval-evidence policy with bounded staff identifiers/names, effective-dated affiliations and sensitive-field rejection. PR #1039/#1040 harden hostile payload handling; PR #1037 adds the workspace destination. PR #1050 adds authenticated tenant-scoped staff-profile read/update APIs, active staff-resource binding, explicit read/manage authorization, optimistic concurrency, idempotent writes, transactional outbox, tenant-scoped indexes/migration and a responsive Staff & Faculty workspace. PR #1055 binds idempotency to expectedVersion. Both are draft PRs; exact-head CI and API-image checks passed on 23 Dec 2026. Remaining: independently executable approval workflow, full employment/appointment lifecycle, staff directory/search and identity provisioning, permission catalogue/grant provisioning, replica-set HTTP cross-tenant negative tests, browser E2E, WCAG and privacy/records-lifecycle acceptance."
   },
   {
     "id": "PPL-003",
