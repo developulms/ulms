@@ -1,9 +1,10 @@
-import { ConflictException, ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import { MongoService } from "../database/mongo.service";
 import { createHostingProviderManifest } from "../integrations/hosting-orchestration-policy";
 import { UlmsAuthenticatedPrincipal } from "../tenancy/tenant.types";
 import { PlatformMacAccessService } from "./platform-mac-access.service";
+import { PlatformAuditReadRepository } from "./platform-audit-read.repository";
 import { PlatformHostingProviderRepository, HostingProviderRecord } from "./platform-hosting-provider.repository";
 
 const MAX_PAGE_SIZE = 100;
@@ -12,11 +13,11 @@ const MAX_OFFSET = 10_000;
 function pageNumber(value: unknown, fallback: number, maximum: number): number {
   if (value === undefined) return fallback;
   if (typeof value !== "string" || !/^(0|[1-9]\d{0,5})$/.test(value)) {
-    throw new ForbiddenException("Invalid hosting provider pagination.");
+    throw new BadRequestException("Invalid hosting provider pagination.");
   }
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed) || parsed > maximum) {
-    throw new ForbiddenException("Hosting provider pagination exceeds the allowed range.");
+    throw new BadRequestException("Hosting provider pagination exceeds the allowed range.");
   }
   return parsed;
 }
@@ -34,7 +35,8 @@ export class PlatformHostingProviderService {
   constructor(
     private readonly mongo: MongoService,
     private readonly access: PlatformMacAccessService,
-    private readonly repository: PlatformHostingProviderRepository
+    private readonly repository: PlatformHostingProviderRepository,
+    private readonly audit: PlatformAuditReadRepository
   ) {}
 
   async register(input: {
@@ -49,7 +51,7 @@ export class PlatformHostingProviderService {
     try {
       manifest = createHostingProviderManifest(input.manifest);
     } catch {
-      throw new ForbiddenException("Hosting provider manifest is invalid or contains unsupported fields.");
+      throw new BadRequestException("Hosting provider manifest is invalid or contains unsupported fields.");
     }
 
     const now = new Date();
@@ -86,7 +88,7 @@ export class PlatformHostingProviderService {
     try {
       await this.mongo.withTransaction(async (session) => {
         await this.repository.insert(record, session);
-        await this.repository.appendAudit({ ...audit, integrityHash }, session);
+        await this.audit.appendAudit({ ...audit, integrityHash }, session);
       });
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === 11000) {
@@ -108,7 +110,7 @@ export class PlatformHostingProviderService {
     await this.access.authorizeHosting({ principal: input.principal, requestId: input.requestId });
     const limit = pageNumber(input.limit, 50, MAX_PAGE_SIZE);
     const offset = pageNumber(input.offset, 0, MAX_OFFSET);
-    if (limit < 1) throw new ForbiddenException("Hosting provider page size must be at least one.");
+    if (limit < 1) throw new BadRequestException("Hosting provider page size must be at least one.");
 
     try {
       const items = await this.mongo.withTransaction(session => this.repository.list(offset, limit, session));
