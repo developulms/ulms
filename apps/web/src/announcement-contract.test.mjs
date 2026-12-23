@@ -97,3 +97,10 @@ test("rejects accessor-backed server response and unsafe expected identity", () 
   assert.throws(() => validateAnnouncementRecord(response, expected), /data properties/);
   assert.equal(invoked, false);
 });
+
+test("bounds audience expansion before normalization", () => {
+  const audience = Array.from({ length: 101 }, (_, index) => ({
+    kind: "USER", tenantId: "tenant-a", targetId: "user-" + index
+  }));
+  assert.throws(() => validateAnnouncementCommand({ ...command, audience }, context), /cannot exceed 100/);
+});
