@@ -22,7 +22,7 @@ function reject(code: string) { return Object.freeze({ allowed:false, code }); }
 /** Pure transition gate. Persistence must enforce compare-and-swap on operation version. */
 export function evaluateDeploymentOperationTransition(operation: Record<string, any>, request: Record<string, any>, trustedContext: Record<string, any>) {
   if (!record(operation) || !record(request) || !record(trustedContext)) throw new TypeError("Operation, request and trusted context must be plain objects.");
-  const allowedOperation=["operationId","tenantId","state","version","idempotencyKey","createdAt","updatedAt","lease"];
+  const allowedOperation=["operationId","tenantId","state","version","idempotencyKey","createdAt","updatedAt","lease","payload","history"];
   const allowedRequest=["targetState","expectedVersion","idempotencyKey","actorId","occurredAt","reason"];
   const allowedContext=["tenantId","asOf","workerId","fencingToken"];
   if (Object.keys(operation).some(k=>!allowedOperation.includes(k)) || Object.keys(request).some(k=>!allowedRequest.includes(k)) || Object.keys(trustedContext).some(k=>!allowedContext.includes(k))) throw new TypeError("Unsupported deployment operation field.");
