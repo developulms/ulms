@@ -145,7 +145,9 @@ export function releasePersonDocument(metadata: unknown, trustedTenantId: unknow
   if (source.scanResult !== "clean") fail("A document can be released only after a clean malware scan.");
   const approvedBy = identifier(source.approvedBy, "approvedBy");
   if (approvedBy === current.uploadedBy) fail("Document release requires a reviewer other than the uploader.");
-  return Object.freeze({...current, state:"available", releasedBy:approvedBy, releasedAt:timestamp(source.releasedAt,"releasedAt"), releaseReason:boundedText(source.reason,"reason")}) as unknown as PersonDocumentMetadata;
+  const releasedAt = timestamp(source.releasedAt, "releasedAt");
+  if (releasedAt < String(current.createdAt)) fail("Document release cannot precede upload.");
+  return Object.freeze({...current, state:"available", releasedBy:approvedBy, releasedAt, releaseReason:boundedText(source.reason,"reason")}) as unknown as PersonDocumentMetadata;
 }
 
 /** Revocation is terminal and attributable; deleting or replacing binary storage is a separate governed operation. */
@@ -154,5 +156,7 @@ export function revokePersonDocument(metadata: unknown, trustedTenantId: unknown
   const current = assertTenant(metadata, tenantId);
   const source = strictRecord(input, ["revokedBy","revokedAt","reason"], ["revokedBy","revokedAt","reason"], "revocation");
   if (current.state !== "available") fail("Only available documents can be revoked.");
-  return Object.freeze({...current, state:"revoked", revokedBy:identifier(source.revokedBy,"revokedBy"), revokedAt:timestamp(source.revokedAt,"revokedAt"), revokeReason:boundedText(source.reason,"reason")}) as unknown as PersonDocumentMetadata;
+  const revokedAt = timestamp(source.revokedAt, "revokedAt");
+  if (revokedAt < String(current.releasedAt)) fail("Document revocation cannot precede release.");
+  return Object.freeze({...current, state:"revoked", revokedBy:identifier(source.revokedBy,"revokedBy"), revokedAt, revokeReason:boundedText(source.reason,"reason")}) as unknown as PersonDocumentMetadata;
 }
