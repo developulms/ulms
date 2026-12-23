@@ -1330,3 +1330,13 @@ Both default branches are `main`. This confirms write access; it does not imply 
 ### Current parity rule
 
 Maintain one ULMS product scope but separate repository-specific implementation histories. Reconcile file-by-file and subsystem-by-subsystem, preserve unique original security/API/test evidence, and verify each mirror by fetching both paths. Do not infer parity from matching research documents, branch names, repository permissions or module counts.
+
+
+## Execution checkpoint — 2026-12-23 (latest verified increments)
+
+- Primary `developulms/ulms`: PR #1029 merged at `e517dc82751bf962efc87667e3e4cc912fa71166` after exact-head CodeQL, API image, governance, dependency review, workspace install/typecheck/build and TypeScript/JavaScript analysis all passed. It adds strict chronology checks to the refund policy and regression tests. It is a policy-hardening slice only; refund persistence/reservation, provider adapter and webhook verification, ledger posting/reversal, reconciliation and replica-set HTTP/browser acceptance remain open.
+- Primary PPL-001 backend email validation PR #1030 merged at `ef9b3cff4e31828ef7237b9249c47e904099805f`; all five exact-head checks passed. This closes the identified backend regex weakness, not the PPL-001 module.
+- Primary research refresh PR #1031 merged at `8dccd9a7da28c8e72993420e84d3a050658276a2`. The global standards crosswalk and implementation audit were copied into corresponding companion paths and verified byte-for-byte identical.
+- Primary frontend student-profile contract follow-up PR #1032 is open draft at head `b1a3aa698c3381daeed41dc6bafce412569f0fd2`; its four current checks are still running. It replaces the same unbounded email pattern in frontend command/response validation with a bounded deterministic parser. It is primary-only because no matching frontend contract/workspace exists in the companion tree.
+- Canonical primary catalogue remains 91 In progress / 0 Planned / 0 fully accepted / 0 verified complete. These labels represent partial/active work, not complete modules. The companion retains its independently governed 75 In progress / 16 Planned catalogue; do not copy primary roadmap labels into it without a stable-ID reconciliation.
+- No production deployment, full live authenticated acceptance or whole-module completion is claimed.
