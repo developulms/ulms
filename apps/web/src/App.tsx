@@ -15,6 +15,7 @@ import StudentProfileWorkspace from "./StudentProfileWorkspace";
 import AnnouncementWorkspace from "./AnnouncementWorkspace";
 import StudentEnrollmentWorkspace from "./StudentEnrollmentWorkspace";
 import FacultyWorkspace from "./FacultyWorkspace";
+import StaffProfileWorkspace from "./StaffProfileWorkspace";
 import RoleWorkspace from "./RoleWorkspace";
 import { MacDemoDataConsole } from "./MacDemoDataConsole";
 import { MacAuthorizationPolicyConsole } from "./MacAuthorizationPolicyConsole";
