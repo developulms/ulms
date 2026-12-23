@@ -68,3 +68,27 @@ The original repository also contains 201 unique uppercase `DOCS/` paths, includ
 The frontend tree comparison also found 72 shared `apps/` paths, 205 original-only paths and 227 development-only paths. Several shared frontend paths have different blob SHAs, including `apps/web/src/App.tsx`, `AdmissionsWorkspace.tsx`, `GradebookWorkspace.tsx`, `MacAuthorizationPolicyConsole.tsx`, `MadOperationsOverview.tsx`, `StudentReleasedResultsWorkspace.tsx`, `WorkspaceTabs.tsx` and `styles.css`. These are priority candidates for semantic diff and UI acceptance review; neither side should be copied over the other without preserving the stronger behavior and tests.
 
 **No-omission reconciliation backlog:** (1) inventory all 205 original-only application paths, (2) classify original API files against current `services/api/` modules, (3) inventory all 201 uppercase legacy documents and any referenced visuals, (4) inspect the 49 shared paths with different blob SHAs, and (5) map accepted items to the 91-module catalog and 16 frontend workstreams before porting or archiving.
+
+
+## Initial semantic review of original-only frontend paths
+
+A targeted source inspection compared representative original-only React components with the active development frontend. Several original-only files are **supersession candidates**, not automatic port requests:
+
+| Original-only original component | Current development equivalent / evidence | Disposition |
+|---|---|---|
+| `AcademicCalendarWorkspace.tsx` | The active `App.tsx` contains tenant-scoped calendar list/create/update, term lifecycle, revision history/restore and cancellation workflows; `AcademicCalendarPolicyWorkspace.tsx` is a separate policy-management screen. The API exposes `academic/calendars` and policy routes. | Likely superseded/integrated. Compare full interaction/test coverage; do not copy the older component over the active implementation. |
+| `AcademicStructureWorkspace.tsx` | `DomainWorkspace.tsx` provides the broad academic-structure domain navigation; the active app has dedicated organization, curriculum, resource and term-dependency routes. | Likely superseded by more granular current workspaces. Verify each tab/workflow against the original tests. |
+| `StudentPortalWorkspace.tsx` | `StudentPortalNavigation.tsx` and `student-portal-navigation.mjs` provide current destination rendering and route resolution. | Likely refactored; compare destination IDs, readiness states and tests. |
+| `StudentRecordsWorkspace.tsx` | Active app routes registrar enrollment and student self-registration through dedicated `EnrollmentWorkspace.tsx` and `StudentEnrollmentWorkspace.tsx`. | Likely decomposed; confirm both role journeys and accessible tab semantics. |
+| `ModuleCatalogWorkspace.tsx` | `ModuleCatalog.tsx` plus `module-catalog-data.ts` and `domain-module-filter.mjs`. | Likely superseded; compare filter semantics, detail content, keyboard support and test coverage. |
+| `MacPlatformGrantInventory.tsx` | `MacGrantInventoryPanel.tsx`, `mac-grant-inventory-contract.mjs` and dedicated workspace tests. | Likely refactored; compare cursor pagination, expiry state, session invalidation and grant status coverage. |
+
+The current frontend tree also contains dedicated calendar-policy, term-dependency, timetable, admissions, curriculum, enrollment, gradebook, library, device, MAC/MAD and student profile workspaces. This is stronger evidence of decomposition than simply matching filenames. However, source inspection is not visual/browser acceptance; these candidates remain unaccepted until their original tests and user-visible workflows are mapped to active tests and exercised.
+
+### Priority semantic review checklist
+
+1. Compare all 33 original-only `apps/web/` paths against current components and tests. Do not assume a test with a different filename proves equivalent coverage.
+2. Compare the 205 original-only `apps/` paths, especially the 172 original-only API paths, against the active `services/api/` tree by route, permission, DTO validation, persistence/index/migration, tenant scope, audit/outbox and negative tests.
+3. Inspect all 201 uppercase `DOCS/` files and their linked assets. Retain unique architecture diagrams, screenshots, traceability and historical phase evidence.
+4. Review all 49 shared-but-different blob paths, prioritizing `apps/web/src/App.tsx`, `AdmissionsWorkspace.tsx`, `GradebookWorkspace.tsx`, `MacAuthorizationPolicyConsole.tsx`, `MadOperationsOverview.tsx`, `StudentReleasedResultsWorkspace.tsx`, `WorkspaceTabs.tsx` and `styles.css`.
+5. Record each disposition with reviewer, evidence, target module IDs and PR/commit. No file is considered reconciled merely because a similarly named current component exists.
