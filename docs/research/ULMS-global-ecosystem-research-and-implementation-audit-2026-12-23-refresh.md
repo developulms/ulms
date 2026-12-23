@@ -1,0 +1,201 @@
+# ULMS global ecosystem research and implementation audit — 23 December 2026 refresh
+
+> This is a dated supplement to the canonical 91-module register and the 23 December ecosystem audit. It records newly verified standards references, the live repository snapshot, and the actionable CI repair found during this review. It is not a certification, legal opinion, production-readiness statement, or declaration that all modules are complete.
+
+## 1. Executive position
+
+ULMS remains a university-wide, multi-tenant institutional ecosystem, not a course-only LMS. Preserve the approved React + TypeScript + Vite + Tailwind responsive web/PWA, NestJS + Fastify services, MongoDB-native data platform, deep tenant isolation, RBAC/ABAC, MFA, audit, integrations, offline/device capabilities, and the MAC/MAD control and operational-visibility split.
+
+The canonical catalogue contains 91 atomic modules across 16 workstreams. The latest 23 December canonical audit records 91 In progress, 0 Planned, 0 fully accepted, and 0 verified complete. These are roadmap labels; they are not evidence that all 91 modules are operational. A policy evaluator, migration, route, workspace, or isolated API vertical slice is partial evidence only.
+
+## 2. Live repository snapshot
+
+Repositories and permissions were checked through the connected GitHub accounts on 23 December 2026.
+
+| Repository | Default branch | Recursive tree entries | Reported repository size | Access |
+|---|---|---:|---:|---|
+| developulms/ulms | main | 1,233 | 15,872 KB | Admin/maintain/push |
+| helloinnovators4/ulms | main | 522 (last independently inventoried 23 Dec comparison pending) | 4,232 KB | Admin/maintain/push |
+
+The primary repository tree contains the React application under `apps/web`, API/services and shared packages, `infra`, `tests`, `tooling`, and a substantial `docs/` hierarchy. It contains 324 paths matching test/spec filename patterns; this is a file count, not a test-pass count or feature count.
+
+The primary repository's latest mainline commit at audit time was `4d0e42a4`, following staff/document/privacy/people evidence increments. The mainline latest five commits included PRs #1045–#1049. The active people API branch PR #1050 was open as a draft during this check. PRs #1051–#1053 were also open drafts for people lifecycle hardening, research source validation, and people catalogue reconciliation.
+
+Do not blindly mirror the two repositories. Reconcile by unique source, commit, path, schema/migration, test and documentation evidence; retain any unique implementation until an equivalent is ported and accepted.
+
+## 3. Global research — standards and reference architectures
+
+### 3.1 Higher-education interoperability
+
+1EdTech's current standards portal groups the ecosystem into integration, content and analytics standards. Important standards for ULMS include:
+- **Edu-API** for higher-education enterprise data exchange between SIS, LMS and campus systems (organizations, courses, enrollments and outcomes).
+- **LTI 1.3 / LTI Advantage** for secure third-party learning-tool launch, Names and Role Provisioning, Deep Linking, and Assignment and Grade Services.
+- **QTI** for portable assessment items, tests and results.
+- **CASE** for competency frameworks and academic standards.
+- **Caliper Analytics** for interoperable learning activity events.
+- **Common Cartridge** for learning content packaging.
+- **Open Badges / Comprehensive Learner Record** for portable, verifiable achievements and learner records.
+
+Primary references:
+- https://standards.1edtech.org/
+- https://www.1edtech.org/standards/edu-api
+- https://www.1edtech.org/standards/lti
+- https://www.1edtech.org/standards/qti
+- https://www.1edtech.org/standards/case
+- https://www.1edtech.org/standards/caliper
+- https://www.1edtech.org/standards/common-cartridge
+- https://www.1edtech.org/standards/open-badges
+- https://www.1edtech.org/standards/clr
+
+**ULMS implementation decision:** keep canonical ULMS domain identifiers and tenant ownership internally; implement each external standard through versioned, validated adapters and explicit mapping contracts. Do not claim 1EdTech conformance or certification without completing the applicable process. OneRoster is primarily K–12 and should not replace Edu-API for higher-education enterprise interchange.
+
+### 3.2 Accessibility and inclusive design
+
+W3C recommends WCAG 2.2 for current accessibility work. The ULMS accessibility baseline must cover the full role journey, not only the public shell: MAC/MAD, data tables, multi-tab workspaces, dialogs, validation, charts, keyboard focus, authentication, PWA installation/update and offline conflict resolution.
+
+Reference: https://www.w3.org/TR/WCAG22/
+
+Acceptance should combine automated checks with keyboard-only, zoom/reflow, screen-reader and representative mobile testing. Do not infer conformance from an automated scan alone.
+
+### 3.3 Application and API security
+
+OWASP ASVS 5.0.0 is the stable application security verification baseline (published 30 May 2025). Use it to translate security requirements into verifiable design, implementation and test controls for browser clients and APIs.
+
+Reference: https://asvs.owasp.org/
+
+NIST SP 800-207 defines zero-trust architecture around protecting individual resources and continuously evaluating subject/device access rather than trusting network location. Apply this to user sessions, devices, background workers, integrations, MAC operations and service-to-service calls.
+
+Reference: https://csrc.nist.gov/pubs/sp/800/207/final
+
+**ULMS implementation decision:** keep trusted tenant context server-derived; bind authorization to subject, resource, action and environment; use step-up for privileged operations; require explicit workload identities for workers; audit grant, denial, approval, execution and revocation. Never treat a tenant ID supplied in a request body/header as authoritative.
+
+### 3.4 Educational quality management
+
+ISO 21001:2025 (Edition 2, July 2025) is the educational organizations management-system standard. It is relevant to institutional governance, learner-centred service quality, continual improvement, stakeholder needs and evidence-based processes.
+
+Reference: https://www.iso.org/standard/21001
+
+**ULMS implementation decision:** map institutional quality processes to configurable workflows, controlled evidence, review/approval, corrective action and reporting; do not present ULMS software functionality as ISO certification.
+
+### 3.5 API contracts and extensibility
+
+OpenAPI Specification 3.2.1 was published 10 September 2026. It provides a language-neutral contract for describing HTTP APIs and supports generated documentation, clients and test tooling.
+
+Reference: https://spec.openapis.org/oas/latest.html
+
+**ULMS implementation decision:** publish versioned, tenant-safe API contracts; validate request/response compatibility in CI; generate SDKs and conformance tests from the contract where practical; treat webhook payloads and event schemas as separately versioned contracts.
+
+### 3.6 MongoDB-native persistence and event reliability
+
+MongoDB supports multi-document ACID transactions on replica sets and sharded clusters. Standalone MongoDB does not support multi-document transactions; transaction-dependent workflows therefore require replica-set CI and acceptance environments.
+
+References:
+- https://www.mongodb.com/docs/manual/core/transactions/
+- https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
+- https://www.mongodb.com/docs/manual/replication/
+
+**ULMS implementation decision:** preserve MongoDB-native schema/index/migration discipline, tenant-scoped collections and indexes, transactional outbox/inbox, idempotent consumers, optimistic concurrency and replica-set race/rollback tests. Change Streams can support event delivery/observation, but they do not replace an application-level durable outbox contract.
+
+### 3.7 PWA and offline operation
+
+The Web App Manifest defines installable application metadata; service workers can provide offline and background behavior. Offline support must be treated as a data consistency and security feature, not simply an install prompt.
+
+References:
+- https://www.w3.org/TR/appmanifest/
+- https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/What_is_a_progressive_web_app
+
+**ULMS implementation decision:** isolate IndexedDB records by tenant and user; encrypt or minimize sensitive local data as appropriate; use durable, idempotent mutation queues; define conflict/replay semantics; invalidate local data on logout, tenant switch, membership revocation or device removal.
+
+## 4. Research mapped to the ULMS ecosystem
+
+| Workstream | Research-informed direction | Key acceptance evidence |
+|---|---|---|
+| Platform / tenancy | Tenant lifecycle, immutable context, scoped configuration and feature flags | Cross-tenant negative tests, provisioning saga, lifecycle audit |
+| Identity / access | OIDC, MFA, RBAC/ABAC, zero-trust workload identity | Real IdP tests, session revocation, privilege and device checks |
+| Academic administration | Edu-API, CASE, versioned calendars, curriculum and progression | Validated dependencies, capacity/prerequisite rules, transactional lifecycle |
+| Learning | LTI, QTI, Common Cartridge, Caliper | Tool launch, grade return, content import, event conformance |
+| Grades / records | Immutable grade history, moderated release, Open Badges/CLR | Independent review, transcript snapshots, authorized disclosure |
+| People | Effective-dated responsibilities, privacy and document governance | Field-level authorization, lifecycle, retention, audit |
+| Finance | Provider adapters, idempotent payment events, ledger and reconciliation | Balanced journal invariants, settlement/reversal and duplicate-event tests |
+| Library | Catalog metadata, circulation, reservations, licensed content | Tenant-safe holdings/loan/hold/fine lifecycle |
+| Communications | Audience resolution, approvals, localization, preferences | Verified audience, scheduled delivery, reasoned withdrawal, delivery audit |
+| MAC | Privileged platform control plane, configuration and demo-data governance | Step-up, independent approvals, audit, safe environment sync |
+| MAD | Platform/tenant health and operational visibility | Real telemetry, freshness, alert lifecycle, no fabricated metrics |
+| Integrations | Versioned adapters, signed webhooks, durable events | Signature, replay protection, retry/dead-letter and contract tests |
+| Developer ecosystem | API credentials, quotas, SDKs and extension registry | Scoped credential lifecycle, version compatibility and audit |
+| Offline / devices | PWA, isolated local data, durable sync and revocation | Tenant/user isolation, conflict replay, logout and revocation tests |
+| Operations | OpenTelemetry, SLOs, backup/restore and incident response | Trace/metric/log correlation, alerting, restore drills |
+| Analytics / search | Privacy-aware events, authorization-aware search and secure exports | Source authorization, redaction, retention and export reauthorization |
+
+## 5. Implementation status — evidence-based interpretation
+
+### Verified repository structure and technology
+
+The active main branch contains:
+- React/TypeScript/Vite web application and PWA assets.
+- NestJS/Fastify API workspace and modular service structure.
+- MongoDB migrations, transaction/runtime foundations and tenant-scoped data access patterns.
+- Shared packages, CI workflows, container build, dependency review and CodeQL.
+- MAC authorization, environment and demo-data workspaces; MAD operations overview.
+- Dedicated workspaces for admissions, academic calendar, timetable, curriculum, course offerings, enrollment, faculty, gradebook, student records/results, library, communications, people, devices and analytics-related capabilities.
+- A large architecture, engineering, frontend, research and 91-module documentation library.
+
+### Module completion status
+
+The latest canonical 23 December audit states:
+- 91 modules in progress;
+- 0 planned;
+- 0 fully accepted;
+- 0 verified complete.
+
+This does not mean zero code is implemented. It means no module has yet been evidenced as meeting its complete end-to-end acceptance contract. The repository has many meaningful partial vertical slices, policy foundations, schemas, routes, workspaces and tests. These must remain labelled partial until all required server, persistence, authorization, tenant, audit/event, failure, browser, accessibility and operational criteria are satisfied.
+
+### Recent merged implementation evidence
+
+The latest 23 December audit records meaningful increments across:
+- Platform tenant lifecycle/configuration, access policy and audit.
+- Academic calendar, organizations, curriculum, offerings, admissions, enrollment and timetable.
+- Learning assignments/submissions, gradebook assessment, moderation and result release.
+- Records/transcript snapshot foundations.
+- People profile and document governance.
+- Finance fee, ledger, payment and refund policy foundations.
+- Library catalog, circulation, holds and fines.
+- Communications audience/template/publishing foundations.
+- MAC privileged tenant/security/demo-data foundations.
+- MAD health/metrics/alerts, operations workers, analytics exports/search.
+- Offline persistence and synchronization policy.
+
+Use the canonical 91-module register and module evidence in `docs/research/ULMS-global-ecosystem-research-and-implementation-audit-2026-12-23.md` for exact PR-to-module mapping. Do not derive a module-completion count by adding merged PRs.
+
+## 6. Live CI repair found during this refresh
+
+The inspected CI run was:
+https://github.com/developulms/ulms/actions/runs/51260705861
+
+Typecheck and workspace build passed; CodeQL, Dependency Review, API container build and repository governance passed. The test job failed.
+
+The log identified a root cause affecting multiple unrelated API integration suites: the new `StaffProfileRecordService` imports `staff-profile-record-policy.mjs`, but the Nest build did not copy source `.mjs` runtime assets into `services/api/dist`. The compiled service then failed at runtime with `Cannot find module './staff-profile-record-policy.mjs'`. This caused academic calendar lifecycle/race, academic tenant isolation, term dependency and admissions integration suites to fail before their tests could exercise their own behavior.
+
+The same run also exposed stale frontend test expectations for the newly added staff-profile API. The current staff workspace correctly describes a partial tenant-scoped read/update API, not a complete staff directory or employment lifecycle.
+
+**Repair action:** a follow-up commit was pushed to the existing PPL-002 feature branch to configure Nest CLI to copy `**/*.mjs` runtime assets into the build output. Commit: `55e09362fae991beba6755cdfe3a1a3c24c5bac0`. This is a proposed repair, not yet verified as fixed: rerun CI on the updated PR head and confirm the compiled runtime asset exists and all affected integration suites pass. Do not close the failure until a green exact-head run is observed.
+
+## 7. Parallel delivery priorities
+
+1. **PPL-002 / people API:** rerun CI after the Nest asset-copy fix; verify API runtime, tenant negative tests, optimistic concurrency, request replay and outbox behavior; then complete staff directory, identity links, employment lifecycle and credential governance as separate slices.
+2. **Whole-project frontend:** continue all 91 workspaces in parallel using dedicated, API-backed domain components; keep shell/navigation distinct from operational completion; cover all role journeys, mobile/PWA, keyboard and WCAG 2.2.
+3. **Academic calendar:** repair and pass replica-set lifecycle, policy pinning races, rollback and downstream dependency adapter tests.
+4. **Communications:** progress COM-001 from policy/schema/workspace to persistence, service/controller, trusted audience resolution, independent approval, reasoned withdrawal, scheduled publication and delivery handoff.
+5. **Finance:** finish ledger/reversal invariants, payment lifecycle, refund and reconciliation workflows with idempotency and replica-set acceptance.
+6. **MAC/MAD/operations:** integrate environment configuration and secret references safely; build evidence-backed telemetry ingestion and real alert lifecycle.
+7. **Offline/device:** complete tenant/user-isolated IndexedDB, durable mutation replay, conflict resolution and revocation.
+8. **Analytics/search:** connect policy foundations to authorized indexed search, durable secure exports and reauthorization at delivery.
+9. **Integration/developer ecosystem:** prioritize Edu-API, LTI 1.3/Advantage, QTI, Caliper, OpenAPI contracts, webhook security and SDK generation.
+
+Work must continue in parallel without discarding existing in-progress modules. Each new slice must add tests, migration/schema evidence, API/workspace integration and documentation updates. Keep a single canonical status source and reconcile the module catalogue, frontend matrix and workstream register from actual merged evidence.
+
+## 8. Source and governance notes
+
+This research is based on primary standards and platform documentation linked above. Standards references are design inputs, not proof of ULMS conformance. Product comparisons should focus on verified public architecture and workflow documentation; do not copy proprietary implementation details or code without compatible licensing review.
+
+Repository reconciliation remains evidence-driven. Mainline status, branch/PR status, exact-head CI and deployment status must be reported separately. No production deployment, standards certification or full module acceptance is claimed by this supplement.
