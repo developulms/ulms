@@ -367,5 +367,16 @@ Primary sources: https://docs.moodle.org/dev/Moodle_architecture ; https://docs.
 ## New code-audit finding — PPL-001 response phone validation, 2026-12-23
 
 - A source review found the frontend student-profile response validator had an over-escaped whitespace token in its phone character class. As a result, valid phone strings containing spaces could be rejected even though the command validator accepted them.
-- PR #1035 (`fix(ppl-001): align response phone validation with command contract`) corrects the response regex and adds regression tests for valid international formats and unsupported characters. It is open draft; no CI result or merge is claimed until the exact head is checked.
+- PR #1035 (`fix(ppl-001): align response phone validation with command contract`) corrected the response regex and added regression tests for valid international formats and unsupported characters. It merged at `3ccc1ab121a6763f905843322e259d069f41c5d5` after exact-head CI, CodeQL, dependency review and repository governance passed.
 - This is a contract-parity defect, not a backend phone validation vulnerability and not a completed PPL-001 module. Keep command/response/API validators aligned and retain regression tests.
+
+
+## Acceptance checkpoint — 2026-12-23 08:20 +03:00
+
+- PPL-001 response-phone validation PR #1035 merged at `3ccc1ab121a6763f905843322e259d069f41c5d5`. Exact-head ULMS CI, CodeQL, dependency review and repository governance checks passed. The frontend response validator now correctly accepts supported whitespace in international phone formats and rejects unsupported characters.
+- Regional privacy and repository-parity documentation PR #1036 merged at `e890307e79524b75550c007cc9b3c76a6bb091e6`. Exact-head ULMS CI, CodeQL, dependency review and repository governance checks passed.
+- PR #1037 adds the Staff & Faculty Profiles destination to the faculty workspace, with capability status explicitly marked as API-pending. It is an interface discovery improvement only, not implementation of PPL-002–PPL-005. Exact-head checks are still running.
+- Current open PR inventory: 53 open, 53 drafts, 0 ready-for-review at this checkpoint. This count is time-bound and must be refreshed before any later decision.
+- Mainline primary catalogue remains 91 In progress / 0 Planned / 0 verified-complete / 0 production-accepted. Frontend matrix remains 91 route mappings / 0 verified acceptance / 91 not verified.
+- Do not retain the older statement that PR #1035 is open, nor the older 51-PR inventory, as current status. Those entries are superseded by this checkpoint.
+- No whole module, whole frontend, production deployment or ecosystem-wide authenticated acceptance is claimed.
