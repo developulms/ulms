@@ -22,9 +22,12 @@ function dataRecord(value, field, allowedKeys) {
   return value;
 }
 
-function dataArray(value, field) {
+function dataArray(value, field, maxLength = 100) {
   if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) {
     throw new TypeError(field + " must be an ordinary array.");
+  }
+  if (value.length > maxLength) {
+    throw new RangeError(field + " cannot exceed " + maxLength + " entries.");
   }
   const keys = Reflect.ownKeys(value);
   if (keys.length !== value.length + 1 || keys.some((key) =>
@@ -60,12 +63,9 @@ function timestamp(value, field) {
 }
 
 function audience(value, tenantId) {
-  const entries = dataArray(value, "Announcement audience");
+  const entries = dataArray(value, "Announcement audience", 100);
   if (entries.length === 0) {
     throw new TypeError("Announcement audience must contain at least one explicit scope.");
-  }
-  if (entries.length > 100) {
-    throw new RangeError("Announcement audience cannot exceed 100 scopes.");
   }
   const seen = new Set();
   return Object.freeze(entries.map((item) => {
