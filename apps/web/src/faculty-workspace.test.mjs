@@ -5,7 +5,7 @@ import { FACULTY_WORKSPACE_GROUPS, filterFacultyWorkspaceGroups, getFacultyWorks
 test("provides unique faculty navigation across teaching and academic responsibilities", () => {
   const routes = getFacultyWorkspaceRoutes();
   assert.equal(new Set(routes).size, routes.length);
-  assert.deepEqual(routes, ["learning", "assessment", "gradebook", "calendar", "organizations", "courses", "students", "records", "communications"]);
+  assert.deepEqual(routes, ["learning", "assessment", "gradebook", "calendar", "organizations", "courses", "students", "staff", "records", "communications"]);
 });
 test("marks only API-backed academic calendar, organization and Gradebook entry points as connected", () => {
   const connected = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items.filter(item => item.status === "connected").map(item => item.id));
@@ -23,7 +23,7 @@ test("filters faculty destinations by case-insensitive text across labels, descr
 test("filters connected and pending destinations without relabeling their capabilities", () => {
   assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "connected").flatMap(group => group.items.map(item => item.id)), ["gradebook", "calendar", "organizations", "courses"]);
   assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "partial").flatMap(group => group.items.map(item => item.id)), ["learning", "assessment"]);
-  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "workspace").flatMap(group => group.items.map(item => item.id)), ["students", "records", "communications"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "workspace").flatMap(group => group.items.map(item => item.id)), ["students", "staff", "records", "communications"]);
 });
 
 test("returns no empty groups and does not mutate the source catalogue", () => {
@@ -78,4 +78,11 @@ test("faculty UI does not label implemented Learning submission APIs as pending"
   const source = await readFile(new URL("./FacultyWorkspace.tsx", import.meta.url), "utf8");
   assert.match(source, /Partially connected · additional domain workflows pending/);
   assert.doesNotMatch(source, /student submission API pending/);
+});
+
+test("faculty workspace exposes staff and faculty people-domain work without claiming APIs exist", () => {
+ const staff = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items).find(item => item.id === "staff");
+ assert.equal(staff?.status, "workspace");
+ assert.match(staff.description, /profile, academic responsibility, availability and credential workflows/);
+ assert.match(staff.description, /APIs and lifecycle controls remain pending/);
 });

@@ -18,6 +18,7 @@ export const FACULTY_WORKSPACE_GROUPS = Object.freeze([
       Object.freeze({ id: "organizations", label: "Academic organizations", description: "Faculty, school and department hierarchy.", status: "connected" }),
       Object.freeze({ id: "courses", label: "Courses & offerings", description: "Tenant-scoped course and course-offering lifecycle through the academic API.", status: "connected" }),
       Object.freeze({ id: "students", label: "Student records", description: "Authorized student record workspace.", status: "workspace" }),
+      Object.freeze({ id: "staff", label: "Staff & faculty profiles", description: "Faculty and staff profile, academic responsibility, availability and credential workflows. Dedicated people-domain APIs and lifecycle controls remain pending.", status: "workspace" }),
       Object.freeze({ id: "records", label: "Grades & transcripts", description: "Academic records and transcript services.", status: "workspace" }),
       Object.freeze({ id: "communications", label: "Communications", description: "Notices and institution messaging.", status: "workspace" })
     ])
