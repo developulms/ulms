@@ -27,7 +27,7 @@ export function normalizeStaffProfileCommand(input, staffId) {
   const preferredName = text(source.preferredName, "preferredName", 160, true);
   const workEmail = email(text(source.workEmail, "workEmail", 254, true));
   const workPhone = text(source.workPhone, "workPhone", 40, true);
-  if (workPhone !== null && !/^[+0-9().\s-]{6,40}$/.test(workPhone)) throw new TypeError("workPhone contains unsupported characters or length");
+  if (workPhone !== null && !/^[+0-9().\s-]{6,40}$/.test(workPhone)) throw new TypeError("phone field workPhone contains unsupported characters or length");
   const jobTitle = text(source.jobTitle, "jobTitle", 120, true);
   const requestId = text(source.requestId, "requestId", 128);
   if (!IDENTIFIER.test(requestId)) throw new TypeError("requestId contains unsupported characters");
