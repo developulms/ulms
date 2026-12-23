@@ -54,6 +54,7 @@ import { communicationPreferencesMigration } from "./0053-communication-preferen
 import { libraryCatalogMigration } from "./0054-library-catalog";
 import { tenantStudentProfilesMigration } from "./0055-tenant-student-profiles";
 import { tenantAnnouncementsMigration } from "./0056-tenant-announcements";
+import { tenantStaffProfilesMigration } from "./0057-tenant-staff-profiles";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
@@ -71,5 +72,5 @@ export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
   studentIdentityLinkGeneratedIdMigration, tenantActivityEventsMigration, agentConversationsMigration, agentExecutionLeasesMigration,
   agentApprovalsMigration, agentMessageCancellationMigration, agentOptInMemoryMigration, agentApprovalRequesterIndexMigration,
   admissionsIntakeTimelineIndexMigration, agentExecutionCheckpointsMigration, agentStreamingPartialResponseMigration,
-  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, academicTimetablesMigration, communicationPreferencesMigration, libraryCatalogMigration, tenantStudentProfilesMigration, tenantAnnouncementsMigration
+  agentUsageMeteringMigration, platformHostingGrantPermissionMigration, tenantNotificationsMigration, academicTimetablesMigration, communicationPreferencesMigration, libraryCatalogMigration, tenantStudentProfilesMigration, tenantAnnouncementsMigration, tenantStaffProfilesMigration
 ];

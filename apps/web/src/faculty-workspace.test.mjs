@@ -11,7 +11,7 @@ test("marks only API-backed academic calendar, organization and Gradebook entry 
   const connected = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items.filter(item => item.status === "connected").map(item => item.id));
   assert.deepEqual(connected, ["gradebook", "calendar", "organizations", "courses"]);
   const partial = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items.filter(item => item.status === "partial").map(item => item.id));
-  assert.deepEqual(partial, ["learning", "assessment"]);
+  assert.deepEqual(partial, ["learning", "assessment", "staff"]);
 });
 
 test("filters faculty destinations by case-insensitive text across labels, descriptions and routes", () => {
@@ -22,8 +22,8 @@ test("filters faculty destinations by case-insensitive text across labels, descr
 
 test("filters connected and pending destinations without relabeling their capabilities", () => {
   assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "connected").flatMap(group => group.items.map(item => item.id)), ["gradebook", "calendar", "organizations", "courses"]);
-  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "partial").flatMap(group => group.items.map(item => item.id)), ["learning", "assessment"]);
-  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "workspace").flatMap(group => group.items.map(item => item.id)), ["students", "staff", "records", "communications"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "partial").flatMap(group => group.items.map(item => item.id)), ["learning", "assessment", "staff"]);
+  assert.deepEqual(filterFacultyWorkspaceGroups(undefined, "", "workspace").flatMap(group => group.items.map(item => item.id)), ["students", "records", "communications"]);
 });
 
 test("returns no empty groups and does not mutate the source catalogue", () => {
@@ -80,9 +80,9 @@ test("faculty UI does not label implemented Learning submission APIs as pending"
   assert.doesNotMatch(source, /student submission API pending/);
 });
 
-test("faculty workspace exposes staff and faculty people-domain work without claiming APIs exist", () => {
+test("faculty workspace describes the partial tenant-scoped staff profile API without overstating people-domain coverage", () => {
  const staff = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items).find(item => item.id === "staff");
- assert.equal(staff?.status, "workspace");
- assert.match(staff.description, /profile, academic responsibility, availability and credential workflows/);
- assert.match(staff.description, /APIs and lifecycle controls remain pending/);
+ assert.equal(staff?.status, "partial");
+ assert.match(staff.description, /Tenant-scoped staff profile read and optimistic update APIs are available/);
+ assert.match(staff.description, /directory search, identity-link provisioning, employment lifecycle, approvals and credential management remain pending/);
 });
