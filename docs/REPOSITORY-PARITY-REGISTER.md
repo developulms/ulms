@@ -1,20 +1,20 @@
 # Repository parity register
 
-**Baseline observed:** 2026-12-23 (permissions and repository sizes rechecked)  
+**Baseline observed:** 2026-12-23 (GitHub API permissions and repository sizes rechecked)  
 **Canonical product:** one ULMS ecosystem, represented in two GitHub repositories.
 
 ## Repositories
 
 | Repository | Default branch | Observed repository size | Access |
 |---|---|---:|---|
-| `helloinnovators4/ulms` | `main` | 9,447 KB (repository API observation, 2026-12-23) | Admin / maintain / push |
-| `developulms/ulms` | `main` | 15,503 KB (repository API observation, 2026-12-23) | Admin / maintain / push |
+| `helloinnovators4/ulms` | `main` | 4,497 KB (GitHub API observation, 2026-12-23) | Admin / maintain / push |
+| `developulms/ulms` | `main` | 12,916 KB (GitHub API observation, 2026-12-23) | Admin / maintain / push |
 
-Both repositories are reachable. The connected GitHub accounts currently have admin/maintain/push access to both repositories. This was rechecked against the repository permission objects on 2026-12-23; the earlier pull-only statement is superseded. Repository sizes above are historical values, not remeasured in this permission check. This register does not assert byte-for-byte synchronization.
+Both repositories are reachable. A fresh GitHub repository API check on 2026-12-23 returned `admin: true`, `maintain: true`, and `push: true` for the connected account on both repositories. The sizes above are the corresponding API observations in KB at that check. These permissions do not imply that the repositories are byte-for-byte synchronized.
 
 ## Verified differences requiring reconciliation
 
-0. **Access correction (2026-12-21):** the prior permission row incorrectly described both repositories as writable. Current connected-account permissions show `developulms/ulms` admin/maintain/push and `helloinnovators4/ulms` pull-only. Restore authorized write access to the original repository before scheduling mirrored commits; until then, preserve its evidence and record development-repository changes without claiming cross-repository synchronization.
+0. **Access correction (2026-12-23):** the earlier pull-only statement for `helloinnovators4/ulms` is superseded. The latest GitHub API permission objects show admin/maintain/push access for the connected account on both repositories. This removes the access blocker, but does not prove code parity; cross-repository synchronization still requires file-level reconciliation and independent CI.
 
 1. The original repository README describes a bounded Gradebook/security foundation and explicitly warns that the application is not production-ready. It uses `DOCS/` and records a 32-module delivery register plus 38 workspace destinations.
 2. The development repository README describes the broader 91-module atomic catalogue, 16-workstream execution direction, and frontend coverage through Phase 122. It uses `docs/`.
