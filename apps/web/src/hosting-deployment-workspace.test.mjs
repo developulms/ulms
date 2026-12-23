@@ -24,7 +24,7 @@ test("browser deployment configuration excludes secret values", () => {
   assert.doesNotMatch(source, /MONGODB_URI:\s*[^\n]*value/);
 });
 
-test("hosting workspace is routed only inside the fail-closed MAC authorization boundary", () => { assert.match(app, /import HostingDeploymentWorkspace from "\.\/HostingDeploymentWorkspace"/); assert.match(app, /view==="hosting"\?<MacEnvironmentConsole[^>]*platformAdminVerified=\{platformHostingAccess\}><HostingDeploymentWorkspace\/><\/MacEnvironmentConsole>/); });
+test("hosting workspace is routed only inside the fail-closed MAC authorization boundary", () => { assert.match(app, /import HostingDeploymentWorkspace from "\\.\\/HostingDeploymentWorkspace"/); assert.match(app, /view==="hosting"\\?<MacEnvironmentConsole[^>]*platformAdminVerified=\\{platformHostingAccess\\}>/); assert.match(app, /<HostingDeploymentWorkspace request=\\{request\\}\\\/>/); });
 
 test("hosting workspace reads and registers provider metadata through the privileged MAC API", () => {
   assert.match(source, /\/platform\/mac\/hosting\/providers\?limit=50&offset=0/);
