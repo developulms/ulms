@@ -126,3 +126,38 @@ Retain GDPR purpose limitation, minimization, accuracy, storage limitation, inte
 - European Commission, AI Act: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
 
 **Status:** design requirements and source register only; not a legal applicability determination, certification or compliance claim.
+
+
+## Cross-border processing and operational evidence refresh — 2026-12-23
+
+### Québec Law 25: transfer and service-provider activation gate
+Section 17 of Québec's private-sector privacy statute requires an assessment before communicating personal information outside Québec or entrusting an outside-Québec provider with collection, use, communication or storage. The assessment includes sensitivity, purpose, safeguards (including contractual safeguards) and the receiving jurisdiction's legal framework. Communication is permitted only where adequate protection is established, and a written agreement must reflect the assessment and mitigation terms.
+
+ULMS implementation requirements:
+- Capture actual processing and storage locations, backup/DR locations, subprocessors and support-access jurisdictions for every vendor and integration.
+- Require a completed privacy impact assessment, adequacy conclusion, approved safeguards and written agreement before activating a transfer path.
+- Reassess when the data category, purpose, vendor, subprocessor, jurisdiction or service architecture changes.
+- Record the accountable institution, approver, assessment date, evidence links and next review date.
+- Do not infer residency from billing address, account region or a vendor's marketing statement.
+
+### PIPEDA accountability and breach records
+The privacy management programme should identify an accountable privacy official, documented policies, staff training, vendor oversight and evidence of ongoing review. Maintain a breach register for every privacy breach and preserve the rationale for whether a real risk of significant harm triggers reporting and notification. Do not reduce breach handling to a single boolean flag.
+
+### FERPA and GDPR as separate policy overlays
+- FERPA workflows should model school-official and legitimate-educational-interest conditions, parent/eligible-student rights, disclosure records and applicable exceptions.
+- GDPR workflows should model lawful basis, purpose limitation, data minimization, accuracy, retention, data-subject rights, processor contracts, security and international transfer mechanisms.
+- Keep legal applicability decisions institution- and processing-specific. A single generic consent field is not a sufficient compliance model.
+
+### AI governance in education
+Maintain a use-case inventory with intended purpose, decision influence, affected populations, data sources, provider/model version, human oversight, logging, monitoring, transparency and appeal routes. Do not label all educational AI as high-risk by default; assess the actual purpose and Annex III criteria. The updated EU AI Act timeline sets Annex III high-risk obligations from 2 December 2027 and Annex I product-embedded high-risk obligations from 2 August 2028.
+
+### Primary sources
+- Québec Act respecting the protection of personal information in the private sector: https://www.legisquebec.gouv.qc.ca/en/pdf/cs/P-39.1.pdf
+- Commission d'accès à l'information du Québec: https://www.cai.gouv.qc.ca/protection-renseignements-personnels/information-entreprises-privees/utilisation-communication-renseignements-personnels
+- Office of the Privacy Commissioner of Canada — accountability: https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/p_principle/principles/p_accountability/
+- Office of the Privacy Commissioner of Canada — breach obligations: https://www.priv.gc.ca/en/privacy-topics/privacy-for-businesses/privacy-breaches-at-your-business/gd_pb_201810/
+- U.S. Department of Education — FERPA: https://studentprivacy.ed.gov/ferpa
+- GDPR: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/
+- European Commission AI Act timeline: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
+
+**Status:** design and governance requirements only; not a legal applicability determination, certification or compliance claim.
