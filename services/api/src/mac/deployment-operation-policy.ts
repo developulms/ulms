@@ -58,8 +58,13 @@ export function evaluateDeploymentWorkerLease(currentLease: Record<string, any> 
       !SAFE_ACTOR.test(proposedLease.workerId) || !Number.isSafeInteger(proposedLease.fencingToken) ||
       proposedLease.fencingToken<1 || !iso(proposedLease.expiresAt) || !iso(context.asOf) ||
       !Number.isSafeInteger(context.expectedFencingToken) || context.expectedFencingToken<0) return reject("INVALID_LEASE_ENVELOPE");
-  const currentToken=currentLease===null?0:currentLease && Number.isSafeInteger(currentLease.fencingToken)?currentLease.fencingToken:-1;
+  if (currentLease !== null && (!record(currentLease) ||
+      Object.keys(currentLease).some(k=>!["workerId","fencingToken","expiresAt"].includes(k)) ||
+      !SAFE_ACTOR.test(currentLease.workerId) || !Number.isSafeInteger(currentLease.fencingToken) ||
+      currentLease.fencingToken<1 || !iso(currentLease.expiresAt))) return reject("INVALID_CURRENT_LEASE");
+  const currentToken=currentLease===null?0:currentLease.fencingToken;
   if (currentToken!==context.expectedFencingToken) return reject("LEASE_VERSION_CONFLICT");
+  if (currentLease !== null && Date.parse(currentLease.expiresAt)>Date.parse(context.asOf)) return reject("LEASE_STILL_ACTIVE");
   if (proposedLease.fencingToken!==currentToken+1) return reject("FENCING_TOKEN_NOT_MONOTONIC");
   if (Date.parse(proposedLease.expiresAt)<=Date.parse(context.asOf) || Date.parse(proposedLease.expiresAt)-Date.parse(context.asOf)>5*60*1000) return reject("LEASE_EXPIRY_OUT_OF_RANGE");
   return Object.freeze({allowed:true,code:"LEASE_CLAIM_ALLOWED",workerId:proposedLease.workerId,fencingToken:proposedLease.fencingToken,expiresAt:proposedLease.expiresAt});
