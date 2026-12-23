@@ -1,5 +1,5 @@
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/;
-const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const AFFILIATION_TYPES = new Set(["faculty", "school", "department", "research_unit", "administrative_unit"]);
 
 function plain(value: unknown): value is Record<string, unknown> {
@@ -39,7 +39,7 @@ function calendarDate(value: unknown): value is string {
   return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === value;
 }
 function text(value: unknown, maximum: number): value is string {
-  return typeof value === "string" && value.trim() === value && value.length > 0 && value.length <= maximum && !/[\\u0000-\\u001f\\u007f]/.test(value);
+  return typeof value === "string" && value.trim() === value && value.length > 0 && value.length <= maximum && !/[\u0000-\u001f\u007f]/.test(value);
 }
 
 export interface StaffAffiliationProposal {
