@@ -1,6 +1,6 @@
 const STATES = new Set(["requested","validated","awaiting-approval","approved","queued","executing","verifying","succeeded","failed","rollback-pending","rolling-back","rolled-back","cancelled"]);
 const TERMINAL = new Set(["succeeded","rolled-back","cancelled"]);
-const TRANSITIONS = {
+const TRANSITIONS: Record<string, Set<string>> = {
   requested: new Set(["validated","cancelled"]),
   validated: new Set(["awaiting-approval","approved","cancelled"]),
   "awaiting-approval": new Set(["approved","cancelled"]),
@@ -15,12 +15,12 @@ const TRANSITIONS = {
 };
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
 const SAFE_ACTOR = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
-function record(value) { return value !== null && typeof value === "object" && !Array.isArray(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null); }
-function iso(value) { if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) return false; const n=Date.parse(value); return Number.isFinite(n) && new Date(n).toISOString().replace(/\\.000Z$/,"Z")===value.replace(/\\.000Z$/,"Z"); }
-function reject(code) { return Object.freeze({ allowed:false, code }); }
+function record(value: unknown): value is Record<string, any> { return value !== null && typeof value === "object" && !Array.isArray(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null); }
+function iso(value: unknown): value is string { if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) return false; const n=Date.parse(value); return Number.isFinite(n) && new Date(n).toISOString().replace(/\\.000Z$/,"Z")===value.replace(/\\.000Z$/,"Z"); }
+function reject(code: string) { return Object.freeze({ allowed:false, code }); }
 
 /** Pure transition gate. Persistence must enforce compare-and-swap on operation version. */
-export function evaluateDeploymentOperationTransition(operation, request, trustedContext) {
+export function evaluateDeploymentOperationTransition(operation: Record<string, any>, request: Record<string, any>, trustedContext: Record<string, any>) {
   if (!record(operation) || !record(request) || !record(trustedContext)) throw new TypeError("Operation, request and trusted context must be plain objects.");
   const allowedOperation=["operationId","tenantId","state","version","idempotencyKey","createdAt","updatedAt","lease"];
   const allowedRequest=["targetState","expectedVersion","idempotencyKey","actorId","occurredAt","reason"];
@@ -52,7 +52,7 @@ export function evaluateDeploymentOperationTransition(operation, request, truste
 }
 
 /** Lease renewal/claim gate. The repository must atomically increment fencingToken on every new claim. */
-export function evaluateDeploymentWorkerLease(currentLease, proposedLease, context) {
+export function evaluateDeploymentWorkerLease(currentLease: Record<string, any> | null, proposedLease: Record<string, any>, context: Record<string, any>) {
   if (!record(proposedLease) || !record(context) || Object.keys(proposedLease).some(k=>!["workerId","fencingToken","expiresAt"].includes(k)) ||
       Object.keys(context).some(k=>!["asOf","expectedFencingToken"].includes(k)) ||
       !SAFE_ACTOR.test(proposedLease.workerId) || !Number.isSafeInteger(proposedLease.fencingToken) ||
