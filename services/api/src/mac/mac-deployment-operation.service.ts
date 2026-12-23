@@ -27,11 +27,12 @@ export interface CreateDeploymentOperation {
 
 @Injectable()
 export class MacDeploymentOperationService implements OnModuleInit {
-  private collection!: Collection<DeploymentOperation>;
+  private collection: Collection<DeploymentOperation> | null = null;
 
   constructor(private readonly mongo: MongoService) {}
 
   async onModuleInit(): Promise<void> {
+    if (!this.mongo.isConnected) return;
     this.collection = this.mongo.db.collection<DeploymentOperation>("mac_deployment_operations");
     await this.collection.createIndexes([
       { key: { operationId: 1 }, name: "mac_operation_id_unique", unique: true },
@@ -39,6 +40,11 @@ export class MacDeploymentOperationService implements OnModuleInit {
       { key: { tenantId: 1, state: 1, createdAt: 1 }, name: "mac_tenant_state_created" },
       { key: { "lease.expiresAt": 1 }, name: "mac_lease_expiry" }
     ]);
+  }
+
+  private get store(): Collection<DeploymentOperation> {
+    if (!this.collection) throw new Error("MAC deployment persistence is unavailable; configure MONGODB_URI.");
+    return this.collection;
   }
 
   async create(input: CreateDeploymentOperation): Promise<DeploymentOperation> {
@@ -58,7 +64,7 @@ export class MacDeploymentOperationService implements OnModuleInit {
       history: [{ from: null, to: "requested", actorId: input.actorId, occurredAt: input.occurredAt, reason: input.reason, version: 0 }]
     };
     try {
-      await this.collection.insertOne(record);
+      await this.store.insertOne(record);
       return record;
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === 11000) {
@@ -69,7 +75,7 @@ export class MacDeploymentOperationService implements OnModuleInit {
   }
 
   async get(tenantId: string, operationId: string): Promise<DeploymentOperation> {
-    const operation = await this.collection.findOne({ tenantId, operationId });
+    const operation = await this.store.findOne({ tenantId, operationId });
     if (!operation) throw new NotFoundException("Deployment operation not found.");
     return operation;
   }
@@ -78,7 +84,7 @@ export class MacDeploymentOperationService implements OnModuleInit {
     const operation = await this.get(tenantId, operationId);
     const decision = evaluateDeploymentOperationTransition(operation, request, { ...trustedContext, tenantId });
     if (!decision.allowed) throw new ConflictException(decision.code);
-    const result = await this.collection.updateOne(
+    const result = await this.store.updateOne(
       { tenantId, operationId, state: operation.state, version: operation.version, idempotencyKey: operation.idempotencyKey },
       { $set: { state: request.targetState, updatedAt: request.occurredAt }, $inc: { version: 1 },
         $push: { history: { from: operation.state, to: request.targetState, actorId: request.actorId, occurredAt: request.occurredAt, reason: request.reason, version: operation.version + 1 } } }
