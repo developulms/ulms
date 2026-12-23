@@ -365,3 +365,57 @@ Primary references:
 - https://ised-isde.canada.ca/site/minister-industry/en/minister-industry-and-minister-responsible-canada-economic-development-quebec-regions-appearance
 
 **ULMS implementation decision:** retain jurisdiction-aware privacy configuration and make Quebec Law 25 controls explicit for Quebec deployments: privacy officer designation and contact, privacy-by-default settings, privacy impact assessment workflow, cross-border transfer assessment and safeguards, incident/breach response, access/correction/portability request handling, retention controls, and audit evidence. Map federal PIPEDA and other provincial rules only where legally applicable. Treat AI impact assessments and human review as governance controls; obtain deployment-specific legal review rather than presenting software controls as legal compliance certification.
+
+
+## 3.19 Official-source currency check — 23 December 2026
+
+This section records a dated source check. It supplements the existing research crosswalk; it does not certify product conformance or replace deployment-specific legal review.
+
+### Standards and technical baselines
+
+- **1EdTech:** use Edu-API for higher-education enterprise data exchange; LTI 1.3 / LTI Advantage for secure tool launch and grade services; QTI 3.0 for assessment interchange; CASE for competencies and academic standards; Caliper for learning analytics; CLR and Open Badges for portable learner achievements; and Common Cartridge where content packaging is required. Confirm the applicable release and certification requirements before claiming conformance.
+- **OpenAPI:** the official specification catalogue lists OpenAPI 3.2.1, dated 10 September 2026, as the latest version. ULMS should version API contracts, lint them, generate clients/SDKs and run provider/consumer contract tests. Do not upgrade generated tooling without validating NestJS/Fastify compatibility.
+- **Accessibility:** WCAG 2.2 is a W3C Recommendation. Use it as the frontend acceptance target, combining automated checks with manual keyboard, focus, screen-reader, zoom/reflow and authentication-flow testing.
+- **Security:** OWASP ASVS 5.0.0 is the stable release published 30 May 2025. Map requirements to application controls and test evidence. NIST CSF 2.0 remains the organization-level cybersecurity risk-management framework; it complements rather than replaces technical verification.
+- **Educational quality:** ISO 21001:2025, second edition published July 2025, is an educational-organization management-system reference. Treat it as a governance and continuous-improvement crosswalk, not as a software certification claim.
+- **Observability:** OpenTelemetry semantic conventions are versioned and evolving; the official page reports 1.46.0. Pin the semantic-convention version used by instrumentation and dashboards, and record intentional deviations.
+- **MongoDB:** multi-document transactions require a replica set or supported sharded deployment; standalone MongoDB is not a valid transaction-acceptance environment. Design to minimize transaction scope and test commit, abort, retry, failover and idempotent event delivery.
+
+### EU AI Act — corrected enacted timeline
+
+Regulation (EU) 2026/1744 (Digital Omnibus on AI) entered into force on 27 July 2026. The European Commission's current timeline states that Annex III high-risk use cases, including applicable education use cases, are scheduled to apply from 2 December 2027; Annex I high-risk systems embedded in regulated products are scheduled for 2 August 2028. The transition for certain pre-existing synthetic-content systems under Article 50(2) reaches 2 December 2026. These are distinct obligations and dates; classify each ULMS AI feature by intended purpose, provider/deployer role and applicable provisions. Do not treat the high-risk extension as postponing all AI Act requirements.
+
+### Québec Law 25 — primary legislative text
+
+Section 17 of Québec's Act respecting the protection of personal information in the private sector requires a privacy impact assessment before communicating personal information outside Québec, including when entrusting an outside-Québec person or body to collect, use, communicate or keep the information. The assessment must consider sensitivity, purpose, safeguards (including contractual measures) and the destination jurisdiction's legal framework. Communication is conditional on adequate protection and a written agreement reflecting the assessment and risk mitigations. Apply the public-sector counterpart where the institution and processing fall under that statute. Do not reduce this to a generic data-residency toggle.
+
+### Primary references checked
+
+- 1EdTech standards portal: https://standards.1edtech.org/
+- Edu-API: https://www.1edtech.org/standards/edu-api
+- LTI: https://www.1edtech.org/standards/lti
+- QTI: https://www.1edtech.org/standards/qti/index
+- OpenAPI 3.2.1: https://spec.openapis.org/oas/v3.2
+- WCAG 2.2: https://www.w3.org/TR/WCAG22/
+- OWASP ASVS: https://asvs.owasp.org/
+- NIST CSF 2.0: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final
+- ISO 21001:2025: https://www.iso.org/standard/21001
+- OpenTelemetry semantic conventions: https://opentelemetry.io/docs/specs/semconv/
+- MongoDB transaction production considerations: https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
+- European Commission AI Act timeline: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
+- Regulation (EU) 2026/1744: https://eur-lex.europa.eu/eli/reg/2026/1744/oj/eng
+- Québec Act respecting the protection of personal information in the private sector, section 17: https://www.legisquebec.gouv.qc.ca/en/pdf/cs/P-39.1.pdf
+
+### ULMS implementation and acceptance crosswalk
+
+1. **Academic interoperability:** publish Edu-API-aligned resource models and mappings for organizations, courses, enrollments and outcomes; maintain explicit identity and tenant mapping; validate import/export round trips.
+2. **Learning interoperability:** implement LTI 1.3 launch validation, key rotation, nonce/state replay protection, role/context mapping and scoped grade services; add QTI package import/export validation and CASE competency mappings.
+3. **Credential portability:** model issuer, subject, achievement, evidence, validity, revocation and verification for Open Badges / CLR; protect learner consent and disclosure.
+4. **API governance:** pin OpenAPI contract versions; require breaking-change review, schema lint, generated-client builds, backward-compatibility tests and tenant-aware authorization tests.
+5. **Accessibility:** add WCAG 2.2 acceptance to every module workspace, not only the global shell; include manual assistive-technology checks and accessible authentication.
+6. **Security and privacy:** map ASVS controls to code/test evidence; maintain CSF 2.0 governance, risk ownership and incident response; make Québec PIA/transfer agreement workflows configurable by jurisdiction and institution type.
+7. **AI governance:** inventory every AI-enabled workflow, classify intended purpose and risk, preserve model/version and decision provenance, provide meaningful human review/override and contestability for consequential academic, admissions, employment and financial decisions.
+8. **Data integrity and operations:** require replica-set integration tests, transaction abort/commit and retry tests, outbox/inbox deduplication, backup/restore drills, failover exercises and OpenTelemetry trace/metric/log correlation.
+9. **Educational quality:** map institutional policy, learner/stakeholder needs, outcome measurement, corrective action and continual improvement to ISO 21001:2025 concepts where adopted by the institution.
+
+Every row in the standards-to-delivery register must carry: source publisher, canonical URL, version/date, maturity, applicability assumptions, affected module IDs, implementation owner, acceptance tests/evidence, and next review date. External standards and legislation must not be described as implemented merely because a link or policy document exists.
