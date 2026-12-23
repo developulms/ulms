@@ -353,3 +353,15 @@ References:
 ### 3.17 Standards and regulatory research-to-delivery traceability
 
 Every external reference used in architecture or code should be recorded with publisher, canonical URL, version/date, maturity/status, applicability assumptions, affected ULMS modules, implementation control, test evidence and next review date. Recheck mutable regulatory timelines and standards before each major release. Research references are not certificates, legal opinions or product compliance claims.
+
+### 3.18 Canada and Quebec privacy-policy status — 23 December 2026 source refresh
+
+The Office of the Privacy Commissioner of Canada states that Quebec's Law 25 is fully in force as of 22 September 2024, including the final data-portability phase. Its published material highlights privacy by default, privacy impact assessments, transborder data flows, proactive audits and safeguards for research disclosures. The OPC has also recommended stronger privacy-by-design and privacy-impact-assessment obligations for high-risk AI systems.
+
+A Government of Canada departmental briefing published in 2026 describes PIPEDA as the federal private-sector privacy baseline where it applies, notes that substantially similar provincial laws can govern in-province activities, and records the federal government's plan to modernize privacy laws including PIPEDA. Do not assume that a proposed federal modernization is already enacted law.
+
+Primary references:
+- https://www.priv.gc.ca/en/privacy-and-transparency-at-the-opc/proactive-disclosure/opc-parl-bp/ethi_20251006/is_20251006/
+- https://ised-isde.canada.ca/site/minister-industry/en/minister-industry-and-minister-responsible-canada-economic-development-quebec-regions-appearance
+
+**ULMS implementation decision:** retain jurisdiction-aware privacy configuration and make Quebec Law 25 controls explicit for Quebec deployments: privacy officer designation and contact, privacy-by-default settings, privacy impact assessment workflow, cross-border transfer assessment and safeguards, incident/breach response, access/correction/portability request handling, retention controls, and audit evidence. Map federal PIPEDA and other provincial rules only where legally applicable. Treat AI impact assessments and human review as governance controls; obtain deployment-specific legal review rather than presenting software controls as legal compliance certification.
