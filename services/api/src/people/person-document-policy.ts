@@ -73,7 +73,33 @@ function assertTenant(metadata: unknown, trustedTenantId: string): Record<string
     ["tenantId","documentId","subjectId","documentType","storageObjectId","mediaType","sizeBytes","sha256","issuedAt","classification","accessPolicy","retentionPolicyId","uploadedBy","createdAt","reason","state"],
     "document metadata");
   if (value.tenantId !== trustedTenantId) fail("Document metadata is outside the trusted tenant scope.");
-  return value;
+  const base = createPersonDocumentMetadata({
+    documentId:value.documentId, subjectId:value.subjectId, documentType:value.documentType,
+    storageObjectId:value.storageObjectId, mediaType:value.mediaType, sizeBytes:value.sizeBytes,
+    sha256:value.sha256, issuedAt:value.issuedAt, ...(value.expiresAt === undefined ? {} : {expiresAt:value.expiresAt}),
+    classification:value.classification, accessPolicy:value.accessPolicy, retentionPolicyId:value.retentionPolicyId,
+    uploadedBy:value.uploadedBy, createdAt:value.createdAt, reason:value.reason
+  }, trustedTenantId);
+  if (value.state === "quarantined") {
+    if (["releasedBy","releasedAt","releaseReason","revokedBy","revokedAt","revokeReason"].some(key => value[key] !== undefined)) fail("Quarantined document cannot contain release or revocation metadata.");
+    return base as unknown as Record<string, unknown>;
+  }
+  const releasedBy = identifier(value.releasedBy, "releasedBy");
+  const releasedAt = timestamp(value.releasedAt, "releasedAt");
+  const releaseReason = boundedText(value.releaseReason, "releaseReason");
+  if (releasedBy === base.uploadedBy || releasedAt < base.createdAt) fail("Document release metadata is inconsistent with its upload lifecycle.");
+  if (value.state === "available") {
+    if (["revokedBy","revokedAt","revokeReason"].some(key => value[key] !== undefined)) fail("Available document cannot contain revocation metadata.");
+    return {...base,state:"available",releasedBy,releasedAt,releaseReason};
+  }
+  if (value.state === "revoked") {
+    const revokedBy = identifier(value.revokedBy, "revokedBy");
+    const revokedAt = timestamp(value.revokedAt, "revokedAt");
+    const revokeReason = boundedText(value.revokeReason, "revokeReason");
+    if (revokedAt < releasedAt) fail("Document revocation cannot precede release.");
+    return {...base,state:"revoked",releasedBy,releasedAt,releaseReason,revokedBy,revokedAt,revokeReason};
+  }
+  fail("Document lifecycle state is invalid.");
 }
 
 /** Metadata-only document policy. Binary bytes, storage access, malware scanning and authorization belong to separate infrastructure/service boundaries. */
@@ -119,7 +145,9 @@ export function releasePersonDocument(metadata: unknown, trustedTenantId: unknow
   if (source.scanResult !== "clean") fail("A document can be released only after a clean malware scan.");
   const approvedBy = identifier(source.approvedBy, "approvedBy");
   if (approvedBy === current.uploadedBy) fail("Document release requires a reviewer other than the uploader.");
-  return Object.freeze({...current, state:"available", releasedBy:approvedBy, releasedAt:timestamp(source.releasedAt,"releasedAt"), releaseReason:boundedText(source.reason,"reason")}) as unknown as PersonDocumentMetadata;
+  const releasedAt = timestamp(source.releasedAt, "releasedAt");
+  if (releasedAt < String(current.createdAt)) fail("Document release cannot precede upload.");
+  return Object.freeze({...current, state:"available", releasedBy:approvedBy, releasedAt, releaseReason:boundedText(source.reason,"reason")}) as unknown as PersonDocumentMetadata;
 }
 
 /** Revocation is terminal and attributable; deleting or replacing binary storage is a separate governed operation. */
@@ -128,5 +156,7 @@ export function revokePersonDocument(metadata: unknown, trustedTenantId: unknown
   const current = assertTenant(metadata, tenantId);
   const source = strictRecord(input, ["revokedBy","revokedAt","reason"], ["revokedBy","revokedAt","reason"], "revocation");
   if (current.state !== "available") fail("Only available documents can be revoked.");
-  return Object.freeze({...current, state:"revoked", revokedBy:identifier(source.revokedBy,"revokedBy"), revokedAt:timestamp(source.revokedAt,"revokedAt"), revokeReason:boundedText(source.reason,"reason")}) as unknown as PersonDocumentMetadata;
+  const revokedAt = timestamp(source.revokedAt, "revokedAt");
+  if (revokedAt < String(current.releasedAt)) fail("Document revocation cannot precede release.");
+  return Object.freeze({...current, state:"revoked", revokedBy:identifier(source.revokedBy,"revokedBy"), revokedAt, revokeReason:boundedText(source.reason,"reason")}) as unknown as PersonDocumentMetadata;
 }
