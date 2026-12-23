@@ -293,3 +293,63 @@ References:
 OpenAPI Specification 3.2.1 is dated 10 September 2026. Treat it as the current API-description baseline for new API contract work, but do not upgrade generated clients or validators without checking the supported tooling ecosystem and backwards compatibility.
 
 Reference: https://spec.openapis.org/oas/latest.html
+
+
+### 3.12 Security governance and technical verification
+
+The NIST Cybersecurity Framework 2.0 has six concurrent, continuous Functions: Govern, Identify, Protect, Detect, Respond and Recover. It is an outcome-based risk framework, not a prescribed control checklist. OWASP ASVS 5.0.0 is the current stable release and provides testable requirements for web applications and services.
+
+References:
+- https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20
+- https://www.nist.gov/cyberframework/faqs
+- https://asvs.owasp.org/
+
+**ULMS implementation decision:** map organizational security objectives and risk ownership to NIST CSF 2.0; map implementable API, identity, session, input-validation, file-upload, logging and authorization controls to version-pinned ASVS requirements. Keep a control-to-test matrix with evidence, owner, last-tested commit and exception expiry. CI results are evidence for specific automated checks, not proof that every control or business workflow is secure.
+
+### 3.13 Privacy and jurisdiction-aware institutional data governance
+
+PIPEDA's accountability principle requires an organization to designate responsibility, protect personal information including information transferred to third-party processors, maintain privacy policies/practices and operate a privacy-management program. The EU GDPR remains the baseline EU personal-data regulation; FERPA governs education records for covered US educational institutions and contexts. Quebec's Law 25 introduces privacy governance and privacy-impact-assessment obligations, including in relevant cases involving systems handling personal information and transfers outside Quebec.
+
+References:
+- https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/p_principle/principles/p_accountability/
+- https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/
+- https://studentprivacy.ed.gov/ferpa
+- https://www.cai.gouv.qc.ca/
+
+**ULMS implementation decision:** make privacy obligations configurable by tenant jurisdiction, institutional role and processing purpose. Maintain data inventories, processing purposes, legal basis/authority where applicable, retention schedules, data-subject request workflows, breach workflows, processor/subprocessor registers, cross-border transfer assessments, and privacy impact assessments. Enforce least-privilege access and audit for student, staff, health/accommodation, financial and disciplinary records. Do not treat PIPEDA, GDPR, FERPA or Quebec Law 25 as universally applicable to every tenant; applicability needs legal review for each deployment.
+
+### 3.14 Payment data and finance-system boundaries
+
+PCI DSS v4.0.1 is listed by the PCI Security Standards Council as the current published PCI DSS standard in its document library. The standard applies to entities that store, process or transmit cardholder data or sensitive authentication data, and entities able to affect the security of the cardholder-data environment.
+
+References:
+- https://www.pcisecuritystandards.org/standards/PCI-DSS/
+- https://www.pcisecuritystandards.org/document_library/
+
+**ULMS implementation decision:** prefer hosted/tokenized payment-provider flows; avoid storing PAN or sensitive authentication data. Keep provider tokens/references, authorization/capture/settlement/refund/reversal state and immutable financial journals distinct. Verify signed webhooks, idempotency, reconciliation and accounting-period controls. Determine PCI scope with the institution and payment providers; do not claim compliance because a provider adapter exists.
+
+### 3.15 Current AI Act milestone check
+
+The European Commission's current AI Act timeline states that the majority of rules and transparency requirements apply from 2 August 2026; specified Annex III high-risk obligations are scheduled for 2 December 2027, and Annex I high-risk AI embedded in regulated products for 2 August 2028. The Service Desk timeline also lists a 2 December 2026 transition for specified prohibitions and certain pre-existing synthetic-content systems. Applicability and transition rules depend on the AI system's role and classification.
+
+References:
+- https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
+- https://ai-act-service-desk.ec.europa.eu/en/ai-act/timeline/timeline-implementation-eu-ai-act
+- https://ai-act-service-desk.ec.europa.eu/en/ai-act/faq/when-does-ai-act-go-effect-what-its-timeline-implementation
+
+**ULMS implementation decision:** classify AI features before release; record purpose, provider/deployer role, model/version, data sources and risk classification; provide human review, contestability and override for consequential admissions, grading, disciplinary, employment and financial decisions; protect prompts and outputs as potentially personal data; and monitor accuracy, bias, robustness and drift. Do not silently convert AI suggestions into authoritative institutional records.
+
+### 3.16 Operational MongoDB and event-integrity guidance
+
+MongoDB's official production guidance states that standalone deployments do not support multi-document transactions; transactions require a multi-node replica set or supported sharded deployment. MongoDB recommends designing schemas to minimize unnecessary distributed transactions because transactions have additional performance cost. Replica sets provide redundancy and high availability.
+
+References:
+- https://www.mongodb.com/docs/manual/core/transactions-production-consideration/
+- https://www.mongodb.com/docs/manual/core/transactions/
+- https://www.mongodb.com/docs/manual/replication/
+
+**ULMS implementation decision:** production acceptance must use a real replica-set topology, verify transaction rollback/commit semantics, pass session objects to every transactional operation, and test retry/idempotency behavior. Use an outbox for durable domain events and consumers with deduplication/inbox semantics. Model data to minimize cross-document transaction scope; establish backup/restore, failover and change-stream monitoring tests.
+
+### 3.17 Standards and regulatory research-to-delivery traceability
+
+Every external reference used in architecture or code should be recorded with publisher, canonical URL, version/date, maturity/status, applicability assumptions, affected ULMS modules, implementation control, test evidence and next review date. Recheck mutable regulatory timelines and standards before each major release. Research references are not certificates, legal opinions or product compliance claims.
