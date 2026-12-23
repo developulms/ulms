@@ -1008,3 +1008,30 @@ The current 1EdTech portal groups Edu-API, LTI, OneRoster, QTI, CASE, Caliper an
 4. MongoDB Change Streams support subscriptions at collection, database and deployment scope on replica sets and sharded clusters. Design consumers for resumability, idempotency, backpressure and tenant authorization: https://www.mongodb.com/docs/manual/changestreams/
 5. Open edX's current architecture documents stable APIs, independently deployed applications and micro-frontends. Adopt the decomposition lessons only; preserve ULMS's approved architecture and UX: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
 6. 1EdTech distinguishes using a specification from certified conformance; conformance requires the applicable membership and certification process. Do not claim ULMS conformance until independently verified: https://www.1edtech.org/specifications
+
+
+## Live implementation and security follow-up — 2026-12-23
+
+### Canonical catalogue re-read
+
+The live development `docs/modules/catalog.md` was re-read from main. It reports **91 atomic modules; 91 In progress; 0 Planned; 0 fully implemented and verified; 0 verified complete**. The frontend data mirror `apps/web/src/module-catalog-data.ts` is the documented row-level mirror. A module's In progress status includes policy, contract, test, API, migration or UI slices and must not be interpreted as completion. Historical snapshots in prior dated entries are retained as history, not silently rewritten.
+
+### Additional repository implementation inventory
+
+The current development README and module catalogue document the following partial but substantive capabilities: React/Vite/Tailwind frontend foundations and responsive role/domain workspaces; NestJS/Fastify APIs; OIDC PKCE/JWKS/session foundations; trusted tenant context and tenant-scoped MongoDB collections; RBAC/ABAC and privileged access foundations; academic calendar/term, organization hierarchy, curriculum, course catalogue/offering, admissions/enrolment and timetable slices; learning course space, assignments/submissions, assessment/Gradebook, attendance/discussion/content policies; student profile API and workspace; finance reconciliation, scholarship/waiver and linked compensating-reversal policies; library catalogue/circulation/fines policy slices; notification/inbox/announcement foundations; analytics metric/search/export policy slices; MAC security/configuration/demo-data foundations; MAD health/tenant activity foundations; developer credential policy; PWA/IndexedDB/device foundations; MongoDB migrations, replica-set test topology and transactional outbox.
+
+These are evidence of partial implementation only. The remaining lifecycle, worker, integration, UI, persistence, audit, replica-set HTTP, E2E, accessibility, production configuration and operational acceptance gaps remain module-specific.
+
+### New source-level hardening increment
+
+- PR #1012 merged the partial PPL-001 student profile API/workspace vertical slice. A subsequent CodeQL review comment identified an uncontrolled-input regular-expression performance risk in email validation.
+- PR #1030 (`fix/ppl-001-email-validation-linear-20261223`) adds a deterministic bounded email parser and positive/negative/adversarial regression tests. It is intentionally draft pending API typecheck/build, focused tests, replica-set HTTP integration, exact-head CI, CodeQL, dependency review, API image and governance. Do not merge or count as accepted until checks pass.
+- PR #1029 refund chronology remains draft. It is policy hardening only; atomic persistence/reservation, adapter verification, idempotent webhooks, ledger reversal/posting, reconciliation and replica-set/browser acceptance remain open.
+
+### Open pull request discipline
+
+At the 2026-12-23 recheck, 52 open development pull requests were returned and all 52 were drafts; there were no non-draft candidates for automatic merge. Do not convert drafts to ready or merge them simply to reduce backlog. Review each against exact-head CI, CodeQL, dependency review, API container build, MongoDB integration and explicit module acceptance.
+
+### Research refresh
+
+The 2026-12-23 global standards crosswalk delta records current primary-source checks for Edu-API/LTI, EWP, EUDI ARF, RFC 9700, WCAG 2.2/ISO status, GDPR principles, revised EU AI Act milestones, PCI DSS v4.0.1, ISO 20022:2026, MARC/BIBFRAME, Open edX and OpenTelemetry. It explicitly separates architecture guidance from certification, legal compliance and production acceptance.
