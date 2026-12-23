@@ -8,3 +8,28 @@ test("permits adjacent dates and detects open-ended overlap", () => { assert.equ
 test("keeps different staff, units and responsibilities independent", () => { assert.equal(findResponsibilityAssignmentConflicts([assignment(),assignment({assignmentId:"a-2",staffId:"staff-2"}),assignment({assignmentId:"a-3",organizationUnitId:"dept-2"}),assignment({assignmentId:"a-4",responsibilityKey:"exam.moderator"})]).length,0); });
 test("rejects invalid dates, reversed ranges, unstable keys and duplicate IDs", () => { assert.throws(()=>normalizeResponsibilityAssignment(assignment({effectiveFrom:"2026-02-30"}))); assert.throws(()=>normalizeResponsibilityAssignment(assignment({effectiveTo:"2026-08-31"}))); assert.throws(()=>normalizeResponsibilityAssignment(assignment({responsibilityKey:"Course Coordinator"}))); assert.throws(()=>findResponsibilityAssignmentConflicts([assignment(),assignment()]),/duplicate assignmentId/); });
 test("returns deterministic results independent of input order", () => { const a=assignment({assignmentId:"z"}), b=assignment({assignmentId:"b"}); assert.deepEqual(findResponsibilityAssignmentConflicts([a,b]),findResponsibilityAssignmentConflicts([b,a])); });
+
+test("rejects unknown, symbol, hidden and accessor-backed assignment fields without invoking getters", () => {
+  let invoked = false;
+  const accessor = assignment();
+  Object.defineProperty(accessor, "staffId", { enumerable: true, get() { invoked = true; return "staff-1"; } });
+  assert.throws(() => normalizeResponsibilityAssignment(accessor), /accessor/);
+  assert.equal(invoked, false);
+  assert.throws(() => normalizeResponsibilityAssignment({ ...assignment(), tenantId: "tenant-a" }), /unsupported fields/);
+  assert.throws(() => normalizeResponsibilityAssignment({ ...assignment(), [Symbol("hidden")]: "value" }), /unsupported fields/);
+  const hidden = assignment();
+  Object.defineProperty(hidden, "tenantId", { value: "tenant-a", enumerable: false });
+  assert.throws(() => normalizeResponsibilityAssignment(hidden), /unsupported fields/);
+  assert.throws(() => normalizeResponsibilityAssignment(Object.assign(Object.create({ tenantId: "tenant-a" }), assignment())), /plain object/);
+});
+
+test("conflict analysis rejects sparse and accessor-backed collections", () => {
+  const sparse = [assignment()];
+  sparse.length = 2;
+  assert.throws(() => findResponsibilityAssignmentConflicts(sparse), /dense/);
+  const values = [assignment()];
+  Object.defineProperty(values, "1", { enumerable: true, get() { throw new Error("must not run"); } });
+  values.length = 2;
+  assert.throws(() => findResponsibilityAssignmentConflicts(values), /accessor/);
+  assert.throws(() => findResponsibilityAssignmentConflicts(Array(1001).fill(assignment())), /bounded/);
+});
