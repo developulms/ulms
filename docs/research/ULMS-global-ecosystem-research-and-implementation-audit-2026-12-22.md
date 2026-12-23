@@ -1045,3 +1045,9 @@ The 2026-12-23 global standards crosswalk delta records current primary-source c
 - PR #1032 is a draft frontend follow-up replacing the equivalent unbounded email regex in the frontend student-profile command/response contract. Its exact-head checks were queued/in progress at the latest observation; no merge or test-pass claim is made. The companion has no equivalent frontend contract/workspace path.
 - Issue #641 was refreshed to supersede its stale 12 In progress / 79 Planned snapshot with the current canonical primary catalogue: 91 In progress / 0 Planned / 0 fully accepted / 0 verified complete. The frontend route traceability matrix still records all 91 acceptance states as Not verified; persona/API/tenant/permission/audit/event/UI/test/deployment mapping remains incomplete.
 - No production readiness, legal certification, standards certification, or whole-module completion is claimed.
+
+
+### PR #1032 frontend contract validation update — 2026-12-23
+
+- The PPL-001 frontend contract branch advanced to exact head `344968ba63d4df0f2a23b26b252b971841f57df9`. In addition to bounded deterministic email validation, response validation now rejects unsupported phone values; command and response contracts are aligned with the API's phone rules.
+- The updated exact-head CI checks had not yet appeared at the latest verification. PR #1032 remains draft and unmerged. The original repository still has no equivalent frontend contract/workspace path, so no source mirror is applicable.
