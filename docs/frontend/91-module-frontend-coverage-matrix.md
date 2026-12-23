@@ -782,3 +782,13 @@ The proposed increment adds a pure policy module and tests for immutable profile
 ### COM-001 — Announcement publishing (proposed PR #1019)
 
 The current-mainline proposal mounts AnnouncementWorkspace on the communications route and adds tenant-scoped announcement API lifecycle operations, strict collection migration 0056, outbox events and optimistic version checks. It is partial: scheduled publication worker, provider delivery, verified audience resolution, approval governance and full browser/replica-set acceptance remain open.
+
+
+## Current frontend delivery checkpoint — 2026-12-23
+
+- Canonical module status: **91 In progress / 0 Planned / 0 fully implemented and verified**. The row-level `docs/modules/catalog.md` and `apps/web/src/module-catalog-data.ts` are authoritative. Earlier 12/79, 43/48, 44/47 and 73/18 values in this historical matrix remain dated snapshots only.
+- Navigation traceability remains 91 module records mapped to 16 operational workspaces. Route presence is not equivalent to module-specific operational UI or API completion.
+- Existing verified frontend slices include role-based navigation, responsive domain workspaces, module explorer and dependency navigation, academic calendar/term workflows, course/curriculum/offering workflows, Gradebook and released-results workflows, student course-space/assignment workflows, MAC demo-data governance and administrator inventory, MAD health snapshots, student profile workspace, and PWA installability/device status.
+- Remaining whole-project frontend work includes connecting each partial workspace to its authoritative authenticated API lifecycle, replacing placeholder/pending capabilities with complete domain journeys, handling loading/empty/error/permission states, complete keyboard/screen-reader/WCAG coverage, responsive browser/device E2E, and safe session/tenant context transitions. Keep capabilities explicitly labelled pending where the corresponding backend lifecycle is not yet available.
+- PR #1030's PPL-001 email validation hardening merged on the API side only. It does not add frontend functionality or change module status.
+- Current acceptance count remains **0 verified modules**. Continue to use this matrix for route/capability traceability and the canonical catalogue for module status.
