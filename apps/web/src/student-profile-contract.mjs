@@ -96,6 +96,7 @@ export function validateStudentProfileRecord(value, expected = {}) {
   const email = optionalText(value.email, "email", 254);
   if (email && !isValidEmail(email)) throw new TypeError("email must be a valid email address.");
   const phone = optionalText(value.phone, "phone", 40);
+  if (phone && !/^[+0-9().\\s-]{6,40}$/.test(phone)) throw new TypeError("phone contains unsupported characters or length.");
   const dateOfBirth = value.dateOfBirth == null ? null : isoDate(value.dateOfBirth, "dateOfBirth");
   const updatedAt = value.updatedAt;
   if (typeof updatedAt !== "string" || !Number.isFinite(Date.parse(updatedAt))) {
