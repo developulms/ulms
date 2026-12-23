@@ -92,3 +92,28 @@ The current frontend tree also contains dedicated calendar-policy, term-dependen
 3. Inspect all 201 uppercase `DOCS/` files and their linked assets. Retain unique architecture diagrams, screenshots, traceability and historical phase evidence.
 4. Review all 49 shared-but-different blob paths, prioritizing `apps/web/src/App.tsx`, `AdmissionsWorkspace.tsx`, `GradebookWorkspace.tsx`, `MacAuthorizationPolicyConsole.tsx`, `MadOperationsOverview.tsx`, `StudentReleasedResultsWorkspace.tsx`, `WorkspaceTabs.tsx` and `styles.css`.
 5. Record each disposition with reviewer, evidence, target module IDs and PR/commit. No file is considered reconciled merely because a similarly named current component exists.
+
+
+## Fresh mainline recheck — 23 December 2026
+
+The comparison was rerun after the development repository merged PR #1058. The original mainline head remains `85db1bcd1f0e051bd49ed21b1ad7f7f09cb57da7`; the development mainline head is now `b27ce10333bffd3ea7bf82a76f7dc50a4dfb0c55`.
+
+| Measure | Development | Original |
+|---|---:|---:|
+| Recursive tree entries (including directories) | 1,233 | 530 |
+| Blob/file entries | 1,160 | 505 |
+| Blob paths shared | 93 | 93 |
+| Shared paths with identical blob SHA | 44 | 44 |
+| Shared paths with different blob SHA | 49 | 49 |
+| Development-only blob paths | 1,067 | 1,067 |
+| Original-only blob paths | 412 | 412 |
+| Blob-path Jaccard similarity | 5.92% | 5.92% |
+
+The 1,233/530 figures count all recursive tree entries, including directories; the 1,160/505 figures count blobs only. The 93/44/49/1,067/412 path comparison is blob-only and matches the exhaustive path inventory in the companion research file. The merged documentation-count correction changed an existing file but did not add/remove blob paths, so the previously generated 412-path original-only and 49-path divergent-shared inventory remains path-complete for these heads.
+
+The canonical module catalogue paths are:
+- Development: `docs/modules/catalog.md` — 91 rows, 91 In progress, 0 Planned.
+- Original: `DOCS/ULMS-91-Module-Catalog.md` — 91 rows, 91 In progress, 0 Planned.
+- Original's lowercase `docs/modules/catalog.md` is a separate historical delivery snapshot with 75 In progress / 16 Planned, not the canonical current primary catalogue.
+
+The two canonical catalogues have 91 rows each; 85 rows have identical content and six evidence rows differ (PPL-001, PPL-002, PPL-003, FIN-002, FIN-003, FIN-006). All 91 remain In progress; neither catalogue reports a whole module verified complete.
