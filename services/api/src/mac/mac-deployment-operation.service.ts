@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException, OnModuleInit } from "@nestjs/common";
-import { Collection, Document } from "mongodb";
+import { Collection, Document, UpdateFilter } from "mongodb";
 import { MongoService } from "../database/mongo.service";
 import { evaluateDeploymentOperationTransition, evaluateDeploymentWorkerLease } from "./deployment-operation-policy";
 
@@ -86,8 +86,8 @@ export class MacDeploymentOperationService implements OnModuleInit {
     if (!decision.allowed) throw new ConflictException(decision.code);
     const result = await this.store.updateOne(
       { tenantId, operationId, state: operation.state, version: operation.version, idempotencyKey: operation.idempotencyKey },
-      { $set: { state: request.targetState, updatedAt: request.occurredAt }, $inc: { version: 1 },
-        $push: { history: { from: operation.state, to: request.targetState, actorId: request.actorId, occurredAt: request.occurredAt, reason: request.reason, version: operation.version + 1 } } }
+      ({ $set: { state: request.targetState, updatedAt: request.occurredAt }, $inc: { version: 1 },
+        $push: { history: { from: operation.state, to: request.targetState, actorId: request.actorId, occurredAt: request.occurredAt, reason: request.reason, version: operation.version + 1 } } } as unknown as UpdateFilter<DeploymentOperation>)
     );
     if (result.modifiedCount !== 1) throw new ConflictException("Deployment operation changed concurrently; reload and retry.");
     return this.get(tenantId, operationId);
@@ -100,7 +100,7 @@ export class MacDeploymentOperationService implements OnModuleInit {
     const leaseFilter: Document = expectedFencingToken === 0
       ? { lease: { $exists: false } }
       : { "lease.fencingToken": expectedFencingToken };
-    const result = await this.collection.updateOne(
+    const result = await this.store.updateOne(
       { tenantId, operationId, state: "queued", version: operation.version, ...leaseFilter },
       { $set: { lease: proposedLease, updatedAt: asOf }, $inc: { version: 1 } }
     );
