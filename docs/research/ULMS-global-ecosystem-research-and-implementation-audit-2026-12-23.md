@@ -227,3 +227,17 @@ This addendum records a fresh check of official standards sources. These standar
 - 1EdTech Open Badges: https://www.1edtech.org/standards/open-badges
 - W3C WCAG 2.2: https://www.w3.org/TR/WCAG22/
 - W3C WAI WCAG overview: https://www.w3.org/WAI/standards-guidelines/wcag/
+
+
+### Data platform and observability research refresh
+
+- **MongoDB transactions:** use multi-document ACID transactions only where the domain invariant spans documents/collections; keep single-document atomic operations and data modelling as the default where possible. Replica-set and sharded-cluster transaction semantics, read/write concerns and retry behaviour must be included in integration acceptance. Official manual: https://www.mongodb.com/docs/manual/core/transactions/
+- **MongoDB change streams:** use change streams on replica-set deployments for durable downstream reaction to committed database changes, with resume-token handling, idempotent consumers, tenant-aware filtering and operational monitoring. They are not a substitute for transactional outbox records when the application needs an explicit domain-event contract. Official manual: https://www.mongodb.com/docs/manual/changestreams/
+- **OpenTelemetry:** instrument traces, metrics and logs with shared context propagation; use the Collector to process/export signals to the selected observability backend. The Collector is not itself the storage or dashboard backend. Official references: https://opentelemetry.io/docs/concepts/signals/ and https://opentelemetry.io/docs/what-is-opentelemetry/
+
+### Additional official references checked
+
+- MongoDB Transactions: https://www.mongodb.com/docs/manual/core/transactions/
+- MongoDB Change Streams: https://www.mongodb.com/docs/manual/changestreams/
+- OpenTelemetry Signals: https://opentelemetry.io/docs/concepts/signals/
+- OpenTelemetry overview: https://opentelemetry.io/docs/what-is-opentelemetry/
