@@ -43,19 +43,19 @@ Current status is derived from the canonical 91-row catalogue; counts below are 
 | Platform and tenant foundations | 6 | 6 | 0 |
 | Identity and access management | 8 | 8 | 0 |
 | Academic administration | 8 | 8 | 0 |
-| Learning operations | 8 | 7 | 1 |
+| Learning operations | 8 | 8 | 0 |
 | Grades and academic records | 5 | 5 | 0 |
 | Student, staff and faculty | 5 | 5 | 0 |
 | Finance and payments | 7 | 7 | 0 |
 | Library services | 5 | 5 | 0 |
 | Communication and notices | 5 | 5 | 0 |
 | Master Admin Console | 5 | 5 | 0 |
-| Master Admin Dashboard | 5 | 4 | 1 |
+| Master Admin Dashboard | 5 | 5 | 0 |
 | Integration and orchestration | 5 | 5 | 0 |
 | Developer ecosystem | 4 | 4 | 0 |
 | Offline and device capabilities | 5 | 5 | 0 |
 | Operations and reliability | 6 | 6 | 0 |
-| Reporting, search and data insights | 4 | 2 | 2 |
+| Reporting, search and data insights | 4 | 4 | 0 |
 
 ## Foundation components (not product-module completion)
 
