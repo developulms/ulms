@@ -24,3 +24,22 @@ test("browser deployment configuration excludes secret values", () => {
 });
 
 test("hosting workspace is routed only inside the fail-closed MAC authorization boundary", () => { assert.match(app, /import HostingDeploymentWorkspace from "\.\/HostingDeploymentWorkspace"/); assert.match(app, /view==="hosting"\?<MacEnvironmentConsole[^>]*platformAdminVerified=\{platformHostingAccess\}><HostingDeploymentWorkspace\/><\/MacEnvironmentConsole>/); });
+
+test("hosting workspace reads and registers provider metadata through the privileged MAC API", () => {
+  assert.match(source, /\/platform\/mac\/hosting\/providers\?limit=50&offset=0/);
+  assert.match(source, /method: "POST"/);
+  assert.match(source, /Register capability manifest/);
+  assert.match(source, /recent MFA step-up/);
+  assert.match(source, /does not connect provider accounts or deploy resources/);
+});
+
+test("provider registry never accepts or renders raw provider credentials", () => {
+  assert.match(source, /credentialRef/);
+  assert.match(source, /vault:\/\/ulms\/providers/);
+  assert.doesNotMatch(source, /accessToken\s*:/);
+  assert.doesNotMatch(source, /apiSecret\s*:/);
+});
+
+test("platform provider registry calls do not carry an active tenant header", () => {
+  assert.match(app, /!path\.startsWith\("\/platform\/mac\/hosting\/providers"\)/);
+});
