@@ -199,3 +199,22 @@ Work must continue in parallel without discarding existing in-progress modules. 
 This research is based on primary standards and platform documentation linked above. Standards references are design inputs, not proof of ULMS conformance. Product comparisons should focus on verified public architecture and workflow documentation; do not copy proprietary implementation details or code without compatible licensing review.
 
 Repository reconciliation remains evidence-driven. Mainline status, branch/PR status, exact-head CI and deployment status must be reported separately. No production deployment, standards certification or full module acceptance is claimed by this supplement.
+
+
+### 3.8 Privacy and student-record governance by jurisdiction
+
+ULMS must implement privacy controls as configurable institutional and tenant policy, not assume one jurisdiction applies to every deployment.
+
+- **Canada / PIPEDA:** the Office of the Privacy Commissioner describes ten fair-information principles, including accountability, identified purposes, consent, collection/use/retention limitation, accuracy, safeguards, openness, individual access and challenge mechanisms. Applicability must be assessed by the institution's legal context; PIPEDA does not automatically displace substantially similar provincial regimes.
+- **Quebec / Law 25:** the Commission d'accès à l'information describes privacy-incident assessment, notification where serious-harm risk exists, and a register of incidents including those that do not meet that threshold. Its guidance says the register must be maintained for at least five years from awareness of the incident. ULMS should therefore support configurable incident classification, documented risk assessment, notices, evidence, retention and access controls; institutional counsel must determine the applicable duties.
+- **United States / FERPA:** postsecondary students are eligible students; FERPA rights transfer to the student upon attendance at a postsecondary institution, regardless of age. Record access, correction requests, disclosure exceptions, consent and disclosure logs need institution-configurable controls.
+- **European Union / GDPR:** purpose limitation, data minimisation, accuracy, storage limitation, integrity/confidentiality and accountability should shape data collection, retention, exports and processor integrations where GDPR applies.
+
+Primary references:
+- https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/p_principle/
+- https://www.cai.gouv.qc.ca/protection-renseignements-personnels/sujets-et-domaines-dinteret/principaux-changements-loi-25
+- https://www.cai.gouv.qc.ca/protection-renseignements-personnels/information-entreprises-privees/incidents-confidentialite-mesures-securite-entreprises
+- https://studentprivacy.ed.gov/faq/what-ferpa
+- https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en
+
+**ULMS implementation decision:** add a jurisdiction-aware privacy policy registry with lawful-purpose metadata, configurable retention schedules, subject access/correction/export workflows, disclosure history, incident register, privacy-impact assessment records, processor/subprocessor inventory and legal-hold controls. Do not encode legal deadlines as universal constants or claim legal compliance from software features alone.
