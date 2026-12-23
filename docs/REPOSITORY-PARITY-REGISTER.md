@@ -1340,3 +1340,9 @@ Maintain one ULMS product scope but separate repository-specific implementation 
 - Primary frontend student-profile contract follow-up PR #1032 is open draft at head `b1a3aa698c3381daeed41dc6bafce412569f0fd2`; its four current checks are still running. It replaces the same unbounded email pattern in frontend command/response validation with a bounded deterministic parser. It is primary-only because no matching frontend contract/workspace exists in the companion tree.
 - Canonical primary catalogue remains 91 In progress / 0 Planned / 0 fully accepted / 0 verified complete. These labels represent partial/active work, not complete modules. The companion retains its independently governed 75 In progress / 16 Planned catalogue; do not copy primary roadmap labels into it without a stable-ID reconciliation.
 - No production deployment, full live authenticated acceptance or whole-module completion is claimed.
+
+
+### PR #1032 frontend contract validation update — 2026-12-23
+
+- The PPL-001 frontend contract branch advanced to exact head `344968ba63d4df0f2a23b26b252b971841f57df9`. In addition to bounded deterministic email validation, response validation now rejects unsupported phone values; command and response contracts are aligned with the API's phone rules.
+- The updated exact-head CI checks had not yet appeared at the latest verification. PR #1032 remains draft and unmerged. The original repository still has no equivalent frontend contract/workspace path, so no source mirror is applicable.
