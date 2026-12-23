@@ -546,3 +546,40 @@ The following clarifications strengthen the global research baseline and are imp
 - Production deployment must remain gated by independent approval, current authorization, tenant-bound configuration, budget checks, network isolation, backup/recovery controls and prohibition of synthetic demo data. Provider credentials belong in a secret manager and must never be copied into manifests, source control or logs.
 - The merged capability catalogue is policy/test evidence, not an implemented provider connector, live plan discovery service, infrastructure provisioner or deployment engine. Each adapter requires its own integration tests, credential lifecycle, idempotent provisioning, rollback/compensation, drift detection and operational telemetry before production use.
 - Traceability: MAC-002/MAC-003/MAC-004, PLT-003, IAM-008, OPS deployment/backup/monitoring, developer integrations and hosting workspace. PR #1062 established provider-independent architecture; PR #1063 extended the capability catalogue and validation tests.
+
+### Comparative platform architecture research — official documentation refresh, 2026-12-23
+
+This refresh compares the extension and service-boundary patterns of Moodle, Open edX and Sakai. These are reference patterns, not proposed replacements for ULMS's approved React/TypeScript + NestJS/Fastify + MongoDB architecture.
+
+#### Moodle — modular extension and external-service contract
+
+- Moodle's official developer architecture describes a core surrounded by typed plugins, with common installation, upgrade, permission and configuration behavior managed consistently. Its External Services framework is used by both external integrations and Moodle's own AJAX/mobile clients.
+- ULMS implication: keep module extensions behind versioned domain contracts, capability registration, permission checks, configuration validation and lifecycle hooks. Avoid allowing modules to reach into another module's persistence implementation. Treat OpenAPI/API contracts as the supported integration surface for web, PWA, mobile and external partners.
+- References: https://docs.moodle.org/dev/Moodle_architecture and https://docs.moodle.org/dev/Web_services
+
+#### Open edX — modular monolith, independently deployed services and micro-frontends
+
+- Current Open edX architecture documentation describes a central platform supporting LMS and Studio, supplemented by independently deployed applications and React micro-frontends. Its stated direction is to separate capabilities behind stable, documented APIs where possible.
+- ULMS implication: use domain boundaries and separately deployable workers/services where operationally justified, while keeping a coherent application shell and shared design system. Avoid turning every screen or module into a separately deployed service by default; service extraction should follow domain ownership, scaling, security and release needs.
+- References: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html and https://docs.openedx.org/en/latest/developers/concepts/platform_overview.html
+
+#### Sakai — shared kernel services and explicit request context
+
+- Sakai's current developer guidance emphasizes shared kernel services for user management, authorization, content, session and scheduling. It places business rules in services rather than controllers/repositories, discourages request-specific state in singleton fields or ThreadLocal storage, and promotes reusable web components.
+- ULMS implication: MAC/MAD and all domain modules should consume shared identity, authorization, audit, content, scheduling and event services rather than inventing local versions. Tenant, actor, locale and request context must be explicit and immutable across HTTP, worker and event boundaries.
+- References: https://github.com/sakaiproject/sakai/blob/master/AGENTS.md and https://github.com/sakaiproject/sakai
+
+#### 1EdTech interoperability — standards selection by institutional context
+
+- The current 1EdTech standards portal groups Edu-API as higher-education academic enterprise data exchange, LTI as secure learning-tool launch and data exchange, QTI as assessment-content/results exchange, CASE as competency/standards frameworks, Caliper as learning analytics events, CLR and Open Badges as learner credentials, Common Cartridge as learning-content packaging, and OneRoster primarily as K–12 roster/gradebook interchange.
+- ULMS implication: prioritize Edu-API for university SIS/LMS/campus-system interoperability; implement LTI 1.3/Advantage for external tools; use QTI for assessment portability; CASE for curriculum/competency alignment; Caliper for event analytics; CLR/Open Badges for verifiable learner records. Do not treat OneRoster as a substitute for higher-ed Edu-API.
+- References: https://standards.1edtech.org/ , https://www.1edtech.org/standards/lti , https://www.1edtech.org/standards/qti and https://www.1edtech.org/workstream/analytics
+
+#### Cross-platform architecture decisions
+
+1. Preserve ULMS's approved technology choices; import proven boundaries and patterns, not upstream stacks or framework dependencies.
+2. Keep a shared platform kernel for identity, tenant context, authorization, audit, events, content, scheduling, secrets and observability.
+3. Make every module's API contract, authorization, audit behavior, event contract, lifecycle and UI state explicit and testable.
+4. Build plugin/provider adapters through versioned capability contracts and conformance suites; do not allow arbitrary modules to bypass platform governance.
+5. Use the correct interoperability standard for each data exchange and institution type, with conformance tests and versioned mappings.
+6. Continue to treat global module completion as an evidence gate: a catalogue item, route, policy, API endpoint or isolated test is only a partial increment until the complete tenant-safe user and operational lifecycle passes acceptance.
