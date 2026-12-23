@@ -78,7 +78,21 @@ export class MacDeploymentOperationService implements OnModuleInit {
 
   async transition(tenantId: string, operationId: string, request: Record<string, any>, trustedContext: Record<string, any>): Promise<DeploymentOperation> {
     const operation = await this.get(tenantId, operationId);
-    const decision = evaluateDeploymentOperationTransition(operation, request, { ...trustedContext, tenantId });
+    // MongoDB adds the persistence-only _id field; pass only the domain envelope
+    // into the strict transition policy so storage metadata cannot affect policy.
+    const policyOperation = {
+      operationId: operation.operationId,
+      tenantId: operation.tenantId,
+      state: operation.state,
+      version: operation.version,
+      idempotencyKey: operation.idempotencyKey,
+      createdAt: operation.createdAt,
+      updatedAt: operation.updatedAt,
+      lease: operation.lease,
+      payload: operation.payload,
+      history: operation.history
+    };
+    const decision = evaluateDeploymentOperationTransition(policyOperation, request, { ...trustedContext, tenantId });
     if (!decision.allowed) throw new ConflictException(decision.code);
     const result = await this.store.updateOne(
       { tenantId, operationId, state: operation.state, version: operation.version, idempotencyKey: operation.idempotencyKey },
