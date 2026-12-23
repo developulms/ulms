@@ -8,3 +8,21 @@ test("requires valid lifecycle dates",()=>{assert.throws(()=>normalizeStaffProfi
 test("validates affiliation uniqueness, primary designation and effective dates",()=>{const a={organizationUnitId:"dept-1",title:"Lecturer",isPrimary:true,effectiveFrom:"2025-09-01"};assert.throws(()=>normalizeStaffProfile(profile({affiliations:[a,a]})),/only once/);assert.throws(()=>normalizeStaffProfile(profile({affiliations:[a,{...a,organizationUnitId:"dept-2"}]})),/at most one/);assert.throws(()=>normalizeStaffProfile(profile({affiliations:[{...a,effectiveFrom:"2025-09-01",effectiveTo:"2025-08-31"}]})));});
 test("directory projection excludes employee number unless explicitly requested and never exposes undeclared data",()=>{const p=profile({employeeNumber:"EMP-007",email:"private@example.invalid",payrollAccount:"secret"});const basic=projectStaffDirectoryEntry(p);assert.equal("employeeNumber" in basic,false);assert.equal("email" in basic,false);assert.equal("payrollAccount" in basic,false);assert.equal(projectStaffDirectoryEntry(p,{includeEmployeeNumber:true}).employeeNumber,"EMP-007");});
 test("rejects malformed profile and unsupported status",()=>{assert.throws(()=>normalizeStaffProfile(null));assert.throws(()=>normalizeStaffProfile(profile({employmentStatus:"terminated"})));});
+
+test("rejects unknown and tenant/security-sensitive profile fields",()=>{
+ for (const key of ["tenantId","passwordHash","payrollAccount","email","credentialSecret"]) {
+  assert.throws(()=>normalizeStaffProfile({...profile(),[key]:"must-not-cross-policy"}),/unsupported fields/);
+ }
+});
+test("rejects accessors, symbols, non-plain records and malformed affiliation flags without invoking getters",()=>{
+ let invoked=false;
+ const accessor=profile();
+ Object.defineProperty(accessor,"displayName",{enumerable:true,get(){invoked=true;return "A. Example";}});
+ assert.throws(()=>normalizeStaffProfile(accessor),/accessor/);
+ assert.equal(invoked,false);
+ const symbolProfile=profile();
+ symbolProfile[Symbol("hidden")]="value";
+ assert.throws(()=>normalizeStaffProfile(symbolProfile),/unsupported fields/);
+ assert.throws(()=>normalizeStaffProfile(Object.assign(Object.create({tenantId:"tenant-a"}),profile())),/plain object/);
+ assert.throws(()=>normalizeStaffProfile(profile({affiliations:[{organizationUnitId:"dept-1",title:"Lecturer",isPrimary:"yes",effectiveFrom:"2025-09-01"}]})),/isPrimary must be a boolean/);
+});
