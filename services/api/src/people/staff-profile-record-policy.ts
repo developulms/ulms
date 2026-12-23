@@ -30,7 +30,7 @@ export function normalizeStaffProfileCommand(input: unknown, staffId: string) {
   if (workPhone !== null && !/^[+0-9().\s-]{6,40}$/.test(workPhone)) throw new TypeError("workPhone contains unsupported characters or length");
   const jobTitle = text(source.jobTitle, "jobTitle", 120, true);
   const requestId = text(source.requestId, "requestId", 128);
-  if (!IDENTIFIER.test(requestId)) throw new TypeError("requestId contains unsupported characters");
+  if (requestId === null || !IDENTIFIER.test(requestId)) throw new TypeError("requestId contains unsupported characters");
   const expectedVersion = source.expectedVersion;
   if (expectedVersion !== undefined && (!Number.isSafeInteger(expectedVersion) || (expectedVersion as number) < 0)) throw new TypeError("expectedVersion must be a nonnegative safe integer");
   return Object.freeze({ staffId, displayName, preferredName, workEmail, workPhone, jobTitle, requestId, expectedVersion: expectedVersion as number | undefined });
