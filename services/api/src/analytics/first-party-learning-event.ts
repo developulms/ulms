@@ -106,7 +106,7 @@ export function createFirstPartyLearningEvent(
       throw new TypeError("Learning event attribute is not in the approved first-party allowlist.");
     }
     if (typeof value === "string") {
-      if (value.length < 1 || value.length > 256 || /[\\u0000-\\u001f\\u007f]/.test(value)) {
+      if (value.length < 1 || value.length > 256 || /[\u0000-\u001f\u007f]/.test(value)) {
         throw new TypeError("Learning event string attributes must be bounded and control-character free.");
       }
       if (REFERENCE_KEYS.has(key)) identifier(value, "attributes." + key);
