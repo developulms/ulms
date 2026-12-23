@@ -42,7 +42,4 @@ export class PlatformHostingProviderRepository {
       .toArray();
   }
 
-  async appendAudit(event: Document, session: ClientSession): Promise<void> {
-    await this.mongo.db.collection("platform_audit_events").insertOne(event, { session });
-  }
 }
