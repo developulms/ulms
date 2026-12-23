@@ -89,9 +89,11 @@ test("rejects hostile audience scope properties and sparse arrays", () => {
 test("rejects accessor-backed server response and unsafe expected identity", () => {
   let invoked = false;
   const response = { id: "notice-1", tenantId: "tenant-a", version: 1, state: "PUBLISHED", createdAt: stamp, updatedAt: stamp, createdBy: "operator-1", title: command.title, body: command.body, audience: command.audience, publishedAt: stamp };
-  Object.defineProperty(response, "id", { enumerable: true, get() { invoked = true; return "notice-1"; } });
-  assert.throws(() => validateAnnouncementRecord(response), /data properties/);
+  const accessorResponse = { ...response };
+  Object.defineProperty(accessorResponse, "id", { enumerable: true, get() { invoked = true; return "notice-1"; } });
+  assert.throws(() => validateAnnouncementRecord(accessorResponse), /data properties/);
   assert.equal(invoked, false);
   const expected = Object.defineProperty({}, "tenantId", { enumerable: true, get() { invoked = true; return "tenant-a"; } });
-  assert.throws(() => validateAnnouncementRecord({ ...response, id: "notice-1" }, expected), /data properties/);
+  assert.throws(() => validateAnnouncementRecord(response, expected), /data properties/);
+  assert.equal(invoked, false);
 });
