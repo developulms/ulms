@@ -8,3 +8,28 @@ test("permits adjacent dates and detects open-ended overlap", () => { assert.equ
 test("keeps different staff, units and responsibilities independent", () => { assert.equal(findResponsibilityAssignmentConflicts([assignment(),assignment({assignmentId:"a-2",staffId:"staff-2"}),assignment({assignmentId:"a-3",organizationUnitId:"dept-2"}),assignment({assignmentId:"a-4",responsibilityKey:"exam.moderator"})]).length,0); });
 test("rejects invalid dates, reversed ranges, unstable keys and duplicate IDs", () => { assert.throws(()=>normalizeResponsibilityAssignment(assignment({effectiveFrom:"2026-02-30"}))); assert.throws(()=>normalizeResponsibilityAssignment(assignment({effectiveTo:"2026-08-31"}))); assert.throws(()=>normalizeResponsibilityAssignment(assignment({responsibilityKey:"Course Coordinator"}))); assert.throws(()=>findResponsibilityAssignmentConflicts([assignment(),assignment()]),/duplicate assignmentId/); });
 test("returns deterministic results independent of input order", () => { const a=assignment({assignmentId:"z"}), b=assignment({assignmentId:"b"}); assert.deepEqual(findResponsibilityAssignmentConflicts([a,b]),findResponsibilityAssignmentConflicts([b,a])); });
+
+test("rejects accessors without invoking them and rejects unknown or inherited fields", () => {
+  let invoked = false;
+  const accessor = assignment();
+  Object.defineProperty(accessor, "staffId", { enumerable: true, get() { invoked = true; return "staff-1"; } });
+  assert.throws(() => normalizeResponsibilityAssignment(accessor), /accessor/);
+  assert.equal(invoked, false);
+  assert.throws(() => normalizeResponsibilityAssignment({ ...assignment(), tenantId: "tenant-a" }), /unsupported fields/);
+  assert.throws(() => normalizeResponsibilityAssignment(Object.assign(Object.create({ tenantId: "tenant-a" }), assignment())), /plain object/);
+  const symbolRecord = { ...assignment(), [Symbol("hidden")]: "value" };
+  assert.throws(() => normalizeResponsibilityAssignment(symbolRecord), /unsupported fields/);
+});
+
+test("bounds and validates conflict arrays as dense ordinary data arrays", () => {
+  const sparse = [assignment()]; sparse.length = 2;
+  assert.throws(() => findResponsibilityAssignmentConflicts(sparse), /dense/);
+  const extra = [assignment()]; extra.metadata = "hidden";
+  assert.throws(() => findResponsibilityAssignmentConflicts(extra), /unsupported array properties/);
+  assert.throws(() => findResponsibilityAssignmentConflicts(Array.from({ length: 501 }, (_, index) => assignment({ assignmentId: "a-" + index }))), /bounded plain array/);
+  let invoked = false;
+  const accessorArray = [assignment()];
+  Object.defineProperty(accessorArray, "0", { enumerable: true, get() { invoked = true; return assignment(); } });
+  assert.throws(() => findResponsibilityAssignmentConflicts(accessorArray), /accessor/);
+  assert.equal(invoked, false);
+});

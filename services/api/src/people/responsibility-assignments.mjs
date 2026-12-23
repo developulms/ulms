@@ -1,5 +1,30 @@
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const RESPONSIBILITY_KEY = /^[a-z][a-z0-9._-]{1,79}$/;
+function strictRecord(value, allowed, field) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(field + " must be a plain object");
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) throw new TypeError(field + " must be a plain object");
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== "string" || !allowed.includes(key)) throw new TypeError(field + " contains unsupported fields");
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) throw new TypeError(field + " cannot contain accessor or non-enumerable properties");
+  }
+  return value;
+}
+function strictArray(value, field, maximum) {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > maximum) throw new TypeError(field + " must be a bounded plain array");
+  const values = [];
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) throw new TypeError(field + " must be dense and cannot contain accessor entries");
+    values.push(descriptor.value);
+  }
+  for (const key of Reflect.ownKeys(value)) {
+    if (key === "length") continue;
+    if (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= value.length) throw new TypeError(field + " contains unsupported array properties");
+  }
+  return values;
+}
 function requiredText(value, field) {
   if (typeof value !== "string" || value.trim() !== value || value.length === 0 || value.length > 160) throw new TypeError(field + " must be a non-empty, trimmed string of at most 160 characters");
   return value;
@@ -12,14 +37,14 @@ function dateOnly(value, field) {
 }
 /** Dates are date-only; effectiveTo is inclusive and null means open-ended. */
 export function normalizeResponsibilityAssignment(input) {
-  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("assignment must be an object");
+  const source = strictRecord(input, ["assignmentId","staffId","organizationUnitId","responsibilityKey","effectiveFrom","effectiveTo"], "assignment");
   const assignment = {
-    assignmentId: requiredText(input.assignmentId, "assignmentId"),
-    staffId: requiredText(input.staffId, "staffId"),
-    organizationUnitId: requiredText(input.organizationUnitId, "organizationUnitId"),
-    responsibilityKey: requiredText(input.responsibilityKey, "responsibilityKey"),
-    effectiveFrom: dateOnly(input.effectiveFrom, "effectiveFrom"),
-    effectiveTo: input.effectiveTo == null ? null : dateOnly(input.effectiveTo, "effectiveTo"),
+    assignmentId: requiredText(source.assignmentId, "assignmentId"),
+    staffId: requiredText(source.staffId, "staffId"),
+    organizationUnitId: requiredText(source.organizationUnitId, "organizationUnitId"),
+    responsibilityKey: requiredText(source.responsibilityKey, "responsibilityKey"),
+    effectiveFrom: dateOnly(source.effectiveFrom, "effectiveFrom"),
+    effectiveTo: source.effectiveTo == null ? null : dateOnly(source.effectiveTo, "effectiveTo"),
   };
   if (!RESPONSIBILITY_KEY.test(assignment.responsibilityKey)) throw new TypeError("responsibilityKey must be a lowercase stable key");
   if (assignment.effectiveTo !== null && assignment.effectiveTo < assignment.effectiveFrom) throw new RangeError("effectiveTo must not precede effectiveFrom");
@@ -27,8 +52,8 @@ export function normalizeResponsibilityAssignment(input) {
 }
 /** Finds duplicate responsibility assignments with intersecting inclusive date ranges. */
 export function findResponsibilityAssignmentConflicts(assignments) {
-  if (!Array.isArray(assignments)) throw new TypeError("assignments must be an array");
-  const normalized = assignments.map(normalizeResponsibilityAssignment);
+  const entries = strictArray(assignments, "assignments", 500);
+  const normalized = entries.map(normalizeResponsibilityAssignment);
   const ids = new Set();
   for (const item of normalized) {
     if (ids.has(item.assignmentId)) throw new RangeError("duplicate assignmentId: " + item.assignmentId);
