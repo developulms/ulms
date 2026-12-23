@@ -1357,3 +1357,14 @@ Maintain one ULMS product scope but separate repository-specific implementation 
 - Current primary catalogue remains 91 In progress / 0 Planned / 0 fully verified / 0 production-accepted. The original repository's catalogue remains independently governed; do not infer source or roadmap parity from the matching research document.
 - Current open PR inventory observed after these merges: 51 open, all 51 drafts, 0 ready-for-review. This is a timestamped snapshot; each draft still requires independent diff, dependency, exact-head CI and acceptance review.
 - No whole module, whole frontend, production deployment or ecosystem-wide authenticated acceptance is claimed by these merges.
+
+
+## Repository permission and roadmap correction — 2026-12-23
+
+This dated correction supersedes the contradictory historical access statements in earlier sections; those statements are retained as history only.
+
+- The connected GitHub integration can read and write both `developulms/ulms` and `helloinnovators4/ulms`. The earlier note stating that the original repository is pull-only is stale and must not be used for current planning.
+- The primary `developulms/ulms` catalogue is independently governed at 91 modules / 16 workstreams. The companion `helloinnovators4/ulms` catalogue remains independently governed at 75 In progress / 16 Planned in the last recorded snapshot. A matching document does not imply matching source, tests, workflows or module status.
+- Global research documents and the regional privacy/records/AI crosswalk have been mirrored and fetched from both repositories for content comparison. This is documentation parity only.
+- Primary PPL-001 increments #1030, #1032 and #1033 are merged. PR #1035 addresses a further frontend response-phone validation defect; it is open draft pending exact-head checks. No source-code mirror is applicable unless the companion repository gains the matching student-profile frontend contract.
+- Preserve historical repository observations, but use this correction and fresh GitHub permission/API evidence for current access and status decisions.

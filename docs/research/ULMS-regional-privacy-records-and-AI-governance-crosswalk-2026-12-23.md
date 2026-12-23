@@ -87,3 +87,42 @@ Legal applicability depends on the institution, its activities, the data subject
 - W3C, WCAG 2.2: https://www.w3.org/TR/WCAG22/
 
 **Status:** research and engineering requirements only. This document does not mark any module implemented, accepted, legally compliant or production-ready.
+
+
+## Québec and Canadian operational requirements — source refresh, 2026-12-23
+
+The following is a product-engineering crosswalk, not a legal opinion. Applicability depends on the institution's legal form, activities, data subjects, contracts, hosting and jurisdictions.
+
+### Québec private-sector Law 25 / Act respecting the protection of personal information in the private sector
+
+The Commission d’accès à l’information du Québec explains that a private-sector organization must conduct a privacy impact assessment (ÉFVP/PIA) before developing, acquiring or redesigning an information system or electronic service involving personal information, and before communicating personal information outside Québec. For an out-of-Québec transfer or outsourcing, the assessment must support adequate protection and the transfer must be covered by a written agreement; the organization remains accountable. Privacy settings for public-facing technology should be privacy-protective by default. These obligations should be translated into a platform deployment gate and vendor/data-location inventory, not treated as a checkbox after deployment.
+
+ULMS requirements:
+- MAC maintains the data inventory, purpose, sensitivity classification, hosting/processing locations, subprocessors and transfer register.
+- Before a tenant enables a non-Québec region or external processor, require an approved ÉFVP, adequate-protection decision, written transfer/processing terms and documented accountable owner.
+- PIA evidence is versioned and tied to system/service changes, data classes, vendor versions and approval dates.
+- Privacy-by-default controls cover analytics, learner monitoring, exports, AI features, support access and demo fixtures.
+- A retention schedule supports deletion or legally permitted anonymization; preserve holds and audit evidence without retaining unnecessary personal data.
+- Incident workflow records all confidentiality incidents, risk assessment, mitigation, required notifications and the incident register. The CAI says organizations must assess serious-harm risk and notify the Commission and affected people when the threshold is met.
+
+### Canada / PIPEDA and provincial overlays
+
+PIPEDA's ten fair-information principles include accountability, identifying purposes, consent, limiting collection, limiting use/retention/disclosure, accuracy, safeguards, openness, individual access and challenging compliance. It applies to covered private-sector commercial activities and certain interprovincial/international flows; do not assume it displaces Québec's private-sector statute for Québec operations. Model jurisdiction and legal applicability as tenant/institution policy profiles, with counsel-approved mappings.
+
+### United States / FERPA
+
+Where an institution or transaction is subject to FERPA, ULMS must support education-record access controls, legitimate educational interest, disclosure logging, correction workflows, retention/disclosure evidence and carefully scoped service-provider arrangements. FERPA applicability must be assessed institution-by-institution; do not apply it as a universal global default.
+
+### European Union / GDPR and AI Act
+
+Retain GDPR purpose limitation, minimization, accuracy, storage limitation, integrity/confidentiality and accountability as design controls where GDPR applies. AI used to determine access to education or course/professional progression may fall into high-risk categories under the AI Act. The Commission's current timeline states that the relevant Annex III high-risk obligations apply from 2 December 2027 after the 2026 Omnibus adjustment. ULMS should therefore maintain an AI use-case register, classification rationale, human oversight, traceability, data governance and appeal/review paths before activating consequential educational AI.
+
+### Sources checked 2026-12-23
+- Québec CAI, privacy impact assessment requirements and Law 25 changes: https://www.cai.gouv.qc.ca/protection-renseignements-personnels/sujets-et-domaines-dinteret/principaux-changements-loi-25
+- Québec CAI, use and communication of personal information / transfers outside Québec: https://www.cai.gouv.qc.ca/protection-renseignements-personnels/information-entreprises-privees/utilisation-communication-renseignements-personnels
+- Québec CAI, confidentiality incidents and security measures: https://www.cai.gouv.qc.ca/protection-renseignements-personnels/information-entreprises-privees/incidents-confidentialite-mesures-securite-entreprises
+- Office of the Privacy Commissioner of Canada, PIPEDA fair information principles: https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/p_principle/
+- U.S. Department of Education, FERPA: https://studentprivacy.ed.gov/faq/what-ferpa
+- European Commission, AI Act: https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
+
+**Status:** design requirements and source register only; not a legal applicability determination, certification or compliance claim.
