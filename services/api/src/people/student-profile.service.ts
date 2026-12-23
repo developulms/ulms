@@ -12,8 +12,31 @@ interface StudentIdentityLink extends TenantOwnedDocument { subjectId: string; s
 interface StudentResource extends TenantOwnedDocument { _id: string; resourceType: string; resourceId: string; displayName: string; status: string; }
 interface StudentMembership extends TenantOwnedDocument { subjectId: string; status: "active" | "suspended" | "revoked"; }
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const STATUSES = new Set<StudentProfileStatus>(["PENDING", "ACTIVE", "SUSPENDED", "WITHDRAWN"]);
+
+function isValidEmail(value: string): boolean {
+  if (value.length > 254) return false;
+  const at = value.indexOf("@");
+  if (at < 1 || at !== value.lastIndexOf("@") || at > 64 || at === value.length - 1) return false;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 32 || code === 127) return false;
+  }
+  const domain = value.slice(at + 1);
+  if (domain.length > 253 || domain.indexOf(".") < 1 || domain.endsWith(".")) return false;
+  const labels = domain.split(".");
+  if (labels.length < 2) return false;
+  for (const label of labels) {
+    if (label.length < 1 || label.length > 63 || label.startsWith("-") || label.endsWith("-")) return false;
+    for (let index = 0; index < label.length; index += 1) {
+      const code = label.charCodeAt(index);
+      const isLetter = (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+      const isDigit = code >= 48 && code <= 57;
+      if (!isLetter && !isDigit && code !== 45) return false;
+    }
+  }
+  return true;
+}
 
 function requiredText(value: unknown, field: string, max = 120): string {
   if (typeof value !== "string" || !value.trim() || value.trim().length > max) throw new BadRequestException(field + " must be a non-empty string of at most " + max + " characters.");
@@ -25,7 +48,7 @@ function optionalText(value: unknown, field: string, max = 160): string | null {
 }
 function dateOnly(value: unknown): string | null {
   if (value === undefined || value === null || value === "") return null;
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new BadRequestException("dateOfBirth must use YYYY-MM-DD.");
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) throw new BadRequestException("dateOfBirth must use YYYY-MM-DD.");
   const parsed = new Date(value + "T00:00:00.000Z");
   if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) throw new BadRequestException("dateOfBirth is not a valid calendar date.");
   return value;
@@ -84,9 +107,9 @@ export class StudentProfileService {
     const legalFamilyName = requiredText(command.legalFamilyName, "legalFamilyName");
     const preferredName = optionalText(command.preferredName, "preferredName");
     const emailValue = optionalText(command.email, "email", 254);
-    if (emailValue && !EMAIL.test(emailValue)) throw new BadRequestException("email must be a valid email address.");
+    if (emailValue && !isValidEmail(emailValue)) throw new BadRequestException("email must be a valid email address.");
     const phone = optionalText(command.phone, "phone", 40);
-    if (phone && !/^[+0-9().\-\s]{6,40}$/.test(phone)) throw new BadRequestException("phone contains unsupported characters or length.");
+    if (phone && !/^[+0-9().\\-\\s]{6,40}$/.test(phone)) throw new BadRequestException("phone contains unsupported characters or length.");
     const dateOfBirth = dateOnly(command.dateOfBirth);
     const requestId = requiredText(command.requestId, "requestId", 128);
     if (!IDENTIFIER.test(requestId)) throw new BadRequestException("requestId contains unsupported characters.");
