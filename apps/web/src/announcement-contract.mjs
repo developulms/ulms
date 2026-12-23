@@ -2,8 +2,45 @@ const STATUSES = new Set(["DRAFT", "SCHEDULED", "PUBLISHED", "WITHDRAWN"]);
 const AUDIENCE_KINDS = new Set(["TENANT", "ROLE", "COHORT", "USER"]);
 const VISIBILITIES = new Set(["INTERNAL", "PUBLIC"]);
 
-function record(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+function dataRecord(value, field, allowedKeys) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new TypeError(field + " must be a plain data object.");
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError(field + " must not inherit from another object.");
+  }
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== "string" || !allowedKeys.has(key)) {
+      throw new TypeError(field + " contains an unsupported property.");
+    }
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+      throw new TypeError(field + " properties must be enumerable data properties.");
+    }
+  }
+  return value;
+}
+
+function dataArray(value, field) {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) {
+    throw new TypeError(field + " must be an ordinary array.");
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== value.length + 1 || keys.some((key) =>
+    key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length)
+  )) {
+    throw new TypeError(field + " must not contain custom or sparse properties.");
+  }
+  const items = [];
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+      throw new TypeError(field + " must contain dense data elements.");
+    }
+    items.push(descriptor.value);
+  }
+  return items;
 }
 
 function requiredText(value, field, max = 200) {
@@ -14,20 +51,23 @@ function requiredText(value, field, max = 200) {
 }
 
 function timestamp(value, field) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value) ||
+  if (typeof value !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) ||
       !Number.isFinite(Date.parse(value))) {
-    throw new TypeError(field + " must be an ISO-8601 timestamp with an explicit time.");
+    throw new TypeError(field + " must be an ISO-8601 timestamp with an explicit UTC offset.");
   }
   return new Date(value).toISOString();
 }
 
 function audience(value, tenantId) {
-  if (!Array.isArray(value) || value.length === 0) {
+  const entries = dataArray(value, "Announcement audience");
+  if (entries.length === 0) {
     throw new TypeError("Announcement audience must contain at least one explicit scope.");
   }
   const seen = new Set();
-  return Object.freeze(value.map((item) => {
-    if (!record(item) || !AUDIENCE_KINDS.has(item.kind)) {
+  return Object.freeze(entries.map((item) => {
+    dataRecord(item, "Announcement audience scope", new Set(["kind", "tenantId", "targetId"]));
+    if (!AUDIENCE_KINDS.has(item.kind)) {
       throw new TypeError("Announcement audience scope is invalid.");
     }
     const scopeTenant = requiredText(item.tenantId, "audience tenantId");
@@ -45,7 +85,10 @@ function audience(value, tenantId) {
 
 /** Validate and normalize a tenant-scoped announcement command before API submission. */
 export function validateAnnouncementCommand(value, context = {}) {
-  if (!record(value)) throw new TypeError("Announcement command must be an object.");
+  dataRecord(value, "Announcement command", new Set([
+    "title", "body", "audience", "visibility", "state", "publishAt", "idempotencyKey", "expectedVersion"
+  ]));
+  dataRecord(context, "Trusted announcement context", new Set(["tenantId", "actorId"]));
   const tenantId = requiredText(context.tenantId, "trusted tenantId");
   const actorId = requiredText(context.actorId, "trusted actorId");
   const title = requiredText(value.title, "title", 180);
@@ -83,7 +126,11 @@ export function validateAnnouncementCommand(value, context = {}) {
 
 /** Validate a server-returned announcement before rendering or accepting a transition. */
 export function validateAnnouncementRecord(value, expected = {}) {
-  if (!record(value)) throw new TypeError("Announcement response must be an object.");
+  dataRecord(value, "Announcement response", new Set([
+    "id", "tenantId", "version", "state", "createdAt", "updatedAt", "createdBy",
+    "title", "body", "audience", "publishedAt", "withdrawnAt"
+  ]));
+  dataRecord(expected, "Expected announcement identity", new Set(["id", "tenantId"]));
   const id = requiredText(value.id, "announcement id");
   const tenantId = requiredText(value.tenantId, "announcement tenantId");
   if (expected.tenantId !== undefined && tenantId !== expected.tenantId) {
