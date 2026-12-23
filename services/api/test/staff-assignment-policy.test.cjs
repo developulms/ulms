@@ -13,3 +13,31 @@ test("ignores other staff and completed or cancelled assignments for overlap che
 test("requires full availability containment and rejects unavailable windows",()=>{assert.throws(()=>validateStaffAssignment(input({startsAt:"2027-01-10T07:30:00.000Z"}),availability,[]),BadRequestException);assert.throws(()=>validateStaffAssignment(input(),[...availability,{tenantId:"tenant-a",staffId:"staff-001",startsAt:"2027-01-10T09:45:00.000Z",endsAt:"2027-01-10T10:15:00.000Z",kind:"unavailable"}],[]),BadRequestException);});
 test("rejects cross-tenant, cross-staff, duplicate IDs and invalid existing records",()=>{assert.throws(()=>validateStaffAssignment(input(),[{...availability[0],tenantId:"tenant-b"}],[]),BadRequestException);assert.throws(()=>validateStaffAssignment(input(),[{...availability[0],staffId:"staff-002"}],[]),BadRequestException);assert.throws(()=>validateStaffAssignment(input(),availability,[assignment({assignmentId:"assignment-001"})]),BadRequestException);assert.throws(()=>validateStaffAssignment(input(),availability,[assignment({tenantId:"tenant-b"})]),BadRequestException);});
 test("rejects malformed intervals, timestamps, identifiers, reasons and unexpected fields",()=>{for(const change of [{startsAt:end},{endsAt:start},{startsAt:"tomorrow"},{staffId:""},{reason:" "},{unexpected:true}])assert.throws(()=>validateStaffAssignment(input(change),availability,[]),BadRequestException);assert.throws(()=>validateStaffAssignment(input(),[],[]),BadRequestException);});
+
+test("rejects accessors without invoking them across assignment and availability inputs",()=>{
+ let invoked=false;
+ const unsafe=input();
+ Object.defineProperty(unsafe,"staffId",{enumerable:true,get(){invoked=true;return "staff-001";}});
+ assert.throws(()=>validateStaffAssignment(unsafe,availability,[]),BadRequestException);
+ assert.equal(invoked,false);
+ const unsafeWindow={...availability[0]};
+ Object.defineProperty(unsafeWindow,"kind",{enumerable:true,get(){invoked=true;return "available";}});
+ assert.throws(()=>validateStaffAssignment(input(),[unsafeWindow],[]),BadRequestException);
+ assert.equal(invoked,false);
+});
+test("rejects symbol, inherited, sparse and custom-property payloads",()=>{
+ assert.throws(()=>validateStaffAssignment({...input(),[Symbol("hidden")]:"value"},availability,[]),BadRequestException);
+ assert.throws(()=>validateStaffAssignment(Object.assign(Object.create({tenantId:"tenant-a"}),input()),availability,[]),BadRequestException);
+ const sparse=availability.slice(); sparse.length=2;
+ assert.throws(()=>validateStaffAssignment(input(),sparse,[]),BadRequestException);
+ const extra=availability.slice(); extra.metadata="unexpected";
+ assert.throws(()=>validateStaffAssignment(input(),extra,[]),BadRequestException);
+ assert.throws(()=>validateStaffAssignment(input(),[{...availability[0],secret:"hidden"}],[]),BadRequestException);
+});
+test("rejects accessor-backed existing assignments without invoking getters",()=>{
+ let invoked=false;
+ const unsafe={...assignment()};
+ Object.defineProperty(unsafe,"status",{enumerable:true,get(){invoked=true;return "scheduled";}});
+ assert.throws(()=>validateStaffAssignment(input(),availability,[unsafe]),BadRequestException);
+ assert.equal(invoked,false);
+});
