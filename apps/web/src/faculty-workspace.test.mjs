@@ -80,9 +80,9 @@ test("faculty UI does not label implemented Learning submission APIs as pending"
   assert.doesNotMatch(source, /student submission API pending/);
 });
 
-test("faculty workspace exposes staff and faculty people-domain work without claiming APIs exist", () => {
+test("faculty workspace describes the partial tenant-scoped staff profile API without overstating people-domain coverage", () => {
  const staff = FACULTY_WORKSPACE_GROUPS.flatMap(group => group.items).find(item => item.id === "staff");
  assert.equal(staff?.status, "partial");
- assert.match(staff.description, /profile, academic responsibility, availability and credential workflows/);
  assert.match(staff.description, /Tenant-scoped staff profile read and optimistic update APIs are available/);
+ assert.match(staff.description, /directory search, identity-link provisioning, employment lifecycle, approvals and credentials remain pending/);
 });
