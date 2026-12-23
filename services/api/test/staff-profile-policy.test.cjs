@@ -87,3 +87,28 @@ test("approval evidence requires a separate approver and authorization/audit ref
     auditReference: "audit-88"
   }), TypeError);
 });
+
+test("proposal and approval validators reject accessors without invoking them", () => {
+  let invoked = false;
+  const accessor = { ...valid };
+  Object.defineProperty(accessor, "givenName", { enumerable: true, get() { invoked = true; return "Amina"; } });
+  assert.throws(() => normalizeStaffProfileProposal(accessor), /accessor/);
+  assert.equal(invoked, false);
+  const approval = { profileReference: "profile-001", requesterReference: "staff-1", approverReference: "staff-2", approvedAt: "2026-08-15", authorizationReference: "grant-77", auditReference: "audit-88" };
+  Object.defineProperty(approval, "approverReference", { enumerable: true, get() { invoked = true; return "staff-2"; } });
+  assert.throws(() => validateStaffProfileApproval(approval), /accessor/);
+  assert.equal(invoked, false);
+});
+
+test("proposal validator rejects symbol, hidden, inherited, sparse and accessor-backed nested values", () => {
+  assert.throws(() => normalizeStaffProfileProposal({ ...valid, [Symbol("hidden")]: "value" }), /unsupported fields/);
+  const hidden = { ...valid };
+  Object.defineProperty(hidden, "tenantId", { value: "tenant-a", enumerable: false });
+  assert.throws(() => normalizeStaffProfileProposal(hidden), /unsupported fields/);
+  assert.throws(() => normalizeStaffProfileProposal(Object.assign(Object.create({ tenantId: "tenant-a" }), valid)), /plain object/);
+  const sparse = valid.affiliations.slice(); sparse.length = 2;
+  assert.throws(() => normalizeStaffProfileProposal({ ...valid, affiliations: sparse }), /dense/);
+  const nested = { ...valid.affiliations[0] };
+  Object.defineProperty(nested, "organizationReference", { enumerable: true, get() { throw new Error("must not run"); } });
+  assert.throws(() => normalizeStaffProfileProposal({ ...valid, affiliations: [nested] }), /accessor/);
+});
