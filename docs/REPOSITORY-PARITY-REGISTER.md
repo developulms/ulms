@@ -1368,3 +1368,14 @@ This dated correction supersedes the contradictory historical access statements 
 - Global research documents and the regional privacy/records/AI crosswalk have been mirrored and fetched from both repositories for content comparison. This is documentation parity only.
 - Primary PPL-001 increments #1030, #1032 and #1033 are merged. PR #1035 addresses a further frontend response-phone validation defect; it is open draft pending exact-head checks. No source-code mirror is applicable unless the companion repository gains the matching student-profile frontend contract.
 - Preserve historical repository observations, but use this correction and fresh GitHub permission/API evidence for current access and status decisions.
+
+
+## Acceptance checkpoint — 2026-12-23 08:20 +03:00
+
+- PPL-001 response-phone validation PR #1035 merged at `3ccc1ab121a6763f905843322e259d069f41c5d5`. Exact-head ULMS CI, CodeQL, dependency review and repository governance checks passed. The frontend response validator now correctly accepts supported whitespace in international phone formats and rejects unsupported characters.
+- Regional privacy and repository-parity documentation PR #1036 merged at `e890307e79524b75550c007cc9b3c76a6bb091e6`. Exact-head ULMS CI, CodeQL, dependency review and repository governance checks passed.
+- PR #1037 adds the Staff & Faculty Profiles destination to the faculty workspace, with capability status explicitly marked as API-pending. It is an interface discovery improvement only, not implementation of PPL-002–PPL-005. Exact-head checks are still running.
+- Current open PR inventory: 53 open, 53 drafts, 0 ready-for-review at this checkpoint. This count is time-bound and must be refreshed before any later decision.
+- Mainline primary catalogue remains 91 In progress / 0 Planned / 0 verified-complete / 0 production-accepted. Frontend matrix remains 91 route mappings / 0 verified acceptance / 91 not verified.
+- Do not retain the older statement that PR #1035 is open, nor the older 51-PR inventory, as current status. Those entries are superseded by this checkpoint.
+- No whole module, whole frontend, production deployment or ecosystem-wide authenticated acceptance is claimed.
