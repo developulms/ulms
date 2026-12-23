@@ -109,7 +109,12 @@ export function createFirstPartyLearningEvent(
       if (value.length < 1 || value.length > 256 || /[\u0000-\u001f\u007f]/.test(value)) {
         throw new TypeError("Learning event string attributes must be bounded and control-character free.");
       }
-      if (REFERENCE_KEYS.has(key)) identifier(value, "attributes." + key);
+      if (REFERENCE_KEYS.has(key)) {
+        identifier(value, "attributes." + key);
+        if (value.includes("@") || /(?:^|[._-])(email|phone|mobile|address|passport|nationalid)(?:$|[._-])/i.test(value)) {
+          throw new TypeError("Learning event references must not contain personal identifiers.");
+        }
+      }
       if (ATTRIBUTE_ENUMS[key] && !ATTRIBUTE_ENUMS[key].has(value)) {
         throw new TypeError("Learning event attribute has an unsupported enumerated value.");
       }
