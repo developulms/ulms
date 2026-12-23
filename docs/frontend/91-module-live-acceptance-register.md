@@ -1,6 +1,6 @@
 # 91-module frontend traceability and live-acceptance register
 
-**Generated from** `apps/web/src/module-catalog-data.ts` and `apps/web/src/module-workspace-route.mjs` on 2026-12-21.
+**Generated from** `apps/web/src/module-catalog-data.ts` and `apps/web/src/module-workspace-route.mjs` on 2026-12-23.
 
 ## Baseline
 
@@ -35,47 +35,47 @@
 | ACA-006 | Student admission and enrollment | Academic administration | academicAdmin | IAM-006, ACA-001, ACA-005 | In progress | Not verified |
 | ACA-007 | Academic progression and standing | Academic administration | academicAdmin | ACA-006, REC-004 | In progress | Not verified |
 | ACA-008 | Timetable and room scheduling | Academic administration | academicAdmin | ACA-005, PPL-004 | In progress | Not verified |
-| LRN-001 | Course learning workspace | Learning operations | learning | ACA-005, IAM-003 | Planned | Not verified |
+| LRN-001 | Course learning workspace | Learning operations | learning | ACA-005, IAM-003 | In progress | Not verified |
 | LRN-002 | Learning content management | Learning operations | learning | LRN-001 | In progress | Not verified — metadata/lifecycle policy only; API, persistence, object storage, audience authorization and workspace remain open |
 | LRN-003 | Learning activities and resources | Learning operations | learning | LRN-001 | In progress | Not verified |
-| LRN-004 | Assignment creation and submission | Learning operations | learning | LRN-001, LRN-002 | Planned | Not verified |
+| LRN-004 | Assignment creation and submission | Learning operations | learning | LRN-001, LRN-002 | In progress | Not verified |
 | LRN-005 | Assessment and examination management | Learning operations | learning | ACA-005, LRN-001 | In progress | Not verified |
-| LRN-006 | Learning gradebook | Learning operations | learning | LRN-004, LRN-005 | Planned | Not verified |
+| LRN-006 | Learning gradebook | Learning operations | learning | LRN-004, LRN-005 | In progress | Not verified |
 | LRN-007 | Class attendance management | Learning operations | learning | ACA-005, PPL-004 | In progress | Not verified |
 | LRN-008 | Course discussions and collaboration | Learning operations | learning | LRN-001, COM-003 | In progress | Not verified |
-| REC-001 | Grade entry | Grades and academic records | records | LRN-006, IAM-003 | Planned | Not verified |
-| REC-002 | Grade review and approval | Grades and academic records | records | REC-001, IAM-004 | Planned | Not verified |
-| REC-003 | Results publication | Grades and academic records | records | REC-002 | Planned | Not verified |
+| REC-001 | Grade entry | Grades and academic records | records | LRN-006, IAM-003 | In progress | Not verified |
+| REC-002 | Grade review and approval | Grades and academic records | records | REC-001, IAM-004 | In progress | Not verified |
+| REC-003 | Results publication | Grades and academic records | records | REC-002 | In progress | Not verified |
 | REC-004 | Academic record management | Grades and academic records | records | ACA-006, REC-003 | In progress | Not verified |
-| REC-005 | Academic transcript management | Grades and academic records | records | REC-004 | Planned | Not verified |
+| REC-005 | Academic transcript management | Grades and academic records | records | REC-004 | In progress | Not verified |
 | PPL-001 | Student profile management | Student, staff and faculty | students | IAM-006, PLT-001 | In progress | Not verified |
 | PPL-002 | Staff and faculty profiles | Student, staff and faculty | students | IAM-006, PLT-001 | In progress | Not verified — policy foundation only; tenant API, persistence, lifecycle, dedicated workspace and end-to-end acceptance remain open |
 | PPL-003 | Academic responsibilities | Student, staff and faculty | students | PPL-002, ACA-002 | In progress | Not verified — effective-date/overlap policy only; tenant-bound persistence, authenticated APIs, approvals, audit/outbox and Faculty workspace remain outstanding |
-| PPL-004 | Staff assignments and availability | Student, staff and faculty | students | PPL-002 | Planned | Not verified |
-| PPL-005 | People documents and credentials | Student, staff and faculty | students | PPL-001, PPL-002 | Planned | Not verified |
-| FIN-001 | Fee structure and pricing rules | Finance and payments | finance | ACA-003, PLT-006 | Planned | Not verified |
-| FIN-002 | Student billing and account ledger | Finance and payments | finance | FIN-001, PPL-001 | Planned | Not verified |
-| FIN-003 | Payment processing | Finance and payments | finance | FIN-002, INT-001, INT-004 | Planned | Not verified |
+| PPL-004 | Staff assignments and availability | Student, staff and faculty | students | PPL-002 | In progress | Not verified |
+| PPL-005 | People documents and credentials | Student, staff and faculty | students | PPL-001, PPL-002 | In progress | Not verified |
+| FIN-001 | Fee structure and pricing rules | Finance and payments | finance | ACA-003, PLT-006 | In progress | Not verified |
+| FIN-002 | Student billing and account ledger | Finance and payments | finance | FIN-001, PPL-001 | In progress | Not verified |
+| FIN-003 | Payment processing | Finance and payments | finance | FIN-002, INT-001, INT-004 | In progress | Not verified |
 | FIN-004 | Receipts and payment confirmations | Finance and payments | finance | FIN-003 | In progress | Not verified |
 | FIN-005 | Scholarships, sponsorships and waivers | Finance and payments | finance | FIN-002, IAM-004 | In progress | Not verified |
-| FIN-006 | Refunds and financial adjustments | Finance and payments | finance | FIN-002, FIN-003 | Planned | Not verified |
+| FIN-006 | Refunds and financial adjustments | Finance and payments | finance | FIN-002, FIN-003 | In progress | Not verified |
 | FIN-007 | Finance reconciliation and reporting | Finance and payments | finance | FIN-002, FIN-003, FIN-006 | In progress | Not verified |
 | LIB-001 | Library catalog and holdings | Library services | library | PLT-001 | In progress | Not verified — tenant-scoped catalog API and authenticated responsive search/create workspace; holdings, digital entitlements, replica-set HTTP negative tests, browser E2E and WCAG 2.2 remain open |
-| LIB-002 | Digital library resources | Library services | library | LIB-001, IAM-003 | Planned | Not verified |
-| LIB-003 | Circulation and loan management | Library services | library | LIB-001, PPL-001 | Planned | Not verified |
-| LIB-004 | Reservations and holds | Library services | library | LIB-001, LIB-003 | Planned | Not verified |
-| LIB-005 | Library fines and charges | Library services | library | LIB-003, FIN-002 | Planned | Not verified |
+| LIB-002 | Digital library resources | Library services | library | LIB-001, IAM-003 | In progress | Not verified |
+| LIB-003 | Circulation and loan management | Library services | library | LIB-001, PPL-001 | In progress | Not verified |
+| LIB-004 | Reservations and holds | Library services | library | LIB-001, LIB-003 | In progress | Not verified |
+| LIB-005 | Library fines and charges | Library services | library | LIB-003, FIN-002 | In progress | Not verified |
 | COM-001 | Notice and announcement publishing | Communication and notices | communications | IAM-003 | In progress | Not verified — tenant-scoped API and authoring workspace partial; audience target validation, delivery, scheduler, full approval, browser/replica-set acceptance pending |
 | COM-002 | Audience targeting and segmentation | Communication and notices | communications | PLT-001, IAM-004 | In progress | Not verified |
 | COM-003 | Notification delivery orchestration | Communication and notices | communications | COM-001, INT-001 | In progress | Not verified |
 | COM-004 | Communication templates | Communication and notices | communications | COM-001 | In progress | Not verified — localized template policy and bounded plain-text rendering; persistence, lifecycle, authorization, audit/outbox and delivery integration remain open |
 | COM-005 | User communication preferences | Communication and notices | communications | IAM-001 | In progress | Not verified |
-| MAC-001 | Tenant administration console | Master Admin Console | mac | PLT-002, IAM-005 | Planned | Not verified |
+| MAC-001 | Tenant administration console | Master Admin Console | mac | PLT-002, IAM-005 | In progress | Not verified |
 | MAC-002 | Platform configuration console | Master Admin Console | mac | PLT-003, IAM-005 | In progress | Not verified |
-| MAC-003 | Security policy administration | Master Admin Console | mac | IAM-003, IAM-004, IAM-005 | Planned | Not verified |
+| MAC-003 | Security policy administration | Master Admin Console | mac | IAM-003, IAM-004, IAM-005 | In progress | Not verified |
 | MAC-004 | Integration and infrastructure administration | Master Admin Console | mac | INT-001, IAM-005 | In progress | Not verified |
 | MAC-005 | Demo-data lifecycle management | Master Admin Console | mac | PLT-001, IAM-005 | In progress | Not verified |
-| MAD-001 | Platform and service health overview | Master Admin Dashboard | mad | OPS-002, OPS-003 | Planned | Not verified |
+| MAD-001 | Platform and service health overview | Master Admin Dashboard | mad | OPS-002, OPS-003 | In progress | Not verified |
 | MAD-002 | Tenant activity and onboarding visibility | Master Admin Dashboard | mad | PLT-002, INT-003 | In progress | Not verified |
 | MAD-003 | Service performance and reliability metrics | Master Admin Dashboard | mad | OPS-002 | In progress | Not verified |
 | MAD-004 | Resource utilization and capacity view | Master Admin Dashboard | mad | OPS-002, OPS-003 | In progress | Not verified |
@@ -86,12 +86,12 @@
 | INT-004 | Payment orchestration | Integration and orchestration | integrations | INT-001, INT-002 | In progress | Not verified — pure policy only; provider runtime, persistence, verified callbacks, outbox, retries, reconciliation and frontend remain open |
 | INT-005 | Hosting and infrastructure orchestration | Integration and orchestration | integrations | PLT-003, IAM-005 | In progress | Not verified |
 | DEV-001 | Developer API gateway and contracts | Developer ecosystem | developer | IAM-003, INT-001 | In progress | Not verified |
-| DEV-002 | API credentials, scopes and quotas | Developer ecosystem | developer | IAM-005, DEV-001 | Planned | Not verified |
+| DEV-002 | API credentials, scopes and quotas | Developer ecosystem | developer | IAM-005, DEV-001 | In progress | Not verified |
 | DEV-003 | ULMS SDK distribution and compatibility | Developer ecosystem | developer | DEV-001 | In progress | Not verified |
 | DEV-004 | Extension registry and lifecycle | Developer ecosystem | developer | DEV-001, DEV-003 | In progress | Not verified |
 | OFF-001 | Progressive Web App shell and installability | Offline and device capabilities | devices | PLT-003 | In progress | Not verified |
 | OFF-002 | IndexedDB local persistence | Offline and device capabilities | devices | OFF-001, IAM-001 | In progress | Not verified |
-| OFF-003 | Durable offline synchronization engine | Offline and device capabilities | devices | OFF-002, INT-003 | Planned | Not verified |
+| OFF-003 | Durable offline synchronization engine | Offline and device capabilities | devices | OFF-002, INT-003 | In progress | Not verified |
 | OFF-004 | Synchronization conflict resolution | Offline and device capabilities | devices | OFF-003 | In progress | Not verified — deterministic decision policy only; OFF-003 replay, durable conflict records and user resolution remain open |
 | OFF-005 | ULMS Device SDK and device registration | Offline and device capabilities | devices | IAM-005, OFF-001 | In progress | Not verified |
 | OPS-001 | Background worker and job orchestration | Operations and reliability | platformOperations | INT-003 | In progress | Not verified |
@@ -102,8 +102,8 @@
 | OPS-006 | Incident response and disaster recovery | Operations and reliability | platformOperations | OPS-002, OPS-004 | In progress | Not verified |
 | ANA-001 | Institutional reporting framework | Reporting, search and data insights | reporting | PLT-001, IAM-004 | In progress | Not verified |
 | ANA-002 | Operational and academic analytics | Reporting, search and data insights | reporting | ANA-001, MAD-001 | In progress | Not verified |
-| ANA-003 | Secure export and scheduled report delivery | Reporting, search and data insights | reporting | ANA-001, COM-003 | Planned | Not verified |
-| ANA-004 | Cross-domain search and discovery | Reporting, search and data insights | reporting | IAM-004, PLT-001 | Planned | Not verified |
+| ANA-003 | Secure export and scheduled report delivery | Reporting, search and data insights | reporting | ANA-001, COM-003 | In progress | Not verified |
+| ANA-004 | Cross-domain search and discovery | Reporting, search and data insights | reporting | IAM-004, PLT-001 | In progress | Not verified |
 
 ## Required acceptance evidence for every module
 
