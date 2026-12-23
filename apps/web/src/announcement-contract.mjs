@@ -64,6 +64,9 @@ function audience(value, tenantId) {
   if (entries.length === 0) {
     throw new TypeError("Announcement audience must contain at least one explicit scope.");
   }
+  if (entries.length > 100) {
+    throw new RangeError("Announcement audience cannot exceed 100 scopes.");
+  }
   const seen = new Set();
   return Object.freeze(entries.map((item) => {
     dataRecord(item, "Announcement audience scope", new Set(["kind", "tenantId", "targetId"]));
