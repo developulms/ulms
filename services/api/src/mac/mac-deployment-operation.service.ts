@@ -1,6 +1,8 @@
 import { ConflictException, Injectable, NotFoundException, OnModuleInit } from "@nestjs/common";
-import { Collection, Document, UpdateFilter } from "mongodb";
+import { Document, UpdateFilter } from "mongodb";
 import { MongoService } from "../database/mongo.service";
+import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
+import { TenantMongoCollection } from "../tenancy/tenant-mongo-collection";
 import { evaluateDeploymentOperationTransition, evaluateDeploymentWorkerLease } from "./deployment-operation-policy";
 
 interface DeploymentOperation extends Document {
@@ -27,22 +29,16 @@ export interface CreateDeploymentOperation {
 
 @Injectable()
 export class MacDeploymentOperationService implements OnModuleInit {
-  private collection: Collection<DeploymentOperation> | null = null;
+  private collection: TenantMongoCollection<DeploymentOperation> | null = null;
 
-  constructor(private readonly mongo: MongoService) {}
+  constructor(private readonly mongo: MongoService, private readonly tenantCollections: TenantMongoCollectionFactory) {}
 
   async onModuleInit(): Promise<void> {
     if (!this.mongo.isConnected) return;
-    this.collection = this.mongo.db.collection<DeploymentOperation>("mac_deployment_operations");
-    await this.collection.createIndexes([
-      { key: { operationId: 1 }, name: "mac_operation_id_unique", unique: true },
-      { key: { tenantId: 1, idempotencyKey: 1 }, name: "mac_tenant_idempotency_unique", unique: true },
-      { key: { tenantId: 1, state: 1, createdAt: 1 }, name: "mac_tenant_state_created" },
-      { key: { "lease.expiresAt": 1 }, name: "mac_lease_expiry" }
-    ]);
+    this.collection = this.tenantCollections.forCollection<DeploymentOperation>("mac_deployment_operations");
   }
 
-  private get store(): Collection<DeploymentOperation> {
+  private get store(): TenantMongoCollection<DeploymentOperation> {
     if (!this.collection) throw new Error("MAC deployment persistence is unavailable; configure MONGODB_URI.");
     return this.collection;
   }
