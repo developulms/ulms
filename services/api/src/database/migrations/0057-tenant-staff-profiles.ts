@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { Db } from "mongodb";
 import { defineMigration } from "./define-migration";
-const validator = { $jsonSchema: { bsonType: "object", required: ["_id","tenantId","profileReference","personReference","staffNumber","givenName","familyName","affiliations","effectiveFrom","status","version","createdBy","updatedBy","createdAt","updatedAt"], additionalProperties: false, properties: {
+const validator = { $jsonSchema: { bsonType: "object", required: ["_id","tenantId","profileReference","personReference","staffNumber","givenName","familyName","affiliations","effectiveFrom","status","version","proposalHash","createdBy","updatedBy","createdAt","updatedAt"], additionalProperties: false, properties: {
   _id: { bsonType: "string", minLength: 36, maxLength: 36 }, tenantId: { bsonType: "string", minLength: 2, maxLength: 128 },
   profileReference: { bsonType: "string", minLength: 1, maxLength: 120 }, personReference: { bsonType: "string", minLength: 1, maxLength: 120 },
   staffNumber: { bsonType: "string", minLength: 1, maxLength: 120 }, givenName: { bsonType: "string", minLength: 1, maxLength: 120 },
@@ -11,7 +11,7 @@ const validator = { $jsonSchema: { bsonType: "object", required: ["_id","tenantI
     effectiveFrom: { bsonType: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" }, effectiveTo: { bsonType: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
   } } },
   effectiveFrom: { bsonType: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" }, effectiveTo: { bsonType: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
-  status: { enum: ["draft","active","suspended","ended"] }, version: { bsonType: "int", minimum: 1 },
+  status: { enum: ["draft","active","suspended","ended"] }, version: { bsonType: "int", minimum: 1 }, proposalHash: { bsonType: "string", pattern: "^[a-f0-9]{64}$" },
   createdBy: { bsonType: "string", minLength: 1, maxLength: 128 }, updatedBy: { bsonType: "string", minLength: 1, maxLength: 128 },
   approval: { bsonType: "object", required: ["requesterReference","approverReference","approvedAt","authorizationReference","auditReference"], additionalProperties: false, properties: {
     requesterReference: { bsonType: "string", minLength: 1, maxLength: 128 }, approverReference: { bsonType: "string", minLength: 1, maxLength: 128 },
