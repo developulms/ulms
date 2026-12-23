@@ -479,3 +479,16 @@ Each entry includes the original Git blob SHA so reviewers can fetch and compare
 ## Handling rule
 
 Classify every item as: (a) unique capability to port, (b) already superseded by an equivalent implementation, (c) historical evidence to retain, (d) generated/obsolete artifact, or (e) requires legal/license/provenance review. For API code compare routes, DTOs, persistence, tenant boundary, migrations, tests and events. For UI code compare role journeys, navigation, responsive behavior, accessibility, API contracts and screenshots/tests. For documentation preserve identifiers, references, visuals and supersession history. Only port accepted work through small PRs with regression tests and module/workstream traceability.
+
+## Freshness and completeness check — 23 December 2026
+
+The exhaustive path inventory above was revalidated against the current default-branch heads after development PR #1058 merged.
+
+- Development mainline: `b27ce10333bffd3ea7bf82a76f7dc50a4dfb0c55`; 1,160 blob paths.
+- Original mainline: `85db1bcd1f0e051bd49ed21b1ad7f7f09cb57da7`; 505 blob paths.
+- 93 blob paths are shared; 44 have identical blob SHAs and 49 differ.
+- 412 blob paths remain original-only; 1,067 remain development-only.
+- Both recursive tree responses were non-truncated.
+- The inventory remains complete for blob-path differences at these heads. The merge of PR #1058 modified existing documentation but did not change the path-set counts.
+
+The 412 original-only entries above are preserved as candidates for semantic review, not as instructions to copy. The 49 divergent shared paths must be diffed with tests and runtime behavior in view. Directory/tree entries are excluded from these blob counts.
