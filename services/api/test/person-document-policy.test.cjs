@@ -118,3 +118,25 @@ test("rejects malformed stored lifecycle metadata before release or revocation",
     revokedBy: "registrar-admin", revokedAt: "2026-01-05T00:00:00.000Z", reason: "Again"
   }), BadRequestException);
 });
+
+test("enforces monotonic timestamps at the transition that writes them", () => {
+  const document = createPersonDocumentMetadata(input(), tenant);
+  assert.throws(() => releasePersonDocument(document, tenant, cleanRelease({ releasedAt: "2026-01-01T00:00:00.000Z" })), BadRequestException);
+  const released = releasePersonDocument(document, tenant, cleanRelease());
+  assert.throws(() => revokePersonDocument(released, tenant, {
+    revokedBy: "registrar-admin", revokedAt: "2026-01-02T00:00:00.000Z", reason: "Invalid early revocation"
+  }), BadRequestException);
+  const revoked = revokePersonDocument(released, tenant, {
+    revokedBy: "registrar-admin", revokedAt: "2026-01-04T00:00:00.000Z", reason: "Superseded"
+  });
+  assert.equal(revoked.state, "revoked");
+});
+test("rejects accessor-backed and symbol-keyed persisted metadata without invoking getters", () => {
+  const document = createPersonDocumentMetadata(input(), tenant);
+  let invoked = false;
+  const accessor = { ...document };
+  Object.defineProperty(accessor, "state", { enumerable: true, get() { invoked = true; return "quarantined"; } });
+  assert.throws(() => releasePersonDocument(accessor, tenant, cleanRelease()), BadRequestException);
+  assert.equal(invoked, false);
+  assert.throws(() => releasePersonDocument({ ...document, [Symbol("hidden")]: true }, tenant, cleanRelease()), BadRequestException);
+});
