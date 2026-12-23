@@ -45,4 +45,5 @@ test("response validation rejects malformed and oversized email addresses", () =
  for (const email of ["bad", "ada@@example.edu", "a".repeat(245) + "@example.edu"]) {
   assert.throws(() => validateStudentProfileRecord({ ...record, email }), /email/);
  }
+ assert.throws(() => validateStudentProfileRecord({ ...record, phone: "call me" }), /phone/);
 });
