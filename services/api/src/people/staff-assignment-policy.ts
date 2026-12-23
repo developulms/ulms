@@ -9,7 +9,7 @@ function strictRecord(value: unknown, allowed: readonly string[], field: string)
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) throw new BadRequestException(field + " cannot contain accessor or non-enumerable properties.");
   }
-  return value;
+  return value as Record<string, unknown>;
 }
 function strictArray(value: unknown, field: string, maximum: number): unknown[] {
   if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > maximum) throw new BadRequestException(field + " must be a bounded plain array.");
