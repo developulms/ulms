@@ -43,8 +43,8 @@ test("MAC deployment operation persistence enforces tenant isolation, CAS, idemp
 
     try {
       await raw.deleteMany({});
-      await raw.createIndex({ operationId: 1 }, { unique: true });
-      await raw.createIndex({ tenantId: 1, idempotencyKey: 1 }, { unique: true });
+      await raw.createIndex({ operationId: 1 }, { name: "uq_mac_deployment_operation_id", unique: true });
+      await raw.createIndex({ tenantId: 1, idempotencyKey: 1 }, { name: "uq_mac_deployment_tenant_idempotency", unique: true });
       await service.onModuleInit();
 
       const created = await asTenant(tenantId, () => service.create({
