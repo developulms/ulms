@@ -18,8 +18,9 @@ function strictRecord(value: unknown, allowed: readonly string[], field: string)
   }
   return value;
 }
-function strictArray(value: unknown, field: string): unknown[] {
+function strictArray(value: unknown, field: string, maximum: number): unknown[] {
   if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) throw new TypeError(field + " must be a plain array.");
+  if (value.length > maximum) throw new TypeError(field + " exceeds the maximum of " + maximum + " entries.");
   const values: unknown[] = [];
   for (let index = 0; index < value.length; index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
@@ -67,7 +68,7 @@ export function normalizeStaffProfileProposal(input: unknown) {
   if (!text(familyName, 120)) throw new TypeError("familyName must be a bounded, trimmed string.");
   if (displayName !== undefined && !text(displayName, 160)) throw new TypeError("displayName must be a bounded, trimmed string.");
   if (!calendarDate(effectiveFrom) || (effectiveTo !== undefined && (!calendarDate(effectiveTo) || effectiveTo < effectiveFrom))) throw new TypeError("Staff profile effective dates must be valid and ordered.");
-  const affiliations = strictArray(profile.affiliations, "Affiliations");
+  const affiliations = strictArray(profile.affiliations, "Affiliations", 20);
   if (affiliations.length < 1 || affiliations.length > 20) throw new TypeError("At least one and at most twenty affiliations are required.");
   const normalizedAffiliations = affiliations.map((value, index) => {
     const entry = strictRecord(value, ["organizationReference","type","effectiveFrom","effectiveTo"], "Affiliation " + index);
