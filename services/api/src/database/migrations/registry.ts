@@ -55,7 +55,7 @@ import { libraryCatalogMigration } from "./0054-library-catalog";
 import { tenantStudentProfilesMigration } from "./0055-tenant-student-profiles";
 import { tenantAnnouncementsMigration } from "./0056-tenant-announcements";
 import { tenantStaffProfilesMigration } from "./0057-tenant-staff-profiles";
-import { macDeploymentOperationsMigration } from "./0058-mac-deployment-operations";
+import { macDeploymentOperationsMigration } from "./0059-mac-deployment-operations";
 import { UlmsMigration } from "./migration.types";
 
 export const ULMS_MIGRATIONS: readonly UlmsMigration[] = [
