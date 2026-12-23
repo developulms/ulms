@@ -373,7 +373,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001"
     ],
     "status": "In progress",
-    "acceptance": "Tenant-scoped student profile API resolves self-service identity through active membership and identity links, supports registrar operations, optimistic versions, idempotent writes and transactional outbox; authenticated student workspace uses a shared tenant-bound response contract. PR #1030 adds deterministic bounded API email validation and PR #1032 aligns the frontend command/response contract parser and regression tests. Permission catalogue/grant provisioning, browser E2E and privacy/records-lifecycle acceptance remain outstanding."
+    "acceptance": "Tenant-scoped student profile API resolves self-service identity through active membership and identity links, supports registrar operations, optimistic versions, idempotent writes and transactional outbox; authenticated student workspace uses a shared tenant-bound response contract. PR #1030 adds deterministic bounded API email validation; PR #1032 aligns the frontend command/response contract; PR #1033 adds matching dot-atom local-part validation to API and frontend. Exact-head checks passed for these increments. The constrained parser does not accept quoted local parts or internationalized domain names. Permission catalogue/grant provisioning, browser E2E and privacy/records-lifecycle acceptance remain outstanding."
   },
   {
     "id": "PPL-002",
