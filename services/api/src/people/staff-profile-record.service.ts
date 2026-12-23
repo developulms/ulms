@@ -35,7 +35,7 @@ export class StaffProfileRecordService {
     this.authorize(staffId, "people.staff.profile.manage");
     const values = { staffId, displayName: command.displayName, preferredName: command.preferredName,
       workEmail: command.workEmail, workPhone: command.workPhone, jobTitle: command.jobTitle };
-    const hash = createHash("sha256").update(JSON.stringify(values)).digest("hex");
+    const hash = createHash("sha256").update(JSON.stringify({ ...values, expectedVersion: command.expectedVersion ?? null })).digest("hex");
     return this.mongo.withTransaction(async session => {
       const resource = await this.resources.findOne({ resourceType: "staff", resourceId: staffId, status: "active" }, session);
       if (!resource) throw new NotFoundException("An active staff resource was not found in the active institution.");
