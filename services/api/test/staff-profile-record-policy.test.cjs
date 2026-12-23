@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeStaffProfileCommand } = require("../src/people/staff-profile-record-policy.mjs");
+const { normalizeStaffProfileCommand } = require("../dist/people/staff-profile-record-policy.js");
 const valid = () => ({ displayName: "Ada Lovelace", preferredName: "Ada", workEmail: "ADA@EXAMPLE.ORG", workPhone: "+1 514 555 0100", jobTitle: "Professor", requestId: "request-001", expectedVersion: 0 });
 test("normalizes staff profile data and preserves optimistic version", () => {
   assert.deepEqual(normalizeStaffProfileCommand(valid(), "staff-001"), { staffId:"staff-001", displayName:"Ada Lovelace", preferredName:"Ada", workEmail:"ada@example.org", workPhone:"+1 514 555 0100", jobTitle:"Professor", requestId:"request-001", expectedVersion:0 });
