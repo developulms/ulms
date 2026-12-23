@@ -178,7 +178,7 @@ The log identified a root cause affecting multiple unrelated API integration sui
 
 The same run also exposed stale frontend test expectations for the newly added staff-profile API. The current staff workspace correctly describes a partial tenant-scoped read/update API, not a complete staff directory or employment lifecycle.
 
-**Repair action:** a follow-up commit was pushed to the existing PPL-002 feature branch to configure Nest CLI to copy `**/*.mjs` runtime assets into the build output. Commit: `55e09362fae991beba6755cdfe3a1a3c24c5bac0`. This is a proposed repair, not yet verified as fixed: rerun CI on the updated PR head and confirm the compiled runtime asset exists and all affected integration suites pass. Do not close the failure until a green exact-head run is observed.
+**Repair action and verification update (23 December 2026):** commit `55e09362fae991beba6755cdfe3a1a3c24c5bac0` configures Nest CLI to copy `**/*.mjs` runtime assets into `dist`. A live branch check confirms the PPL-002 feature branch contains this change in `services/api/nest-cli.json` (`assets: [{ include: "**/*.mjs", outDir: "dist" }]`). The exact PR #1050 head `72400b1b4f86d4071b2be9f78698c2655af0a9ce` is a descendant of that repair commit, and its ULMS continuous integration workflow completed successfully, along with CodeQL, dependency review, repository governance, typecheck/build and API-image checks on 23 December 2026. This closes the previously reported CI failure for that exact head. It does not prove production runtime behavior or close the remaining replica-set/browser acceptance gaps.
 
 ## 7. Parallel delivery priorities
 
