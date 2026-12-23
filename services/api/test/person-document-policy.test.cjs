@@ -77,3 +77,24 @@ test("revocation is tenant-bound, attributable and terminal", () => {
   assert.throws(() => revokePersonDocument(released,"tenant-b",{revokedBy:"registrar-admin",revokedAt:"2026-01-05T00:00:00.000Z",reason:"Wrong tenant"}),BadRequestException);
   assert.throws(() => revokePersonDocument(createPersonDocumentMetadata(input(),tenant),tenant,{revokedBy:"registrar-admin",revokedAt:"2026-01-05T00:00:00.000Z",reason:"Not released"}),BadRequestException);
 });
+
+test("rejects symbol and non-enumerable properties at creation, release and revocation boundaries", () => {
+  const symbolInput = { ...input(), [Symbol("hidden")]: "value" };
+  assert.throws(() => createPersonDocumentMetadata(symbolInput, tenant), BadRequestException);
+  const hiddenInput = input();
+  Object.defineProperty(hiddenInput, "documentId", { value: "document-001", enumerable: false });
+  assert.throws(() => createPersonDocumentMetadata(hiddenInput, tenant), BadRequestException);
+
+  const document = createPersonDocumentMetadata(input(), tenant);
+  const hiddenRelease = cleanRelease();
+  Object.defineProperty(hiddenRelease, "approvedBy", { value: "registrar-reviewer", enumerable: false });
+  assert.throws(() => releasePersonDocument(document, tenant, hiddenRelease), BadRequestException);
+  const symbolRelease = { ...cleanRelease(), [Symbol("hidden")]: "value" };
+  assert.throws(() => releasePersonDocument(document, tenant, symbolRelease), BadRequestException);
+
+  const released = releasePersonDocument(document, tenant, cleanRelease());
+  const hiddenRevocation = { revokedBy: "registrar-admin", revokedAt: "2026-01-04T00:00:00.000Z", reason: "Superseded" };
+  Object.defineProperty(hiddenRevocation, "reason", { value: "Superseded", enumerable: false });
+  assert.throws(() => revokePersonDocument(released, tenant, hiddenRevocation), BadRequestException);
+  assert.throws(() => revokePersonDocument(released, tenant, { ...hiddenRevocation, [Symbol("hidden")]: true }), BadRequestException);
+});
