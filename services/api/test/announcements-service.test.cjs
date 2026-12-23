@@ -92,6 +92,22 @@ test("publishes a draft with optimistic version and transactional event", async 
   assert.equal(f.events.at(-1).event.eventType, "communications.announcement.published");
 });
 
+test("prevents scheduled announcements from publishing before their scheduled time", async () => {
+  const f = fixture();
+  const scheduled = await f.service.create({
+    ...base,
+    publishAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()
+  });
+  await assert.rejects(
+    f.service.transition(scheduled.id, "publish", 1),
+    /cannot be published before its scheduled publication time/
+  );
+  assert.equal(f.rows.get(scheduled.id).status, "SCHEDULED");
+  assert.equal(f.rows.get(scheduled.id).version, 1);
+  assert.equal(f.events.length, 1);
+  assert.equal(f.events[0].event.eventType, "communications.announcement.created");
+});
+
 test("withdraws only published announcements and rejects stale versions", async () => {
   const f = fixture();
   const created = await f.service.create(base);
