@@ -30,3 +30,19 @@ test("rejects unsupported lifecycle states and invalid versions", () => {
  assert.throws(() => validateStudentProfileRecord({ ...record, status: "DELETED" }), /status/);
  assert.throws(() => validateStudentProfileRecord({ ...record, version: 0 }), /version/);
 });
+
+test("uses bounded deterministic email validation consistent with the API", () => {
+ const valid = "ada.lovelace+ulms@example.edu";
+ assert.equal(validateStudentProfileCommand({ ...input, email: valid }, context).email, valid);
+ for (const email of ["@example.edu", "ada@@example.edu", "ada@example", "ada@.example.edu", "ada@example..edu", "ada@-example.edu", "ada@example-.edu", "ada@exa_mple.edu", "ada @example.edu", "a".repeat(65) + "@example.edu", "a".repeat(245) + "@example.edu"]) {
+  assert.throws(() => validateStudentProfileCommand({ ...input, email }, context), /email/);
+ }
+ const adversarial = "!@!." + "!.".repeat(100) + "!";
+ assert.throws(() => validateStudentProfileCommand({ ...input, email: adversarial }, context), /email/);
+});
+test("response validation rejects malformed and oversized email addresses", () => {
+ const record = { id: "p", tenantId: "tenant-a", studentId: "student-1", version: 1, status: "ACTIVE", legalGivenName: "Ada", legalFamilyName: "Lovelace", updatedAt: "2026-12-20T10:00:00.000Z" };
+ for (const email of ["bad", "ada@@example.edu", "a".repeat(245) + "@example.edu"]) {
+  assert.throws(() => validateStudentProfileRecord({ ...record, email }), /email/);
+ }
+});
