@@ -34,3 +34,10 @@ Require exact-head typecheck, production/PWA build, full test suite, CodeQL, dep
 ## Status reconciliation note — 2026-12-22
 
 The 7 In progress / 84 Planned and 12 In progress / 79 Planned values above are preserved as historical Phase 122 and 2026-12-20 snapshots. They are not current. The current row-level catalogue baseline is 91 modules / 73 In progress / 18 Planned / 0 fully implemented and verified; see docs/modules/catalog.md and the 2026-12-22 global ecosystem audit.
+
+
+## Current catalogue correction — 2026-12-23
+
+The 2026-12-22 note above is a dated snapshot and is superseded by the current canonical mainline catalogue. The verified current counts are **91 In progress / 0 Planned / 0 fully implemented and verified**. The module catalogue guard in `apps/web/src/module-catalog.test.mjs` now asserts 91 unique module IDs, 16 workstreams, resolved acyclic dependencies, complete acceptance text, and the 91/0 status split. This status is a roadmap classification, not a claim of complete operational UI/API workflows.
+
+The frontend coverage matrix and traceability matrix remain route/workspace inventories. Every module must still be assessed for its dedicated user journeys, authenticated API connectivity, authorization, tenant isolation, persisted lifecycle, audit/outbox, accessibility, automated tests and live acceptance. The PPL-001 student profile workspace is present as a partial vertical slice; PR #1030's email-validation hardening improves the API security boundary but does not add a new frontend capability or complete PPL-001.
