@@ -111,3 +111,80 @@ test("rejects unverified capabilities outside the provider's declared profile", 
     capabilities: ["magic-deploy"]
   }), TypeError);
 });
+
+
+test("requires an independent, recent approval and recovery controls for production", () => {
+  const manifest = createHostingProviderManifest({
+    ...base,
+    providerId: "aws",
+    resourceTypes: ["api-service"],
+    capabilities: ["provision", "oci-runtime", "private-network", "backup", "restore"]
+  });
+  const productionPlan = {
+    ...plan,
+    planId: "api-production",
+    environment: "production",
+    resourceType: "api-service",
+    capability: "oci-runtime",
+    createdBy: "actor-author",
+    approvedBy: "actor-security-approver",
+    executedBy: "actor-deployer",
+    backupEnabled: true,
+    recoveryPointHours: 1,
+    networkIsolation: true,
+    dataClassification: "confidential"
+  };
+  assert.equal(
+    evaluateHostingProvisioningPlan(manifest, productionPlan, context).allowed,
+    true
+  );
+  assert.equal(
+    evaluateHostingProvisioningPlan(
+      manifest,
+      { ...productionPlan, approvedBy: "actor-author" },
+      context
+    ).reason,
+    "APPROVAL_NOT_INDEPENDENT"
+  );
+  assert.equal(
+    evaluateHostingProvisioningPlan(
+      manifest,
+      { ...productionPlan, backupEnabled: false },
+      context
+    ).reason,
+    "BACKUP_POLICY_REQUIRED"
+  );
+  assert.equal(
+    evaluateHostingProvisioningPlan(
+      manifest,
+      { ...productionPlan, demoDataEnabled: true },
+      context
+    ).reason,
+    "PRODUCTION_DEMO_DATA_FORBIDDEN"
+  );
+});
+
+test("rejects raw credentials, traversal references, malformed versions and timestamps", () => {
+  const valid = {
+    ...base,
+    providerId: "render",
+    resourceTypes: ["api-service"],
+    capabilities: ["node-runtime"]
+  };
+  assert.throws(() => createHostingProviderManifest({
+    ...valid,
+    credentialRef: "super-secret-token-value"
+  }), TypeError);
+  assert.throws(() => createHostingProviderManifest({
+    ...valid,
+    credentialRef: "vault://ulms/../root"
+  }), TypeError);
+  assert.throws(() => createHostingProviderManifest({
+    ...valid,
+    version: "v1"
+  }), TypeError);
+  assert.throws(() => createHostingProviderManifest({
+    ...valid,
+    publishedAt: "not-a-date"
+  }), TypeError);
+});
