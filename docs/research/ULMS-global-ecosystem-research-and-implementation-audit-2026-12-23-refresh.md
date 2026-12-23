@@ -473,3 +473,29 @@ This scan compares mature open-source projects by bounded domain capability. ULM
 7. Separate operational MAD metrics from institution-level BI and learning analytics. Use governed, tenant-aware data products for analytics tools.
 8. Treat search indexes and vector stores as derived sensitive data stores with authorization, retention, deletion, audit and tenant-isolation acceptance.
 9. Record source project license, dependency health, release cadence, security policy and maintenance status before any code reuse. Prefer architectural learning over copying code unless license and compatibility review pass.
+
+
+## 3.21 Standards and operational-reference validation — 23 December 2026
+
+This validation adds primary-source checkpoints to the research register; it does not assert ULMS conformance or legal compliance.
+
+- **Open edX architecture:** the official architecture guide describes the LMS and Studio, independently deployed applications and React micro-frontends communicating through documented APIs. ULMS application: preserve bounded domain APIs and reusable frontend platform primitives while keeping the agreed ULMS backend stack. https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- **1EdTech interoperability:** the standards portal distinguishes Edu-API for higher-education organizations/courses/enrolments/outcomes, LTI for secure learning-tool integration, CASE for competency frameworks, QTI for assessment interchange, Caliper for learning analytics, and CLR/Open Badges for portable credentials. ULMS should implement only the profiles required by concrete institutional workflows and track conformance separately. https://standards.1edtech.org/ and https://www.1edtech.org/standards/open-badges
+- **QTI 3.0:** the official overview covers exchange of assessment items, tests, scoring/response-processing information and results. Application: assessment import/export acceptance, accessibility and preservation of scoring semantics. https://www.imsglobal.org/spec/qti/v3p0/oview/
+- **Open Badges / CLR:** 1EdTech describes signed, verifiable learner achievements and bundled longitudinal records. Application: credential issuance and transcript export must retain issuer, learner, achievement criteria, evidence and verification status. https://www.1edtech.org/standards/open-badges and https://www.1edtech.org/standards/clr
+- **Accessibility:** WCAG 2.2 is a W3C Recommendation; W3C reported its approval as ISO/IEC 40500:2025. Application: use WCAG 2.2 AA as the target for all user-facing workspaces, with keyboard/focus, target size, authentication, error identification, reflow and assistive-technology testing. https://www.w3.org/TR/WCAG22/ and https://www.w3.org/press-releases/2025/wcag22-iso-pas/
+- **Application security:** OWASP ASVS 5.0.0 is the current stable ASVS version identified by the official project. Application: convert applicable requirements into traceable controls and security tests for the React client, NestJS APIs, identity, integrations and operations. https://asvs.owasp.org/
+- **Cybersecurity governance:** NIST CSF 2.0 supplies a risk-outcome taxonomy for governing, identifying, protecting, detecting, responding and recovering. Application: map ULMS control owners, evidence and remediation to CSF outcomes; it is not a substitute for detailed technical control baselines. https://www.nist.gov/cyberframework
+- **Observability:** OpenTelemetry defines vendor-neutral generation, collection and export of traces, metrics and logs; it is not itself an observability backend. Application: standardize instrumentation and context propagation, then select a supported backend and build MAD's operational views from governed telemetry. https://opentelemetry.io/docs/what-is-opentelemetry/
+- **MongoDB transactions:** MongoDB documents ACID multi-document transactions on replica sets and sharded clusters. Application: use transactions for genuinely multi-document invariants, keep transaction callbacks retry-safe, and prove behavior with replica-set integration tests rather than mocks alone. https://www.mongodb.com/docs/manual/core/transactions/
+
+### Canadian and Quebec privacy implementation notes
+
+ULMS deployment and data-controller roles must be reviewed by qualified privacy counsel for each institution and jurisdiction. For Quebec operations, maintain a Law 25 implementation register for privacy governance, privacy impact assessments where required, privacy by default, cross-border disclosures, incident response and data-subject rights. For applicable federal commercial activities, assess PIPEDA obligations. Do not treat one jurisdiction's consent, retention or breach rule as a universal default. Record legal basis, responsible institution, data residency, subprocessors, purpose, retention, access/correction/deletion/export rights and evidence for each data flow. AI-enabled decisions affecting learners require documented risk assessment, transparency, meaningful human review and contestability where applicable.
+
+### Validation boundaries
+
+1. The presence of a standard in this document is research evidence, not a conformance claim.
+2. A UI or API field named after a standard is not an implementation of that standard.
+3. Legal applicability depends on controller/processor role, institution, location, activity and data category; obtain institution-specific legal review.
+4. Every adopted requirement must map to module IDs, versioned implementation decisions, automated tests, operational evidence and a review date.
