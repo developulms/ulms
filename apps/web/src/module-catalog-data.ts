@@ -384,7 +384,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PLT-001"
     ],
     "status": "In progress",
-    "acceptance": "Strict immutable draft profile and independent approval-evidence policy with bounded staff identifiers/names, effective-dated faculty/school/department/research/administrative affiliations and sensitive-field rejection. Remaining: authenticated tenant-scoped API, person/organization reference resolution, permissions, MongoDB validation/indexes/migration, transactional outbox, lifecycle service, dedicated staff workspace, replica-set HTTP tenant-negative tests, browser and WCAG acceptance."
+    "acceptance": "Strict immutable draft profile and independent approval-evidence policy with bounded staff identifiers/names, effective-dated faculty/school/department/research/administrative affiliations and sensitive-field rejection. PR #1039/#1040 harden hostile payload handling; PR #1037 adds the API-pending Staff & Faculty Profiles workspace destination. Remaining: authenticated tenant-scoped API, person/organization reference resolution, permissions, MongoDB validation/indexes/migration, transactional outbox, lifecycle service, dedicated staff workspace, replica-set HTTP tenant-negative tests, browser and WCAG acceptance."
   },
   {
     "id": "PPL-003",
@@ -395,7 +395,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "ACA-002"
     ],
     "status": "In progress",
-    "acceptance": "A pure policy validates effective-dated staff responsibility assignments using inclusive date-only ranges, open-ended assignments, stable responsibility keys and exact overlap detection for the same staff member, organizational unit and responsibility. Remaining: trusted tenant binding, staff/unit reference validation, versioned MongoDB persistence with concurrent overlap protection, authenticated RBAC/ABAC APIs, approvals, audit/outbox, Faculty workspace integration and replica-set/browser acceptance."
+    "acceptance": "A pure policy validates effective-dated staff responsibility assignments using inclusive date-only ranges, open-ended assignments, stable responsibility keys and exact overlap detection for the same staff member, organizational unit and responsibility. PR #1046 rejects hostile object/array input and bounds conflict analysis. Remaining: trusted tenant binding, staff/unit reference validation, versioned MongoDB persistence with concurrent overlap protection, authenticated RBAC/ABAC APIs, approvals, audit/outbox, Faculty workspace integration and replica-set/browser acceptance."
   },
   {
     "id": "PPL-004",
@@ -405,7 +405,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-002"
     ],
     "status": "In progress",
-    "acceptance": "UTC staff scheduling plus trusted-tenant effective-dated employment and IANA-timezone recurring availability policies; persistence, authorization, concurrency-safe booking, audit/outbox, timetable integration and staff workspace remain outstanding."
+    "acceptance": "UTC staff scheduling plus trusted-tenant effective-dated employment and IANA-timezone recurring availability policies. PR #1044 hardens assignment and availability input boundaries. Persistence, authorization, concurrency-safe booking, audit/outbox, timetable integration and staff workspace remain outstanding."
   },
   {
     "id": "PPL-005",
@@ -416,7 +416,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "PPL-002"
     ],
     "status": "In progress",
-    "acceptance": "Tenant-bound document metadata policy validates strict payload shape, opaque storage references, allowlisted media types, bounded size, SHA-256 checksum, canonical dates, classification and retention references; records begin quarantined, release requires a clean scan assertion and independent reviewer, and revocation is attributable and terminal. Encrypted storage, scanning, authenticated authorization, durable persistence, retention enforcement, issuer-signed credential verification, user workspaces and replica-set/browser acceptance remain outstanding."
+    "acceptance": "Tenant-bound document metadata policy validates strict payload shape, opaque storage references, allowlisted media types, bounded size, SHA-256 checksum, canonical dates, classification and retention references; records begin quarantined, release requires a clean scan assertion and independent reviewer, and revocation is attributable and terminal. PR #1049 adds hidden-property/symbol rejection; PR #1051 (checks pending) adds persisted lifecycle revalidation and monotonic transition chronology. Encrypted storage, scanning, authenticated authorization, durable persistence, retention enforcement, issuer-signed credential verification, user workspaces and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "FIN-001",
