@@ -88,3 +88,108 @@ The existing MAC environment console explicitly reports its API-pending state. D
 - [Vite static deployment guide](https://vite.dev/guide/static-deploy.html)
 - [Vercel GitHub Actions deployment guide](https://vercel.com/kb/guide/how-can-i-use-github-actions-with-vercel)
 - [Vercel deployment methods](https://vercel.com/docs/deployments)
+
+
+## Universal provider deployment contract
+
+ULMS is a **multi-provider product requirement**. The supported deployment target is not a single vendor. The platform must use a provider-neutral release contract and a set of independently testable adapters. The control plane selects an adapter from declared and verified capabilities, not from a hard-coded preferred vendor.
+
+### Deployment profiles
+
+A deployment target is described by capabilities, not just a provider name:
+
+- **Static web hosting:** serves the Vite/PWA artifact, HTTPS, custom domains and SPA fallback. Examples include Namecheap and Bluehost shared-hosting plans, GitHub Pages, Cloudflare Pages, Netlify and Vercel where the selected plan supports the requirements.
+- **Managed application/container runtime:** runs the NestJS/Fastify API and worker processes, supports health checks, environment secrets, persistent/scheduled processes, logs and network access. Examples include Render, Railway and supported AWS, Azure and DigitalOcean services.
+- **Virtual machine / Kubernetes / self-hosted:** supports containers or Node.js processes, reverse proxy, TLS, durable worker supervision, network policy and observability.
+- **Managed data services:** MongoDB-compatible replica-set service, object storage, queues/cache where required, backups and restore operations. These are separate resources and must not be presumed to exist because an app host is connected.
+
+A provider may support only some profiles. Namecheap or Bluehost shared hosting must not be represented as a full ULMS backend host unless the exact hosting plan is verified to support the required Node.js runtime, process supervision, network access, WebSockets and worker scheduling. Where it does not, MAC must offer a split topology: static frontend on shared hosting and API/worker/database on compatible external services. The split must be explicit in the deployment plan and health report.
+
+### Adapter contract
+
+Every adapter implements the same versioned contract:
+
+1. `discoverCapabilities(account, target)` — return verified capabilities and evidence/expiry, never optimistic assumptions.
+2. `validateCredentials(secretReferences)` — validate without returning secret values.
+3. `preflight(deploymentSpec)` — check runtime, region, quotas, networking, TLS/DNS, secrets, storage, database reachability, cost estimate and required approvals.
+4. `plan(deploymentSpec)` — produce a reviewable, immutable plan with create/update/delete actions.
+5. `provision(plan)` — provision only supported resources and report provider operation IDs.
+6. `deploy(artifact, releaseManifest)` — deploy immutable artifacts, record digest and provider release identifier.
+7. `health(release)` — verify web, API, worker, database, identity and integration health independently.
+8. `logs(release, timeRange)` and `status(release)` — surface provider status without fabricating results.
+9. `rollback(release, targetRelease)` — restore the previous known-good application release; database rollback is a separate migration/recovery procedure and must never be implied by app rollback.
+10. `destroy(plan)` — require explicit approval and a separate destructive plan; never run as part of routine deployment.
+
+Adapters must return structured, typed outcomes: `supported`, `unsupported`, `unconfigured`, `blocked`, `ready`, `running`, `succeeded`, `failed`, `rolled_back`. Every result includes target, environment, adapter/version, timestamp, commit SHA, artifact digest, provider request/release ID and actionable diagnostics. Retries must be idempotent and operation state durable.
+
+### Initial adapter families
+
+| Adapter family | Targets | Mechanism | Boundary |
+|---|---|---|---|
+| Static SFTP | Namecheap, Bluehost and any verified SFTP host | Build artifact, verified host key, staged upload and atomic release switch where supported | Frontend only; no assumed API/worker hosting |
+| Static FTPS | Shared hosts that explicitly provide FTPS | TLS-verified artifact upload and staged publish | Frontend only; never silently downgrade to FTP |
+| Vercel | Vercel | CLI/API deployment with preview and production environments | Frontend unless separately proven otherwise |
+| Cloudflare Pages / Netlify / GitHub Pages | Supported static providers | Provider CLI/API or Git integration | Frontend and static routing only |
+| Container PaaS | Render, Railway and compatible services | OCI image, provider API/CLI, health checks and service configuration | API and workers if service plan supports required runtime |
+| Cloud IaaS | AWS, Azure, DigitalOcean and compatible clouds | OpenTofu modules plus cloud-specific bootstrap/registry adapters | Provisioning and runtime; capabilities vary by service |
+| VM / Kubernetes | Provider VMs, managed Kubernetes or self-hosted clusters | OpenTofu plus cloud-init/Ansible/Kubernetes manifests | Full stack only after cluster/VM prerequisites pass |
+
+OpenTofu is a candidate shared infrastructure-provisioning engine for providers with supported APIs. It is not a universal application deployer and does not remove the need for provider adapters, provider-specific modules, runtime checks or account credentials. For hosts exposing only SFTP/FTPS, a dedicated artifact-transfer adapter is required. See the [OpenTofu introduction](https://opentofu.org/docs/intro/) and [multi-cloud use cases](https://opentofu.org/docs/intro/use-cases/).
+
+### MAC as the deployment control plane
+
+MAC must become the provider-neutral orchestration plane, not a dashboard that merely stores provider names. Its server-side services must own:
+
+- Provider/account registry, adapter catalogue and capability discovery.
+- Environment inventory (development, test, staging, production) and deployment topology graph.
+- Secret-manager references and short-lived credential exchange; secret values are never displayed, logged, committed or sent to the browser.
+- Versioned deployment specifications and provider-neutral release manifests.
+- Plan / diff / cost and policy checks before provisioning.
+- Approval gates for production promotion, DNS changes, data migrations, destructive operations and resource deletion.
+- Durable job queue, idempotency keys, locks, retries, cancellation and resumable provider operations.
+- Deployment history, logs, health checks, alerts, audit trail and rollback controls.
+- Drift detection, scheduled compliance checks, credential expiry and provider capability re-validation.
+- Multi-provider topology support: a single ULMS environment may intentionally use a static host, separate API host, managed database, identity provider and messaging service from different vendors.
+
+MAC's UI must call authenticated backend APIs. A browser-only console must never hold provider credentials or directly orchestrate privileged infrastructure actions. The existing MAC environment console is documented as API-pending; until its server-side services and acceptance tests exist, it is a design foundation, not an operational deployment controller.
+
+### Autonomous deployment workflow
+
+1. User selects **Deploy ULMS** and an environment in MAC, or enables an approved Git-triggered deployment policy.
+2. MAC inspects the requested target(s), discovers capabilities and proposes a topology. If a provider cannot host a required component, MAC recommends a split deployment and identifies the missing capability.
+3. MAC validates account linkage, credentials, quotas, DNS/TLS, network paths, secrets, database, identity and policy requirements.
+4. MAC builds/tests once and creates immutable, signed or otherwise integrity-verifiable artifacts plus a release manifest tied to a commit SHA.
+5. MAC presents a plan including resource changes, costs where available, downtime risk, data migration and rollback boundary.
+6. Non-production deployment can proceed under its configured policy. Production, DNS cutover, destructive infrastructure changes and database migrations require their configured approval.
+7. Provision infrastructure, apply reviewed non-destructive migrations, deploy API and workers, deploy frontend, then verify service-to-service connectivity.
+8. Run smoke tests and end-to-end acceptance tests. Promote traffic only when all required checks pass.
+9. Record deployment ID, artifact digest, environment, provider request IDs, test results and audit events. On failure, stop promotion and roll back application artifacts where safe; do not claim database rollback without a separately verified recovery procedure.
+
+### End-to-end acceptance gates
+
+A release is not **deployed/healthy** merely because an upload or provider API call succeeded. The acceptance suite must verify:
+
+- Frontend loads over HTTPS, client-side routes resolve on refresh, static assets and PWA manifest/service worker are valid.
+- API liveness and readiness; readiness must fail closed when required dependencies are unavailable.
+- Database authentication, TLS, replica-set connectivity, migrations and tenant isolation.
+- OIDC discovery, login, callback, token validation, logout, session expiry and role/permission enforcement.
+- Core tenant onboarding, user provisioning, academic setup, course enrolment, learning activity, assignment submission, assessment, grading and results workflows using isolated test data.
+- Worker/outbox processing, retries, idempotency, dead-letter visibility and scheduled tasks.
+- Each enabled integration's authentication, webhook verification, sync, failure handling and audit trail.
+- Uploads/object storage, email/notification delivery, realtime features and offline/PWA sync where enabled.
+- Backup completion, restore rehearsal, recovery objectives, monitoring, alerting and rollback rehearsal.
+- Security checks: secrets not exposed in bundles/logs, CORS/CSRF/cookie policy, TLS, rate limits, least privilege and tenant-boundary tests.
+
+Acceptance reports must distinguish **passed**, **failed**, **blocked by missing provider/service**, **not applicable** and **not tested**. Never count a skipped integration as passed.
+
+### Provider support maturity
+
+Provider support is tracked per adapter and per capability: `planned`, `implemented`, `tested`, `certified`. A provider name in a dropdown is not proof of support. Each certified adapter needs automated contract tests, sandbox integration tests, failure/retry tests, security review and a documented capability matrix.
+
+### Non-negotiable boundaries
+
+- No provider-specific assumption may leak into ULMS business logic or deployment-spec schema.
+- No credentials are requested in chat, committed to Git, placed in frontend variables or exposed in MAC UI/logs.
+- No deployment may silently degrade to insecure FTP, disable TLS/host-key verification, or bypass tenant/security checks.
+- No destructive migration, DNS cutover, data deletion, production publish or infrastructure destruction without explicit approval.
+- No green status until the actual provider confirms the release and all required post-deployment checks pass.
