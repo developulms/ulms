@@ -34,7 +34,7 @@ test("rejects unsupported lifecycle states and invalid versions", () => {
 test("uses bounded deterministic email validation consistent with the API", () => {
  const valid = "ada.lovelace+ulms@example.edu";
  assert.equal(validateStudentProfileCommand({ ...input, email: valid }, context).email, valid);
- for (const email of ["@example.edu", "ada@@example.edu", "ada@example", "ada@.example.edu", "ada@example..edu", "ada@-example.edu", "ada@example-.edu", "ada@exa_mple.edu", "ada @example.edu", "a".repeat(65) + "@example.edu", "a".repeat(245) + "@example.edu"]) {
+ for (const email of ["@example.edu", "ada@@example.edu", "ada@example", "ada@.example.edu", "ada@example..edu", "ada@-example.edu", "ada@example-.edu", "ada@exa_mple.edu", "ada @example.edu", ".ada@example.edu", "ada.@example.edu", "ada..lovelace@example.edu", "ada(comment)@example.edu", "a".repeat(65) + "@example.edu", "a".repeat(245) + "@example.edu"]) {
   assert.throws(() => validateStudentProfileCommand({ ...input, email }, context), /email/);
  }
  const adversarial = "!@!." + "!.".repeat(100) + "!";
