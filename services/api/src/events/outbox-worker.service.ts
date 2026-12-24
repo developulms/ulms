@@ -34,7 +34,6 @@ export class OutboxWorkerService {
     return this.workerContext.runVerified(credential, async (identity) => {
       this.workerContext.assertPermission("outbox.dispatch");
       this.workerContext.assertPermission("audit.write");
-      this.workerContext.assertPermission("agent.execute");
 
       const resourceType = "outbox-batch";
       const resourceId = identity.correlationId;

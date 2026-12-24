@@ -34,3 +34,29 @@ test("agent-aware outbox router handles agent events internally and delegates ot
     ["webhook", "tenant.activity.created"]
   ]);
 });
+
+
+test("agent execution permission is required only for agent-message events", async () => {
+  const calls = [];
+  const permissions = new Set(["outbox.dispatch", "audit.write"]);
+  const context = {
+    require() {},
+    assertPermission(permission) {
+      if (!permissions.has(permission)) throw new Error("permission denied: " + permission);
+    }
+  };
+  const transport = new AgentAwareOutboxTransport(
+    { async process(value) { calls.push(["agent", value.eventType]); } },
+    { async publish(value) { calls.push(["webhook", value.eventType]); } },
+    context
+  );
+
+  await transport.publish(event("tenant.activity.created"));
+  await transport.publish(event("agent.conversation.created"));
+  await assert.rejects(transport.publish(event("agent.message.received")), /agent.execute/);
+  assert.deepEqual(calls, [["webhook", "tenant.activity.created"]]);
+
+  permissions.add("agent.execute");
+  await transport.publish(event("agent.message.received"));
+  assert.deepEqual(calls, [["webhook", "tenant.activity.created"], ["agent", "agent.message.received"]]);
+});
