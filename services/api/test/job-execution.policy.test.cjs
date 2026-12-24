@@ -107,3 +107,13 @@ test("validates retry bounds and calculates capped exponential delays", () => {
     retry: { maxAttempts: 100, baseDelayMs: 1, maxDelayMs: 1, multiplier: 0 }
   }), "tenant-a"), BadRequestException);
 });
+
+
+test("bounds array items, object properties, total payload nodes and aggregate text before serialization", () => {
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { items: Array.from({ length: 101 }, (_, index) => index) } }), "tenant-a"), BadRequestException);
+  const tooManyProperties = Object.fromEntries(Array.from({ length: 101 }, (_, index) => ["field" + index, true]));
+  assert.throws(() => normalizeJobEnvelope(job({ payload: tooManyProperties }), "tenant-a"), BadRequestException);
+  const tooManyNodes = { groups: Array.from({ length: 5 }, () => Object.fromEntries(Array.from({ length: 100 }, (_, index) => ["f" + index, true]))) };
+  assert.throws(() => normalizeJobEnvelope(job({ payload: tooManyNodes }), "tenant-a"), BadRequestException);
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { first: "a".repeat(40000), second: "b".repeat(30000) } }), "tenant-a"), BadRequestException);
+});
