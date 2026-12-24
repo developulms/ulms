@@ -26,3 +26,37 @@ test("allows nullable optional profile fields and rejects overlong data", () => 
   assert.equal(normalizeStaffProfileCommand({ ...valid(), preferredName:null, workEmail:null, workPhone:null, jobTitle:null }, "staff-001").preferredName, null);
   assert.throws(() => normalizeStaffProfileCommand({ ...valid(), displayName:"x".repeat(161) }, "staff-001"), /displayName/);
 });
+
+
+test("rejects non-enumerable and accessor-backed fields without reading accessors", () => {
+  let invoked = false;
+  const hidden = valid();
+  Object.defineProperty(hidden, "workPhone", { value: "+1 514 555 0100", enumerable: false });
+  assert.throws(() => normalizeStaffProfileCommand(hidden, "staff-001"), /accessor or non-enumerable/);
+  const accessor = valid();
+  Object.defineProperty(accessor, "workEmail", { enumerable: true, get() { invoked = true; return "ada@example.org"; } });
+  assert.throws(() => normalizeStaffProfileCommand(accessor, "staff-001"), /accessor or non-enumerable/);
+  assert.equal(invoked, false);
+});
+
+test("fails closed when hostile proxy reflection throws", () => {
+  const hostile = new Proxy(valid(), { ownKeys() { throw new Error("reflection blocked"); } });
+  assert.throws(() => normalizeStaffProfileCommand(hostile, "staff-001"), /safely readable plain object/);
+});
+
+test("uses descriptor snapshots and never invokes proxy property getters", () => {
+  const target = valid();
+  const proxy = new Proxy(target, {
+    get(object, property, receiver) {
+      if (property === "displayName") throw new Error("caller getter must not run");
+      return Reflect.get(object, property, receiver);
+    }
+  });
+  assert.equal(normalizeStaffProfileCommand(proxy, "staff-001").displayName, "Ada Lovelace");
+});
+
+test("fails closed on revoked proxy staff profile commands", () => {
+  const revoked = Proxy.revocable(valid(), {});
+  revoked.revoke();
+  assert.throws(() => normalizeStaffProfileCommand(revoked.proxy, "staff-001"), /safely readable plain object/);
+});
