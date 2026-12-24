@@ -135,3 +135,66 @@ test("copies and freezes validated persisted approval evidence in denied snapsho
   mutableApproval.approvedBy = "attacker";
   assert.equal(result.announcement.approval.approvedBy, "registrar-2");
 });
+
+
+test("rejects non-enumerable announcement draft fields", () => {
+  const input = {
+    announcementId: "notice-2027-01",
+    tenantId: "university-a",
+    createdBy: "publisher-1",
+    audienceId: "students-2027",
+    version: 1,
+    title: "Registration opens",
+    body: "Registration for the next academic term is now open.",
+    locale: "en-US"
+  };
+  Object.defineProperty(input, "scheduledAt", { value: null, enumerable: false });
+  assert.throws(() => normalizeAnnouncementDraft(input), BadRequestException);
+});
+
+test("rejects announcement accessors without invoking them", () => {
+  let invoked = false;
+  const input = {
+    announcementId: "notice-2027-01",
+    tenantId: "university-a",
+    createdBy: "publisher-1",
+    audienceId: "students-2027",
+    version: 1,
+    title: "Registration opens",
+    body: "Registration for the next academic term is now open.",
+    locale: "en-US"
+  };
+  Object.defineProperty(input, "scheduledAt", {
+    enumerable: true,
+    get() { invoked = true; return null; }
+  });
+  assert.throws(() => normalizeAnnouncementDraft(input), BadRequestException);
+  assert.equal(invoked, false);
+});
+
+test("rejects hostile proxy announcement records when reflection throws", () => {
+  const input = new Proxy({
+    announcementId: "notice-2027-01",
+    tenantId: "university-a",
+    createdBy: "publisher-1",
+    audienceId: "students-2027",
+    version: 1,
+    title: "Registration opens",
+    body: "Registration for the next academic term is now open.",
+    locale: "en-US"
+  }, { ownKeys() { throw new Error("blocked"); } });
+  assert.throws(() => normalizeAnnouncementDraft(input), BadRequestException);
+});
+
+test("rejects inherited announcement draft fields", () => {
+  const input = Object.assign(Object.create({ tenantId: "university-a" }), {
+    announcementId: "notice-2027-01",
+    createdBy: "publisher-1",
+    audienceId: "students-2027",
+    version: 1,
+    title: "Registration opens",
+    body: "Registration for the next academic term is now open.",
+    locale: "en-US"
+  });
+  assert.throws(() => normalizeAnnouncementDraft(input), BadRequestException);
+});
