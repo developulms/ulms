@@ -160,7 +160,7 @@ export function evaluateAnnouncementTransition(
       !Number.isSafeInteger(currentRecord.version) || currentRecord.version < 1 ||
       !currentStatuses.includes(currentRecord.status) ||
       (currentRecord.scheduledAt !== null && currentRecord.scheduledAt !== undefined && !timestamp(currentRecord.scheduledAt, "scheduledAt")) ||
-      false) {
+      ) {
     throw new BadRequestException("Announcement transition context is invalid.");
   }
   const approval = normalizeExistingApproval(currentRecord.approval, currentRecord.createdBy);
