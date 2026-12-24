@@ -751,3 +751,19 @@ PR #1103 was marked ready after all five exact-head workflows completed successf
 ### PPL-001 student profile command boundary — 24 December
 
 Primary-repository PR #1104 adds descriptor-based safe snapshots for student profile commands. It rejects accessor properties, symbols, hidden and unknown fields, arrays/non-plain objects, and failed proxy reflection; it also makes the student route parameter the trusted identity source and applies the same boundary to self-service updates after resolving the active tenant identity link. Three source/test files changed. Exact head `e1a0bb32029447674abb0161650bec22dacdaa01`; five required workflows were queued at the audit checkpoint. This is a draft/unmerged partial PPL-001 hardening change; no test pass is claimed yet.
+
+
+### Late checkpoint correction — 24 December 2026
+
+The following newer exact-head results supersede pending statements in earlier sections of this audit:
+
+- PPL-001 PR #1104 merged after five exact-head workflows passed. It provides descriptor-based student profile command snapshots and trusted route identity enforcement. It remains a partial hardening increment, not full module acceptance.
+- OPS-001 PR #1110 merged after five exact-head workflows passed, extending descriptor-safe snapshots to the outer job envelope and retry policy.
+- OPS-001 PR #1114 merged after five exact-head workflows passed, hardening privileged worker identity permission snapshots against hostile proxies and getter access.
+- OPS-001 PR #1115 merged after five exact-head workflows passed. Generic outbox dispatch now requires outbox.dispatch and audit.write; agent.execute is checked only for agent.message.received.
+- OFF-002 PR #1112 merged after four exact-head workflows passed, hardening payload, stored-entry and trusted-scope snapshots. It does not complete browser acceptance, canonical adapter reconciliation or OFF-003 synchronization.
+- OPS-001 remains incomplete: durable MongoDB job persistence, lease/heartbeat/ack lifecycle, scheduling, retry/dead-letter handling, trusted context rehydration, handler authorization and replica-set crash/concurrency acceptance are still outstanding.
+- Catalogue: PR #1118 is the current-mainline catalogue refresh, superseding #1116 after the #1115 merge. It remains open/draft pending its own checks.
+- Programme status: 91 module rows, all 91 In progress, zero verified complete. No production deployment or whole-module acceptance is claimed.
+
+The primary repository mainline at this correction checkpoint is 67cef8a2d84bcf747e9972d9d78bc8e1949906bf; original repository mainline remains 0ae7f45e1af677971f67b368e6599e047244dbdf. They remain separate code histories with unresolved capability parity.
