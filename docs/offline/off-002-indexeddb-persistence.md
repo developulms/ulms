@@ -26,3 +26,9 @@ The latest OFF-002 increment snapshots the tenant/verified-subject scope from ow
 Offline payload serialization now recursively constructs a safe JSON snapshot from own enumerable data descriptors. It rejects getters without invoking them, non-enumerable properties, symbol keys, sparse arrays, arrays with extra properties, unsafe prototypes and hostile Proxy reflection traps. This is input-hardening for browser persistence, not a server authorization boundary or encryption claim.
 
 Still outstanding: browser-backed IndexedDB integration and cross-browser tests; quota/eviction and upgrade recovery; explicit domain adapter opt-in; verified logout/tenant-switch cleanup integration; stale data revalidation; device trust and synchronization acceptance.
+
+## Expiry cleanup increment
+
+The adapter now exposes `purgeExpired(scope)`, which scans only the current tenant/verified-subject index partition and deletes expired records in a read-write IndexedDB transaction. Listing approved data first purges expired rows for that same scope, rather than merely hiding expired entries indefinitely. Expiry comparisons use validated safe-integer timestamps.
+
+This remains best-effort client storage hygiene: browser quota/eviction may remove records at any time, and server-side authorization/revalidation remains authoritative. Cross-browser IndexedDB integration and upgrade/quota tests are still required.
