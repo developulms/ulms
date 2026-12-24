@@ -1,27 +1,63 @@
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const RESPONSIBILITY_KEY = /^[a-z][a-z0-9._-]{1,79}$/;
 function strictRecord(value, allowed, field) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(field + " must be a plain object");
-  const prototype = Object.getPrototypeOf(value);
+  if (!value || typeof value !== "object") throw new TypeError(field + " must be a plain object");
+  let prototype, isArray;
+  try {
+    isArray = Array.isArray(value);
+    prototype = Object.getPrototypeOf(value);
+  } catch { throw new TypeError(field + " could not be safely inspected"); }
+  if (isArray) throw new TypeError(field + " must be a plain object");
   if (prototype !== Object.prototype && prototype !== null) throw new TypeError(field + " must be a plain object");
-  for (const key of Reflect.ownKeys(value)) {
+
+  let keys;
+  try { keys = Reflect.ownKeys(value); }
+  catch { throw new TypeError(field + " could not be safely inspected"); }
+  const snapshot = Object.create(null);
+  for (const key of keys) {
     if (typeof key !== "string" || !allowed.includes(key)) throw new TypeError(field + " contains unsupported fields");
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) throw new TypeError(field + " cannot contain accessor or non-enumerable properties");
+    let descriptor;
+    try { descriptor = Object.getOwnPropertyDescriptor(value, key); }
+    catch { throw new TypeError(field + " could not be safely inspected"); }
+    if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) {
+      throw new TypeError(field + " cannot contain accessor or non-enumerable properties");
+    }
+    snapshot[key] = descriptor.value;
   }
-  return value;
+  return snapshot;
 }
 function strictArray(value, field, maximum) {
-  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > maximum) throw new TypeError(field + " must be a bounded plain array");
-  const values = [];
-  for (let index = 0; index < value.length; index += 1) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-    if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) throw new TypeError(field + " must be dense and cannot contain accessor entries");
-    values.push(descriptor.value);
+  let isArray, prototype, keys, lengthDescriptor;
+  try {
+    isArray = Array.isArray(value);
+    prototype = Object.getPrototypeOf(value);
+    keys = Reflect.ownKeys(value);
+    lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+  } catch {
+    throw new TypeError(field + " could not be safely inspected");
   }
-  for (const key of Reflect.ownKeys(value)) {
+  if (!isArray) throw new TypeError(field + " must be a bounded plain array");
+  if (prototype !== Array.prototype || !lengthDescriptor || !("value" in lengthDescriptor) ||
+      !Number.isSafeInteger(lengthDescriptor.value) || lengthDescriptor.value < 0 ||
+      lengthDescriptor.value > maximum) {
+    throw new TypeError(field + " must be a bounded plain array");
+  }
+  const length = lengthDescriptor.value;
+  for (const key of keys) {
     if (key === "length") continue;
-    if (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= value.length) throw new TypeError(field + " contains unsupported array properties");
+    if (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= length) {
+      throw new TypeError(field + " contains unsupported array properties");
+    }
+  }
+  const values = [];
+  for (let index = 0; index < length; index += 1) {
+    let descriptor;
+    try { descriptor = Object.getOwnPropertyDescriptor(value, String(index)); }
+    catch { throw new TypeError(field + " could not be safely inspected"); }
+    if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) {
+      throw new TypeError(field + " must be dense and cannot contain accessor entries");
+    }
+    values.push(descriptor.value);
   }
   return values;
 }
