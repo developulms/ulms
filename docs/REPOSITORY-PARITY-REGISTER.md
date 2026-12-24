@@ -1379,3 +1379,12 @@ This dated correction supersedes the contradictory historical access statements 
 - Mainline primary catalogue remains 91 In progress / 0 Planned / 0 verified-complete / 0 production-accepted. Frontend matrix remains 91 route mappings / 0 verified acceptance / 91 not verified.
 - Do not retain the older statement that PR #1035 is open, nor the older 51-PR inventory, as current status. Those entries are superseded by this checkpoint.
 - No whole module, whole frontend, production deployment or ecosystem-wide authenticated acceptance is claimed.
+
+
+## Repository parity checkpoint — 24 December 2026 (parallel FIN/LIB work)
+
+- Primary PR #1091 (FIN-006) all five exact-head workflows passed; remains draft/unmerged. It hardens the refund policy's strict input snapshots and rejects non-enumerable fields and hostile proxy reflection.
+- Primary PR #1092 (LIB-003) is a separate draft branch for the same strict input snapshot protection in circulation policy. At last check, governance and dependency review passed; ULMS CI, CodeQL and API container remained in progress.
+- Companion code search did not find the matching primary paths `services/api/src/finance/refund-policy.ts` or `services/api/src/library/circulation-policy.ts`. Do not claim code parity or create guessed file paths. The current capability descriptions in both catalogue datasets explicitly identify these primary-only slices.
+- Primary and companion canonical module catalogue files were synchronized and fetched back with identical content SHA after the FIN-006/LIB-003 acceptance notes were updated. This verifies catalogue parity, not implementation/source-tree parity.
+- Both 2026-12-24 research audits include the same global research crosswalk and the exact-head validation checkpoint. Keep the 91 modules In progress; neither PR completes a module.
