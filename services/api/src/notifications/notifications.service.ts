@@ -6,11 +6,17 @@ import { OutboxWriter } from "../events/outbox-writer";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollectionFactory } from "../tenancy/tenant-mongo-collection.factory";
 import { TenantNotification, CreateNotificationInput } from "./notifications.types";
+import { isCommunicationChannelEnabled } from "../communications/communication-preference-policy";
 
 interface TenantMembership {
   tenantId: string;
   subjectId: string;
   status: string;
+}
+interface TenantCommunicationPreference {
+  tenantId: string;
+  subjectId: string;
+  preferences: unknown;
 }
 type NotificationCursor = { createdAt: Date; notificationId: string };
 
@@ -124,7 +130,29 @@ export class NotificationsService {
       const membership = await this.collections.forCollection<TenantMembership>("tenant_memberships")
         .findOne({ subjectId: input.recipientSubjectId, status: "active" }, session);
       if (!membership) throw new NotFoundException("An active recipient membership was not found in this institution.");
+      const preference = await this.collections.forCollection<TenantCommunicationPreference>("tenant_communication_preferences")
+        .findOne({ subjectId: input.recipientSubjectId }, session);
       const now = new Date();
+      if (!isCommunicationChannelEnabled(input.category, "inApp", preference?.preferences)) {
+        const suppressionId = randomUUID();
+        await this.outbox.append({
+          eventType: "communications.notification.suppressed",
+          schemaVersion: 1,
+          aggregateType: "notification-delivery",
+          aggregateId: suppressionId,
+          payload: {
+            recipientSubjectId: input.recipientSubjectId,
+            category: input.category,
+            channel: "inApp",
+            reason: "recipient-preference-disabled"
+          }
+        }, session);
+        return {
+          notificationId: null,
+          createdAt: now.toISOString(),
+          deliveryState: "in-app-suppressed" as const
+        };
+      }
       const item: TenantNotification = {
         _id: randomUUID(),
         tenantId: context.tenantId,
