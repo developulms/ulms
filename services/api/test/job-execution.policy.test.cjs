@@ -136,3 +136,14 @@ test("rejects proxy reflection failures at envelope, retry and nested payload bo
   payload.payload = new Proxy(payload.payload, { ownKeys() { throw new Error("blocked"); } });
   assert.throws(() => normalizeJobEnvelope(payload, "tenant-a"), BadRequestException);
 });
+
+
+test("does not read array length through an untrusted proxy getter", () => {
+  const values = new Proxy(["safe"], {
+    get(target, property, receiver) {
+      if (property === "length") throw new Error("length getter invoked");
+      return Reflect.get(target, property, receiver);
+    }
+  });
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { values } }), "tenant-a"), BadRequestException);
+});
