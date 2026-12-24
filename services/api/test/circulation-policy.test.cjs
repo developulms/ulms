@@ -17,3 +17,14 @@ test("rejects renewals for holds, overdue loans, renewal limit and stale version
 test("returns a loan once with optimistic version and immutable audit event",()=>{const returned=returnLibraryLoan(loan(),tenant,{expectedVersion:1,returnedAt:"2026-12-12T10:00:00.000Z",returnedBy:"librarian-003",reason:"Item returned"});assert.equal(returned.state,"returned");assert.equal(returned.version,2);assert.equal(returned.events[1].type,"returned");assert.throws(()=>returnLibraryLoan(returned,tenant,{expectedVersion:2,returnedAt:"2026-12-13T10:00:00.000Z",returnedBy:"librarian-003",reason:"Repeat"}),ConflictException);});
 test("marks a loan lost without generating a financial charge",()=>{const lost=markLibraryLoanLost(loan(),tenant,{expectedVersion:1,lostAt:"2026-12-14T10:00:00.000Z",reportedBy:"librarian-001",reason:"Member reported loss"});assert.equal(lost.state,"lost");assert.equal(lost.events[1].type,"marked_lost");assert.equal("fineAmountMinor" in lost,false);});
 test("rejects cross-tenant lifecycle changes and invalid event timestamps/reasons",()=>{const current=loan();assert.throws(()=>returnLibraryLoan(current,"tenant-b",{expectedVersion:1,returnedAt:"2026-12-12T10:00:00.000Z",returnedBy:"librarian-003",reason:"Return"}),BadRequestException);assert.throws(()=>markLibraryLoanLost(current,tenant,{expectedVersion:1,lostAt:"2026-11-30T10:00:00.000Z",reportedBy:"librarian-001",reason:"Lost"}),BadRequestException);assert.throws(()=>returnLibraryLoan(current,tenant,{expectedVersion:1,returnedAt:"2026-12-12T10:00:00.000Z",returnedBy:"librarian-003",reason:" "}),BadRequestException);});
+
+test("rejects non-enumerable checkout fields",()=>{
+  const hidden=checkoutInput();
+  Object.defineProperty(hidden,"reason",{value:"Hidden reason",enumerable:false});
+  assert.throws(()=>checkoutLibraryLoan(hidden,tenant,eligibility(),availability(),policy()),BadRequestException);
+});
+
+test("rejects proxy-backed checkout records whose reflection traps throw",()=>{
+  const hostile=new Proxy(checkoutInput(),{ownKeys(){throw new Error("blocked");}});
+  assert.throws(()=>checkoutLibraryLoan(hostile,tenant,eligibility(),availability(),policy()),BadRequestException);
+});
