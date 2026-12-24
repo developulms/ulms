@@ -98,9 +98,13 @@ test("rejects accessor, symbol, hidden and unknown student profile fields withou
   assert.equal(state.writes, 0);
 });
 
-test("trusted student route identity cannot be overridden by request body", async () => {
+test("trusted student route rejects caller-supplied student identity", async () => {
   const { service, state } = setup();
-  const result = await service.updateForStudent("student-1", { ...command, studentId: "student-2" });
+  await assert.rejects(service.updateForStudent("student-1", { ...command, studentId: "student-2" }), BadRequestException);
+  assert.equal(state.writes, 0);
+  const result = await service.updateForStudent("student-1", {
+    legalGivenName: "Ada", legalFamilyName: "Lovelace", requestId: "trusted-route-write", expectedVersion: 0
+  });
   assert.equal(result.studentId, "student-1");
   assert.equal(state.profile.studentId, "student-1");
 });
