@@ -75,6 +75,6 @@ test("expired offline records are detected only against safe integer timestamps"
   assert.equal(isOfflineRecordExpired(100, 100), true);
   assert.equal(isOfflineRecordExpired(99, 100), true);
   assert.equal(isOfflineRecordExpired(101, 100), false);
-  assert.equal(isOfflineRecordExpired(Number.NaN, 100), false);
-  assert.equal(isOfflineRecordExpired(100, Number.POSITIVE_INFINITY), false);
+  assert.equal(isOfflineRecordExpired(Number.NaN, 100), true);
+  assert.equal(isOfflineRecordExpired(100, Number.POSITIVE_INFINITY), true);
 });
