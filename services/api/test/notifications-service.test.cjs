@@ -2,7 +2,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { NotificationsService } = require("../dist/notifications/notifications.service");
 
-function fixture({ rows = [], membership = { tenantId: "tenant-a", subjectId: "recipient-a", status: "active" } } = {}) {
+function fixture({
+  rows = [],
+  membership = { tenantId: "tenant-a", subjectId: "recipient-a", status: "active" },
+  preferences = null
+} = {}) {
   const context = { require: () => ({ tenantId: "tenant-a", subjectId: "sender-a" }) };
   const inserted = [];
   const updates = [];
@@ -19,9 +23,13 @@ function fixture({ rows = [], membership = { tenantId: "tenant-a", subjectId: "r
     findOne: async () => null
   };
   const membershipCollection = { findOne: async () => membership };
+  const preferenceCollection = { findOne: async () => preferences };
   const collections = {
     forCollection(name) {
-      return name === "tenant_notifications" ? notificationCollection : membershipCollection;
+      if (name === "tenant_notifications") return notificationCollection;
+      if (name === "tenant_memberships") return membershipCollection;
+      if (name === "tenant_communication_preferences") return preferenceCollection;
+      throw new Error("Unexpected tenant collection: " + name);
     }
   };
   const session = { id: "session" };
@@ -112,6 +120,39 @@ test("notification creation refuses recipients without an active tenant membersh
   }), /active recipient membership/);
   assert.equal(f.inserted.length, 0);
   assert.equal(f.outboxEvents.length, 0);
+});
+
+test("recipient in-app opt-out suppresses optional notifications and records the suppression event", async () => {
+  const f = fixture({ preferences: {
+    subjectId: "recipient-a",
+    preferences: {
+      academic: { inApp: false, email: true, push: false }
+    }
+  } });
+  const result = await f.service.create({
+    recipientSubjectId: "recipient-a", title: "Exam notice", body: "Details", category: "academic"
+  });
+  assert.equal(result.notificationId, null);
+  assert.equal(result.deliveryState, "in-app-suppressed");
+  assert.equal(f.inserted.length, 0);
+  assert.equal(f.outboxEvents.length, 1);
+  assert.equal(f.outboxEvents[0].event.eventType, "communications.notification.suppressed");
+  assert.equal(f.outboxEvents[0].event.payload.channel, "inApp");
+  assert.equal(f.outboxEvents[0].event.payload.reason, "recipient-preference-disabled");
+  assert.equal(f.outboxEvents[0].usedSession, f.session);
+});
+
+test("mandatory system in-app notices cannot be suppressed by a stored preference", async () => {
+  const f = fixture({ preferences: {
+    subjectId: "recipient-a",
+    preferences: { system: { inApp: false, email: false, push: false } }
+  } });
+  const result = await f.service.create({
+    recipientSubjectId: "recipient-a", title: "Security notice", body: "Action required", category: "system"
+  });
+  assert.equal(result.deliveryState, "in-app-persisted");
+  assert.equal(f.inserted.length, 1);
+  assert.equal(f.outboxEvents[0].event.eventType, "communications.notification.created");
 });
 
 test("notification creation rejects invalid recipient identifiers and unsupported categories", async () => {
