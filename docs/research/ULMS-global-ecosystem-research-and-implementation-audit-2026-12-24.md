@@ -767,3 +767,18 @@ The following newer exact-head results supersede pending statements in earlier s
 - Programme status: 91 module rows, all 91 In progress, zero verified complete. No production deployment or whole-module acceptance is claimed.
 
 The primary repository mainline at this correction checkpoint is 67cef8a2d84bcf747e9972d9d78bc8e1949906bf; original repository mainline remains 0ae7f45e1af677971f67b368e6599e047244dbdf. They remain separate code histories with unresolved capability parity.
+
+
+### Parallel module hardening checkpoint — 24 December 2026
+
+New exact-head merges since the previous checkpoint:
+
+- **PPL-002 PR #1120** merged after all five exact-head workflows passed: staff profile command records are detached descriptor-based snapshots; accessor, hidden, symbol and unknown fields are rejected; hostile proxy reflection fails closed. Remaining staff approval/employment lifecycle, permission provisioning, directory/identity lifecycle and cross-tenant/browser/privacy acceptance remain open.
+- **PPL-003 PR #1121** merged after all five exact-head workflows passed: responsibility assignment records and bounded arrays are snapshotted without invoking getters and hostile proxy reflection fails closed. Remaining trusted tenant binding, reference validation, transactional overlap protection, authenticated APIs, approvals, audit/outbox and Faculty workspace acceptance remain open.
+- **REC-005 PR #1122** merged after all five exact-head workflows passed: transcript input and record snapshots are detached, bounded and descriptor-validated; sparse/decorated/accessor arrays and hostile proxy reflection are rejected. Transactional transcript storage, issuer authorization/signing, revocation/reissue, rendering and registrar/student workspaces remain open.
+- **LIB-003 PR #1123** merged after all five exact-head workflows passed: circulation command, eligibility, availability, holds and policy evidence use descriptor-safe snapshots and fail closed on hostile reflection. Durable atomic copy reservations, holds, authorization, fines integration and replica-set/browser acceptance remain open.
+- **FIN-002 PR #1124** merged after all five exact-head workflows passed: student ledger input is detached and rejects inherited, symbol, accessor, hidden and unknown fields. Durable transactional posting, database idempotency, authenticated APIs, payment integration, audit/outbox and replica-set/browser acceptance remain open.
+- **Catalogue:** PR #1126 refreshes Markdown and frontend evidence for these merged increments; it remains open pending checks.
+- **Programme status:** 91 module rows, all In progress, 0 verified complete. These merges are partial hardening increments, not full module completion.
+
+The primary repository mainline at this checkpoint is `14898a23c03a5242064845b6f1735b5f90d33b42`; original repository mainline is `c7bc393b5ad642b0b47deb432ab734452f745a59`. Separate repository histories remain; no full source parity is claimed.
