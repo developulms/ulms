@@ -58,15 +58,21 @@ function snapshotJsonValue(value: unknown, depth: number): unknown {
       if (Object.getPrototypeOf(value) !== Array.prototype) {
         throw new BadRequestException("Job payload arrays must use the standard array prototype.");
       }
+      const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+      if (!lengthDescriptor || !Object.prototype.hasOwnProperty.call(lengthDescriptor, "value") ||
+          !Number.isSafeInteger(lengthDescriptor.value) || lengthDescriptor.value < 0) {
+        throw new BadRequestException("Job payload arrays have an invalid length descriptor.");
+      }
+      const arrayLength = lengthDescriptor.value as number;
       const keys = Reflect.ownKeys(value);
-      if (keys.length !== value.length + 1 ||
+      if (keys.length !== arrayLength + 1 ||
           keys.some((key) => key !== "length" &&
             (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) ||
-              Number(key) >= value.length))) {
+              Number(key) >= arrayLength))) {
         throw new BadRequestException("Job payload arrays contain unsupported properties.");
       }
       const result: unknown[] = [];
-      for (let index = 0; index < value.length; index += 1) {
+      for (let index = 0; index < arrayLength; index += 1) {
         const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
         if (!descriptor || descriptor.enumerable !== true ||
             !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
