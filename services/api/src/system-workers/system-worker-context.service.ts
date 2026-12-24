@@ -26,65 +26,79 @@ function isIdentifier(value: unknown): value is string {
 }
 
 function snapshotPermissions(value: unknown): readonly string[] | null {
-  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
-      value.length === 0 || value.length > MAX_PERMISSIONS) return null;
-  const keys = Reflect.ownKeys(value);
-  if (keys.length !== value.length + 1 || keys.some((key) => typeof key !== "string")) return null;
-  const result: string[] = [];
-  const seen = new Set<string>();
-  for (let index = 0; index < value.length; index += 1) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-    if (!descriptor || descriptor.enumerable !== true ||
-        !Object.prototype.hasOwnProperty.call(descriptor, "value")) return null;
-    const permission: unknown = descriptor.value;
-    if (!isIdentifier(permission) || seen.has(permission)) return null;
-    seen.add(permission);
-    result.push(permission);
+  try {
+    if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) return null;
+    const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+    if (!lengthDescriptor || !Object.prototype.hasOwnProperty.call(lengthDescriptor, "value") ||
+        !Number.isSafeInteger(lengthDescriptor.value) || lengthDescriptor.value < 1 ||
+        lengthDescriptor.value > MAX_PERMISSIONS) return null;
+    const length = lengthDescriptor.value as number;
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== length + 1 ||
+        keys.some((key) => key !== "length" &&
+          (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= length))) return null;
+    const result: string[] = [];
+    const seen = new Set<string>();
+    for (let index = 0; index < length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || descriptor.enumerable !== true ||
+          !Object.prototype.hasOwnProperty.call(descriptor, "value")) return null;
+      const permission: unknown = descriptor.value;
+      if (!isIdentifier(permission) || seen.has(permission)) return null;
+      seen.add(permission);
+      result.push(permission);
+    }
+    return Object.freeze(result);
+  } catch {
+    return null;
   }
-  return Object.freeze(result);
 }
 
 function snapshotIdentity(value: unknown, now: number): SystemWorkerIdentity | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) return null;
-  const keys = Reflect.ownKeys(value);
-  const allowed = new Set(["workerId", "audience", "correlationId", "issuedAt", "expiresAt", "permissions"]);
-  if (keys.length !== allowed.size || keys.some((key) => typeof key !== "string" || !allowed.has(key))) return null;
-  for (const key of keys as string[]) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || descriptor.enumerable !== true ||
-        !Object.prototype.hasOwnProperty.call(descriptor, "value")) return null;
+  try {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return null;
+    const keys = Reflect.ownKeys(value);
+    const allowed = new Set(["workerId", "audience", "correlationId", "issuedAt", "expiresAt", "permissions"]);
+    if (keys.length !== allowed.size || keys.some((key) => typeof key !== "string" || !allowed.has(key))) return null;
+    for (const key of keys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.enumerable !== true ||
+          !Object.prototype.hasOwnProperty.call(descriptor, "value")) return null;
+    }
+
+    const workerId = ownDataValue(value, "workerId");
+    const audience = ownDataValue(value, "audience");
+    const correlationId = ownDataValue(value, "correlationId");
+    const issuedAt = ownDataValue(value, "issuedAt");
+    const expiresAt = ownDataValue(value, "expiresAt");
+    const permissions = snapshotPermissions(ownDataValue(value, "permissions"));
+
+    if (
+      !isIdentifier(workerId) ||
+      audience !== "ulms-system-worker" ||
+      !isIdentifier(correlationId) ||
+      !Number.isSafeInteger(issuedAt) ||
+      !Number.isSafeInteger(expiresAt) ||
+      (issuedAt as number) > now + CLOCK_SKEW_MS ||
+      (expiresAt as number) <= now ||
+      (expiresAt as number) <= (issuedAt as number) ||
+      (expiresAt as number) - (issuedAt as number) > MAX_LIFETIME_MS ||
+      !permissions
+    ) return null;
+
+    return Object.freeze({
+      workerId,
+      audience,
+      correlationId,
+      issuedAt: issuedAt as number,
+      expiresAt: expiresAt as number,
+      permissions
+    });
+  } catch {
+    return null;
   }
-
-  const workerId = ownDataValue(value, "workerId");
-  const audience = ownDataValue(value, "audience");
-  const correlationId = ownDataValue(value, "correlationId");
-  const issuedAt = ownDataValue(value, "issuedAt");
-  const expiresAt = ownDataValue(value, "expiresAt");
-  const permissions = snapshotPermissions(ownDataValue(value, "permissions"));
-
-  if (
-    !isIdentifier(workerId) ||
-    audience !== "ulms-system-worker" ||
-    !isIdentifier(correlationId) ||
-    !Number.isSafeInteger(issuedAt) ||
-    !Number.isSafeInteger(expiresAt) ||
-    (issuedAt as number) > now + CLOCK_SKEW_MS ||
-    (expiresAt as number) <= now ||
-    (expiresAt as number) <= (issuedAt as number) ||
-    (expiresAt as number) - (issuedAt as number) > MAX_LIFETIME_MS ||
-    !permissions
-  ) return null;
-
-  return Object.freeze({
-    workerId,
-    audience,
-    correlationId,
-    issuedAt: issuedAt as number,
-    expiresAt: expiresAt as number,
-    permissions
-  });
 }
 
 @Injectable()
