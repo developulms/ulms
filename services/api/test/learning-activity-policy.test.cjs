@@ -101,3 +101,45 @@ test("rejects invalid completion transitions and malformed time inputs", () => {
     availableFrom: end, availableUntil: start
   })).code, "INVALID_INPUT");
 });
+
+test("rejects accessor, hidden, symbol and hostile-proxy create records without invoking getters", () => {
+  let invoked = false;
+  const accessor = draft();
+  Object.defineProperty(accessor, "title", { enumerable: true, get() { invoked = true; return "unsafe"; } });
+  assert.throws(() => createLearningActivityDraft(accessor), TypeError);
+  assert.equal(invoked, false);
+
+  const hidden = draft();
+  Object.defineProperty(hidden, "internal", { enumerable: false, value: true });
+  assert.throws(() => createLearningActivityDraft(hidden), TypeError);
+
+  const symbolic = draft();
+  symbolic[Symbol("unexpected")] = true;
+  assert.throws(() => createLearningActivityDraft(symbolic), TypeError);
+
+  const hostile = new Proxy(draft(), { ownKeys() { throw new Error("blocked reflection"); } });
+  assert.throws(() => createLearningActivityDraft(hostile), TypeError);
+});
+
+test("completion policy fails closed on accessor and hostile-proxy records", () => {
+  let invoked = false;
+  const accessor = completion();
+  Object.defineProperty(accessor, "actorRole", {
+    enumerable: true, get() { invoked = true; return "student"; }
+  });
+  assert.deepEqual(evaluateLearningActivityCompletion(accessor), { allowed: false, code: "INVALID_INPUT" });
+  assert.equal(invoked, false);
+
+  const hostile = new Proxy(completion(), { getPrototypeOf() { throw new Error("blocked reflection"); } });
+  assert.deepEqual(evaluateLearningActivityCompletion(hostile), { allowed: false, code: "INVALID_INPUT" });
+});
+
+test("completion policy rejects hidden and symbol-bearing records", () => {
+  const hidden = completion();
+  Object.defineProperty(hidden, "internal", { enumerable: false, value: true });
+  assert.deepEqual(evaluateLearningActivityCompletion(hidden), { allowed: false, code: "INVALID_INPUT" });
+
+  const symbolic = completion();
+  symbolic[Symbol("unexpected")] = true;
+  assert.deepEqual(evaluateLearningActivityCompletion(symbolic), { allowed: false, code: "INVALID_INPUT" });
+});
