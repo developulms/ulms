@@ -101,3 +101,38 @@ test("rejects non-enumerable payload fields rather than silently omitting them",
   Object.defineProperty(payload, "hidden", { value: "secret", enumerable: false });
   assert.throws(() => normalizeJobEnvelope(job({ payload }), "tenant-a"), BadRequestException);
 });
+
+
+test("rejects accessor properties on the envelope and retry policy without invoking getters", () => {
+  let getterCalls = 0;
+  const envelope = job();
+  Object.defineProperty(envelope, "jobId", { enumerable: true, get() { getterCalls += 1; return "job-evil"; } });
+  assert.throws(() => normalizeJobEnvelope(envelope, "tenant-a"), BadRequestException);
+  const retryEnvelope = job();
+  Object.defineProperty(retryEnvelope.retry, "maxAttempts", { enumerable: true, get() { getterCalls += 1; return 2; } });
+  assert.throws(() => normalizeJobEnvelope(retryEnvelope, "tenant-a"), BadRequestException);
+  assert.equal(getterCalls, 0);
+});
+
+test("rejects hidden, symbol and unknown envelope/retry properties", () => {
+  const hidden = job();
+  Object.defineProperty(hidden, "extra", { value: true, enumerable: false });
+  assert.throws(() => normalizeJobEnvelope(hidden, "tenant-a"), BadRequestException);
+  const symbol = job();
+  symbol[Symbol("extra")] = true;
+  assert.throws(() => normalizeJobEnvelope(symbol, "tenant-a"), BadRequestException);
+  const retry = job();
+  retry.retry.extra = true;
+  assert.throws(() => normalizeJobEnvelope(retry, "tenant-a"), BadRequestException);
+});
+
+test("rejects proxy reflection failures at envelope, retry and nested payload boundaries", () => {
+  const envelope = new Proxy(job(), { ownKeys() { throw new Error("blocked"); } });
+  assert.throws(() => normalizeJobEnvelope(envelope, "tenant-a"), BadRequestException);
+  const retry = job();
+  retry.retry = new Proxy(retry.retry, { getPrototypeOf() { throw new Error("blocked"); } });
+  assert.throws(() => normalizeJobEnvelope(retry, "tenant-a"), BadRequestException);
+  const payload = job();
+  payload.payload = new Proxy(payload.payload, { ownKeys() { throw new Error("blocked"); } });
+  assert.throws(() => normalizeJobEnvelope(payload, "tenant-a"), BadRequestException);
+});
