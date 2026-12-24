@@ -1,5 +1,8 @@
 # ULMS global ecosystem research and dual-repository execution audit — 2026-12-24
 
+
+> **Live-mainline correction — 24 December 2026:** The canonical `docs/modules/catalog.md` on current `main` now records **91 In Progress / 0 Planned / 0 fully implemented and verified** across 16 workstreams. This supersedes historical 12/79, 49/42 and 66/25 snapshots elsewhere in this document. The latest catalogue records PR #1085 (PLT-001), #1088 (COM-005) and #1090 (ANA-002) as merged partial increments after five exact-head workflows passed each; none completes its module. Current open MAC work includes #1064 (provider registry API) and #1075 (metadata-only topology selection with `executionAuthorized: false`). Open strict-input hardening increments include #1091–#1095. Recheck exact PR heads, dependencies, mergeability and post-merge workflows before merging. This correction does not change any module to accepted or production-ready.
+
 **Purpose:** current research map, implementation evidence, parallel delivery priorities and reconciliation controls for the complete ULMS ecosystem.
 **Primary delivery repository:** https://github.com/developulms/ulms
 **Companion/recovered repository:** https://github.com/helloinnovators4/ulms
@@ -659,3 +662,92 @@ The Office of the Auditor General's 2021 report records AIMS concerns around unc
 ### FIN-002 final exact-head workflow result — 24 December 2026
 
 The current PR #1096 head is `3a2f299aecc8fbd49f98a7e1197ab16c50eaa28a`. All five workflows have now completed successfully: ULMS CI, CodeQL, API container, dependency review and repository governance. The PR remains draft and unmerged. The code increment is a pure policy-boundary hardening slice; it does not deliver durable transactional financial posting or full FIN-002 acceptance.
+
+
+## 10. Verified implementation delta — 24 December 2026, later checkpoint
+
+The canonical mainline catalogue remains **91 In Progress / 0 Planned / 0 fully implemented and verified**. The following later pull-request evidence expands the implementation inventory but does not change module acceptance status:
+
+- **OFF-002 — PR #724**, exact head `bfcf6181649d821fd37f0ba0532307c6b0fe8668`: push-triggered ULMS CI, CodeQL and repository governance passed. The branch adds tenant/verified-subject/store-partitioned IndexedDB, explicit allowlisted non-sensitive stores, bounded TTL and payload/resource limits, strict descriptor-based snapshots, transactional local CRUD and scoped cleanup. Still outstanding: opt-in domain adapters, logout/tenant-switch cleanup, browser quota/upgrade/recovery acceptance, online revalidation and synchronization integration. Browser-local partitioning is not server authorization or encryption.
+- **OPS-001 — PR #721**, exact head `a07a9379ca8197271ae7c7177cb15ac4c0576a3e`: push-triggered ULMS CI, CodeQL and repository governance passed according to the updated PR record. Implemented policy slice binds tenant from trusted server context, validates stable idempotency/job identifiers, bounds JSON payloads and retry policy, and includes resource-exhaustion tests. Still outstanding: durable MongoDB persistence, queue/lease/heartbeat/ack lifecycle, worker runtime, trusted context rehydration, handler authorization, transactional outbox scheduling, replica-set concurrency/crash tests and MAD observability.
+- **PPL-003 — PR #1099**: responsibility-assignment command snapshot hardening is present as a draft. It rejects hostile descriptors/proxies and mutation after validation; no claim of persistence, overlap protection, approval, audit/outbox or end-to-end acceptance.
+- **REC-005 — PR #1098**: transcript input snapshot hardening is present as a draft. It does not implement transcript persistence, issuer signing, revocation/reissue, official rendering or browser/replica-set acceptance.
+- **FIN-002 / LIB-003 / COM-001 / PPL-001 / PPL-002**: PRs #1096, #1097, #1093, #1095 and #1094 represent strict input/record hardening increments. PR #1096's five exact-head workflows passed; other PR check states must be read from their exact current heads before describing as passed.
+
+These PRs remain separate, mostly draft branches and must be checked for base ancestry, dependency stacks, mergeability and current exact-head CI before merge. A passing policy test does not establish a durable service or whole-module completion.
+
+## 11. Research updates and interpretation
+
+Current official research pages checked on 24 December 2026:
+- 1EdTech standards catalogue: https://standards.1edtech.org/ and https://www.1edtech.org/specifications. Edu-API v1.0 is listed Final; LTI Core v1.3.0 is Final; QTI 3.0.1 is Final; the portal separately lists standards and conformance/certification material. ULMS may implement its own domain and protocol capabilities and offer optional compatibility; do not claim certification without completing the relevant process.
+- Open Badges v3.0 final release and implementation guide: https://www.imsglobal.org/spec/ob/v3p0 and https://www.imsglobal.org/spec/ob/v3p0/impl/. The guide documents alignment with Verifiable Credentials Data Model v2.0; review IPR and distribution notices before implementation.
+- OWASP ASVS 5.0.0: https://asvs.owasp.org/ — stable security verification catalogue, useful as test requirements rather than a compliance claim.
+- WCAG 2.2 W3C Recommendation: https://www.w3.org/TR/WCAG22/. W3C's accessibility overview notes ISO/IEC 40500:2025 adoption and the 2026 EN 301 549 relationship: https://www.w3.org/WAI/standards-guidelines/wcag/.
+- Moodle's plugin architecture: https://docs.moodle.org/dev/Moodle_architecture; Open edX's independently deployed applications and stable documented service interfaces: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html. Treat these as extensibility patterns, not source to copy blindly.
+
+**Research principle:** ULMS's internal domain model, workflow engines, event infrastructure, identity/authorization, credential system, analytics, device services and administration control plane remain first-party. Standards and external products are study references and optional edge compatibility targets. Evaluate license, IPR, data-protection, security and certification terms independently for each implementation.
+
+
+### Additional authoritative research references checked — 24 December 2026
+
+- NIST SP 800-207, Zero Trust Architecture: https://csrc.nist.gov/pubs/sp/800/207/final. Apply resource-centric, continuously evaluated trust to human and non-human identities, devices, services and workloads; network location alone must never authorize access.
+- IETF RFC 9700, OAuth 2.0 Security Best Current Practice (January 2025): https://datatracker.ietf.org/doc/html/rfc9700/. Review current threat mitigations and deprecated insecure modes against ULMS OIDC/OAuth session and token flows.
+- European Commission GDPR principles: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/principles-gdpr_en. Translate purpose limitation, data minimisation, accuracy, storage limitation, integrity/confidentiality and accountability into tenant-level policy, data lifecycle and auditable workflows; this is not a legal compliance determination.
+- MongoDB transactions: https://www.mongodb.com/docs/manual/core/transactions/ and replication/change streams: https://www.mongodb.com/docs/manual/replication/. Replica-set integration tests must validate actual transaction and failover behavior. Change streams are useful for reacting to committed database changes but do not replace the ULMS transactional outbox/inbox contract.
+- Erasmus Without Paper process: https://erasmus-plus.ec.europa.eu/nl/european-student-card-initiative/ewp/how-it-works. Research mobility agreement, nomination, learning-agreement, arrival/departure and transcript workflows as domain capabilities; ULMS should own mobility records and only use an optional edge adapter for network exchange.
+
+
+## 12. Repository state reconciliation — latest 24 December checkpoint
+
+Primary repository main commit at inspection: `637022ba51b5daeda7af2dc32e3f5b12b8db89c9`. The canonical module catalogue at this mainline revision still states 91 unique modules, 91 In Progress, 0 Planned and 0 fully implemented/verified. This is a programme tracking classification, not a claim that every module has a complete implementation. The 16 workstreams remain the governing programme decomposition.
+
+### Exact open-PR state observed
+
+- **#1101 (this research audit)**: draft, head `f0b23bfa668f1791e8de7a787979143179072963`, base mainline `637022ba51b5daeda7af2dc32e3f5b12b8db89c9`; governance and dependency review succeeded, while ULMS CI and CodeQL were still running at the last inspection. Do not merge until both finish successfully and exact-head checks are re-read.
+- **#1102 (catalogue/frontend traceability)**: draft, head `c538931a1acad7ab3cb4d85445014874fedd4232`, same mainline base; governance and dependency review succeeded, CodeQL succeeded, ULMS CI was still running. Re-read exact-head status before merge.
+- **#724 (OFF-002)**: draft and reported `mergeable_state=dirty` / `mergeable=false` at inspection, despite earlier push-triggered CI/CodeQL/governance successes. Its branch base is behind current mainline. Do not merge; reconcile/rebase dependency ancestry and rerun checks first.
+- **#721 (OPS-001)**: draft, `mergeable_state=clean` at inspection. It remains a policy/contract slice; durable job storage and runtime are still missing. Exact-head push checks previously passed, but pull-request checks and current mergeability must be revalidated before any merge.
+- **#1091–#1099**: draft partial hardening changes with distinct base SHAs. Treat each as a dependency stack until ancestry and exact-head checks prove it is independently mergeable. Avoid merging overlapping or superseded variants blindly; notably #1091/#1096 overlap FIN-006/FIN-002 concerns and #1092/#1097 overlap LIB-003 concerns, and need file-level reconciliation.
+
+### Companion repository parity boundary
+
+The original `helloinnovators4/ulms` has its own open PR stream (#363–#371) and a different backend source layout. Its API source tree is not a path-for-path mirror of the primary repository. Cross-repository parity therefore means equivalent domain capability, contracts, tests, security guarantees and documentation—not blindly copying files or asserting equal implementation. The companion research PR #371 is still draft; do not claim parity complete or merge without checking its current head, checks and target branch.
+
+### Immediate autonomous queue
+
+1. Reconcile all stacked PR bases, dependency ordering and overlapping diffs before merge.
+2. Rebase the OFF-002 branch onto current main, preserve all tests, rerun browser-related and security checks, then integrate only when mergeable.
+3. Extend OPS-001 from validated envelope policy into durable MongoDB job records, lease/heartbeat/ack/retry/dead-letter lifecycle and crash/concurrency tests.
+4. Continue tenant-context propagation and negative cross-tenant tests through API, workers, integrations and data access.
+5. For each partial domain slice, connect policy to authorized API, persistence, audit/outbox and frontend workflow before claiming operational completion.
+6. Keep both repository catalogues and frontend module traceability aligned; compare semantics and test coverage rather than file names.
+
+This checkpoint records observed GitHub metadata at inspection time only. PR states and workflow conclusions are mutable and must be re-fetched immediately before merging.
+
+
+### 13. Further official standards and security-source findings
+
+The current 1EdTech standards portal groups its ecosystem into integration (Edu-API, LTI, OneRoster), digital credentials (CLR, Open Badges), competencies (CASE), content/assessment (Common Cartridge, QTI) and learning analytics (Caliper): https://standards.1edtech.org/. Its specifications page states that documents are free to download/use, but conformance claims require 1EdTech membership and completion of the applicable certification process: https://www.1edtech.org/specifications. Therefore ULMS must not claim 1EdTech certification merely because it implements compatible data models or protocols. LTI describes secure tool launch and exchange; QTI covers assessment item/test/result exchange; CLR/Open Badges support portable achievements and credentials. See https://www.1edtech.org/standards/lti, https://www.imsglobal.org/spec/qti/v3p0/impl and https://www.imsglobal.org/spec/ob/v3p0.
+
+Security and platform design sources rechecked: OWASP ASVS 5.0 is a requirements catalogue for web applications/services (https://github.com/OWASP/ASVS/); NIST's 2025 SP 1800-35 implementation guide provides 19 example Zero Trust implementations (https://pages.nist.gov/zero-trust-architecture/); MongoDB documents replica-set transactions, replication and change streams (https://www.mongodb.com/docs/manual/core/transactions/, https://www.mongodb.com/docs/manual/replication/, https://www.mongodb.com/docs/manual/changestreams/). Use these as design/test baselines, not compliance certifications or substitutes for ULMS-specific threat modelling and failure testing.
+
+
+## 14. OPS-001 input-boundary hardening increment — 24 December
+
+A new primary-repository code PR was opened: https://github.com/developulms/ulms/pull/1103. It hardens `services/api/src/system-workers/job-execution.policy.ts` by inspecting own property descriptors rather than using `Object.entries` or array iteration on untrusted payload objects. Accessor properties, symbol keys, non-enumerable properties, sparse arrays, custom array properties and non-standard array prototypes are rejected before serialization. Regression tests assert that getters are not invoked. Exact head: `cf3e54c84ffa257f16f219804c4f697b677fa3df`.
+
+At the last workflow inspection, repository governance and dependency review had succeeded; ULMS CI, CodeQL and API container image workflows were still in progress. No test result or merge is claimed until these complete on this exact head. This is a security-hardening increment to OPS-001, not durable job queue completion.
+
+### Updated cross-repository runtime boundary
+
+The original repository tree currently contains tenant-scoped outbox writers (including admissions and notifications) and the existing parity audit, but no standalone worker runtime files matching the primary repository's system-worker/outbox dispatcher entry points. The primary repository has a standalone privileged outbox worker, but it is not automatically compatible with the original repository's `tenant_outbox_events` event schema. This remains an explicit parity gap and must be closed through a versioned event contract and a separately secured original-repository worker implementation.
+
+
+### 15. OPS-001 payload hardening merged — 24 December
+
+PR #1103 was marked ready after all five exact-head workflows completed successfully (ULMS CI, CodeQL, dependency review, repository governance and API container image). GitHub reported the PR clean and mergeable. It was squash-merged with expected head `cf3e54c84ffa257f16f219804c4f697b677fa3df`; merge commit and new primary mainline head: `59b565411bf7b24eacafed423b4810f16255a6c4`. The merged source was fetched from main and the descriptor-based validation was confirmed present. This closes only the unsafe job-payload object-descriptor boundary; OPS-001 remains in progress pending durable job runtime and full acceptance.
+
+
+### PPL-001 student profile command boundary — 24 December
+
+Primary-repository PR #1104 adds descriptor-based safe snapshots for student profile commands. It rejects accessor properties, symbols, hidden and unknown fields, arrays/non-plain objects, and failed proxy reflection; it also makes the student route parameter the trusted identity source and applies the same boundary to self-service updates after resolving the active tenant identity link. Three source/test files changed. Exact head `e1a0bb32029447674abb0161650bec22dacdaa01`; five required workflows were queued at the audit checkpoint. This is a draft/unmerged partial PPL-001 hardening change; no test pass is claimed yet.
