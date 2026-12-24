@@ -135,9 +135,14 @@ export class StudentProfileService {
     return this.updateForStudent(link.studentResourceId, command, "people.student.profile.self.manage");
   }
 
+  async updateForStudent(studentId: string, input: unknown, permission = "people.student.profile.manage") {
+    const command = normalizeStudentProfileCommand(input, studentId);
+    return this.update(command, permission);
+  }
+
   async update(command: StudentProfileCommand, permission = "people.student.profile.manage") {
+    command = normalizeStudentProfileCommand(command);
     const context = this.tenantContext.require();
-    if (!command || typeof command !== "object" || Array.isArray(command)) throw new BadRequestException("Student profile command must be an object.");
     const studentId = requiredText(command.studentId, "studentId"); this.assertStudentId(studentId);
     this.authorize(studentId, permission);
     const legalGivenName = requiredText(command.legalGivenName, "legalGivenName");
