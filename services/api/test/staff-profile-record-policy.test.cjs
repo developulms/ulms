@@ -54,3 +54,9 @@ test("uses descriptor snapshots and never invokes proxy property getters", () =>
   });
   assert.equal(normalizeStaffProfileCommand(proxy, "staff-001").displayName, "Ada Lovelace");
 });
+
+test("fails closed on revoked proxy staff profile commands", () => {
+  const revoked = Proxy.revocable(valid(), {});
+  revoked.revoke();
+  assert.throws(() => normalizeStaffProfileCommand(revoked.proxy, "staff-001"), /safely readable plain object/);
+});
