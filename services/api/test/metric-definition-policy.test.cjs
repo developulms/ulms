@@ -55,3 +55,37 @@ test("rejects invalid lifecycle and non-plain payloads", () => {
   assert.throws(() => createMetricDefinition(null), TypeError);
   assert.throws(() => createMetricDefinition([]), TypeError);
 });
+
+test("rejects accessor-backed and symbol properties without executing getters", () => {
+  let invoked = false;
+  const accessor = { ...valid };
+  Object.defineProperty(accessor, "metricId", {
+    enumerable: true,
+    get() { invoked = true; throw new Error("getter must not execute"); }
+  });
+  assert.throws(() => createMetricDefinition(accessor), /accessor-backed/);
+  assert.equal(invoked, false);
+
+  const withSymbol = { ...valid, [Symbol("untrusted")]: "value" };
+  assert.throws(() => createMetricDefinition(withSymbol), /symbol properties/);
+});
+
+test("rejects sparse, accessor-backed, subclassed and extended dimension arrays", () => {
+  const sparse = new Array(1);
+  assert.throws(() => createMetricDefinition({ ...valid, dimensions: sparse }), /dense native array/);
+
+  const accessor = [];
+  Object.defineProperty(accessor, "0", {
+    enumerable: true,
+    get() { throw new Error("dimension getter must not execute"); }
+  });
+  accessor.length = 1;
+  assert.throws(() => createMetricDefinition({ ...valid, dimensions: accessor }), /indexed data values/);
+
+  const extended = ["courseId"];
+  extended.untrusted = "extra";
+  assert.throws(() => createMetricDefinition({ ...valid, dimensions: extended }), /dense native array/);
+
+  class DimensionList extends Array {}
+  assert.throws(() => createMetricDefinition({ ...valid, dimensions: new DimensionList("courseId") }), /dense native array/);
+});
