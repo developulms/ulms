@@ -4,6 +4,7 @@ const JOB_TYPE = /^[a-z][a-z0-9.-]{2,119}$/;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const MAX_PAYLOAD_BYTES = 64 * 1024;
 const MAX_DEPTH = 12;
+const MAX_OBJECT_PROPERTIES = 100;
 
 export interface JobRetryPolicy {
   readonly maxAttempts: number;
@@ -22,28 +23,39 @@ export interface JobEnvelope {
 }
 
 function snapshotRecord(value: unknown, field: string, allowedKeys?: readonly string[]): Record<string, unknown> {
+  let prototype: object | null;
+  let keys: (string | symbol)[];
+  let descriptors: PropertyDescriptorMap;
   try {
-    if (!value || typeof value !== "object" || Array.isArray(value) ||
-        Object.getPrototypeOf(value) !== Object.prototype) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
       throw new BadRequestException(`${field} must be a plain object.`);
     }
-    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
-    for (const key of Reflect.ownKeys(value)) {
-      if (typeof key !== "string" || (allowedKeys && !allowedKeys.includes(key))) {
-        throw new BadRequestException(`${field} contains unsupported properties.`);
-      }
-      const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      if (!descriptor || descriptor.enumerable !== true ||
-          !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
-        throw new BadRequestException(`${field} properties must be enumerable data properties.`);
-      }
-      snapshot[key] = descriptor.value;
-    }
-    return snapshot;
+    prototype = Object.getPrototypeOf(value);
+    keys = Reflect.ownKeys(value);
+    descriptors = Object.getOwnPropertyDescriptors(value);
   } catch (error) {
     if (error instanceof BadRequestException) throw error;
     throw new BadRequestException(`${field} cannot be safely inspected.`);
   }
+  if (prototype !== Object.prototype) {
+    throw new BadRequestException(`${field} must be a plain object.`);
+  }
+  if (keys.length > MAX_OBJECT_PROPERTIES) {
+    throw new BadRequestException(`${field} contains too many properties.`);
+  }
+  if (keys.some(key => typeof key !== "string" || (allowedKeys && !allowedKeys.includes(key)))) {
+    throw new BadRequestException(`${field} contains unsupported properties.`);
+  }
+  const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+  for (const key of keys as string[]) {
+    const descriptor = descriptors[key];
+    if (!descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new BadRequestException(`${field} properties must be enumerable data properties.`);
+    }
+    snapshot[key] = descriptor.value;
+  }
+  return snapshot;
 }
 
 function snapshotJsonValue(value: unknown, depth: number): unknown {
