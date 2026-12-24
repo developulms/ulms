@@ -1,4 +1,4 @@
-import { DEFAULT_TTL_MS, normalizeOfflineTtl, offlineRecordKey, serializeOfflineValue, snapshotOfflineScope, validateOfflineStoreName, validateOfflineRecordId, type OfflineScope, type OfflineStoreName } from "./offline-store-policy.mjs";
+import { DEFAULT_TTL_MS, normalizeOfflineTtl, offlineRecordKey, serializeOfflineValue, snapshotOfflineScope, validateOfflineStoreName, validateOfflineRecordId, isOfflineRecordExpired, type OfflineScope, type OfflineStoreName } from "./offline-store-policy.mjs";
 
 type StoredRecord = {
   key: string; tenantId: string; subjectId: string; storeName: OfflineStoreName;
@@ -43,6 +43,7 @@ export class OfflineRecordStore {
   async list(scope: OfflineScope, storeName: OfflineStoreName): Promise<OfflineRecord[]> {
     const safeScope = snapshotOfflineScope(scope);
     if (!validateOfflineStoreName(storeName)) throw new TypeError("A valid tenant, subject and approved offline store are required.");
+    await this.purgeExpired(safeScope);
     const db = await this.open();
     try {
       const rows = await this.readTransaction<StoredRecord[]>(db, store => store.index("scope-store").getAll([safeScope.tenantId, safeScope.subjectId, storeName]));
@@ -50,6 +51,36 @@ export class OfflineRecordStore {
       return rows.filter(row => row.tenantId === safeScope.tenantId && row.subjectId === safeScope.subjectId &&
         row.storeName === storeName && row.expiresAt > now)
         .map(row => ({ recordId: row.recordId, value: JSON.parse(row.valueJson) as unknown, updatedAt: row.updatedAt, expiresAt: row.expiresAt }));
+    } finally { db.close(); }
+  }
+
+
+  async purgeExpired(scope: OfflineScope): Promise<number> {
+    const safeScope = snapshotOfflineScope(scope);
+    const now = this.now();
+    const db = await this.open();
+    try {
+      return await new Promise<number>((resolve, reject) => {
+        const tx = db.transaction(OBJECT_STORE, "readwrite");
+        const index = tx.objectStore(OBJECT_STORE).index("scope");
+        const request = index.openCursor([safeScope.tenantId, safeScope.subjectId]);
+        let deleted = 0;
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return;
+          const row = cursor.value as StoredRecord;
+          if (row.tenantId === safeScope.tenantId && row.subjectId === safeScope.subjectId &&
+              isOfflineRecordExpired(row.expiresAt, now)) {
+            cursor.delete();
+            deleted += 1;
+          }
+          cursor.continue();
+        };
+        request.onerror = () => reject(request.error ?? new Error("Offline expiry scan failed."));
+        tx.oncomplete = () => resolve(deleted);
+        tx.onerror = () => reject(tx.error ?? new Error("Offline expiry cleanup failed."));
+        tx.onabort = () => reject(tx.error ?? new Error("Offline expiry cleanup was aborted."));
+      });
     } finally { db.close(); }
   }
 
