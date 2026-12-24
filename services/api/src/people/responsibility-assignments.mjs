@@ -39,8 +39,11 @@ function strictArray(value, field, maximum) {
     throw new TypeError(field + " must be a bounded plain array");
   }
   const length = lengthDescriptor.value;
-  if (keys.length !== length + 1 || !keys.includes("length")) {
-    throw new TypeError(field + " contains unsupported array properties");
+  for (const key of keys) {
+    if (key === "length") continue;
+    if (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= length) {
+      throw new TypeError(field + " contains unsupported array properties");
+    }
   }
   const values = [];
   for (let index = 0; index < length; index += 1) {
