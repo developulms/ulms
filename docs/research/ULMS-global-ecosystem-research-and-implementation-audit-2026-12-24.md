@@ -293,3 +293,44 @@ No module has been marked complete; no production deployment or production accep
 - PR #1086 head 0309ab7c071338df05e0191345dec04f3d36e084 subsequently completed all six observed check runs successfully: workspace typecheck/build/tests, CodeQL, TypeScript/JavaScript analysis, API container image, dependency review and required governance documents. It remains draft and unmerged.
 - PR #1085 head 03b0c15323fb0a8d3e8901fc6572816c6955f720 also completed all six observed check runs successfully. It remains draft and unmerged.
 - Passing CI validates these change sets against their configured workflows only. It does not complete the affected module, establish production acceptance or constitute a deployment.
+
+## 8. Live delivery evidence refresh — 24 December 2026
+
+### Canonical inventory
+The current mainline catalogue contains 91 unique atomic module rows: 91 are classified In progress, 0 Planned, 0 fully implemented and verified. This is a tracking state only. It does not mean all 91 modules have a working implementation. Each row still has explicit completion/acceptance gaps, and none is production-accepted.
+
+### New mainline security merge
+Primary PR #1085 merged to main as `aabf1aae2b999483930ac8c66e2696a65b65a719`. It hardens the HTTP tenant-context guard against malformed authenticated subject and tenant-membership claims: bounded identifiers, a maximum membership count, duplicate/sparse/decorated/custom-prototype array rejection, safe own-data-property reads that do not invoke getters, and validation of an explicitly supplied active-tenant claim. Its exact-head CI, CodeQL, dependency review, API-container and repository-governance workflows all completed successfully. This is a PLT-001 request-boundary hardening increment only; it does not close repository-level isolation, worker context, lifecycle or production acceptance.
+
+### Notification preference enforcement — not yet merged
+Primary PR #1086 implements transactional recipient in-app preference enforcement, durable suppression events and honest UI messaging about unavailable email/push adapters. Its exact-head CI, CodeQL, dependency review, API-container and governance workflows all passed. However, after PR #1085 merged, #1086 was 7 commits behind main and GitHub reported it non-mergeable. It remains unmerged; do not treat its implementation as mainline. The patch must be reapplied/rebased on current main and exact-head checks rerun before merge.
+
+### MAC deployment worker chain
+Primary PRs #1078/#1080 add tenant-scoped privileged queue discovery/lease claims and acceptance coverage; #1079 adds a fail-closed credential-broker boundary; #1076/#1077 bind execution audit to worker identity and lease history; #1084 adds fail-closed recovery/heartbeat policy. The #1084 exact-head five workflows passed, but it is a draft stacked on its parent branch. Persistent polling, provider execution, credential-vault adapter, durable retry scheduling, dead-letter persistence, rollback and staging acceptance remain unimplemented or unverified. Do not infer a live deployment engine from queue/lease policy slices.
+
+### Companion repository activity
+Companion PR #361 adds the 24 December research audit. At the latest check, its CI and CodeQL were still running while dependency review and governance had passed. Companion PR #360 starts COM-005 recipient preference enforcement; its exact-head CI/security/governance workflows were queued. Neither is merged or accepted at this checkpoint. The companion repository's own source tree and tests must be audited independently; catalogue or research parity is not code parity.
+
+## 9. Research source refresh and engineering implications
+
+- **Edu-API v1.0** is a final 1EdTech specification for exchange between higher-education administrative and teaching/learning systems. ULMS should use its domain coverage as research input for an internally owned institutional data fabric; optional adapters can exchange institution/course/enrolment/outcome records. Sources: https://www.1edtech.org/standards/edu-api and https://standards.1edtech.org/edu-api/.
+- **LTI 1.3** describes secure learning-tool launch and service integration, including OAuth 2.0 and OpenID Connect concepts. ULMS should implement its own native tool runtime and capability broker; LTI compatibility should remain optional. Sources: https://www.1edtech.org/standards/lti and https://standards.1edtech.org/lti/.
+- **QTI 3.0** supports exchange of assessment items, tests, usage data and results; its implementation guidance includes accessibility and portable interactions. ULMS should own item authoring, item bank, delivery, scoring and moderation engines and add validated import/export. Sources: https://www.1edtech.org/standards/qti/index and https://www.imsglobal.org/spec/qti/v3p0/impl/.
+- **Caliper Analytics** provides a shared vocabulary and framework for learning activity data. ULMS should keep first-party event contracts, source authorization, retention and learner analytics under its own governance. Source: https://www.1edtech.org/standards/caliper.
+- **Open Badges 3.0 / CLR** model verifiable achievement claims and portable learner records. ULMS must own issuer authorization, signing-key lifecycle, consent, revocation/status, evidence and verification; compatibility formats are optional. Sources: https://www.1edtech.org/standards/open-badges and https://www.1edtech.org/standards/clr.
+- **W3C Verifiable Credentials 2.0** is a current credential data model; it is a format/security research input, not a requirement to outsource the authoritative student record. Source: https://www.w3.org/TR/vc-data-model/.
+- **EUDI Wallet** implementation toolbox contains the Architecture and Reference Framework, reference implementation and technical standards; education/professional qualification use cases are among large-scale pilots. ULMS should build issuer and verifier services and let the learner consent to disclosure to an external wallet. Source: https://digital-strategy.ec.europa.eu/en/policies/eudi-wallet-toolbox.
+- **MongoDB** confirms multi-document ACID transactions and change streams on replica sets/sharded clusters. ULMS acceptance must exercise real replica-set behavior, including retries, rollback, failover and outbox consistency. Sources: https://www.mongodb.com/docs/manual/core/transactions/ and https://www.mongodb.com/docs/manual/changestreams/.
+- **OWASP ASVS 5.0** is a stable application-security verification framework. Use it as a traceable control catalogue alongside API-specific threat cases and tenant-isolation negative tests. Source: https://asvs.owasp.org/.
+- **OpenTelemetry** is instrumentation/collection/export for traces, metrics and logs, not the backend or dashboard. ULMS owns telemetry storage, access control, retention, alerting and MAD visualization. Source: https://opentelemetry.io/docs/what-is-opentelemetry/.
+- **WCAG 2.2** is a W3C Recommendation; use it as the target for keyboard, focus, touch target, accessible authentication and responsive interface acceptance. Source: https://www.w3.org/TR/WCAG22/.
+
+## 10. Immediate next engineering wave
+
+1. Reapply #1086's COM-005 preference-enforcement patch on the current primary mainline, preserve concurrent changes, rerun exact-head CI/security/governance and merge only if GitHub reports mergeable and all required checks pass.
+2. Continue MAC queue execution from fenced claims into persistent poller, tenant-context re-entry, idempotent step execution, secret-broker adapter certification, retry/reconciliation/dead-letter and rollback; never execute a provider call without verified ownership and bounded lease.
+3. Continue the planned/partial module wave: OFF-002 durable tenant-partitioned persistence; OFF-003 sync/replay; OFF-004 domain conflict decisions; LRN-002/003/004; REC-001/002/003; LIB-001–005; FIN-001–007; COM-001–005; ANA-001–004; DEV/INT/OPS; and MAC/MAD. Each increment must be grounded in its actual current source tree and module acceptance matrix.
+4. Keep companion code ports separate from primary mainline changes. Port only after comparing source contracts, dependencies, migrations, UI and tests; run the companion's own exact-head workflows.
+5. Update the frontend module explorer and module acceptance register from evidence, never by promoting status labels alone.
+
+No new source-code feature, staging deployment, production migration, provider certification or whole-module acceptance is claimed by this research addendum.
