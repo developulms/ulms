@@ -65,3 +65,29 @@ test("heartbeat bounds leave lease time for a failed renewal to stop work", () =
   assert.equal(evaluateMacWorkerHeartbeat(120000, 50000, 30000).code, "HEARTBEAT_INTERVAL_TOO_LONG");
   assert.equal(evaluateMacWorkerHeartbeat(60000, 10000, 55000).code, "PROVIDER_CALL_CAN_OUTLIVE_LEASE");
 });
+
+test("rejects inherited properties and accessor-backed context without invoking getters", () => {
+  const inherited = Object.create(base);
+  assert.equal(evaluateMacWorkerRecovery(inherited).code, "INVALID_RECOVERY_CONTEXT");
+
+  let getterInvoked = false;
+  const accessor = { ...base };
+  Object.defineProperty(accessor, "attempt", {
+    enumerable: true,
+    get() {
+      getterInvoked = true;
+      return 1;
+    }
+  });
+  assert.equal(evaluateMacWorkerRecovery(accessor).code, "INVALID_RECOVERY_CONTEXT");
+  assert.equal(getterInvoked, false);
+});
+
+test("rejects symbol and non-enumerable context properties", () => {
+  const symbolContext = { ...base, [Symbol("unexpected")]: true };
+  assert.equal(evaluateMacWorkerRecovery(symbolContext).code, "INVALID_RECOVERY_CONTEXT");
+
+  const hiddenContext = { ...base };
+  Object.defineProperty(hiddenContext, "unexpected", { value: true, enumerable: false });
+  assert.equal(evaluateMacWorkerRecovery(hiddenContext).code, "INVALID_RECOVERY_CONTEXT");
+});
