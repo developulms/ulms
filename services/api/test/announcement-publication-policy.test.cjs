@@ -198,3 +198,18 @@ test("rejects inherited announcement draft fields", () => {
   });
   assert.throws(() => normalizeAnnouncementDraft(input), BadRequestException);
 });
+
+test("fails closed on revoked proxy announcement records", () => {
+  const revoked = Proxy.revocable({
+    announcementId: "notice-2027-01",
+    tenantId: "university-a",
+    createdBy: "publisher-1",
+    audienceId: "students-2027",
+    version: 1,
+    title: "Registration opens",
+    body: "Registration for the next academic term is now open.",
+    locale: "en-US"
+  }, {});
+  revoked.revoke();
+  assert.throws(() => normalizeAnnouncementDraft(revoked.proxy), BadRequestException);
+});
