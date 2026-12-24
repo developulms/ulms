@@ -16,7 +16,7 @@ The context service independently validates and snapshots the verifier result:
 - Accessor-backed fields, custom-prototype/sparse/decorated arrays, unknown properties and malformed identities fail closed.
 - The resulting identity and permission list are copied and frozen in `AsyncLocalStorage`; no resolver-owned mutable object is retained.
 
-Protected worker operations call `assertPermission()` at the execution boundary. A valid worker identity is not a blanket platform superuser grant. The outbox worker requires both `outbox.dispatch` and `audit.write` before it records a start event or invokes the dispatcher.
+Protected worker operations call `assertPermission()` at the execution boundary. A valid worker identity is not a blanket platform superuser grant. The generic outbox worker requires both `outbox.dispatch` and `audit.write` before it records a start event or invokes the dispatcher. The `agent.execute` permission is checked only for `agent.message.received` events; ordinary webhook/tenant events and the no-op `agent.conversation.created` event do not require agent execution privilege.
 
 ## Audit contract
 
