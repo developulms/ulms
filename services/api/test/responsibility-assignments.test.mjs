@@ -33,3 +33,49 @@ test("bounds and validates conflict arrays as dense ordinary data arrays", () =>
   assert.throws(() => findResponsibilityAssignmentConflicts(accessorArray), /accessor/);
   assert.equal(invoked, false);
 });
+
+
+test("snapshots responsibility records without invoking proxy get traps", () => {
+  const source = assignment();
+  const proxied = new Proxy(source, {
+    get() { throw new Error("record get trap must not run"); }
+  });
+  const result = normalizeResponsibilityAssignment(proxied);
+  assert.equal(result.staffId, "staff-1");
+  assert.equal(Object.getPrototypeOf(result), Object.prototype);
+});
+
+test("snapshots assignment arrays and does not retain caller-owned values", () => {
+  const source = assignment();
+  const values = [source];
+  const proxied = new Proxy(values, {
+    get() { throw new Error("array get trap must not run"); }
+  });
+  const conflicts = findResponsibilityAssignmentConflicts(proxied);
+  source.staffId = "mutated";
+  values.push(assignment({ assignmentId: "a-2" }));
+  assert.deepEqual(conflicts, []);
+});
+
+test("fails closed on hostile proxy reflection for records and arrays", () => {
+  const base = assignment();
+  const badPrototype = new Proxy(base, {
+    getPrototypeOf() { throw new Error("prototype trap"); }
+  });
+  assert.throws(() => normalizeResponsibilityAssignment(badPrototype), /safely inspected/);
+
+  const badKeys = new Proxy(base, {
+    ownKeys() { throw new Error("ownKeys trap"); }
+  });
+  assert.throws(() => normalizeResponsibilityAssignment(badKeys), /safely inspected/);
+
+  const badDescriptor = new Proxy(base, {
+    getOwnPropertyDescriptor() { throw new Error("descriptor trap"); }
+  });
+  assert.throws(() => normalizeResponsibilityAssignment(badDescriptor), /safely inspected/);
+
+  const badArray = new Proxy([assignment()], {
+    ownKeys() { throw new Error("array ownKeys trap"); }
+  });
+  assert.throws(() => findResponsibilityAssignmentConflicts(badArray), /safely inspected/);
+});
