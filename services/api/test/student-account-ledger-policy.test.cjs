@@ -44,3 +44,9 @@ test("only explicit reversal entries may reverse a prior ledger entry",()=>{
     idempotencyKey:"adjustment-1",reversesEntryId:"entry-001",reason:"Adjustment"
   })),BadRequestException);
 });
+
+test("fails closed on revoked proxy ledger commands",()=>{
+  const revoked=Proxy.revocable(entry(),{});
+  revoked.revoke();
+  assert.throws(()=>appendStudentLedgerEntry(null,revoked.proxy),BadRequestException);
+});
