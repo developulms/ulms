@@ -746,3 +746,8 @@ The original repository tree currently contains tenant-scoped outbox writers (in
 ### 15. OPS-001 payload hardening merged — 24 December
 
 PR #1103 was marked ready after all five exact-head workflows completed successfully (ULMS CI, CodeQL, dependency review, repository governance and API container image). GitHub reported the PR clean and mergeable. It was squash-merged with expected head `cf3e54c84ffa257f16f219804c4f697b677fa3df`; merge commit and new primary mainline head: `59b565411bf7b24eacafed423b4810f16255a6c4`. The merged source was fetched from main and the descriptor-based validation was confirmed present. This closes only the unsafe job-payload object-descriptor boundary; OPS-001 remains in progress pending durable job runtime and full acceptance.
+
+
+### PPL-001 student profile command boundary — 24 December
+
+Primary-repository PR #1104 adds descriptor-based safe snapshots for student profile commands. It rejects accessor properties, symbols, hidden and unknown fields, arrays/non-plain objects, and failed proxy reflection; it also makes the student route parameter the trusted identity source and applies the same boundary to self-service updates after resolving the active tenant identity link. Three source/test files changed. Exact head `e1a0bb32029447674abb0161650bec22dacdaa01`; five required workflows were queued at the audit checkpoint. This is a draft/unmerged partial PPL-001 hardening change; no test pass is claimed yet.
