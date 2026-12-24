@@ -37,18 +37,41 @@ function validateJsonValue(value: unknown, depth: number): void {
     return;
   }
   if (Array.isArray(value)) {
-    for (const item of value) validateJsonValue(item, depth + 1);
+    if (Object.getPrototypeOf(value) !== Array.prototype) {
+      throw new BadRequestException("Job payload arrays must use the standard array prototype.");
+    }
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== value.length + 1 ||
+        keys.some((key) => key !== "length" &&
+          (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) ||
+            Number(key) >= value.length))) {
+      throw new BadRequestException("Job payload arrays contain unsupported properties.");
+    }
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || descriptor.enumerable !== true ||
+          !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new BadRequestException("Job payload arrays must be dense data arrays.");
+      }
+      validateJsonValue(descriptor.value, depth + 1);
+    }
     return;
   }
   const object = record(value, "Job payload value");
-  if (Object.getOwnPropertySymbols(object).length > 0) {
-    throw new BadRequestException("Job payload contains unsupported symbol properties.");
-  }
-  for (const [key, item] of Object.entries(object)) {
+  const keys = Reflect.ownKeys(object);
+  for (const key of keys) {
+    if (typeof key !== "string") {
+      throw new BadRequestException("Job payload contains unsupported symbol properties.");
+    }
     if (key === "__proto__" || key === "prototype" || key === "constructor") {
       throw new BadRequestException("Job payload contains a prohibited property.");
     }
-    validateJsonValue(item, depth + 1);
+    const descriptor = Object.getOwnPropertyDescriptor(object, key);
+    if (!descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new BadRequestException("Job payload properties must be enumerable data properties.");
+    }
+    validateJsonValue(descriptor.value, depth + 1);
   }
 }
 
