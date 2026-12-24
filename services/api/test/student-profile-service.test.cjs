@@ -81,3 +81,42 @@ test("allows optional profile fields to be cleared", async () => {
   assert.equal(updated.phone, null);
   assert.equal(updated.dateOfBirth, null);
 });
+
+
+test("rejects unsupported, hidden, inherited and accessor-backed student profile fields", async () => {
+  const { service, state } = setup();
+  await assert.rejects(service.update({ ...command, tenantId: "tenant-b" }), BadRequestException);
+  const hidden = { ...command };
+  Object.defineProperty(hidden, "studentId", { value: "student-1", enumerable: false });
+  await assert.rejects(service.update(hidden), BadRequestException);
+  const inherited = Object.assign(Object.create({ tenantId: "tenant-b" }), command);
+  await assert.rejects(service.update(inherited), BadRequestException);
+  const symbol = { ...command, [Symbol("hidden")]: "value" };
+  await assert.rejects(service.update(symbol), BadRequestException);
+  let invoked = false;
+  const accessor = { ...command };
+  Object.defineProperty(accessor, "legalGivenName", { enumerable: true, get() { invoked = true; return "Ada"; } });
+  await assert.rejects(service.update(accessor), BadRequestException);
+  assert.equal(invoked, false);
+  assert.equal(state.writes, 0);
+});
+
+test("fails closed on hostile student profile proxy reflection and snapshots without invoking proxy getters", async () => {
+  const { service } = setup();
+  const hostile = new Proxy({ ...command }, { ownKeys() { throw new Error("reflection blocked"); } });
+  await assert.rejects(service.update(hostile), BadRequestException);
+  const safeProxy = new Proxy({ ...command }, {
+    get(target, property, receiver) {
+      if (property === "legalGivenName") throw new Error("caller getter must not run");
+      return Reflect.get(target, property, receiver);
+    }
+  });
+  const result = await service.update(safeProxy);
+  assert.equal(result.legalGivenName, "Ada");
+});
+
+test("trusted student path identity cannot be overridden by request body", async () => {
+  const { service, state } = setup();
+  await assert.rejects(service.updateForStudent("student-1", { ...command, studentId: "student-2" }), BadRequestException);
+  assert.equal(state.writes, 0);
+});
