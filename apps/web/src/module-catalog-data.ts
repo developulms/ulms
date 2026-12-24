@@ -408,16 +408,16 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "acceptance": "UTC staff scheduling plus trusted-tenant effective-dated employment and IANA-timezone recurring availability policies. PR #1044 hardens assignment and availability input boundaries. Persistence, authorization, concurrency-safe booking, audit/outbox, timetable integration and staff workspace remain outstanding."
   },
   {
-    "id": "PPL-005",
-    "workstream": "Student, staff and faculty",
-    "name": "People documents and credentials",
-    "dependencies": [
-      "PPL-001",
-      "PPL-002"
-    ],
-    "status": "In progress",
-    "acceptance": "Tenant-bound document metadata policy validates strict payload shape, opaque storage references, allowlisted media types, bounded size, SHA-256 checksum, canonical dates, classification and retention references; records begin quarantined, release requires a clean scan assertion and independent reviewer, and revocation is attributable and terminal. PR #1049 adds hidden-property/symbol rejection; PR #1051 (checks pending) adds persisted lifecycle revalidation and monotonic transition chronology. Encrypted storage, scanning, authenticated authorization, durable persistence, retention enforcement, issuer-signed credential verification, user workspaces and replica-set/browser acceptance remain outstanding."
-  },
+        "id": "PPL-005",
+        "workstream": "Student, staff and faculty",
+        "name": "People documents and credentials",
+        "dependencies": [
+            "PPL-001",
+            "PPL-002"
+        ],
+        "status": "In progress",
+        "acceptance": "Tenant-bound document metadata policy validates strict payload shape, opaque storage references, allowlisted media types, bounded size, SHA-256 checksum, canonical dates, classification and retention references; records begin quarantined, release requires a clean scan assertion and independent reviewer, and revocation is attributable and terminal. PR #1049 adds hidden-property/symbol rejection; PR #1051 adds persisted lifecycle revalidation and monotonic transition chronology. Encrypted storage, scanning, authenticated authorization, durable persistence, retention enforcement, issuer-signed credential verification, user workspaces and replica-set/browser acceptance remain outstanding."
+    },
   {
     "id": "FIN-001",
     "workstream": "Finance and payments",
@@ -593,15 +593,15 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "acceptance": "Policy validates stable identifiers, canonical BCP 47 locales, positive versions, declared/required placeholders and bounded scalar plain-text rendering; tenant-scoped persistence, immutable publication lifecycle, authorization, audit/outbox, delivery integration and full acceptance remain open."
   },
   {
-    "id": "COM-005",
-    "workstream": "Communication and notices",
-    "name": "User communication preferences",
-    "dependencies": [
-      "IAM-001"
-    ],
-    "status": "In progress",
-    "acceptance": "Authenticated self-service preference API with tenant-scoped strict MongoDB storage, unique tenant/subject key, immutable channel matrix, mandatory system in-app delivery, optimistic concurrency and transactional outbox metadata; responsive authenticated preference panel; draft PR #1086 adds recipient-aware in-app opt-out enforcement and durable suppression events. Email/push preferences remain stored only because external delivery adapters are not operational. Remaining: email/push dispatch adapters, consent/version history, provider privacy controls and replica-set/browser acceptance."
-  },
+        "id": "COM-005",
+        "workstream": "Communication and notices",
+        "name": "User communication preferences",
+        "dependencies": [
+            "IAM-001"
+        ],
+        "status": "In progress",
+        "acceptance": "Authenticated self-service preference API with tenant-scoped strict MongoDB storage, unique tenant/subject key, immutable channel matrix, mandatory system in-app delivery, optimistic concurrency and transactional outbox metadata; responsive authenticated preference panel. Primary PR #1088 merged after five exact-head workflows passed and enforces recipient-aware in-app preference suppression. Companion PR #362 also merged, adding tenant-scoped preference APIs and workspace, strict MongoDB persistence/migration, mandatory system notices, optimistic concurrency, audit/outbox and optional in-app suppression. Email/push dispatch adapters, consent/version history, provider privacy controls and replica-set/browser acceptance remain outstanding; COM-005 remains partial."
+    },
   {
     "id": "MAC-001",
     "workstream": "Master Admin Console",
