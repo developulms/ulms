@@ -172,3 +172,36 @@ The current frontend source was rechecked at `apps/web/src/DomainWorkspace.tsx` 
 The live canonical catalogue at `docs/modules/catalog.md` remains 91 modules, 91 In progress, 0 Planned and 0 fully accepted. These labels are not evidence that the modules are operational. The frontend package exposes typecheck, build, PWA verification and Node test scripts; this audit did not execute those commands, so no new local build/test pass is asserted.
 
 Current implementation priorities are unchanged: (1) shared tenant/identity/replica-set/outbox acceptance; (2) authenticated frontend API integration; (3) MAC deployment lifecycle with fencing and idempotent replay; (4) native domain engines and cross-domain workflows; (5) replica-set, browser, security and operational acceptance. Continue the existing stacked PR work only after rechecking each branch's base, exact-head CI and mergeability. Do not mark a module complete from documentation, UI presence, catalogue status or policy foundations alone.
+
+
+## 10. Follow-up native architecture research and security hardening — 24 December 2026
+
+### Additional public research references
+
+- The 1EdTech standards portal groups Edu-API and LTI under integration, QTI and Common Cartridge under content, Caliper under data/analytics, and Open Badges/CLR under credentials. ULMS uses these as capability research inputs only; native ULMS contracts and engines remain authoritative.
+- Open edX documents a central learning/course-authoring platform supported by independently deployed applications and micro-frontends. ULMS can use this as a decomposition and ownership research example without importing Open edX runtime dependencies.
+- Moodle documents a modular core with plugin extension points and consistent installation, upgrade, permission and configuration handling. ULMS should apply the general governance lesson to its own extension contracts, rather than coupling core business domains to third-party plugins.
+- WCAG 2.2 is a W3C Recommendation and should be the accessibility acceptance baseline for ULMS responsive web and PWA interfaces.
+- Credential research must cover issuer identity, achievement criteria, evidence, digital signatures, learner-controlled portability, verification and revocation—not merely badge graphics.
+
+Reference URLs:
+- https://standards.1edtech.org/
+- https://www.1edtech.org/standards/clr
+- https://www.1edtech.org/standards/open-badges
+- https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- https://docs.moodle.org/dev/Moodle_architecture
+- https://www.w3.org/TR/wcag/
+
+### New code hardening increment: MAC worker actor binding
+
+A concrete authorization/audit gap was identified in the draft MAC deployment lifecycle policy: a queued-to-executing transition validated the trusted worker lease, but did not require the request's `actorId` to equal the worker identity in trusted execution context. That could allow a caller to supply a different actor label for a worker-owned transition, weakening audit attribution.
+
+A focused stacked PR was created:
+- PR #1076: https://github.com/developulms/ulms/pull/1076
+- Branch: `fix/mac-worker-actor-binding`
+- Base: `implementation/mac-deployment-operation-policy` (PR #1066)
+- Commits: `d4ed23195d8b41712a24e353cecad81dd9f5d679` (policy) and `0fb593a14cc33af09323dbf19fab5d9c66943f34` (regression test).
+- Change: reject queued-to-executing transitions unless `request.actorId === trustedContext.workerId`, with code `WORKER_ACTOR_MISMATCH`; tests cover spoofed actor IDs, mismatched worker context and valid matching identity.
+- PR #1076 is draft and intentionally stacked on #1066 because the policy module is introduced there. The exact-head workflow query returned no runs at the time of this update. Tests have not been executed in this environment. Do not merge before #1066 is reviewed/merged, the stack is reconciled, and exact-head CI passes.
+
+This is a focused security increment, not a complete MAC deployment engine or completed module.
