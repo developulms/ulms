@@ -146,7 +146,7 @@ export function normalizeJobEnvelope(input: unknown, trustedTenantId: unknown): 
     jobType: value.jobType,
     idempotencyKey: value.idempotencyKey,
     payload: normalizedPayload,
-    retry: normalizeRetryPolicy(snapshotRecord(value, "Job envelope").retry)
+    retry: normalizeRetryPolicy(value.retry)
   });
 }
 
