@@ -98,3 +98,7 @@ export function offlineRecordKey(scope, storeName, recordId) {
   }
   return JSON.stringify([safeScope.tenantId, safeScope.subjectId, storeName, recordId]);
 }
+
+export function isOfflineRecordExpired(expiresAt, now) {
+  return Number.isSafeInteger(expiresAt) && Number.isSafeInteger(now) && expiresAt <= now;
+}
