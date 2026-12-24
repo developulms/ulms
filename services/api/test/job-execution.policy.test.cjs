@@ -149,3 +149,39 @@ test("snapshots proxied arrays without invoking their property getters", () => {
   assert.doesNotThrow(() => normalizeJobEnvelope(job({ payload: { values } }), "tenant-a"));
   assert.equal(lengthGetterCalls, 0);
 });
+
+
+test("bounds object property counts before traversing job payload records", () => {
+  const tooManyProperties = Object.fromEntries(
+    Array.from({ length: 101 }, (_, index) => ["field" + index, true])
+  );
+  assert.throws(
+    () => normalizeJobEnvelope(job({ payload: tooManyProperties }), "tenant-a"),
+    BadRequestException
+  );
+});
+
+test("snapshots proxy descriptors once and rejects descriptor reflection failures", () => {
+  let descriptorReads = 0;
+  const payload = new Proxy({ safe: true }, {
+    getOwnPropertyDescriptor(target, property) {
+      descriptorReads += 1;
+      return Reflect.getOwnPropertyDescriptor(target, property);
+    },
+    get() {
+      throw new Error("caller getter must not run");
+    }
+  });
+  assert.doesNotThrow(() => normalizeJobEnvelope(job({ payload }), "tenant-a"));
+  assert.equal(descriptorReads, 1);
+
+  const hostile = new Proxy({ safe: true }, {
+    getOwnPropertyDescriptor() {
+      throw new Error("descriptor trap");
+    }
+  });
+  assert.throws(
+    () => normalizeJobEnvelope(job({ payload: hostile }), "tenant-a"),
+    BadRequestException
+  );
+});
