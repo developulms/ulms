@@ -1,13 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_TTL_MS, MAX_TTL_MS, MAX_RECORD_BYTES, normalizeOfflineTtl, offlineRecordKey, serializeOfflineValue, validateOfflineScope, validateOfflineStoreName } from "./offline/offline-store-policy.mjs";
+import { DEFAULT_TTL_MS, MAX_TTL_MS, MAX_RECORD_BYTES, normalizeOfflineTtl, offlineRecordKey, serializeOfflineValue, snapshotOfflineScope, validateOfflineScope, validateOfflineStoreName } from "./offline/offline-store-policy.mjs";
 
 const scope = { tenantId: "tenant-a", subjectId: "user-1" };
 
-test("offline records require explicit tenant and verified subject scope and an approved data store", () => {
+test("offline records require explicit own-data tenant and verified subject scope", () => {
   assert.equal(validateOfflineScope(scope), true);
   assert.equal(validateOfflineScope({ tenantId: "tenant-a", subjectId: "" }), false);
   assert.equal(validateOfflineScope({ tenantId: "tenant-a", subjectId: "../user" }), false);
+  assert.equal(validateOfflineScope(Object.assign(Object.create({ tenantId: "tenant-a" }), { subjectId: "user-1" })), false);
+  const inherited = Object.create({ tenantId: "tenant-a" }); inherited.subjectId = "user-1";
+  assert.equal(validateOfflineScope(inherited), false);
+  const accessor = { subjectId: "user-1" }; let invoked = false;
+  Object.defineProperty(accessor, "tenantId", { enumerable: true, get() { invoked = true; return "tenant-a"; } });
+  assert.equal(validateOfflineScope(accessor), false); assert.equal(invoked, false);
+  const hidden = { ...scope }; Object.defineProperty(hidden, "extra", { value: "x", enumerable: false });
+  assert.equal(validateOfflineScope(hidden), false);
+  const symbol = { ...scope }; symbol[Symbol("scope")] = "x";
+  assert.equal(validateOfflineScope(symbol), false);
+  const hostile = new Proxy({ ...scope }, { ownKeys() { throw new Error("blocked"); } });
+  assert.equal(validateOfflineScope(hostile), false);
+  const snap = snapshotOfflineScope(scope);
+  assert.deepEqual(snap, scope); assert.ok(Object.isFrozen(snap));
   assert.equal(validateOfflineStoreName("course-content"), true);
   assert.equal(validateOfflineStoreName("grade-results"), false);
   assert.equal(offlineRecordKey(scope, "course-content", "course-101"), '["tenant-a","user-1","course-content","course-101"]');
@@ -31,6 +45,22 @@ test("offline payload serialization rejects sensitive keys, non-JSON values, cyc
   const cyclic = {}; cyclic.self = cyclic;
   assert.throws(() => serializeOfflineValue(cyclic), TypeError);
   assert.throws(() => serializeOfflineValue({ text: "x".repeat(MAX_RECORD_BYTES) }), RangeError);
+});
+
+test("offline payload snapshots reject getters, hidden fields, symbols, sparse arrays and extra array properties", () => {
+  let invoked = false; const getter = {};
+  Object.defineProperty(getter, "title", { enumerable: true, get() { invoked = true; return "not safe"; } });
+  assert.throws(() => serializeOfflineValue(getter), TypeError); assert.equal(invoked, false);
+  const hidden = { title: "Course" }; Object.defineProperty(hidden, "private", { value: "x", enumerable: false });
+  assert.throws(() => serializeOfflineValue(hidden), TypeError);
+  const symbol = { title: "Course" }; symbol[Symbol("extra")] = "x";
+  assert.throws(() => serializeOfflineValue(symbol), TypeError);
+  const sparse = []; sparse.length = 2; sparse[1] = "hole";
+  assert.throws(() => serializeOfflineValue(sparse), TypeError);
+  const extra = ["course"]; extra.metadata = "unexpected";
+  assert.throws(() => serializeOfflineValue(extra), TypeError);
+  const hostile = new Proxy({ title: "Course" }, { ownKeys() { throw new Error("blocked"); } });
+  assert.throws(() => serializeOfflineValue(hostile), TypeError);
 });
 
 test("offline composite keys cannot collide across delimiter-containing tenant and subject identifiers", () => {
