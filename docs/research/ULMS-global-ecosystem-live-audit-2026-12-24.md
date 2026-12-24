@@ -161,3 +161,14 @@ Do not use last-write-wins for authoritative grades, identity, enrollment or fin
 ## 8. Sources and caveats
 
 Public research sources above are capability references, not a statement of conformance or legal compliance. Open-source code reuse requires repository-specific license and provenance review. This document does not claim that all 91 modules are implemented, that the two source trees are synchronized, or that ULMS is production deployed.
+
+
+## 9. Follow-up live verification — 24 December 2026
+
+A subsequent live check reconfirmed the primary repository default branch at `ce76c6b1aee15863b7a9c9db48c999891facd420`, with 55 open PRs. The research audit PR #1073 remains open and draft at head `e06a6b9614b4d1db2e3365a266f6932d2bac4359`; it is mergeable according to the API, but mergeability is not approval. Its exact-head workflow snapshot showed Dependency Review and Repository Governance successful, while CodeQL and ULMS continuous integration were still in progress. No merge or application-code completion is claimed for #1073.
+
+The current frontend source was rechecked at `apps/web/src/DomainWorkspace.tsx` (blob `a63846ee061e24b81c20eef7d5b914654817f5ee`). The generic domain workspace remains a descriptive workspace shell, not a substitute for connected domain transactions. Issues #517 and #641 remain open and explicitly track the full 91-module authenticated frontend lifecycle. This is a material acceptance gap and must remain visible in programme reporting.
+
+The live canonical catalogue at `docs/modules/catalog.md` remains 91 modules, 91 In progress, 0 Planned and 0 fully accepted. These labels are not evidence that the modules are operational. The frontend package exposes typecheck, build, PWA verification and Node test scripts; this audit did not execute those commands, so no new local build/test pass is asserted.
+
+Current implementation priorities are unchanged: (1) shared tenant/identity/replica-set/outbox acceptance; (2) authenticated frontend API integration; (3) MAC deployment lifecycle with fencing and idempotent replay; (4) native domain engines and cross-domain workflows; (5) replica-set, browser, security and operational acceptance. Continue the existing stacked PR work only after rechecking each branch's base, exact-head CI and mergeability. Do not mark a module complete from documentation, UI presence, catalogue status or policy foundations alone.
