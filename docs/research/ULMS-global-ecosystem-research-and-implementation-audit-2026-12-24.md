@@ -1,5 +1,8 @@
 # ULMS global ecosystem research and dual-repository execution audit — 2026-12-24
 
+
+> **Live-mainline correction — 24 December 2026:** The canonical `docs/modules/catalog.md` on current `main` now records **91 In Progress / 0 Planned / 0 fully implemented and verified** across 16 workstreams. This supersedes historical 12/79, 49/42 and 66/25 snapshots elsewhere in this document. The latest catalogue records PR #1085 (PLT-001), #1088 (COM-005) and #1090 (ANA-002) as merged partial increments after five exact-head workflows passed each; none completes its module. Current open MAC work includes #1064 (provider registry API) and #1075 (metadata-only topology selection with `executionAuthorized: false`). Open strict-input hardening increments include #1091–#1095. Recheck exact PR heads, dependencies, mergeability and post-merge workflows before merging. This correction does not change any module to accepted or production-ready.
+
 **Purpose:** current research map, implementation evidence, parallel delivery priorities and reconciliation controls for the complete ULMS ecosystem.
 **Primary delivery repository:** https://github.com/developulms/ulms
 **Companion/recovered repository:** https://github.com/helloinnovators4/ulms
