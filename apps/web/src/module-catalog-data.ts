@@ -818,7 +818,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
     "acceptance": "Vite PWA manifest and service worker provide a standalone installable ULMS shell, precached application assets, API navigation-fallback exclusion, install/update/ offline-ready prompts, native browser install lifecycle and verified production build artifacts (PR #424, merge 2300873968769ccffd57483826171e75963e452e). Remaining: supported-browser/device installability and offline-startup E2E matrix, service-worker upgrade/rollback recovery, and accessibility verification across install/update states. Protected academic-data caching and durable synchronization belong to OFF-002/OFF-003 and are not claimed here. OFF-001 remains in progress, not whole-module accepted."
   },
   {
-    "id": "OFF-002",
+"id": "OFF-002",
     "workstream": "Offline and device capabilities",
     "name": "IndexedDB local persistence",
     "dependencies": [
@@ -826,7 +826,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-001"
     ],
     "status": "In progress",
-    "acceptance": "IndexedDB cache partitions approved read-only course/catalogue/content/calendar data by tenant and user, enforces sensitive-field and size limits, bounded TTL, lifecycle cleanup and stored-entry integrity revalidation; browser E2E, quota/migration/cross-tab handling and durable sync/conflict resolution remain outstanding."
+"acceptance": "IndexedDB adapter branch PR #724 (head bfcf6181649d821fd37f0ba0532307c6b0fe8668) adds tenant/verified-subject/store partitioning, explicit allowlisted non-sensitive stores, bounded TTL and payload/resource limits, strict descriptor-based snapshots, transactional local CRUD and scoped cleanup; exact-head push CI, CodeQL and repository governance passed. Still outstanding: opt-in domain adapters, logout/tenant-switch cleanup, browser quota/upgrade/recovery acceptance, online revalidation and synchronization integration. Browser-local partitioning is not server authorization or encryption. PR #724 remains draft/unmerged; OFF-002 remains in progress."
   },
   {
     "id": "OFF-003",
@@ -868,7 +868,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "INT-003"
     ],
     "status": "In progress",
-    "acceptance": "A deterministic tenant-bound job-envelope policy derives tenant identity from trusted server context, rejects caller tenant overrides, validates stable job/idempotency identifiers and bounded JSON payloads, deeply detaches/freezes payloads, and computes capped exponential retry delays. Remaining: MongoDB persistence/leases, worker runtime, handler authorization, transactional outbox scheduling, retry/dead-letter lifecycle, replica-set crash/concurrency tests and MAC/MAD visibility."
+"acceptance": "PR #721 (head a07a9379ca8197271ae7c7177cb15ac4c0576a3e) adds a tenant-bound job-envelope policy deriving tenant identity from trusted server context, rejecting caller tenant overrides, validating stable idempotency/job identifiers, bounding JSON payload/resource use and retry policy, with regression tests; push CI, CodeQL and governance passed. Remaining: MongoDB durable persistence/leases, worker runtime, handler authorization, transactional outbox scheduling, retry/dead-letter lifecycle, replica-set crash/concurrency tests and MAC/MAD visibility. PR #721 remains draft/unmerged; OPS-001 remains in progress."
   },
   {
     "id": "OPS-002",
