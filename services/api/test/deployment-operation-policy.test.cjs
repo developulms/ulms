@@ -19,3 +19,21 @@ test("prevents a new worker from taking over an unexpired lease and permits recl
   const expired={...active,expiresAt:"2026-12-23T09:59:00Z"};
   assert.equal(evaluateDeploymentWorkerLease(expired,next,{asOf:now,expectedFencingToken:3}).allowed,true);
 });
+
+const {evaluateDeploymentWorkerLeaseRenewal}=require("../dist/mac/deployment-operation-policy");
+
+test("allows the same worker and fencing token to renew an unexpired lease",()=>{
+  const current={workerId:"worker-0001",fencingToken:3,expiresAt:"2026-12-23T10:02:00Z"};
+  const next={workerId:"worker-0001",fencingToken:3,expiresAt:"2026-12-23T10:04:00Z"};
+  assert.equal(evaluateDeploymentWorkerLeaseRenewal(current,next,{asOf:now}).allowed,true);
+});
+
+test("rejects cross-worker, stale-fence, expired and overlong lease renewals",()=>{
+  const current={workerId:"worker-0001",fencingToken:3,expiresAt:"2026-12-23T10:02:00Z"};
+  const next={workerId:"worker-0001",fencingToken:3,expiresAt:"2026-12-23T10:04:00Z"};
+  assert.equal(evaluateDeploymentWorkerLeaseRenewal(current,{...next,workerId:"worker-0002"},{asOf:now}).code,"LEASE_OWNER_OR_FENCE_MISMATCH");
+  assert.equal(evaluateDeploymentWorkerLeaseRenewal(current,{...next,fencingToken:2},{asOf:now}).code,"LEASE_OWNER_OR_FENCE_MISMATCH");
+  assert.equal(evaluateDeploymentWorkerLeaseRenewal({...current,expiresAt:"2026-12-23T09:59:00Z"},next,{asOf:now}).code,"LEASE_EXPIRED");
+  assert.equal(evaluateDeploymentWorkerLeaseRenewal(current,{...next,expiresAt:"2026-12-23T10:06:00Z"},{asOf:now}).code,"LEASE_RENEWAL_EXPIRY_OUT_OF_RANGE");
+  assert.equal(evaluateDeploymentWorkerLeaseRenewal(current,{...next,expiresAt:current.expiresAt},{asOf:now}).code,"LEASE_RENEWAL_EXPIRY_OUT_OF_RANGE");
+});
