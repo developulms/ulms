@@ -23,10 +23,11 @@ const LEDGER_FIELDS = [
 ] as const;
 
 function ledgerRecord(value: unknown): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (typeof value !== "object" || value === null) {
     throw new BadRequestException("Ledger entry must be a plain object.");
   }
   try {
+    if (Array.isArray(value)) throw new BadRequestException("Ledger entry must be a plain object.");
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) {
       throw new BadRequestException("Ledger entry must be a plain object.");
