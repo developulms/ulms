@@ -24,3 +24,14 @@ test("rejects cross-tenant outcomes, invalid transitions and malformed event evi
 
 test("rejects refund reviews that predate the request and submissions that predate approval",()=>{const current=request();assert.throws(()=>reviewRefundRequest(current,tenant,reviewer,{decision:"approved",reviewedAt:"2026-12-22T09:59:59.999Z",reason:"Too early"}),BadRequestException);const approved=review(current);assert.throws(()=>markRefundSubmitted(approved,tenant,"merchant-a",{providerRefundRef:"provider-refund-001",submittedAt:"2026-12-22T10:04:59.999Z"}),BadRequestException);});
 test("rejects verified provider refund outcomes that predate submission",()=>{const queued=submitted();assert.throws(()=>applyVerifiedRefundEvent(queued,event({occurredAt:"2026-12-22T10:07:59.999Z",receivedAt:"2026-12-22T10:08:01.000Z"}),tenant,proof({verifiedAt:"2026-12-22T10:08:00.500Z"})),BadRequestException);assert.throws(()=>applyVerifiedRefundEvent(queued,event(),tenant,proof({verifiedAt:"2026-12-22T10:07:59.999Z"})),BadRequestException);});
+
+test("rejects non-enumerable fields and snapshots only own enumerable data",()=>{
+  const hidden={...input()};
+  Object.defineProperty(hidden,"reason",{value:"Hidden reason",enumerable:false});
+  assert.throws(()=>createRefundRequest(hidden,tenant,actor,payment(),ledger()),BadRequestException);
+});
+
+test("rejects proxy-backed records whose reflection traps throw",()=>{
+  const hostile=new Proxy(input(),{ownKeys(){throw new Error("blocked");}});
+  assert.throws(()=>createRefundRequest(hostile,tenant,actor,payment(),ledger()),BadRequestException);
+});
