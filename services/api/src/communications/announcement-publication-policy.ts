@@ -45,7 +45,7 @@ export interface AnnouncementTransitionResult {
 }
 
 function strictRecord(value: unknown, allowed: readonly string[], field: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (typeof value !== "object" || value === null) {
     throw new BadRequestException(field + " must be a plain object.");
   }
   let prototype: object | null;
