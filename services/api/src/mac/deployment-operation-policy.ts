@@ -69,3 +69,38 @@ export function evaluateDeploymentWorkerLease(currentLease: Record<string, any> 
   if (Date.parse(proposedLease.expiresAt)<=Date.parse(context.asOf) || Date.parse(proposedLease.expiresAt)-Date.parse(context.asOf)>5*60*1000) return reject("LEASE_EXPIRY_OUT_OF_RANGE");
   return Object.freeze({allowed:true,code:"LEASE_CLAIM_ALLOWED",workerId:proposedLease.workerId,fencingToken:proposedLease.fencingToken,expiresAt:proposedLease.expiresAt});
 }
+
+/** Renewal gate: only the current lease owner may extend an unexpired lease. */
+export function evaluateDeploymentWorkerLeaseRenewal(
+  currentLease: Record<string, any>,
+  request: Record<string, any>,
+  context: Record<string, any>
+) {
+  if (!record(currentLease) || !record(request) || !record(context) ||
+      Object.keys(currentLease).some(k => !["workerId", "fencingToken", "expiresAt"].includes(k)) ||
+      Object.keys(request).some(k => !["workerId", "fencingToken", "expiresAt"].includes(k)) ||
+      Object.keys(context).some(k => !["asOf"].includes(k)) ||
+      !SAFE_ACTOR.test(currentLease.workerId) || !Number.isSafeInteger(currentLease.fencingToken) ||
+      currentLease.fencingToken < 1 || !iso(currentLease.expiresAt) ||
+      !SAFE_ACTOR.test(request.workerId) || !Number.isSafeInteger(request.fencingToken) ||
+      request.fencingToken < 1 || !iso(request.expiresAt) || !iso(context.asOf)) {
+    return reject("INVALID_LEASE_RENEWAL_ENVELOPE");
+  }
+  if (request.workerId !== currentLease.workerId || request.fencingToken !== currentLease.fencingToken) {
+    return reject("LEASE_OWNER_OR_FENCE_MISMATCH");
+  }
+  const now = Date.parse(context.asOf);
+  const previousExpiry = Date.parse(currentLease.expiresAt);
+  const nextExpiry = Date.parse(request.expiresAt);
+  if (previousExpiry <= now) return reject("LEASE_EXPIRED");
+  if (nextExpiry <= previousExpiry || nextExpiry - now > 5 * 60 * 1000) {
+    return reject("LEASE_RENEWAL_EXPIRY_OUT_OF_RANGE");
+  }
+  return Object.freeze({
+    allowed: true,
+    code: "LEASE_RENEWAL_ALLOWED",
+    workerId: currentLease.workerId,
+    fencingToken: currentLease.fencingToken,
+    expiresAt: request.expiresAt
+  });
+}
