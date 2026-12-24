@@ -79,3 +79,14 @@ test("fails closed on hostile proxy reflection for records and arrays", () => {
   });
   assert.throws(() => findResponsibilityAssignmentConflicts(badArray), /safely inspected/);
 });
+
+
+test("fails closed on revoked proxy records and arrays", () => {
+  const record = Proxy.revocable(assignment(), {});
+  record.revoke();
+  assert.throws(() => normalizeResponsibilityAssignment(record.proxy), /safely inspected/);
+
+  const values = Proxy.revocable([assignment()], {});
+  values.revoke();
+  assert.throws(() => findResponsibilityAssignmentConflicts(values.proxy), /safely inspected/);
+});
