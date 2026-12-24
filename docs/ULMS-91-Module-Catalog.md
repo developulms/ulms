@@ -93,7 +93,7 @@ This catalog decomposes the initial ULMS scope into individually trackable modul
 | DEV-003 | Developer ecosystem | ULMS SDK distribution and compatibility | DEV-001 | Planned | Supported SDKs expose stable typed contracts and compatibility guidance. |
 | DEV-004 | Developer ecosystem | Extension registry and lifecycle | DEV-001, DEV-003 | Planned | Extensions are registered, permission-scoped, versioned and governed. |
 | OFF-001 | Offline and device capabilities | Progressive Web App shell and installability | PLT-003 | In progress | Responsive application shell is installable with a versioned manifest, app icons, prompt-based service-worker updates and offline shell fallback; API routes and protected data are excluded from caching. Device registration, IndexedDB policy and durable synchronization remain separate modules. |
-| OFF-002 | Offline and device capabilities | IndexedDB local persistence | OFF-001, IAM-001 | Planned | Only approved data is cached locally with tenant/user isolation. |
+| OFF-002 | Offline and device capabilities | IndexedDB local persistence | OFF-001, IAM-001 | In progress | Only approved data is cached locally with tenant/user isolation. |
 | OFF-003 | Offline and device capabilities | Durable offline synchronization engine | OFF-002, INT-003 | Planned | Queued changes synchronize reliably with retry and observability. |
 | OFF-004 | Offline and device capabilities | Synchronization conflict resolution | OFF-003 | Planned | Conflicts follow explicit domain policies and preserve audit history. |
 | OFF-005 | Offline and device capabilities | ULMS Device SDK and device registration | IAM-005, OFF-001 | Planned | Supported devices register, authenticate and operate within device policy. |
