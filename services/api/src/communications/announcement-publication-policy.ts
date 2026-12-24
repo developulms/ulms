@@ -159,8 +159,7 @@ export function evaluateAnnouncementTransition(
       !ID.test(currentRecord.createdBy) || !ID.test(currentRecord.audienceId) ||
       !Number.isSafeInteger(currentRecord.version) || currentRecord.version < 1 ||
       !currentStatuses.includes(currentRecord.status) ||
-      (currentRecord.scheduledAt !== null && currentRecord.scheduledAt !== undefined && !timestamp(currentRecord.scheduledAt, "scheduledAt")) ||
-      ) {
+      (currentRecord.scheduledAt !== null && currentRecord.scheduledAt !== undefined && !timestamp(currentRecord.scheduledAt, "scheduledAt"))) {
     throw new BadRequestException("Announcement transition context is invalid.");
   }
   const approval = normalizeExistingApproval(currentRecord.approval, currentRecord.createdBy);
