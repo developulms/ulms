@@ -1,5 +1,7 @@
 # ULMS documentation index
 
+- [Global ecosystem research and dual-repository execution audit — 2026-12-24](research/ULMS-global-ecosystem-research-and-implementation-audit-2026-12-24.md) — current native-technology ownership, global research, implementation evidence, 16-workstream priorities and repository reconciliation.
+
 ## Programme governance
 - [16-workstream frontend execution register](roadmap/16-workstream-frontend-execution-register-2026-12-19.md) — ordered delivery scope, acceptance gates and two-repository synchronization contract.
 - [91-module live acceptance register](frontend/91-module-live-acceptance-register.md) — shared atomic module IDs, dependencies, roadmap labels and repository-specific acceptance evidence.
