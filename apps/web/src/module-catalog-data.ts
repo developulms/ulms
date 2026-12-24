@@ -825,7 +825,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "OFF-001",
       "IAM-001"
     ],
-    "status": "Planned",
+    "status": "In progress",
     "acceptance": "Only approved data is cached locally with tenant/user isolation."
   },
   {
