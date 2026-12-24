@@ -100,5 +100,5 @@ export function offlineRecordKey(scope, storeName, recordId) {
 }
 
 export function isOfflineRecordExpired(expiresAt, now) {
-  return Number.isSafeInteger(expiresAt) && Number.isSafeInteger(now) && expiresAt <= now;
+  return !Number.isSafeInteger(expiresAt) || !Number.isSafeInteger(now) || expiresAt <= now;
 }
