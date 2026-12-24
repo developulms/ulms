@@ -56,3 +56,48 @@ test("validates retry bounds and calculates capped exponential delays", () => {
     retry: { maxAttempts: 100, baseDelayMs: 1, maxDelayMs: 1, multiplier: 0 }
   }), "tenant-a"), BadRequestException);
 });
+
+
+test("rejects accessor properties without invoking their getters", () => {
+  let getterCalls = 0;
+  const payload = {};
+  Object.defineProperty(payload, "secret", {
+    enumerable: true,
+    get() {
+      getterCalls += 1;
+      return "should-not-run";
+    }
+  });
+  assert.throws(() => normalizeJobEnvelope(job({ payload }), "tenant-a"), BadRequestException);
+  assert.equal(getterCalls, 0);
+});
+
+test("rejects sparse arrays, accessor array entries and custom array properties", () => {
+  const sparse = [];
+  sparse.length = 1;
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { values: sparse } }), "tenant-a"), BadRequestException);
+
+  let getterCalls = 0;
+  const accessor = [];
+  Object.defineProperty(accessor, "0", {
+    enumerable: true,
+    configurable: true,
+    get() {
+      getterCalls += 1;
+      return "should-not-run";
+    }
+  });
+  accessor.length = 1;
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { values: accessor } }), "tenant-a"), BadRequestException);
+  assert.equal(getterCalls, 0);
+
+  const custom = ["safe"];
+  custom.extra = "not-json";
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { values: custom } }), "tenant-a"), BadRequestException);
+});
+
+test("rejects non-enumerable payload fields rather than silently omitting them", () => {
+  const payload = {};
+  Object.defineProperty(payload, "hidden", { value: "secret", enumerable: false });
+  assert.throws(() => normalizeJobEnvelope(job({ payload }), "tenant-a"), BadRequestException);
+});
