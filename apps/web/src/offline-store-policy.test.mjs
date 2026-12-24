@@ -78,3 +78,11 @@ test("expired offline records are detected only against safe integer timestamps"
   assert.equal(isOfflineRecordExpired(Number.NaN, 100), true);
   assert.equal(isOfflineRecordExpired(100, Number.POSITIVE_INFINITY), true);
 });
+
+
+test("offline payload traversal is bounded before serialization", () => {
+  assert.throws(() => serializeOfflineValue({ items: Array.from({ length: 2000 }, () => Array.from({ length: 4 }, () => "x")) }), RangeError);
+  assert.throws(() => serializeOfflineValue({ first: "a".repeat(150000), second: "b".repeat(120000) }), RangeError);
+  const manyFields = Object.fromEntries(Array.from({ length: 201 }, (_, index) => ["field" + index, true]));
+  assert.throws(() => serializeOfflineValue(manyFields), TypeError);
+});
