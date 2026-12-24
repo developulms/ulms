@@ -13,8 +13,9 @@ export interface LibraryLoan {
 }
 function fail(message:string):never{throw new BadRequestException(message);}
 function strictRecord(value:unknown,allowed:readonly string[],required:readonly string[],field:string):Record<string,unknown>{
-  if(typeof value!=="object"||value===null||Array.isArray(value))fail(field+" must be a plain object.");
+  if(typeof value!=="object"||value===null)fail(field+" must be a plain object.");
   try{
+    if(Array.isArray(value))fail(field+" must be a plain object.");
     const prototype=Object.getPrototypeOf(value);
     if(prototype!==Object.prototype&&prototype!==null)fail(field+" must be a plain object.");
     const snapshot:Record<string,unknown>=Object.create(null) as Record<string,unknown>;
