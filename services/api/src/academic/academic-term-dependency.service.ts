@@ -93,35 +93,30 @@ export class AcademicTermDependencyService {
     return this.collections.forCollection<AcademicTermDependencyDocument>("academic_term_dependencies");
   }
 
-  private assertDependencyIdentity(input: unknown): asserts input is {
+  private snapshotDependencyIdentity(input: unknown): {
     calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string;
   } {
     const invalid = () => new BadRequestException("Academic term dependency identity is invalid.");
     if (!input || typeof input !== "object" || Array.isArray(input)) throw invalid();
-
-    // This is an internal cross-domain boundary: accept only a plain record of
-    // own enumerable data properties. Never execute caller-provided getters,
-    // inherited fields, symbols or unknown fields while building a DB filter.
+    let prototype: object | null;
     let descriptors: PropertyDescriptorMap;
     try {
-      const prototype = Object.getPrototypeOf(input);
-      const keys = Reflect.ownKeys(input);
-      const allowed = new Set(["calendarId", "termCode", "dependencyType", "dependencyId"]);
-      if ((prototype !== Object.prototype && prototype !== null) ||
-          keys.length !== allowed.size || keys.some((key) => typeof key !== "string" || !allowed.has(key))) {
-        throw invalid();
-      }
+      prototype = Object.getPrototypeOf(input);
       descriptors = Object.getOwnPropertyDescriptors(input);
-    } catch (error) {
-      if (error instanceof BadRequestException) throw error;
+    } catch {
       throw invalid();
     }
-    for (const key of ["calendarId", "termCode", "dependencyType", "dependencyId"]) {
+    const allowed = ["calendarId", "termCode", "dependencyType", "dependencyId"] as const;
+    const keys = Reflect.ownKeys(descriptors);
+    if ((prototype !== Object.prototype && prototype !== null) ||
+        keys.length !== allowed.length ||
+        keys.some((key) => typeof key !== "string" || !allowed.includes(key as typeof allowed[number]))) {
+      throw invalid();
+    }
+    for (const key of allowed) {
       const descriptor = descriptors[key];
-      if (!descriptor || !descriptor.enumerable || !("value" in descriptor) ||
-          descriptor.get !== undefined || descriptor.set !== undefined) {
-        throw invalid();
-      }
+      if (!descriptor || descriptor.enumerable !== true ||
+          !Object.prototype.hasOwnProperty.call(descriptor, "value")) throw invalid();
     }
     const calendarId = descriptors.calendarId.value;
     const termCode = descriptors.termCode.value;
@@ -135,33 +130,38 @@ export class AcademicTermDependencyService {
         !["timetable", "course-offering", "enrolment", "attendance", "assessment", "finance"].includes(dependencyType as string)) {
       throw invalid();
     }
+    return Object.freeze({
+      calendarId, termCode,
+      dependencyType: dependencyType as AcademicTermDependencyType,
+      dependencyId
+    });
   }
 
   async register(
     input: { calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string },
     session: ClientSession
   ): Promise<AcademicTermDependencyDocument> {
-    this.assertDependencyIdentity(input);
+    const identity = this.snapshotDependencyIdentity(input);
     const context = this.tenantContext.require();
-    const calendar = await this.calendars.findOne({ _id: input.calendarId }, session);
+    const calendar = await this.calendars.findOne({ _id: identity.calendarId }, session);
     if (!calendar) throw new NotFoundException("Academic calendar was not found.");
     if (calendar.status !== "published") {
       throw new ConflictException("Dependencies can be registered only against published academic calendars.");
     }
-    const term = calendar.terms.find((candidate) => candidate.code === input.termCode);
+    const term = calendar.terms.find((candidate) => candidate.code === identity.termCode);
     if (!term) throw new NotFoundException("Academic calendar term was not found.");
     if (term.status === "cancelled" || term.status === "completed") {
       throw new ConflictException("Dependencies cannot be registered against cancelled or completed terms.");
     }
-    await this.advanceDependencyGuard(input.calendarId, input.termCode, session);
+    await this.advanceDependencyGuard(identity.calendarId, identity.termCode, session);
     const now = new Date();
     const dependency: AcademicTermDependencyDocument = {
       _id: randomUUID(),
       tenantId: context.tenantId,
-      calendarId: input.calendarId,
-      termCode: input.termCode,
-      dependencyType: input.dependencyType,
-      dependencyId: input.dependencyId,
+      calendarId: identity.calendarId,
+      termCode: identity.termCode,
+      dependencyType: identity.dependencyType,
+      dependencyId: identity.dependencyId,
       status: "active",
       createdBy: context.subjectId,
       createdAt: now
@@ -186,15 +186,15 @@ export class AcademicTermDependencyService {
     input: { calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string },
     session: ClientSession
   ): Promise<boolean> {
-    this.assertDependencyIdentity(input);
+    const identity = this.snapshotDependencyIdentity(input);
     const existing = await this.dependencies.findOne({
-      calendarId: input.calendarId,
-      termCode: input.termCode,
-      dependencyType: input.dependencyType,
-      dependencyId: input.dependencyId
+      calendarId: identity.calendarId,
+      termCode: identity.termCode,
+      dependencyType: identity.dependencyType,
+      dependencyId: identity.dependencyId
     }, session);
     if (!existing || existing.status === "released") return false;
-    await this.release(input, session);
+    await this.release(identity, session);
     return true;
   }
 
@@ -202,17 +202,17 @@ export class AcademicTermDependencyService {
     input: { calendarId: string; termCode: string; dependencyType: AcademicTermDependencyType; dependencyId: string },
     session: ClientSession
   ): Promise<void> {
-    this.assertDependencyIdentity(input);
+    const identity = this.snapshotDependencyIdentity(input);
     const context = this.tenantContext.require();
     const current = await this.dependencies.findOne({
-      calendarId: input.calendarId,
-      termCode: input.termCode,
-      dependencyType: input.dependencyType,
-      dependencyId: input.dependencyId
+      calendarId: identity.calendarId,
+      termCode: identity.termCode,
+      dependencyType: identity.dependencyType,
+      dependencyId: identity.dependencyId
     }, session);
     if (!current) throw new NotFoundException("Academic term dependency was not found.");
     if (current.status === "released") return;
-    await this.advanceDependencyGuard(input.calendarId, input.termCode, session);
+    await this.advanceDependencyGuard(identity.calendarId, identity.termCode, session);
     const releasedAt = new Date();
     const result = await this.dependencies.updateOne(
       { _id: current._id, status: "active" },
