@@ -334,3 +334,24 @@ Companion PR #361 adds the 24 December research audit. At the latest check, its 
 5. Update the frontend module explorer and module acceptance register from evidence, never by promoting status labels alone.
 
 No new source-code feature, staging deployment, production migration, provider certification or whole-module acceptance is claimed by this research addendum.
+
+## 11. Mainline implementation refresh — 24 December 2026
+
+Two additional partial module increments are now merged into primary main:
+
+- **COM-005 / PR #1088:** merged as `93ffe39f19ace03fb1ed9950222e28122d544a5a` after exact-head CI, CodeQL, dependency review, API-container and repository-governance all passed. Recipient in-app preferences are read inside the tenant-scoped notification transaction. Optional in-app messages are suppressed when opted out, with a durable suppression outbox event; mandatory system notices remain deliverable. The UI accurately states that email/push adapters are not active. Remaining: provider-neutral dispatch, consent/version history, provider privacy controls, receipts/retries/dead-letter, replica-set and browser acceptance.
+- **ANA-002 / PR #1090:** merged as `45913fa5b4bcaa2fec864e68610b744702d2fbc0` after all five exact-head workflows passed. Metric definitions now reject symbol, hidden, unknown and accessor-backed properties without invoking getters; dimension arrays must be dense native arrays with unique bounded non-sensitive fields. First-party event and metric sensitive-field guards cover camelCase, snake_case and hyphenated student/learner/staff/employee/person/user identifiers, national identifiers, passports, birth dates and contact fields. Remaining: analytics execution, persistence, source authorization, aggregation, retention, MAD visualisation and complete acceptance.
+
+The original PR #1086 and rebased PR #1087 were closed as superseded by #1088. Original analytics PRs #1081/#1082 and intermediate rebased PR #1089 were closed as superseded by #1090. Their replacement changes are now on mainline; the closures do not remove the merged implementation.
+
+## 12. Additional global security and event research
+
+- **WebAuthn Level 3** became a W3C Recommendation on 25 August 2026. It specifies public-key credentials scoped to a relying party, user-agent mediation and user-consent-preserving authenticator operations. ULMS should research passkey-based MFA and phishing-resistant privileged step-up, while retaining account recovery, device revocation, session binding and institutional policy in ULMS-owned IAM. Sources: https://www.w3.org/TR/webauthn-3/ and https://www.w3.org/news/2026/web-authentication-an-api-for-accessing-public-key-credentials-level-3-is-now-a-w3c-recommendation/.
+- **NIST SP 800-207 Zero Trust Architecture** emphasizes resource-focused protection and no implicit trust based on network location or asset ownership. ULMS should apply continuous subject, tenant, workload and device verification to API routes, async workers, integrations and device sessions. Sources: https://csrc.nist.gov/pubs/sp/800/207/final and https://pages.nist.gov/zero-trust-architecture/.
+- **CloudEvents** provides a common event envelope for interoperable event metadata. ULMS can use its concepts as an optional wire-format profile while owning the internal event registry, schema evolution, delivery, replay, idempotency, privacy and tenant-scoped authorization. Sources: https://github.com/cloudevents/spec and https://www.cncf.io/announcements/2024/01/25/cloud-native-computing-foundation-announces-the-graduation-of-cloudevents/.
+
+These are research inputs and design constraints, not evidence that passkeys, a complete zero-trust control plane or CloudEvents-compatible event exchange has already been implemented or certified.
+
+## 13. Current cross-repository COM-005 port
+
+The companion repository's COM-005 feature is being re-applied on a fresh current-main branch as PR #362 after its first CI run exposed two test-assumption issues caused by the new preference panel's independent alert and the inbox section's missing named landmark. The branch now adds an accessible named inbox region and scopes existing tests to that region. Its fresh exact-head CI/CodeQL/dependency/governance workflows are still running; no companion merge or acceptance is claimed yet. Companion code remains independently implemented in its NestJS `apps/api` architecture.
