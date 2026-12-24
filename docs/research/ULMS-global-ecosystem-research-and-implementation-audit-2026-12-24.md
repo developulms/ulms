@@ -741,3 +741,8 @@ At the last workflow inspection, repository governance and dependency review had
 ### Updated cross-repository runtime boundary
 
 The original repository tree currently contains tenant-scoped outbox writers (including admissions and notifications) and the existing parity audit, but no standalone worker runtime files matching the primary repository's system-worker/outbox dispatcher entry points. The primary repository has a standalone privileged outbox worker, but it is not automatically compatible with the original repository's `tenant_outbox_events` event schema. This remains an explicit parity gap and must be closed through a versioned event contract and a separately secured original-repository worker implementation.
+
+
+### 15. OPS-001 payload hardening merged — 24 December
+
+PR #1103 was marked ready after all five exact-head workflows completed successfully (ULMS CI, CodeQL, dependency review, repository governance and API container image). GitHub reported the PR clean and mergeable. It was squash-merged with expected head `cf3e54c84ffa257f16f219804c4f697b677fa3df`; merge commit and new primary mainline head: `59b565411bf7b24eacafed423b4810f16255a6c4`. The merged source was fetched from main and the descriptor-based validation was confirmed present. This closes only the unsafe job-payload object-descriptor boundary; OPS-001 remains in progress pending durable job runtime and full acceptance.
