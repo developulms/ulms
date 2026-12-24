@@ -68,3 +68,13 @@ test("offline composite keys cannot collide across delimiter-containing tenant a
   const second = offlineRecordKey({ tenantId: "a", subjectId: "b:c" }, "course-content", "record");
   assert.notEqual(first, second);
 });
+
+import { isOfflineRecordExpired } from "./offline/offline-store-policy.mjs";
+
+test("expired offline records are detected only against safe integer timestamps", () => {
+  assert.equal(isOfflineRecordExpired(100, 100), true);
+  assert.equal(isOfflineRecordExpired(99, 100), true);
+  assert.equal(isOfflineRecordExpired(101, 100), false);
+  assert.equal(isOfflineRecordExpired(Number.NaN, 100), false);
+  assert.equal(isOfflineRecordExpired(100, Number.POSITIVE_INFINITY), false);
+});
