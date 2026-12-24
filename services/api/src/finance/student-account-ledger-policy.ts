@@ -79,6 +79,7 @@ export function appendStudentLedgerEntry(current: StudentLedger | null, input: u
   if (!Number.isSafeInteger(balanceMinor)) throw new BadRequestException("Ledger balance exceeds the safe integer range.");
   const reversesEntryId=source.reversesEntryId===undefined?undefined:id(source.reversesEntryId,"reversesEntryId");
   if (reversesEntryId) {
+    if (source.sourceType!=="reversal") throw new BadRequestException("Only a reversal entry can reverse an existing ledger entry.");
     const original=entries.find(e=>e.entryId===reversesEntryId);
     if (!original) throw new BadRequestException("A reversal must reference an existing entry in this account.");
     if (entries.some(e=>e.reversesEntryId===reversesEntryId)) throw new BadRequestException("A ledger entry can only be reversed once.");
