@@ -15,6 +15,7 @@ interface DeploymentOperation extends Document {
   updatedAt: string;
   lease?: { workerId: string; fencingToken: number; expiresAt: string };
   history: Array<{ from: string | null; to: string; actorId: string; occurredAt: string; reason: string; version: number }>;
+  leaseHistory: Array<{ workerId: string; fencingToken: number; claimedAt: string; expiresAt: string; previousFencingToken: number }>;
 }
 
 export interface CreateDeploymentOperation {
@@ -57,7 +58,8 @@ export class MacDeploymentOperationService implements OnModuleInit {
       createdAt: input.occurredAt,
       updatedAt: input.occurredAt,
       payload: input.payload,
-      history: [{ from: null, to: "requested", actorId: input.actorId, occurredAt: input.occurredAt, reason: input.reason, version: 0 }]
+      history: [{ from: null, to: "requested", actorId: input.actorId, occurredAt: input.occurredAt, reason: input.reason, version: 0 }],
+      leaseHistory: []
     };
     try {
       await this.store.insertOne(record);
@@ -112,7 +114,8 @@ export class MacDeploymentOperationService implements OnModuleInit {
       : { "lease.fencingToken": expectedFencingToken };
     const result = await this.store.updateOne(
       { tenantId, operationId, state: "queued", version: operation.version, ...leaseFilter },
-      { $set: { lease: proposedLease, updatedAt: asOf }, $inc: { version: 1 } }
+      { $set: { lease: proposedLease, updatedAt: asOf }, $inc: { version: 1 },
+        $push: { leaseHistory: { workerId: proposedLease.workerId, fencingToken: proposedLease.fencingToken, claimedAt: asOf, expiresAt: proposedLease.expiresAt, previousFencingToken: expectedFencingToken } } }
     );
     if (result.modifiedCount !== 1) throw new ConflictException("Worker lease was claimed or operation changed concurrently.");
     return this.get(tenantId, operationId);
