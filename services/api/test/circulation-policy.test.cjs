@@ -38,3 +38,9 @@ test("fails closed on proxy reflection and snapshots data without property reads
   const proxy=new Proxy(checkoutInput(),{get(target,key,receiver){if(key==="dueAt")throw new Error("getter must not run");return Reflect.get(target,key,receiver);}});
   assert.equal(checkoutLibraryLoan(proxy,tenant,eligibility(),availability(),policy()).dueAt,"2026-12-15T10:00:00.000Z");
 });
+
+test("fails closed on revoked proxy circulation commands",()=>{
+  const revoked=Proxy.revocable(checkoutInput(),{});
+  revoked.revoke();
+  assert.throws(()=>checkoutLibraryLoan(revoked.proxy,tenant,eligibility(),availability(),policy()),BadRequestException);
+});
