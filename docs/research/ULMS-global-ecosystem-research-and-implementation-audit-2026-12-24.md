@@ -782,3 +782,43 @@ New exact-head merges since the previous checkpoint:
 - **Programme status:** 91 module rows, all In progress, 0 verified complete. These merges are partial hardening increments, not full module completion.
 
 The primary repository mainline at this checkpoint is `14898a23c03a5242064845b6f1735b5f90d33b42`; original repository mainline is `c7bc393b5ad642b0b47deb432ab734452f745a59`. Separate repository histories remain; no full source parity is claimed.
+
+
+### Global research refresh and parallel implementation checkpoint — 24 December 2026
+
+#### Additional global research reviewed
+
+The following official technical sources were rechecked and translated into ULMS-owned engineering decisions:
+
+- **Moodle:** its documented core-plus-plugin architecture reinforces upgrade-safe extension boundaries. ULMS should use a governed native extension model rather than patching core modules: https://docs.moodle.org/dev/Moodle_architecture
+- **Open edX:** its documented modular monolith, independently deployable applications and React micro-frontends demonstrate a way to separate high-change learning capabilities without forcing every domain into a distributed service: https://docs.openedx.org/en/latest/developers/references/developer_guide/architecture.html
+- **Frappe Education / OpenEduCat:** useful comparative coverage for admissions, student/teacher administration, fees, timetables, attendance, library and wider university operations: https://github.com/frappe/education and https://openeducat.org/solutions/erp-for-universities/
+- **MongoDB:** tenant architecture must be selected by scale, isolation and operational requirements; MongoDB documents shared-collection and database-per-tenant trade-offs and explicitly warns against one collection per tenant. Use multi-document ACID transactions for cross-document invariants, not indiscriminately for every operation: https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/ and https://www.mongodb.com/docs/manual/core/transactions/
+- **OWASP ASVS 5.0:** use its application-security verification requirements as a traceable engineering test baseline, not as a claim of certification: https://asvs.owasp.org/
+- **NIST Zero Trust:** continuously verify users, workloads, devices and service-to-service requests; do not treat network location or a previously authenticated session as blanket trust: https://csrc.nist.gov/glossary/term/zero_trust_architecture
+- **W3C WCAG 2.2:** use WCAG 2.2 AA as the cross-workspace accessibility target, with automated and manual acceptance; WCAG 2.2 is ISO/IEC 40500:2025: https://www.w3.org/WAI/standards-guidelines/wcag/
+
+These sources inform requirements and tests only. ULMS retains its own canonical domain models, engines, data, policy, keys, workflows and runtime. Optional interoperability adapters remain replaceable and non-essential to native operation.
+
+#### New exact-head implementation evidence
+
+The following development-repository changes merged after all five exact-head workflows passed:
+
+- **PPL-002 — PR #1120:** descriptor-safe staff-profile command snapshots; rejects accessors, hidden/symbol/unknown fields and hostile proxy reflection. Staff approval, employment lifecycle, permission provisioning and full cross-tenant/browser acceptance remain open.
+- **PPL-003 — PR #1121:** detached descriptor-safe responsibility assignment and array snapshots; hostile reflection fails closed. Tenant binding, reference validation, transactional overlap protection, APIs, approvals, audit/outbox and workspace acceptance remain open.
+- **REC-005 — PR #1122:** safe detached transcript input/record snapshots and bounded arrays. Transactional transcript persistence, issuer authorization/signing, revocation/reissue, rendering and registrar/student workspaces remain open.
+- **LIB-003 — PR #1123:** descriptor-safe circulation commands, eligibility, availability, holds and policy evidence. Durable atomic reservations, hold queues, authorization, fines integration and replica-set/browser acceptance remain open.
+- **FIN-002 — PR #1124:** strict descriptor validation and immutable ledger input snapshots. Durable transactional posting, database idempotency, authenticated APIs, payment integration and audit/outbox acceptance remain open.
+
+#### Current parallel work and validation boundary
+
+- **LRN-003 — PR #1131:** a new draft PR adds descriptor-based snapshots for learning-activity creation and completion inputs, rejects accessors/hidden/symbol/unknown properties and hostile reflection, clones Date inputs, and adds regression tests. At this checkpoint, governance and dependency-review checks passed; workspace install/typecheck/build, CodeQL and API container checks were still running. No test pass or merge is claimed.
+- **OFF-002 — PR #724** and **OPS-001 — PR #721** remain separate draft implementation streams; their remaining persistence, synchronization/worker lifecycle and end-to-end acceptance gates must not be hidden by policy-only hardening.
+- **COM-001 — PR #1128** remains a draft strict-input hardening increment.
+- **Catalogue/research refreshes — PRs #1126 and #1127** remain draft documentation changes. The five checks observed on #1126 passed, but draft state is not treated as merge authorization.
+
+#### Live scope and repository parity
+
+The canonical catalogue still has **91 unique modules: 91 In Progress, 0 Planned, 0 whole modules verified complete**. All changes above are partial increments. No production deployment or whole-module acceptance is claimed.
+
+At this checkpoint, development-repository main is 14898a23c03a5242064845b6f1735b5f90d33b42; original-repository main is c7bc393b5ad642b0b47deb432ab734452f745a59. Keep implementation evidence repository-specific. The two codebases have different layouts and histories; parity means equivalent capability, contracts, tenant/security guarantees, tests and documentation—not path equality or wholesale copying.
