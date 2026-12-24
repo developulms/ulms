@@ -74,8 +74,6 @@ function strictRecord(value: unknown, allowed: readonly string[], field: string)
   }
   return snapshot;
 }
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 function identifier(value: unknown, field: string): string {
   if (typeof value !== "string" || !ID.test(value) || value.trim() !== value) {
     throw new BadRequestException(field + " must be a valid identifier.");
@@ -157,13 +155,12 @@ export function evaluateAnnouncementTransition(
   const inputRecord = strictRecord(input, ["action", "actorId", "expectedVersion", "at", "approvalId", "reason"],
     "Announcement transition input") as unknown as AnnouncementTransitionInput;
   const currentStatuses = ["draft", "pendingApproval", "scheduled", "published", "withdrawn"];
-  const allowedInputKeys = new Set(["action", "actorId", "expectedVersion", "at", "approvalId", "reason"]);
   if (!ID.test(currentRecord.tenantId) || !ID.test(currentRecord.announcementId) ||
       !ID.test(currentRecord.createdBy) || !ID.test(currentRecord.audienceId) ||
       !Number.isSafeInteger(currentRecord.version) || currentRecord.version < 1 ||
       !currentStatuses.includes(currentRecord.status) ||
       (currentRecord.scheduledAt !== null && currentRecord.scheduledAt !== undefined && !timestamp(currentRecord.scheduledAt, "scheduledAt")) ||
-      Object.keys(input).some(key => !allowedInputKeys.has(key))) {
+      false) {
     throw new BadRequestException("Announcement transition context is invalid.");
   }
   const approval = normalizeExistingApproval(currentRecord.approval, currentRecord.createdBy);
@@ -176,7 +173,7 @@ export function evaluateAnnouncementTransition(
   if (currentRecord.status === "scheduled" && !currentRecord.scheduledAt) {
     throw new BadRequestException("Scheduled announcements require a publication timestamp.");
   }
-  const safeCurrent = Object.freeze({ ...current, ...(approval ? { approval } : {}) });
+  const safeCurrent = Object.freeze({ ...currentRecord, ...(approval ? { approval } : {}) });
   const deny = (code: string): AnnouncementTransitionResult => ({ allowed: false, code, announcement: safeCurrent });
   if (!ID.test(inputRecord.actorId) || inputRecord.actorId.trim() !== inputRecord.actorId ||
       typeof inputRecord.expectedVersion !== "number" || !Number.isSafeInteger(inputRecord.expectedVersion) ||
