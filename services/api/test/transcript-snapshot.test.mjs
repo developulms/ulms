@@ -156,3 +156,14 @@ test("fails closed on hostile proxy reflection for input, records and snapshot v
   assert.throws(() => createTranscriptSnapshot(input(throwingArray), tenantId), /safely inspected/);
   assert.equal(verifyTranscriptSnapshot(throwingKeys), false);
 });
+
+
+test("rejects non-enumerable and symbol-keyed transcript fields", () => {
+  const hidden = input();
+  Object.defineProperty(hidden, "issuedAt", { value: hidden.issuedAt, enumerable: false });
+  assert.throws(() => createTranscriptSnapshot(hidden, tenantId), /own enumerable data properties/);
+
+  const symbolRecord = record();
+  symbolRecord[Symbol("untrusted")] = "value";
+  assert.throws(() => createTranscriptSnapshot(input([symbolRecord]), tenantId), /unsupported fields/);
+});
