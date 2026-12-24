@@ -1460,3 +1460,7 @@ Companion PR #363 changes `apps/api/src/communications/notifications.service.ts`
 ### FIN-002 source mapping — 24 December 2026
 
 Primary PR #1096 hardens `services/api/src/finance/student-account-ledger-policy.ts` with descriptor-based immutable snapshots and hostile-object regression tests. All five exact-head workflows (ULMS CI, CodeQL, API container, dependency review and governance) were queued at the latest observation; no pass is claimed yet. PR remains draft/unmerged. Existing append-only ledger and balanced journal policies are foundations, not a production ledger service. Companion API source currently exposes only the `analytics` directory at its root, with no mapped finance implementation path. The companion module catalogue and frontend module-data record are mirrored, but source/runtime parity is not established. FIN-002 remains In Progress.
+
+### LIB-003 source mapping — 24 December 2026
+
+Primary PR #1097 hardens services/api/src/library/circulation-policy.ts with strict own enumerable data-descriptor snapshots across checkout, renewal, return, loss, policy, eligibility, availability and hold evidence. Dependency review and governance passed; CI, CodeQL and API container were running at last check. PR remains draft/unmerged. The companion API source has no mapped library directory; only module catalogue and frontend module-data status are mirrored. LIB-003 remains In Progress.
