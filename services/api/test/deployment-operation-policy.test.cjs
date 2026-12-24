@@ -19,3 +19,9 @@ test("prevents a new worker from taking over an unexpired lease and permits recl
   const expired={...active,expiresAt:"2026-12-23T09:59:00Z"};
   assert.equal(evaluateDeploymentWorkerLease(expired,next,{asOf:now,expectedFencingToken:3}).allowed,true);
 });
+
+test("binds queued execution audit actor to the authenticated worker identity",()=>{
+  assert.equal(evaluateDeploymentOperationTransition(operation,{...request,actorId:"operator-0002"},context).code,"WORKER_ACTOR_MISMATCH");
+  assert.equal(evaluateDeploymentOperationTransition(operation,request,{...context,workerId:"worker-0002"}).code,"WORKER_ACTOR_MISMATCH");
+  assert.equal(evaluateDeploymentOperationTransition(operation,request,context).allowed,true);
+});
