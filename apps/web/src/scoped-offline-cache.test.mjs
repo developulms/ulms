@@ -219,3 +219,21 @@ test("rejects accessor-backed trusted tenant and subject scope without invoking 
   assert.equal(calls, 0);
   await binding.dispose();
 });
+
+
+test("stored-entry getters are rejected without invocation during read and maintenance purge", async () => {
+  const storage = memoryStorage();
+  const cache = createScopedOfflineCache({ storage, now: () => 1000 });
+  await cache.put({ ...base, recordId: "read-entry", payload: { title: "safe" } });
+  const readEntry = [...storage.entries.values()].find(entry => entry.recordId === "read-entry");
+  let getterCalls = 0;
+  Object.defineProperty(readEntry, "tenantId", { enumerable: true, get() { getterCalls += 1; return "tenant-a"; } });
+  assert.equal(await cache.get({ ...base, recordId: "read-entry" }), null);
+  assert.equal(getterCalls, 0);
+
+  await cache.put({ ...base, recordId: "purge-entry", payload: { title: "safe" } });
+  const purgeEntry = [...storage.entries.values()].find(entry => entry.recordId === "purge-entry");
+  Object.defineProperty(purgeEntry, "createdAt", { enumerable: true, get() { getterCalls += 1; return 1000; } });
+  assert.equal(await cache.purgeExpired(), 1);
+  assert.equal(getterCalls, 0);
+});
