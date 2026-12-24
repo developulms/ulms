@@ -1464,3 +1464,8 @@ Primary PR #1096 hardens `services/api/src/finance/student-account-ledger-policy
 ### LIB-003 source mapping — 24 December 2026
 
 Primary PR #1097 hardens services/api/src/library/circulation-policy.ts with strict own enumerable data-descriptor snapshots across checkout, renewal, return, loss, policy, eligibility, availability and hold evidence. Dependency review and governance passed; CI, CodeQL and API container were running at last check. PR remains draft/unmerged. The companion API source has no mapped library directory; only module catalogue and frontend module-data status are mirrored. LIB-003 remains In Progress.
+
+
+### FIN-002 ledger boundary hardening — 24 December 2026
+
+Primary PR #1096: https://github.com/developulms/ulms/pull/1096. It changes `services/api/src/finance/student-account-ledger-policy.ts` to validate own enumerable data descriptors and copy them into a null-prototype snapshot. It rejects inherited, symbol, accessor-backed and non-enumerable fields, never invokes getters, and converts hostile proxy reflection errors to a fail-closed validation error. Regression tests were added. Exact PR head `3a2f299aecc8fbd49f98a7e1197ab16c50eaa28a`: API container, dependency review and repository governance passed; CodeQL and ULMS CI were still in progress at last check. PR remains draft/unmerged. The first branch iteration accidentally put tests in production source; this was corrected before the current head. FIN-002 remains In Progress. Companion finance source parity has not been established; only the module catalogue/frontend status records are mirrored.
