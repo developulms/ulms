@@ -22,16 +22,34 @@ export interface RefundRequest {
 function fail(message: string): never { throw new BadRequestException(message); }
 function strictRecord(value: unknown, allowed: readonly string[], required: readonly string[], field: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) fail(field + " must be a plain object.");
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
-  const keys = Reflect.ownKeys(value);
-  if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) fail(field + " contains unsupported fields.");
-  for (const key of keys) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || !("value" in descriptor)) fail(field + " cannot contain accessor properties.");
+  // Snapshot own data properties instead of returning the caller's object.
+  // This rejects non-enumerable fields and prevents proxy/getter-backed values
+  // from being re-read after validation.
+  let prototype: object | null;
+  let keys: (string | symbol)[];
+  let descriptors: PropertyDescriptorMap;
+  try {
+    prototype = Object.getPrototypeOf(value);
+    keys = Reflect.ownKeys(value);
+    descriptors = Object.getOwnPropertyDescriptors(value);
+  } catch {
+    return fail(field + " must be a safely readable plain object.");
   }
-  for (const key of required) if (!Object.prototype.hasOwnProperty.call(value, key)) fail(field + "." + key + " is required.");
-  return value as Record<string, unknown>;
+  if (prototype !== Object.prototype && prototype !== null) fail(field + " must be a plain object.");
+  if (keys.some(key => typeof key !== "string" || !allowed.includes(key))) fail(field + " contains unsupported fields.");
+
+  const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+  for (const key of keys as string[]) {
+    const descriptor = descriptors[key];
+    if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
+      fail(field + " must contain only enumerable data properties.");
+    }
+    snapshot[key] = descriptor.value;
+  }
+  for (const key of required) {
+    if (!Object.prototype.hasOwnProperty.call(snapshot, key)) fail(field + "." + key + " is required.");
+  }
+  return snapshot;
 }
 function identifier(value: unknown, field: string): string {
   if (typeof value !== "string" || !IDENTIFIER.test(value) || value.trim() !== value) fail(field + " must be a valid identifier.");
