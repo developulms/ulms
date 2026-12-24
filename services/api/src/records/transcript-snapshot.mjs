@@ -9,19 +9,78 @@ function invalid(field, message) {
 }
 
 function strictRecord(value, allowed, required, field) {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) invalid(field, "must be a plain object.");
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) invalid(field, "must be a plain object.");
-  const keys = Reflect.ownKeys(value);
+  let prototype;
+  let keys;
+  try {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) invalid(field, "must be a plain object.");
+    prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) invalid(field, "must be a plain object.");
+    keys = Reflect.ownKeys(value);
+  } catch (error) {
+    if (error instanceof TypeError && /must be a plain object|unsupported fields/.test(error.message)) throw error;
+    invalid(field, "could not be safely inspected.");
+  }
+
+  const snapshot = Object.create(null);
   for (const key of keys) {
     if (typeof key !== "string" || !allowed.includes(key)) invalid(field, "contains unsupported fields.");
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || !("value" in descriptor)) invalid(field, "cannot contain accessor properties.");
+    let descriptor;
+    try {
+      descriptor = Object.getOwnPropertyDescriptor(value, key);
+    } catch {
+      invalid(field, "could not be safely inspected.");
+    }
+    if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
+      invalid(field, "must contain only own enumerable data properties; accessor properties and non-enumerable properties are not allowed.");
+    }
+    snapshot[key] = descriptor.value;
   }
   for (const key of required) {
-    if (!Object.prototype.hasOwnProperty.call(value, key)) invalid(field + "." + key, "is required.");
+    if (!Object.prototype.hasOwnProperty.call(snapshot, key)) invalid(field + "." + key, "is required.");
   }
-  return value;
+  return snapshot;
+}
+
+function strictArray(value, field, maximum) {
+  let prototype;
+  let keys;
+  let lengthDescriptor;
+  try {
+    if (!Array.isArray(value)) invalid(field, "must be an array.");
+    prototype = Object.getPrototypeOf(value);
+    if (prototype !== Array.prototype) invalid(field, "must be a plain array.");
+    keys = Reflect.ownKeys(value);
+    lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+  } catch (error) {
+    if (error instanceof TypeError && /must be an array|plain array/.test(error.message)) throw error;
+    invalid(field, "could not be safely inspected.");
+  }
+
+  if (!lengthDescriptor || !("value" in lengthDescriptor) ||
+      !Number.isSafeInteger(lengthDescriptor.value) || lengthDescriptor.value < 0 ||
+      lengthDescriptor.value > maximum) {
+    invalid(field, "has an invalid length.");
+  }
+
+  const length = lengthDescriptor.value;
+  if (keys.length !== length + 1 || !keys.includes("length")) {
+    invalid(field, "must be dense and cannot contain extra properties.");
+  }
+
+  const snapshot = [];
+  for (let index = 0; index < length; index += 1) {
+    let descriptor;
+    try {
+      descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    } catch {
+      invalid(field, "could not be safely inspected.");
+    }
+    if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
+      invalid(field, "must be dense and contain only data elements.");
+    }
+    snapshot.push(descriptor.value);
+  }
+  return snapshot;
 }
 
 function text(value, field, max = 200) {
@@ -93,15 +152,14 @@ function normalizeRecord(value, index) {
 export function createTranscriptSnapshot(input, trustedTenantId) {
   const tenantId = identifier(trustedTenantId, "trustedTenantId");
   const source = strictRecord(input, ["studentId", "transcriptRevision", "issuedAt", "records"], ["studentId", "transcriptRevision", "issuedAt", "records"], "transcript input");
-  if (!Array.isArray(source.records) || source.records.length === 0 || source.records.length > 1000) {
-    invalid("records", "must be a non-empty array with at most 1000 items.");
-  }
+  const recordInputs = strictArray(source.records, "records", 1000);
+  if (recordInputs.length === 0) invalid("records", "must be a non-empty array with at most 1000 items.");
   const studentId = identifier(source.studentId, "studentId");
   const transcriptRevision = positiveInteger(source.transcriptRevision, "transcriptRevision");
   const issuedAt = timestamp(source.issuedAt, "issuedAt");
   const ids = new Set();
   const attempts = new Set();
-  const records = source.records.map((value, index) => {
+  const records = recordInputs.map((value, index) => {
     const record = normalizeRecord(value, index);
     if (ids.has(record.sourceResultId)) throw new RangeError("duplicate sourceResultId: " + record.sourceResultId);
     ids.add(record.sourceResultId);
