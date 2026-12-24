@@ -18,3 +18,11 @@ This is client-side partitioning and data minimization, not an authorization bou
 - Complete accessibility, PWA install/offline tests and security review of every proposed cacheable data category.
 
 OFF-002 remains **In progress**, not complete.
+
+## Additional hostile-input hardening — 24 December 2026
+
+The latest OFF-002 increment snapshots the tenant/verified-subject scope from own enumerable data properties only. It rejects inherited, hidden, symbol and accessor-backed scope properties and hostile Proxy reflection failures. The store uses the immutable normalized scope snapshot for key construction, reads, writes, listing and scope clearing rather than re-reading caller-controlled objects.
+
+Offline payload serialization now recursively constructs a safe JSON snapshot from own enumerable data descriptors. It rejects getters without invoking them, non-enumerable properties, symbol keys, sparse arrays, arrays with extra properties, unsafe prototypes and hostile Proxy reflection traps. This is input-hardening for browser persistence, not a server authorization boundary or encryption claim.
+
+Still outstanding: browser-backed IndexedDB integration and cross-browser tests; quota/eviction and upgrade recovery; explicit domain adapter opt-in; verified logout/tenant-switch cleanup integration; stale data revalidation; device trust and synchronization acceptance.
