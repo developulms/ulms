@@ -34,7 +34,7 @@ test("validates aggregation/value field combinations and time field", () => {
 });
 
 test("rejects sensitive, duplicate and excessive dimensions", () => {
-  for (const field of ["email", "studentId", "profile.name", "credentials.token"]) {
+  for (const field of ["email", "studentId", "student_id", "student_number", "learner_id", "staff_id", "employee_id", "person_id", "user_id", "national_id", "national_identifier", "passport_number", "birth_date", "date_of_birth", "profile.name", "credentials.token"]) {
     assert.throws(() => createMetricDefinition({ ...valid, dimensions: [field] }), TypeError);
   }
   assert.throws(() => createMetricDefinition({ ...valid, dimensions: ["courseId", "courseId"] }), TypeError);
@@ -54,4 +54,38 @@ test("rejects invalid lifecycle and non-plain payloads", () => {
   assert.throws(() => createMetricDefinition({ ...valid, lifecycle: "published" }), TypeError);
   assert.throws(() => createMetricDefinition(null), TypeError);
   assert.throws(() => createMetricDefinition([]), TypeError);
+});
+
+test("rejects accessor-backed and symbol properties without executing getters", () => {
+  let invoked = false;
+  const accessor = { ...valid };
+  Object.defineProperty(accessor, "metricId", {
+    enumerable: true,
+    get() { invoked = true; throw new Error("getter must not execute"); }
+  });
+  assert.throws(() => createMetricDefinition(accessor), /accessor-backed/);
+  assert.equal(invoked, false);
+
+  const withSymbol = { ...valid, [Symbol("untrusted")]: "value" };
+  assert.throws(() => createMetricDefinition(withSymbol), /symbol properties/);
+});
+
+test("rejects sparse, accessor-backed, subclassed and extended dimension arrays", () => {
+  const sparse = new Array(1);
+  assert.throws(() => createMetricDefinition({ ...valid, dimensions: sparse }), /dense native array/);
+
+  const accessor = [];
+  Object.defineProperty(accessor, "0", {
+    enumerable: true,
+    get() { throw new Error("dimension getter must not execute"); }
+  });
+  accessor.length = 1;
+  assert.throws(() => createMetricDefinition({ ...valid, dimensions: accessor }), /indexed data values/);
+
+  const extended = ["courseId"];
+  extended.untrusted = "extra";
+  assert.throws(() => createMetricDefinition({ ...valid, dimensions: extended }), /dense native array/);
+
+  class DimensionList extends Array {}
+  assert.throws(() => createMetricDefinition({ ...valid, dimensions: new DimensionList("courseId") }), /dense native array/);
 });
