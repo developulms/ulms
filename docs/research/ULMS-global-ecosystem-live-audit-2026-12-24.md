@@ -219,3 +219,27 @@ A follow-on security/audit increment was authored in PR #1077:
 - PR #1077 remains draft and has no verified test/CI result in this environment. It must be integrated after PR #1066 and #1076 in dependency order. This increment is not a complete MAC deployment implementation.
 
 The three-step MAC change chain is therefore: #1066 deployment operation lifecycle and fencing foundation; #1076 bind execution audit actor to trusted worker identity; #1077 persist lease claim/reclaim audit history. All three remain subject to review, rebase/stack reconciliation, exact-head CI and replica-set acceptance.
+
+
+## 12. Global standards and European credential research refresh — 24 December 2026
+
+Official source review confirms the following capabilities to study and independently implement in ULMS. These are research inputs and optional interchange boundaries, not runtime dependencies:
+
+- 1EdTech maintains specifications covering Edu-API, LTI, OneRoster, QTI, Caliper, CASE, Common Cartridge, Open Badges and Comprehensive Learner Records. ULMS maps these capabilities to its own institutional data fabric, tool runtime, roster model, assessment engine, event analytics, competency graph, content package engine and credential/learner-record services.
+- LTI describes secure remote-tool launches and service integrations. ULMS should keep its own identity, authorization, tenant context and execution sandbox authoritative; any LTI compatibility adapter remains optional and isolated.
+- QTI addresses exchange of assessment items, tests and result data. ULMS's native assessment engine must own item authoring, delivery, scoring, moderation, accommodations and immutable attempt history.
+- CASE addresses machine-readable competency frameworks and relationships. ULMS should own its competency graph, versioning, mapping and curriculum/outcome alignment.
+- Open Badges 3.0 aligns with W3C Verifiable Credentials Data Model v2.0 and supports achievement/skill claims, cryptographic proofs and learner presentations. ULMS should own issuer keys, signing policy, verification, revocation and learner consent; interoperability export is a boundary capability.
+- European Digital Credentials for Learning are multilingual, electronically sealed credentials with verification checks and learner-controlled sharing. ULMS should research ELM/eIDAS trust requirements and keep EU credential export/verification adapters independent from its native credential trust core.
+- MongoDB documents multi-document ACID transactions across replica sets and sharded clusters. ULMS should use transactions only where cross-document atomicity is necessary, with tenant-scoped repositories, bounded transaction work, idempotency, durable outbox and replica-set acceptance tests.
+
+Primary official research sources:
+- 1EdTech specifications catalogue: https://www.1edtech.org/specifications
+- 1EdTech LTI: https://www.1edtech.org/standards/lti
+- 1EdTech QTI: https://www.1edtech.org/standards/qti/index
+- 1EdTech CASE: https://www.1edtech.org/standards/case/about
+- Open Badges 3.0 specification: https://www.imsglobal.org/spec/ob/v3p0
+- European Digital Credentials: https://europass.europa.eu/en/european-digital-credentials
+- MongoDB transactions: https://www.mongodb.com/docs/manual/core/transactions/
+
+These specifications are not interchangeable with ULMS's own domain model. Any adapter must be replaceable, separately permissioned, tenant-scoped, auditable and disableable without disabling the native ULMS capability.
