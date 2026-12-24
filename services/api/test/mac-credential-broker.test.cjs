@@ -1,0 +1,61 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { MacCredentialBroker, UnconfiguredMacSecretResolver } = require("../dist/mac/mac-credential-broker");
+
+const scope = Object.freeze({
+  tenantId: "tenant-123",
+  providerId: "aws",
+  accountId: "account-01",
+  environment: "staging",
+  permission: "deployment.provision"
+});
+const reference = "vault://ulms/tenants/tenant-123/providers/aws/account-01/staging/deploy-token";
+
+test("resolves only a credential reference matching the complete requested scope", async () => {
+  const bytes = new Uint8Array([115, 101, 99, 114, 101, 116]);
+  let calls = 0;
+  const broker = new MacCredentialBroker({
+    async resolve(ref, requestedScope) {
+      calls += 1;
+      assert.equal(ref, reference);
+      assert.deepEqual(requestedScope, scope);
+      return bytes;
+    }
+  });
+  const result = await broker.withCredential(reference, scope, async secret => Buffer.from(secret).toString("utf8"));
+  assert.equal(result, "secret");
+  assert.equal(calls, 1);
+  assert.deepEqual([...bytes], [0, 0, 0, 0, 0, 0]);
+});
+
+test("rejects cross-tenant and cross-environment references before secret resolution", async () => {
+  let calls = 0;
+  const broker = new MacCredentialBroker({ async resolve() { calls += 1; return new Uint8Array([1]); } });
+  await assert.rejects(
+    broker.withCredential(reference.replace("tenant-123", "tenant-other"), scope, async () => undefined),
+    /does not match/
+  );
+  await assert.rejects(
+    broker.withCredential(reference, { ...scope, environment: "production" }, async () => undefined),
+    /does not match/
+  );
+  assert.equal(calls, 0);
+});
+
+test("wipes secret bytes even when the consumer fails", async () => {
+  const bytes = new Uint8Array([1, 2, 3, 4]);
+  const broker = new MacCredentialBroker({ async resolve() { return bytes; } });
+  await assert.rejects(
+    broker.withCredential(reference, scope, async () => { throw new Error("adapter failure"); }),
+    /adapter failure/
+  );
+  assert.deepEqual([...bytes], [0, 0, 0, 0]);
+});
+
+test("fails closed when no approved secret-manager adapter is configured", async () => {
+  const broker = new MacCredentialBroker(new UnconfiguredMacSecretResolver());
+  await assert.rejects(
+    broker.withCredential(reference, scope, async () => undefined),
+    /not configured/
+  );
+});
