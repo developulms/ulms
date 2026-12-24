@@ -600,7 +600,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "IAM-001"
     ],
     "status": "In progress",
-    "acceptance": "Authenticated self-service preference API with tenant-scoped strict MongoDB storage, unique tenant/subject key, immutable channel matrix, mandatory system in-app delivery, optimistic concurrency and transactional outbox metadata; responsive authenticated preference workspace is added. Remaining: apply preferences in each notification dispatch adapter, consent/version history, provider privacy controls and replica-set/browser acceptance."
+    "acceptance": "Authenticated self-service preference API with tenant-scoped strict MongoDB storage, unique tenant/subject key, immutable channel matrix, mandatory system in-app delivery, optimistic concurrency and transactional outbox metadata; responsive authenticated preference panel; draft PR #1086 adds recipient-aware in-app opt-out enforcement and durable suppression events. Email/push preferences remain stored only because external delivery adapters are not operational. Remaining: email/push dispatch adapters, consent/version history, provider privacy controls and replica-set/browser acceptance."
   },
   {
     "id": "MAC-001",
