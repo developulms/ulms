@@ -3,7 +3,7 @@ const FIELD = /^[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*){0,3}$/;
 const AGGREGATIONS = new Set(["count", "sum", "average", "minimum", "maximum", "distinct_count"]);
 const VISIBILITY = new Set(["tenant_private", "platform_aggregate_only"]);
 const LIFECYCLE = new Set(["draft", "active", "retired"]);
-const SENSITIVE_DIMENSION = /(?:^|[._])(email|phone|mobile|address|street|birth|dob|name|password|token|credential|nationalid|passport|studentid|staffid)(?:$|[._])/i;
+const SENSITIVE_DIMENSION = /(?:^|[._-])(email|phone|mobile|address|street|birth|birth[_-]?date|date[_-]?of[_-]?birth|dob|name|password|token|credential|national[_-]?(?:id|identifier)|passport(?:[_-]?(?:number|no))?|(?:student|learner|staff|employee|person|user)[_-]?(?:id|identifier|number|no))(?:$|[._-])/i;
 
 function plain(value: unknown): value is Record<string, any> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;

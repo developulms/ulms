@@ -34,7 +34,7 @@ test("validates aggregation/value field combinations and time field", () => {
 });
 
 test("rejects sensitive, duplicate and excessive dimensions", () => {
-  for (const field of ["email", "studentId", "profile.name", "credentials.token"]) {
+  for (const field of ["email", "studentId", "student_id", "student_number", "learner_id", "staff_id", "employee_id", "person_id", "user_id", "national_id", "national_identifier", "passport_number", "birth_date", "date_of_birth", "profile.name", "credentials.token"]) {
     assert.throws(() => createMetricDefinition({ ...valid, dimensions: [field] }), TypeError);
   }
   assert.throws(() => createMetricDefinition({ ...valid, dimensions: ["courseId", "courseId"] }), TypeError);

@@ -17,7 +17,7 @@ const ATTRIBUTE_KEYS = new Set([
   ...REFERENCE_KEYS, "resourceType", "durationSeconds", "completionPercent",
   "resultCategory", "deliveryMode", "deviceClass"
 ]);
-const SENSITIVE_KEY = /(?:email|phone|mobile|address|birth|dob|name|password|token|credential|studentid|staffid|nationalid|passport|free.?text|comment|message)/i;
+const SENSITIVE_KEY = /(?:email|phone|mobile|address|birth|birth[_-]?date|date[_-]?of[_-]?birth|dob|name|password|token|credential|(?:student|learner|staff|employee|person|user)[_-]?(?:id|identifier|number|no)|national[_-]?(?:id|identifier)|passport(?:[_-]?(?:number|no))?|free.?text|comment|message)/i;
 const TRUSTED_KEYS = new Set(["tenantId", "actorId", "actorType", "source", "recordedAt"]);
 
 export interface TrustedLearningEventContext {
