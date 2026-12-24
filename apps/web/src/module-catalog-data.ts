@@ -362,7 +362,7 @@ export const MODULE_CATALOG: readonly ModuleRecord[] = [
       "REC-004"
     ],
     "status": "In progress",
-    "acceptance": "Deterministic immutable transcript snapshot policy validates trusted tenant binding, finalized-result identifiers, course offering/attempt uniqueness, bounded credit precision, timezone-aware timestamps, strict input shape and canonical SHA-256 integrity checks; transactional storage, issuer authorization/signing, revocation/reissue, official rendering, student/registrar workspaces and replica-set/browser acceptance remain outstanding."
+    "acceptance": "Deterministic immutable transcript snapshots bind the trusted tenant and copy approved own enumerable data properties before validation; bounded dense record arrays, finalized-result identifiers, course offering/attempt uniqueness, credit precision, timezone-aware timestamps, hostile-proxy fail-closed handling and canonical SHA-256 integrity checks are covered by focused tests. Transactional storage, issuer authorization/signing, revocation/reissue, official rendering, student/registrar workspaces and replica-set/browser acceptance remain outstanding."
   },
   {
     "id": "PPL-001",
