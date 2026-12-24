@@ -11,6 +11,54 @@ import { IS_PUBLIC_ROUTE } from "../common/http/public.decorator";
 import { ALLOW_WITHOUT_TENANT } from "./allow-without-tenant.decorator";
 import { UlmsTenantRequest } from "./tenant.types";
 
+const MAX_TENANT_IDENTIFIER_LENGTH = 128;
+const MAX_TENANT_MEMBERSHIPS = 100;
+
+function readOwnDataProperty(value: object, key: string): { present: boolean; value?: unknown } {
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  if (!descriptor) return { present: false };
+  if (!descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+    throw new UnauthorizedException("The authenticated tenant membership is malformed.");
+  }
+  return { present: true, value: descriptor.value };
+}
+
+function isTenantIdentifier(value: unknown): value is string {
+  return typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= MAX_TENANT_IDENTIFIER_LENGTH &&
+    value.trim() === value;
+}
+
+function readTenantMemberships(principal: object): readonly string[] {
+  const subject = readOwnDataProperty(principal, "subjectId").value;
+  const membershipsValue = readOwnDataProperty(principal, "tenantIds").value;
+  if (!isTenantIdentifier(subject) || !Array.isArray(membershipsValue)) {
+    throw new UnauthorizedException("An authenticated tenant membership is required.");
+  }
+
+  if (
+    Object.getPrototypeOf(membershipsValue) !== Array.prototype ||
+    membershipsValue.length === 0 ||
+    membershipsValue.length > MAX_TENANT_MEMBERSHIPS ||
+    Reflect.ownKeys(membershipsValue).length !== membershipsValue.length + 1
+  ) {
+    throw new UnauthorizedException("The authenticated tenant membership is malformed.");
+  }
+
+  const memberships: string[] = [];
+  const seen = new Set<string>();
+  for (let index = 0; index < membershipsValue.length; index += 1) {
+    const item = readOwnDataProperty(membershipsValue, String(index));
+    if (!item.present || !isTenantIdentifier(item.value) || seen.has(item.value)) {
+      throw new UnauthorizedException("The authenticated tenant membership is malformed.");
+    }
+    seen.add(item.value);
+    memberships.push(item.value);
+  }
+  return Object.freeze(memberships);
+}
+
 @Injectable()
 export class TenantContextGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
@@ -29,41 +77,34 @@ export class TenantContextGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<UlmsTenantRequest>();
     const principal = request.user;
-
-    if (
-      !principal ||
-      typeof principal.subjectId !== "string" ||
-      principal.subjectId.trim().length === 0 ||
-      !Array.isArray(principal.tenantIds) ||
-      principal.tenantIds.length === 0 ||
-      principal.tenantIds.some((id) => typeof id !== "string" || id.trim().length === 0)
-    ) {
+    if (!principal || typeof principal !== "object" || Array.isArray(principal)) {
       throw new UnauthorizedException("An authenticated tenant membership is required.");
+    }
+
+    const tenantIds = readTenantMemberships(principal);
+    const activeTenantClaim = readOwnDataProperty(principal, "activeTenantId");
+    const activeTenantId = activeTenantClaim.value;
+    if (activeTenantClaim.present &&
+        (!isTenantIdentifier(activeTenantId) || !tenantIds.includes(activeTenantId))) {
+      throw new ForbiddenException("The active tenant is not part of the authenticated membership.");
     }
 
     const headerValue: unknown = request.headers["x-tenant-id"];
     if (Array.isArray(headerValue)) {
       throw new BadRequestException("X-Tenant-ID must be supplied at most once.");
     }
-    if (headerValue !== undefined &&
-        (typeof headerValue !== "string" || headerValue.length === 0 ||
-         headerValue.length > 128 || headerValue !== headerValue.trim())) {
+    if (headerValue !== undefined && !isTenantIdentifier(headerValue)) {
       throw new BadRequestException("X-Tenant-ID must be a non-empty, trimmed identifier of at most 128 characters.");
     }
 
     const requestedTenantId = headerValue as string | undefined;
-    const activeTenantId = principal.activeTenantId;
-    if (activeTenantId && !principal.tenantIds.includes(activeTenantId)) {
-      throw new ForbiddenException("The active tenant is not part of the authenticated membership.");
-    }
-
-    const tenantId = requestedTenantId || activeTenantId ||
-      (principal.tenantIds.length === 1 ? principal.tenantIds[0] : undefined);
+    const tenantId = requestedTenantId || activeTenantId as string | undefined ||
+      (tenantIds.length === 1 ? tenantIds[0] : undefined);
 
     if (!tenantId) {
       throw new BadRequestException("Select a tenant using X-Tenant-ID.");
     }
-    if (tenantId.length > 128 || !principal.tenantIds.includes(tenantId)) {
+    if (!tenantIds.includes(tenantId)) {
       throw new ForbiddenException("The authenticated identity is not a member of the selected tenant.");
     }
 
