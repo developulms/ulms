@@ -9,6 +9,8 @@ This increment starts OPS-001 with a pure job-envelope and retry policy. It bind
 - A job's tenant is supplied by trusted server context and is never accepted from the submitted job payload.
 - Job IDs and idempotency keys are bounded stable identifiers; job types use a controlled lowercase namespace.
 - Payloads must be plain JSON-compatible objects, bounded by nesting depth and serialized size, with prototype-manipulation keys and non-finite numbers rejected.
+- Envelope, retry-policy, nested object and array values are copied from own enumerable data descriptors. Accessors, symbols, hidden fields, sparse arrays, array extensions and hostile proxy reflection fail closed without invoking caller getters.
+- The normalized payload is a deeply frozen snapshot. Mutating the caller's original object after normalization cannot change the accepted job data.
 - Retry attempts, base delay, maximum delay and multiplier have explicit bounds. Retry delay is capped and uses one-based retry attempt numbering.
 - This policy does not itself enqueue, persist, execute, retry or acknowledge jobs.
 
