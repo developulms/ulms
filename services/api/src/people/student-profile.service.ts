@@ -63,6 +63,34 @@ function dateOnly(value: unknown): string | null {
   return value;
 }
 
+
+const PROFILE_COMMAND_FIELDS = ["legalGivenName", "legalFamilyName", "preferredName", "email", "phone", "dateOfBirth", "requestId", "expectedVersion"] as const;
+
+function normalizeStudentProfileCommand(input: unknown, trustedStudentId?: string): StudentProfileCommand {
+  if (!input || typeof input !== "object") throw new BadRequestException("Student profile command must be an object.");
+  try {
+    if (Array.isArray(input)) throw new BadRequestException("Student profile command must be a plain object.");
+    const prototype = Object.getPrototypeOf(input);
+    if (prototype !== Object.prototype && prototype !== null) throw new BadRequestException("Student profile command must be a plain object.");
+    const allowed = trustedStudentId === undefined ? ["studentId", ...PROFILE_COMMAND_FIELDS] : [...PROFILE_COMMAND_FIELDS];
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !allowed.includes(key)) throw new BadRequestException("Student profile command contains unsupported fields.");
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
+      if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) {
+        throw new BadRequestException("Student profile command cannot contain accessors or non-enumerable properties.");
+      }
+      snapshot[key] = descriptor.value;
+    }
+    const studentId = trustedStudentId ?? snapshot.studentId;
+    if (typeof studentId !== "string") throw new BadRequestException("studentId must be a string.");
+    return { ...snapshot, studentId } as unknown as StudentProfileCommand;
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException("Student profile command must be safely inspectable.");
+  }
+}
+
 @Injectable()
 export class StudentProfileService {
   constructor(
@@ -104,12 +132,17 @@ export class StudentProfileService {
     if (!link) throw new NotFoundException("No active student identity is linked to this account in the active institution.");
     const student = await this.students.findOne({ resourceType: "student", resourceId: link.studentResourceId, status: "active" });
     if (!student) throw new NotFoundException("The linked student record is not active in the active institution.");
-    return this.update({ ...command, studentId: link.studentResourceId }, "people.student.profile.self.manage");
+    return this.updateForStudent(link.studentResourceId, command, "people.student.profile.self.manage");
+  }
+
+  async updateForStudent(studentId: string, input: unknown, permission = "people.student.profile.manage") {
+    const command = normalizeStudentProfileCommand(input, studentId);
+    return this.update(command, permission);
   }
 
   async update(command: StudentProfileCommand, permission = "people.student.profile.manage") {
+    command = normalizeStudentProfileCommand(command);
     const context = this.tenantContext.require();
-    if (!command || typeof command !== "object" || Array.isArray(command)) throw new BadRequestException("Student profile command must be an object.");
     const studentId = requiredText(command.studentId, "studentId"); this.assertStudentId(studentId);
     this.authorize(studentId, permission);
     const legalGivenName = requiredText(command.legalGivenName, "legalGivenName");

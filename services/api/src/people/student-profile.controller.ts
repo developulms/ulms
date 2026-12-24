@@ -26,6 +26,6 @@ export class StudentProfileController {
   @RequireAccess({ permissions: ["people.student.profile.manage"] })
   @ApiOperation({ summary: "Create or optimistically update a tenant-scoped student profile" })
   update(@Param("studentId") studentId: string, @Body() input: Omit<StudentProfileCommand, "studentId">) {
-    return this.profiles.update({ ...input, studentId });
+    return this.profiles.updateForStudent(studentId, input);
   }
 }
