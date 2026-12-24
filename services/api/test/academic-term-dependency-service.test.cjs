@@ -195,3 +195,58 @@ test("term dependency identity rejects getters, inherited fields, symbols and un
   }
   assert.equal(getterInvoked, false);
 });
+
+
+test("dependency identity uses one immutable descriptor snapshot and never reads caller properties", async () => {
+  const { context, calls, service, session } = setup(calendar());
+  let getReads = 0;
+  let descriptorReads = 0;
+  const input = new Proxy({
+    calendarId: "calendar-1",
+    termCode: "T1",
+    dependencyType: "timetable",
+    dependencyId: "proxy-record"
+  }, {
+    get(target, property, receiver) {
+      getReads += 1;
+      throw new Error("caller-controlled get trap must not run");
+    },
+    getOwnPropertyDescriptor(target, property) {
+      descriptorReads += 1;
+      return Reflect.getOwnPropertyDescriptor(target, property);
+    }
+  });
+  const result = await context.run(
+    { tenantId: "university-a", subjectId: "worker" },
+    () => service.register(input, session)
+  );
+  assert.equal(result.calendarId, "calendar-1");
+  assert.equal(result.dependencyId, "proxy-record");
+  assert.equal(getReads, 0);
+  assert.equal(descriptorReads, 4);
+  assert.equal(calls.insert.document.calendarId, "calendar-1");
+  assert.equal(calls.insert.document.dependencyId, "proxy-record");
+});
+
+test("dependency identity rejects hostile ownKeys and descriptor reflection", async () => {
+  const hostileInputs = [
+    new Proxy({}, { ownKeys() { throw new Error("ownKeys trap"); } }),
+    new Proxy({
+      calendarId: "calendar-1", termCode: "T1",
+      dependencyType: "timetable", dependencyId: "record-1"
+    }, { getOwnPropertyDescriptor() { throw new Error("descriptor trap"); } })
+  ];
+  for (const input of hostileInputs) {
+    const { context, calls, service, session } = setup(calendar());
+    await context.run({ tenantId: "university-a", subjectId: "worker" }, async () => {
+      await assert.rejects(service.register(input, session), /Academic term dependency identity is invalid/);
+      await assert.rejects(service.releaseIfRegistered(input, session), /Academic term dependency identity is invalid/);
+      await assert.rejects(service.release(input, session), /Academic term dependency identity is invalid/);
+    });
+    assert.equal(calls.calendarFind, undefined);
+    assert.equal(calls.dependencyFind, undefined);
+    assert.equal(calls.guardUpdates.length, 0);
+    assert.equal(calls.insert, undefined);
+    assert.equal(calls.update, undefined);
+  }
+});
