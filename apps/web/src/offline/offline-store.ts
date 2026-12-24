@@ -32,7 +32,7 @@ export class OfflineRecordStore {
     try {
       const row = await this.readTransaction<StoredRecord | undefined>(db, store => store.get(offlineRecordKey(safeScope, storeName, recordId)));
       if (!row || row.tenantId !== safeScope.tenantId || row.subjectId !== safeScope.subjectId || row.storeName !== storeName) return null;
-      if (row.expiresAt <= this.now()) {
+      if (isOfflineRecordExpired(row.expiresAt, this.now())) {
         await this.writeTransaction(db, store => store.delete(row.key));
         return null;
       }
