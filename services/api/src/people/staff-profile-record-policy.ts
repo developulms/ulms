@@ -1,7 +1,8 @@
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 function record(value: unknown, allowed: readonly string[]): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Staff profile command must be a plain object");
+  if (!value || typeof value !== "object") throw new TypeError("Staff profile command must be a plain object");
   try {
+    if (Array.isArray(value)) throw new TypeError("Staff profile command must be a plain object");
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) throw new TypeError("Staff profile command must be a plain object");
     const keys = Reflect.ownKeys(value);
