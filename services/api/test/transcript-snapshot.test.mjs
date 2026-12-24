@@ -75,3 +75,84 @@ test("rejects invalid identity, revision, credits, dates and empty records", () 
 test("produces stable digest for identical content", () => {
   assert.equal(createTranscriptSnapshot(input(), tenantId).digest, createTranscriptSnapshot(input(), tenantId).digest);
 });
+
+
+test("snapshots proxy-backed inputs without invoking caller get traps", () => {
+  const originalRecord = record();
+  const originalRecords = [new Proxy(originalRecord, {
+    get() { throw new Error("record get trap must not run"); }
+  })];
+  const proxiedRecords = new Proxy(originalRecords, {
+    get() { throw new Error("array get trap must not run"); }
+  });
+  const originalInput = input(proxiedRecords);
+  const proxiedInput = new Proxy(originalInput, {
+    get() { throw new Error("input get trap must not run"); }
+  });
+
+  const snapshot = createTranscriptSnapshot(proxiedInput, tenantId);
+  assert.equal(verifyTranscriptSnapshot(snapshot), true);
+  assert.equal(snapshot.records[0].courseCode, "BIO101");
+});
+
+test("copies descriptor values so later caller mutation cannot alter a transcript", () => {
+  const sourceRecord = record();
+  const source = input([sourceRecord]);
+  const snapshot = createTranscriptSnapshot(source, tenantId);
+  const digest = snapshot.digest;
+
+  source.studentId = "student-other";
+  source.issuedAt = "2026-08-01T09:00:00.000Z";
+  sourceRecord.courseTitle = "Mutated after snapshot";
+  source.records.push(record({ sourceResultId: "result-2", courseOfferingId: "offering-2" }));
+
+  assert.equal(snapshot.studentId, "student-a");
+  assert.equal(snapshot.records.length, 1);
+  assert.equal(snapshot.records[0].courseTitle, "Foundations of Biology");
+  assert.equal(snapshot.digest, digest);
+  assert.equal(verifyTranscriptSnapshot(snapshot), true);
+});
+
+test("rejects sparse, decorated and accessor-backed record arrays without invoking getters", () => {
+  assert.throws(() => createTranscriptSnapshot(input(new Array(1)), tenantId), /dense/);
+
+  const decorated = [record()];
+  decorated.extra = true;
+  assert.throws(() => createTranscriptSnapshot(input(decorated), tenantId), /extra properties/);
+
+  let invoked = false;
+  const accessorRecords = [record()];
+  Object.defineProperty(accessorRecords, "0", {
+    enumerable: true,
+    get() {
+      invoked = true;
+      return record();
+    }
+  });
+  assert.throws(() => createTranscriptSnapshot(input(accessorRecords), tenantId), /data elements/);
+  assert.equal(invoked, false);
+});
+
+test("fails closed on hostile proxy reflection for input, records and snapshot verification", () => {
+  const base = input();
+  const throwingPrototype = new Proxy(base, {
+    getPrototypeOf() { throw new Error("prototype trap"); }
+  });
+  assert.throws(() => createTranscriptSnapshot(throwingPrototype, tenantId), /safely inspected/);
+
+  const throwingKeys = new Proxy(base, {
+    ownKeys() { throw new Error("ownKeys trap"); }
+  });
+  assert.throws(() => createTranscriptSnapshot(throwingKeys, tenantId), /safely inspected/);
+
+  const throwingDescriptor = new Proxy(base, {
+    getOwnPropertyDescriptor() { throw new Error("descriptor trap"); }
+  });
+  assert.throws(() => createTranscriptSnapshot(throwingDescriptor, tenantId), /safely inspected/);
+
+  const throwingArray = new Proxy([record()], {
+    ownKeys() { throw new Error("array ownKeys trap"); }
+  });
+  assert.throws(() => createTranscriptSnapshot(input(throwingArray), tenantId), /safely inspected/);
+  assert.equal(verifyTranscriptSnapshot(throwingKeys), false);
+});
