@@ -120,3 +120,10 @@ test("trusted student path identity cannot be overridden by request body", async
   await assert.rejects(service.updateForStudent("student-1", { ...command, studentId: "student-2" }), BadRequestException);
   assert.equal(state.writes, 0);
 });
+
+test("fails closed on revoked proxy student profile commands", async () => {
+  const { service } = setup();
+  const revoked = Proxy.revocable({ ...command }, {});
+  revoked.revoke();
+  await assert.rejects(service.update(revoked.proxy), BadRequestException);
+});
