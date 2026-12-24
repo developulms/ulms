@@ -21,32 +21,97 @@ export interface JobEnvelope {
   retry: JobRetryPolicy;
 }
 
+/** Copy only own enumerable data properties; never invoke caller-controlled getters. */
 function record(value: unknown, field: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value) ||
-      Object.getPrototypeOf(value) !== Object.prototype) {
-    throw new BadRequestException(`${field} must be a plain object.`);
+  try {
+    if (!value || typeof value !== "object" || Array.isArray(value) ||
+        Object.getPrototypeOf(value) !== Object.prototype) {
+      throw new BadRequestException(`${field} must be a plain object.`);
+    }
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== "string") {
+        throw new BadRequestException(`${field} contains an unsupported property.`);
+      }
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new BadRequestException(`${field} must contain only enumerable data properties.`);
+      }
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException(`${field} could not be safely inspected.`);
   }
-  return value as Record<string, unknown>;
 }
 
-function validateJsonValue(value: unknown, depth: number): void {
+function normalizeJsonArray(value: unknown[], depth: number): readonly unknown[] {
+  try {
+    if (Object.getPrototypeOf(value) !== Array.prototype) {
+      throw new BadRequestException("Job payload arrays must be plain arrays.");
+    }
+    const keys = Reflect.ownKeys(value);
+    const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+    const length = lengthDescriptor?.value;
+    if (!Number.isSafeInteger(length) || length < 0 || keys.length !== length + 1) {
+      throw new BadRequestException("Job payload arrays must be dense and contain no extra properties.");
+    }
+    for (const key of keys) {
+      if (key === "length") continue;
+      if (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= length) {
+        throw new BadRequestException("Job payload arrays contain an unsupported property.");
+      }
+    }
+    const output: unknown[] = [];
+    for (let index = 0; index < length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new BadRequestException("Job payload arrays must contain only data elements.");
+      }
+      output.push(normalizeJsonValue(descriptor.value, depth + 1));
+    }
+    return Object.freeze(output);
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException("Job payload array could not be safely inspected.");
+  }
+}
+
+function normalizeJsonValue(value: unknown, depth: number): unknown {
   if (depth > MAX_DEPTH) throw new BadRequestException("Job payload exceeds the maximum nesting depth.");
-  if (value === null || typeof value === "string" || typeof value === "boolean") return;
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new BadRequestException("Job payload contains a non-finite number.");
-    return;
+    return value;
   }
-  if (Array.isArray(value)) {
-    for (const item of value) validateJsonValue(item, depth + 1);
-    return;
+  try {
+    if (Array.isArray(value)) return normalizeJsonArray(value, depth);
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException("Job payload could not be safely inspected.");
   }
-  const object = record(value, "Job payload value");
-  for (const [key, item] of Object.entries(object)) {
+  const input = record(value, "Job payload value");
+  const output: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+  for (const [key, item] of Object.entries(input)) {
     if (key === "__proto__" || key === "prototype" || key === "constructor") {
       throw new BadRequestException("Job payload contains a prohibited property.");
     }
-    validateJsonValue(item, depth + 1);
+    output[key] = normalizeJsonValue(item, depth + 1);
   }
+  return Object.freeze(output);
+}
+
+function normalizeJsonObject(value: unknown, field: string): Record<string, unknown> {
+  const input = record(value, field);
+  const output: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+  for (const [key, item] of Object.entries(input)) {
+    if (key === "__proto__" || key === "prototype" || key === "constructor") {
+      throw new BadRequestException("Job payload contains a prohibited property.");
+    }
+    output[key] = normalizeJsonValue(item, 1);
+  }
+  return Object.freeze(output);
 }
 
 function normalizeRetryPolicy(value: unknown): JobRetryPolicy {
@@ -85,8 +150,7 @@ export function normalizeJobEnvelope(input: unknown, trustedTenantId: unknown): 
   if (typeof value.jobType !== "string" || !JOB_TYPE.test(value.jobType)) {
     throw new BadRequestException("Job type is invalid.");
   }
-  const payload = record(value.payload, "Job payload");
-  validateJsonValue(payload, 0);
+  const payload = normalizeJsonObject(value.payload, "Job payload");
   const serialized = JSON.stringify(payload);
   if (Buffer.byteLength(serialized, "utf8") > MAX_PAYLOAD_BYTES) {
     throw new BadRequestException("Job payload exceeds the maximum serialized size.");
@@ -96,7 +160,7 @@ export function normalizeJobEnvelope(input: unknown, trustedTenantId: unknown): 
     tenantId: trustedTenantId,
     jobType: value.jobType,
     idempotencyKey: value.idempotencyKey,
-    payload: Object.freeze({ ...payload }),
+    payload,
     retry: normalizeRetryPolicy(value.retry)
   });
 }
