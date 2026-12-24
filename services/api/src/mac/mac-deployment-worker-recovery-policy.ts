@@ -27,20 +27,56 @@ export function evaluateMacWorkerRecovery(context: MacWorkerOutcomeContext): Mac
   const reject = (code: string): MacWorkerRecoveryDecision =>
     Object.freeze({ action: "hold", code, retryAfterMs: null, requiresReconciliation: false });
 
-  if (!context || typeof context !== "object" || Array.isArray(context) ||
-      Object.keys(context).some((key) => ![
-        "attempt", "maxAttempts", "cancellationRequested", "providerOutcome",
-        "failureClass", "idempotencyKey", "resourceOwnershipVerified"
-      ].includes(key)) ||
-      !Number.isSafeInteger(context.attempt) || context.attempt < 1 ||
-      !Number.isSafeInteger(context.maxAttempts) || context.maxAttempts < 1 ||
-      context.attempt > context.maxAttempts ||
-      typeof context.cancellationRequested !== "boolean" ||
-      !["not-started", "confirmed-success", "confirmed-failure", "unknown"].includes(context.providerOutcome) ||
-      ![null, "transient", "permanent", "unknown"].includes(context.failureClass) ||
-      typeof context.idempotencyKey !== "string" ||
-      !/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/.test(context.idempotencyKey) ||
-      typeof context.resourceOwnershipVerified !== "boolean") return reject("INVALID_RECOVERY_CONTEXT");
+  const allowedKeys = [
+    "attempt", "maxAttempts", "cancellationRequested", "providerOutcome",
+    "failureClass", "idempotencyKey", "resourceOwnershipVerified"
+  ] as const;
+  if (!context || typeof context !== "object" || Array.isArray(context)) {
+    return reject("INVALID_RECOVERY_CONTEXT");
+  }
+
+  // Read only own enumerable data properties. Inherited values, getters,
+  // symbols, decorated records and hostile proxy failures must not influence
+  // a privileged recovery decision.
+  let safeContext: MacWorkerOutcomeContext;
+  try {
+    const prototype = Object.getPrototypeOf(context);
+    if (prototype !== Object.prototype && prototype !== null) {
+      return reject("INVALID_RECOVERY_CONTEXT");
+    }
+    const keys = Reflect.ownKeys(context);
+    if (keys.some((key) => typeof key !== "string" ||
+        !allowedKeys.includes(key as (typeof allowedKeys)[number]))) {
+      return reject("INVALID_RECOVERY_CONTEXT");
+    }
+    const descriptors = Object.getOwnPropertyDescriptors(context);
+    if (keys.some((key) => {
+      const descriptor = descriptors[key as string];
+      return !descriptor || !descriptor.enumerable || !("value" in descriptor);
+    })) {
+      return reject("INVALID_RECOVERY_CONTEXT");
+    }
+    const values = Object.fromEntries(
+      allowedKeys.map((key) => [key, descriptors[key]?.value])
+    );
+    safeContext = values as unknown as MacWorkerOutcomeContext;
+  } catch {
+    return reject("INVALID_RECOVERY_CONTEXT");
+  }
+
+  if (!Number.isSafeInteger(safeContext.attempt) || safeContext.attempt < 1 ||
+      !Number.isSafeInteger(safeContext.maxAttempts) || safeContext.maxAttempts < 1 ||
+      safeContext.attempt > safeContext.maxAttempts ||
+      typeof safeContext.cancellationRequested !== "boolean" ||
+      !["not-started", "confirmed-success", "confirmed-failure", "unknown"].includes(safeContext.providerOutcome) ||
+      ![null, "transient", "permanent", "unknown"].includes(safeContext.failureClass) ||
+      typeof safeContext.idempotencyKey !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/.test(safeContext.idempotencyKey) ||
+      typeof safeContext.resourceOwnershipVerified !== "boolean") {
+    return reject("INVALID_RECOVERY_CONTEXT");
+  }
+
+  context = safeContext;
 
   if (!context.resourceOwnershipVerified) return reject("RESOURCE_OWNERSHIP_UNVERIFIED");
 
