@@ -9,3 +9,26 @@ test("rejects duplicate IDs and idempotency keys",()=>{const first=appendStudent
 test("rejects scope changes and malformed money",()=>{const first=appendStudentLedgerEntry(null,entry());for(const change of [{tenantId:"tenant-b"},{accountId:"account-b"},{currency:"USD"},{amountMinor:0},{amountMinor:1.5},{amountMinor:-1},{direction:"refund"},{currency:"eur"},{unexpected:true}])assert.throws(()=>appendStudentLedgerEntry(first,entry({entryId:"entry-002",idempotencyKey:"key-002",...change})),BadRequestException);});
 test("reverses an entry once with an exact opposite amount",()=>{const charge=appendStudentLedgerEntry(null,entry());const reversed=appendStudentLedgerEntry(charge,entry({entryId:"entry-reversal",direction:"credit",sourceType:"reversal",sourceId:"entry-001",idempotencyKey:"reverse-001",reversesEntryId:"entry-001",reason:"Correcting duplicate charge"}));assert.equal(reversed.balanceMinor,0);assert.throws(()=>appendStudentLedgerEntry(reversed,entry({entryId:"entry-reversal-2",direction:"credit",sourceType:"reversal",sourceId:"entry-001",idempotencyKey:"reverse-002",reversesEntryId:"entry-001",reason:"Second reversal"})),BadRequestException);assert.throws(()=>appendStudentLedgerEntry(charge,entry({entryId:"entry-bad",direction:"credit",sourceType:"reversal",sourceId:"entry-001",idempotencyKey:"reverse-bad",amountMinor:1,reversesEntryId:"entry-001",reason:"Incorrect reversal"})),BadRequestException);});
 test("requires valid timeline, actor, reason and reversal source",()=>{for(const change of [{effectiveAt:"tomorrow"},{effectiveAt:"2026-12-03T00:00:00.000Z"},{actorId:""},{reason:" "},{sourceId:""},{sourceType:"reversal"}])assert.throws(()=>appendStudentLedgerEntry(null,entry(change)),BadRequestException);});
+
+test("rejects inherited, symbol and non-enumerable ledger fields",()=>{
+  const inherited=Object.assign(Object.create({tenantId:"tenant-a"}),entry());
+  delete inherited.tenantId;
+  assert.throws(()=>appendStudentLedgerEntry(null,inherited),BadRequestException);
+  const symbol=entry(); symbol[Symbol("hidden")]="unexpected";
+  assert.throws(()=>appendStudentLedgerEntry(null,symbol),BadRequestException);
+  const hidden=entry(); Object.defineProperty(hidden,"actorId",{value:"billing-worker",enumerable:false});
+  assert.throws(()=>appendStudentLedgerEntry(null,hidden),BadRequestException);
+});
+test("rejects accessor-backed ledger fields without invoking getters",()=>{
+  let invoked=false; const accessor=entry();
+  Object.defineProperty(accessor,"amountMinor",{enumerable:true,get(){invoked=true;return 125000;}});
+  assert.throws(()=>appendStudentLedgerEntry(null,accessor),BadRequestException);
+  assert.equal(invoked,false);
+});
+test("fails closed on hostile ledger proxies and snapshots values without property reads",()=>{
+  const hostile=new Proxy(entry(),{ownKeys(){throw new Error("reflection blocked");}});
+  assert.throws(()=>appendStudentLedgerEntry(null,hostile),BadRequestException);
+  const proxy=new Proxy(entry(),{get(target,key,receiver){if(key==="amountMinor")throw new Error("getter must not run");return Reflect.get(target,key,receiver);}});
+  const result=appendStudentLedgerEntry(null,proxy);
+  assert.equal(result.entries[0].amountMinor,125000);
+});
