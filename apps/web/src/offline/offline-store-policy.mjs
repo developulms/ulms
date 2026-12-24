@@ -4,6 +4,17 @@ const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 export const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_RECORD_BYTES = 256 * 1024;
+export const MAX_PAYLOAD_NODES = 5000;
+
+function consumeNode(budget) {
+  budget.nodes += 1;
+  if (budget.nodes > MAX_PAYLOAD_NODES) throw new RangeError("Offline data exceeds the maximum total node count.");
+}
+function consumeText(value, budget) {
+  const bytes = new TextEncoder().encode(value).byteLength;
+  if (bytes > MAX_RECORD_BYTES - budget.textBytes) throw new RangeError("Offline data exceeds the aggregate text size limit.");
+  budget.textBytes += bytes;
+}
 
 export function snapshotOfflineScope(scope) {
   try {
@@ -40,9 +51,12 @@ export function normalizeOfflineTtl(ttlMs = DEFAULT_TTL_MS) {
 }
 export function serializeOfflineValue(value) {
   const seen = new WeakSet();
+  const budget = { nodes: 0, textBytes: 0 };
   function snapshot(item, depth) {
+    consumeNode(budget);
     if (depth > 16) throw new TypeError("Offline data exceeds the maximum nesting depth.");
-    if (item === null || typeof item === "string" || typeof item === "boolean") return item;
+    if (typeof item === "string") { consumeText(item, budget); return item; }
+    if (item === null || typeof item === "boolean") return item;
     if (typeof item === "number") {
       if (!Number.isFinite(item)) throw new TypeError("Offline data numbers must be finite.");
       return item;
@@ -74,6 +88,7 @@ export function serializeOfflineValue(value) {
         if (typeof key !== "string" || key === "__proto__" || key === "prototype" || key === "constructor" || FORBIDDEN_KEYS.test(key)) {
           throw new TypeError("Offline records cannot contain protected, symbol or personal-data fields.");
         }
+        consumeText(key, budget);
         const descriptor = Object.getOwnPropertyDescriptor(item, key);
         if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) throw new TypeError("Offline records cannot contain accessors or hidden properties.");
         result[key] = snapshot(descriptor.value, depth + 1);
