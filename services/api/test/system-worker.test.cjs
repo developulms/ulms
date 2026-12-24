@@ -155,3 +155,49 @@ test("system-worker audit writer records explicit cancellation outcomes", async 
   });
   assert.equal(inserted.outcome, "cancelled");
 });
+
+
+test("system-worker context rejects hostile proxy reflection without leaking reflection errors", async () => {
+  const cases = [
+    new Proxy(validIdentity(), { ownKeys() { throw new Error("blocked ownKeys"); } }),
+    new Proxy(validIdentity(), { getPrototypeOf() { throw new Error("blocked prototype"); } }),
+    new Proxy(validIdentity(), { getOwnPropertyDescriptor() { throw new Error("blocked descriptor"); } })
+  ];
+  for (const identity of cases) {
+    await assert.rejects(
+      contextFor(async () => identity).runVerified("signed-token", () => undefined),
+      UnauthorizedException
+    );
+  }
+});
+
+test("system-worker permission snapshot reads array length by descriptor and never invokes getters", async () => {
+  let lengthReads = 0;
+  const permissions = new Proxy(["outbox.dispatch", "audit.write"], {
+    get(target, property, receiver) {
+      if (property === "length") lengthReads += 1;
+      return Reflect.get(target, property, receiver);
+    }
+  });
+  const context = contextFor(async () => validIdentity({ permissions }));
+  await context.runVerified("signed-token", () => {
+    context.assertPermission("outbox.dispatch");
+    context.assertPermission("audit.write");
+  });
+  assert.equal(lengthReads, 0);
+});
+
+test("system-worker permission snapshot rejects accessor and extra-property arrays without invoking accessors", async () => {
+  let getterCalls = 0;
+  const permissions = ["outbox.dispatch", "audit.write"];
+  Object.defineProperty(permissions, "0", {
+    enumerable: true,
+    configurable: true,
+    get() { getterCalls += 1; return "outbox.dispatch"; }
+  });
+  await assert.rejects(
+    contextFor(async () => validIdentity({ permissions })).runVerified("signed-token", () => undefined),
+    UnauthorizedException
+  );
+  assert.equal(getterCalls, 0);
+});
