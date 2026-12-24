@@ -205,3 +205,17 @@ A focused stacked PR was created:
 - PR #1076 is draft and intentionally stacked on #1066 because the policy module is introduced there. The exact-head workflow query returned no runs at the time of this update. Tests have not been executed in this environment. Do not merge before #1066 is reviewed/merged, the stack is reconciled, and exact-head CI passes.
 
 This is a focused security increment, not a complete MAC deployment engine or completed module.
+
+
+## 11. MAC deployment lease audit increment — 24 December 2026
+
+A follow-on security/audit increment was authored in PR #1077:
+- URL: https://github.com/developulms/ulms/pull/1077
+- Branch: `fix/mac-worker-lease-audit`
+- Head: `c5dec715039b8a940c4aa46264bfdb67dc00f596`
+- Base: `fix/mac-worker-actor-binding` (PR #1076), which is stacked on PR #1066.
+- Adds append-only `leaseHistory` entries for deployment worker lease claims and reclaims, recording worker ID, fencing token, claim timestamp, expiry and previous fencing token.
+- Adds replica-set integration assertions for the initial claim and subsequent reclaim audit records.
+- PR #1077 remains draft and has no verified test/CI result in this environment. It must be integrated after PR #1066 and #1076 in dependency order. This increment is not a complete MAC deployment implementation.
+
+The three-step MAC change chain is therefore: #1066 deployment operation lifecycle and fencing foundation; #1076 bind execution audit actor to trusted worker identity; #1077 persist lease claim/reclaim audit history. All three remain subject to review, rebase/stack reconciliation, exact-head CI and replica-set acceptance.
