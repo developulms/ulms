@@ -6,7 +6,11 @@ const ALLOWED_KINDS = new Set([
 const MAX_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_PAYLOAD_BYTES = 256 * 1024;
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const SENSITIVE_FIELD = /(password|secret|token|authorization|cookie|session|credential|private.?key|access.?key|refresh.?token)/i;
+const SENSITIVE_FIELD = /(password|secret|token|authorization|cookie|session|credential|private.?key|access.?key|refresh.?token|student|person|email|phone|address|grade|score|attendance|payment|invoice|financial)/i;
+const MAX_PAYLOAD_NODES = 5000;
+const MAX_PAYLOAD_DEPTH = 16;
+const MAX_OBJECT_FIELDS = 200;
+const MAX_ARRAY_ITEMS = 2000;
 
 function validScopeId(value) {
   return typeof value === "string" && SAFE_ID.test(value);
@@ -46,22 +50,89 @@ function isValidStoredEntry(entry, timestamp) {
   }
 }
 
+function snapshotOwnDataRecord(value, allowedKeys) {
+  try {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return null;
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string" || !allowedKeys.includes(key)) || keys.length !== allowedKeys.length) return null;
+    const result = Object.create(null);
+    for (const key of keys) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) return null;
+      result[key] = descriptor.value;
+    }
+    return result;
+  } catch { return null; }
+}
+
 function assertSafePayload(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    throw new TypeError("OFFLINE_PAYLOAD_INVALID");
-  }
-  const json = JSON.stringify(payload);
-  if (typeof json !== "string" || new TextEncoder().encode(json).byteLength > MAX_PAYLOAD_BYTES) {
-    throw new TypeError("OFFLINE_PAYLOAD_TOO_LARGE");
-  }
-  const visit = value => {
-    if (!value || typeof value !== "object") return;
-    for (const [key, nested] of Object.entries(value)) {
-      if (SENSITIVE_FIELD.test(key)) throw new TypeError("OFFLINE_SENSITIVE_FIELD_REJECTED");
-      visit(nested);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new TypeError("OFFLINE_PAYLOAD_INVALID");
+  const seen = new WeakSet();
+  const budget = { nodes: 0, bytes: 0 };
+  const consumeText = value => {
+    budget.bytes += new TextEncoder().encode(value).byteLength;
+    if (budget.bytes > MAX_PAYLOAD_BYTES) throw new TypeError("OFFLINE_PAYLOAD_TOO_LARGE");
+  };
+  const visit = (value, depth) => {
+    budget.nodes += 1;
+    if (budget.nodes > MAX_PAYLOAD_NODES || depth > MAX_PAYLOAD_DEPTH) throw new TypeError("OFFLINE_PAYLOAD_RESOURCE_LIMIT");
+    if (value === null || typeof value === "boolean") return value;
+    if (typeof value === "string") { consumeText(value); return value; }
+    if (typeof value === "number") {
+      if (!Number.isFinite(value)) throw new TypeError("OFFLINE_PAYLOAD_INVALID");
+      return value;
+    }
+    if (!value || typeof value !== "object") throw new TypeError("OFFLINE_PAYLOAD_INVALID");
+    if (seen.has(value)) throw new TypeError("OFFLINE_PAYLOAD_INVALID");
+    seen.add(value);
+    try {
+      if (Array.isArray(value)) {
+        if (Object.getPrototypeOf(value) !== Array.prototype) throw new TypeError("OFFLINE_PAYLOAD_INVALID");
+        const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+        const length = lengthDescriptor?.value;
+        if (!Number.isSafeInteger(length) || length < 0 || length > MAX_ARRAY_ITEMS) throw new TypeError("OFFLINE_PAYLOAD_RESOURCE_LIMIT");
+        const keys = Reflect.ownKeys(value);
+        if (keys.length !== length + 1 || keys.some(key => key !== "length" &&
+            (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= length))) {
+          throw new TypeError("OFFLINE_PAYLOAD_INVALID");
+        }
+        const result = [];
+        for (let index = 0; index < length; index += 1) {
+          const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+          if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+            throw new TypeError("OFFLINE_PAYLOAD_INVALID");
+          }
+          result.push(visit(descriptor.value, depth + 1));
+        }
+        return result;
+      }
+      const prototype = Object.getPrototypeOf(value);
+      if (prototype !== Object.prototype && prototype !== null) throw new TypeError("OFFLINE_PAYLOAD_INVALID");
+      const keys = Reflect.ownKeys(value);
+      if (keys.length > MAX_OBJECT_FIELDS) throw new TypeError("OFFLINE_PAYLOAD_RESOURCE_LIMIT");
+      const result = Object.create(null);
+      for (const key of keys) {
+        if (typeof key !== "string" || key === "__proto__" || key === "prototype" || key === "constructor" || SENSITIVE_FIELD.test(key)) {
+          throw new TypeError(SENSITIVE_FIELD.test(String(key)) ? "OFFLINE_SENSITIVE_FIELD_REJECTED" : "OFFLINE_PAYLOAD_INVALID");
+        }
+        consumeText(key);
+        const descriptor = Object.getOwnPropertyDescriptor(value, key);
+        if (!descriptor || descriptor.enumerable !== true || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+          throw new TypeError("OFFLINE_PAYLOAD_INVALID");
+        }
+        result[key] = visit(descriptor.value, depth + 1);
+      }
+      return result;
+    } catch (error) {
+      if (error instanceof TypeError) throw error;
+      throw new TypeError("OFFLINE_PAYLOAD_INVALID");
     }
   };
-  visit(payload);
+  const safe = visit(payload, 0);
+  const json = JSON.stringify(safe);
+  if (typeof json !== "string" || new TextEncoder().encode(json).byteLength > MAX_PAYLOAD_BYTES) throw new TypeError("OFFLINE_PAYLOAD_TOO_LARGE");
   return JSON.parse(json);
 }
 
@@ -87,10 +158,11 @@ export function createScopedOfflineCache({ storage, now = () => Date.now() }) {
     async get({ tenantId, subjectId, kind, recordId }) {
       const scope = scopeKey(tenantId, subjectId);
       const key = recordKey(scope, kind, recordId);
-      const entry = await storage.get(key);
-      if (!entry) return null;
+      const rawEntry = await storage.get(key);
+      if (!rawEntry) return null;
+      const entry = snapshotOwnDataRecord(rawEntry, ["key", "scope", "tenantId", "subjectId", "kind", "recordId", "createdAt", "expiresAt", "payload"]);
       const timestamp = now();
-      if (!isValidStoredEntry(entry, timestamp) || entry.scope !== scope ||
+      if (!entry || !isValidStoredEntry(entry, timestamp) || entry.scope !== scope ||
           entry.tenantId !== tenantId || entry.subjectId !== subjectId ||
           entry.kind !== kind || entry.recordId !== recordId || entry.key !== key) {
         await storage.delete(key);
@@ -107,9 +179,16 @@ export function createScopedOfflineCache({ storage, now = () => Date.now() }) {
       const timestamp = now();
       const entries = await storage.listAll();
       let removed = 0;
-      for (const entry of entries) {
-        if (!isValidStoredEntry(entry, timestamp)) {
+      for (const rawEntry of entries) {
+        const entry = snapshotOwnDataRecord(rawEntry, ["key", "scope", "tenantId", "subjectId", "kind", "recordId", "createdAt", "expiresAt", "payload"]);
+        if (!entry || !isValidStoredEntry(entry, timestamp)) {
           if (entry && typeof entry.key === "string") await storage.delete(entry.key);
+          else if (rawEntry && typeof rawEntry === "object") {
+            try {
+              const descriptor = Object.getOwnPropertyDescriptor(rawEntry, "key");
+              if (descriptor && Object.prototype.hasOwnProperty.call(descriptor, "value") && typeof descriptor.value === "string") await storage.delete(descriptor.value);
+            } catch { /* malformed entry has no safely readable deletion key */ }
+          }
           removed += 1;
         }
       }
@@ -208,10 +287,10 @@ export function bindScopedOfflineCacheLifecycle({
   const readScope = () => {
     try {
       const value = getScope();
-      if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-      const scope = { tenantId: value.tenantId, subjectId: value.subjectId };
+      const scope = snapshotOwnDataRecord(value, ["tenantId", "subjectId"]);
+      if (!scope) return null;
       scopeKey(scope.tenantId, scope.subjectId);
-      return scope;
+      return { tenantId: scope.tenantId, subjectId: scope.subjectId };
     } catch (error) {
       onError(error);
       return null;
