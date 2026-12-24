@@ -5,7 +5,7 @@ import { SystemWorkerContextService } from "../system-workers/system-worker-cont
 import { SystemWorkerMongoService } from "../system-workers/system-worker-mongo.service";
 import { TenantContextService } from "../tenancy/tenant-context.service";
 import { TenantMongoCollection, TenantOwnedDocument } from "../tenancy/tenant-mongo-collection";
-import { evaluateDeploymentWorkerLease } from "./deployment-operation-policy";
+import { evaluateDeploymentWorkerLease, evaluateDeploymentWorkerLeaseRenewal } from "./deployment-operation-policy";
 
 interface MacQueuedOperation extends TenantOwnedDocument {
   operationId: string;
@@ -139,4 +139,87 @@ export class MacDeploymentQueueRepository {
       throw error;
     }
   }
+
+  async renewLease(
+    claim: MacDeploymentLeaseClaim,
+    leaseDurationMs = 120_000
+  ): Promise<MacDeploymentLeaseClaim> {
+    if (!Number.isInteger(leaseDurationMs) || leaseDurationMs < 10_000 || leaseDurationMs > 300_000) {
+      throw new Error("MAC worker lease duration must be between 10 seconds and 5 minutes.");
+    }
+    if (!claim || typeof claim.tenantId !== "string" || typeof claim.operationId !== "string" ||
+        typeof claim.workerId !== "string" || !Number.isSafeInteger(claim.version) ||
+        !Number.isSafeInteger(claim.fencingToken) || claim.fencingToken < 1) {
+      throw new Error("A valid MAC deployment lease claim is required.");
+    }
+
+    const identity = this.workerContext.require();
+    this.workerContext.assertPermission("mac.operations.renew");
+    this.workerContext.assertPermission("audit.write");
+    if (identity.workerId !== claim.workerId) {
+      throw new Error("A worker may renew only its own MAC deployment lease.");
+    }
+
+    const action = "mac.queue.lease.renew";
+    await this.audit.append(action, claim.operationId, identity.correlationId, "started");
+    try {
+      const renewed = await this.tenantContext.run(
+        { tenantId: claim.tenantId, subjectId: identity.workerId },
+        async () => {
+          const collection = this.workerMongo.db.collection<MacQueuedOperation>("mac_deployment_operations");
+          const tenantCollection = new TenantMongoCollection<MacQueuedOperation>(collection, this.tenantContext);
+          const current = await tenantCollection.findOne({
+            operationId: claim.operationId,
+            state: { $in: ["queued", "executing", "verifying"] }
+          });
+          if (!current || current.version !== claim.version || !current.lease) {
+            throw new Error("MAC deployment lease is stale or no longer active.");
+          }
+          const asOf = new Date();
+          const asOfIso = asOf.toISOString();
+          const proposedLease = {
+            workerId: claim.workerId,
+            fencingToken: claim.fencingToken,
+            expiresAt: new Date(asOf.getTime() + leaseDurationMs).toISOString()
+          };
+          const decision = evaluateDeploymentWorkerLeaseRenewal(current.lease, proposedLease, { asOf: asOfIso });
+          if (!decision.allowed) throw new Error(decision.code);
+
+          const update = await tenantCollection.updateOne(
+            {
+              operationId: claim.operationId,
+              state: { $in: ["queued", "executing", "verifying"] },
+              version: claim.version,
+              "lease.workerId": claim.workerId,
+              "lease.fencingToken": claim.fencingToken,
+              "lease.expiresAt": current.lease.expiresAt
+            },
+            {
+              $set: { lease: proposedLease, updatedAt: asOfIso },
+              $inc: { version: 1 }
+            } as UpdateFilter<MacQueuedOperation>
+          );
+          if (update.modifiedCount !== 1) throw new Error("MAC deployment lease renewal lost a concurrency race.");
+          return Object.freeze({
+            tenantId: claim.tenantId,
+            operationId: claim.operationId,
+            version: claim.version + 1,
+            workerId: claim.workerId,
+            fencingToken: claim.fencingToken,
+            expiresAt: proposedLease.expiresAt
+          });
+        }
+      );
+      await this.audit.append(action, claim.operationId, identity.correlationId, "succeeded");
+      return renewed;
+    } catch (error) {
+      try {
+        await this.audit.append(action, claim.operationId, identity.correlationId, "failed");
+      } catch (auditError) {
+        throw new AggregateError([error, auditError], "MAC lease renewal failed and its failure audit could not be recorded.");
+      }
+      throw error;
+    }
+  }
+
 }
