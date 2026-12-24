@@ -63,6 +63,53 @@ function dateOnly(value: unknown): string | null {
   return value;
 }
 
+
+function strictRecord(value: unknown, allowed: readonly string[], field: string): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new BadRequestException(field + " must be a plain object.");
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) throw new BadRequestException(field + " must be a plain object.");
+    const keys = Reflect.ownKeys(value);
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const key of keys) {
+      if (typeof key !== "string" || !allowed.includes(key)) throw new BadRequestException(field + " contains unsupported fields.");
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) {
+        throw new BadRequestException(field + " cannot contain accessor or non-enumerable properties.");
+      }
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException(field + " must be a safely readable plain object.");
+  }
+}
+
+function normalizeStudentProfileCommand(input: unknown, trustedStudentId?: string): StudentProfileCommand {
+  const fields = ["legalGivenName", "legalFamilyName", "preferredName", "email", "phone", "dateOfBirth", "requestId", "expectedVersion"];
+  const source = strictRecord(input, trustedStudentId === undefined ? ["studentId", ...fields] : fields, "Student profile command");
+  const studentId = requiredText(trustedStudentId === undefined ? source.studentId : trustedStudentId, "studentId");
+  if (!IDENTIFIER.test(studentId)) throw new BadRequestException("A valid student identifier is required.");
+  const legalGivenName = requiredText(source.legalGivenName, "legalGivenName");
+  const legalFamilyName = requiredText(source.legalFamilyName, "legalFamilyName");
+  const preferredName = optionalText(source.preferredName, "preferredName");
+  const emailValue = optionalText(source.email, "email", 254);
+  if (emailValue && !isValidEmail(emailValue)) throw new BadRequestException("email must be a valid email address.");
+  const phone = optionalText(source.phone, "phone", 40);
+  if (phone && !/^[+0-9().\\s-]{6,40}$/.test(phone)) throw new BadRequestException("phone contains unsupported characters or length.");
+  const dateOfBirth = dateOnly(source.dateOfBirth);
+  const requestId = requiredText(source.requestId, "requestId", 128);
+  if (!IDENTIFIER.test(requestId)) throw new BadRequestException("requestId contains unsupported characters.");
+  const expectedVersion = source.expectedVersion;
+  if (expectedVersion !== undefined && (typeof expectedVersion !== "number" || !Number.isSafeInteger(expectedVersion) || expectedVersion < 0)) {
+    throw new BadRequestException("expectedVersion must be a nonnegative safe integer.");
+  }
+  return Object.freeze({ studentId, legalGivenName, legalFamilyName, preferredName,
+    email: emailValue?.toLowerCase() ?? null, phone, dateOfBirth, requestId,
+    expectedVersion: expectedVersion as number | undefined });
+}
+
 @Injectable()
 export class StudentProfileService {
   constructor(
@@ -104,27 +151,31 @@ export class StudentProfileService {
     if (!link) throw new NotFoundException("No active student identity is linked to this account in the active institution.");
     const student = await this.students.findOne({ resourceType: "student", resourceId: link.studentResourceId, status: "active" });
     if (!student) throw new NotFoundException("The linked student record is not active in the active institution.");
-    return this.update({ ...command, studentId: link.studentResourceId }, "people.student.profile.self.manage");
+    return this.updateForStudent(link.studentResourceId, command, "people.student.profile.self.manage");
   }
 
-  async update(command: StudentProfileCommand, permission = "people.student.profile.manage") {
+  async update(command: unknown, permission = "people.student.profile.manage") {
+    return this.updateNormalized(normalizeStudentProfileCommand(command), permission);
+  }
+
+  async updateForStudent(studentId: string, command: unknown, permission = "people.student.profile.manage") {
+    return this.updateNormalized(normalizeStudentProfileCommand(command, studentId), permission);
+  }
+
+  private async updateNormalized(command: StudentProfileCommand, permission: string) {
     const context = this.tenantContext.require();
-    if (!command || typeof command !== "object" || Array.isArray(command)) throw new BadRequestException("Student profile command must be an object.");
-    const studentId = requiredText(command.studentId, "studentId"); this.assertStudentId(studentId);
+    const studentId = command.studentId;
+    this.assertStudentId(studentId);
     this.authorize(studentId, permission);
-    const legalGivenName = requiredText(command.legalGivenName, "legalGivenName");
-    const legalFamilyName = requiredText(command.legalFamilyName, "legalFamilyName");
-    const preferredName = optionalText(command.preferredName, "preferredName");
-    const emailValue = optionalText(command.email, "email", 254);
-    if (emailValue && !isValidEmail(emailValue)) throw new BadRequestException("email must be a valid email address.");
-    const phone = optionalText(command.phone, "phone", 40);
-    if (phone && !/^[+0-9().\s-]{6,40}$/.test(phone)) throw new BadRequestException("phone contains unsupported characters or length.");
-    const dateOfBirth = dateOnly(command.dateOfBirth);
-    const requestId = requiredText(command.requestId, "requestId", 128);
-    if (!IDENTIFIER.test(requestId)) throw new BadRequestException("requestId contains unsupported characters.");
+    const legalGivenName = command.legalGivenName;
+    const legalFamilyName = command.legalFamilyName;
+    const preferredName = command.preferredName ?? null;
+    const emailValue = command.email ?? null;
+    const phone = command.phone ?? null;
+    const dateOfBirth = command.dateOfBirth ?? null;
+    const requestId = command.requestId;
     const expectedVersion = command.expectedVersion;
-    if (expectedVersion !== undefined && (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0)) throw new BadRequestException("expectedVersion must be a nonnegative safe integer.");
-    const values = { studentId, legalGivenName, legalFamilyName, preferredName, email: emailValue?.toLowerCase() ?? null, phone, dateOfBirth };
+    const values = { studentId, legalGivenName, legalFamilyName, preferredName, email: emailValue, phone, dateOfBirth };
     const commandHash = createHash("sha256").update(JSON.stringify(values)).digest("hex");
 
     return this.mongo.withTransaction(async session => {
