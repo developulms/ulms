@@ -12,14 +12,21 @@ type NotificationItem = {
   readAt: string | null;
 };
 type InboxResponse = { items: NotificationItem[]; unreadCount: number; limit: number; nextCursor: string | null };
-type CreateNotificationResponse = { notificationId: string; createdAt: string; deliveryState: "in-app-persisted" };
+type CreateNotificationResponse = {
+  notificationId: string | null;
+  createdAt: string;
+  deliveryState: "in-app-persisted" | "in-app-suppressed";
+};
 function isCreatedNotification(value: unknown): value is CreateNotificationResponse {
   if (!value || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
-  return typeof record.notificationId === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(record.notificationId) &&
-    typeof record.createdAt === "string" && isIsoTimestamp(record.createdAt) &&
-    record.deliveryState === "in-app-persisted";
+  const validId = record.notificationId === null ||
+    (typeof record.notificationId === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(record.notificationId));
+  return validId && typeof record.createdAt === "string" && isIsoTimestamp(record.createdAt) &&
+    (record.deliveryState === "in-app-persisted" || record.deliveryState === "in-app-suppressed") &&
+    ((record.deliveryState === "in-app-persisted" && typeof record.notificationId === "string") ||
+      (record.deliveryState === "in-app-suppressed" && record.notificationId === null));
 }
 
 function isIsoTimestamp(value: unknown): value is string {
@@ -114,7 +121,7 @@ function CommunicationPreferencesPanel({ request }: { request: ApiRequest }) {
     }
   };
   return <section className="panel" aria-labelledby="communication-preferences-heading">
-    <div className="panel-head"><div><h2 id="communication-preferences-heading">Communication preferences</h2><p>Choose optional delivery channels by message category. Essential system notices remain in your secure in-app inbox.</p></div></div>
+    <div className="panel-head"><div><h2 id="communication-preferences-heading">Communication preferences</h2><p>Choose optional delivery channels by message category. Essential system notices remain in your secure in-app inbox. Email and push delivery adapters are not yet enabled.</p></div></div>
     {state === "loading" && <p role="status">Loading your preferences…</p>}
     {state === "unavailable" && <p className="alert" role="alert">{message} Preferences were not changed locally.</p>}
     {state === "ready" && <div className="table-scroll"><table>
@@ -129,6 +136,7 @@ function CommunicationPreferencesPanel({ request }: { request: ApiRequest }) {
         </td>)}
       </tr>)}</tbody>
     </table></div>}
+    {state === "ready" && <p className="inline-note">In-app preferences are enforced when notifications are created. Email and push preferences are stored for future adapters but do not currently trigger delivery.</p>}
     {state === "ready" && <div className="panel-actions"><button type="button" className="btn secondary" onClick={() => void refresh()} disabled={saving}>Refresh preferences</button></div>}
     {message && state === "ready" && <p className="muted" role="status">{message}</p>}
   </section>;
@@ -303,7 +311,9 @@ export default function AuthenticatedNotificationsWorkspace({ request }: { reque
       setRecipientSubjectId("");
       setTitle("");
       setBody("");
-      setSendMessage("Notification saved to the recipient's in-app inbox. External delivery is not implied.");
+      setSendMessage(result.deliveryState === "in-app-persisted"
+        ? "Notification saved to the recipient's in-app inbox. External delivery is not implied."
+        : "The recipient has disabled this category's in-app notifications. Email and push delivery are not currently configured, so no message was delivered.");
     } catch (error) {
       if (epoch !== requestEpoch.current) return;
       setSendMessage(error instanceof Error ? error.message : "The notification could not be created.");
