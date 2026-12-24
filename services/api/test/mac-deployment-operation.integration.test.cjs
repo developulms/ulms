@@ -116,6 +116,12 @@ test("MAC deployment operation persistence enforces tenant isolation, CAS, idemp
       }, "2026-12-23T10:04:01Z", 1));
       assert.equal(reclaimed.lease.workerId, "worker-mac-integration-02");
       assert.equal(reclaimed.lease.fencingToken, 2);
+      assert.equal(reclaimed.leaseHistory.length, 2);
+      assert.deepEqual(reclaimed.leaseHistory.map(entry => entry.workerId), [
+        "worker-mac-integration-01", "worker-mac-integration-02"
+      ]);
+      assert.equal(reclaimed.leaseHistory[1].previousFencingToken, 1);
+      assert.equal(reclaimed.leaseHistory[1].claimedAt, "2026-12-23T10:04:01Z");
     } finally {
       await raw.deleteMany({ operationId });
       await client.close();
