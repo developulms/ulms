@@ -95,7 +95,8 @@ export function serializeOfflineValue(value) {
       }
       return result;
     } catch (error) {
-      if (error instanceof TypeError) throw error;
+      // Preserve explicit resource-limit failures so callers can distinguish bounded-input rejection from invalid data.
+      if (error instanceof TypeError || error instanceof RangeError) throw error;
       throw new TypeError("Offline data must be safely inspectable plain JSON data.");
     }
   }
