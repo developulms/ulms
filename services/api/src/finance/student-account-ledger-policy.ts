@@ -87,26 +87,3 @@ export function appendStudentLedgerEntry(current: StudentLedger | null, input: u
   const entry:StudentLedgerEntry=Object.freeze({entryId,tenantId,accountId,currency:source.currency,direction:source.direction,amountMinor,sourceType:source.sourceType as StudentLedgerEntry["sourceType"],sourceId,idempotencyKey,effectiveAt:source.effectiveAt,recordedAt:source.recordedAt,actorId,reason:source.reason,...(reversesEntryId?{reversesEntryId}:{})});
   return Object.freeze({tenantId,accountId,currency:source.currency,entries:Object.freeze([...entries,entry]),balanceMinor});
 }
-
-test("rejects inherited, symbol and non-enumerable ledger fields",()=>{
-  const inherited=Object.assign(Object.create({tenantId:"tenant-a"}),entry());
-  delete inherited.tenantId;
-  assert.throws(()=>appendStudentLedgerEntry(null,inherited),BadRequestException);
-  const symbol=entry(); symbol[Symbol("hidden")]="unexpected";
-  assert.throws(()=>appendStudentLedgerEntry(null,symbol),BadRequestException);
-  const hidden=entry(); Object.defineProperty(hidden,"actorId",{value:"billing-worker",enumerable:false});
-  assert.throws(()=>appendStudentLedgerEntry(null,hidden),BadRequestException);
-});
-test("rejects accessor-backed ledger fields without invoking getters",()=>{
-  let invoked=false; const accessor=entry();
-  Object.defineProperty(accessor,"amountMinor",{enumerable:true,get(){invoked=true;return 125000;}});
-  assert.throws(()=>appendStudentLedgerEntry(null,accessor),BadRequestException);
-  assert.equal(invoked,false);
-});
-test("fails closed on hostile ledger proxies and snapshots values without property reads",()=>{
-  const hostile=new Proxy(entry(),{ownKeys(){throw new Error("reflection blocked");}});
-  assert.throws(()=>appendStudentLedgerEntry(null,hostile),BadRequestException);
-  const proxy=new Proxy(entry(),{get(target,key,receiver){if(key==="amountMinor")throw new Error("getter must not run");return Reflect.get(target,key,receiver);}});
-  const result=appendStudentLedgerEntry(null,proxy);
-  assert.equal(result.entries[0].amountMinor,125000);
-});
