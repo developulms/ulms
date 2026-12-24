@@ -4,6 +4,22 @@ const JOB_TYPE = /^[a-z][a-z0-9.-]{2,119}$/;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const MAX_PAYLOAD_BYTES = 64 * 1024;
 const MAX_DEPTH = 12;
+const MAX_ARRAY_ITEMS = 100;
+const MAX_OBJECT_PROPERTIES = 100;
+const MAX_PAYLOAD_NODES = 500;
+
+type PayloadBudget = { nodes: number; utf8Bytes: number };
+
+function consumeNode(budget: PayloadBudget): void {
+  budget.nodes += 1;
+  if (budget.nodes > MAX_PAYLOAD_NODES) throw new BadRequestException("Job payload exceeds the maximum node count.");
+}
+
+function consumeText(value: string, budget: PayloadBudget): void {
+  const bytes = Buffer.byteLength(value, "utf8");
+  if (bytes > MAX_PAYLOAD_BYTES - budget.utf8Bytes) throw new BadRequestException("Job payload exceeds the maximum aggregate text size.");
+  budget.utf8Bytes += bytes;
+}
 
 export interface JobRetryPolicy {
   maxAttempts: number;
@@ -28,8 +44,10 @@ function record(value: unknown, field: string): Record<string, unknown> {
         Object.getPrototypeOf(value) !== Object.prototype) {
       throw new BadRequestException(`${field} must be a plain object.`);
     }
+    const keys = Reflect.ownKeys(value);
+    if (keys.length > MAX_OBJECT_PROPERTIES) throw new BadRequestException(`${field} contains too many properties.`);
     const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
-    for (const key of Reflect.ownKeys(value)) {
+    for (const key of keys) {
       if (typeof key !== "string") {
         throw new BadRequestException(`${field} contains an unsupported property.`);
       }
@@ -46,15 +64,16 @@ function record(value: unknown, field: string): Record<string, unknown> {
   }
 }
 
-function normalizeJsonArray(value: unknown[], depth: number): readonly unknown[] {
+function normalizeJsonArray(value: unknown[], depth: number, budget: PayloadBudget): readonly unknown[] {
   try {
     if (Object.getPrototypeOf(value) !== Array.prototype) {
       throw new BadRequestException("Job payload arrays must be plain arrays.");
     }
-    const keys = Reflect.ownKeys(value);
     const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
     const length = lengthDescriptor?.value;
-    if (!Number.isSafeInteger(length) || length < 0 || keys.length !== length + 1) {
+    if (!Number.isSafeInteger(length) || length < 0 || length > MAX_ARRAY_ITEMS) throw new BadRequestException("Job payload arrays exceed the maximum item count.");
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== length + 1) {
       throw new BadRequestException("Job payload arrays must be dense and contain no extra properties.");
     }
     for (const key of keys) {
@@ -69,7 +88,7 @@ function normalizeJsonArray(value: unknown[], depth: number): readonly unknown[]
       if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
         throw new BadRequestException("Job payload arrays must contain only data elements.");
       }
-      output.push(normalizeJsonValue(descriptor.value, depth + 1));
+      output.push(normalizeJsonValue(descriptor.value, depth + 1, budget));
     }
     return Object.freeze(output);
   } catch (error) {
@@ -78,15 +97,17 @@ function normalizeJsonArray(value: unknown[], depth: number): readonly unknown[]
   }
 }
 
-function normalizeJsonValue(value: unknown, depth: number): unknown {
+function normalizeJsonValue(value: unknown, depth: number, budget: PayloadBudget): unknown {
   if (depth > MAX_DEPTH) throw new BadRequestException("Job payload exceeds the maximum nesting depth.");
-  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  consumeNode(budget);
+  if (typeof value === "string") { consumeText(value, budget); return value; }
+  if (value === null || typeof value === "boolean") return value;
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new BadRequestException("Job payload contains a non-finite number.");
     return value;
   }
   try {
-    if (Array.isArray(value)) return normalizeJsonArray(value, depth);
+    if (Array.isArray(value)) return normalizeJsonArray(value, depth, budget);
   } catch (error) {
     if (error instanceof BadRequestException) throw error;
     throw new BadRequestException("Job payload could not be safely inspected.");
@@ -94,22 +115,24 @@ function normalizeJsonValue(value: unknown, depth: number): unknown {
   const input = record(value, "Job payload value");
   const output: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   for (const [key, item] of Object.entries(input)) {
+    consumeText(key, budget);
     if (key === "__proto__" || key === "prototype" || key === "constructor") {
       throw new BadRequestException("Job payload contains a prohibited property.");
     }
-    output[key] = normalizeJsonValue(item, depth + 1);
+    output[key] = normalizeJsonValue(item, depth + 1, budget);
   }
   return Object.freeze(output);
 }
 
-function normalizeJsonObject(value: unknown, field: string): Record<string, unknown> {
+function normalizeJsonObject(value: unknown, field: string, budget: PayloadBudget): Record<string, unknown> {
+  consumeNode(budget);
   const input = record(value, field);
   const output: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   for (const [key, item] of Object.entries(input)) {
     if (key === "__proto__" || key === "prototype" || key === "constructor") {
       throw new BadRequestException("Job payload contains a prohibited property.");
     }
-    output[key] = normalizeJsonValue(item, 1);
+    output[key] = normalizeJsonValue(item, 1, budget);
   }
   return Object.freeze(output);
 }
@@ -150,7 +173,8 @@ export function normalizeJobEnvelope(input: unknown, trustedTenantId: unknown): 
   if (typeof value.jobType !== "string" || !JOB_TYPE.test(value.jobType)) {
     throw new BadRequestException("Job type is invalid.");
   }
-  const payload = normalizeJsonObject(value.payload, "Job payload");
+  const budget: PayloadBudget = { nodes: 0, utf8Bytes: 0 };
+  const payload = normalizeJsonObject(value.payload, "Job payload", budget);
   const serialized = JSON.stringify(payload);
   if (Buffer.byteLength(serialized, "utf8") > MAX_PAYLOAD_BYTES) {
     throw new BadRequestException("Job payload exceeds the maximum serialized size.");
