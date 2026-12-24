@@ -164,3 +164,58 @@ test("purges malformed entries as well as expired entries", async () => {
   assert.equal(await cache.purgeExpired(), 1);
   assert.equal(storage.entries.size, 0);
 });
+
+
+test("rejects payload getters without invoking them before serialization", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  let calls = 0;
+  const payload = {};
+  Object.defineProperty(payload, "title", { enumerable: true, get() { calls += 1; return "hostile"; } });
+  await assert.rejects(cache.put({ ...base, payload }), /OFFLINE_PAYLOAD_INVALID/);
+  assert.equal(calls, 0);
+});
+
+test("rejects payload symbols, hidden fields, unsafe prototypes, sparse arrays and extra array properties", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  const hidden = { title: "course" };
+  Object.defineProperty(hidden, "hidden", { value: "x", enumerable: false });
+  const symbol = { title: "course" }; symbol[Symbol("extra")] = "x";
+  const sparse = []; sparse.length = 2; sparse[1] = "gap";
+  const extra = ["course"]; extra.metadata = "x";
+  const inherited = Object.assign(Object.create({ inherited: true }), { title: "course" });
+  for (const payload of [hidden, symbol, sparse, extra, inherited]) {
+    await assert.rejects(cache.put({ ...base, payload }), /OFFLINE_PAYLOAD_INVALID/);
+  }
+});
+
+test("rejects personal, academic and financial data fields in offline cache payloads", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  for (const payload of [{ studentName: "Ada" }, { gradeScore: 90 }, { attendanceStatus: "present" }, { invoiceAmount: 100 }, { contactEmail: "person@example.test" }]) {
+    await assert.rejects(cache.put({ ...base, payload }), /OFFLINE_SENSITIVE_FIELD_REJECTED/);
+  }
+});
+
+test("rejects hostile proxy reflection at payload and trusted-scope boundaries", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  const payload = new Proxy({ title: "safe" }, { ownKeys() { throw new Error("blocked"); } });
+  await assert.rejects(cache.put({ ...base, payload }), /OFFLINE_PAYLOAD_INVALID/);
+  const listeners = new Map();
+  const target = { addEventListener(name, fn) { listeners.set(name, fn); }, removeEventListener(name) { listeners.delete(name); } };
+  const hostileScope = new Proxy({ tenantId: "tenant-a", subjectId: "user-1" }, { ownKeys() { throw new Error("blocked"); } });
+  const binding = bindScopedOfflineCacheLifecycle({ cache, getScope: () => hostileScope, eventTarget: target });
+  assert.equal(listeners.size, 2);
+  await binding.dispose();
+});
+
+test("rejects accessor-backed trusted tenant and subject scope without invoking getters", async () => {
+  const cache = createScopedOfflineCache({ storage: memoryStorage(), now: () => 1000 });
+  const listeners = new Map();
+  const target = { addEventListener(name, fn) { listeners.set(name, fn); }, removeEventListener(name) { listeners.delete(name); } };
+  let calls = 0;
+  const hostileScope = {};
+  Object.defineProperty(hostileScope, "tenantId", { enumerable: true, get() { calls += 1; return "tenant-a"; } });
+  Object.defineProperty(hostileScope, "subjectId", { enumerable: true, value: "user-1" });
+  const binding = bindScopedOfflineCacheLifecycle({ cache, getScope: () => hostileScope, eventTarget: target });
+  assert.equal(calls, 0);
+  await binding.dispose();
+});
