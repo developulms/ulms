@@ -751,3 +751,18 @@ PR #1103 was marked ready after all five exact-head workflows completed successf
 ### PPL-001 student profile command boundary — 24 December
 
 Primary-repository PR #1104 adds descriptor-based safe snapshots for student profile commands. It rejects accessor properties, symbols, hidden and unknown fields, arrays/non-plain objects, and failed proxy reflection; it also makes the student route parameter the trusted identity source and applies the same boundary to self-service updates after resolving the active tenant identity link. Three source/test files changed. Exact head `e1a0bb32029447674abb0161650bec22dacdaa01`; five required workflows were queued at the audit checkpoint. This is a draft/unmerged partial PPL-001 hardening change; no test pass is claimed yet.
+
+
+### Current mainline reconciliation — 24 December 2026 (late checkpoint)
+
+This addendum supersedes earlier pending-status statements where newer exact-head evidence below exists. It does not declare either repository fully reconciled or any 91-module completion.
+
+- Primary repository current mainline at inspection: `fb7b4f1b3e63c850c897beea7373feb2eccb49ea`. Original repository current mainline at inspection: `0ae7f45e1af677971f67b368e6599e047244dbdf`. These are separate histories; equal capability must be demonstrated by contracts and tests, not inferred from matching SHAs.
+- **OPS-001:** PR #1103 is merged (nested payload descriptor validation); PR #1110 is merged (outer job envelope, retry policy and nested payload snapshots); PR #1114 is merged (privileged worker identity permission-array/proxy hardening). Each merged increment is partial. PR #1115 remains open/draft and scopes `agent.execute` only to `agent.message.received` processing; at checkpoint ULMS CI was still running. Durable MongoDB queue records, leases/heartbeats, worker scheduling, acknowledgements, retry/dead-letter lifecycle, authorization rehydration and crash/concurrency acceptance remain outstanding.
+- **OFF-002:** PR #1112 is merged after four exact-head workflows passed. It hardens the mainline scoped offline cache, stored-entry validation and trusted tenant/subject scope snapshots against getters, hostile proxies, unsafe structures and sensitive personal/academic/financial fields. It does not provide complete cross-browser IndexedDB acceptance, encryption, domain adapters, durable offline mutation delivery or OFF-003 synchronization.
+- **PPL-001:** PR #1104 was merged after five exact-head workflows passed; it hardens student profile command boundaries and derives student identity from trusted route/session context. This remains a partial vertical-slice hardening increment, not a fully accepted PPL-001 module.
+- **Catalogue:** PR #1107 merged the earlier OFF/OPS traceability update. PR #1116 is the current-mainline catalogue refresh reflecting merged OFF/OPS evidence and pending PR #1115; it remains open/draft at checkpoint with CI and CodeQL running.
+- **Superseded drafts:** PR #1108 was superseded by #1110; #1109 by #1112; #1111 and #1113 were superseded by #1116. Closed-unmerged branches are not implementation evidence.
+- **Programme status:** 91 module rows, 16 workstreams, 91 labelled In progress, 0 verified complete. Do not equate catalogue presence or partial PR merges with full module acceptance.
+
+Research architecture remains intentionally first-party: external LMS/ERP/standards/security/database projects are evidence and optional compatibility references, not required runtime APIs. See official references in the preceding research sections; validate IP/licensing, privacy and conformance claims independently.
