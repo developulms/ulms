@@ -138,12 +138,14 @@ test("rejects proxy reflection failures at envelope, retry and nested payload bo
 });
 
 
-test("does not read array length through an untrusted proxy getter", () => {
+test("snapshots proxied arrays without invoking their property getters", () => {
+  let lengthGetterCalls = 0;
   const values = new Proxy(["safe"], {
     get(target, property, receiver) {
-      if (property === "length") throw new Error("length getter invoked");
+      if (property === "length") lengthGetterCalls += 1;
       return Reflect.get(target, property, receiver);
     }
   });
-  assert.throws(() => normalizeJobEnvelope(job({ payload: { values } }), "tenant-a"), BadRequestException);
+  assert.doesNotThrow(() => normalizeJobEnvelope(job({ payload: { values } }), "tenant-a"));
+  assert.equal(lengthGetterCalls, 0);
 });
