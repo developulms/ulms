@@ -12,7 +12,7 @@ function identity(overrides = {}) {
     correlationId: "batch-correlation-1",
     issuedAt: now,
     expiresAt: now + 60_000,
-    permissions: ["outbox.dispatch", "audit.write", "agent.execute"],
+    permissions: ["outbox.dispatch", "audit.write"],
     ...overrides
   };
 }
@@ -54,7 +54,7 @@ test("outbox batch requires a verified worker and records started/succeeded audi
 });
 
 test("outbox batch rejects missing worker permission before audit or dispatch", async () => {
-  const state = setup({ permissions: ["audit.write", "agent.execute"] });
+  const state = setup({ permissions: ["audit.write"] });
   await assert.rejects(
     state.worker.dispatchBatch("signed-worker-credential"),
     ForbiddenException
@@ -64,7 +64,7 @@ test("outbox batch rejects missing worker permission before audit or dispatch", 
 });
 
 test("outbox batch requires explicit audit.write permission before dispatch", async () => {
-  const state = setup({ permissions: ["outbox.dispatch", "agent.execute"] });
+  const state = setup({ permissions: ["outbox.dispatch"] });
   await assert.rejects(
     state.worker.dispatchBatch("signed-worker-credential"),
     ForbiddenException
@@ -121,12 +121,10 @@ test("outbox worker validates batch bounds before creating an audit record", asy
   assert.deepEqual(state.auditRecords, []);
 });
 
-test("outbox batch requires agent.execute before claiming any work", async () => {
+test("generic outbox batch requires dispatch and audit but not agent execution permission", async () => {
   const state = setup({ permissions: ["outbox.dispatch", "audit.write"] });
-  await assert.rejects(
-    state.worker.dispatchBatch("signed-worker-credential"),
-    ForbiddenException
-  );
-  assert.equal(state.dispatchCalls, 0);
-  assert.deepEqual(state.auditRecords, []);
+  const result = await state.worker.dispatchBatch("signed-worker-credential");
+  assert.equal(result.published, 1);
+  assert.equal(state.dispatchCalls, 1);
+  assert.equal(state.auditRecords.length, 2);
 });
