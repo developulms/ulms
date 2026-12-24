@@ -3,12 +3,44 @@ const FIELD = /^[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*){0,3}$/;
 const AGGREGATIONS = new Set(["count", "sum", "average", "minimum", "maximum", "distinct_count"]);
 const VISIBILITY = new Set(["tenant_private", "platform_aggregate_only"]);
 const LIFECYCLE = new Set(["draft", "active", "retired"]);
-const SENSITIVE_DIMENSION = /(?:^|[._])(email|phone|mobile|address|street|birth|dob|name|password|token|credential|nationalid|passport|studentid|staffid)(?:$|[._])/i;
+const SENSITIVE_DIMENSION = /(?:^|[._-])(email|phone|mobile|address|street|birth|birth[_-]?date|date[_-]?of[_-]?birth|dob|name|password|token|credential|national[_-]?(?:id|identifier)|passport(?:[_-]?(?:number|no))?|(?:student|learner|staff|employee|person|user)[_-]?(?:id|identifier|number|no))(?:$|[._-])/i;
 
 function plain(value: unknown): value is Record<string, any> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
+}
+function assertFields(value: Record<string, any>, allowed: Set<string>): void {
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== "string") throw new TypeError("Metric definition must not contain symbol properties.");
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!allowed.has(key) || !descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new TypeError("Metric definition contains unsupported or accessor-backed fields.");
+    }
+  }
+}
+function parseDimensions(value: unknown): readonly string[] {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
+      Reflect.ownKeys(value).length !== value.length + 1) {
+    throw new TypeError("Dimensions must be a dense native array without extra properties.");
+  }
+  const dimensions: string[] = [];
+  const seen = new Set<string>();
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || descriptor.enumerable !== true ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new TypeError("Dimensions must contain only indexed data values.");
+    }
+    const field = descriptor.value;
+    if (!text(field, 160) || !FIELD.test(field) || SENSITIVE_DIMENSION.test(field) || seen.has(field)) {
+      throw new TypeError("Dimensions must be unique, bounded, non-sensitive field references.");
+    }
+    seen.add(field);
+    dimensions.push(field);
+  }
+  return Object.freeze(dimensions);
 }
 function text(value: unknown, max: number): value is string {
   return typeof value === "string" && value.trim().length > 0 &&
@@ -27,9 +59,7 @@ export function createMetricDefinition(input: unknown) {
     "maxWindowDays", "freshnessSlaMinutes", "visibility", "minimumCohortSize",
     "lifecycle"
   ]);
-  if (Object.keys(input).some(key => !allowed.has(key))) {
-    throw new TypeError("Metric definition contains unsupported fields.");
-  }
+  assertFields(input, allowed);
   if (!text(input.metricId, 80) || !IDENTIFIER.test(input.metricId)) throw new TypeError("Metric ID is invalid.");
   if (!text(input.version, 32) || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(input.version)) {
     throw new TypeError("Metric version must use semantic versioning.");
@@ -47,9 +77,8 @@ export function createMetricDefinition(input: unknown) {
     throw new TypeError("This aggregation requires a valid value field.");
   }
   if (!text(input.timeField, 160) || !FIELD.test(input.timeField)) throw new TypeError("A time field is required for bounded analytics.");
-  if (!Array.isArray(input.dimensions) || input.dimensions.length > 12 ||
-      input.dimensions.some(field => !text(field, 160) || !FIELD.test(field) || SENSITIVE_DIMENSION.test(field)) ||
-      new Set(input.dimensions).size !== input.dimensions.length) {
+  const dimensions = parseDimensions(input.dimensions);
+  if (dimensions.length > 12) {
     throw new TypeError("Dimensions must be unique, bounded, non-sensitive field references.");
   }
   if (!Number.isSafeInteger(input.defaultWindowDays) || input.defaultWindowDays < 1 ||
@@ -80,7 +109,7 @@ export function createMetricDefinition(input: unknown) {
     sourceRef: input.sourceRef,
     aggregation: input.aggregation,
     timeField: input.timeField,
-    dimensions: Object.freeze([...input.dimensions]),
+    dimensions,
     defaultWindowDays: input.defaultWindowDays,
     maxWindowDays: input.maxWindowDays,
     freshnessSlaMinutes: input.freshnessSlaMinutes,
