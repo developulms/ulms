@@ -31,7 +31,7 @@ function strictRecord(value, allowed, required, field) {
       invalid(field, "could not be safely inspected.");
     }
     if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
-      invalid(field, "cannot contain accessor properties or non-enumerable properties.");
+      invalid(field, "must contain only own enumerable data properties (no accessors or non-enumerable properties).");
     }
     snapshot[key] = descriptor.value;
   }
