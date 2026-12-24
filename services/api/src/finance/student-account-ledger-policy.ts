@@ -17,7 +17,38 @@ export interface StudentLedger {
   readonly tenantId: string; readonly accountId: string; readonly currency: string;
   readonly entries: readonly StudentLedgerEntry[]; readonly balanceMinor: number;
 }
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const LEDGER_FIELDS = [
+  "entryId", "tenantId", "accountId", "currency", "direction", "amountMinor", "sourceType",
+  "sourceId", "idempotencyKey", "effectiveAt", "recordedAt", "actorId", "reason", "reversesEntryId"
+] as const;
+
+function ledgerRecord(value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null) {
+    throw new BadRequestException("Ledger entry must be a plain object.");
+  }
+  try {
+    if (Array.isArray(value)) throw new BadRequestException("Ledger entry must be a plain object.");
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new BadRequestException("Ledger entry must be a plain object.");
+    }
+    const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== "string" || !(LEDGER_FIELDS as readonly string[]).includes(key)) {
+        throw new BadRequestException("Ledger entry contains unsupported fields.");
+      }
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) {
+        throw new BadRequestException("Ledger entry cannot contain accessor or non-enumerable properties.");
+      }
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException("Ledger entry must be a safely readable plain object.");
+  }
+}
 function id(value: unknown, field: string): string {
   if (typeof value !== "string" || !IDENTIFIER.test(value) || value.trim() !== value) throw new BadRequestException(field + " must be a valid identifier.");
   return value;
@@ -28,30 +59,33 @@ function amount(value: unknown): number {
 }
 /** Pure append-only student-ledger policy. Trusted tenant identity, authorization, idempotency storage and MongoDB transactions belong to the service layer. */
 export function appendStudentLedgerEntry(current: StudentLedger | null, input: unknown): StudentLedger {
-  if (!isRecord(input)) throw new BadRequestException("Ledger entry must be an object.");
-  const allowed = new Set(["entryId","tenantId","accountId","currency","direction","amountMinor","sourceType","sourceId","idempotencyKey","effectiveAt","recordedAt","actorId","reason","reversesEntryId"]);
-  if (Object.keys(input).some(key => !allowed.has(key))) throw new BadRequestException("Ledger entry contains unsupported fields.");
-  const tenantId=id(input.tenantId,"tenantId"), accountId=id(input.accountId,"accountId"), entryId=id(input.entryId,"entryId");
-  const actorId=id(input.actorId,"actorId"), sourceId=id(input.sourceId,"sourceId"), idempotencyKey=id(input.idempotencyKey,"idempotencyKey");
-  if (typeof input.currency !== "string" || !/^[A-Z]{3}$/.test(input.currency)) throw new BadRequestException("currency must be a three-letter uppercase code resolved against PLT-006.");
-  if (input.direction !== "debit" && input.direction !== "credit") throw new BadRequestException("direction must be debit or credit.");
-  const amountMinor=amount(input.amountMinor);
+  const source = ledgerRecord(input);
+  const allowed = new Set(LEDGER_FIELDS);
+  if (Object.keys(source).some(key => !allowed.has(key as typeof LEDGER_FIELDS[number]))) {
+    throw new BadRequestException("Ledger entry contains unsupported fields.");
+  }
+  const tenantId=id(source.tenantId,"tenantId"), accountId=id(source.accountId,"accountId"), entryId=id(source.entryId,"entryId");
+  const actorId=id(source.actorId,"actorId"), sourceId=id(source.sourceId,"sourceId"), idempotencyKey=id(source.idempotencyKey,"idempotencyKey");
+  if (typeof source.currency !== "string" || !/^[A-Z]{3}$/.test(source.currency)) throw new BadRequestException("currency must be a three-letter uppercase code resolved against PLT-006.");
+  if (source.direction !== "debit" && source.direction !== "credit") throw new BadRequestException("direction must be debit or credit.");
+  const amountMinor=amount(source.amountMinor);
   const sourceTypes=new Set(["fee_charge","payment","scholarship","waiver","adjustment","refund","reversal"]);
-  if (typeof input.sourceType !== "string" || !sourceTypes.has(input.sourceType)) throw new BadRequestException("sourceType is unsupported.");
-  if (!TIMESTAMP(input.effectiveAt) || !TIMESTAMP(input.recordedAt) || input.effectiveAt > input.recordedAt) throw new BadRequestException("Ledger timestamps must be canonical and effectiveAt cannot follow recordedAt.");
-  if (typeof input.reason !== "string" || input.reason.trim() !== input.reason || input.reason.length < 1 || input.reason.length > 500) throw new BadRequestException("reason must be non-empty trimmed text of at most 500 characters.");
-  if (current && (current.tenantId!==tenantId || current.accountId!==accountId || current.currency!==input.currency)) throw new BadRequestException("Ledger tenant, account and currency scope is immutable.");
+  if (typeof source.sourceType !== "string" || !sourceTypes.has(source.sourceType)) throw new BadRequestException("sourceType is unsupported.");
+  if (!TIMESTAMP(source.effectiveAt) || !TIMESTAMP(source.recordedAt) || source.effectiveAt > source.recordedAt) throw new BadRequestException("Ledger timestamps must be canonical and effectiveAt cannot follow recordedAt.");
+  if (typeof source.reason !== "string" || source.reason.trim() !== source.reason || source.reason.length < 1 || source.reason.length > 500) throw new BadRequestException("reason must be non-empty trimmed text of at most 500 characters.");
+  if (current && (current.tenantId!==tenantId || current.accountId!==accountId || current.currency!==source.currency)) throw new BadRequestException("Ledger tenant, account and currency scope is immutable.");
   const entries=current?[...current.entries]:[];
   if (entries.some(e=>e.entryId===entryId || e.idempotencyKey===idempotencyKey)) throw new BadRequestException("Duplicate ledger entry or idempotency key.");
-  const balanceMinor=(current?.balanceMinor??0)+(input.direction==="debit"?amountMinor:-amountMinor);
+  const balanceMinor=(current?.balanceMinor??0)+(source.direction==="debit"?amountMinor:-amountMinor);
   if (!Number.isSafeInteger(balanceMinor)) throw new BadRequestException("Ledger balance exceeds the safe integer range.");
-  const reversesEntryId=input.reversesEntryId===undefined?undefined:id(input.reversesEntryId,"reversesEntryId");
+  const reversesEntryId=source.reversesEntryId===undefined?undefined:id(source.reversesEntryId,"reversesEntryId");
   if (reversesEntryId) {
+    if (source.sourceType!=="reversal") throw new BadRequestException("Only a reversal entry can reverse an existing ledger entry.");
     const original=entries.find(e=>e.entryId===reversesEntryId);
     if (!original) throw new BadRequestException("A reversal must reference an existing entry in this account.");
     if (entries.some(e=>e.reversesEntryId===reversesEntryId)) throw new BadRequestException("A ledger entry can only be reversed once.");
-    if (input.direction!==(original.direction==="debit"?"credit":"debit") || amountMinor!==original.amountMinor) throw new BadRequestException("A reversal must exactly offset the original entry.");
-  } else if (input.sourceType==="reversal") throw new BadRequestException("A reversal entry must reference the original entry.");
-  const entry:StudentLedgerEntry=Object.freeze({entryId,tenantId,accountId,currency:input.currency,direction:input.direction,amountMinor,sourceType:input.sourceType as StudentLedgerEntry["sourceType"],sourceId,idempotencyKey,effectiveAt:input.effectiveAt,recordedAt:input.recordedAt,actorId,reason:input.reason,...(reversesEntryId?{reversesEntryId}:{})});
-  return Object.freeze({tenantId,accountId,currency:input.currency,entries:Object.freeze([...entries,entry]),balanceMinor});
+    if (source.direction!==(original.direction==="debit"?"credit":"debit") || amountMinor!==original.amountMinor) throw new BadRequestException("A reversal must exactly offset the original entry.");
+  } else if (source.sourceType==="reversal") throw new BadRequestException("A reversal entry must reference the original entry.");
+  const entry:StudentLedgerEntry=Object.freeze({entryId,tenantId,accountId,currency:source.currency,direction:source.direction,amountMinor,sourceType:source.sourceType as StudentLedgerEntry["sourceType"],sourceId,idempotencyKey,effectiveAt:source.effectiveAt,recordedAt:source.recordedAt,actorId,reason:source.reason,...(reversesEntryId?{reversesEntryId}:{})});
+  return Object.freeze({tenantId,accountId,currency:source.currency,entries:Object.freeze([...entries,entry]),balanceMinor});
 }
