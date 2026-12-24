@@ -1,17 +1,10 @@
-import { DEFAULT_TTL_MS, normalizeOfflineTtl, offlineRecordKey, serializeOfflineValue, validateOfflineScope, validateOfflineStoreName, validateOfflineRecordId, type OfflineScope, type OfflineStoreName } from "./offline-store-policy.mjs";
+import { DEFAULT_TTL_MS, normalizeOfflineTtl, offlineRecordKey, serializeOfflineValue, snapshotOfflineScope, validateOfflineStoreName, validateOfflineRecordId, type OfflineScope, type OfflineStoreName } from "./offline-store-policy.mjs";
 
 type StoredRecord = {
-  key: string;
-  tenantId: string;
-  subjectId: string;
-  storeName: OfflineStoreName;
-  recordId: string;
-  valueJson: string;
-  updatedAt: number;
-  expiresAt: number;
+  key: string; tenantId: string; subjectId: string; storeName: OfflineStoreName;
+  recordId: string; valueJson: string; updatedAt: number; expiresAt: number;
 };
 export type OfflineRecord = { recordId: string; value: unknown; updatedAt: number; expiresAt: number };
-
 const DATABASE_NAME = "ulms-offline-data";
 const DATABASE_VERSION = 1;
 const OBJECT_STORE = "records";
@@ -20,32 +13,25 @@ export class OfflineRecordStore {
   constructor(private readonly factory: IDBFactory, private readonly now: () => number = Date.now) {}
 
   async put(scope: OfflineScope, storeName: OfflineStoreName, recordId: string, value: unknown, ttlMs = DEFAULT_TTL_MS): Promise<void> {
-    this.assertInput(scope, storeName, recordId);
+    const safeScope = this.assertInput(scope, storeName, recordId);
     const ttl = normalizeOfflineTtl(ttlMs);
     const valueJson = serializeOfflineValue(value);
     const now = this.now();
     const record: StoredRecord = {
-      key: offlineRecordKey(scope, storeName, recordId),
-      tenantId: scope.tenantId,
-      subjectId: scope.subjectId,
-      storeName,
-      recordId,
-      valueJson,
-      updatedAt: now,
-      expiresAt: now + ttl
+      key: offlineRecordKey(safeScope, storeName, recordId), tenantId: safeScope.tenantId,
+      subjectId: safeScope.subjectId, storeName, recordId, valueJson, updatedAt: now, expiresAt: now + ttl
     };
     const db = await this.open();
-    try {
-      await this.writeTransaction(db, store => store.put(record));
-    } finally { db.close(); }
+    try { await this.writeTransaction(db, store => store.put(record)); }
+    finally { db.close(); }
   }
 
   async get(scope: OfflineScope, storeName: OfflineStoreName, recordId: string): Promise<OfflineRecord | null> {
-    this.assertInput(scope, storeName, recordId);
+    const safeScope = this.assertInput(scope, storeName, recordId);
     const db = await this.open();
     try {
-      const row = await this.readTransaction<StoredRecord | undefined>(db, store => store.get(offlineRecordKey(scope, storeName, recordId)));
-      if (!row || row.tenantId !== scope.tenantId || row.subjectId !== scope.subjectId || row.storeName !== storeName) return null;
+      const row = await this.readTransaction<StoredRecord | undefined>(db, store => store.get(offlineRecordKey(safeScope, storeName, recordId)));
+      if (!row || row.tenantId !== safeScope.tenantId || row.subjectId !== safeScope.subjectId || row.storeName !== storeName) return null;
       if (row.expiresAt <= this.now()) {
         await this.writeTransaction(db, store => store.delete(row.key));
         return null;
@@ -55,49 +41,51 @@ export class OfflineRecordStore {
   }
 
   async list(scope: OfflineScope, storeName: OfflineStoreName): Promise<OfflineRecord[]> {
-    if (!validateOfflineScope(scope) || !validateOfflineStoreName(storeName)) throw new TypeError("A valid tenant, subject and approved offline store are required.");
+    const safeScope = snapshotOfflineScope(scope);
+    if (!validateOfflineStoreName(storeName)) throw new TypeError("A valid tenant, subject and approved offline store are required.");
     const db = await this.open();
     try {
-      const rows = await this.readTransaction<StoredRecord[]>(db, store => store.index("scope-store").getAll([scope.tenantId, scope.subjectId, storeName]));
+      const rows = await this.readTransaction<StoredRecord[]>(db, store => store.index("scope-store").getAll([safeScope.tenantId, safeScope.subjectId, storeName]));
       const now = this.now();
-      return rows.filter(row => row.tenantId === scope.tenantId && row.subjectId === scope.subjectId &&
+      return rows.filter(row => row.tenantId === safeScope.tenantId && row.subjectId === safeScope.subjectId &&
         row.storeName === storeName && row.expiresAt > now)
         .map(row => ({ recordId: row.recordId, value: JSON.parse(row.valueJson) as unknown, updatedAt: row.updatedAt, expiresAt: row.expiresAt }));
     } finally { db.close(); }
   }
 
   async delete(scope: OfflineScope, storeName: OfflineStoreName, recordId: string): Promise<void> {
-    this.assertInput(scope, storeName, recordId);
+    const safeScope = this.assertInput(scope, storeName, recordId);
     const db = await this.open();
-    try { await this.writeTransaction(db, store => store.delete(offlineRecordKey(scope, storeName, recordId))); }
+    try { await this.writeTransaction(db, store => store.delete(offlineRecordKey(safeScope, storeName, recordId))); }
     finally { db.close(); }
   }
 
   async clearScope(scope: OfflineScope): Promise<void> {
-    if (!validateOfflineScope(scope)) throw new TypeError("A valid tenant and subject scope is required.");
+    const safeScope = snapshotOfflineScope(scope);
     const db = await this.open();
     try {
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction(OBJECT_STORE, "readwrite");
-        const cursorRequest = tx.objectStore(OBJECT_STORE).index("scope").openCursor([scope.tenantId, scope.subjectId]);
+        const cursorRequest = tx.objectStore(OBJECT_STORE).index("scope").openCursor([safeScope.tenantId, safeScope.subjectId]);
         cursorRequest.onsuccess = () => {
           const cursor = cursorRequest.result;
           if (!cursor) return;
-          cursor.delete();
-          cursor.continue();
+          cursor.delete(); cursor.continue();
         };
         cursorRequest.onerror = () => reject(cursorRequest.error ?? new Error("Unable to clear the offline scope."));
         tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error ?? new Error("Unable to clear the offline scope."));
+        tx.onerror = () => reject(tx.error ?? new Error("Offline scope clear failed."));
         tx.onabort = () => reject(tx.error ?? new Error("Offline scope clear was aborted."));
       });
     } finally { db.close(); }
   }
 
-  private assertInput(scope: OfflineScope, storeName: OfflineStoreName, recordId: string): void {
-    if (!validateOfflineScope(scope) || !validateOfflineStoreName(storeName) || !validateOfflineRecordId(recordId)) {
+  private assertInput(scope: OfflineScope, storeName: OfflineStoreName, recordId: string) {
+    const safeScope = snapshotOfflineScope(scope);
+    if (!validateOfflineStoreName(storeName) || !validateOfflineRecordId(recordId)) {
       throw new TypeError("A valid tenant, subject, approved offline store and record identifier are required.");
     }
+    return safeScope;
   }
 
   private open(): Promise<IDBDatabase> {
