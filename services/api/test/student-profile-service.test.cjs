@@ -81,3 +81,33 @@ test("allows optional profile fields to be cleared", async () => {
   assert.equal(updated.phone, null);
   assert.equal(updated.dateOfBirth, null);
 });
+
+
+test("rejects accessor, symbol, hidden and unknown student profile fields without executing getters", async () => {
+  const { service, state } = setup();
+  let invoked = false;
+  const accessor = { ...command };
+  Object.defineProperty(accessor, "legalGivenName", { enumerable: true, get() { invoked = true; return "Ada"; } });
+  await assert.rejects(service.update(accessor), BadRequestException);
+  assert.equal(invoked, false);
+  const hidden = { ...command };
+  Object.defineProperty(hidden, "studentId", { value: "student-1", enumerable: false });
+  await assert.rejects(service.update(hidden), BadRequestException);
+  await assert.rejects(service.update({ ...command, tenantId: "tenant-b" }), BadRequestException);
+  await assert.rejects(service.update({ ...command, [Symbol("hidden")]: "value" }), BadRequestException);
+  assert.equal(state.writes, 0);
+});
+
+test("trusted student route identity cannot be overridden by request body", async () => {
+  const { service, state } = setup();
+  const result = await service.updateForStudent("student-1", { ...command, studentId: "student-2" });
+  assert.equal(result.studentId, "student-1");
+  assert.equal(state.profile.studentId, "student-1");
+});
+
+test("rejects hostile proxy reflection without persisting profile changes", async () => {
+  const { service, state } = setup();
+  const hostile = new Proxy({ ...command }, { ownKeys() { throw new Error("reflection blocked"); } });
+  await assert.rejects(service.update(hostile), BadRequestException);
+  assert.equal(state.writes, 0);
+});
