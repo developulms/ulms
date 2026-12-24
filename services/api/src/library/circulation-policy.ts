@@ -14,23 +14,24 @@ export interface LibraryLoan {
 function fail(message:string):never{throw new BadRequestException(message);}
 function strictRecord(value:unknown,allowed:readonly string[],required:readonly string[],field:string):Record<string,unknown>{
   if(typeof value!=="object"||value===null)fail(field+" must be a plain object.");
+  let prototype:object|null,keys:(string|symbol)[],descriptors:PropertyDescriptorMap;
   try{
-    if(Array.isArray(value))fail(field+" must be a plain object.");
-    const prototype=Object.getPrototypeOf(value);
-    if(prototype!==Object.prototype&&prototype!==null)fail(field+" must be a plain object.");
-    const snapshot:Record<string,unknown>=Object.create(null) as Record<string,unknown>;
-    for(const key of Reflect.ownKeys(value)){
-      if(typeof key!=="string"||!allowed.includes(key))fail(field+" contains unsupported fields.");
-      const descriptor=Object.getOwnPropertyDescriptor(value,key);
-      if(!descriptor||!("value" in descriptor)||descriptor.enumerable!==true)fail(field+" cannot contain accessor or non-enumerable properties.");
-      snapshot[key]=descriptor.value;
-    }
-    for(const key of required)if(!Object.prototype.hasOwnProperty.call(snapshot,key))fail(field+"."+key+" is required.");
-    return snapshot;
-  }catch(error){
-    if(error instanceof BadRequestException)throw error;
-    throw new BadRequestException(field+" must be a safely readable plain object.");
+    prototype=Object.getPrototypeOf(value);
+    keys=Reflect.ownKeys(value);
+    descriptors=Object.getOwnPropertyDescriptors(value);
+  }catch{
+    return fail(field+" must be a safely readable plain object.");
   }
+  if(prototype!==Object.prototype&&prototype!==null)fail(field+" must be a plain object.");
+  if(keys.some(key=>typeof key!=="string"||!allowed.includes(key)))fail(field+" contains unsupported fields.");
+  const snapshot:Record<string,unknown>=Object.create(null) as Record<string,unknown>;
+  for(const key of keys as string[]){
+    const descriptor=descriptors[key];
+    if(!descriptor||!descriptor.enumerable||!("value" in descriptor))fail(field+" must contain only enumerable data properties.");
+    snapshot[key]=descriptor.value;
+  }
+  for(const key of required)if(!Object.prototype.hasOwnProperty.call(snapshot,key))fail(field+"."+key+" is required.");
+  return snapshot;
 }
 function identifier(value:unknown,field:string):string{if(typeof value!=="string"||!IDENTIFIER.test(value)||value.trim()!==value)fail(field+" must be a valid identifier.");return value;}
 function timestamp(value:unknown,field:string):string{if(typeof value!=="string"||value.length>40)fail(field+" must be a canonical UTC ISO timestamp.");const d=new Date(value);if(!Number.isFinite(d.getTime())||d.toISOString()!==value)fail(field+" must be a canonical UTC ISO timestamp.");return value;}
