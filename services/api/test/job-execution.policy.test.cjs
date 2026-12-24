@@ -15,12 +15,16 @@ const job = (overrides = {}) => ({
   ...overrides
 });
 
-test("binds tenant identity from trusted server context and freezes the envelope", () => {
-  const value = normalizeJobEnvelope(job(), "tenant-a");
+test("binds tenant identity from trusted server context and freezes a deep snapshot", () => {
+  const source = { reportId: "report-1", filters: { term: "2026-T1" } };
+  const value = normalizeJobEnvelope(job({ payload: source }), "tenant-a");
+  source.filters.term = "mutated";
   assert.equal(value.tenantId, "tenant-a");
   assert.equal(Object.isFrozen(value), true);
   assert.equal(Object.isFrozen(value.retry), true);
-  assert.equal(value.payload.reportId, "report-1");
+  assert.equal(Object.isFrozen(value.payload), true);
+  assert.equal(Object.isFrozen(value.payload.filters), true);
+  assert.equal(value.payload.filters.term, "2026-T1");
 });
 
 test("rejects caller-supplied tenant identifiers and missing trusted context", () => {
@@ -42,6 +46,55 @@ test("rejects unsafe JSON values, prototype keys, excessive depth and oversized 
   for (let i = 0; i < 14; i += 1) nested = { child: nested };
   assert.throws(() => normalizeJobEnvelope(job({ payload: nested }), "tenant-a"), BadRequestException);
   assert.throws(() => normalizeJobEnvelope(job({ payload: { text: "x".repeat(70000) } }), "tenant-a"), BadRequestException);
+});
+
+test("rejects hidden, inherited, symbol and accessor-backed envelope or payload properties without invoking getters", () => {
+  let invoked = false;
+  const accessorPayload = {};
+  Object.defineProperty(accessorPayload, "secret", { enumerable: true, get() { invoked = true; return "value"; } });
+  assert.throws(() => normalizeJobEnvelope(job({ payload: accessorPayload }), "tenant-a"), BadRequestException);
+  const hidden = { visible: true };
+  Object.defineProperty(hidden, "hidden", { enumerable: false, value: true });
+  assert.throws(() => normalizeJobEnvelope(job({ payload: hidden }), "tenant-a"), BadRequestException);
+  const symbol = { visible: true, [Symbol("hidden")]: true };
+  assert.throws(() => normalizeJobEnvelope(job({ payload: symbol }), "tenant-a"), BadRequestException);
+  const inherited = Object.assign(Object.create({ tenantId: "tenant-b" }), { visible: true });
+  assert.throws(() => normalizeJobEnvelope(job({ payload: inherited }), "tenant-a"), BadRequestException);
+  assert.equal(invoked, false);
+});
+
+test("fails closed on hostile proxy reflection and never reads proxy properties", () => {
+  const hostile = new Proxy({}, {
+    ownKeys() { throw new Error("ownKeys trap"); },
+    get() { throw new Error("get trap must not run"); }
+  });
+  assert.throws(() => normalizeJobEnvelope(job({ payload: hostile }), "tenant-a"), BadRequestException);
+  const descriptorTrap = new Proxy({ safe: true }, {
+    getOwnPropertyDescriptor() { throw new Error("descriptor trap"); },
+    get() { throw new Error("get trap must not run"); }
+  });
+  assert.throws(() => normalizeJobEnvelope(job({ payload: descriptorTrap }), "tenant-a"), BadRequestException);
+  const envelopeTrap = new Proxy(job(), {
+    ownKeys() { throw new Error("envelope ownKeys trap"); }
+  });
+  assert.throws(() => normalizeJobEnvelope(envelopeTrap, "tenant-a"), BadRequestException);
+});
+
+test("rejects sparse, accessor-backed and extended arrays and snapshots valid nested arrays", () => {
+  const sparse = [];
+  sparse[1] = "value";
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { items: sparse } }), "tenant-a"), BadRequestException);
+  const extended = ["value"];
+  extended.extra = true;
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { items: extended } }), "tenant-a"), BadRequestException);
+  let invoked = false;
+  const accessor = [];
+  Object.defineProperty(accessor, "0", { enumerable: true, configurable: true, get() { invoked = true; return "value"; } });
+  assert.throws(() => normalizeJobEnvelope(job({ payload: { items: accessor } }), "tenant-a"), BadRequestException);
+  assert.equal(invoked, false);
+  const value = normalizeJobEnvelope(job({ payload: { items: ["a", { value: "b" }] } }), "tenant-a");
+  assert.equal(Object.isFrozen(value.payload.items), true);
+  assert.equal(Object.isFrozen(value.payload.items[1]), true);
 });
 
 test("validates retry bounds and calculates capped exponential delays", () => {
